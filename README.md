@@ -1,5 +1,7 @@
 # Invaria · 项目全景与变更审查
 
+**换机或继续开发请先读 [HANDOFF.md](HANDOFF.md)**。首次从 GitHub 克隆后，在根目录运行 `node scripts/restore-demo.mjs --saleor`，即可恢复两个示例仓库。仅查看离线页面无需恢复。
+
 **打开 [index.html](index.html)** 就能从 Saleor 的用途和核心能力开始浏览。网店和商家后台共用这套电商后端。可以从发布商品、加入购物车、提交订单、发货履约开始，按需展开关联操作、业务步骤、模块、文件和源码。首页的业务视图与模块视图共用一张图。
 
 Windows 上双击 [start.cmd](start.cmd) 可启用本地 Git 读取、SQLite 复验和合并预检。需要 Node.js 24 或以上版本和 Git，无需安装 npm 依赖。也可以在项目根目录运行 `node server.mjs`。默认打开 [127.0.0.1:4173](http://127.0.0.1:4173/)，端口被占用时以终端输出为准。
@@ -115,7 +117,7 @@ node scripts/regression.mjs work examples/quality-policy.json
 
 ### [Saleor](output/sources/saleor/) · 开源项目的固定浅克隆
 
-保留 [b53cd68](https://github.com/saleor/saleor/tree/b53cd6818e1bfa31037f27285a248bd89aa1dd06) 的实际工作树和 81 个提交的历史。4,743 个跟踪文件中解析了 4,397 个 Python 文件，提取了 17,178 对内部文件导入。导览由人工选取业务路径，任意 Python 文件的入口和测试候选由语法树索引查找。两者分别标明依据。
+恢复示例仓库后可查阅 [b53cd68](https://github.com/saleor/saleor/tree/b53cd6818e1bfa31037f27285a248bd89aa1dd06) 的实际工作树和 81 个提交的历史。4,743 个跟踪文件中解析了 4,397 个 Python 文件，提取了 17,178 对内部文件导入。导览由人工选取业务路径，任意 Python 文件的入口和测试候选由语法树索引查找。两者分别标明依据。
 
 - 文件详情中的“找入口与测试”默认反向查找两层，可扩到四层。每个起点只展示一条最短路径。测试代码不会作为中间跳板。跳过显式正向 TYPE_CHECKING 守卫，其他条件导入仍可能存在。接口候选来自 GraphQL 中定义变更方法的文件。静态导入无法证明运行时调用、测试覆盖或没有其他风险。
 - [交接单样例](examples/checkout-stock.md) 包含固定提交的行链接、导入语句和需要核对的事项。复制的页面链接用于同一台电脑上的服务，给其他人分享时建议提供 Markdown 或完整项目包。
@@ -138,7 +140,7 @@ node scripts/build.mjs
 npm test
 ```
 
-**独立 HTML** 内嵌字体、图标、候选源码、SQLite 报告、TLC 输出、Saleor 路径、127 个重点文件全文、Django 实体、迁移后的表结构与实验记录。离线重跑使用相同业务函数与检查场景，以及浏览器内存库存。独立 Git 预检、读取工作区、未内嵌的 Saleor 源码和重跑对照实验依赖本地服务。界面使用现代 Chrome 或 Edge 的 DecompressionStream。
+**独立 HTML** 内嵌字体、图标、候选源码、SQLite 报告、TLC 输出、Saleor 路径、129 个重点文件全文、Django 实体、迁移后的表结构与实验记录。离线重跑使用相同业务函数与检查场景，以及浏览器内存库存。独立 Git 预检、读取工作区、未内嵌的 Saleor 源码和重跑对照实验依赖本地服务。界面使用现代 Chrome 或 Edge 的 DecompressionStream。
 
 **可选的证据重建**。常规修改界面无需下列步骤。重新生成模型证据需 Java 17 与固定的 [TLC 1.7.4](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4)。项目包提供已记录的结果，JAR 由可选脚本下载并核对 SHA-256，也可设置 `TLA2TOOLS` 指向已下载的同版文件。orbit-shop 模型只描述两个各请求 1 件的客户端、初始库存 1 件与原子提交边界。Saleor 加购模型只描述两个请求、同一规格、初始空车及每次加购两件。模型结果与实现证据独立。
 
