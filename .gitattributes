@@ -1,0 +1,13 @@
+# These files are compared against recorded hashes, including on Windows.
+model/*.tla text eol=lf
+model/*.cfg text eol=lf
+examples/*.diff text eol=lf
+examples/stock-java/*.java text eol=lf
+scripts/*.py text eol=lf
+scripts/*.mjs text eol=lf
+skills/invaria-flow/scripts/*.py text eol=lf
+index.html text eol=lf
+*.bundle binary
+*.gz binary
+*.sqlite binary
+*.woff2 binary
