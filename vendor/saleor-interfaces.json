@@ -1,0 +1,887 @@
+{
+  "file": "saleor/graphql/schema.graphql",
+  "pin": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+  "inputs": {
+    "ProductCreateInput": {
+      "line": 25237,
+      "fields": [
+        {
+          "name": "attributes",
+          "type": "[AttributeValueInput!]",
+          "line": 25239,
+          "required": false,
+          "deprecated": false,
+          "child": "AttributeValueInput"
+        },
+        {
+          "name": "category",
+          "type": "ID",
+          "line": 25242,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "chargeTaxes",
+          "type": "Boolean",
+          "line": 25245,
+          "required": false,
+          "deprecated": true
+        },
+        {
+          "name": "collections",
+          "type": "[ID!]",
+          "line": 25248,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "JSONString",
+          "line": 25255,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "line": 25258,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "slug",
+          "type": "String",
+          "line": 25261,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "taxClass",
+          "type": "ID",
+          "line": 25266,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "taxCode",
+          "type": "String",
+          "line": 25269,
+          "required": false,
+          "deprecated": true
+        },
+        {
+          "name": "seo",
+          "type": "SeoInput",
+          "line": 25272,
+          "required": false,
+          "deprecated": false,
+          "child": "SeoInput"
+        },
+        {
+          "name": "weight",
+          "type": "WeightScalar",
+          "line": 25275,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "rating",
+          "type": "Float",
+          "line": 25278,
+          "required": false,
+          "deprecated": true
+        },
+        {
+          "name": "metadata",
+          "type": "[MetadataInput!]",
+          "line": 25285,
+          "required": false,
+          "deprecated": false,
+          "child": "MetadataInput"
+        },
+        {
+          "name": "privateMetadata",
+          "type": "[MetadataInput!]",
+          "line": 25292,
+          "required": false,
+          "deprecated": false,
+          "child": "MetadataInput"
+        },
+        {
+          "name": "externalReference",
+          "type": "String",
+          "line": 25295,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "productType",
+          "type": "ID!",
+          "line": 25298,
+          "required": true,
+          "deprecated": false
+        }
+      ]
+    },
+    "AttributeValueInput": {
+      "line": 25301,
+      "fields": [
+        {
+          "name": "id",
+          "type": "ID",
+          "line": 25303,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "externalReference",
+          "type": "String",
+          "line": 25306,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "values",
+          "type": "[String!]",
+          "line": 25311,
+          "required": false,
+          "deprecated": true
+        },
+        {
+          "name": "dropdown",
+          "type": "AttributeValueSelectableTypeInput",
+          "line": 25314,
+          "required": false,
+          "deprecated": false,
+          "child": "AttributeValueSelectableTypeInput"
+        },
+        {
+          "name": "swatch",
+          "type": "AttributeValueSelectableTypeInput",
+          "line": 25317,
+          "required": false,
+          "deprecated": false,
+          "child": "AttributeValueSelectableTypeInput"
+        },
+        {
+          "name": "multiselect",
+          "type": "[AttributeValueSelectableTypeInput!]",
+          "line": 25320,
+          "required": false,
+          "deprecated": false,
+          "child": "AttributeValueSelectableTypeInput"
+        },
+        {
+          "name": "numeric",
+          "type": "String",
+          "line": 25323,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "file",
+          "type": "String",
+          "line": 25326,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "contentType",
+          "type": "String",
+          "line": 25329,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "reference",
+          "type": "ID",
+          "line": 25332,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "references",
+          "type": "[ID!]",
+          "line": 25335,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "richText",
+          "type": "JSONString",
+          "line": 25338,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "plainText",
+          "type": "String",
+          "line": 25341,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "boolean",
+          "type": "Boolean",
+          "line": 25344,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "date",
+          "type": "Date",
+          "line": 25347,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "dateTime",
+          "type": "DateTime",
+          "line": 25350,
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "AttributeValueSelectableTypeInput": {
+      "line": 25360,
+      "fields": [
+        {
+          "name": "id",
+          "type": "ID",
+          "line": 25362,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "externalReference",
+          "type": "String",
+          "line": 25365,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "String",
+          "line": 25370,
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "SeoInput": {
+      "line": 24837,
+      "fields": [
+        {
+          "name": "title",
+          "type": "String",
+          "line": 24839,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "String",
+          "line": 24842,
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "MetadataInput": {
+      "line": 9455,
+      "fields": [
+        {
+          "name": "key",
+          "type": "String!",
+          "line": 9457,
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "String!",
+          "line": 9460,
+          "required": true,
+          "deprecated": false
+        }
+      ]
+    },
+    "ProductChannelListingUpdateInput": {
+      "line": 25884,
+      "fields": [
+        {
+          "name": "updateChannels",
+          "type": "[ProductChannelListingAddInput!]",
+          "line": 25886,
+          "required": false,
+          "deprecated": false,
+          "child": "ProductChannelListingAddInput"
+        },
+        {
+          "name": "removeChannels",
+          "type": "[ID!]",
+          "line": 25889,
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "ProductChannelListingAddInput": {
+      "line": 25892,
+      "fields": [
+        {
+          "name": "channelId",
+          "type": "ID!",
+          "line": 25894,
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "isPublished",
+          "type": "Boolean",
+          "line": 25897,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "publicationDate",
+          "type": "Date",
+          "line": 25900,
+          "required": false,
+          "deprecated": true
+        },
+        {
+          "name": "publishedAt",
+          "type": "DateTime",
+          "line": 25903,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "visibleInListings",
+          "type": "Boolean",
+          "line": 25908,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "isAvailableForPurchase",
+          "type": "Boolean",
+          "line": 25913,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "availableForPurchaseDate",
+          "type": "Date",
+          "line": 25918,
+          "required": false,
+          "deprecated": true
+        },
+        {
+          "name": "availableForPurchaseAt",
+          "type": "DateTime",
+          "line": 25923,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "addVariants",
+          "type": "[ID!]",
+          "line": 25926,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "removeVariants",
+          "type": "[ID!]",
+          "line": 25929,
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "CheckoutLineInput": {
+      "line": 31723,
+      "fields": [
+        {
+          "name": "quantity",
+          "type": "Int!",
+          "line": 31725,
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "variantId",
+          "type": "ID!",
+          "line": 31728,
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "price",
+          "type": "PositiveDecimal",
+          "line": 31733,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "priceOverrideReason",
+          "type": "String",
+          "line": 31740,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "forceNewLine",
+          "type": "Boolean",
+          "line": 31745,
+          "required": false,
+          "deprecated": false,
+          "default": "false"
+        },
+        {
+          "name": "metadata",
+          "type": "[MetadataInput!]",
+          "line": 31752,
+          "required": false,
+          "deprecated": false,
+          "child": "MetadataInput"
+        }
+      ]
+    },
+    "OrderFulfillInput": {
+      "line": 28274,
+      "fields": [
+        {
+          "name": "lines",
+          "type": "[OrderFulfillLineInput!]!",
+          "line": 28276,
+          "required": true,
+          "deprecated": false,
+          "child": "OrderFulfillLineInput"
+        },
+        {
+          "name": "notifyCustomer",
+          "type": "Boolean",
+          "line": 28279,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "allowStockToBeExceeded",
+          "type": "Boolean",
+          "line": 28282,
+          "required": false,
+          "deprecated": false,
+          "default": "false"
+        },
+        {
+          "name": "trackingNumber",
+          "type": "String",
+          "line": 28285,
+          "required": false,
+          "deprecated": false
+        }
+      ]
+    },
+    "OrderFulfillLineInput": {
+      "line": 28288,
+      "fields": [
+        {
+          "name": "orderLineId",
+          "type": "ID",
+          "line": 28290,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "stocks",
+          "type": "[OrderFulfillStockInput!]!",
+          "line": 28293,
+          "required": true,
+          "deprecated": false,
+          "child": "OrderFulfillStockInput"
+        }
+      ]
+    },
+    "OrderFulfillStockInput": {
+      "line": 28296,
+      "fields": [
+        {
+          "name": "quantity",
+          "type": "Int!",
+          "line": 28298,
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "warehouse",
+          "type": "ID!",
+          "line": 28301,
+          "required": true,
+          "deprecated": false
+        }
+      ]
+    }
+  },
+  "ops": {
+    "productCreate": {
+      "name": "productCreate",
+      "method": "Mutation",
+      "line": 18721,
+      "args": [
+        {
+          "name": "input",
+          "type": "ProductCreateInput!",
+          "line": 18723,
+          "required": true,
+          "deprecated": false,
+          "child": "ProductCreateInput"
+        }
+      ],
+      "returns": "ProductCreate",
+      "request": "mutation ProductCreate($input: ProductCreateInput!) {\n  productCreate(input: $input) {\n    product { id name slug }\n    errors { field code message }\n  }\n}",
+      "variables": {
+        "input": {
+          "name": "旅行背包",
+          "productType": "<商品类型 ID>",
+          "category": "<分类 ID>",
+          "weight": 1
+        }
+      }
+    },
+    "productChannelListingUpdate": {
+      "name": "productChannelListingUpdate",
+      "method": "Mutation",
+      "line": 18825,
+      "args": [
+        {
+          "name": "externalReference",
+          "type": "String",
+          "line": 18831,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "id",
+          "type": "ID",
+          "line": 18834,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "input",
+          "type": "ProductChannelListingUpdateInput!",
+          "line": 18837,
+          "required": true,
+          "deprecated": false,
+          "child": "ProductChannelListingUpdateInput"
+        }
+      ],
+      "returns": "ProductChannelListingUpdate",
+      "request": "mutation ProductChannelListingUpdate($id: ID, $input: ProductChannelListingUpdateInput!) {\n  productChannelListingUpdate(id: $id, input: $input) {\n    product { id name }\n    errors { field code message }\n  }\n}",
+      "variables": {
+        "id": "<刚创建的商品 ID>",
+        "input": {
+          "updateChannels": [
+            {
+              "channelId": "<渠道 ID>",
+              "isPublished": true
+            }
+          ]
+        }
+      }
+    },
+    "checkoutLinesAdd": {
+      "name": "checkoutLinesAdd",
+      "method": "Mutation",
+      "line": 21622,
+      "args": [
+        {
+          "name": "checkoutId",
+          "type": "ID",
+          "line": 21624,
+          "required": false,
+          "deprecated": true
+        },
+        {
+          "name": "id",
+          "type": "ID",
+          "line": 21627,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "lines",
+          "type": "[CheckoutLineInput!]!",
+          "line": 21632,
+          "required": true,
+          "deprecated": false,
+          "child": "CheckoutLineInput"
+        },
+        {
+          "name": "token",
+          "type": "UUID",
+          "line": 21635,
+          "required": false,
+          "deprecated": true
+        }
+      ],
+      "returns": "CheckoutLinesAdd",
+      "request": "mutation CheckoutLinesAdd($id: ID, $lines: [CheckoutLineInput!]!) {\n  checkoutLinesAdd(id: $id, lines: $lines) {\n    checkout { id }\n    errors { field code message }\n  }\n}",
+      "variables": {
+        "id": "<结算单 ID>",
+        "lines": [
+          {
+            "variantId": "<商品规格 ID>",
+            "quantity": 2
+          }
+        ]
+      }
+    },
+    "checkoutAddPromoCode": {
+      "name": "checkoutAddPromoCode",
+      "method": "Mutation",
+      "line": 21404,
+      "args": [
+        {
+          "name": "checkoutId",
+          "type": "ID",
+          "line": 21406,
+          "required": false,
+          "deprecated": true
+        },
+        {
+          "name": "id",
+          "type": "ID",
+          "line": 21409,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "promoCode",
+          "type": "String!",
+          "line": 21412,
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "token",
+          "type": "UUID",
+          "line": 21415,
+          "required": false,
+          "deprecated": true
+        }
+      ],
+      "returns": "CheckoutAddPromoCode",
+      "request": "mutation CheckoutAddPromoCode($id: ID, $promoCode: String!) {\n  checkoutAddPromoCode(id: $id, promoCode: $promoCode) {\n    checkout { id }\n    errors { field code message }\n  }\n}",
+      "variables": {
+        "id": "<结算单 ID>",
+        "promoCode": "EXAMPLE"
+      }
+    },
+    "checkoutComplete": {
+      "name": "checkoutComplete",
+      "method": "Mutation",
+      "line": 21458,
+      "args": [
+        {
+          "name": "checkoutId",
+          "type": "ID",
+          "line": 21460,
+          "required": false,
+          "deprecated": true
+        },
+        {
+          "name": "id",
+          "type": "ID",
+          "line": 21463,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "metadata",
+          "type": "[MetadataInput!]",
+          "line": 21470,
+          "required": false,
+          "deprecated": false,
+          "child": "MetadataInput"
+        },
+        {
+          "name": "paymentData",
+          "type": "JSONString",
+          "line": 21473,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "redirectUrl",
+          "type": "String",
+          "line": 21478,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "storeSource",
+          "type": "Boolean",
+          "line": 21481,
+          "required": false,
+          "deprecated": true,
+          "default": "false"
+        },
+        {
+          "name": "token",
+          "type": "UUID",
+          "line": 21484,
+          "required": false,
+          "deprecated": true
+        }
+      ],
+      "returns": "CheckoutComplete",
+      "request": "mutation CheckoutComplete($id: ID) {\n  checkoutComplete(id: $id) {\n    order { id number } confirmationNeeded\n    errors { field code message }\n  }\n}",
+      "variables": {
+        "id": "<结算单 ID>"
+      }
+    },
+    "orderFulfill": {
+      "name": "orderFulfill",
+      "method": "Mutation",
+      "line": 20006,
+      "args": [
+        {
+          "name": "input",
+          "type": "OrderFulfillInput!",
+          "line": 20008,
+          "required": true,
+          "deprecated": false,
+          "child": "OrderFulfillInput"
+        },
+        {
+          "name": "order",
+          "type": "ID",
+          "line": 20011,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "returns": "OrderFulfill",
+      "request": "mutation OrderFulfill($order: ID, $input: OrderFulfillInput!) {\n  orderFulfill(order: $order, input: $input) {\n    order { id status }\n    errors { field code message }\n  }\n}",
+      "variables": {
+        "order": "<订单 ID>",
+        "input": {
+          "lines": [
+            {
+              "orderLineId": "<订单行 ID>",
+              "stocks": [
+                {
+                  "warehouse": "<仓库 ID>",
+                  "quantity": 1
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "order": {
+      "name": "order",
+      "method": "Query",
+      "line": 780,
+      "args": [
+        {
+          "name": "id",
+          "type": "ID",
+          "line": 782,
+          "required": false,
+          "deprecated": false
+        },
+        {
+          "name": "externalReference",
+          "type": "String",
+          "line": 789,
+          "required": false,
+          "deprecated": false
+        }
+      ],
+      "returns": "Order",
+      "request": "query Order($id: ID) {\n  order(id: $id) {\n    id status canFinalize\n  }\n}",
+      "variables": {
+        "id": "<草稿订单 ID>"
+      }
+    },
+    "draftOrderComplete": {
+      "name": "draftOrderComplete",
+      "method": "Mutation",
+      "line": 19894,
+      "args": [
+        {
+          "name": "id",
+          "type": "ID!",
+          "line": 19896,
+          "required": true,
+          "deprecated": false
+        }
+      ],
+      "returns": "DraftOrderComplete",
+      "request": "mutation DraftOrderComplete($id: ID!) {\n  draftOrderComplete(id: $id) {\n    order { id status }\n    errors { field code message }\n  }\n}",
+      "variables": {
+        "id": "<草稿订单 ID>"
+      }
+    },
+    "orderCancel": {
+      "name": "orderCancel",
+      "method": "Mutation",
+      "line": 19967,
+      "args": [
+        {
+          "name": "id",
+          "type": "ID!",
+          "line": 19969,
+          "required": true,
+          "deprecated": false
+        }
+      ],
+      "returns": "OrderCancel",
+      "request": "mutation OrderCancel($id: ID!) {\n  orderCancel(id: $id) {\n    order { id status }\n    errors { field code message }\n  }\n}",
+      "variables": {
+        "id": "<订单 ID>"
+      }
+    },
+    "orderRefund": {
+      "name": "orderRefund",
+      "method": "Mutation",
+      "line": 20253,
+      "args": [
+        {
+          "name": "amount",
+          "type": "PositiveDecimal!",
+          "line": 20255,
+          "required": true,
+          "deprecated": false
+        },
+        {
+          "name": "id",
+          "type": "ID!",
+          "line": 20258,
+          "required": true,
+          "deprecated": false
+        }
+      ],
+      "returns": "OrderRefund",
+      "request": "mutation OrderRefund($id: ID!, $amount: PositiveDecimal!) {\n  orderRefund(id: $id, amount: $amount) {\n    order { id status }\n    errors { field code message }\n  }\n}",
+      "variables": {
+        "id": "<订单 ID>",
+        "amount": 20
+      }
+    }
+  },
+  "canFinalize": {
+    "name": "canFinalize",
+    "type": "Boolean!",
+    "line": 12079,
+    "required": true,
+    "deprecated": false
+  }
+}

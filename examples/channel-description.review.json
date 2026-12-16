@@ -1,0 +1,45 @@
+{
+  "format": "invaria-impact-v1",
+  "snapshot": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+  "source": "channel-description.diff",
+  "sourceHash": "7c3e6eb0fd1d07d5cc8ab78a9229a3e4e9f242d97254333a899d824f4529af30",
+  "readAt": "2026-12-15T15:53:50.266Z",
+  "verification": "unverified",
+  "items": [
+    {
+      "fileIndex": 0,
+      "hunkIndex": 0,
+      "path": "saleor/graphql/channel/mutations/channel_create.py",
+      "scope": "实现或配置",
+      "side": null,
+      "basis": "unknown",
+      "hits": [],
+      "reason": "该文件尚未标注业务步骤。",
+      "from": 10,
+      "to": 10,
+      "note": {
+        "kind": "support",
+        "category": "doc",
+        "reason": "此文件只清理旧版本提示"
+      }
+    },
+    {
+      "fileIndex": 0,
+      "hunkIndex": 1,
+      "path": "saleor/graphql/channel/mutations/channel_create.py",
+      "scope": "实现或配置",
+      "side": null,
+      "basis": "unknown",
+      "hits": [],
+      "reason": "该文件尚未标注业务步骤。",
+      "from": 122,
+      "to": 121,
+      "note": {
+        "kind": "support",
+        "category": "doc",
+        "reason": "此文件只清理旧版本提示"
+      }
+    }
+  ],
+  "message": "语句和函数定位只提供候选关系。补充说明为人工记录，不属于运行证据。"
+}

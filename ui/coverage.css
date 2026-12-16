@@ -1,0 +1,30 @@
+.lab-return{margin-bottom:15px}
+.lab-page .page-heading h1{font-size:clamp(21px,2vw,25px)}
+.lab-chart{gap:11px;padding:21px}
+.trial-qty,.lab-ruling{display:flex;align-items:center;gap:15px}
+.trial-qty strong{font-size:13px}
+.trial-qty .segmented{border:1px solid #e0e1ef}
+.trial-qty button{min-width:61px}
+.lab-series{display:grid;grid-template-columns:1.25fr repeat(4,1fr);place-items:center;gap:5px;font-size:13px;color:var(--muted)}
+.lab-series.lab-times{font-size:12px;margin-top:11px}
+.lab-series>:first-child{justify-self:start}
+.lab-series strong{display:block;font-size:13px;margin-bottom:4px}
+.lab-series code{font-size:12px}
+.lab-count{background:white;border:1px solid var(--line-strong);box-shadow:var(--shadow);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;width:100%;height:88px;font-size:12px;color:var(--purple)}
+.lab-count b{font-size:20px;line-height:1.2}
+.lab-count>div{width:36px;display:flex;flex-direction:column-reverse;gap:3px}
+.lab-count i{display:block;background:#ecedf3;height:8px;border-radius:3px}
+.lab-count.restored{color:var(--green);background:#f5fffb;border-color:#bde9d7}
+.lab-count.lost{color:var(--red);background:#fff7f8;border-color:#f0bfc4}
+.lab-count i.on{background:currentColor;opacity:.82}
+.lab-count i.missing{background:none;border:1px dashed #e4989e}
+.lab-ruling{align-items:flex-start;gap:8px;padding:4px 0 0;line-height:1.8;font-size:12.5px}
+.lab-ruling.red{color:#c33844}
+.lab-ruling.neutral{color:var(--muted)}
+.lab-ruling .ic{margin-top:.2em}
+.lab-page .case-checks{margin-top:16px}
+.lab-page .page-card>.text-link{margin-top:12px}
+.lab-page .map-caption{align-items:baseline}
+.lab-cue{margin-top:14px;font-size:12.5px;display:flex;width:100%}
+@media(max-width:1220px){.lab-chart{padding:15px}.lab-series{gap:4px}.lab-page .case-stack .page-card{padding:19px}.lab-page .page-actions{flex-shrink:0}}
+@media(max-width:620px){.lab-page .page-heading h1{font-size:19px}.lab-chart{padding:13px 8px;gap:8px}.lab-series,.lab-series.lab-times{font-size:11px}.lab-series strong{font-size:11px;white-space:nowrap}.lab-series code{font-size:10px}.lab-count{height:68px;font-size:10px}.lab-count b{font-size:16px}.lab-count>div{width:26px}.lab-count i{height:6px}.lab-ruling{font-size:11.5px}.lab-page .trial-qty button{min-width:48px}.lab-page .map-caption{display:block}.lab-page .case-presets .text-link{font-size:11.5px}}

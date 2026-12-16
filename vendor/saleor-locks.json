@@ -1,0 +1,1164 @@
+{
+  "pin": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+  "engine": "PostgreSQL 15.20",
+  "django": "5.2.20",
+  "migrations": 1495,
+  "ok": true,
+  "scope": "在临时数据库以两个独立连接重放 Saleor 的 complete_checkout。单商品、无运费、无券。交易记录路径允许未支付下单。支付网关、建单通知和邮件由探针代替，未覆盖 GraphQL 请求、真实扣款或消息送达。",
+  "method": "A 执行 Saleor 服务。B 用 FOR UPDATE NOWAIT 尝试加锁，55P03 表示锁冲突。B 的独立语句结束即提交。按实际 SQL 顺序插入并发操作，不依赖延时。",
+  "runner": "scripts/prove-locks.py",
+  "runnerHash": "e3313249ff88f1d5254c9857b4bbba218a13f726fbf0f01431586b3029f8401e",
+  "helpers": {
+    "scripts/saleor_database.py": "86af5f857bedb40aa7a5a02806eb84abf8c366df3e8f2d2d7a7d3abdcb95b51d",
+    "scripts/saleor_env.py": "a8e5b29a62265872fe836059922851654d4bfcb674c92890d5e54919bb6ffb85"
+  },
+  "inputs": {
+    "saleor/checkout/complete_checkout.py": "9f408b4d43692dfeaf25607b057534d48311513a77b8f391ff7382792f15d379",
+    "saleor/warehouse/management.py": "03cbde44b995b5607d1d9e56d296abb34ba7dca2b87ab1dfe7547330a969dacf",
+    "saleor/core/tracing.py": "3d3dc3bb960c0c55418c4a378311d5d6b37b39fec0bc64363b253cd3a50cfd25",
+    "saleor/warehouse/lock_objects.py": "ec0d8a1c61b0b4a3d9d6db023754979c465d9e37d5db6877573fb944ee710d99",
+    "saleor/core/transactions.py": "ed7b64669069d47d85548e2436f14d91f2212e6a058f21905e647a747ebd2da7",
+    "saleor/checkout/calculations.py": "c0ce60de734913b0423b8d2c5b5903e05284f997a5aac71d83db17973d14ea72",
+    "saleor/checkout/utils.py": "6b31506a8f3dd7cdf28bef9c885732193476c774006a03ed21f75f3a401bf31d",
+    "saleor/checkout/lock_objects.py": "3d1a3abb63bdb91ba8e47df567c1832e6c25990033c7f22b1408fd65ddeea5aa"
+  },
+  "cases": [
+    {
+      "id": "reprice",
+      "title": "重算价格会短暂锁单",
+      "summary": "价格过期时，两条路径在分流前都曾锁住结算单和商品行。",
+      "chain": "checkout",
+      "paths": [
+        "transaction",
+        "payment"
+      ],
+      "groups": [
+        "request"
+      ],
+      "models": [
+        "Checkout",
+        "CheckoutLine"
+      ],
+      "ok": true,
+      "runs": [
+        "transaction",
+        "payment"
+      ],
+      "steps": [
+        {
+          "actor": "A",
+          "action": "用过期价格提交结算单",
+          "observed": "重新计算价格并写回商品行"
+        },
+        {
+          "actor": "B",
+          "action": "尝试锁同一结算单和商品行",
+          "observed": "两次均因行锁冲突立即返回 55P03"
+        },
+        {
+          "actor": "B",
+          "action": "价格写回提交后重试",
+          "observed": "两行均可加锁，尚未开始建单"
+        }
+      ],
+      "source": [
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1747,
+          "label": "分流前读取结算数据",
+          "match": "fetch_checkout_data("
+        },
+        {
+          "file": "saleor/checkout/calculations.py",
+          "line": 437,
+          "label": "价格写回事务",
+          "match": "with transaction.atomic():"
+        },
+        {
+          "file": "saleor/checkout/calculations.py",
+          "line": 440,
+          "label": "锁定结算单",
+          "match": "checkout_qs_select_for_update()"
+        },
+        {
+          "file": "saleor/checkout/calculations.py",
+          "line": 478,
+          "label": "写回商品行",
+          "match": "checkout_lines_bulk_update("
+        },
+        {
+          "file": "saleor/checkout/utils.py",
+          "line": 138,
+          "label": "锁定要更新的商品行",
+          "match": "checkout_lines_qs_select_for_update()"
+        },
+        {
+          "file": "saleor/checkout/lock_objects.py",
+          "line": 11,
+          "label": "商品行锁查询",
+          "match": "return CheckoutLine.objects.order_by(\"pk\").select_for_update(of=[\"self\"])"
+        }
+      ]
+    },
+    {
+      "id": "checkout",
+      "title": "只有目标结算单被挡住",
+      "summary": "同一表内，另一张结算单仍能被第二个连接锁定。",
+      "chain": "checkout",
+      "paths": [
+        "transaction",
+        "payment"
+      ],
+      "groups": [
+        "create"
+      ],
+      "models": [
+        "Checkout"
+      ],
+      "ok": true,
+      "runs": [
+        "transaction",
+        "payment"
+      ],
+      "steps": [
+        {
+          "actor": "A",
+          "action": "进入建单事务",
+          "observed": "按主键锁住本次结算单"
+        },
+        {
+          "actor": "B",
+          "action": "尝试锁同一行",
+          "observed": "立即返回 55P03"
+        },
+        {
+          "actor": "B",
+          "action": "改锁同一渠道的另一行",
+          "observed": "成功"
+        },
+        {
+          "actor": "B",
+          "action": "建单提交后查看原结算单",
+          "observed": "原结算单已删除，订单可见"
+        }
+      ],
+      "source": [
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1633,
+          "label": "交易记录路径锁结算单",
+          "match": "checkout = Checkout.objects.select_for_update().filter(pk=checkout_pk).first()"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1963,
+          "label": "支付后重新锁结算单",
+          "match": "Checkout.objects.select_for_update()"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1684,
+          "label": "交易记录路径清理结算单",
+          "match": "delete_checkouts([checkout_info.checkout.pk])"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1206,
+          "label": "支付对象路径清理结算单",
+          "match": "delete_checkouts([checkout_info.checkout.pk])"
+        }
+      ]
+    },
+    {
+      "id": "stock",
+      "title": "释放保存点后库存仍被锁住",
+      "summary": "两条建单路径都要等外层事务提交，另一连接才能锁住这行库存。",
+      "chain": "checkout",
+      "paths": [
+        "transaction",
+        "payment"
+      ],
+      "groups": [
+        "create"
+      ],
+      "models": [
+        "Stock",
+        "Checkout",
+        "Allocation"
+      ],
+      "ok": true,
+      "runs": [
+        "transaction",
+        "payment"
+      ],
+      "steps": [
+        {
+          "actor": "B",
+          "action": "分配前尝试锁库存",
+          "observed": "成功，语句完成即解锁"
+        },
+        {
+          "actor": "A",
+          "action": "锁库存并分配 2 件",
+          "observed": "事务内写入一条分配记录"
+        },
+        {
+          "actor": "B",
+          "action": "尝试锁同一库存和其他规格",
+          "observed": "同一行返回 55P03，其他规格可锁"
+        },
+        {
+          "actor": "B",
+          "action": "库存保存点释放后重试",
+          "observed": "库存与结算单仍锁定，已分配量仍读到 0"
+        },
+        {
+          "actor": "B",
+          "action": "建单事务提交后重试",
+          "observed": "库存可锁，已分配量变为 2"
+        }
+      ],
+      "source": [
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 90,
+          "label": "分配库存的事务装饰器",
+          "match": "@traced_atomic_transaction()"
+        },
+        {
+          "file": "saleor/core/tracing.py",
+          "line": 12,
+          "label": "装饰器进入 atomic",
+          "match": "with transaction.atomic():"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 146,
+          "label": "取得待分配的库存行",
+          "match": "stock_select_for_update_for_existing_qs(stocks)"
+        },
+        {
+          "file": "saleor/warehouse/lock_objects.py",
+          "line": 5,
+          "label": "只锁目标库存行",
+          "match": "return qs.order_by(\"pk\").select_for_update(of=([\"self\"]))"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 201,
+          "label": "写入分配记录",
+          "match": "Allocation.objects.bulk_create(allocations)"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 213,
+          "label": "更新库存已分配量",
+          "match": "Stock.objects.bulk_update(stocks_to_update_map.values(), [\"quantity_allocated\"])"
+        }
+      ]
+    },
+    {
+      "id": "commit",
+      "title": "订单可见后才触发回调",
+      "summary": "两个回调触发时订单已经提交，结算服务此后才返回。",
+      "chain": "checkout",
+      "paths": [
+        "transaction",
+        "payment"
+      ],
+      "groups": [
+        "response"
+      ],
+      "models": [
+        "Order",
+        "OrderLine",
+        "Allocation",
+        "Stock"
+      ],
+      "ok": true,
+      "runs": [
+        "transaction",
+        "payment"
+      ],
+      "steps": [
+        {
+          "actor": "B",
+          "action": "库存保存点释放后查询",
+          "observed": "看不到新增订单、订单行和分配记录"
+        },
+        {
+          "actor": "A",
+          "action": "观察建单事件和确认邮件的调用",
+          "observed": "依次触发，均已退出事务并恢复自动提交"
+        },
+        {
+          "actor": "B",
+          "action": "在两次回调中读取",
+          "observed": "每次均可见 1 张订单、1 条订单行、1 条分配记录，库存可锁"
+        },
+        {
+          "actor": "A",
+          "action": "结算服务返回",
+          "observed": "获得订单，本实验未发送通知或邮件"
+        }
+      ],
+      "source": [
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1382,
+          "label": "交易记录路径登记建单事件",
+          "match": "transaction.on_commit("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1394,
+          "label": "登记确认邮件",
+          "match": "transaction.on_commit("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 905,
+          "label": "支付对象路径登记建单事件",
+          "match": "transaction.on_commit("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 917,
+          "label": "登记确认邮件",
+          "match": "transaction.on_commit("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1788,
+          "label": "交易记录路径返回",
+          "match": "return order, False, {}"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1999,
+          "label": "支付对象路径返回",
+          "match": "return order, action_required, action_data"
+        }
+      ]
+    },
+    {
+      "id": "race",
+      "title": "预检后余量从 7 件减到 1 件",
+      "summary": "申请 2 件时，分配阶段重新检查库存，发现不足后撤销建单。",
+      "chain": "checkout",
+      "paths": [
+        "transaction"
+      ],
+      "groups": [
+        "create"
+      ],
+      "models": [
+        "Stock",
+        "Checkout",
+        "Order",
+        "OrderLine",
+        "Allocation"
+      ],
+      "ok": true,
+      "runs": [
+        "race"
+      ],
+      "steps": [
+        {
+          "actor": "A",
+          "action": "通过库存预检",
+          "observed": "已插入订单和订单行，尚未锁库存"
+        },
+        {
+          "actor": "B",
+          "action": "在加锁前把库存从 7 改到 1",
+          "observed": "独立提交成功"
+        },
+        {
+          "actor": "A",
+          "action": "锁库存并尝试分配 2 件",
+          "observed": "触发 InsufficientStock，回滚分配保存点"
+        },
+        {
+          "actor": "B",
+          "action": "保存点回滚后立即尝试加锁",
+          "observed": "库存可锁，结算单仍返回 55P03"
+        },
+        {
+          "actor": "B",
+          "action": "建单事务回滚后再次读取",
+          "observed": "结算单可锁，库存仍为 1，未新增订单、订单行或分配记录"
+        }
+      ],
+      "source": [
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 622,
+          "label": "预检库存",
+          "match": "check_stock_and_preorder_quantity_bulk("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1283,
+          "label": "先写订单行",
+          "match": "OrderLine.objects.bulk_create(order_lines)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1302,
+          "label": "再分配库存",
+          "match": "allocate_stocks("
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 198,
+          "label": "锁后库存不足即抛错",
+          "match": "raise InsufficientStock(insufficient_stock)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1705,
+          "label": "继续向外抛错",
+          "match": "raise"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1848,
+          "label": "转为结算校验错误",
+          "match": "error = prepare_insufficient_stock_checkout_validation_error(e)"
+        }
+      ]
+    },
+    {
+      "id": "rollback",
+      "title": "回滚会丢弃已登记的回调",
+      "summary": "故意在结算单删除后抛错，订单、分配和删除一起撤销。",
+      "chain": "checkout",
+      "paths": [
+        "transaction"
+      ],
+      "groups": [
+        "create",
+        "response"
+      ],
+      "models": [
+        "Checkout",
+        "Stock",
+        "Order",
+        "Allocation"
+      ],
+      "ok": true,
+      "runs": [
+        "rollback"
+      ],
+      "steps": [
+        {
+          "actor": "A",
+          "action": "删除结算单后、提交前",
+          "observed": "订单、订单行、分配各新增 1 条，两个回调待执行"
+        },
+        {
+          "actor": "B",
+          "action": "同时查看数据库",
+          "observed": "看不到新增记录，原结算单仍被锁定"
+        },
+        {
+          "actor": "A",
+          "action": "注入一次异常",
+          "observed": "整段建单事务回滚，两个回调均未调用"
+        },
+        {
+          "actor": "B",
+          "action": "重新查询",
+          "observed": "结算单和库存均可锁，已分配量为 0，三张表均无新增"
+        }
+      ],
+      "source": [
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1632,
+          "label": "建单事务",
+          "match": "with transaction.atomic():"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1578,
+          "label": "登记后续动作",
+          "match": "_post_create_order_actions("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1382,
+          "label": "交易记录路径登记建单事件",
+          "match": "transaction.on_commit("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1394,
+          "label": "登记确认邮件",
+          "match": "transaction.on_commit("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1684,
+          "label": "故障注入点在删除之后",
+          "match": "delete_checkouts([checkout_info.checkout.pk])"
+        }
+      ]
+    },
+    {
+      "id": "payment-stages",
+      "title": "准备、支付、建单分别提交",
+      "summary": "模拟网关收到请求时，2 件临时预留已可见，库存行仍可锁。",
+      "chain": "checkout",
+      "paths": [
+        "payment"
+      ],
+      "groups": [
+        "prepare",
+        "pay",
+        "create"
+      ],
+      "models": [
+        "Checkout",
+        "Payment",
+        "Reservation",
+        "Stock"
+      ],
+      "ok": true,
+      "runs": [
+        "payment"
+      ],
+      "steps": [
+        {
+          "actor": "A",
+          "action": "准备结算并写入临时预留",
+          "observed": "当前结算单被锁住，另一个结算单可锁"
+        },
+        {
+          "actor": "B",
+          "action": "准备事务提交后重试",
+          "observed": "结算单和支付行均可锁"
+        },
+        {
+          "actor": "B",
+          "action": "模拟网关收到请求时再试",
+          "observed": "结算单、支付行返回 55P03，库存可锁，看到 2 件预留"
+        },
+        {
+          "actor": "B",
+          "action": "支付事务提交后重试",
+          "observed": "结算单和支付行均恢复可锁"
+        },
+        {
+          "actor": "A",
+          "action": "进入建单事务",
+          "observed": "重新锁住结算单，再锁库存进行分配"
+        }
+      ],
+      "source": [
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1884,
+          "label": "准备时锁结算单",
+          "match": "checkout = Checkout.objects.select_for_update().filter(pk=checkout_pk).first()"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 2033,
+          "label": "写入临时预留",
+          "match": "Reservation.objects.bulk_create(reservations)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1922,
+          "label": "进入支付事务",
+          "match": "with transaction_with_commit_on_errors():"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1931,
+          "label": "锁定支付记录",
+          "match": "payment = Payment.objects.select_for_update().get(id=payment.id)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1089,
+          "label": "调用网关",
+          "match": "txn = gateway.process_payment("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1961,
+          "label": "重新开启建单事务",
+          "match": "with transaction_with_commit_on_errors():"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1963,
+          "label": "重新锁结算单",
+          "match": "Checkout.objects.select_for_update()"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 847,
+          "label": "分配库存",
+          "match": "allocate_stocks("
+        }
+      ]
+    },
+    {
+      "id": "payment-rejected",
+      "title": "网关拒付后，本地标记已提交",
+      "summary": "模拟网关先写测试标记再拒付。包装器提交支付事务后才抛出校验错误。",
+      "chain": "checkout",
+      "paths": [
+        "payment"
+      ],
+      "groups": [
+        "pay"
+      ],
+      "models": [
+        "Checkout",
+        "Payment"
+      ],
+      "ok": true,
+      "runs": [
+        "rejected"
+      ],
+      "steps": [
+        {
+          "actor": "A",
+          "action": "在模拟网关里把 to_confirm 改为 true",
+          "observed": "仅用这个测试标记观察事务，不发生扣款"
+        },
+        {
+          "actor": "B",
+          "action": "支付事务退出前读取标记",
+          "observed": "仍为 false"
+        },
+        {
+          "actor": "A",
+          "action": "模拟网关返回失败",
+          "observed": "执行提交回调后抛出 ValidationError"
+        },
+        {
+          "actor": "B",
+          "action": "失败后读取",
+          "observed": "标记已为 true，结算处理时间已清空，未建单"
+        }
+      ],
+      "source": [
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1922,
+          "label": "进入支付事务",
+          "match": "with transaction_with_commit_on_errors():"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1931,
+          "label": "锁定支付记录",
+          "match": "payment = Payment.objects.select_for_update().get(id=payment.id)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1089,
+          "label": "调用网关",
+          "match": "txn = gateway.process_payment("
+        },
+        {
+          "file": "saleor/core/transactions.py",
+          "line": 12,
+          "label": "包装器进入事务",
+          "match": "with traced_atomic_transaction():"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1101,
+          "label": "网关失败",
+          "match": "raise PaymentError(txn.error)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1104,
+          "label": "转为校验异常",
+          "match": "raise ValidationError(str(e), code=CheckoutErrorCode.PAYMENT_ERROR.value) from e"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 2055,
+          "label": "清空处理时间",
+          "match": "checkout.completing_started_at = None"
+        },
+        {
+          "file": "saleor/core/transactions.py",
+          "line": 20,
+          "label": "退出事务后重抛",
+          "match": "raise error"
+        }
+      ]
+    },
+    {
+      "id": "payment-db-error",
+      "title": "数据库异常只回滚支付阶段",
+      "summary": "模拟网关触发数据库异常，测试标记被撤销，上一段已提交的处理时间仍在。",
+      "chain": "checkout",
+      "paths": [
+        "payment"
+      ],
+      "groups": [
+        "pay"
+      ],
+      "models": [
+        "Checkout",
+        "Payment"
+      ],
+      "ok": true,
+      "runs": [
+        "dbError"
+      ],
+      "steps": [
+        {
+          "actor": "A",
+          "action": "写入同样的 to_confirm 测试标记",
+          "observed": "当前事务内改为 true"
+        },
+        {
+          "actor": "A",
+          "action": "故意执行除零查询",
+          "observed": "PostgreSQL 返回 22012，支付事务回滚，提交回调未触发"
+        },
+        {
+          "actor": "B",
+          "action": "失败后读取",
+          "observed": "标记仍为 false，准备阶段的处理时间仍在，未建单"
+        }
+      ],
+      "source": [
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1889,
+          "label": "准备阶段设置处理时间",
+          "match": "checkout.completing_started_at = timezone.now()"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1922,
+          "label": "进入支付事务",
+          "match": "with transaction_with_commit_on_errors():"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1931,
+          "label": "锁定支付记录",
+          "match": "payment = Payment.objects.select_for_update().get(id=payment.id)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1089,
+          "label": "调用网关",
+          "match": "txn = gateway.process_payment("
+        },
+        {
+          "file": "saleor/core/transactions.py",
+          "line": 12,
+          "label": "包装器进入事务",
+          "match": "with traced_atomic_transaction():"
+        },
+        {
+          "file": "saleor/core/transactions.py",
+          "line": 15,
+          "label": "数据库异常直接向外抛出",
+          "match": "except DatabaseError:"
+        }
+      ]
+    }
+  ],
+  "observations": {
+    "transaction": {
+      "events": [
+        "lockPrice",
+        "priceCommitted",
+        "lockCheckout",
+        "insertOrder",
+        "insertLine",
+        "beforeStock",
+        "lockStock",
+        "insertAllocation",
+        "stockSavepointReleased",
+        "order_created",
+        "send_order_confirmation",
+        "returnOrder"
+      ],
+      "callbacks": [
+        "order_created",
+        "send_order_confirmation"
+      ],
+      "reprice": [
+        "55P03",
+        "55P03"
+      ],
+      "afterReprice": [
+        "free",
+        "free"
+      ],
+      "checkoutLocks": [
+        "55P03",
+        "free"
+      ],
+      "beforeStock": "free",
+      "uncommittedRows": [
+        0,
+        0,
+        0
+      ],
+      "stockLocks": [
+        "55P03",
+        "free"
+      ],
+      "stockSavepointRelease": [
+        "55P03",
+        "55P03"
+      ],
+      "allocatedBeforeCommit": 0,
+      "rowsBeforeCommit": [
+        0,
+        0,
+        0
+      ],
+      "rowsAfterExit": [
+        1,
+        1,
+        1
+      ],
+      "checkoutAfterExit": "missing",
+      "stockAfterExit": "free",
+      "allocatedAfterExit": 2,
+      "quantityAfterExit": 7
+    },
+    "payment": {
+      "events": [
+        "lockPrice",
+        "priceCommitted",
+        "lockPrepare",
+        "prepareCommitted",
+        "lockPay",
+        "lockPayment",
+        "gateway",
+        "payCommitted",
+        "lockCheckout",
+        "insertOrder",
+        "insertLine",
+        "beforeStock",
+        "lockStock",
+        "insertAllocation",
+        "stockSavepointReleased",
+        "order_created",
+        "send_order_confirmation",
+        "returnOrder"
+      ],
+      "callbacks": [
+        "order_created",
+        "send_order_confirmation"
+      ],
+      "reprice": [
+        "55P03",
+        "55P03"
+      ],
+      "afterReprice": [
+        "free",
+        "free"
+      ],
+      "prepareLocks": [
+        "55P03",
+        "free"
+      ],
+      "afterPrepare": [
+        "free",
+        "free"
+      ],
+      "payLock": "55P03",
+      "paymentLock": "55P03",
+      "gatewayLocks": [
+        "55P03",
+        "55P03",
+        "free"
+      ],
+      "gatewayReserved": [
+        2
+      ],
+      "afterPay": [
+        "free",
+        "free"
+      ],
+      "checkoutLocks": [
+        "55P03",
+        "free"
+      ],
+      "beforeStock": "free",
+      "uncommittedRows": [
+        0,
+        0,
+        0
+      ],
+      "stockLocks": [
+        "55P03",
+        "free"
+      ],
+      "stockSavepointRelease": [
+        "55P03",
+        "55P03"
+      ],
+      "allocatedBeforeCommit": 0,
+      "rowsBeforeCommit": [
+        0,
+        0,
+        0
+      ],
+      "rowsAfterExit": [
+        1,
+        1,
+        1
+      ],
+      "checkoutAfterExit": "missing",
+      "stockAfterExit": "free",
+      "allocatedAfterExit": 2,
+      "quantityAfterExit": 7
+    },
+    "race": {
+      "events": [
+        "lockPrice",
+        "priceCommitted",
+        "lockCheckout",
+        "insertOrder",
+        "insertLine",
+        "beforeStock",
+        "competitorCommitted",
+        "lockStock",
+        "stockSavepointRolledBack",
+        "insufficientStock"
+      ],
+      "callbacks": [],
+      "reprice": [
+        "55P03",
+        "55P03"
+      ],
+      "afterReprice": [
+        "free",
+        "free"
+      ],
+      "checkoutLocks": [
+        "55P03",
+        "free"
+      ],
+      "beforeStock": "free",
+      "uncommittedRows": [
+        0,
+        0,
+        0
+      ],
+      "competitorWrites": 1,
+      "stockLocks": [
+        "55P03",
+        "free"
+      ],
+      "stockSavepointRollback": [
+        "55P03",
+        "free"
+      ],
+      "rowsAfterExit": [
+        0,
+        0,
+        0
+      ],
+      "checkoutAfterExit": "free",
+      "stockAfterExit": "free",
+      "allocatedAfterExit": 0,
+      "quantityAfterExit": 1
+    },
+    "rollback": {
+      "events": [
+        "lockPrice",
+        "priceCommitted",
+        "lockCheckout",
+        "insertOrder",
+        "insertLine",
+        "beforeStock",
+        "lockStock",
+        "insertAllocation",
+        "stockSavepointReleased",
+        "abortAfterDelete",
+        "rolledBack"
+      ],
+      "callbacks": [],
+      "reprice": [
+        "55P03",
+        "55P03"
+      ],
+      "afterReprice": [
+        "free",
+        "free"
+      ],
+      "checkoutLocks": [
+        "55P03",
+        "free"
+      ],
+      "beforeStock": "free",
+      "uncommittedRows": [
+        0,
+        0,
+        0
+      ],
+      "stockLocks": [
+        "55P03",
+        "free"
+      ],
+      "stockSavepointRelease": [
+        "55P03",
+        "55P03"
+      ],
+      "allocatedBeforeCommit": 0,
+      "rowsBeforeCommit": [
+        0,
+        0,
+        0
+      ],
+      "localBeforeAbort": [
+        1,
+        1,
+        1
+      ],
+      "peerBeforeAbort": [
+        0,
+        0,
+        0
+      ],
+      "localCheckoutBeforeAbort": false,
+      "peerCheckoutBeforeAbort": "55P03",
+      "pendingBeforeAbort": [
+        "order_created",
+        "send_order_confirmation"
+      ],
+      "rowsAfterExit": [
+        0,
+        0,
+        0
+      ],
+      "checkoutAfterExit": "free",
+      "stockAfterExit": "free",
+      "allocatedAfterExit": 0,
+      "quantityAfterExit": 7
+    },
+    "rejected": {
+      "events": [
+        "lockPrice",
+        "priceCommitted",
+        "lockPrepare",
+        "prepareCommitted",
+        "lockPay",
+        "lockPayment",
+        "gateway",
+        "payCommitted",
+        "validationError"
+      ],
+      "callbacks": [],
+      "reprice": [
+        "55P03",
+        "55P03"
+      ],
+      "afterReprice": [
+        "free",
+        "free"
+      ],
+      "prepareLocks": [
+        "55P03",
+        "free"
+      ],
+      "afterPrepare": [
+        "free",
+        "free"
+      ],
+      "payLock": "55P03",
+      "paymentLock": "55P03",
+      "gatewayLocks": [
+        "55P03",
+        "55P03",
+        "free"
+      ],
+      "gatewayReserved": [
+        2
+      ],
+      "markerBeforeExit": false,
+      "afterPay": [
+        "free",
+        "free"
+      ],
+      "rowsAfterExit": [
+        0,
+        0,
+        0
+      ],
+      "checkoutAfterExit": "free",
+      "stockAfterExit": "free",
+      "allocatedAfterExit": 0,
+      "quantityAfterExit": 7,
+      "paymentAfterExit": "free",
+      "markerAfterExit": true,
+      "startedAfterExit": false
+    },
+    "dbError": {
+      "events": [
+        "lockPrice",
+        "priceCommitted",
+        "lockPrepare",
+        "prepareCommitted",
+        "lockPay",
+        "lockPayment",
+        "gateway",
+        "databaseError"
+      ],
+      "callbacks": [],
+      "reprice": [
+        "55P03",
+        "55P03"
+      ],
+      "afterReprice": [
+        "free",
+        "free"
+      ],
+      "prepareLocks": [
+        "55P03",
+        "free"
+      ],
+      "afterPrepare": [
+        "free",
+        "free"
+      ],
+      "payLock": "55P03",
+      "paymentLock": "55P03",
+      "gatewayLocks": [
+        "55P03",
+        "55P03",
+        "free"
+      ],
+      "gatewayReserved": [
+        2
+      ],
+      "markerBeforeExit": false,
+      "dbError": "22012",
+      "rowsAfterExit": [
+        0,
+        0,
+        0
+      ],
+      "checkoutAfterExit": "free",
+      "stockAfterExit": "free",
+      "allocatedAfterExit": 0,
+      "quantityAfterExit": 7,
+      "paymentAfterExit": "free",
+      "markerAfterExit": false,
+      "startedAfterExit": true
+    }
+  }
+}

@@ -1,0 +1,125 @@
+"""Build a portable demo with two genuine Git repositories, no hooks, logs or local config."""
+from __future__ import annotations
+
+from collections import OrderedDict
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import zipfile
+
+
+root = Path(__file__).resolve().parents[1]
+target = root / "Invaria-demo.zip"
+saleor = root / "output/sources/saleor"
+orbit = root / "orbit-shop"
+prefix = "Invaria/"
+config = """[core]
+    repositoryformatversion = 0
+    filemode = false
+    bare = false
+    logallrefupdates = true
+    symlinks = false
+    autocrlf = false
+"""
+remote = """[remote "origin"]
+    url = https://github.com/saleor/saleor.git
+    fetch = +refs/heads/main:refs/remotes/origin/main
+[branch "main"]
+    remote = origin
+    merge = refs/heads/main
+"""
+
+
+def git(where, *args, data=None, env=None):
+    return subprocess.check_output(
+        ["git", "--no-replace-objects", *args], cwd=where, input=data, env=env
+    )
+
+
+def repository(out, where, refs, tmp, upstream=False):
+    """Only export objects reachable from the known references, and canonical blobs."""
+    head = refs["refs/heads/main"]
+    base = prefix + where.relative_to(root).as_posix() + "/"
+    print("Packing", where.name, head, flush=True)
+    tmp.mkdir()
+    idx = tmp / "index"
+    git(where, "read-tree", head, env={**os.environ, "GIT_INDEX_FILE": str(idx)})
+    out.write(idx, base + ".git/index")
+    out.writestr(base + ".git/config", config + (remote if upstream else ""))
+    out.writestr(base + ".git/HEAD", "ref: refs/heads/main\n")
+    for name, oid in refs.items():
+        out.writestr(base + ".git/" + name, oid + "\n")
+    if upstream:
+        out.writestr(base + ".git/refs/remotes/origin/main", head + "\n")
+        shallow = where / ".git/shallow"
+        if shallow.exists():
+            parents = git(where, "rev-list", "--max-parents=0", head).decode().splitlines()
+            cut = [line for line in shallow.read_text().splitlines() if line in parents]
+            if cut:
+                out.writestr(base + ".git/shallow", "\n".join(cut) + "\n")
+    pack = tmp / "pack"
+    git(where, "pack-objects", "--quiet", "--revs", str(pack),
+        data=("\n".join(dict.fromkeys(refs.values())) + "\n").encode())
+    for part in tmp.glob("pack-*"):
+        out.write(part, base + ".git/objects/pack/" + part.name,
+                  compress_type=zipfile.ZIP_STORED if part.suffix == ".pack" else zipfile.ZIP_DEFLATED)
+
+    entries = git(where, "ls-tree", "-rz", head).rstrip(b"\0").split(b"\0")
+    with subprocess.Popen(["git", "--no-replace-objects", "cat-file", "--batch"], cwd=where,
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as cat:
+        for record in entries:
+            header, filename = record.split(b"\t", 1)
+            mode, kind, oid = header.split()
+            if kind != b"blob":
+                raise RuntimeError("Unsupported tree entry")
+            cat.stdin.write(oid + b"\n")
+            cat.stdin.flush()
+            actual, typename, length = cat.stdout.readline().split()
+            if actual != oid or typename != b"blob":
+                raise RuntimeError("Unexpected blob")
+            content = cat.stdout.read(int(length))
+            if cat.stdout.read(1) != b"\n":
+                raise RuntimeError("Bad Git stream")
+            # Windows checkouts use regular files containing symlink targets.
+            out.writestr(base + filename.decode(), content)
+        cat.stdin.close()
+    if cat.returncode:
+        raise RuntimeError("Git blob export failed")
+
+
+def main():
+    import gzip
+    snapshot = json.loads(gzip.decompress((root / "vendor/saleor-index.json.gz").read_bytes()))
+    heads = OrderedDict()
+    ref_list = git(root, "bundle", "list-heads", "vendor/orbit-shop.bundle").decode()
+    for line in ref_list.splitlines():
+        oid, name = line.split()
+        if name.startswith(("refs/heads/", "refs/tags/")):
+            heads[name] = oid
+    if len(heads) != 9 or "refs/heads/main" not in heads:
+        raise RuntimeError("Check the expected Orbit branches before packaging")
+    with tempfile.TemporaryDirectory(prefix="invaria-pack-") as work:
+        tmp = Path(work)
+        with zipfile.ZipFile(tmp / target.name, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as out:
+            for name in ("README.md", "index.html", "start.cmd", "start-workbench.cmd", "server.mjs", "package.json", ".gitignore"):
+                out.write(root / name, prefix + name)
+            for folder in ("ui", "lib", "model", "tests", "scripts", "vendor", "examples"):
+                for path in sorted((root / folder).glob("*")):
+                    if path.is_file() and not path.is_symlink() and not path.name.startswith("."):
+                        out.write(path, prefix + path.relative_to(root).as_posix())
+            repository(out, orbit, heads, tmp / "orbit")
+            repository(out, saleor, {"refs/heads/main": snapshot["rev"]}, tmp / "saleor", True)
+        with zipfile.ZipFile(tmp / target.name) as check:
+            if check.testzip():
+                raise RuntimeError("Archive verification failed")
+            print("Verified", len(check.namelist()), "files")
+        data = (tmp / target.name).read_bytes()
+        target.write_bytes(data)
+        print(target.name, len(data), "bytes", sha256(data).hexdigest())
+
+
+if __name__ == "__main__":
+    main()

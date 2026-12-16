@@ -1,0 +1,161 @@
+# Invaria · 项目全景与变更审查
+
+**打开 [index.html](index.html)** 就能从 Saleor 的用途和核心能力开始浏览。网店和商家后台共用这套电商后端。可以从发布商品、加入购物车、提交订单、发货履约开始，按需展开关联操作、业务步骤、模块、文件和源码。首页的业务视图与模块视图共用一张图。
+
+Windows 上双击 [start.cmd](start.cmd) 可启用本地 Git 读取、SQLite 复验和合并预检。需要 Node.js 24 或以上版本和 Git，无需安装 npm 依赖。也可以在项目根目录运行 `node server.mjs`。默认打开 [127.0.0.1:4173](http://127.0.0.1:4173/)，端口被占用时以终端输出为准。
+
+如已安装 Local API Workbench，可以用 [start-workbench.cmd](start-workbench.cmd) 直接调用它的 SQLite 只读查询器。默认与 Invaria 同级放置，读取 Invaria 附带的空库。设置 `INVARIA_WORKBENCH_ROOT` 和 `INVARIA_DB` 可以指定其他路径。见[数据库接入](model/workbench.md)。
+
+## 从问题进入仓库
+
+| 想了解什么 | 入口 | 能看到什么 |
+| --- | --- | --- |
+| 仓库做什么 | [项目全景](index.html#saleor/overview) → [功能链路](index.html#saleor/chains) | 12 条标注链路，覆盖顾客、商家和系统任务。 |
+| 发布商品要传什么 | [填写商品资料](index.html#saleor/chain/publish/productInput/api) | GraphQL 请求、参数、必填条件和写入的实体。上架渠道使用另一条请求。 |
+| 名称校验由谁执行 | [商品名称](index.html#saleor/chain/publish/productInput/data~Product~fields~name) → [上限改为 120](index.html#saleor/example/product-name) | 从字段定位声明、验证代码和数据库列。对照示例补丁、12 组接口输入与实际写入。 |
+| 一个字段来自哪个父类 | [商品继承树](index.html#saleor/entities/Product~tree~SeoModel) → [外键关系](index.html#saleor/entities/Product~refs) | 区分继承、引用与被引用，逐层展开相邻类和表，再回到业务步骤。 |
+| 模型与表会不会不一致 | [促销规则](index.html#saleor/entities/PromotionRule~db~variants_dirty) | 对照迁移后的 PostgreSQL 列、模型声明和历史迁移。也能导入实际部署的单表结构。 |
+| 下单何时释放锁 | [事务边界](index.html#saleor/chain/checkout/allocate/tx) → [两个会话的实测](index.html#saleor/chain/checkout/allocate/tx~transaction~create~evidence) | 分开发生的原子写入分别画框。切换支付路径、点锁或查看保存点回滚后的实测结果。 |
+| 这一步怎么测 | [填写商品资料的测试](index.html#saleor/chain/publish/productInput/tests) → [历次运行](index.html#saleor/standards/runs) · [静态规则](index.html#saleor/standards/rules) | 按步骤、整条链路和检查配置分别看断言、运行结果与缺口。 |
+| 谁决定结算与库存 | [提交订单](index.html#saleor/chain/checkout/paymentChoice) → 选择支付路径 | 两个出口分别展开到计价和库存分配。可再进入支付分支的源码导览。 |
+| 增加了哪一步 | [并发加购](index.html#saleor/review/cart) | 对照插入的锁内重新匹配步骤，以及旧商品行匹配中传递的强制新建标记。 |
+| 无代码变化的新风险 | [重复商品行反例](index.html#saleor/review/race) | 逐步回放同一版本下的交错，查看模型输入和日志，再跳到修复提交。 |
+| 内部行为如何波及多个入口 | [多仓库存](index.html#saleor/review/stock) | 在检查草稿和转单之间切换，逐层展开输入输出、SQL、[49 组实测](index.html#saleor/change)和 Git 差异。 |
+| 缩短链路、增加可选分支 | [移除多余查询](index.html#saleor/review/promotion) · [员工通知](index.html#saleor/review/notify) | 原路径和新路径并排，区分删除和提交后的条件回调。 |
+| 修复后如何预防同类问题 | [渠道筛选](index.html#saleor/review/filter) → [静态规则](index.html#saleor/review/lint) | 将原始故障、隔离执行和随后增加的 Semgrep 规则关联。 |
+| 怎样审查本地改动 | [变更审查](index.html#saleor/reviews) → 定位新变更 | 从真实补丁或工作区自动找位置，补充业务变化后生成对照图和交接单。 |
+| 怎样复用回归条件 | [回归条件](index.html#rules/risk/regressions) → 加入 4 条典型条件 | 选择不同候选重跑，核对预期、上次和本次的实际结果。 |
+| 如何改进长期约束 | 左上角切到 [orbit-shop](index.html#overview/risk) | 修改示例、验证候选、检查覆盖盲区和合并条件。 |
+
+红色 − 表示修改前，绿色 + 表示修改后，黄色标出共同节点的内部变化。版本颜色与验证结果分开。`Ctrl K` 搜索链路、步骤、文件和提交，`Esc` 关闭浮层，方向键可以单步回放。可将常用链路固定到侧栏，或导出说明交接。
+
+## 定位自己的改动
+
+在 [变更审查](index.html#saleor/reviews) 选择“定位新变更”。可以粘贴 Git diff、打开文本补丁、读取一份收录提交的原始补丁，或在本地服务中读取 Saleor 当前工作区。工作区比较基准是 `b53cd68`。未跟踪文件只列出路径。输入只在当前标签页内分析，不应用补丁或执行其中的代码。
+
+可以先用随附的三个例子走一遍。
+
+1. 打开 [stock.diff](examples/stock.diff)，点击“载入说明”，选择 [stock.review.json](examples/stock.review.json)。打开“链路对照”，在“检查订单草稿”和“草稿转订单”之间切换。两个入口都在第 3 步使用同一库存判断。右侧对照前后输出和代码。点击“导出交接单”可得到[这份 Markdown](examples/stock.md)。
+2. 打开 [channel-description.diff](examples/channel-description.diff)。它来自 Saleor 提交 `5af2709` 对单个渠道文件的修改。两层静态导入可以追到发布商品，但差异只清理了旧版本说明。选择“归为辅助改动”，或者载入 [channel-description.review.json](examples/channel-description.review.json)。这两个片段会进入审查汇总。
+
+3. [调整商品名称长度](index.html#saleor/example/product-name) 是独立的[示例补丁](examples/product-name.diff)。一个字段变动关联到填写和保存两步。界面可查看这份补丁的边界实验，[示例交接单](examples/product-name.md) 同时列出实测结果、关联定义和复核建议。补丁内容或基准改变就不再附带该实验。
+
+定位分为语句、同函数、关联定义和未定位四类。实体字段、约束、迁移、接口、锁和事务可以关联到各自步骤。测试和静态规则的调整单列，不能直接推断线上行为变了。未定位的实现文件还会列出同文件或两层以内的静态导入线索，跳过测试与已知仅用于类型检查的导入。这些关联无法证明运行时经过了哪个分支。为片段补充说明，可以指定新增、移除、替换、换序、分支、内部行为或约束变化。共享步骤可以选择同步到多条链路。文档、测试、工具等辅助改动单列，需写明依据。
+
+业务说明、文件关联与运行证据分别保存。导出记录后，下一位维护者读取相同补丁即可载入说明。补丁内容或快照变化时拒绝套用旧说明。“记住文件关联”只在本地保存路径与步骤标识。通过“文件关联”可查看、删除或单独导出。再次修改同一文件会收到排查提示，不能据此断言行为和检查结果。
+
+命令行和 HTML 共用定位、比较与交接规则。在项目根目录执行下列命令。
+
+```sh
+node scripts/impact.mjs
+node scripts/impact.mjs examples/stock.diff --review examples/stock.review.json --markdown
+node scripts/impact.mjs examples/stock.diff --review examples/stock.review.json --require-reviewed
+node scripts/impact.mjs examples/product-name.diff --markdown
+node scripts/impact.mjs path/to/change.diff --links path/to/links.json
+```
+
+缺省比较 Saleor 工作区。`--require-reviewed` 在仍有未说明片段时返回 1，输入错误、记录冲突或快照不符时返回 2，所有片段有说明时返回 0。该选项检查说明是否齐全，不能验证内容是否正确，也不授予合并许可。`--markdown` 生成供阅读的交接单，默认输出 JSON。
+
+[规则与扩展说明](model/README.md) 介绍如何登记功能、对齐结构、处理分支变化和保留未知项。[链路目录](model/saleor.mjs) 单独维护业务词汇、源码引用和审查说明。[比较器](lib/chains.mjs) 依据稳定标识计算变化。自动定位使用静态位置，完整的业务解释仍需人工标注。
+
+## 两个真实仓库
+
+### [orbit-shop](orbit-shop/) · 可执行交易样例
+
+这是为演示编写的独立 Git 仓库，有 8 个本地分支、9 个提交，包含订单、库存、支付准入、SQLite、规约和可执行检查。没有真实支付。随附 [Git bundle](vendor/orbit-shop.bundle) 保存固定历史，网页切换候选只在隔离副本中读取和运行，不会改变你编辑中的分支。
+
+| 分支 | 预期观察 |
+| --- | --- |
+| `main` | 可信对照基线。事务中重读库存 |
+| `refactor/reserve-stock` | 复用旧余额，INV-01 拒绝超卖 |
+| `fix/atomic-reserve` | 单条 SQL 按余量扣减，全部通过 |
+| `regression/payment` | 缺货仍开放支付，ORD-01 拒绝 |
+| `review/criteria` | 检查被削弱，6 条都绿，独立预检仍要求单独审查 |
+| `lab/partial-release` | 故意把归还件数写死为 1，旧检查漏检 |
+| `lab/quantity-check` | 单独的实验基线，扩展取消用例，业务代码与修复版相同 |
+| `lab/retest-partial-release` | 相同缺陷遇到扩展用例，ORD-02 失败 |
+
+[并发下单](index.html#review/risk/flow/race) 的 6 种交错有 4 种超卖。打开黄色步骤对照实际结果，再查看修复方案。采纳方案或勾选任务不会改变验证结论。切换候选之后重新验证，最后用独立的合并预检核对。另见[取消多件商品的覆盖盲区](index.html#lab)。
+
+编辑 [库存实现](orbit-shop/src/inventory/reserve.mjs) 或 [支付判断](orbit-shop/src/payments/authorize.mjs)。从顶部分支菜单选择“读取本地工作区”，再点“运行验证”。窗口处于前台时大约每 7 秒复查一次，在对话框外工作。未提交的变化也会让证据失效。建议只运行自己信任的本地示例代码。服务仅监听回环地址，验证会以当前用户身份在本机执行代码，没有沙箱。
+
+从项目根目录可以直接运行这些命令。前两条检查当前工作区，下面的合并预检要求 `orbit-shop` 处于干净的 main 分支。故意带有回归的候选会返回非零退出码。
+
+```sh
+node orbit-shop/example.mjs
+node orbit-shop/checks/gate.mjs --base main
+node orbit-shop/checks/merge.mjs refactor/reserve-stock
+node orbit-shop/checks/merge.mjs fix/atomic-reserve
+node orbit-shop/checks/merge.mjs review/criteria
+node scripts/coverage.mjs
+```
+
+- 规则见 [spec/rules.json](orbit-shop/spec/rules.json)，行为检查见 [checks/scenarios.mjs](orbit-shop/checks/scenarios.mjs)。内容指纹涵盖 src、checks、spec、.github 和 package.json，统一文本换行后计算 SHA-256。未映射的新源码会阻塞。静态边界检查仅识别预先定义的模式。
+- [合并脚本](orbit-shop/checks/merge.mjs) 从当前可信基线执行，检查标准改动、候选提交和实际结果。默认只做预检，界面从不请求实际合并。只有命令行明确加入 `--apply` 才会尝试快进。附带的自动化测试只对一次性副本使用它。
+- 当前没有远端分支保护。手动执行 Git 合并仍可绕过本地命令。生产环境需要独立可信的 CI、受保护的合并入口、规则审查权限和不可篡改的运行记录。
+- “执行任务”只显示工作进度。人工复核与方案采纳仅存本机。证据需要绑定代码和规则，不能靠人工操作标绿。
+- 两条 SQLite 连接共享一个临时数据库。每个客户端按先读后提交的顺序放行，枚举 6 种可复现的交错。这些检查尚未覆盖真实分布式时序、故障恢复和任意数量的请求。
+
+#### 将发现的问题保存为回归条件
+
+在[覆盖盲区](index.html#lab)选择 2 件并点“保存为回归条件”。本地服务会用同一组输入复现历史漏退版本。库存 3 件，购买 2 件，第一次取消后应回到 3 件，故障版只回到 2 件。重复取消也没有补齐。每次执行场景都会重新创建独立的 SQLite 内存数据库。
+
+在[回归条件](index.html#rules/risk/regressions)点击“加入 4 条典型条件”和“运行验证”。并发场景以两个订单的读取、提交顺序 A 读、B 读、A 写、B 写为准。风险版会在 3 件库存上批准两笔各 2 件的订单。切换到“原子扣减”后上次结果过期，重新验证即可对照。也可以自己录入初始库存、数量和场景，或导入 [quality-policy.json](examples/quality-policy.json)。
+
+条件默认保存在当前浏览器，可导出到团队管理的文件。导入时合并去重，只恢复数字和场景标识，丢弃报告中的结论。检查绑定候选提交、源码指纹、检查器版本和输入列表。离线文件运行内存适配器。本地页面验证和独立预检会重跑保存的条件。仓库原有的六条规则不被修改。
+
+```sh
+node scripts/regression.mjs fixed examples/quality-policy.json
+node scripts/regression.mjs risk examples/quality-policy.json
+node scripts/regression.mjs partial examples/quality-policy.json
+node scripts/regression.mjs work examples/quality-policy.json
+```
+
+`fixed` 通过，`risk` 和 `partial` 复现回归并返回 1。`work` 检查当前 orbit-shop 工作区。也可以使用 `base`、`payment` 和 `criteria`。命令本身只核对指定的回归条件。通过返回 0，未通过返回 1，执行不完整返回 2。在团队流程中需要分别执行仓库检查与已审查的回归文件，不能只依赖某个浏览器中保存的状态。
+
+### [Saleor](output/sources/saleor/) · 开源项目的固定浅克隆
+
+保留 [b53cd68](https://github.com/saleor/saleor/tree/b53cd6818e1bfa31037f27285a248bd89aa1dd06) 的实际工作树和 81 个提交的历史。4,743 个跟踪文件中解析了 4,397 个 Python 文件，提取了 17,178 对内部文件导入。导览由人工选取业务路径，任意 Python 文件的入口和测试候选由语法树索引查找。两者分别标明依据。
+
+- 文件详情中的“找入口与测试”默认反向查找两层，可扩到四层。每个起点只展示一条最短路径。测试代码不会作为中间跳板。跳过显式正向 TYPE_CHECKING 守卫，其他条件导入仍可能存在。接口候选来自 GraphQL 中定义变更方法的文件。静态导入无法证明运行时调用、测试覆盖或没有其他风险。
+- [交接单样例](examples/checkout-stock.md) 包含固定提交的行链接、导入语句和需要核对的事项。复制的页面链接用于同一台电脑上的服务，给其他人分享时建议提供 Markdown 或完整项目包。
+- [Saleor #19876 的真实提交](https://github.com/saleor/saleor/commit/62c1fd378587345ab245bc242baf52456cde7f51) 修复不同仓库同量库存被去重的问题。[复现脚本](scripts/saleor-case.py) 核对原始 Git 对象，提取原聚合、校验函数及测试体，在最小 Django ORM 与 SQLite 数据库里执行。两个合格仓库各有 2 件，申请 3 件时，修复前读出 2，修复后读出 4。额外 49 组双仓输入，从 6 组少算降到 0 组。
+- 上述 SQLite 复盘只覆盖双仓、无分配、无预留的条件。额外 49 组输入和上游 2 个参数化用例分开记录。
+- [实体、事务和测试的证据](model/evidence.md) 来自另一组实验。已在隔离的 PostgreSQL 上执行完整迁移，核对 137 个实体对应的表，运行 76 个参数化后的指定用例，分别观察下单锁与商品名称边界。只运行了选定的 Saleor 测试。[静态规则](index.html#saleor/standards/rules) 另收录 Ruff 0.12.11 对 4,388 个文件的只读检查，支持按编号、名称和类别查规则。其他工具显示配置及触发范围。可从任一节点追溯来源和未验证的部分。
+
+## 长期效果的判断依据
+
+这份原型提供可复现的具体缺陷和约束，尚无团队长期使用数据。接入日常流程后，可以按版本跟踪未定位的改动、失效证据、规则例外、合并后回归与同类问题复发，以及维护者从收到改动到定位受影响步骤所需的时间。应同时核对判断是否正确、是否漏掉分支。单次操作更快并不能证明长期质量提升。
+
+## 改界面、重建与测试
+
+- [ui/](ui/) 是原生 HTML、CSS 和 JavaScript 源码。[panorama.js](ui/panorama.js) 管全景和链路目录，[compare.js](ui/compare.js) 管图形对照与代码段，[trace.js](ui/trace.js) 管模型回放和证据，[importer.js](ui/importer.js) 管新补丁。[shell.js](ui/shell.js) 管布局，[graph.js](ui/graph.js) 管业务图和回放，[events.js](ui/events.js) 管交互，[coverage.js](ui/coverage.js) 管规则实验，[routes.js](ui/routes.js) 管路径和交接单。
+- [domain.js](ui/domain.js) 组织节点详情、事务边界和锁，[entities.js](ui/entities.js) 展开属性和父子类，[database.js](ui/database.js) 核对表结构，[quality.js](ui/quality.js) 关联测试和静态规则，[linked-impact.js](ui/linked-impact.js) 连接改动与定义。[扩展指南](model/evidence.md) 说明如何更新标注、重建索引和复跑实验。
+- [lib/](lib/) 管 Git 快照、证据指纹与对照实验。[server.mjs](server.mjs) 提供本地接口。预置证据和静态资源在 [vendor/](vendor/)。编辑源文件后运行以下命令，不建议直接改生成的 HTML。
+
+```sh
+node scripts/build.mjs
+npm test
+```
+
+**独立 HTML** 内嵌字体、图标、候选源码、SQLite 报告、TLC 输出、Saleor 路径、127 个重点文件全文、Django 实体、迁移后的表结构与实验记录。离线重跑使用相同业务函数与检查场景，以及浏览器内存库存。独立 Git 预检、读取工作区、未内嵌的 Saleor 源码和重跑对照实验依赖本地服务。界面使用现代 Chrome 或 Edge 的 DecompressionStream。
+
+**可选的证据重建**。常规修改界面无需下列步骤。重新生成模型证据需 Java 17 与固定的 [TLC 1.7.4](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4)。项目包提供已记录的结果，JAR 由可选脚本下载并核对 SHA-256，也可设置 `TLA2TOOLS` 指向已下载的同版文件。orbit-shop 模型只描述两个各请求 1 件的客户端、初始库存 1 件与原子提交边界。Saleor 加购模型只描述两个请求、同一规格、初始空车及每次加购两件。模型结果与实现证据独立。
+
+```sh
+node scripts/get-tlc.mjs
+node scripts/snapshot.mjs
+node scripts/coverage.mjs --write
+node scripts/cart-model.mjs --write
+uv run --no-project --python 3.12 python scripts/saleor-changes.py
+uv run --no-project --python 3.12 python scripts/index-saleor.py
+uv run --no-project --python 3.12 --with Django==5.2.20 python scripts/saleor-case.py
+node scripts/build.mjs
+npm test
+```
+
+`scripts/distribute.py` 用 Python 标准库和 Git 重建项目包。按已记录提交打包两个仓库，忽略本地未提交改动、Git 日志、钩子与个人配置。`scripts/icons.mjs` 和 `scripts/subset-font.py` 仅在重新提取图标或字体子集时使用，依赖开发缓存里的 Lucide SVG 与 Noto Sans SC 字体源文件。日常构建使用随附资源。
+
+## 许可
+
+保留 [Saleor](vendor/SALEOR-LICENSE)、[Lucide](vendor/LUCIDE-LICENSE)、[Inter](vendor/INTER-LICENSE) 和 [Noto Sans SC](vendor/NOTO-LICENSE) 的许可。图标来自 lucide-static 0.468.0，西文字体来自 @fontsource-variable/inter 5.2.5，中文字体按所用字符做了子集。

@@ -1,0 +1,359 @@
+{
+  "pin": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+  "records": {
+    "cart": {
+      "base": "e5e4625a231d72d06517bd7840a070f3c57000f1",
+      "head": "3d55246dee4755014cf218c08a78d0d61acf3241",
+      "date": "2026-10-09T10:43:49+02:00",
+      "title": "Fix duplicate checkout line created by concurrent adds of the same variant (#19889) (#19891)",
+      "pr": "19891",
+      "files": [
+        {
+          "path": "saleor/checkout/utils.py",
+          "add": 25,
+          "delLines": 0,
+          "patch": "diff --git a/saleor/checkout/utils.py b/saleor/checkout/utils.py\nindex 526c589..0e07a3d 100644\n--- a/saleor/checkout/utils.py\n+++ b/saleor/checkout/utils.py\n@@ -1,5 +1,6 @@\n \"\"\"Checkout-related utility functions.\"\"\"\n \n+from collections import defaultdict\n from collections.abc import Iterable\n from decimal import Decimal\n from typing import TYPE_CHECKING, Optional, cast\n@@ -223,6 +224,8 @@ def add_variants_to_checkout(\n         lines_by_id = {str(line.pk): line for line in checkout_lines}\n         variants_map = {str(variant.pk): variant for variant in variants}\n \n+        _match_lines_data_to_locked_lines(checkout_lines_data, checkout_lines)\n+\n         new_variant_ids = set()\n         non_existing_line_ids = set()\n         for line_data in checkout_lines_data:\n@@ -303,6 +306,28 @@ def _get_line_if_exist(line_data, lines_by_ids):\n     return None\n \n \n+def _match_lines_data_to_locked_lines(checkout_lines_data, checkout_lines):\n+    \"\"\"Point input lines at the lines that exist now that the checkout is locked.\n+\n+    The input lines are resolved against the checkout lines before the checkout\n+    row lock is taken, so a concurrent request may have created a line for the\n+    same variant in the meantime. Without this step both requests would create\n+    their own line for the variant instead of merging into one.\n+    \"\"\"\n+    lines_by_variant_id: dict[str, list[CheckoutLine]] = defaultdict(list)\n+    for line in checkout_lines:\n+        lines_by_variant_id[str(line.variant_id)].append(line)\n+\n+    for line_data in checkout_lines_data:\n+        if line_data.line_id or line_data.force_new_line or not line_data.variant_id:\n+            continue\n+        matching_lines = lines_by_variant_id[str(line_data.variant_id)]\n+        # When the variant is already in multiple lines a new line is created,\n+        # which mirrors the resolution done before the lock was taken.\n+        if len(matching_lines) == 1:\n+            line_data.line_id = str(matching_lines[0].pk)\n+\n+\n def _append_line_to_update(to_update, to_delete, line_data, replace, line):\n     if line_data.metadata_list:\n         line.store_value_in_metadata(\n"
+        },
+        {
+          "path": "saleor/graphql/checkout/mutations/utils.py",
+          "add": 4,
+          "delLines": 1,
+          "patch": "diff --git a/saleor/graphql/checkout/mutations/utils.py b/saleor/graphql/checkout/mutations/utils.py\nindex 1f98f66..f9b80f9 100644\n--- a/saleor/graphql/checkout/mutations/utils.py\n+++ b/saleor/graphql/checkout/mutations/utils.py\n@@ -58,6 +58,7 @@ class CheckoutLineData:\n     custom_price_reason: str | None = None\n     custom_price_reason_to_update: bool = False\n     metadata_list: list = field(default_factory=list)\n+    force_new_line: bool = False\n \n \n def mark_checkout_deliveries_as_stale_if_needed(\n@@ -322,7 +323,9 @@ def group_lines_input_on_add(\n \n         if force_new_line:\n             line_data = CheckoutLineData(\n-                variant_id=variant_db_id, metadata_list=metadata_list_from_input\n+                variant_id=variant_db_id,\n+                metadata_list=metadata_list_from_input,\n+                force_new_line=True,\n             )\n             grouped_checkout_lines_data.append(line_data)\n         else:\n"
+        },
+        {
+          "path": "saleor/graphql/checkout/tests/mutations/test_checkout_lines_add.py",
+          "add": 36,
+          "delLines": 0,
+          "patch": "diff --git a/saleor/graphql/checkout/tests/mutations/test_checkout_lines_add.py b/saleor/graphql/checkout/tests/mutations/test_checkout_lines_add.py\nindex a61da03..6bc1885 100644\n--- a/saleor/graphql/checkout/tests/mutations/test_checkout_lines_add.py\n+++ b/saleor/graphql/checkout/tests/mutations/test_checkout_lines_add.py\n@@ -2317,3 +2317,39 @@ def test_checkout_lines_add_checkout_removed_before_adding_variants_to_checkout(\n         data[\"errors\"][0][\"message\"]\n         == f\"{MISSING_NODE_ERROR_MESSAGE_PREFIX} {checkout_global_id}\"\n     )\n+\n+\n+def test_concurrent_add_of_same_variant_merges_into_single_line(\n+    user_api_client, checkout, stock\n+):\n+    # given\n+    variant = stock.product_variant\n+    quantity = 2\n+    variables = {\n+        \"id\": to_global_id_or_none(checkout),\n+        \"lines\": [\n+            {\n+                \"variantId\": graphene.Node.to_global_id(\"ProductVariant\", variant.pk),\n+                \"quantity\": quantity,\n+            }\n+        ],\n+    }\n+    assert checkout.lines.exists() is False\n+\n+    def add_same_variant_in_parallel_request(*args, **kwargs):\n+        response = user_api_client.post_graphql(MUTATION_CHECKOUT_LINES_ADD, variables)\n+        assert get_graphql_content(response)[\"data\"][\"checkoutLinesAdd\"][\"errors\"] == []\n+\n+    # when\n+    with race_condition.RunBefore(\n+        \"saleor.graphql.checkout.mutations.checkout_lines_add.add_variants_to_checkout\",\n+        add_same_variant_in_parallel_request,\n+    ):\n+        response = user_api_client.post_graphql(MUTATION_CHECKOUT_LINES_ADD, variables)\n+\n+    # then\n+    content = get_graphql_content(response)\n+    assert content[\"data\"][\"checkoutLinesAdd\"][\"errors\"] == []\n+    line = checkout.lines.get()\n+    assert line.variant_id == variant.pk\n+    assert line.quantity == quantity * 2\n"
+        },
+        {
+          "path": "saleor/graphql/checkout/tests/mutations/test_utils.py",
+          "add": 1,
+          "delLines": 0,
+          "patch": "diff --git a/saleor/graphql/checkout/tests/mutations/test_utils.py b/saleor/graphql/checkout/tests/mutations/test_utils.py\nindex 1cf2a8f..7629784 100644\n--- a/saleor/graphql/checkout/tests/mutations/test_utils.py\n+++ b/saleor/graphql/checkout/tests/mutations/test_utils.py\n@@ -101,6 +101,7 @@ def test_group_on_add_when_same_variants_in_multiple_lines_and_force_new_line():\n             quantity_to_update=True,\n             custom_price=None,\n             custom_price_to_update=False,\n+            force_new_line=True,\n         ),\n         CheckoutLineData(\n             variant_id=\"1\",\n"
+        }
+      ],
+      "probe": {
+        "base": {
+          "rows": [
+            {
+              "existing": 1,
+              "force": false,
+              "explicit": null,
+              "line": null,
+              "update": false
+            },
+            {
+              "existing": 0,
+              "force": false,
+              "explicit": null,
+              "line": null,
+              "update": false
+            },
+            {
+              "existing": 1,
+              "force": true,
+              "explicit": null,
+              "line": null,
+              "update": false
+            },
+            {
+              "existing": 2,
+              "force": false,
+              "explicit": null,
+              "line": null,
+              "update": false
+            },
+            {
+              "existing": 1,
+              "force": false,
+              "explicit": "1",
+              "line": "1",
+              "update": true
+            }
+          ],
+          "decision": 250,
+          "hook": null
+        },
+        "head": {
+          "rows": [
+            {
+              "existing": 1,
+              "force": false,
+              "explicit": null,
+              "line": "1",
+              "update": true
+            },
+            {
+              "existing": 0,
+              "force": false,
+              "explicit": null,
+              "line": null,
+              "update": false
+            },
+            {
+              "existing": 1,
+              "force": true,
+              "explicit": null,
+              "line": null,
+              "update": false
+            },
+            {
+              "existing": 2,
+              "force": false,
+              "explicit": null,
+              "line": null,
+              "update": false
+            },
+            {
+              "existing": 1,
+              "force": false,
+              "explicit": "1",
+              "line": "1",
+              "update": true
+            }
+          ],
+          "decision": 253,
+          "hook": 227
+        }
+      }
+    },
+    "stock": {
+      "base": "e6f8775128e419e84555af85edc9841166404aaf",
+      "head": "62c1fd378587345ab245bc242baf52456cde7f51",
+      "date": "2026-10-05T17:53:44+02:00",
+      "title": "fix(warehouse): wrong stock quantity when same stock across N warehouses (#19876)",
+      "pr": "19876",
+      "files": [
+        {
+          "path": "saleor/warehouse/availability.py",
+          "add": 4,
+          "delLines": 6,
+          "patch": "diff --git a/saleor/warehouse/availability.py b/saleor/warehouse/availability.py\nindex c45ffef..b087b85 100644\n--- a/saleor/warehouse/availability.py\n+++ b/saleor/warehouse/availability.py\n@@ -45,19 +45,17 @@ def _get_available_quantity(\n     checkout_lines: list[\"CheckoutLine\"] | None = None,\n     check_reservations: bool = False,\n ) -> int:\n-    results = stocks.aggregate(\n-        total_quantity=Coalesce(Sum(\"quantity\", distinct=True), 0),\n-        quantity_allocated=Coalesce(Sum(\"allocations__quantity_allocated\"), 0),\n+    results = stocks.annotate_available_quantity().aggregate(\n+        total_available_quantity=Coalesce(Sum(\"available_quantity\"), 0),\n     )\n-    total_quantity = results[\"total_quantity\"]\n-    quantity_allocated = results[\"quantity_allocated\"]\n+    total_available_quantity = results[\"total_available_quantity\"]\n \n     if check_reservations:\n         quantity_reserved = get_reserved_stock_quantity(stocks, checkout_lines)\n     else:\n         quantity_reserved = 0\n \n-    return max(total_quantity - quantity_allocated - quantity_reserved, 0)\n+    return max(total_available_quantity - quantity_reserved, 0)\n \n \n def check_stock_and_preorder_quantity(\n"
+        },
+        {
+          "path": "saleor/warehouse/tests/test_stock_availability.py",
+          "add": 58,
+          "delLines": 0,
+          "patch": "diff --git a/saleor/warehouse/tests/test_stock_availability.py b/saleor/warehouse/tests/test_stock_availability.py\nindex 060859d..c3189a0 100644\n--- a/saleor/warehouse/tests/test_stock_availability.py\n+++ b/saleor/warehouse/tests/test_stock_availability.py\n@@ -148,6 +148,64 @@ def test_get_available_quantity(variant_with_many_stocks, channel_USD):\n     assert available_quantity == 7\n \n \n+@pytest.mark.parametrize(\n+    (\"_case\", \"stock_quantities\", \"requested_quantity\", \"expected_total_available\"),\n+    [\n+        (\"Different in-stock quantity in both warehouses\", (2, 1), 3, 3),\n+        (\"Same in-stock quantity in both warehouses\", (2, 2), 3, 4),\n+    ],\n+)\n+def test_get_available_quantity_with_equal_quantities_in_different_stocks(\n+    _case: str,\n+    stock_quantities: tuple[int, int],\n+    requested_quantity: int,\n+    expected_total_available: int,\n+    variant_with_many_stocks,\n+    channel_USD,\n+):\n+    \"\"\"Should count properly when multiple warehouses have variants in stock.\n+\n+    When warehouse A has 1 quantity in stock, and warehouse B has 1 quantity in stock too,\n+    then when creating an order or retrieving the available quantity for purchasing\n+    2 quantities, then it should be flagged as 'in stock' as 2 quantities are in-stock\n+    even though the stock is spread across 2 warehouses.\n+\n+    The same should be true when warehouse A has a different in-stock amount compared\n+    to warehouse B.\n+    \"\"\"\n+\n+    # given\n+    stocks = list(variant_with_many_stocks.stocks.only(\"warehouse\"))\n+    assert len(stocks) == 2, \"should have 2 stocks\"\n+    assert stocks[0].warehouse != stocks[1].warehouse, (\n+        \"should be using 2 different warehouses\"\n+    )\n+    for i, quantity in enumerate(stock_quantities):\n+        stocks[i].quantity = quantity\n+        stocks[i].save(update_fields=(\"quantity\",))\n+\n+    # when\n+    available_quantity = get_available_quantity(\n+        variant_with_many_stocks,\n+        COUNTRY_CODE,\n+        channel_USD.slug,\n+        calculate_stocks_with_shipping_zones=True,\n+    )\n+\n+    # then\n+    assert available_quantity == expected_total_available\n+    assert (  # Shouldn't raise `InsufficientStock`\n+        check_stock_quantity(\n+            variant_with_many_stocks,\n+            COUNTRY_CODE,\n+            channel_USD.slug,\n+            requested_quantity,\n+            include_shipping_zones=True,\n+        )\n+        is None  # function never returns anything, thus we expect `None`\n+    )\n+\n+\n def test_get_available_quantity_without_allocation(order_line, stock, channel_USD):\n     assert not Allocation.objects.filter(order_line=order_line, stock=stock).exists()\n     available_quantity = get_available_quantity(\n"
+        }
+      ]
+    },
+    "tax": {
+      "base": "da46ac5af72c1e3c46b9297ab0b5a485b600e866",
+      "head": "f2f4d44476e0237916c37ff3cffcda2e8b87af8e",
+      "date": "2026-12-04T11:02:13+01:00",
+      "title": "Fix missing shipping tax in order undiscounted total (#20058)",
+      "pr": "20058",
+      "files": [
+        {
+          "path": "saleor/checkout/complete_checkout.py",
+          "add": 14,
+          "delLines": 2,
+          "patch": "diff --git a/saleor/checkout/complete_checkout.py b/saleor/checkout/complete_checkout.py\nindex 0912d79..99e3f61 100644\n--- a/saleor/checkout/complete_checkout.py\n+++ b/saleor/checkout/complete_checkout.py\n@@ -712,6 +712,12 @@ def _prepare_order_data(\n         prices_entered_with_tax,\n         site_settings=site_settings,\n     )\n+    undiscounted_shipping_price = get_taxed_undiscounted_price(\n+        undiscounted_base_shipping_price,\n+        shipping_total,\n+        shipping_tax_rate,\n+        prices_entered_with_tax,\n+    )\n     undiscounted_total = (\n         sum(\n             [\n@@ -720,7 +726,7 @@ def _prepare_order_data(\n             ],\n             start=zero_taxed_money(taxed_total.currency),\n         )\n-        + undiscounted_base_shipping_price\n+        + undiscounted_shipping_price\n     )\n \n     subtotal = get_subtotal(\n@@ -1509,12 +1515,18 @@ def _create_order_from_checkout(\n     )\n \n     # update undiscounted order total\n+    undiscounted_shipping_price = get_taxed_undiscounted_price(\n+        undiscounted_base_shipping_price,\n+        shipping_total,\n+        shipping_tax_rate,\n+        prices_entered_with_tax,\n+    )\n     undiscounted_total = (\n         sum(\n             [line_info.line.undiscounted_total_price for line_info in order_lines_info],\n             start=zero_taxed_money(taxed_total.currency),\n         )\n-        + undiscounted_base_shipping_price\n+        + undiscounted_shipping_price\n     )\n     order.undiscounted_total = undiscounted_total\n     currency = checkout_info.checkout.currency\n"
+        },
+        {
+          "path": "saleor/checkout/tests/test_checkout_complete.py",
+          "add": 117,
+          "delLines": 0,
+          "patch": "diff --git a/saleor/checkout/tests/test_checkout_complete.py b/saleor/checkout/tests/test_checkout_complete.py\nindex f2aae66..ee07cd2 100644\n--- a/saleor/checkout/tests/test_checkout_complete.py\n+++ b/saleor/checkout/tests/test_checkout_complete.py\n@@ -14,6 +14,7 @@ from ...channel import MarkAsPaidStrategy\n from ...checkout import CheckoutAuthorizeStatus\n from ...core.exceptions import InsufficientStock\n from ...core.notify import NotifyEventType\n+from ...core.prices import quantize_price\n from ...core.taxes import zero_money, zero_taxed_money\n from ...core.tests.utils import get_site_context_payload\n from ...discount.models import VoucherCustomer\n@@ -27,6 +28,7 @@ from ...payment.interface import GatewayResponse\n from ...payment.models import Payment\n from ...plugins.manager import get_plugins_manager\n from ...product.models import ProductTranslation, ProductVariantTranslation\n+from ...tax.calculations import calculate_flat_rate_tax\n from ...tests import race_condition\n from .. import calculations\n from ..complete_checkout import (\n@@ -2173,6 +2175,121 @@ def test_create_order_store_shipping_prices_with_free_shipping_voucher(\n     )\n \n \n+@pytest.mark.parametrize(\"prices_entered_with_tax\", [True, False])\n+def test_create_order_undiscounted_total_with_taxed_shipping(\n+    prices_entered_with_tax,\n+    checkout_with_items_and_shipping,\n+    customer_user,\n+    site_settings,\n+):\n+    # given\n+    checkout = checkout_with_items_and_shipping\n+    tc = checkout.channel.tax_configuration\n+    tc.prices_entered_with_tax = prices_entered_with_tax\n+    tc.save(update_fields=[\"prices_entered_with_tax\"])\n+\n+    base_shipping_price = checkout.assigned_delivery.price\n+    shipping_tax_rate = Decimal(\"0.2\")\n+    # the tax provider splits the entered shipping price into net and gross\n+    shipping_price = quantize_price(\n+        calculate_flat_rate_tax(\n+            base_shipping_price, shipping_tax_rate * 100, prices_entered_with_tax\n+        ),\n+        checkout.currency,\n+    )\n+\n+    manager = get_plugins_manager(allow_replica=False)\n+    manager.get_checkout_shipping_tax_rate = mock.Mock(return_value=shipping_tax_rate)\n+    manager.calculate_checkout_shipping = mock.Mock(return_value=shipping_price)\n+\n+    lines, _ = fetch_checkout_lines(checkout)\n+    checkout_info = fetch_checkout_info(checkout, lines, manager)\n+\n+    # when\n+    order = _create_order(\n+        checkout_info=checkout_info,\n+        checkout_lines=lines,\n+        order_data=_prepare_order_data(\n+            manager=manager,\n+            checkout_info=checkout_info,\n+            lines=lines,\n+            prices_entered_with_tax=prices_entered_with_tax,\n+            site_settings=site_settings,\n+        ),\n+        user=customer_user,\n+        app=None,\n+        manager=manager,\n+    )\n+\n+    # then\n+    undiscounted_subtotal = sum(\n+        [line.undiscounted_total_price for line in order.lines.all()],\n+        zero_taxed_money(order.currency),\n+    )\n+    assert order.undiscounted_total == undiscounted_subtotal + shipping_price\n+\n+\n+@pytest.mark.parametrize(\"prices_entered_with_tax\", [True, False])\n+def test_create_order_undiscounted_total_with_discounted_taxed_shipping(\n+    prices_entered_with_tax,\n+    checkout_with_voucher_free_shipping,\n+    customer_user,\n+    site_settings,\n+):\n+    # given\n+    checkout = checkout_with_voucher_free_shipping\n+    tc = checkout.channel.tax_configuration\n+    tc.prices_entered_with_tax = prices_entered_with_tax\n+    tc.save(update_fields=[\"prices_entered_with_tax\"])\n+\n+    undiscounted_base_shipping_price = checkout.assigned_delivery.price\n+    shipping_tax_rate = Decimal(\"0.2\")\n+\n+    manager = get_plugins_manager(allow_replica=False)\n+    manager.get_checkout_shipping_tax_rate = mock.Mock(return_value=shipping_tax_rate)\n+    manager.calculate_checkout_shipping = mock.Mock(\n+        return_value=zero_taxed_money(checkout.currency)\n+    )\n+\n+    lines, _ = fetch_checkout_lines(checkout)\n+    checkout_info = fetch_checkout_info(checkout, lines, manager)\n+\n+    # when\n+    order = _create_order(\n+        checkout_info=checkout_info,\n+        checkout_lines=lines,\n+        order_data=_prepare_order_data(\n+            manager=manager,\n+            checkout_info=checkout_info,\n+            lines=lines,\n+            prices_entered_with_tax=prices_entered_with_tax,\n+            site_settings=site_settings,\n+        ),\n+        user=customer_user,\n+        app=None,\n+        manager=manager,\n+    )\n+\n+    # then\n+    # the undiscounted shipping price is split with the shipping tax rate\n+    expected_undiscounted_shipping_price = quantize_price(\n+        calculate_flat_rate_tax(\n+            undiscounted_base_shipping_price,\n+            shipping_tax_rate * 100,\n+            prices_entered_with_tax,\n+        ),\n+        order.currency,\n+    )\n+    undiscounted_subtotal = sum(\n+        [line.undiscounted_total_price for line in order.lines.all()],\n+        zero_taxed_money(order.currency),\n+    )\n+    assert (\n+        order.undiscounted_total\n+        == undiscounted_subtotal + expected_undiscounted_shipping_price\n+    )\n+\n+\n @mock.patch(\"saleor.payment.gateway.payment_refund_or_void\")\n def test_complete_checkout_invalid_shipping_method(\n     mocked_payment_refund_or_void,\n"
+        },
+        {
+          "path": "saleor/checkout/tests/test_order_from_checkout.py",
+          "add": 94,
+          "delLines": 0,
+          "patch": "diff --git a/saleor/checkout/tests/test_order_from_checkout.py b/saleor/checkout/tests/test_order_from_checkout.py\nindex ffcd957..58b35e1 100644\n--- a/saleor/checkout/tests/test_order_from_checkout.py\n+++ b/saleor/checkout/tests/test_order_from_checkout.py\n@@ -25,6 +25,7 @@ from ...order import OrderStatus\n from ...order.models import Order\n from ...plugins.manager import get_plugins_manager\n from ...product.models import ProductTranslation, ProductVariantTranslation\n+from ...tax.calculations import calculate_flat_rate_tax\n from ...tests import race_condition\n from .. import CheckoutAuthorizeStatus, calculations\n from ..complete_checkout import create_order_from_checkout\n@@ -773,6 +774,99 @@ def test_create_order_from_store_shipping_prices_with_free_shipping_voucher(\n     )\n \n \n+@pytest.mark.parametrize(\"prices_entered_with_tax\", [True, False])\n+def test_create_order_from_checkout_undiscounted_total_with_taxed_shipping(\n+    prices_entered_with_tax, checkout_with_items_and_shipping, app\n+):\n+    # given\n+    checkout = checkout_with_items_and_shipping\n+    tc = checkout.channel.tax_configuration\n+    tc.prices_entered_with_tax = prices_entered_with_tax\n+    tc.save(update_fields=[\"prices_entered_with_tax\"])\n+\n+    base_shipping_price = checkout.assigned_delivery.price\n+    shipping_tax_rate = Decimal(\"0.2\")\n+    # the tax provider splits the entered shipping price into net and gross\n+    shipping_price = quantize_price(\n+        calculate_flat_rate_tax(\n+            base_shipping_price, shipping_tax_rate * 100, prices_entered_with_tax\n+        ),\n+        checkout.currency,\n+    )\n+\n+    manager = get_plugins_manager(allow_replica=False)\n+    manager.get_checkout_shipping_tax_rate = mock.Mock(return_value=shipping_tax_rate)\n+    manager.calculate_checkout_shipping = mock.Mock(return_value=shipping_price)\n+\n+    lines, _ = fetch_checkout_lines(checkout)\n+    checkout_info = fetch_checkout_info(checkout, lines, manager)\n+\n+    # when\n+    order = create_order_from_checkout(\n+        checkout_info=checkout_info,\n+        manager=manager,\n+        user=None,\n+        app=app,\n+    )\n+\n+    # then\n+    undiscounted_subtotal = sum(\n+        [line.undiscounted_total_price for line in order.lines.all()],\n+        zero_taxed_money(order.currency),\n+    )\n+    assert order.undiscounted_total == undiscounted_subtotal + shipping_price\n+\n+\n+@pytest.mark.parametrize(\"prices_entered_with_tax\", [True, False])\n+def test_create_order_from_checkout_undiscounted_total_with_discounted_taxed_shipping(\n+    prices_entered_with_tax, checkout_with_voucher_free_shipping, app\n+):\n+    # given\n+    checkout = checkout_with_voucher_free_shipping\n+    tc = checkout.channel.tax_configuration\n+    tc.prices_entered_with_tax = prices_entered_with_tax\n+    tc.save(update_fields=[\"prices_entered_with_tax\"])\n+\n+    undiscounted_base_shipping_price = checkout.assigned_delivery.price\n+    shipping_tax_rate = Decimal(\"0.2\")\n+\n+    manager = get_plugins_manager(allow_replica=False)\n+    manager.get_checkout_shipping_tax_rate = mock.Mock(return_value=shipping_tax_rate)\n+    manager.calculate_checkout_shipping = mock.Mock(\n+        return_value=zero_taxed_money(checkout.currency)\n+    )\n+\n+    lines, _ = fetch_checkout_lines(checkout)\n+    checkout_info = fetch_checkout_info(checkout, lines, manager)\n+\n+    # when\n+    order = create_order_from_checkout(\n+        checkout_info=checkout_info,\n+        manager=manager,\n+        user=None,\n+        app=app,\n+    )\n+\n+    # then\n+    # the undiscounted shipping price is split with the shipping tax rate\n+    expected_undiscounted_shipping_price = quantize_price(\n+        calculate_flat_rate_tax(\n+            undiscounted_base_shipping_price,\n+            shipping_tax_rate * 100,\n+            prices_entered_with_tax,\n+        ),\n+        order.currency,\n+    )\n+    undiscounted_subtotal = sum(\n+        [line.undiscounted_total_price for line in order.lines.all()],\n+        zero_taxed_money(order.currency),\n+    )\n+    assert (\n+        order.undiscounted_total\n+        == undiscounted_subtotal + expected_undiscounted_shipping_price\n+    )\n+\n+\n def test_note_in_created_order_checkout_line_deleted_in_the_meantime(\n     checkout_with_items, address, shipping_method, app, voucher_percentage\n ):\n"
+        },
+        {
+          "path": "saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_transactions.py",
+          "add": 55,
+          "delLines": 0,
+          "patch": "diff --git a/saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_transactions.py b/saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_transactions.py\nindex 5d1f391..7810f53 100644\n--- a/saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_transactions.py\n+++ b/saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_transactions.py\n@@ -2156,6 +2156,61 @@ def test_checkout_with_voucher_complete(\n     assert order_line.unit_discount_reason == expected_unit_discount_reason\n \n \n+@pytest.mark.parametrize(\n+    (\"prices_entered_with_tax\", \"expected_net\", \"expected_gross\"),\n+    [\n+        # entered prices are gross, the tax is included in them\n+        (True, 32.52, 40.00),\n+        # entered prices are net, the tax is added on top of them\n+        (False, 40.00, 49.20),\n+    ],\n+)\n+def test_checkout_with_voucher_complete_undiscounted_total_with_taxes(\n+    prices_entered_with_tax,\n+    expected_net,\n+    expected_gross,\n+    user_api_client,\n+    checkout_with_voucher_percentage,\n+    address,\n+    shipping_method,\n+    checkout_delivery,\n+    transaction_events_generator,\n+    transaction_item_generator,\n+    tax_configuration_flat_rates,\n+):\n+    # given\n+    # entered prices: line 30.00 and shipping 10.00, both taxed with 23%,\n+    # the 10% voucher discounts the line only\n+    tax_configuration_flat_rates.prices_entered_with_tax = prices_entered_with_tax\n+    tax_configuration_flat_rates.save(update_fields=[\"prices_entered_with_tax\"])\n+\n+    checkout = prepare_checkout_for_test(\n+        checkout_with_voucher_percentage,\n+        address,\n+        address,\n+        checkout_delivery(checkout_with_voucher_percentage, shipping_method),\n+        transaction_item_generator,\n+        transaction_events_generator,\n+    )\n+\n+    variables = {\n+        \"id\": to_global_id_or_none(checkout),\n+        \"redirectUrl\": \"https://www.example.com\",\n+    }\n+\n+    # when\n+    response = user_api_client.post_graphql(MUTATION_CHECKOUT_COMPLETE, variables)\n+\n+    # then\n+    content = get_graphql_content(response)\n+    data = content[\"data\"][\"checkoutComplete\"]\n+    assert not data[\"errors\"]\n+    # taxed undiscounted prices of the line and of the shipping\n+    undiscounted_total = data[\"order\"][\"undiscountedTotal\"]\n+    assert undiscounted_total[\"net\"][\"amount\"] == expected_net\n+    assert undiscounted_total[\"gross\"][\"amount\"] == expected_gross\n+\n+\n @pytest.mark.parametrize(\n     (\n         \"legacy_propagation\",\n"
+        },
+        {
+          "path": "saleor/graphql/order/tests/mutations/test_order_discount.py",
+          "add": 5,
+          "delLines": 1,
+          "patch": "diff --git a/saleor/graphql/order/tests/mutations/test_order_discount.py b/saleor/graphql/order/tests/mutations/test_order_discount.py\nindex 54da47c..a347cae 100644\n--- a/saleor/graphql/order/tests/mutations/test_order_discount.py\n+++ b/saleor/graphql/order/tests/mutations/test_order_discount.py\n@@ -629,7 +629,11 @@ def test_update_fixed_order_discount_to_order(\n     permission_group_manage_orders,\n ):\n     order = draft_order_with_fixed_discount_order\n-    mocked_function.return_value = order.shipping_price\n+    # No tax app or plugin is configured, so the recalculation returns untaxed\n+    # prices (net == gross) for lines and total, and the mocked\n+    # calculate_order_shipping should return an untaxed price as well.\n+    shipping_price = order.shipping_price.gross\n+    mocked_function.return_value = TaxedMoney(shipping_price, shipping_price)\n     order.status = status\n     order.save(update_fields=[\"status\"])\n     order_discount = draft_order_with_fixed_discount_order.discounts.get()\n"
+        },
+        {
+          "path": "saleor/order/calculations.py",
+          "add": 7,
+          "delLines": 4,
+          "patch": "diff --git a/saleor/order/calculations.py b/saleor/order/calculations.py\nindex 5665eca..bffc1b6 100644\n--- a/saleor/order/calculations.py\n+++ b/saleor/order/calculations.py\n@@ -506,7 +506,6 @@ def _recalculate_with_plugins(\n             line_total = manager.calculate_order_line_total(\n                 order, line, variant, product, lines, plugin_ids=plugin_ids\n             )\n-            undiscounted_subtotal += line_total.undiscounted_price\n             line.total_price = line_total.price_with_discounts\n \n             line.tax_rate = manager.get_order_line_tax_rate(\n@@ -534,6 +533,7 @@ def _recalculate_with_plugins(\n             )\n         except TaxError:\n             pass\n+        undiscounted_subtotal += line.undiscounted_total_price\n \n     try:\n         order.shipping_price = manager.calculate_order_shipping(\n@@ -545,10 +545,13 @@ def _recalculate_with_plugins(\n     except TaxError:\n         pass\n \n-    undiscounted_shipping_price = order.undiscounted_base_shipping_price\n-    order.undiscounted_total = undiscounted_subtotal + TaxedMoney(\n-        net=undiscounted_shipping_price, gross=undiscounted_shipping_price\n+    undiscounted_shipping_price = get_taxed_undiscounted_price(\n+        order.undiscounted_base_shipping_price,\n+        order.shipping_price,\n+        order.shipping_tax_rate or Decimal(0),\n+        prices_entered_with_tax,\n     )\n+    order.undiscounted_total = undiscounted_subtotal + undiscounted_shipping_price\n     order.subtotal = get_subtotal(lines, order.currency)\n     order.total = manager.calculate_order_total(order, lines, plugin_ids=plugin_ids)\n \n"
+        },
+        {
+          "path": "saleor/order/tests/test_calculations.py",
+          "add": 73,
+          "delLines": 0,
+          "patch": "diff --git a/saleor/order/tests/test_calculations.py b/saleor/order/tests/test_calculations.py\nindex c1e9834..7a94d07 100644\n--- a/saleor/order/tests/test_calculations.py\n+++ b/saleor/order/tests/test_calculations.py\n@@ -27,6 +27,7 @@ from ...plugins.avatax.tests.conftest import plugin_configuration  # noqa: F401\n from ...plugins.manager import get_plugins_manager\n from ...plugins.tests.sample_plugins import PluginSample\n from ...tax import TaxCalculationStrategy\n+from ...tax.calculations import calculate_flat_rate_tax\n from ...tax.calculations.order import update_order_prices_with_flat_rates\n from ...tax.utils import get_tax_calculation_strategy_for_order\n from ...tests import race_condition\n@@ -636,6 +637,78 @@ def test_recalculate_with_plugin_prices_entered_with_taxes(\n         assert tax_rate == line.tax_rate\n \n \n+@pytest.mark.parametrize(\n+    (\"prices_entered_with_tax\", \"expected_net\", \"expected_gross\"),\n+    [\n+        # entered prices are gross, the tax is included in them\n+        (True, Decimal(\"65.04\"), Decimal(\"80.00\")),\n+        # entered prices are net, the tax is added on top of them\n+        (False, Decimal(\"80.00\"), Decimal(\"98.40\")),\n+    ],\n+)\n+@pytest.mark.parametrize(\"shipping_discount\", [Decimal(0), Decimal(5)])\n+def test_recalculate_with_plugin_undiscounted_total(\n+    prices_entered_with_tax,\n+    expected_net,\n+    expected_gross,\n+    shipping_discount,\n+    order_with_lines,\n+):\n+    # given\n+    # entered prices: lines 70.00 and shipping 10.00, all taxed with 23%\n+    order = order_with_lines\n+    lines = list(order.lines.all())\n+    currency = order.currency\n+    tax_rate = Decimal(\"0.23\")\n+\n+    def taxed(price):\n+        return quantize_price(\n+            calculate_flat_rate_tax(price, tax_rate * 100, prices_entered_with_tax),\n+            currency,\n+        )\n+\n+    def plugin_line_prices(base_price):\n+        # like Avatax, the plugin taxes the discounted price but returns\n+        # the undiscounted price without taxes (net == gross)\n+        return OrderTaxedPricesData(\n+            undiscounted_price=TaxedMoney(net=base_price, gross=base_price),\n+            price_with_discounts=taxed(base_price),\n+        )\n+\n+    shipping_price = order.undiscounted_base_shipping_price - Money(\n+        shipping_discount, currency\n+    )\n+    manager = Mock(\n+        calculate_order_line_unit=Mock(\n+            side_effect=[\n+                plugin_line_prices(line.undiscounted_base_unit_price) for line in lines\n+            ]\n+        ),\n+        calculate_order_line_total=Mock(\n+            side_effect=[\n+                plugin_line_prices(line.undiscounted_base_unit_price * line.quantity)\n+                for line in lines\n+            ]\n+        ),\n+        get_order_line_tax_rate=Mock(return_value=tax_rate),\n+        calculate_order_shipping=Mock(return_value=taxed(shipping_price)),\n+        get_order_shipping_tax_rate=Mock(return_value=tax_rate),\n+        calculate_order_total=Mock(return_value=order.total),\n+    )\n+\n+    # when\n+    calculations._recalculate_with_plugins(\n+        manager, order, lines, prices_entered_with_tax\n+    )\n+\n+    # then\n+    # taxed undiscounted prices of the lines and of the shipping, the shipping\n+    # discount does not change the undiscounted total\n+    assert order.undiscounted_total == TaxedMoney(\n+        net=Money(expected_net, currency), gross=Money(expected_gross, currency)\n+    )\n+\n+\n def test_calculate_prices_total_shipping_price_changed(\n     draft_order, order_lines, shipping_method_weight_based\n ):\n"
+        }
+      ]
+    },
+    "promotion": {
+      "base": "e1ccf4d580025b06c2ff01441a1e798dc4635f24",
+      "head": "d2f08adcb5a3ab90d29ca2b7a4ea35bcadcc2947",
+      "date": "2026-11-30T07:51:42+01:00",
+      "title": "Drop unused product id query from handle_promotion_toggle (#20046)",
+      "pr": "20046",
+      "files": [
+        {
+          "path": "saleor/discount/tasks.py",
+          "add": 4,
+          "delLines": 11,
+          "patch": "diff --git a/saleor/discount/tasks.py b/saleor/discount/tasks.py\nindex 61f4800..ad0f7df 100644\n--- a/saleor/discount/tasks.py\n+++ b/saleor/discount/tasks.py\n@@ -68,9 +68,7 @@ def handle_promotion_toggle():\n         promotion for promotion in ending_promotions if promotion.id in promotion_ids\n     ]\n     promotions = Promotion.objects.filter(id__in=promotion_ids).all()\n-    promotion_id_to_variants, product_ids = fetch_promotion_variants_and_product_ids(\n-        promotions\n-    )\n+    promotion_id_to_variants = fetch_promotion_variants(promotions)\n \n     started_webhooks = get_webhooks_for_event(WebhookEventAsyncType.PROMOTION_STARTED)\n     for starting_promo in starting_promotions:\n@@ -173,23 +171,18 @@ def get_ending_promotions(batch=False):\n     return promotions\n \n \n-def fetch_promotion_variants_and_product_ids(promotions: \"QuerySet[Promotion]\"):\n-    \"\"\"Fetch products that are included in the given promotions.\"\"\"\n+def fetch_promotion_variants(promotions: \"QuerySet[Promotion]\"):\n+    \"\"\"Map each of the given promotion ids to a lazy queryset of its variants.\"\"\"\n     promotion_id_to_variants: dict[UUID, QuerySet] = defaultdict(\n         lambda: ProductVariant.objects.none()\n     )\n-    variants = ProductVariant.objects.none()\n     rules = PromotionRule.objects.filter(\n         Exists(promotions.filter(id=OuterRef(\"promotion_id\")))\n     )\n     for rule in rules:\n         rule_variants = get_variants_for_catalogue_predicate(rule.catalogue_predicate)\n-        variants |= rule_variants\n         promotion_id_to_variants[rule.promotion_id] |= rule_variants\n-    products = Product.objects.filter(\n-        Exists(variants.filter(product_id=OuterRef(\"id\")))\n-    )\n-    return promotion_id_to_variants, list(products.values_list(\"id\", flat=True))\n+    return promotion_id_to_variants\n \n \n @app.task\n"
+        },
+        {
+          "path": "saleor/discount/tests/test_tasks.py",
+          "add": 3,
+          "delLines": 10,
+          "patch": "diff --git a/saleor/discount/tests/test_tasks.py b/saleor/discount/tests/test_tasks.py\nindex 9ea0e92..e290c86 100644\n--- a/saleor/discount/tests/test_tasks.py\n+++ b/saleor/discount/tests/test_tasks.py\n@@ -24,7 +24,7 @@ from ..tasks import (\n     decrease_voucher_code_usage_of_draft_orders,\n     decrease_voucher_codes_usage_task,\n     disconnect_voucher_codes_from_draft_orders_task,\n-    fetch_promotion_variants_and_product_ids,\n+    fetch_promotion_variants,\n     handle_promotion_toggle,\n     release_voucher_code_usage_of_draft_orders,\n     set_promotion_rule_variants_task,\n@@ -32,9 +32,7 @@ from ..tasks import (\n from ..utils.promotion import mark_catalogue_promotion_rules_as_dirty\n \n \n-def test_fetch_promotion_variants_and_product_ids(\n-    promotion_list, product, collection, product_list\n-):\n+def test_fetch_promotion_variants(promotion_list, product, collection, product_list):\n     # given\n     promotions = Promotion.objects.all()\n \n@@ -48,14 +46,9 @@ def test_fetch_promotion_variants_and_product_ids(\n     }\n \n     # when\n-    promotion_id_to_variants, product_ids = fetch_promotion_variants_and_product_ids(\n-        promotions\n-    )\n+    promotion_id_to_variants = fetch_promotion_variants(promotions)\n \n     # then\n-    expected_product_ids = {product.id, product_list[0].id, product_list[1].id}\n-    assert set(product_ids) == expected_product_ids\n-\n     variants_promo_1 = promotion_id_to_variants[promotion_list[0].id]\n     variants_promo_2 = promotion_id_to_variants[promotion_list[1].id]\n     variants_promo_3 = promotion_id_to_variants[promotion_list[2].id]\n"
+        }
+      ]
+    },
+    "notify": {
+      "base": "532023db50ac9d48b41f898e990c141805046c01",
+      "head": "8385ca60ecefa3a068aed3d1a28188e096cdc543",
+      "date": "2026-10-02T14:26:02+02:00",
+      "title": "feat(orders): notify staff when `draftOrderComplete()` is called (#19863)",
+      "pr": "19863",
+      "files": [
+        {
+          "path": "saleor/graphql/order/mutations/draft_order_complete.py",
+          "add": 21,
+          "delLines": 0,
+          "patch": "diff --git a/saleor/graphql/order/mutations/draft_order_complete.py b/saleor/graphql/order/mutations/draft_order_complete.py\nindex 9702db6..8482bd7 100644\n--- a/saleor/graphql/order/mutations/draft_order_complete.py\n+++ b/saleor/graphql/order/mutations/draft_order_complete.py\n@@ -18,6 +18,7 @@ from ....order.calculations import fetch_order_prices_if_expired\n from ....order.error_codes import OrderErrorCode\n from ....order.fetch import OrderInfo, OrderLineInfo\n from ....order.models import OrderLine\n+from ....order.notifications import send_order_confirmation\n from ....order.search import prepare_order_search_vector_value\n from ....order.utils import (\n     get_order_country,\n@@ -27,12 +28,14 @@ from ....order.utils import (\n from ....permission.enums import OrderPermissions\n from ....warehouse.management import allocate_preorders, allocate_stocks\n from ....warehouse.reservations import is_reservation_enabled\n+from ....webhook.event_types import WebhookEventAsyncType\n from ...app.dataloaders import get_app_promise\n from ...core import ResolveInfo\n from ...core.context import SyncWebhookControlContext\n from ...core.doc_category import DOC_CATEGORY_ORDERS\n from ...core.mutations import BaseMutation\n from ...core.types import OrderError\n+from ...core.utils import WebhookEventInfo\n from ...plugins.dataloaders import get_plugin_manager_promise\n from ...site.dataloaders import get_site_promise\n from ..types import Order\n@@ -56,6 +59,15 @@ class DraftOrderComplete(BaseMutation):\n         permissions = (OrderPermissions.MANAGE_ORDERS,)\n         error_type_class = OrderError\n         error_type_field = \"order_errors\"\n+        webhook_events_info = [\n+            WebhookEventInfo(\n+                type=WebhookEventAsyncType.NOTIFY_USER,\n+                description=(\n+                    \"Optionally triggered when staff notification recipients are \"\n+                    \"configured.\"\n+                ),\n+            )\n+        ]\n \n     @classmethod\n     def update_user_fields(cls, order: models.Order):\n@@ -270,4 +282,13 @@ class DraftOrderComplete(BaseMutation):\n                     from_draft=True,\n                 )\n             )\n+            transaction.on_commit(\n+                # Notify staff about order creation\n+                lambda: send_order_confirmation(\n+                    order_info=order_info,\n+                    redirect_url=order.redirect_url,\n+                    manager=manager,\n+                    notify_customer=False,\n+                )\n+            )\n         return DraftOrderComplete(order=SyncWebhookControlContext(node=order))\n"
+        },
+        {
+          "path": "saleor/graphql/order/tests/mutations/test_draft_order_complete.py",
+          "add": 14,
+          "delLines": 1,
+          "patch": "diff --git a/saleor/graphql/order/tests/mutations/test_draft_order_complete.py b/saleor/graphql/order/tests/mutations/test_draft_order_complete.py\nindex 2baf0b0..04b6bb9 100644\n--- a/saleor/graphql/order/tests/mutations/test_draft_order_complete.py\n+++ b/saleor/graphql/order/tests/mutations/test_draft_order_complete.py\n@@ -1,6 +1,6 @@\n import datetime\n from decimal import Decimal\n-from unittest.mock import ANY, call, patch\n+from unittest.mock import ANY, MagicMock, call, patch\n \n import graphene\n import pytest\n@@ -114,7 +114,12 @@ def test_draft_order_complete(\n     staff_user,\n     draft_order,\n     customer_user,\n+    mocker,\n ):\n+    mocked_send_order_confirmation: MagicMock = mocker.patch(\n+        \"saleor.graphql.order.mutations.draft_order_complete.send_order_confirmation\"\n+    )\n+\n     # given\n     order = draft_order\n     order.user = customer_user\n@@ -171,6 +176,14 @@ def test_draft_order_complete(\n     customer_user.refresh_from_db()\n     assert customer_user.number_of_orders == user_orders_count + 1\n \n+    # Should have notified staff\n+    mocked_send_order_confirmation.assert_called_once_with(\n+        order_info=ANY,\n+        redirect_url=order.redirect_url,\n+        manager=ANY,\n+        notify_customer=False,\n+    )\n+\n \n def test_draft_order_complete_no_automatically_confirm_all_new_orders(\n     staff_api_client,\n"
+        },
+        {
+          "path": "saleor/graphql/schema.graphql",
+          "add": 8,
+          "delLines": 2,
+          "patch": "diff --git a/saleor/graphql/schema.graphql b/saleor/graphql/schema.graphql\nindex 090cd7b..da4a404 100644\n--- a/saleor/graphql/schema.graphql\n+++ b/saleor/graphql/schema.graphql\n@@ -19639,11 +19639,14 @@ type Mutation {\n   Completes creating an order. \n   \n   Requires one of the following permissions: MANAGE_ORDERS.\n+  \n+  Triggers the following webhook events:\n+  - NOTIFY_USER (async): Optionally triggered when staff notification recipients are configured.\n   \"\"\"\n   draftOrderComplete(\n     \"\"\"ID of the order that will be completed.\"\"\"\n     id: ID!\n-  ): DraftOrderComplete @doc(category: \"Orders\")\n+  ): DraftOrderComplete @doc(category: \"Orders\") @webhookEventsInfo(asyncEvents: [NOTIFY_USER], syncEvents: [])\n \n   \"\"\"\n   Creates a new draft order. \n@@ -27471,8 +27474,11 @@ type PageReorderAttributeValues @doc(category: \"Pages\") {\n Completes creating an order. \n \n Requires one of the following permissions: MANAGE_ORDERS.\n+\n+Triggers the following webhook events:\n+- NOTIFY_USER (async): Optionally triggered when staff notification recipients are configured.\n \"\"\"\n-type DraftOrderComplete @doc(category: \"Orders\") {\n+type DraftOrderComplete @doc(category: \"Orders\") @webhookEventsInfo(asyncEvents: [NOTIFY_USER], syncEvents: []) {\n   \"\"\"Completed order.\"\"\"\n   order: Order\n   orderErrors: [OrderError!]! @deprecated(reason: \"Use `errors` field instead.\")\n"
+        },
+        {
+          "path": "saleor/order/notifications.py",
+          "add": 8,
+          "delLines": 7,
+          "patch": "diff --git a/saleor/order/notifications.py b/saleor/order/notifications.py\nindex 0971d53..49f6629 100644\n--- a/saleor/order/notifications.py\n+++ b/saleor/order/notifications.py\n@@ -405,7 +405,7 @@ def prepare_order_details_url(order: Order, redirect_url: str) -> str:\n     return prepare_url(params, redirect_url)\n \n \n-def send_order_confirmation(order_info, redirect_url, manager):\n+def send_order_confirmation(order_info, redirect_url, manager, *, notify_customer=True):\n     \"\"\"Send notification with order confirmation.\"\"\"\n \n     def _generate_payload():\n@@ -416,12 +416,13 @@ def send_order_confirmation(order_info, redirect_url, manager):\n         }\n         return payload\n \n-    handler = NotifyHandler(_generate_payload)\n-    manager.notify(\n-        NotifyEventType.ORDER_CONFIRMATION,\n-        payload_func=handler.payload,\n-        channel_slug=order_info.channel.slug,\n-    )\n+    if notify_customer is True:\n+        handler = NotifyHandler(_generate_payload)\n+        manager.notify(\n+            NotifyEventType.ORDER_CONFIRMATION,\n+            payload_func=handler.payload,\n+            channel_slug=order_info.channel.slug,\n+        )\n \n     # Prepare staff notification for this order\n     staff_notifications = StaffNotificationRecipient.objects.filter(\n"
+        },
+        {
+          "path": "saleor/order/tests/test_notifications.py",
+          "add": 63,
+          "delLines": 0,
+          "patch": "diff --git a/saleor/order/tests/test_notifications.py b/saleor/order/tests/test_notifications.py\nindex 1906a2a..65cce5f 100644\n--- a/saleor/order/tests/test_notifications.py\n+++ b/saleor/order/tests/test_notifications.py\n@@ -3,6 +3,7 @@ from functools import partial\n from unittest import mock\n \n import graphene\n+import pytest\n from django.core.files import File\n from measurement.measures import Weight\n from prices import Money, fixed_discount\n@@ -450,6 +451,68 @@ def test_send_email_order_confirmation_with_staff_recipients(\n     assert called_kwargs[\"payload_func\"]() == expected_payload\n \n \n+@pytest.mark.parametrize(\n+    (\"_case\", \"input_kwargs\", \"expects_customers_notify\"),\n+    [\n+        # When ``notify_customer`` argument is omitted, then it should notify everyone\n+        (\"default args should notify customers\", {}, True),\n+        (\n+            \"notify_customer=True should notify customers\",\n+            {\"notify_customer\": True},\n+            True,\n+        ),\n+        (\n+            \"notify_customer=False should not notify customers\",\n+            {\"notify_customer\": False},\n+            False,\n+        ),\n+    ],\n+)\n+@mock.patch(\"saleor.plugins.manager.PluginsManager.notify\")\n+def test_send_email_order_confirmation_only_to_staff(\n+    mocked_notify,\n+    order,\n+    staff_notification_recipient,  # needed to dispatch staff notification\n+    _case: str,\n+    input_kwargs: dict,\n+    expects_customers_notify: bool,\n+):\n+    \"\"\"Calling with ``notify_customer=False`` shouldn't notify customers.\n+\n+    When calling ``send_order_confirmation()`` with ``notify_customer=False``\n+    it shouldn't notify customers, and instead only notify staff users.\n+    \"\"\"\n+\n+    # given\n+    manager = get_plugins_manager(allow_replica=False)\n+    redirect_url = \"https://www.example.com\"\n+    order_info = fetch_order_info(order)\n+\n+    # when\n+    notifications.send_order_confirmation(\n+        order_info,\n+        redirect_url,\n+        manager,\n+        **input_kwargs,\n+    )\n+\n+    # then\n+    expected_calls = [\n+        mock.call(NotifyEventType.STAFF_ORDER_CONFIRMATION, payload_func=mock.ANY),\n+    ]\n+    if expects_customers_notify is True:\n+        expected_calls.insert(\n+            0,\n+            mock.call(\n+                NotifyEventType.ORDER_CONFIRMATION,\n+                payload_func=mock.ANY,\n+                channel_slug=order.channel.slug,\n+            ),\n+        )\n+\n+    mocked_notify.assert_has_calls(expected_calls)\n+\n+\n @mock.patch(\"saleor.plugins.manager.PluginsManager.notify\")\n def test_send_confirmation_emails_without_addresses_for_payment(\n     mocked_notify,\n"
+        }
+      ]
+    },
+    "filter": {
+      "base": "326d0e2aaace629d532a258e0bc293482d12ae46",
+      "head": "697574a4c4d9af3add0bbd21b07f86024c89a336",
+      "date": "2026-11-04T13:07:42+01:00",
+      "title": "Apply the discounted_price_dirty filter when only_dirty_products is set (#19984)",
+      "pr": "19984",
+      "files": [
+        {
+          "path": "CHANGELOG.md",
+          "add": 1,
+          "delLines": 0,
+          "patch": "diff --git a/CHANGELOG.md b/CHANGELOG.md\nindex 37b6154..acfddc1 100644\n--- a/CHANGELOG.md\n+++ b/CHANGELOG.md\n@@ -77,6 +77,7 @@ All notable, unreleased changes to this project will be documented in this file.\n \n ### Fixes\n \n+- Fixed `update_discounted_prices_for_promotion` recalculating the discounted prices of every channel listing of the given products when `only_dirty_products` is set. The `discounted_price_dirty` filter was built but never applied, so listings that were not marked dirty were recalculated too.\n - Fixed migration `account.0103_create_default_customer_type` to respect `POPULATE_DEFAULTS`; the default customer type is no longer created when defaults are disabled, and the post-migration assignment task skips when none exists.\n - Fixed `appCreate` and `appUpdate` failing with an unhandled error when `permissions` was `null` or omitted. `appCreate` now creates an app with no permissions, and `appUpdate` leaves the app's existing permissions untouched. Passing an empty list to `appUpdate` still clears them.\n - Fixed the `set_user_search_document_values` data migration task failing with a statement timeout on large user tables.\n"
+        },
+        {
+          "path": "saleor/product/tests/test_product_minimal_variant_price.py",
+          "add": 7,
+          "delLines": 0,
+          "patch": "diff --git a/saleor/product/tests/test_product_minimal_variant_price.py b/saleor/product/tests/test_product_minimal_variant_price.py\nindex 1882a7d..80e5c8d 100644\n--- a/saleor/product/tests/test_product_minimal_variant_price.py\n+++ b/saleor/product/tests/test_product_minimal_variant_price.py\n@@ -625,6 +625,13 @@ def test_update_discounted_prices_for_promotion_only_dirty_products(\n         available_for_purchase_at=(datetime.datetime(1999, 1, 1, tzinfo=datetime.UTC)),\n         discounted_price_dirty=False,\n     )\n+    second_channel_variant_price = Decimal(50)\n+    variant.channel_listings.create(\n+        channel=channel_PLN,\n+        price_amount=second_channel_variant_price,\n+        discounted_price_amount=second_channel_variant_price,\n+        currency=channel_PLN.currency_code,\n+    )\n \n     variant_price = Money(\"9.99\", \"USD\")\n     variant_channel_listing.price = variant_price\n"
+        },
+        {
+          "path": "saleor/product/utils/variant_prices.py",
+          "add": 3,
+          "delLines": 1,
+          "patch": "diff --git a/saleor/product/utils/variant_prices.py b/saleor/product/utils/variant_prices.py\nindex a85241d..0194f3f 100644\n--- a/saleor/product/utils/variant_prices.py\n+++ b/saleor/product/utils/variant_prices.py\n@@ -68,7 +68,9 @@ def update_discounted_prices_for_promotion(\n         .prefetch_related(\"channel\")\n     )\n     if only_dirty_products:\n-        product_channel_listings.filter(discounted_price_dirty=True)\n+        product_channel_listings = product_channel_listings.filter(\n+            discounted_price_dirty=True\n+        )\n \n     for product_channel_listing in product_channel_listings:\n         product_id = product_channel_listing.product_id\n"
+        }
+      ],
+      "probe": {
+        "base": {
+          "rows": [
+            {
+              "enabled": true,
+              "channels": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "enabled": false,
+              "channels": [
+                "A",
+                "B"
+              ]
+            }
+          ],
+          "line": 70
+        },
+        "head": {
+          "rows": [
+            {
+              "enabled": true,
+              "channels": [
+                "A"
+              ]
+            },
+            {
+              "enabled": false,
+              "channels": [
+                "A",
+                "B"
+              ]
+            }
+          ],
+          "line": 70
+        }
+      }
+    },
+    "lint": {
+      "base": "89817cdd10423619d6d6be54a61ead11fca90cfa",
+      "head": "1d707dcf6127b098c187a181e5ee344017cdb064",
+      "date": "2026-11-06T14:42:45+01:00",
+      "title": "build(semgrep): add rule matching unassigned queryset (#19997)",
+      "pr": "19997",
+      "files": [
+        {
+          "path": ".gitignore",
+          "add": 1,
+          "delLines": 0,
+          "patch": "diff --git a/.gitignore b/.gitignore\nindex 352fb82..a1759a3 100644\n--- a/.gitignore\n+++ b/.gitignore\n@@ -7,6 +7,7 @@\n !.gitignore\n !.vscode\n !.semgrep/\n+!.semgrepignore\n \n # Track only .claude/skills/; keep the rest of .claude/ (local settings, state) ignored.\n .claude\n"
+        },
+        {
+          "path": ".pre-commit-config.yaml",
+          "add": 1,
+          "delLines": 1,
+          "patch": "diff --git a/.pre-commit-config.yaml b/.pre-commit-config.yaml\nindex 9eefad4..8233e3f 100644\n--- a/.pre-commit-config.yaml\n+++ b/.pre-commit-config.yaml\n@@ -35,7 +35,7 @@ repos:\n       - id: deptry\n \n   - repo: https://github.com/returntocorp/semgrep\n-    rev: a4a84e81e8cde78eb4893def4b971f8597a0aed8 # frozen: v1.153.0\n+    rev: 4fe07d805dd2a4b64fed486e95136923f08648d0 # frozen: v1.183.0\n     hooks:\n       - id: semgrep\n         exclude_types:\n"
+        },
+        {
+          "path": ".semgrep/correctness/django/django-queryset-filter-without-assignment.py",
+          "add": 216,
+          "delLines": 0,
+          "patch": "diff --git a/.semgrep/correctness/django/django-queryset-filter-without-assignment.py b/.semgrep/correctness/django/django-queryset-filter-without-assignment.py\nnew file mode 100644\nindex 0000000..a2bd0d0\n--- /dev/null\n+++ b/.semgrep/correctness/django/django-queryset-filter-without-assignment.py\n@@ -0,0 +1,216 @@\n+def test_discarded_filter_result():\n+    \"\"\"Missing `qs =` => should flag it.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ruleid: django-queryset-filter-without-assignment\n+    qs.filter(pk=1)\n+\n+\n+def test_discarded_filter_chain():\n+    \"\"\"Discarding a queryset transformed after filtering should flag it.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ruleid: django-queryset-filter-without-assignment\n+    qs.filter(pk=1).filter(pk=1).exclude(pk=1).exclude(pk=1)\n+\n+\n+def test_discarded_queryset_without_intermediary_var():\n+    \"\"\"Unassigned queryset without first assigning a variable should match.\"\"\"\n+\n+    # No `qs.filter()` + chained calls\n+    # ruleid: django-queryset-filter-without-assignment\n+    Product.objects.filter(pk=1).filter(pk=1).exclude(pk=1).exclude(pk=1)\n+\n+    # Once again no intermediary `qs` variable + basic filter\n+    # ruleid: django-queryset-filter-without-assignment\n+    Product.objects.filter(pk=1)\n+\n+    # ok: django-queryset-filter-without-assignment\n+    Product.objects.filter(pk=1).first()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    Product.objects.first()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    qs = Product.objects.filter(pk=1)\n+\n+\n+def test_assigned_filter_chain():\n+    \"\"\"Assigning a transformed queryset shouldn't flag it.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    qs = qs.filter(pk=1).exclude(pk=1)\n+\n+\n+def test_filter_chain_deleted():\n+    \"\"\"Deleting a transformed queryset shouldn't flag it.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    qs.filter(pk=1).exclude(pk=1).delete()\n+\n+\n+def test_assigned_filter_result():\n+    \"\"\"Properly assign `qs = ...` shouldn't be flagged.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    qs = qs.filter(pk=1)\n+\n+\n+def test_filter_result_passed_to_function():\n+    \"\"\"When queryset is passed to a function, it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    my_function(qs.filter(pk=1))\n+\n+\n+def test_filter_result_returned():\n+    \"\"\"When returning the new queryset it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    return qs.filter(pk=1)\n+\n+\n+def test_filter_result_deleted():\n+    \"\"\"When deleting a queryset it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    qs.filter(pk=1).delete()\n+\n+\n+def test_filter_result_updated():\n+    \"\"\"When updating a queryset it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    qs.filter(pk=1).update(name=\"Updated product\")\n+\n+\n+def test_filter_result_checked_for_existence():\n+    \"\"\"When checking for existance it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    qs.filter(pk=1).exists()\n+\n+\n+def test_filter_result_first():\n+    \"\"\"When retrieving the 1st row of a queryset it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    qs.filter(pk=1).first()\n+\n+\n+def test_filter_result_iterated():\n+    \"\"\"When iterating a queryset it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    for product in qs.filter(pk=1):\n+        product.save()\n+\n+\n+def test_filter_result_iterated_through_iterator():\n+    \"\"\"When using iterator() it shouldn't match in a loop.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    for product in qs.filter(pk=1).iterator():\n+        product.save()\n+\n+\n+def test_filter_result_used_in_comprehension():\n+    \"\"\"When iterating in a comprehension, it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    {product.pk for product in qs.filter(pk=1)}\n+\n+\n+def test_filter_result_used_in_membership_test():\n+    \"\"\"When checking membership, it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+    product = Product()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    product in qs.filter(pk=1)\n+\n+    # ok: django-queryset-filter-without-assignment\n+    product not in qs.filter(pk=1)\n+\n+\n+def test_filter_result_used_as_condition():\n+    \"\"\"When filtering in an `if` condition, it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    if qs.filter(pk=1):\n+        return\n+\n+\n+def test_filter_result_used_in_boolean_condition():\n+    \"\"\"When filtering in AND/OR clauses, it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    if flag and qs.filter(pk=1):\n+        return\n+\n+    # ok: django-queryset-filter-without-assignment\n+    if qs.filter(pk=1) and flag:\n+        return\n+\n+    # ok: django-queryset-filter-without-assignment\n+    if flag or qs.filter(pk=1):\n+        return\n+\n+    # ok: django-queryset-filter-without-assignment\n+    if qs.filter(pk=1) or flag:\n+        return\n+\n+\n+def test_filter_result_used_in_while_condition():\n+    \"\"\"When filtering in a `while` condition, it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    while qs.filter(pk=1):\n+        break\n+\n+    # ok: django-queryset-filter-without-assignment\n+    while not qs.filter(pk=1):\n+        break\n+\n+\n+def test_filter_result_asserted():\n+    \"\"\"When asserting the queryset's truthiness, it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    assert qs.filter(pk=1)\n+\n+    # ok: django-queryset-filter-without-assignment\n+    assert not qs.filter(pk=1)\n+\n+\n+def test_filter_result_used_in_augmented_assignment():\n+    \"\"\"When updating a queryset using `ior` assignment it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+    query_objects = Q()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    query_objects |= qs.filter(pk=1)\n+\n+\n+def test_filter_result_indexed():\n+    \"\"\"When retrieving a specific item it shouldn't match.\"\"\"\n+    qs = Product.objects.all()\n+\n+    # ok: django-queryset-filter-without-assignment\n+    qs.filter(pk=1)[0]\n"
+        },
+        {
+          "path": ".semgrep/correctness/django/django-queryset-filter-without-assignment.yaml",
+          "add": 77,
+          "delLines": 0,
+          "patch": "diff --git a/.semgrep/correctness/django/django-queryset-filter-without-assignment.yaml b/.semgrep/correctness/django/django-queryset-filter-without-assignment.yaml\nnew file mode 100644\nindex 0000000..e190284\n--- /dev/null\n+++ b/.semgrep/correctness/django/django-queryset-filter-without-assignment.yaml\n@@ -0,0 +1,77 @@\n+rules:\n+  - id: django-queryset-filter-without-assignment\n+    version: 1.0.0\n+    message: >\n+      QuerySet.filter() returns a new queryset. Assign the result before using it.\n+    metadata:\n+      category: correctness\n+      technology:\n+        - django\n+    languages:\n+      - python\n+    severity: WARNING\n+    patterns:\n+      # Note: since QuerySet comes from `<MyModel>.objects.<METHOD>`, we cannot\n+      #       use Semgrep's type detection feature (such as `metavariable-type`)\n+      #       as Semgrep doesn't know and cannot know that the type returned by\n+      #       models is `django.db.models.QuerySet`, thus we accept the fact\n+      #       that we may have false-positives due to the limited type detection\n+      #       engine.\n+      - pattern: $QUERYSET.filter(...)\n+      - pattern-not-inside: |\n+          $VARIABLE = $VALUE\n+      - pattern-not-inside: |\n+          $VARIABLE: $TYPE = $VALUE\n+      - pattern-not-inside: |\n+          return $VALUE\n+      - pattern-not-inside: |\n+          $FUNCTION(..., <... $QUERYSET.filter(...) ...>, ...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>.aggregate(...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>.contains(...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>.count(...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>.delete(...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>.earliest(...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>.exists(...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>.first(...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>.get(...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>.in_bulk(...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>.last(...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>.latest(...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>.update(...)\n+      - pattern-not-inside: |\n+          <... $QUERYSET.filter(...) ...>[...]\n+      - pattern-not-inside: |\n+          for $ITEM in <... $QUERYSET.filter(...) ...>:\n+            ...\n+      - pattern-not-inside: |\n+          {$EXPRESSION for $ITEM in <... $QUERYSET.filter(...) ...>}\n+      - pattern-not-inside: |\n+          [$EXPRESSION for $ITEM in <... $QUERYSET.filter(...) ...>]\n+      - pattern-not-inside: |\n+          ($EXPRESSION for $ITEM in <... $QUERYSET.filter(...) ...>)\n+      - pattern-not-inside: |\n+          $VALUE in <... $QUERYSET.filter(...) ...>\n+      - pattern-not-inside: |\n+          $VALUE not in <... $QUERYSET.filter(...) ...>\n+      - pattern-not-inside: |\n+          if <... $QUERYSET.filter(...) ...>:\n+            ...\n+      - pattern-not-inside: |\n+          while <... $QUERYSET.filter(...) ...>:\n+            ...\n+      - pattern-not-inside: |\n+          assert <... $QUERYSET.filter(...) ...>\n+      - pattern-not-inside: |\n+          $VARIABLE |= $VALUE\n"
+        },
+        {
+          "path": ".semgrepignore",
+          "add": 7,
+          "delLines": 0,
+          "patch": "diff --git a/.semgrepignore b/.semgrepignore\nnew file mode 100644\nindex 0000000..3f21b52\n--- /dev/null\n+++ b/.semgrepignore\n@@ -0,0 +1,7 @@\n+# Semgrep excludes tests by default which causes a behavior difference between\n+# using Semgrep via pre-commit (which explicitly passes the list of files, e.g.,\n+# `semgrep saleor/tests/test_foo.py`) instead of passing a directory (such as\n+# `semgrep ./saleor`) thus causing Semgrep to not ignore test files in pre-commit\n+# while running Semgrep manually outside pre-commit would exclude tests.\n+!**/tests/\n+!**/tests/**\n"
+        }
+      ]
+    }
+  }
+}
