@@ -91,3 +91,32 @@ test('test-only and lint edits find evidence but do not claim a business outcome
   assert.equal(rule.result.items[0].links[0].kind,'rule');
   assert.equal(rule.result.items[0].hits.length,0);
 });
+test('a changed exception line maps to its actual branch and preserves the triggering condition in handoff',()=>{
+  const complete='saleor/checkout/complete_checkout.py';
+  for(const [file,line,branches] of [
+    ['saleor/warehouse/availability.py',344,['earlyShort']],
+    ['saleor/warehouse/management.py',198,['short']],
+    ['saleor/warehouse/availability.py',538,['earlyQuota']],
+    ['saleor/warehouse/management.py',906,['quotaShort']],
+    [complete,1048,['precheckError']],
+    [complete,1216,['stockError']],
+    [complete,1848,['precheckError','stockError']],
+    [complete,1958,['inactive']]
+  ]){
+    const change=single(file,line),item=change.result.items[0];
+    const links=item.links.filter(l=>l.kind==='branch'&&l.steps[0].chain==='checkout');
+    assert.deepEqual(links.map(l=>l.branch).sort(),branches,file+' L'+line);
+    const handoff=patchHandoff(project,change).replaceAll('\\','');
+    for(const link of links){
+      assert.ok(link.incoming.length);
+      assert.ok(item.hits.some(h=>h.chain==='checkout'&&h.id===link.steps[0].id));
+      for(const trigger of link.incoming){
+        assert.ok(handoff.includes(trigger.when)&&handoff.includes(trigger.signal));
+      }
+    }
+    assert.deepEqual(projectPatch(project,change).pending,[0]);
+    assert.match(handoff,/待确认片段/);
+  }
+  const stale=session('diff --git a/'+complete+' b/'+complete+'\n@@ -1048 +1048 @@\n-stale content\n+updated\n');
+  assert.equal(stale.result.items[0].links,undefined);
+});

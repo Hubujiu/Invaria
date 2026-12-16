@@ -1,250 +1,263 @@
-"""Evidence-first Java source indexing without importing the project.
+"""Index Java declarations, branches and local concurrency evidence from one syntax tree.
 
-The public entry point is scan_java(text, path). It returns only JSON values and
-has no global mutable state, so separate files can be mapped by a process pool.
-This is a lexical index, not a compiler or a transaction manager. In particular,
-a monitor is local to its body, @Transactional is a declaration, and neither is
-propagated to a caller. No generated code, virtual dispatch, proxy activation,
-inherited annotations or callback execution order is inferred.
+This module never runs Java or inspects a class path. Method guards describe
+declarations and lexical boundaries only. Calls do not inherit another method's
+transaction, synchronization, or callback effects.
 """
 from __future__ import annotations
 
 import re
-from typing import NamedTuple
+
+from syntax_tree import COMMENT, children, field, line, parse_source, unwrap
 
 
-class _Token(NamedTuple):
-    value: str
-    start: int
-    stop: int
-    line: int
-    column: int
-    word: bool
-
-
-_LEX = re.compile(
-    r'(?P<skip>\s+|//[^\n]*)|(?P<quoted>"""|["\'])|(?P<comment>/\*)'
-    r'|(?P<name>(?:[^\W\d]|\$)[\w$]*)|\d[\w.]*|\.\.\.|->|::|==|!=|&&|\|\||.'
-)
-_MODIFIERS = frozenset((
-    "public", "protected", "private", "abstract", "static", "final", "synchronized",
-    "native", "strictfp", "transient", "volatile", "default", "sealed",
-))
-_TYPES = frozenset(("class", "interface", "enum", "record"))
-_CONTROL = frozenset((
-    "if", "else", "while", "for", "switch", "do", "case", "default", "try", "catch",
-    "finally", "return", "throw", "yield", "break", "continue", "synchronized",
-))
-_NO_CALL = _CONTROL | {"new", "assert", "instanceof", "this", "super"}
-_PROPAGATIONS = frozenset((
-    "REQUIRED", "REQUIRES_NEW", "SUPPORTS", "NOT_SUPPORTED", "NEVER", "MANDATORY", "NESTED",
-))
-_ATOMIC_NUMBERS = frozenset(("AtomicInteger", "AtomicLong", "AtomicIntegerArray", "AtomicLongArray"))
+_TYPES = {"class_declaration": "class", "interface_declaration": "interface", "enum_declaration": "enum",
+          "record_declaration": "record", "annotation_type_declaration": "interface"}
+_METHODS = {"method_declaration", "constructor_declaration", "compact_constructor_declaration",
+            "annotation_type_element_declaration"}
+_CONSTRUCTORS = {"constructor_declaration", "compact_constructor_declaration"}
+_ANNOTATIONS = {"annotation", "marker_annotation"}
+_KNOWN = {
+    "Transactional": {"org.springframework.transaction.annotation", "jakarta.transaction", "javax.transaction"},
+    "Entity": {"jakarta.persistence", "javax.persistence"},
+    "Table": {"jakarta.persistence", "javax.persistence"},
+}
+_BRANCHES = {"for_statement": "for", "enhanced_for_statement": "for", "while_statement": "while",
+             "switch_expression": "switch", "catch_clause": "catch", "do_statement": "do",
+             "try_statement": "try", "try_with_resources_statement": "try", "finally_clause": "finally",
+             "if_statement": "if", "switch_label": "case", "return_statement": "return",
+             "throw_statement": "throw", "yield_statement": "yield", "break_statement": "break",
+             "continue_statement": "continue"}
+_PROPAGATIONS = {"REQUIRED", "REQUIRES_NEW", "SUPPORTS", "NOT_SUPPORTED", "NEVER", "MANDATORY", "NESTED"}
+_ATOMIC = "java.util.concurrent.atomic"
+_ATOMIC_NUMBERS = {"AtomicInteger", "AtomicLong", "AtomicIntegerArray", "AtomicLongArray"}
 _ATOMIC_TYPES = _ATOMIC_NUMBERS | {"AtomicReference", "AtomicReferenceArray", "AtomicBoolean"}
-_ATOMIC_MATH = frozenset((
-    "incrementAndGet", "decrementAndGet", "addAndGet", "getAndIncrement", "getAndDecrement", "getAndAdd",
-))
-_ATOMIC_UPDATE = frozenset(("updateAndGet", "getAndUpdate", "accumulateAndGet", "getAndAccumulate"))
+_ATOMIC_MATH = {"incrementAndGet", "decrementAndGet", "addAndGet", "getAndIncrement", "getAndDecrement", "getAndAdd"}
+_ATOMIC_UPDATE = {"updateAndGet", "getAndUpdate", "accumulateAndGet", "getAndAccumulate"}
 
 
-def _lex(text, warnings):
-    """Keep source positions while treating each literal as one opaque token."""
-    tokens, stack, mate = [], [], {}
-    pos, line, bol = 0, 1, 0
-    # The Java compiler translates Unicode escapes *before* comment handling.
-    # Skip escapes capable of changing token boundaries instead of guessing.
-    for escape in re.finditer(r"\\u+([a-fA-F0-9]{4})", text):
-        code = int(escape[1], 16)
-        if code <= 127:
-            warnings.append("Java Unicode escape 可能改变词法边界，已跳过该文件。")
-            return [], {}
-    while pos < len(text):
-        match = _LEX.match(text, pos)
-        end = match.end()
-        value, kind = match[0], match.lastgroup
-        if kind == "comment":
-            end = text.find("*/", end)
-            if end < 0:
-                warnings.append(f"L{line} 注释没有闭合，已跳过该文件。")
-                return [], {}
-            end += 2
-        elif kind == "quoted":
-            while end < len(text) and not text.startswith(value, end):
-                if text[end] == "\n" and len(value) == 1:
-                    break
-                end += 2 if text[end] == "\\" else 1
-            if not text.startswith(value, end):
-                warnings.append(f"L{line} 字符串或字符没有闭合，已跳过该文件。")
-                return [], {}
-            end += len(value)
-            value = text[pos:end]
-        if kind not in {"comment", "skip"}:
-            index = len(tokens)
-            if value in ("(", "[", "{"):
-                stack.append(index)
-            elif value in (")", "]", "}"):
-                if not stack or tokens[stack[-1]].value != {")": "(", "]": "[", "}": "{"}[value]:
-                    warnings.append(f"L{line} 括号不匹配，已跳过该文件。")
-                    return [], {}
-                start = stack.pop()
-                mate[start] = index
-                mate[index] = start
-            tokens.append(_Token(value, pos, end, line, pos-bol+1, kind == "name"))
-        count = text.count("\n", pos, end)
-        if count:
-            line += count
-            bol = text.rfind("\n", pos, end) + 1
-        pos = end
-    if stack:
-        warnings.append(f"L{tokens[stack[-1]].line} 括号没有闭合，已跳过该文件。")
-        return [], {}
-    return tokens, mate
+def _child(node, kind):
+    return next((part for part in node.children if part.type == kind), None) if node else None
+
+
+def _text(node):
+    return node.text.decode("utf8") if node else ""
+
+
+def _render(*nodes):
+    """Render syntax nodes with original literals, collapsing gaps and comments."""
+    stack = [item for item in reversed(nodes) if item]
+    out, end = [], None
+    while stack:
+        node = stack.pop()
+        if node.type in COMMENT:
+            continue
+        if node.child_count and node.type not in {"string_literal", "character_literal", "text_block"}:
+            stack.extend(reversed(node.children))
+        else:
+            if end is not None and node.start_byte != end:
+                out.append(" ")
+            out.append(_text(node))
+            end = node.end_byte
+    return "".join(out)
 
 
 def _literal(value):
-    # Dynamic expressions and JPA naming strategies cannot prove a physical name.
     return value[1:-1] if re.fullmatch(r'"[^"\\\n]*"', value) else ""
 
 
-def _base(type_name):
-    return re.split(r"[<\[]", type_name, maxsplit=1)[0].strip().removesuffix("...")
+def _base(typ):
+    if typ.endswith(("[]", "...")):
+        return typ
+    return typ.partition("<")[0].strip()
+
+
+def _marked(node):
+    """Read only modifier nodes. An annotation in a type argument cannot annotate its method."""
+    mods, annotations = [], []
+    holder = _child(node, "modifiers")
+    for part in holder.children if holder else ():
+        if part.type in COMMENT:
+            continue
+        if part.type not in _ANNOTATIONS:
+            mods.append(part.type)
+            continue
+        args = {}
+        for arg in children(field(part, "arguments")):
+            if arg.type == "element_value_pair":
+                args[_text(field(arg, "key"))] = _render(field(arg, "value"))
+            else:
+                args["value"] = _render(arg)
+        annotations.append((_text(field(part, "name")), args, part))
+    return mods, annotations
+
+
+def _first_error(node):
+    while not (node.is_error or node.is_missing):
+        child = next((n for n in node.children if n.has_error or n.is_missing), None)
+        if child is None:
+            break
+        node = child
+    return node
+
+
+def _formal_nodes(node):
+    if node.type == "compact_constructor_declaration":
+        node = node.parent.parent  # implicit component parameters of the enclosing record
+    return [p for p in children(field(node, "parameters")) if p.type in {"formal_parameter", "spread_parameter"}]
+
+
+def _accepts(arity, varargs, count):
+    """Arity includes the spread parameter. A damaged header cannot rule out any count."""
+    return arity is None or (count >= arity - 1 if varargs else count == arity)
+
+
+def _patterns(condition, outcome):
+    """Pattern variables that must be in scope on one side of a boolean test."""
+    node = unwrap(condition, ("parenthesized_expression",))
+    if not node:
+        return {}
+    if node.type == "instanceof_expression" and outcome and field(node, "name"):
+        return {_text(field(node, "name")): _render(field(node, "right"))}
+    op = _text(field(node, "operator"))
+    if node.type == "unary_expression" and op == "!":
+        return _patterns(field(node, "operand"), not outcome)
+    if node.type == "binary_expression" and op == ("&&" if outcome else "||"):
+        return _patterns(field(node, "left"), outcome) | _patterns(field(node, "right"), outcome)
+    return {}
+
+
+def _exits(node):
+    while node and node.type == "block":
+        statements = children(node)
+        node = statements[-1] if statements else None
+    return node and node.type in {"break_statement", "continue_statement", "return_statement", "throw_statement"}
 
 
 class _Index:
-    def __init__(self, text, path):
+    def __init__(self, root, path):
+        self.root, self.raw = root, root.text
+        self.ascii = self.raw.isascii()
         self.result = {"path": path, "language": "java", "classes": [], "methods": [],
                        "warnings": [], "package": "", "imports": [],
                        "limitations": ["仅提取源码声明和词法作用域，未验证代理、事务资源、运行时分派或锁的实际竞争。"]}
-        self.warnings = self.result["warnings"]
-        self.t, self.mate = _lex(text.replace("\r\n", "\n").replace("\r", "\n"), self.warnings)
-        self.v = [t.value for t in self.t] + ["", "", ""]
-        self.bodies = []
-        self.fields = {}
-        self.methods = {}
+        self.diagnostics, self.ambiguous = [], set()
+        self.bodies, self.by_span, self.methods, self.fields = [], {}, {}, {}
+        self.local_types, self.bad, self.incomplete = {}, set(), {}
 
-    def show(self, start, stop):
-        """Render [start, stop) without comments or extraneous source whitespace."""
-        parts = []
-        for i in range(start, stop):
-            if i > start and self.t[i].start != self.t[i-1].stop:
-                parts.append(" ")
-            parts.append(self.v[i])
-        return "".join(parts)
+    def warn(self, number, message):
+        self.diagnostics.append({"file": self.result["path"], "line": number, "message": message})
+        self.result["warnings"].append(f"L{number} {message}")
 
-    def span(self, start, last):
-        a, b = self.t[start], self.t[last]
-        return {"line": a.line, "column": a.column, "end": b.line + b.value.count("\n"),
-                "endColumn": b.column + len(b.value)-1 if "\n" not in b.value else len(b.value.split("\n")[-1])}
+    def column(self, point, pos):
+        if self.ascii:
+            return point.column
+        return len(self.raw[pos-point.column:pos].decode("utf8"))
 
-    def direct(self, start, stop):
-        """Iterate direct tokens, bypassing nested (), [] and {}."""
-        while start < stop:
-            yield start
-            start = self.mate[start]+1 if self.v[start] in ("(", "[", "{") else start+1
+    def span(self, first, last=None):
+        last = last or first
+        return {"line": line(first), "column": self.column(first.start_point, first.start_byte)+1,
+                "end": last.end_point.row+1, "endColumn": self.column(last.end_point, last.end_byte)}
 
-    def pieces(self, start, stop, generics=False):
-        depth, first = 0, start
-        for i in self.direct(start, stop):
-            if generics and self.v[i] == "<":
-                depth += 1
-            elif generics and self.v[i] == ">" and depth:
-                depth -= 1
-            elif not depth and self.v[i] == ",":
-                if first < i:
-                    yield first, i
-                first = i+1
-        if first < stop:
-            yield first, stop
+    def record_type(self, node, name):
+        if name not in _KNOWN and name not in _ATOMIC_TYPES:
+            return
+        scope = node.parent
+        if node.type == "type_parameter":
+            scope = scope.parent
+        start = node if scope.type in {"block", "constructor_body"} else scope
+        span = self.span(start, scope)
+        limits = (span["line"], span["column"]), (span["end"], span["endColumn"])
+        self.local_types.setdefault(name, []).append(limits)
 
-    def prefix(self, i, stop):
-        modifiers, annotations = [], []
-        while i < stop:
-            if self.v[i] in _MODIFIERS:
-                modifiers.append(self.v[i])
-                i += 1
-            elif self.v[i:i+3] == ["non", "-", "sealed"]:
-                modifiers.append("non-sealed")
-                i += 3
-            elif self.v[i] == "@" and self.v[i+1] != "interface":
-                if i+1 >= stop or not self.t[i+1].word:
-                    self.warnings.append(f"L{self.t[i].line} 残缺的 Java 注解，未解析其修饰对象。")
-                    return stop, modifiers, annotations
-                begin = i
-                i += 2
-                while i < stop and self.v[i] == "." and i+1 < stop:
-                    i += 2
-                name = "".join(self.v[begin+1:i])
-                args = {}
-                if i < stop and self.v[i] == "(":
-                    close = self.mate[i]
-                    for a, b in self.pieces(i+1, close):
-                        if a+1 < b and self.v[a+1] == "=":
-                            args[self.v[a]] = self.show(a+2, b)
-                        else:
-                            args["value"] = self.show(a, b)
-                    i = close+1
-                annotations.append({"name": name.split(".")[-1], "qualified": name,
-                                    "arguments": args, **self.span(begin, i-1)})
-            else:
-                break
-        return i, modifiers, annotations
+    def shadowed(self, name, declaration):
+        position = (declaration["line"], declaration["column"])
+        return any(start <= position <= end for start, end in self.local_types.get(name, ()))
 
-    def declarations(self, start, stop):
-        """Typed parameters or a single declaration with comma-separated names."""
-        i, mods, anns = self.prefix(start, stop)
-        if i >= stop or self.v[i] in _NO_CALL or self.v[i] == "enum":
-            return []
-        fields, typename = [], ""
-        for a, b in self.pieces(i, stop, generics=True):
-            last = next((p for p in self.direct(a, b) if self.v[p] == "="), b)
-            while last > a and self.v[last-1] == "]":
-                last = self.mate[last-1]
-            name = last-1
-            if name < a or not self.t[name].word:
-                continue
-            if a == i:
-                if name == i or self.v[name-1] == ".":
-                    return []
-                typename = self.show(i, name)
-                if any(x in typename for x in ("=", "(", ")", ";", "{", "}", "->")):
-                    return []
-            fields.append({"name": self.v[name], "type": typename, **self.span(name, name),
-                           "modifiers": mods, "annotations": [x["name"] for x in anns],
-                           "annotationDetails": anns})
-        return fields
+    def inspect(self):
+        # javac processes ASCII Unicode escapes before comments. The grammar
+        # sees the original bytes, so accepting such a file could hide code.
+        if match := re.search(rb"\\u+00[0-7][A-Fa-f0-9]", self.raw):
+            self.warn(self.raw.count(b"\n", 0, match.start())+1, "Java Unicode escape 可能改变词法边界，已跳过该文件。")
+            return False
+        stack = [self.root]
+        while stack:
+            node = stack.pop()
+            if node.type in _METHODS and node.has_error:
+                body = field(node, "body")
+                if body and all((brace := _child(body, token)) and not brace.is_missing for token in ("{", "}")):
+                    self.bad.add(node.id)
+                    self.warn(line(_first_error(node)), "Java 方法语法不完整，已跳过该方法。")
+                    continue
+            if node.is_error or node.is_missing:
+                self.warn(line(node), "Java 语法错误影响声明边界，已跳过该文件。")
+                return False
+            if node.type in _TYPES:
+                self.record_type(node, _text(field(node, "name")))
+            if node.type == "type_parameter":
+                self.record_type(node, _text(_child(node, "type_identifier")))
+            stack.extend(c for c in reversed(node.children) if c.is_named or c.has_error or c.is_missing)
+        return True
 
-    def parameters(self, begin):
-        return [field for a, b in self.pieces(begin+1, self.mate[begin], True)
-                for field in self.declarations(a, b)]
+    def prefix(self, node):
+        mods, ann = _marked(node)
+        return mods, [{"name": name.rsplit(".", 1)[-1], "qualified": name,
+                       "arguments": args, **self.span(part)} for name, args, part in ann]
 
-    def class_info(self, i, first, block, owner, mods, ann):
-        pos = i+1
-        name = self.v[pos]
+    def known(self, annotation):
+        name = annotation["name"]
+        packages = _KNOWN.get(name)
+        if not packages:
+            return False
+        whole = annotation["qualified"]
+        if "." in whole:
+            ok = whole.rsplit(".", 1)[0] in packages
+        else:
+            imported = [i for i in self.result["imports"] if i.endswith("."+name)]
+            ok = not self.shadowed(name, annotation) and all(i.rsplit(".", 1)[0] in packages for i in imported)
+        marker = (annotation["line"], annotation["column"])
+        if not ok and marker not in self.ambiguous:
+            self.ambiguous.add(marker)
+            self.warn(annotation["line"], f"{whole} 同名注解来源不同或有歧义，仅记录声明。")
+        return ok
+
+    def variables(self, node):
+        mods, ann = self.prefix(node)
+        typ = _render(field(node, "type"))
+        names = node.children_by_field_name("declarator") or [node]
+        if node.type == "spread_parameter":
+            names = [_child(node, "variable_declarator")]
+            typ = _render(next(c for c in children(node) if c.type != "modifiers")) + "..."
+        result = []
+        for declarator in names:
+            name = field(declarator, "name")
+            if name:
+                result.append({"name": _text(name), "type": typ+_render(field(declarator, "dimensions")),
+                               **self.span(name), "modifiers": mods, "annotations": [x["name"] for x in ann],
+                               "annotationDetails": ann})
+        return result
+
+    def parameters(self, node):
+        return [p for child in _formal_nodes(node) for p in self.variables(child)]
+
+    def class_info(self, node, owner):
+        name = _text(field(node, "name"))
         qualified = f"{owner}.{name}" if owner else name
-        supers = {"extends": [], "implements": [], "permits": []}
-        depth, marker, section = 0, None, ""
-        for j in self.direct(pos+1, block):
-            if self.v[j] == "<":
-                depth += 1
-            elif self.v[j] == ">":
-                depth -= 1
-            elif not depth and self.v[j] in supers:
-                if marker is not None:
-                    supers[section] = [self.show(a, b) for a, b in self.pieces(marker, j, True)]
-                marker, section = j+1, self.v[j]
-        if marker is not None:
-            supers[section] = [self.show(a, b) for a, b in self.pieces(marker, block, True)]
-        attrs = {a["name"]: a["arguments"] for a in ann}
+        keyword = _child(node, "@interface" if node.type == "annotation_type_declaration" else _TYPES[node.type])
+        mods, ann = self.prefix(node)
+        attrs = {a["name"]: a["arguments"] for a in ann if self.known(a)}
         table = attrs.get("Table", {})
         if "name" in table and not _literal(table["name"]):
-            self.warnings.append(f"L{self.t[pos].line} {qualified} 的表名不是可直接读取的字符串常量。")
-        fields = self.parameters(pos+1) if self.v[i] == "record" and self.v[pos+1] == "(" else []
-        info = {"name": name, "owner": owner, "qualified": qualified,
-                "kind": self.v[i], **self.span(i, self.mate[block]), "startLine": self.t[first].line,
-                "extends": next(iter(supers["extends"]), ""), "parents": supers["extends"],
-                "implements": supers["implements"], "modifiers": mods,
-                "annotations": list(attrs), "annotationDetails": ann,
-                "entity": "Entity" in attrs, "entityName": _literal(attrs.get("Entity", {}).get("name", "")),
+            self.warn(line(field(node, "name")), f"{qualified} 的表名不是可直接读取的字符串常量。")
+        parents = children(field(node, "superclass")) or children(_child(_child(node, "extends_interfaces"), "type_list"))
+        impl = children(_child(field(node, "interfaces"), "type_list"))
+        fields = self.parameters(node)
+        info = {"name": name, "owner": owner, "qualified": qualified, "kind": _TYPES[node.type],
+                **self.span(keyword, node), "startLine": line(node), "modifiers": mods,
+                "extends": _render(parents[0]) if parents else "", "parents": [_render(p) for p in parents],
+                "implements": [_render(p) for p in impl], "annotations": [a["name"] for a in ann],
+                "annotationDetails": ann, "entity": "Entity" in attrs,
+                "entityName": _literal(attrs.get("Entity", {}).get("name", "")),
                 "table": _literal(table.get("name", "")), "schema": _literal(table.get("schema", "")),
                 "fields": fields}
         self.fields[qualified] = fields
@@ -252,8 +265,8 @@ class _Index:
         return info
 
     def transaction(self, ann, owner_ann, method):
-        own = next((a for a in ann if a["name"] == "Transactional"), None)
-        inherited = next((a for a in owner_ann if a["name"] == "Transactional"), None)
+        own = next((a for a in ann if a["name"] == "Transactional" and self.known(a)), None)
+        inherited = next((a for a in owner_ann if a["name"] == "Transactional" and self.known(a)), None)
         attr = own or inherited
         if not attr or method["constructor"] or not method["bodyLine"]:
             return
@@ -270,7 +283,7 @@ class _Index:
                   "NEVER": "forbid", "NESTED": "nested-if-supported",
                   "MANDATORY": "existing-only"}.get(propagation, "unknown")
         if effect in ("optional", "suspend", "forbid", "unknown"):
-            self.warnings.append(f"L{attr['line']} {method['qualified']} 的 {propagation} 不能保证在事务中执行。")
+            self.warn(attr["line"], f"{method['qualified']} 的 {propagation} 不能保证在事务中执行。")
         method["guards"].append({
             "id": "g1", "kind": "transaction", "scope": "method",
             "declaredOn": "method" if own else "class", "sourceLine": attr["line"],
@@ -279,347 +292,349 @@ class _Index:
             "effect": effect, "evidence": "declaration", "requiresVerification": True,
         })
         if {"static", "private", "final"} & set(method["modifiers"]):
-            self.warnings.append(f"L{method['line']} {method['qualified']} 带有代理受限修饰符，须核实事务是否生效。")
+            self.warn(method["line"], f"{method['qualified']} 带有代理受限修饰符，须核实事务是否生效。")
 
-    def member(self, first, i, boundary, parent, mods, ann):
+    def incomplete_method(self, node, parent):
+        """A skipped overload is negative evidence against uniqueness, never a call target.
+
+        arity counts all formal parameters including the final varargs slot.
+        A malformed header leaves arity, varargs and static unknown (None).
+        An unreadable name shadows any method of the same kind in this owner.
+        """
+        name = field(node, "name")
         owner = parent["qualified"] if parent else ""
-        has_body = self.v[boundary] == "{"
-        end = self.mate[boundary] if has_body else boundary
-        opening = next((j for j in self.direct(i, boundary) if self.v[j] in ("=", "(")), None)
-        if opening is None or self.v[opening] == "=":
-            if parent and not has_body:
-                parent["fields"].extend(self.declarations(first, boundary))
-            return
-        name_pos = opening-1
-        if name_pos < i or not self.t[name_pos].word or self.v[name_pos] in _NO_CALL:
-            return
-        name = self.v[name_pos]
-        constructor = bool(parent and name == parent["name"] and i == name_pos)
-        if not constructor and (name_pos <= i or self.v[name_pos-1] == "."):
-            return
-        if self.v[i] == "<":
-            depth = 0
-            while i < name_pos:
-                depth += (self.v[i] == "<")-(self.v[i] == ">")
-                i += 1
-                if not depth:
-                    break
-        after = self.mate[opening]+1
-        throws = next((k for k in range(after, boundary) if self.v[k] == "throws"), None)
+        body = field(node, "body")
+        lost = dict(line=line(name or node), arity=None, static=None, varargs=None)
+        if all(c == body or not (c.has_error or c.is_missing) for c in node.children):
+            params = _formal_nodes(node)
+            lost.update(arity=len(params), static=bool(_child(_child(node, "modifiers"), "static")),
+                        varargs=any(p.type == "spread_parameter" for p in params))
+        self.incomplete.setdefault((owner, _text(name), node.type in _CONSTRUCTORS), []).append(lost)
+
+    def method(self, node, parent):
+        name_node = field(node, "name")
+        name = _text(name_node)
+        owner = parent["qualified"] if parent else ""
+        body = field(node, "body")
+        mods, ann = self.prefix(node)
+        formals = _formal_nodes(node)
+        params = [p for decl in formals for p in self.variables(decl)]
         method = {"name": name, "owner": owner, "qualified": f"{owner}.{name}" if owner else name,
-                  **self.span(name_pos, end), "startLine": self.t[first].line,
-                  "bodyLine": self.t[boundary].line if has_body else None,
-                  "returnType": self.show(i, name_pos), "constructor": constructor,
-                  "parameters": self.parameters(opening), "modifiers": mods,
-                  "annotations": [a["name"] for a in ann], "annotationDetails": ann,
-                  "throws": [] if throws is None else [self.show(a, b) for a, b in self.pieces(throws+1, boundary, True)],
+                  **self.span(name_node, node), "startLine": line(node), "bodyLine": line(body) if body else None,
+                  "returnType": _render(field(node, "type"))+_render(field(node, "dimensions")),
+                  "constructor": node.type in _CONSTRUCTORS,
+                  "parameters": params, "modifiers": mods, "annotations": [a["name"] for a in ann],
+                  "annotationDetails": ann, "throws": [_render(x) for x in children(_child(node, "throws"))],
                   "guards": [], "branches": [], "calls": []}
+        if any(p.type == "spread_parameter" for p in formals):
+            method["varargs"] = True
         self.result["methods"].append(method)
         self.methods.setdefault((owner, name), []).append(method)
-        if not has_body:
+        self.by_span[node.start_byte, node.end_byte] = method
+        if body is None:
             return
         self.transaction(ann, parent["annotationDetails"] if parent else [], method)
         guards = method["guards"]
         if "synchronized" in mods:
-            keyword = self.v.index("synchronized", first, name_pos)
+            keyword = _child(_child(node, "modifiers"), "synchronized")
             static = "static" in mods
             guards.append({"id": f"g{len(guards)+1}", "kind": "synchronized",
                            "scope": "method", "declaredOn": "method", "static": static,
                            "monitor": (owner+".class" if owner else "<class>") if static else "this",
-                           "sourceLine": self.t[keyword].line, **self.span(keyword, end)})
-        self.bodies.append((method, boundary, end))
+                           "sourceLine": line(keyword), **self.span(keyword, body)})
+        self.bodies.append((method, body))
 
-    def members(self, start, stop, parent=None):
-        owner = parent["qualified"] if parent else ""
-        first = start
-        while first < stop:
-            if self.v[first] == ";":
-                first += 1
+    def members(self, body, parent=None):
+        for node in children(body):
+            if node.id in self.bad:
+                self.incomplete_method(node, parent)
                 continue
-            i, mods, ann = self.prefix(first, stop)
-            if i >= stop:
-                break
-            if self.v[i] == "@" and self.v[i+1] == "interface":
-                i += 1
-            assignment = False
-            for j in self.direct(i, stop):
-                if self.v[j] == "=":
-                    assignment = True
-                if self.v[j] == ";" or (self.v[j] == "{" and not assignment):
-                    break
+            if node.type == "package_declaration":
+                self.result["package"] = _text(children(node)[-1])
+            elif node.type == "import_declaration":
+                self.result["imports"].append(_render(*node.children[1:-1]))
+            elif node.type in _TYPES:
+                info = self.class_info(node, parent["qualified"] if parent else "")
+                self.members(field(node, "body"), info)
+            elif node.type == "enum_body_declarations":
+                self.members(node, parent)
+            elif node.type in _METHODS:
+                self.method(node, parent)
+            elif parent and node.type in {"field_declaration", "constant_declaration"}:
+                parent["fields"].extend(self.variables(node))
+
+    def branch(self, node, ids, method, *, otherwise=None):
+        kind = "else" if otherwise else _BRANCHES[node.type]
+        condition = value = exception = ""
+        last, extra = node, {}
+        body = field(node, "body", "consequence")
+        cond = field(node, "condition")
+        if otherwise:
+            last = field(otherwise, "alternative")
+            condition = "!(" + _render(*children(field(otherwise, "condition"))) + ")"
+        elif kind in {"if", "while", "switch", "do", "for", "catch"}:
+            if kind == "for":
+                condition = _render(*(n for n in node.children if n.end_byte <= body.start_byte
+                                      and n.type not in {"for", "(", ")"}))
+            elif kind == "catch":
+                param = _child(node, "catch_formal_parameter")
+                condition = _render(param)
+                exception = _render(_child(param, "catch_type"))
+                extra["variable"] = _text(field(param, "name"))
             else:
-                break
-            if self.v[i] in ("package", "import"):
-                value = self.show(i+1, j)
-                if self.v[i] == "package":
-                    self.result["package"] = value
+                condition = _render(*children(cond))
+            if kind != "do":
+                last, extra["bodyLine"] = body, line(body)
+            if kind == "if" and (alt := _child(node, "else")):
+                extra["elseLine"] = line(alt)
+        elif kind == "try":
+            last = body
+            resources = field(node, "resources")
+            if resources:
+                condition = _render(*resources.children[1:-1])
+        elif kind == "case":
+            if _child(node, "default"):
+                kind = condition = "default"
+            else:
+                condition = _render(*node.children[1:])
+            last = _child(node.parent, "->") or _child(node.parent, ":") or node
+        elif kind in {"return", "throw", "break", "continue", "yield"}:
+            expr = next(iter(children(node)), None)
+            value = _render(expr)
+            expr = unwrap(expr, ("parenthesized_expression",))
+            if kind == "throw" and expr:
+                if expr.type == "object_creation_expression":
+                    exception = _render(field(expr, "type"))
+                elif expr.type == "method_invocation":
+                    exception = _render(*expr.children[:-1])
                 else:
-                    self.result["imports"].append(value)
-            elif self.v[i] in _TYPES and i+1 < j and self.v[j] == "{":
-                info = self.class_info(i, first, j, owner, mods, ann)
-                self.members(j+1, self.mate[j], info)
-            elif j > i:
-                self.member(first, i, j, parent, mods, ann)
-            first = self.mate[j]+1 if self.v[j] == "{" else j+1
+                    exception = _render(expr)
+            if kind in {"return", "yield"} and expr and expr.type == "ternary_expression":
+                test = _render(field(expr, "condition"))
+                extra["alternatives"] = [
+                    {"condition": when, "value": _render(part), **self.span(part)}
+                    for when, part in ((test, field(expr, "consequence")), (f"!({test})", field(expr, "alternative")))]
+        method["branches"].append({"kind": kind, **self.span(node, last), "condition": condition, "value": value,
+                                   "exception": exception, "label": kind if kind == "default" else (kind+" "+(value or condition)).strip(),
+                                   "guards": list(ids), **extra})
 
-    def statement(self, start, stop, depth=0):
-        """Last token of one statement, including a single unbraced body."""
-        if start >= stop:
-            return stop-1
-        if self.v[start] == "{":
-            return self.mate[start]
-        if depth < 48 and self.v[start] in {"if", "for", "while", "synchronized", "switch"} and self.v[start+1] == "(":
-            end = self.statement(self.mate[start+1]+1, stop, depth+1)
-            if self.v[start] == "if" and self.v[end+1] == "else":
-                end = self.statement(end+2, stop, depth+1)
-            return end
-        return next((j for j in self.direct(start, stop) if self.v[j] == ";"), start)
-
-    def choices(self, start, stop):
-        """Expose a top-level conditional return as two annotated outcomes."""
-        while start < stop and self.v[start] == "(" and self.mate[start] == stop-1:
-            start += 1
-            stop -= 1
-        opening, depth = None, 0
-        for i in self.direct(start, stop):
-            if self.v[i] == "?" and self.v[i+1] not in ("extends", "super", ",", ">"):
-                if opening is None:
-                    opening = i
-                depth += 1
-            elif self.v[i] == ":" and depth:
-                depth -= 1
-                if not depth and start < opening < i-1 and i+1 < stop:
-                    condition = self.show(start, opening)
-                    return [
-                        {"condition": condition, "value": self.show(opening+1, i),
-                         **self.span(opening+1, i-1)},
-                        {"condition": f"!({condition})", "value": self.show(i+1, stop),
-                         **self.span(i+1, stop-1)},
-                    ]
-        return []
-
-    def branch(self, i, stop, guards, else_of, do_while):
-        kind, condition, value, exception = self.v[i], "", "", ""
-        last, extra = i, {}
-        if kind in {"if", "for", "while", "switch", "catch"} and self.v[i+1] == "(":
-            close = self.mate[i+1]
-            condition = self.show(i+2, close)
-            last = self.statement(close+1, stop)
-            extra["bodyLine"] = self.t[close+1].line
-            if kind == "if" and self.v[last+1] == "else":
-                else_of[last+1] = condition
-                extra["elseLine"] = self.t[last+1].line
-            if kind == "catch":
-                first, _, _ = self.prefix(i+2, close)
-                exception = self.show(first, close-1)
-                extra["variable"] = self.v[close-1]
-        elif kind in {"return", "yield", "throw", "break", "continue"}:
-            last = self.statement(i, stop)
-            value = self.show(i+1, last)
-            if kind in ("return", "yield"):
-                alternatives = self.choices(i+1, last)
-                if alternatives:
-                    extra["alternatives"] = alternatives
-            if kind == "throw":
-                a = i+2 if self.v[i+1] == "new" else i+1
-                b = next((k for k in self.direct(a, last) if self.v[k] == "("), last)
-                exception = self.show(a, b)
-        elif kind in {"else", "do", "try", "finally"}:
-            body = i+1
-            if kind == "try" and self.v[body] == "(":
-                condition = self.show(body+1, self.mate[body])
-                body = self.mate[body]+1
-            last = self.statement(body, stop)
-            if kind == "else" and i in else_of:
-                condition = f"!({else_of[i]})"
-            if kind == "do" and self.v[last+1:last+3] == ["while", "("]:
-                do_while.add(last+1)
-                close = self.mate[last+2]
-                condition = self.show(last+3, close)
-                last = close+1 if self.v[close+1] == ";" else close
-        elif kind in {"case", "default"}:
-            last = next((k for k in self.direct(i+1, stop) if self.v[k] in (":", "->")), i)
-            condition = self.show(i+1, last) if kind == "case" else "default"
-        else:
-            return None
-        return {"kind": kind, **self.span(i, last), "condition": condition, "value": value,
-                "exception": exception, "label": kind if kind == "default" else (kind+" "+(value or condition)).strip(),
-                "guards": list(guards), **extra}
-
-    def receiver(self, start, name):
-        """Return a receiver expression without treating a chain as a single variable."""
-        if self.v[name-1] != ".":
-            return name, ""
-        i = name-2
-        while i >= start:
-            if self.v[i] in (")", "]"):
-                i = self.mate[i]
-                if i > start and self.t[i-1].word and self.v[i-1] not in _NO_CALL:
-                    i -= 1
-            if i <= start or self.v[i-1] != ".":
-                break
-            i -= 2
-        return max(i, start), self.show(max(i, start), name-1)
-
-    def call(self, i, start, method, bindings, fields, guards):
-        name = self.v[i]
-        owner = method["owner"]
-        first, receiver = self.receiver(start, i)
-        constructor = first > start and self.v[first-1] == "new"
+    def call(self, node, method, bindings, fields, ids):
+        constructor = node.type == "object_creation_expression"
+        obj, args = field(node, "object"), field(node, "arguments")
+        name_node = field(node, "name")
+        receiver = _render(obj)
         if constructor:
-            first -= 1
-        simple = receiver.removeprefix("this.")
-        resolved = fields if receiver.startswith("this.") else bindings
+            typ = field(node, "type")
+            if typ.type == "generic_type":
+                typ = children(typ)[0]
+            name_node = children(typ)[-1] if typ.type == "scoped_type_identifier" else typ
+            if typ.type == "scoped_type_identifier":
+                receiver = _render(children(typ)[0])
+        elif obj and _child(node, "super") and obj.type != "super":
+            receiver += ".super"
+        name = _text(name_node)
+        owner = method["owner"]
+        binding = bindings.get(receiver)
+        if obj and obj.type == "field_access" and field(obj, "object").type == "this":
+            binding = fields.get(_text(field(obj, "field")))
         if constructor:
             typename = name
         elif receiver == "this" or (not receiver and (owner, name) in self.methods):
             typename = owner
-        elif simple in resolved:
-            typename = _base(resolved[simple])
-        elif receiver in self.fields:
-            typename = receiver
+        elif binding is not None:
+            typename = _base(binding["type"] if isinstance(binding, dict) else binding)
         else:
-            typename = ""
-        close = self.mate[i+1]
-        args = [self.show(a, b) for a, b in self.pieces(i+2, close)]
-        targets = [candidate for candidate in self.methods.get((owner, name), [])
-                   if len(candidate["parameters"]) == len(args) or
-                   any(p["type"].endswith("...") for p in candidate["parameters"])]
-        local = not constructor and receiver in ("", "this") and bool(targets)
-        transaction = local and any(any(g["kind"] == "transaction" for g in candidate["guards"])
-                                    for candidate in targets)
+            typename = receiver if receiver in self.fields else ""
+        arguments = [_render(p) for p in children(args)]
+        targets = []
+        incomplete = False
+        if not constructor and receiver in ("", "this"):
+            static = "static" in method["modifiers"]
+            for candidate in self.methods.get((owner, name), []):
+                if candidate["constructor"] or static and (receiver or "static" not in candidate["modifiers"]):
+                    continue
+                if _accepts(len(candidate["parameters"]), candidate.get("varargs"), len(arguments)):
+                    targets.append(candidate)
+                    incomplete |= any((not static or lost["static"] is not False)
+                                      and _accepts(lost["arity"], lost["varargs"], len(arguments))
+                                      for lost in candidate.get("incompleteOverloads", ()))
+        local = len(targets) == 1 and not incomplete
+        if incomplete:
+            self.warn(line(name_node), f"{method['qualified']} → {name} 有未完整解析的重载，无法确认唯一目标。")
+        transaction = local and any(g["kind"] == "transaction" for g in targets[0]["guards"])
         if transaction:
-            self.warnings.append(f"L{self.t[i].line} {method['qualified']} → {name} 属于同类调用 "
-                                 "(self-invocation)，不能据此推断目标事务注解已被代理拦截。")
-        return {"name": name, **self.span(i, close), "kind": "constructor" if constructor else "method",
-                "receiver": receiver, "receiverType": typename, "expression": self.show(first, close+1),
-                "arguments": args, "arity": len(args), "guards": list(guards),
+            self.warn(line(name_node), f"{method['qualified']} → {name} 属于同类调用 "
+                      "(self-invocation)，不能据此推断目标事务注解已被代理拦截。")
+        call = {"name": name, **self.span(name_node, args), "kind": "constructor" if constructor else "method",
+                "receiver": receiver, "receiverType": typename,
+                "expression": _render(*(c for c in node.children if c.end_byte <= args.end_byte)),
+                "arguments": arguments, "arity": len(arguments), "guards": list(ids),
                 "selfInvocation": local, "transactionProxyRisk": transaction}
+        if not constructor and binding is not None:
+            self.atomic_call(call, method["guards"], binding if isinstance(binding, dict) else call)
+        method["calls"].append(call)
 
-    def atomic_call(self, call, guards):
-        """Only explicit JDK atomic types and known read-modify-write operations."""
+    def atomic_call(self, call, guards, declaration):
         qualified = call["receiverType"]
-        prefix = "java.util.concurrent.atomic."
-        typ = qualified.removeprefix(prefix)
+        typ = qualified.removeprefix(_ATOMIC+".")
         if typ not in _ATOMIC_TYPES:
             return
         if qualified == typ:
             imports = self.result["imports"]
-            if typ in self.fields or (prefix+typ not in imports and prefix+"*" not in imports):
+            exact = {i for i in imports if i.endswith("."+typ)}
+            wildcards = {i for i in imports if i.endswith(".*") and not i.startswith("static ")}
+            imported = exact == {_ATOMIC+"."+typ} if exact else wildcards == {_ATOMIC+".*"}
+            if not imported or self.shadowed(typ, declaration):
                 return
         op = call["name"]
-        if not (op in ("compareAndSet", "getAndSet") or
-                typ in _ATOMIC_NUMBERS and op in _ATOMIC_MATH or
+        if not (op in ("compareAndSet", "getAndSet") or typ in _ATOMIC_NUMBERS and op in _ATOMIC_MATH or
                 typ != "AtomicBoolean" and op in _ATOMIC_UPDATE):
             return
-        # Arguments are evaluated before the atomic operation. Do not include
-        # their own nested calls or subsequent statements in this guard.
+        count = 2 if op in {"compareAndSet", "accumulateAndGet", "getAndAccumulate"} else (
+            1 if op in {"getAndSet", "addAndGet", "getAndAdd", "getAndUpdate", "updateAndGet"} else 0)
+        if call["arity"] != count + int(typ.endswith("Array")):
+            return
         ident = f"g{len(guards)+1}"
         guards.append({"id": ident, "kind": "atomic", "scope": "call", "declaredOn": "call",
                        "sourceLine": call["line"], "line": call["line"], "end": call["end"],
                        "column": call["column"], "endColumn": call["endColumn"],
-                       "receiver": call["receiver"], "receiverType": prefix+typ, "operation": op,
+                       "receiver": call["receiver"], "receiverType": _ATOMIC+"."+typ, "operation": op,
                        "parents": list(call["guards"])})
         call["guards"].append(ident)
 
-    def skip_callback(self, i, stop, switch_arrows):
-        token = self.v[i]
-        if token in _TYPES and self.v[i-1] != "." and self.t[i+1].word:
-            block = next((k for k in self.direct(i+2, stop) if self.v[k] in ("{", ";")), None)
-            if block is not None and self.v[block] == "{":
-                return self.mate[block]+1
-        if token == "{" and self.v[i-1] == ")":
-            # A new anonymous class contains separate methods, not caller code.
-            pos = self.mate[i-1]-1
-            while pos >= 0 and (self.t[pos].word or self.v[pos] in (".", ">", "<", ",")):
-                if self.v[pos] == "new":
-                    return self.mate[i]+1
-                pos -= 1
-        if token == "->" and i not in switch_arrows:
-            if self.v[i+1] == "{":
-                return self.mate[i+1]+1
-            return next((k for k in self.direct(i+1, stop) if self.v[k] in (";", ",", ")", "]", "}")), stop)
-        return i
+    def body(self, method, body):
+        fields = {item["name"]: item for item in self.fields.get(method["owner"], ())}
+        initial = {**fields, **{p["name"]: p for p in method["parameters"]}}
 
-    def body(self, method, begin, end):
-        fields = {field["name"]: field["type"] for field in self.fields.get(method["owner"], [])}
-        scope = {**fields, **{p["name"]: p["type"] for p in method["parameters"]}}
-        scopes = []
-        # An enhanced-for variable shadows a field only within the loop body,
-        # including a single unbraced statement. The iterable expression is outside.
-        loop_bindings = []
-        active = [(begin, end, guard["id"]) for guard in method["guards"]]
-        else_of, do_while, switch_arrows = {}, set(), set()
-        i = begin+1
-        while i < end:
-            token = self.v[i]
-            while active and active[-1][1] <= i:
-                active.pop()
-            ids = [guard for start, _, guard in active if start < i]
-            if token in _TYPES or token in {"{", "->"}:
-                after = self.skip_callback(i, end, switch_arrows)
-                if after != i:
-                    self.warnings.append(f"L{self.t[i].line} 已隔离局部类、匿名类或 lambda，未把其内部逻辑并入外层调用。")
-                    i = after
-                    continue
-            if token == "{":
-                scopes.append(scope)
+        def visit(node, scope, ids):
+            if not node or not node.child_count:
+                return
+            typ = node.type
+            if typ in _TYPES or typ in {"class_body", "lambda_expression"}:
+                origin = _child(node, "->") or node
+                self.warn(line(origin), "已隔离局部类、匿名类或 lambda，未把其内部逻辑并入外层调用。")
+                return
+            if typ in _ANNOTATIONS or typ in {"modifiers", "type_arguments"}:
+                return
+            if typ in _BRANCHES:
+                self.branch(node, ids, method)
+            if typ in {"block", "constructor_body", "switch_block", "for_statement", "switch_rule"}:
                 scope = scope.copy()
-            elif token == "}" and scopes:
-                scope = scopes.pop()
-            elif token == "@":
-                i, _, _ = self.prefix(i, end)
-                continue
-            elif token == "synchronized" and self.v[i+1] == "(":
-                block = self.mate[i+1]+1
-                if self.v[block] == "{":
-                    guards = method["guards"]
-                    ident = f"g{len(guards)+1}"
-                    guards.append({"id": ident, "kind": "synchronized", "scope": "block",
-                                   "declaredOn": "block", "sourceLine": self.t[i].line,
-                                   **self.span(i, self.mate[block]), "bodyLine": self.t[block].line,
-                                   "monitor": self.show(i+2, block-1), "parents": ids})
-                    # Evaluating the monitor expression happens before acquisition.
-                    active.append((block, self.mate[block], ident))
-            elif token in _CONTROL and i not in do_while:
-                if token == "for" and self.v[i+1] == "(":
-                    close = self.mate[i+1]
-                    marker = next((k for k in self.direct(i+2, close) if self.v[k] in (":", ";")), None)
-                    if marker is not None and self.v[marker] == ":":
-                        decl = self.declarations(i+2, marker)
-                        if len(decl) == 1:
-                            item = decl[0]
-                            loop_bindings.append((close, self.statement(close+1, end), item["name"], item["type"]))
-                branch = self.branch(i, end, ids, else_of, do_while)
-                if branch:
-                    method["branches"].append(branch)
-                    if token in {"case", "default"}:
-                        marker = next((k for k in self.direct(i+1, end) if self.v[k] in (":", "->")), None)
-                        if marker is not None and self.v[marker] == "->":
-                            switch_arrows.add(marker)
-            elif self.t[i].word:
-                if self.v[i-1] in (";", "{", "}") and token not in _NO_CALL:
-                    boundary = next((j for j in self.direct(i, end) if self.v[j] in (";", "=", "(", "{", "}")), i)
-                    if self.v[boundary] in ("=", ";"):
-                        for decl in self.declarations(i, boundary):
-                            scope[decl["name"]] = decl["type"]
-                if self.v[i+1] == "(" and token not in _NO_CALL:
-                    loop_bindings = [b for b in loop_bindings if b[1] >= i]
-                    extra = {name: typ for start, _, name, typ in loop_bindings if start < i}
-                    call = self.call(i, begin+1, method, {**scope, **extra} if extra else scope, fields, ids)
-                    self.atomic_call(call, method["guards"])
-                    method["calls"].append(call)
-            i += 1
+            if typ == "synchronized_statement":
+                block = field(node, "body")
+                monitor = _child(node, "parenthesized_expression")
+                guards = method["guards"]
+                ident = f"g{len(guards)+1}"
+                guards.append({"id": ident, "kind": "synchronized", "scope": "block",
+                               "declaredOn": "block", "sourceLine": line(node), **self.span(node),
+                               "bodyLine": line(block), "monitor": _render(*children(monitor)), "parents": list(ids)})
+                visit(monitor, scope, ids)
+                visit(block, scope, [*ids, ident])
+                return
+            if typ in {"method_invocation", "object_creation_expression"}:
+                args = field(node, "arguments")
+                if typ == "method_invocation":
+                    visit(field(node, "object"), scope, ids)
+                else:
+                    for child in children(node):
+                        if child.end_byte <= field(node, "type").start_byte:
+                            visit(child, scope, ids)
+                self.call(node, method, scope, fields, ids)
+                # Arguments and callbacks never inherit an atomic operation's scope.
+                visit(args, scope, ids)
+                visit(_child(node, "class_body"), scope, ids)
+                return
+            if typ == "binary_expression" and (op := _text(field(node, "operator"))) in {"&&", "||"}:
+                left = field(node, "left")
+                visit(left, scope, ids)
+                visit(field(node, "right"), scope | _patterns(left, op == "&&"), ids)
+                return
+            if typ in {"if_statement", "ternary_expression"}:
+                cond, yes, no = field(node, "condition"), field(node, "consequence"), field(node, "alternative")
+                positive, negative = _patterns(cond, True), _patterns(cond, False)
+                visit(cond, scope, ids)
+                visit(yes, scope | positive, ids)
+                if (other := _child(node, "else")):
+                    self.branch(other, ids, method, otherwise=node)
+                visit(no, scope | negative, ids)
+                if _exits(yes):
+                    scope.update(negative)
+                elif _exits(no):
+                    scope.update(positive)
+                return
+            if typ == "enhanced_for_statement":
+                visit(field(node, "value"), scope, ids)
+                local = {p["name"]: p for p in self.variables(node)}
+                visit(field(node, "body"), {**scope, **local}, ids)
+                return
+            if typ == "local_variable_declaration":
+                for decl, item in zip(node.children_by_field_name("declarator"), self.variables(node)):
+                    scope[item["name"]] = item
+                    visit(field(decl, "value"), scope, ids)
+                return
+            if typ == "try_with_resources_statement":
+                nested = scope.copy()
+                for resource in children(field(node, "resources")):
+                    visit(field(resource, "value"), nested, ids)
+                    for item in self.variables(resource):
+                        nested[item["name"]] = item
+                visit(field(node, "body"), nested, ids)
+                for child in children(node):
+                    if child.type in {"catch_clause", "finally_clause"}:
+                        visit(child, scope, ids)
+                return
+            if typ == "catch_clause":
+                param = _child(node, "catch_formal_parameter")
+                scope = {**scope, _text(field(param, "name")): _render(_child(param, "catch_type"))}
+            if typ == "type_pattern":
+                scope[_text(_child(node, "identifier"))] = _render(children(node)[0])
+            for child in children(node):
+                if typ in {"for_statement", "while_statement"} and child == field(node, "body"):
+                    visit(child, scope | _patterns(field(node, "condition"), True), ids)
+                else:
+                    visit(child, scope, ids)
+
+        visit(body, initial, [g["id"] for g in method["guards"]])
 
     def scan(self):
-        if not self.t:
+        if not self.inspect():
             return self.result
-        self.members(0, len(self.t))
-        for method, begin, end in self.bodies:
-            self.body(method, begin, end)
+        self.members(self.root)
+        for method in self.result["methods"]:
+            lost = [item for name in (method["name"], "")
+                    for item in self.incomplete.get((method["owner"], name, method["constructor"]), ())]
+            if lost:
+                method["incompleteOverloads"] = sorted(lost, key=lambda item: item["line"])
+        for method, body in self.bodies:
+            self.body(method, body)
         return self.result
 
 
+def method_signature(method):
+    """Declared overload key, without parameter names, erasure or inferred types."""
+    if not isinstance(method, dict):
+        return None
+    qualified, constructor, params = (method.get(key) for key in ("qualified", "constructor", "parameters"))
+    if (not isinstance(qualified, str) or not qualified or "…" in qualified or
+            type(constructor) is not bool or not isinstance(params, list)):
+        return None
+    types = []
+    for param in params:
+        typ = param.get("type") if isinstance(param, dict) else None
+        if not isinstance(typ, str) or typ.strip() in {"", "?", "...", "var", "void"} or "…" in typ:
+            return None
+        types.append(typ)
+    return {"qualified": qualified, "constructor": constructor, "types": types}
+
+
+def index_java_tree(root, path: str):
+    """Reuse a parsed Java root. Keys are half-open byte intervals of method declarations."""
+    index = _Index(root, path)
+    index.scan()
+    return index.by_span, index.diagnostics
+
+
 def scan_java(text: str, path: str) -> dict:
-    """Extract Java source evidence with one-based, inclusive source ranges."""
-    return _Index(text, path).scan()
+    """Return JSON-compatible evidence with one-based, inclusive source ranges."""
+    raw = text.replace("\r\n", "\n").replace("\r", "\n").encode("utf8")
+    return _Index(parse_source("java", raw).root_node, path).scan()

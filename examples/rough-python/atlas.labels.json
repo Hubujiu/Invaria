@@ -1,0 +1,62 @@
+{
+  "functions": {
+    "batch.py::process": {
+      "hash": "c6f4e47f5a0a43100013f6162ca21814046a6b16e0c285f61adf18356fe7c41b",
+      "title": "批量处理"
+    },
+    "counter.py::sort_checked": {
+      "hash": "3e26b17d6f244d2b04bc7aa30d4f4aca9364ceef811ae82791f133bdf1784ee7",
+      "title": "分拣包裹，含人工复核"
+    },
+    "counter.py::sort_parcel": {
+      "hash": "b3ae7e67bba51575023b75002976277eb4657aff023e68aba8e28b28b6fa9aea",
+      "title": "分拣包裹"
+    },
+    "counter.py::sort_with_fallback": {
+      "hash": "d1a7c12ef4b252bbd3b27d5852a12f48fe237b800e115ab99598538d095272e5",
+      "title": "分拣包裹，含兜底"
+    },
+    "devices.py::Archive.send": {
+      "hash": "7c69893e78fac32d4b9db5ee02cea42e601034c1cb6ad6c8802910fb1f82ef6b",
+      "title": "归档打印"
+    },
+    "devices.py::Thermal.send": {
+      "hash": "3670800ebd49f250f3ea37ad5499c24071e07e8e5d326ca8eccf9ba7023bcabb",
+      "title": "热敏打印"
+    },
+    "devices.py::print_label": {
+      "hash": "db1a985084a64d74629560145583cb9418a12157cd34003d6452eb13f4e40191",
+      "title": "打印标签"
+    },
+    "policy.py::assess": {
+      "hash": "c941d2fac999e6268f4bb66c04986d8917a8d27b9972badb08945e36a3d7c9f6",
+      "title": "判定分拣去向"
+    }
+  },
+  "modules": {
+    "batch.py": {
+      "hash": "db1a037e4f27251215c3ee1a62279239da05ec025a5de1c53ac082c2bdd9e4b9",
+      "title": "批处理"
+    },
+    "counter.py": {
+      "hash": "b12d1d793a225cca5353a5365cd3854a3e6fbca6e128e2d80ce1396cfa7e03fc",
+      "title": "分拣台"
+    },
+    "devices.py": {
+      "hash": "0e5908937e9805952c44ecce01064573b3aeea21aa90d0876a9d08e4c2399b9e",
+      "title": "打印设备"
+    },
+    "policy.py": {
+      "hash": "32829e54b912b341214e72f8f02ffa1af705b9f50d4a38993568f282a868359e",
+      "title": "分拣规则"
+    }
+  },
+  "schema": "invaria-labels/1",
+  "steps": {
+    "counter.py::sort_parcel": {
+      "7.match": "应送往哪个通道？",
+      "9.return": "送入传送带",
+      "11.return": "转到拒收区"
+    }
+  }
+}

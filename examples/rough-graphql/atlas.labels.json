@@ -1,0 +1,55 @@
+{
+  "functions": {
+    "roastery/archive.py::Query.resolve_lot_count": {
+      "hash": "71b27d22b1d18a9b94d6c4409a1872f66216be3f4933658cba88bd22602cb3c8",
+      "title": "查询归档批次数"
+    },
+    "roastery/commands.py::Weigh.mutate": {
+      "hash": "66160a3c13b19543defdc27dccacfe367e580d2ff8fbceaa7f579a5ef300edcc",
+      "title": "检查称重请求"
+    },
+    "roastery/desk/catalog.py::Lots.resolve_cup_label": {
+      "hash": "e0ca092e419191ce290e2f8b4e4acffcab9194696b8a2710d1c730177bb8ed43",
+      "title": "读取袋标"
+    },
+    "roastery/desk/counter.py::Prices.resolve_origin": {
+      "hash": "9a3ba87f2837775c6ad487295ff5d99884de7f6613c7e0519bfa996dd1577967",
+      "title": "查询柜台产地"
+    },
+    "roastery/gateway.py::TastingDesk.resolve_lot_count": {
+      "hash": "976b539543633de641cfb8050027e879caf03d66ed84788667177ea6a06cab32",
+      "title": "查询柜台批次数"
+    },
+    "roastery/selectors.py::available": {
+      "hash": "908a1ed6e7bc5cda84507c895f4edd98839704bd0b3c7bf64cf439bdf8ca1114",
+      "title": "读取剩余克数"
+    }
+  },
+  "modules": {
+    "roastery/archive.py": {
+      "hash": "d6796026ade0f781883f62eced6f2e7b3c42c284f154b816ed5a2e78712f9859",
+      "title": "历史档案"
+    },
+    "roastery/commands.py": {
+      "hash": "26d96e9bcb77a17a3b3094716d096ef14f31562c9e0edf7ab2f3d32b4c77c0a6",
+      "title": "称重受理"
+    },
+    "roastery/desk/catalog.py": {
+      "hash": "15f04f8f17e730839e0de60d34a810884c27770b4dd83cb672b157f0aab27e30",
+      "title": "批次与袋标"
+    },
+    "roastery/desk/counter.py": {
+      "hash": "b266f7f9d912788e65c11283041347aca6d652c3e473e0a9c588668db7c46792",
+      "title": "产地与余量"
+    },
+    "roastery/gateway.py": {
+      "hash": "c3b84f89c4a6b53e20a96efcef88ec83a6cb713e20a584a5b9e98341532c5d93",
+      "title": "品鉴柜台"
+    },
+    "roastery/selectors.py": {
+      "hash": "8b75354bb24436d507fbb7342c20b3b1dab1afbb250d767eab3bd7c3ddace645",
+      "title": "库存读数"
+    }
+  },
+  "schema": "invaria-labels/1"
+}

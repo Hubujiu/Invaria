@@ -19,7 +19,8 @@ function linkedImpactPanel(item){
     const sourceFile=incoming.files[item.fileIndex],source=item.side==='before'?sourceFile.old:sourceFile.next;
     const link=btn('show-sfile:'+S.saleor.keys.get(source)+':'+ref.line,esc(ref.title)+' · L'+ref.line+icon('arrow-up-right',12),'text-link');
     const values=(ref.deltas||[]).map(v=>effectPair(v.key,v.before,v.after)).join('');
-    const tests=ref.steps.map(({chain,id})=>btn('chain:'+chain+':'+id+':tests',icon('flask-conical',13)+esc(getChain(chain).title)+' · '+esc(businessSteps[id].label),'d-chip')).join('');
+    const via=ref.kind==='branch'?'~via~'+ref.branch:'';
+    const tests=ref.steps.map(({chain,id})=>btn('chain:'+chain+':'+id+':tests'+via,icon('flask-conical',13)+esc(getChain(chain).title)+' · '+esc(businessSteps[id].label),'d-chip')).join('');
     return `<div class="linked-evidence"><div class="d-flex">${tag(kinds[ref.kind],'purple')}${link}</div>
       ${buttons.length?'<div class="d-flex">'+buttons.join('')+'</div>':''}
       ${(ref.incoming||[]).map(e=>'<p class="d-note">'+esc(e.when)+' · '+esc(e.signal)+'</p>').join('')}

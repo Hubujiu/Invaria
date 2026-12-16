@@ -48,17 +48,32 @@ def _summaries(rows, models):
                     "entity-candidate" if owner.get("entity") else
                     "service" if "Service" in tags else
                     "class" if method["owner"] else "function")
-            yield {
+            item = {
                 "id": identity(row, method), "name": method["name"], "qualified": method["qualified"],
                 "symbol": fullname(row, method), "arity": len(method["parameters"]),
                 "owner": method["owner"], "role": role, "file": row["path"],
                 "line": method["line"], "end": method["end"], "tables": targets,
                 "methodProtection": [g["kind"] for g in method["guards"] if g["scope"] == "method"],
             }
+            if row["language"] == "java":
+                for key in ("constructor", "varargs", "incompleteOverloads"):
+                    if method.get(key):
+                        item[key] = method[key]
+                if "static" in method["modifiers"]:
+                    item["static"] = True
+            yield item
 
 
 def _receiver(value):
     return re.split(r"[\[<|, ]", value.replace("'", "").replace('"', '').strip())[0].split(".")[-1]
+
+
+def _java_accepts(candidate, count, static_only):
+    # An incomplete header can leave static and arity unknown.
+    if static_only and candidate.get("static", False) is False:
+        return False
+    arity = candidate["arity"]
+    return arity is None or count == arity or (candidate.get("varargs", False) and count >= arity - 1)
 
 
 def resolve(row, method, call, names):
@@ -74,12 +89,19 @@ def resolve(row, method, call, names):
             receiver = call["receiver"]
         if not receiver:
             return [], ""
+        count = call["arity"]
+        static_only = not call["receiver"] and "static" in method["modifiers"]
         hits = [m for m in candidates if m["owner"].split(".")[-1] == receiver and
-                m["file"].endswith(".java") and m["arity"] == call.get("arity")]
+                m["file"].endswith(".java") and not m.get("constructor") and _java_accepts(m, count, static_only)]
         same = [m for m in hits if m["file"] == row["path"]]
+        basis = "declared-receiver-and-arity"
         if same and (call["receiver"] in ("", "this") or call.get("selfInvocation")):
-            return same, "same-class"
-        return hits, "declared-receiver-and-arity"
+            hits, basis = same, "same-class"
+        # Skipping a broken overload must never make its sibling look unique.
+        if any(_java_accepts(bad, count, static_only)
+               for m in hits for bad in m.get("incompleteOverloads", ())):
+            return [], "incomplete-overload"
+        return hits, basis
     resolved = call.get("resolved")
     if not resolved:
         return [], ""
@@ -116,6 +138,7 @@ def lookup(folder, symbol, file="", depth=1, limit=30):
         return report
     root = matches[0]["id"]
     adjacency = defaultdict(list)
+    blocked = defaultdict(list)
     files = defaultdict(set)
     for m in methods:
         files[m["file"]].add(m["id"])
@@ -124,6 +147,10 @@ def lookup(folder, symbol, file="", depth=1, limit=30):
             parent = identity(row, method)
             for call in method["calls"]:
                 hits, reason = resolve(row, method, call, names)
+                # The Java index already reports unqualified and this calls.
+                if reason == "incomplete-overload" and call["receiver"] not in ("", "this"):
+                    blocked[parent].append(f"{parent} L{call['line']}: incomplete overload of "
+                                           f"{call['name']}, no unique edge.")
                 if not hits:
                     continue
                 for m in hits[:MAX_NEIGHBORS]:
@@ -149,6 +176,7 @@ def lookup(folder, symbol, file="", depth=1, limit=30):
                 selected[tip] = distance+1
                 queue.append((tip, distance+1))
     for cur in selected:
+        report["warnings"].extend(blocked.get(cur, ()))
         for edge in adjacency.get(cur, []):
             if edge["from"] == cur and edge["to"] in selected and (edge["to"] != cur or edge not in report["calls"]):
                 report["calls"].append(edge)

@@ -1,4 +1,4 @@
 interface:
-  display_name: "业务分支与实体分析"
-  short_description: "从真实仓库追踪业务分支、实体与表，核对事务、并发控制与测试依据"
-  default_prompt: "用 $invaria-flow 从这个仓库提取业务有向图，区分领域方法、服务事务和数据库锁，并给出各分支的证据。"
+  display_name: "Invaria 功能与代码地图"
+  short_description: "从真实仓库生成离线功能地图，核对分支、架构、并发反例和单次变更的影响"
+  default_prompt: "用 $invaria-flow 为这个仓库生成离线功能与模块地图。展开关键业务分支，标出遗漏结果和架构风险，给出源码、验证依据和未确认处。"

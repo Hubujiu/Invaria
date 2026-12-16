@@ -68,7 +68,7 @@ function focusCatalog(open=false){
     el?.scrollIntoView({block:'start'});
     if(S.keyboard)el?.focus({preventScroll:true});
   }else if(!mobile){
-    const picked=$('.match-body .picked');
+    const picked=$('.match-body .picked')||$('.match-body .scope-active .d-group-head');
     const wrap=$('.match-body');
     if(picked&&wrap){
       const rect=picked.getBoundingClientRect(),frame=wrap.getBoundingClientRect();
@@ -168,8 +168,15 @@ function exportChain(c) {
       ' · [来源]('+saleorURL(data.keys.get(ref.file),ref.line)+')');
   }
   if(c.id==='checkout'){
-    lines.push('','## 库存分支实测','',DATA.branchProof.scope,'');
-    for(const v of DATA.branchProof.cases)lines.push('- '+(v.path==='payment'?'支付对象':'交易记录')+' · '+v.title+' · '+v.summary+' · '+(v.response.errors[0]?.code||'已返回订单'));
+    for(const [title,report] of [['普通库存',DATA.branchProof],['入口、支付与预购',DATA.checkoutExits]]){
+      lines.push('','## '+title+'实测 · '+report.cases.length+' 次请求','',report.scope,'',report.method,'');
+      for(const v of report.cases){
+        const r=v.response;
+        lines.push('- '+checkoutPathLabel(v)+' · '+v.title+' · '+v.summary+
+          ' · HTTP '+r.status+' · order='+(r.order?v.entry?'原订单':'新订单':'null')+' · confirmationNeeded='+r.confirmationNeeded+
+          ' · errors=['+r.errors.map(e=>e.code).join(', ')+']');
+      }
+    }
   }
   lines.push('');
   c.steps.forEach((id,i)=>{

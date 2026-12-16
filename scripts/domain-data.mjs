@@ -16,7 +16,8 @@ const record=(key,zipped=false)=>{
 export const orm=record('entities',true),pg=record('postgres',true),behavior=record('behavior',true);
 export const extensions={
   domain:{...positions,...rules},interfaces:record('interfaces'),quality,qualityRuns:record('quality-runs'),lintRun:record('lint'),
-  businessFlows,stockOperations,branchProof:record('branches'),
+  businessFlows,stockOperations,branchProof:record('branches'),checkoutExits:record('checkout-exits'),
+  orderingProof:record('ordering'),
   transactions,transactionReferences,lockProof:record('locks'),nameProof:record('name-proof')
 };
 export function visitEvidence(visit){
@@ -31,9 +32,58 @@ export function visitEvidence(visit){
     if(file&&field.line)visit({file,line:field.line});
   }
 }
+// Match the business walk to actual events, not just the final HTTP result.
+// For a pure preorder allocate_stocks is entered but no Allocation is created.
+// A mixed checkout may even insert Allocation and subsequently roll it back.
+export function verifyCheckoutProofs(graph,stock,exits){
+  const byId=new Map();
+  for(const report of [stock,exits]){
+    if(!report.ok||['pin','engine','django','migrations','endpoint','request'].some(field=>!report[field]||report[field]!==stock[field]))
+      throw Error('Incompatible checkout experiment '+report.runner);
+    for(const row of report.cases){
+      if(!row.ok||byId.has(row.id))throw Error('Invalid or duplicate checkout request '+row.id);
+      const family=report===stock?'stock':row.entry?'entry':row.quotaCheck?'preorder':'payment';
+      byId.set(row.id,{row,family});
+    }
+  }
+  const events={allocate:'allocateStocks',writeAllocation:'insertAllocation',writePreorder:'insertPreorder',
+    short:'allocationFailed',earlyShort:'precheckFailed',earlyQuota:'quotaFailed',quotaShort:'quotaRejected',
+    inactive:'deactivatePayment',waitAction:'requireAction',refundPending:'refundOngoing',concurrent:'lookupOrder'};
+  for(const {id,proof,path,branch,family,walk,focus} of graph.scenarios){
+    const entry=byId.get(proof),r=entry?.row;
+    if(!r||proof!==id||r.path!==path||r.branch!==branch||entry.family!==family||!walk.includes(focus)||
+       r.trace[0]!== (r.entry?'entry':path)||r.trace.at(-1)!=='response'||r.response.status!==200||
+       r.response.order!==(walk.includes('orderResult')||walk.includes('already'))||
+       r.after.orderCount!==Number(r.entry?r.entry.orderFound:r.response.order)||
+       (r.entry&&(path||walk.includes('paymentChoice')||walk.includes('checkoutCheck')!==r.entry.checkoutFound||
+         walk.includes('invalid')!==!!r.response.errors.length))||
+       r.response.confirmationNeeded!==walk.includes('waitAction')||
+       !!r.response.errors.length!==r.trace.includes('graphqlErrors')||
+       Object.entries(events).some(([vertex,event])=>walk.includes(vertex)!==r.trace.includes(event)))
+      throw Error('Branch evidence does not match '+id);
+    byId.delete(proof);
+  }
+  if(byId.size)throw Error('Unmapped checkout request '+byId.keys().next().value);
+}
+export function verifyBehaviorScanners(files,{stats,analyzers}){
+  // The pinned Git file list determines required inputs. A manifest cannot
+  // silently omit a stale digest, or supply another path for the build to read.
+  const sources=files.filter(file=>file.endsWith('.py')||file.endsWith('.java'));
+  const required=['scan.py','python_index.py','schema_index.py','lookup.py'];
+  if(sources.some(file=>file.endsWith('.java')))
+    required.push('java_index.py','syntax_tree.py','requirements-universal.txt');
+  if(stats.files!==sources.length||!analyzers||Object.keys(analyzers).length!==required.length)
+    throw Error('Incomplete or unexpected behavior scanner inputs');
+  for(const file of required){
+    const path=join(root,'skills/invaria-flow',file.endsWith('.py')?'scripts':'',file);
+    if(sha(readFileSync(path,'utf8').replaceAll('\r\n','\n'))!==analyzers[file])
+      throw Error('Stale behavior scanner '+file);
+  }
+}
 export function extendSnapshot(snapshot,data){
   const pack=record('sources',true);
-  for(const piece of [pack,orm,pg,behavior,quality,extensions.interfaces,extensions.branchProof,extensions.lintRun,extensions.qualityRuns,extensions.lockProof,extensions.nameProof])
+  for(const piece of [pack,orm,pg,behavior,quality,extensions.interfaces,extensions.branchProof,extensions.checkoutExits,
+    extensions.orderingProof,extensions.lintRun,extensions.qualityRuns,extensions.lockProof,extensions.nameProof])
     if(piece.pin!==snapshot.rev)throw new Error('Unexpected evidence revision '+piece.pin);
   const verify=(path,hash)=>{
     if(!/^(?:scripts|vendor|examples)\/[\w.-]+$/.test(path)||sha(readFileSync(join(root,path),'utf8').replaceAll('\r\n','\n'))!==hash)
@@ -41,14 +91,16 @@ export function extendSnapshot(snapshot,data){
   };
   for(const proof of [extensions.nameProof,extensions.qualityRuns])for(const [name,hash] of Object.entries(proof.inputs))
     verify((name.endsWith('.py')?'scripts/':'vendor/')+name,hash);
+  for(const [path,hash] of Object.entries(extensions.orderingProof.inputs))verify(path,hash);
+  for(const [condition,trials] of Object.entries(extensions.orderingProof.cases)){
+    if(trials.some(t=>!extensions.qualityRuns.cases[t.id]?.items.some(s=>s.node===t.node)))
+      throw Error('Unrecognized test selector in '+condition);
+  }
   verify('examples/product-name.diff',extensions.nameProof.patchHash);
   verify('scripts/prove-locks.py',extensions.lockProof.runnerHash);
   for(const [path,hash] of Object.entries(extensions.lockProof.helpers))verify(path,hash);
   verify('scripts/index-behavior.py',behavior.builder);
-  for(const [file,digest] of Object.entries(behavior.analyzers)){
-    if(!/^[a-z_]+\.py$/.test(file)||sha(readFileSync(join(root,'skills/invaria-flow/scripts',file),'utf8').replaceAll('\r\n','\n'))!==digest)
-      throw Error('Stale behavior scanner '+file);
-  }
+  verifyBehaviorScanners(snapshot.files,behavior);
   for(const [file,digest] of Object.entries(behavior.covered))if(sha(pack.code[file])!==digest)
     throw Error('Re-index method declarations in '+file);
   for(const [key,op] of Object.entries(stockOperations)){
@@ -67,17 +119,12 @@ export function extendSnapshot(snapshot,data){
       if(!orm.entities[entity]?.fields.some(field=>field.name===f))throw Error('Invalid branch attribute '+n.id+' '+entity+'.'+f);
     }
   }
-  const probe=extensions.branchProof;
-  verify(probe.runner,probe.runnerHash);
-  for(const [file,hash] of Object.entries(probe.helpers))verify(file,hash);
-  for(const [file,hash] of Object.entries(probe.inputs))if(sha(pack.code[file])!==hash)throw Error('Stale branch evidence '+file);
-  if(!probe.ok||probe.cases.length!==businessFlows.checkout.scenarios.length)throw Error('Incomplete branch experiment');
-  for(const scenario of businessFlows.checkout.scenarios){
-    const row=probe.cases.find(item=>item.id===scenario.proof);
-    if(!row?.ok||row.branch!==scenario.branch||row.path!==scenario.path||
-       !!row.allocation!==scenario.walk.includes('allocate')||row.response.order!==scenario.walk.includes('orderResult'))
-      throw Error('Branch evidence does not match '+scenario.id);
+  for(const probe of [extensions.branchProof,extensions.checkoutExits]){
+    verify(probe.runner,probe.runnerHash);
+    for(const [file,hash] of Object.entries(probe.helpers))verify(file,hash);
+    for(const [file,hash] of Object.entries(probe.inputs))if(sha(pack.code[file])!==hash)throw Error('Stale branch evidence '+file);
   }
+  verifyCheckoutProofs(businessFlows.checkout,extensions.branchProof,extensions.checkoutExits);
   const lint=extensions.lintRun;
   verify('scripts/prove-lint.py',lint.runnerHash);
   for(const [path,hash] of Object.entries(lint.inputs))if(sha(pack.code[path])!==hash)

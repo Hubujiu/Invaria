@@ -31,11 +31,21 @@ def positive(x):
     return type(x) is int and x > 0
 
 
+def source_ref(r, snippet=True):
+    require(string(r.get("file")) and positive(r.get("line")), "Invalid source reference")
+    require(not re.search(r"[\\:\x00-\x1f]", r["file"]) and
+            all(p not in ("", ".", "..") for p in r["file"].split("/")), "Unsafe source path")
+    if snippet:
+        require(string(r.get("match")) and "\n" not in r["match"] and "\r" not in r["match"],
+                "Missing source snippet on " + r["file"])
+
+
 def unique(items, label):
     result = {}
     for x in items:
         key = x["id"]
         require(string(key) and ID.fullmatch(key) and key not in result, f"Invalid or duplicate {label}: {key}")
+        require("path" not in x or string(x["path"]), f"Invalid path on {key}")
         result[key] = x
     return result
 
@@ -66,28 +76,30 @@ def validate(g):
     for key, op in ops.items():
         require(ID.fullmatch(key) and op.get("role") in ("entity", "service", "repository", "function", "unknown")
                 and string(op.get("symbol")), f"Bad operation {key}")
+        source_ref(op, snippet=False)
         refs.append(op)
         for guard in op.get("guards", []):
             require(guard.get("scope") in ("method", "block", "call", "statement", "expression")
                     and string(guard.get("kind")) and positive(guard.get("line")) and positive(guard.get("end"))
                     and guard["end"] >= guard["line"], f"Invalid guard on {key}")
+            if "monitor" in guard:
+                require(guard["kind"] == "synchronized" and string(guard["monitor"]),
+                        f"Invalid monitor on {key}")
     for key, node in nodes.items():
         require(string(node.get("label")) and string(node.get("kind")), f"Missing label or kind on {key}")
         require(isinstance(node.get("refs"), list) and node["refs"], f"No source refs for {key}")
         require("owner" not in node or node["owner"] in ops, f"Unknown operation on {key}")
         require(type(node.get("terminal", False)) is bool, f"Invalid terminal on {key}")
         for ref in node["refs"]:
-            require(string(ref.get("match")), f"Missing source snippet on {key}")
+            source_ref(ref)
             refs.append(ref)
         if node.get("terminal"):
             terminals.add(key)
-    for r in refs:
-        require(string(r.get("file")) and positive(r.get("line")), "Invalid source reference")
-        require(not re.search(r"[\\:\x00-\x1f]", r["file"]) and
-                all(p not in ("", ".", "..") for p in r["file"].split("/")), "Unsafe source path")
     for eid, e in edges.items():
         a, b = e["from"], e["to"]
         require(a in nodes and b in nodes, f"Unknown endpoint on {eid}")
+        paths = {item["path"] for item in (nodes[a], e, nodes[b]) if "path" in item}
+        require(len(paths) <= 1, f"Incompatible paths on {eid}")
         require(string(e.get("when")) and string(e.get("signal")), f"Missing condition or signal on {eid}")
         require(b not in out[a], f"Separate distinct results into different nodes at {a}")
         out[a][b] = e
@@ -119,7 +131,9 @@ def validate(g):
         walk = run["walk"]
         require(isinstance(walk, list) and walk and walk[0] == g["start"] and walk[-1] in terminals,
                 f"Incomplete scenario {key}")
-        require(bool(run.get("proof")) != (run.get("illustration") is True),
+        require("focus" not in run or run["focus"] in walk, f"Invalid focus for {key}")
+        illustration = run.get("illustration", False)
+        require(type(illustration) is bool and ("proof" not in run if illustration else string(run.get("proof"))),
                 f"Classify {key} as a proof reference or an illustration")
         for pos, v in enumerate(walk):
             edge = out[walk[pos-1]].get(v) if pos else {}
@@ -131,7 +145,7 @@ def validate(g):
                       loops=len(loops), outcomes=len(terminals), scenarios=len(runs), references=len(refs))
 
 
-def read_references(repo, refs, pin, manifest):
+def read_references(repo, refs, pin, manifest, *, excerpts=None, context=0):
     root = Path(repo).resolve(strict=True)
     files = {}
     for ref in refs:
@@ -149,17 +163,21 @@ def read_references(repo, refs, pin, manifest):
         rows = files[name][1]
         pos = ref["line"]-1
         require(pos < len(rows) and ref.get("match", "") in rows[pos], f"Source mismatch: {name}:{pos+1}")
+        if excerpts is not None:
+            start = max(0, pos-context)
+            excerpts.setdefault(name, {})[pos+1] = dict(start=start+1, lines=rows[start:pos+1+context])
     if manifest and manifest["snapshot"] == pin:
         require(all(name in manifest["files"] for name in files), "Unindexed file at a scan snapshot")
         return "snapshot"
     require((root/".git").exists(), "Supply --index for a scan snapshot or use a Git root with a full commit hash")
-    def git(*args):
-        return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=root, timeout=30)
-    require(git("rev-parse", "HEAD").decode().strip() == pin, "Git HEAD does not match pin")
+    # Share the snapshot reader's offline, no-hook Git settings, including for
+    # partial clones. Non-Git verification does not need this optional path.
+    from source_snapshot import git
+    require(git(root, "rev-parse", "HEAD").decode().strip() == pin, "Git HEAD does not match pin")
     for name, (raw, _) in files.items():
         target = pin+":"+name
-        require(git("cat-file", "-t", target).strip() == b"blob", "Missing Git blob: "+name)
-        archived = git("cat-file", "blob", target)
+        require(git(root, "cat-file", "-t", target).strip() == b"blob", "Missing Git blob: "+name)
+        archived = git(root, "cat-file", "blob", target)
         require(archived.replace(b"\r\n", b"\n") == raw.replace(b"\r\n", b"\n"), "Git source mismatch: "+name)
     return "git"
 
@@ -167,23 +185,39 @@ def read_references(repo, refs, pin, manifest):
 def check_operations(ops, index):
     expected = {(o["file"], o["symbol"], o["line"]): o for o in ops.values()}
     require(len(expected) == len(ops), "Duplicate operation declaration")
-    remaining = set(expected)
+    spans = {}
     for row in records(index):
         for method in row["methods"]:
             key = row["path"], fullname(row, method), method["line"]
             if key not in expected:
                 continue
-            require(key in remaining, "Ambiguous symbol location: "+key[1])
-            remaining.remove(key)
+            require(key not in spans, "Ambiguous symbol location: "+key[1])
+            spans[key] = method["end"]
             op = expected[key]
             if op["role"] == "entity":
                 require(bool(method["owner"]), "A module function is not an entity method: "+key[1])
-            actual = {(g["kind"], g["scope"], g["sourceLine"], g["end"]) for g in method["guards"]}
             for g in op.get("guards", []):
-                require((g["kind"], g["scope"], g["line"], g["end"]) in actual,
-                        "Guard is not declared at this operation/scope: "+key[1])
+                scope = (g["kind"], g["scope"], g["line"], g["end"])
+                matches = [item for item in method["guards"]
+                           if (item["kind"], item["scope"], item["sourceLine"], item["end"]) == scope]
+                require(matches, "Guard is not declared at this operation/scope: "+key[1])
+                if "monitor" in g:
+                    require(any(m.get("monitor") == g["monitor"] for m in matches), "Monitor mismatch: "+key[1])
+    remaining = expected.keys() - spans.keys()
     require(not remaining, "Unknown operation declarations: "+str(sorted(remaining)))
     schema_data(index)
+    return spans
+
+
+def check_operation_sites(graph, spans):
+    """At least one reference must belong to the declared owner. Other sites can add context."""
+    for node in graph["nodes"]:
+        if "owner" not in node:
+            continue
+        op = graph["operations"][node["owner"]]
+        key = op["file"], op["symbol"], op["line"]
+        require(any(r["file"] == op["file"] and (spans is None or op["line"] <= r["line"] <= spans[key])
+                    for r in node["refs"]), f"Step not anchored in {op['symbol']}: {node['id']}")
 
 
 def mermaid(g):
@@ -208,7 +242,8 @@ def check(g, repo=None, index=None):
     manifest = json.loads((index/"manifest.json").read_text("utf-8")) if index else None
     if index:
         require(repo, "--index needs --repo")
-        check_operations(g.get("operations", {}), index)
+        spans = check_operations(g.get("operations", {}), index)
+        check_operation_sites(g, spans)
     report["source"] = read_references(repo, refs, g["pin"], manifest) if repo else "unchecked"
     report["operations"] = len(g.get("operations", {})) if index else "unchecked"
     report["claims"] = "Structure and requested anchors only. Runtime paths, test results and business meaning require separate evidence."

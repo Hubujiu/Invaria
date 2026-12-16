@@ -119,7 +119,7 @@ function standardGraph(c){
   if(c.id==='draft'||c.id==='draftCheck')edge('preorder','low','超过上限','预购额度校验失败','failure');
   if(c.id==='prices'){
     const round=c.steps.join(' ')+' nextBatch ';
-    scenario('two-batches','示意 · 处理两批后退出',round+round+'priceBatch empty',{illustration:true});
+    scenario('two-batches','示意 · 处理两批后退出',round+round+'priceBatch empty',{illustration:true,focus:'nextBatch'});
   }
   return finish();
 }

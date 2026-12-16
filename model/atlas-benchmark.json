@@ -1,0 +1,698 @@
+{
+  "schema": "invaria-atlas-benchmark/1",
+  "labels": "atlas-cases.json",
+  "labelsHash": "fd381dae7ce89dfcbc2903c48d1162a71877566d66371b78e662a57f6dc0778b",
+  "routes": {
+    "native": {
+      "engines": {
+        "go": {
+          "name": "go-parser-types",
+          "versions": {
+            "go": "go1.24.5"
+          }
+        },
+        "java": {
+          "name": "java-declarations",
+          "versions": {
+            "tree-sitter": "0.25.2",
+            "tree-sitter-java": "0.23.5"
+          }
+        },
+        "python": {
+          "name": "python-ast",
+          "versions": {}
+        },
+        "web": {
+          "name": "typescript-compiler-5.9.3",
+          "versions": {
+            "typescript": "5.9.3"
+          }
+        }
+      },
+      "full": {
+        "files": 23,
+        "indexed": 21,
+        "functions": 57,
+        "found": 51,
+        "cfg": 48,
+        "positive": 12,
+        "proven": 9,
+        "candidates": 0,
+        "leads": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.857143
+        },
+        "proof": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.857143
+        },
+        "controls": {
+          "constrained": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fallback": {
+            "total": 10,
+            "falseAlerts": 0,
+            "uncovered": 3
+          },
+          "fixed": {
+            "total": 7,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "shadow": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          }
+        },
+        "dynamic": {
+          "correct": 4,
+          "total": 4
+        },
+        "advisory": {
+          "candidate": 1,
+          "total": 1
+        }
+      },
+      "shared": {
+        "files": 21,
+        "indexed": 21,
+        "functions": 51,
+        "found": 51,
+        "cfg": 48,
+        "positive": 10,
+        "proven": 9,
+        "candidates": 0,
+        "leads": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.9,
+          "f1": 0.947368
+        },
+        "proof": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.9,
+          "f1": 0.947368
+        },
+        "controls": {
+          "constrained": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fallback": {
+            "total": 8,
+            "falseAlerts": 0,
+            "uncovered": 1
+          },
+          "fixed": {
+            "total": 7,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "shadow": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          }
+        },
+        "dynamic": {
+          "correct": 4,
+          "total": 4
+        },
+        "advisory": {
+          "candidate": 1,
+          "total": 1
+        }
+      },
+      "holdout": {
+        "files": 4,
+        "indexed": 4,
+        "functions": 12,
+        "found": 12,
+        "cfg": 12,
+        "positive": 2,
+        "proven": 2,
+        "candidates": 0,
+        "leads": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "proof": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "controls": {
+          "constrained": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fallback": {
+            "total": 3,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fixed": {
+            "total": 1,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "shadow": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          }
+        },
+        "dynamic": {
+          "correct": 2,
+          "total": 2
+        },
+        "advisory": {
+          "candidate": 0,
+          "total": 0
+        }
+      },
+      "gaps": {
+        "rough-polyglot/Booth.cs::Booth.Submit@9 WAITING": "missing",
+        "rough-polyglot/Desk.java::Desk.submit@12 WAITING": "missing",
+        "rough-polyglot/counter.js::submit@10 WAITING": "proven",
+        "rough-polyglot/front.rs::submit@10 WAITING": "missing",
+        "rough-polyglot/kiosk.py::submit@14 WAITING": "proven",
+        "rough-polyglot/queue.go::Submit@15 WAITING": "proven",
+        "rough-polyglot/terminal.ts::submit@10 WAITING": "proven",
+        "rough-python/counter.py::sort_parcel@7 REVIEW": "proven",
+        "rough-web/src/desk.mjs::lend@6 WAITLIST": "proven",
+        "rough-go/desk/issue.go::Issue@7 PAYMENT_DUE": "proven",
+        "rough-router/route.py::load_today@7 RELABEL": "proven",
+        "rough-router/worker.js::consume@5 DEFER": "proven"
+      },
+      "extra": [],
+      "uncoveredFiles": [
+        "rough-polyglot/Booth.cs",
+        "rough-polyglot/front.rs"
+      ],
+      "noCFG": [
+        "rough-polyglot/Booth.cs::Booth.State",
+        "rough-polyglot/Booth.cs::Booth.Submit",
+        "rough-polyglot/Booth.cs::Booth.Complete",
+        "rough-polyglot/Desk.java::Desk.state",
+        "rough-polyglot/Desk.java::Desk.submit",
+        "rough-polyglot/Desk.java::Desk.complete",
+        "rough-polyglot/front.rs::state",
+        "rough-polyglot/front.rs::submit",
+        "rough-polyglot/front.rs::complete"
+      ],
+      "failedDynamic": [],
+      "failedControls": []
+    },
+    "universal": {
+      "engines": {
+        "csharp": {
+          "name": "tree-sitter",
+          "versions": {
+            "tree-sitter": "0.25.2",
+            "tree-sitter-c-sharp": "0.24.0"
+          }
+        },
+        "go": {
+          "name": "tree-sitter",
+          "versions": {
+            "tree-sitter": "0.25.2",
+            "tree-sitter-go": "0.25.0"
+          }
+        },
+        "java": {
+          "name": "tree-sitter",
+          "versions": {
+            "tree-sitter": "0.25.2",
+            "tree-sitter-java": "0.23.5"
+          }
+        },
+        "python": {
+          "name": "tree-sitter",
+          "versions": {
+            "tree-sitter": "0.25.2",
+            "tree-sitter-python": "0.25.0"
+          }
+        },
+        "rust": {
+          "name": "tree-sitter",
+          "versions": {
+            "tree-sitter": "0.25.2",
+            "tree-sitter-rust": "0.24.2"
+          }
+        },
+        "web": {
+          "name": "tree-sitter",
+          "versions": {
+            "tree-sitter": "0.25.2",
+            "tree-sitter-javascript": "0.25.0",
+            "tree-sitter-typescript": "0.23.2"
+          }
+        }
+      },
+      "full": {
+        "files": 23,
+        "indexed": 23,
+        "functions": 57,
+        "found": 57,
+        "cfg": 56,
+        "positive": 12,
+        "proven": 0,
+        "candidates": 12,
+        "leads": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "proof": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 12,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "controls": {
+          "constrained": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fallback": {
+            "total": 10,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fixed": {
+            "total": 7,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "shadow": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          }
+        },
+        "dynamic": {
+          "correct": 4,
+          "total": 4
+        },
+        "advisory": {
+          "candidate": 1,
+          "total": 1
+        }
+      },
+      "shared": {
+        "files": 21,
+        "indexed": 21,
+        "functions": 51,
+        "found": 51,
+        "cfg": 50,
+        "positive": 10,
+        "proven": 0,
+        "candidates": 10,
+        "leads": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "proof": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 10,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "controls": {
+          "constrained": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fallback": {
+            "total": 8,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fixed": {
+            "total": 7,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "shadow": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          }
+        },
+        "dynamic": {
+          "correct": 4,
+          "total": 4
+        },
+        "advisory": {
+          "candidate": 1,
+          "total": 1
+        }
+      },
+      "holdout": {
+        "files": 4,
+        "indexed": 4,
+        "functions": 12,
+        "found": 12,
+        "cfg": 12,
+        "positive": 2,
+        "proven": 0,
+        "candidates": 2,
+        "leads": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "proof": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "controls": {
+          "constrained": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fallback": {
+            "total": 3,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fixed": {
+            "total": 1,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "shadow": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          }
+        },
+        "dynamic": {
+          "correct": 2,
+          "total": 2
+        },
+        "advisory": {
+          "candidate": 0,
+          "total": 0
+        }
+      },
+      "gaps": {
+        "rough-polyglot/Booth.cs::Booth.Submit@9 WAITING": "candidate",
+        "rough-polyglot/Desk.java::Desk.submit@12 WAITING": "candidate",
+        "rough-polyglot/counter.js::submit@10 WAITING": "candidate",
+        "rough-polyglot/front.rs::submit@10 WAITING": "candidate",
+        "rough-polyglot/kiosk.py::submit@14 WAITING": "candidate",
+        "rough-polyglot/queue.go::Submit@15 WAITING": "candidate",
+        "rough-polyglot/terminal.ts::submit@10 WAITING": "candidate",
+        "rough-python/counter.py::sort_parcel@7 REVIEW": "candidate",
+        "rough-web/src/desk.mjs::lend@6 WAITLIST": "candidate",
+        "rough-go/desk/issue.go::Issue@7 PAYMENT_DUE": "candidate",
+        "rough-router/route.py::load_today@7 RELABEL": "candidate",
+        "rough-router/worker.js::consume@5 DEFER": "candidate"
+      },
+      "extra": [],
+      "uncoveredFiles": [],
+      "noCFG": [
+        "rough-python/batch.py::process"
+      ],
+      "failedDynamic": [],
+      "failedControls": []
+    },
+    "auto": {
+      "engines": {
+        "csharp": {
+          "name": "tree-sitter",
+          "versions": {
+            "tree-sitter": "0.25.2",
+            "tree-sitter-c-sharp": "0.24.0"
+          }
+        },
+        "go": {
+          "name": "go-parser-types",
+          "versions": {
+            "go": "go1.24.5"
+          }
+        },
+        "java": {
+          "name": "tree-sitter",
+          "versions": {
+            "tree-sitter": "0.25.2",
+            "tree-sitter-java": "0.23.5"
+          }
+        },
+        "python": {
+          "name": "python-ast",
+          "versions": {}
+        },
+        "rust": {
+          "name": "tree-sitter",
+          "versions": {
+            "tree-sitter": "0.25.2",
+            "tree-sitter-rust": "0.24.2"
+          }
+        },
+        "web": {
+          "name": "typescript-compiler-5.9.3",
+          "versions": {
+            "typescript": "5.9.3"
+          }
+        }
+      },
+      "full": {
+        "files": 23,
+        "indexed": 23,
+        "functions": 57,
+        "found": 57,
+        "cfg": 57,
+        "positive": 12,
+        "proven": 9,
+        "candidates": 3,
+        "leads": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "proof": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.857143
+        },
+        "controls": {
+          "constrained": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fallback": {
+            "total": 10,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fixed": {
+            "total": 7,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "shadow": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          }
+        },
+        "dynamic": {
+          "correct": 4,
+          "total": 4
+        },
+        "advisory": {
+          "candidate": 1,
+          "total": 1
+        }
+      },
+      "shared": {
+        "files": 21,
+        "indexed": 21,
+        "functions": 51,
+        "found": 51,
+        "cfg": 51,
+        "positive": 10,
+        "proven": 9,
+        "candidates": 1,
+        "leads": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "proof": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.9,
+          "f1": 0.947368
+        },
+        "controls": {
+          "constrained": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fallback": {
+            "total": 8,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fixed": {
+            "total": 7,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "shadow": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          }
+        },
+        "dynamic": {
+          "correct": 4,
+          "total": 4
+        },
+        "advisory": {
+          "candidate": 1,
+          "total": 1
+        }
+      },
+      "holdout": {
+        "files": 4,
+        "indexed": 4,
+        "functions": 12,
+        "found": 12,
+        "cfg": 12,
+        "positive": 2,
+        "proven": 2,
+        "candidates": 0,
+        "leads": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "proof": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "controls": {
+          "constrained": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fallback": {
+            "total": 3,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "fixed": {
+            "total": 1,
+            "falseAlerts": 0,
+            "uncovered": 0
+          },
+          "shadow": {
+            "total": 2,
+            "falseAlerts": 0,
+            "uncovered": 0
+          }
+        },
+        "dynamic": {
+          "correct": 2,
+          "total": 2
+        },
+        "advisory": {
+          "candidate": 0,
+          "total": 0
+        }
+      },
+      "gaps": {
+        "rough-polyglot/Booth.cs::Booth.Submit@9 WAITING": "candidate",
+        "rough-polyglot/Desk.java::Desk.submit@12 WAITING": "candidate",
+        "rough-polyglot/counter.js::submit@10 WAITING": "proven",
+        "rough-polyglot/front.rs::submit@10 WAITING": "candidate",
+        "rough-polyglot/kiosk.py::submit@14 WAITING": "proven",
+        "rough-polyglot/queue.go::Submit@15 WAITING": "proven",
+        "rough-polyglot/terminal.ts::submit@10 WAITING": "proven",
+        "rough-python/counter.py::sort_parcel@7 REVIEW": "proven",
+        "rough-web/src/desk.mjs::lend@6 WAITLIST": "proven",
+        "rough-go/desk/issue.go::Issue@7 PAYMENT_DUE": "proven",
+        "rough-router/route.py::load_today@7 RELABEL": "proven",
+        "rough-router/worker.js::consume@5 DEFER": "proven"
+      },
+      "extra": [],
+      "uncoveredFiles": [],
+      "noCFG": [],
+      "failedDynamic": [],
+      "failedControls": []
+    }
+  }
+}

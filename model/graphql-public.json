@@ -1,0 +1,166 @@
+[
+  {
+    "repo": "graphql-python/graphene-django",
+    "ref": "0e6ef22a87dfaa3c22fce62ddcd7d91d6fe1a830",
+    "path": "examples/cookbook/cookbook/schema.py",
+    "blob": "8c4e5e4baef11b5bbc78f2022e5fecc1f59e2f83",
+    "sha256": "61d61e56d40acb2657ce451dfd39547b0eb54c13f6b1a673da32869d18ecc6a9",
+    "fields": [
+      {
+        "kind": "query",
+        "name": "_debug",
+        "line": 13,
+        "role": "unresolved",
+        "target": ""
+      }
+    ]
+  },
+  {
+    "repo": "graphql-python/graphene-django",
+    "ref": "0e6ef22a87dfaa3c22fce62ddcd7d91d6fe1a830",
+    "path": "examples/cookbook/cookbook/ingredients/schema.py",
+    "blob": "941f3797a33e1e9b5c234fecd72cd9424443c750",
+    "sha256": "195ad3f81cb3d5a36f3bab612d27972d226f734caedafa9d7f3f7ac085f041bd",
+    "fields": [
+      {
+        "kind": "query",
+        "name": "category",
+        "line": 33,
+        "role": "unresolved",
+        "target": ""
+      },
+      {
+        "kind": "query",
+        "name": "allCategories",
+        "line": 34,
+        "role": "unresolved",
+        "target": ""
+      },
+      {
+        "kind": "query",
+        "name": "ingredient",
+        "line": 36,
+        "role": "unresolved",
+        "target": ""
+      },
+      {
+        "kind": "query",
+        "name": "allIngredients",
+        "line": 37,
+        "role": "unresolved",
+        "target": ""
+      }
+    ]
+  },
+  {
+    "repo": "graphql-python/graphene",
+    "ref": "82903263080b3b7f22c2ad84319584d7a3b1a1f6",
+    "path": "examples/starwars/schema.py",
+    "blob": "25642c343a4b5c030985a93c5f37b7285a7b5d81",
+    "sha256": "d962c66227bf574e75f2d350a6cfb6dde287641c582a2779c71fb05680f23bab",
+    "fields": [
+      {
+        "kind": "query",
+        "name": "hero",
+        "line": 38,
+        "role": "resolver",
+        "target": "examples/starwars/schema.py::Query.resolve_hero"
+      },
+      {
+        "kind": "query",
+        "name": "human",
+        "line": 39,
+        "role": "resolver",
+        "target": "examples/starwars/schema.py::Query.resolve_human"
+      },
+      {
+        "kind": "query",
+        "name": "droid",
+        "line": 40,
+        "role": "resolver",
+        "target": "examples/starwars/schema.py::Query.resolve_droid"
+      }
+    ]
+  },
+  {
+    "repo": "99designs/gqlgen",
+    "ref": "541acbff7fb4589412af0627868c7a133cfb4fdf",
+    "path": "_examples/todo/schema.graphql",
+    "blob": "11c3c4f8f888a834d812c16d848acae7468c0023",
+    "sha256": "4c21cbbe15c620e41bea7dea880af1dfc150a737866643c7fdc8dd6c4dfe0237",
+    "fields": [
+      {
+        "kind": "query",
+        "name": "todo",
+        "line": 19,
+        "role": "unresolved",
+        "target": ""
+      },
+      {
+        "kind": "query",
+        "name": "lastTodo",
+        "line": 20,
+        "role": "unresolved",
+        "target": ""
+      },
+      {
+        "kind": "query",
+        "name": "todos",
+        "line": 21,
+        "role": "unresolved",
+        "target": ""
+      },
+      {
+        "kind": "mutation",
+        "name": "createTodo",
+        "line": 25,
+        "role": "unresolved",
+        "target": ""
+      },
+      {
+        "kind": "mutation",
+        "name": "updateTodo",
+        "line": 26,
+        "role": "unresolved",
+        "target": ""
+      }
+    ]
+  },
+  {
+    "repo": "graphql-python/graphene-django",
+    "ref": "0e6ef22a87dfaa3c22fce62ddcd7d91d6fe1a830",
+    "path": "examples/cookbook/cookbook/recipes/schema.py",
+    "blob": "c0cb13ae78d61dcdb560049e649746b56bfdf2fc",
+    "sha256": "a57f0120243c02568196ac1e62c6e6dff2069bb2dcbb3a9e8972e8e6d905e345",
+    "fields": [
+      {
+        "kind": "query",
+        "name": "recipe",
+        "line": 30,
+        "role": "unresolved",
+        "target": ""
+      },
+      {
+        "kind": "query",
+        "name": "allRecipes",
+        "line": 31,
+        "role": "unresolved",
+        "target": ""
+      },
+      {
+        "kind": "query",
+        "name": "recipeingredient",
+        "line": 33,
+        "role": "unresolved",
+        "target": ""
+      },
+      {
+        "kind": "query",
+        "name": "allRecipeingredients",
+        "line": 34,
+        "role": "unresolved",
+        "target": ""
+      }
+    ]
+  }
+]

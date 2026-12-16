@@ -14,9 +14,27 @@ function fieldLinksFor(id){
 }
 const fromStep=(key,id=B.node)=>fieldLinksFor(id).find(l=>l.entity===key)?.fields||[];
 const currentEntry=(c,id=B.node)=>domain.entryPoints[c.id].filter(e=>c.steps.indexOf(e.starts)<=c.steps.indexOf(id)).at(-1);
-const activePath=c=>DATA.transactions[c.id].paths.find(p=>p.id===lens.path)||DATA.transactions[c.id].paths[0];
+function activePath(c){
+  const paths=DATA.transactions[c.id].paths;
+  if(c.id==='checkout'&&lens.path==='entry'){
+    // These requests return during the common read and validation phase.
+    // Keep only steps reached by this request, without choosing a payment route.
+    const ix=businessGraph(c),run=ix.graph.scenarios.find(s=>s.id===lens.scenario);
+    if(run?.family==='entry'){
+      if(ix.entryPath?.run!==run.id){
+        const sample=DATA.checkoutExits.cases.find(v=>v.id===run.proof);
+        const request=paths[0].groups.find(g=>g.id==='request');
+        ix.entryPath={id:'entry',run:run.id,title:'入口校验',summary:'此请求在支付分流之前返回，未进入建单事务。',
+          groups:[{...request,title:sample.title,detail:sample.summary,source:sample.source,
+            steps:request.steps.filter(id=>run.walk.includes(id))}]};
+      }
+      return ix.entryPath;
+    }
+  }
+  return paths.find(p=>p.id===lens.path)||paths[0];
+}
 const groupFor=(c,id=B.node)=>activePath(c).groups.find(g=>g.steps.includes(id));
-const stepGroup=c=>activePath(c).groups.find(g=>lens.group===g.id)||groupFor(c);
+const stepGroup=c=>activePath(c).groups.find(g=>lens.group===g.id)||groupFor(c)||activePath(c).groups[0];
 const sqlGroupName={atomic:'原子事务',outside:'事务外',after:'提交后',read:'读取'};
 function setEntityFocus(key,view='fields',detail='',step=B.node){
   if(!Object.hasOwn(S.saleor.orm.entities,key))key=fieldLinksFor(step)[0]?.entity||'Product';
@@ -37,11 +55,11 @@ function openLens(z='',keep=false){
   const [tab,key,view,detail,path,group,lock]=z.startsWith('tx~')?['tx','','','',...z.split('~').slice(1)]:z.split('~');
   lens.tab=lensTabs.some(t=>t[0]===tab)?tab:'summary';
   lens.path=DATA.transactions[c.id].paths.find(p=>p.id===(keep?lens.path:path))?.id||DATA.transactions[c.id].paths[0].id;
+  if(route&&route[4]==='payment'&&c.id==='checkout')lens.path='payment';
+  selectBranch(c,route?.[1]||B.node,route?.[2]||'',route?.[3]??-1);
   lens.group=activePath(c).groups.find(g=>g.id===group)?.id||'';
   lens.evidence=lock==='evidence'&&groupCases(c,stepGroup(c)).length>0;
   lens.lock=lock!==''&&Number.isInteger(+lock)&&stepGroup(c)?.locks[+lock]?+lock:-1;
-  if(route&&route[4]==='payment'&&c.id==='checkout')lens.path='payment';
-  selectBranch(c,route?.[1]||B.node,route?.[2]||'',route?.[3]??-1);
   setEntityFocus(key,view,detail);
 }
 function dataPosition(){
@@ -64,13 +82,21 @@ function dispatchDomain(a,x,y,z){
   switch(a){
     case 'dm-tab':changeProjection(c,x);break;
     case 'dm-fold':lens.compact=!lens.compact;keepLeft=false;keepRight=true;break;
-    case 'dm-path':lens.path=x;selectBranch(c,B.node);lens.group='';lens.lock=-1;lens.evidence=false;break;
+    case 'dm-path':{
+      if(lens.path===x)return;
+      const n=businessSelection(c);
+      lens.path=x;
+      selectBranch(c,n.path&&n.path!==x?B.node:n.id);
+      changeProjection(c,'tx');
+      break;
+    }
     case 'dm-api':B.node=x;openLens('api',true);break;
     case 'dm-group':{
       const g=activePath(c).groups.find(g=>g.id===x);
       const id=g.locks[+y]?.step||g.steps.find(id=>id===B.node)||g.steps[0];
-      if(id&&id!==B.node){B.node=id;openLens('tx',true);}
-      else if(x!==stepGroup(c)?.id)selectBranch(c,B.node);
+      // Inspecting another scope must not change the branch we came from.
+      // An explicit step click still focuses that step in the catalog.
+      if(!branchContext()&&id&&id!==B.node){B.node=id;openLens('tx',true);}
       lens.tab='tx';lens.group=x;lens.evidence=y==='evidence';lens.lock=Number.isInteger(+y)?+y:-1;break;
     }
     case 'dm-tests':if(x===B.node)changeProjection(c,'tests');else {B.node=x;openLens('tests',true);}break;
@@ -107,6 +133,7 @@ function dispatchDomain(a,x,y,z){
     case 'dm-name-report':return download('saleor-product-name.json',DATA.nameProof);
     case 'dm-lint-report':return download('saleor-ruff.json',DATA.lintRun);
     case 'dm-export-tests':return download('saleor-test-results.json',DATA.qualityRuns);
+    case 'dm-export-ordering':return download('saleor-ordering.json',DATA.orderingProof);
     case 'dm-export-locks':return download('saleor-lock-observations.json',DATA.lockProof);
     default:return;
   }
@@ -148,7 +175,8 @@ function groupCases(c,g){
 function pathGraph(c){
   if(lens.tab!=='tx')return businessCanvas(c);
   const t=DATA.transactions[c.id],path=activePath(c);
-  const controls=t.paths.length>1?menuTabs(t.paths.map(p=>[p.id,p.title]),path.id,'dm-path','执行路径'):'<small>'+c.steps.length+' 个步骤</small>';
+  const controls=path.id==='entry'?tag('支付分流前返回','neutral'):
+    t.paths.length>1?menuTabs(t.paths.map(p=>[p.id,p.title]),path.id,'dm-path','执行路径'):'<small>'+c.steps.length+' 个步骤</small>';
   const parts=path.groups.map((g,i)=>{
     const entry=domain.entryPoints[c.id].find(e=>g.steps.includes(e.starts));
     const locksAt=step=>{
@@ -252,7 +280,7 @@ function transactionPanel(c,g){
     ${btn('dm-export-locks',icon('download',14)+'下载完整观测记录','text-link')}</div>`:'<p class="d-note">这个区段按固定版本源码标注，尚未收录并发实测。</p>';
   const why=g.source.filter(r=>/atomic|transaction\.|on_commit|select_for_update/.test(r.match));
   const blockers=g.locks.map((l,i)=>({l,i})).sort((a,b)=>Number(b.i===lens.lock)-Number(a.i===lens.lock));
-  return `${lens.evidence?replay:''}<div class="d-intro"><strong>${esc(tx.summary)}</strong>${tx.paths.length>1?'<p>'+esc(path.title)+' · '+esc(path.summary)+'</p>':''}</div>
+  return `${lens.evidence?replay:''}<div class="d-intro"><strong>${esc(path.id==='entry'?path.summary:tx.summary)}</strong>${path.id!=='entry'&&tx.paths.length>1?'<p>'+esc(path.title)+' · '+esc(path.summary)+'</p>':''}</div>
     <div class="tx-strip">${path.groups.map((z,j)=>btn('dm-group:'+z.id,`<small>${j+1} · ${sqlGroupName[z.kind]}</small>${esc(z.title)}`,z.kind+(z===g?' active':''))).join('')}</div>
     <div class="d-section"><div class="d-flex">${tag(sqlGroupName[g.kind],g.kind==='atomic'?'teal':'neutral')} <h3>${esc(g.title)}</h3></div>
       <p>${esc(g.detail)}</p>

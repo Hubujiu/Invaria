@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import {javaPython as runtime, javaPythonReason} from './python.mjs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const runtime = process.env.INVARIA_TEST_PYTHON || join(root,'output/saleor-runtime/Scripts/python.exe');
-const probe = spawnSync(runtime, ['-B','--version'], { cwd: root, stdio: 'ignore' });
-const check = (title,fn) => test(title,{skip: probe.error?.code === 'ENOENT' && 'Python unavailable'},fn);
+const check = (title,fn) => test(title,{skip: runtime ? false : javaPythonReason},fn);
 const evaluate = `
 import json,sys
 sys.path.insert(0,'skills/invaria-flow/scripts')

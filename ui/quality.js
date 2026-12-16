@@ -47,21 +47,18 @@ function testDefinition(id,expanded=false,backlinks=false){
     <details class="cmd-fold"><summary>显示原仓库命令</summary><pre class="d-code">${esc(test.command)}</pre></details>
     ${backlinks?'<div class="d-flex">'+linkedTests(id)+'</div>':''}</div></details>`;
 }
-function observedBranches(c,id){
-  if(c.id!=='checkout'||!['checkoutTotal','allocate','submit','paymentChoice','orderResult','checkoutCheck'].includes(id))return '';
-  const proofs=DATA.businessFlows.checkout.scenarios;
-  const picked=businessSelection(c);
-  const cases=proofs.filter(p=>p.walk.includes(picked.id));
-  const buttons=cases.map(z=>btn('flow-run:'+z.id,(z.path==='payment'?'支付对象':'交易记录')+' · '+({shortage:'预检不足',race:'分配时不足',success:'成功'})[z.branch]+icon('arrow-up-right',12),'d-chip '+(lens.scenario===z.id?'selected':''))).join('');
-  return `<div class="d-section"><h3>这一分支的实测请求</h3><p class="d-note">${buttons?'从 checkoutComplete 请求查看库存、返回值和提交结果。使用独立 PostgreSQL 和模拟支付。':'本次 6 组库存实测没有经过这个分支。下方列出关联步骤的测试。'}</p>
-    <div class="d-flex">${buttons}</div></div>`;
+function observedBranches(c){
+  if(c.id!=='checkout')return '';
+  const groups=checkoutChoices(businessSelection(c).id);
+  return `<div class="d-section"><h3>这一分支的实测请求</h3>
+    <p class="d-note">${groups?'在这个节点重放 checkoutComplete，核对返回值和提交结果。使用独立 PostgreSQL 和模拟支付。':'已收录的请求没有经过这个分支。下方列出关联步骤的测试。'}</p>${groups}</div>`;
 }
 function stepTests(c,id){
   const q=qualityMap.chains[c.id],step=q.steps[id],endToEnd=q.tests.filter(t=>qualityMap.tests[t].kind==='端到端');
   const tests=step.tests.filter(t=>!endToEnd.includes(t));
   const extra=q.tests.filter(t=>!step.tests.includes(t)&&!endToEnd.includes(t));
   const shown=tests.length?tests:step.tests;
-  return `${observedBranches(c,id)}<div class="d-intro">
+  return `${observedBranches(c)}<div class="d-intro">
     <div class="d-flex"><b>本步如何验证</b>${testChip(step.tests)}</div><p>${esc(step.summary)}</p>
     ${step.gap?'<div class="test-gap">'+icon('info',15)+'<span>'+esc(step.gap)+'</span></div>':''}</div>
     <div class="d-section"><div class="d-flex"><h3>整条链路</h3>${endToEnd.length?testChip(endToEnd):tag('未收录完整端到端用例')}</div>
@@ -144,6 +141,33 @@ function testCoverage(){
         <div><p>${esc(q.summary)}</p>${c.steps.map(id=>btn('chain:'+c.id+':'+id+':tests',`<span>${esc(businessSteps[id].label)}<small>${esc(q.steps[id].summary)}</small></span>${testChip(q.steps[id].tests)}${icon('chevron-right',14)}`,'d-line')).join('')}</div></details>`;
     }).join('')}</div>`;
 }
+function orderingTrials(){
+  const proof=DATA.orderingProof;
+  const count=rows=>{
+    const passed=rows.filter(r=>r.status==='pass').length;
+    return tag(passed+' / '+rows.length,passed===rows.length?'teal':'red');
+  };
+  const table=Object.entries(proof.cases).filter(([key])=>!key.startsWith('added-')).map(([key,rows])=>{
+    const [stamp,order]=key.split('-');
+    return `<tr><td>${stamp==='tied'?'相同':'相差 1 微秒'}</td><td>${order==='forward'?'升序':'降序'}</td>
+      <td>${count(rows)}</td><td>${count(proof.cases['added-'+key])}</td></tr>`;
+  }).join('');
+  const failures=Object.values(proof.cases).flat().filter(r=>r.status==='fail').map(r=>{
+    const test=qualityMap.tests[r.id],param=r.node.match(/\[.*\]$/)?.[0]||'';
+    return btn('show-sfile:'+S.saleor.keys.get(test.file)+':'+r.line,
+      esc(test.title+param)+'<small>'+esc(r.problem)+'</small>','run-problem');
+  }).join('');
+  return `<div class="d-section ordering-trials">
+    <h3>为什么同一用例会有不同结果</h3>
+    <p>购物车行和订单行按创建时间、主键排序。用例按返回位置识别商品或请求履约数量。先控制 5 项用例的前两行，再单独控制购物车追加的两行。原查询、业务代码和断言保持不变。</p>
+    <table class="probe-table"><thead><tr><th>两行创建时间</th><th>按准备顺序分配 UUID</th><th>首次通过数</th><th>追加通过数</th></tr></thead><tbody>${table}</tbody></table>
+    <p>两行时间相同且 UUID 降序时，购物车首次返回的商品顺序为 2、1。单独让追加的两行逆序，返回顺序为 1、2、4、3，分别触发第 142 和 181 行的断言。履约用例按位置请求 3 件、2 件，实际读到 2 件、3 件。</p>
+    <p class="d-note">这 24 次对照单独计数。实验复现了触发条件，历史各轮缺少完整的时间和主键记录，无法逐次归因，也不能据此认定线上故障。</p>
+    <details class="d-fold"><summary>对照实验的失败位置${icon('chevron-down',13)}</summary><div>${failures}</div></details>
+    ${originFold(domain.sortingEvidence,'构造数据、排序与请求位置')}
+    <div class="d-flex">${tag(esc(proof.engine),'neutral')}${btn('dm-export-ordering',icon('download',13)+'下载对照实验记录','text-link')}</div>
+  </div>`;
+}
 function testHistory(){
   const q=testRuns,tests=Object.keys(qualityMap.tests);
   const volatile=tests.filter(id=>q.cases[id]?.items.some(varyingCase));
@@ -154,16 +178,16 @@ function testHistory(){
   return `<div class="panel-paper quality-page">
     <h2>最近一轮通过 ${q.passed} 项，失败 ${q.failed} 项</h2>
     <p>选取 ${q.functions} 个测试函数，展开为 ${q.total} 项。端到端用例通过 ${e2e.filter(id=>q.cases[id]?.status==='pass').length} / ${e2e.length}。${q.skipped} 项跳过，${q.errors} 项运行错误。</p>
-    <div class="run-history">${rows.map((run,i)=>`<details class="run-tile"><summary>第 ${i+1} 轮 <small>${when(run.at)}</small><strong>${run.passed} / ${run.total} 通过</strong><span>${run.failed} 项失败 ${icon('chevron-down',12)}</span></summary>
-      <div>${(i===latest?Object.entries(q.cases).flatMap(([id,v])=>v.items.filter(s=>s.status!=='pass').map(s=>({...s,id}))):run.failures).map(t=>{
+    <div class="run-history">${rows.map((run,i)=>`<details class="run-tile"><summary>第 ${i+1} 轮${run.clock?' · '+esc(run.clock.platform):''} <small>${when(run.at)}</small><strong>${run.passed} / ${run.total} 通过</strong><span class="${run.passed===run.total?'all-passed':''}">${run.failed} 项失败 ${icon('chevron-down',12)}</span></summary>
+      <div>${run.passed===run.total?'<p class="d-note">本轮全部通过。</p>':''}${(i===latest?Object.entries(q.cases).flatMap(([id,v])=>v.items.filter(s=>s.status!=='pass').map(s=>({...s,id}))):run.failures).map(t=>{
         const d=qualityMap.tests[t.id];
         return btn('show-sfile:'+S.saleor.keys.get(d.file)+':'+(t.line||d.line),esc(d.title)+'<small>'+esc(t.problem)+'</small>','run-problem');
       }).join('')}</div></details>`).join('')}</div>
     <p class="d-note">${esc(q.engine)} · ${format(q.migrations)} 次迁移。每轮使用独立数据库，端到端请求通过 Django 测试客户端，支付等外部依赖使用模拟。未连生产服务。</p>
     <div class="d-section"><h3>需要复核 · ${variants} 个测试项在不同轮次结果有变化</h3>
       ${issues.length?issues.map(t=>testDefinition(t,false,true)).join(''):'<p>当前收录记录未见失败或结果波动。</p>'}
-      ${volatile.some(t=>t==='fulfillInput')?`<div class="drift-note"><b>履约行顺序需要复核</b><p>测试按位置分别请求 3 件、2 件。失败记录里有同一创建时间的两行，读取的数量顺序为 2 件、3 件。模型按创建时间和主键排序。尚需区分夹具顺序假设与业务实现的影响。</p>${originFold(domain.sortingEvidence,'构造数据、排序与请求位置')}</div>`:''}
     </div>
+    ${orderingTrials()}
     <div class="d-section"><h3>端到端用例</h3>${e2e.map(t=>testDefinition(t,false,true)).join('')}</div>
     <details class="d-fold"><summary>全部 ${tests.length} 个测试函数${icon('chevron-down',14)}</summary><div>${tests.map(t=>testDefinition(t,false,true)).join('')}</div></details>
     <p class="d-note">执行记录仅对应当前固定提交。所列命令用于定位仓库原用例，复现实测环境请参照随附的 prove-quality.py。</p>

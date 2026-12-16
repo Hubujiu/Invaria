@@ -1,0 +1,239 @@
+{
+  "schema": "invaria-flow/1",
+  "id": "handoff",
+  "title": "候补转借",
+  "start": "start",
+  "pin": "09f17b1c797bf67c61ca1bfde7a254a1d40fa4cf",
+  "nodes": [
+    {
+      "id": "start",
+      "label": "还书触发候补处理",
+      "kind": "step",
+      "summary": "原借阅已结束，尚未提交。借阅台把相同的数据库连接和书名传入候补模块。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 38,
+          "match": "next_ticket = waitlist.promote(db, book)"
+        },
+        {
+          "file": "waitlist.py",
+          "line": 11,
+          "match": "def promote(db, book):"
+        }
+      ],
+      "owner": "d32",
+      "caption": "与归还共用一笔事务"
+    },
+    {
+      "id": "first",
+      "label": "有人在等这本书吗",
+      "kind": "decision",
+      "summary": "按书名过滤 WAITING 记录，选择单号最小的一行。",
+      "refs": [
+        {
+          "file": "waitlist.py",
+          "line": 13,
+          "match": "\"SELECT number FROM tickets WHERE book = ? AND state = 'WAITING' ORDER BY number LIMIT 1\","
+        },
+        {
+          "file": "waitlist.py",
+          "line": 16,
+          "match": "if not first:"
+        }
+      ],
+      "owner": "w11",
+      "caption": "按书名查找最早的候补"
+    },
+    {
+      "id": "skip",
+      "label": "通知借阅台上架",
+      "kind": "result",
+      "summary": "返回 None。由借阅台负责把书放回书架。",
+      "refs": [
+        {
+          "file": "waitlist.py",
+          "line": 17,
+          "match": "return None"
+        },
+        {
+          "file": "desk.py",
+          "line": 41,
+          "match": "shelf.put_back(db, book)"
+        }
+      ],
+      "terminal": true,
+      "caption": "没有候补"
+    },
+    {
+      "id": "activate",
+      "label": "激活原候补单",
+      "kind": "step",
+      "summary": "把队首的状态改为 BORROWED，沿用原来的单号。",
+      "refs": [
+        {
+          "file": "loans.py",
+          "line": 32,
+          "match": "db.execute(\"UPDATE tickets SET state = 'BORROWED' WHERE number = ?\", (number,))"
+        },
+        {
+          "file": "waitlist.py",
+          "line": 18,
+          "match": "loans.activate(db, first[0])"
+        }
+      ],
+      "owner": "l31",
+      "caption": "改为借阅中，单号不变"
+    },
+    {
+      "id": "assigned",
+      "label": "返回获书单号",
+      "kind": "result",
+      "summary": "返回队首单号。调用方返回 TRANSFERRED，随后提交。",
+      "refs": [
+        {
+          "file": "waitlist.py",
+          "line": 19,
+          "match": "return first[0]"
+        },
+        {
+          "file": "desk.py",
+          "line": 40,
+          "match": "return Reply(\"TRANSFERRED\", next_ticket)"
+        }
+      ],
+      "terminal": true,
+      "caption": "交给借阅台完成归还"
+    },
+    {
+      "id": "failed",
+      "label": "转借失败",
+      "kind": "error",
+      "summary": "写入异常传播给借阅台。由还书事务回滚，候补状态仍在。",
+      "refs": [
+        {
+          "file": "waitlist.py",
+          "line": 18,
+          "match": "loans.activate(db, first[0])"
+        },
+        {
+          "file": "desk.py",
+          "line": 33,
+          "match": "with db:"
+        },
+        {
+          "file": "loans.py",
+          "line": 32,
+          "match": "db.execute(\"UPDATE tickets SET state = 'BORROWED' WHERE number = ?\", (number,))"
+        }
+      ],
+      "terminal": true,
+      "caption": "异常交回借阅台"
+    }
+  ],
+  "edges": [
+    {
+      "id": "start-first",
+      "from": "start",
+      "to": "first",
+      "when": "收到书名",
+      "signal": "由 give_back 调用",
+      "kind": "main"
+    },
+    {
+      "id": "first-skip",
+      "from": "first",
+      "to": "skip",
+      "when": "没有候补",
+      "signal": "未查到等待的单",
+      "kind": "branch"
+    },
+    {
+      "id": "first-activate",
+      "from": "first",
+      "to": "activate",
+      "when": "有人等候",
+      "signal": "取最早的同书候补单",
+      "kind": "main"
+    },
+    {
+      "id": "activate-assigned",
+      "from": "activate",
+      "to": "assigned",
+      "when": "写入成功",
+      "signal": "返回原候补单号",
+      "kind": "success"
+    },
+    {
+      "id": "activate-failed",
+      "from": "activate",
+      "to": "failed",
+      "when": "写入失败",
+      "signal": "完整性错误向外抛出",
+      "kind": "failure"
+    }
+  ],
+  "operations": {
+    "d32": {
+      "role": "service",
+      "symbol": "desk.give_back",
+      "file": "desk.py",
+      "line": 32,
+      "guards": []
+    },
+    "w11": {
+      "role": "service",
+      "symbol": "waitlist.promote",
+      "file": "waitlist.py",
+      "line": 11,
+      "guards": []
+    },
+    "l31": {
+      "role": "repository",
+      "symbol": "loans.activate",
+      "file": "loans.py",
+      "line": 31,
+      "guards": []
+    }
+  },
+  "scenarios": [
+    {
+      "id": "next",
+      "title": "有人候补",
+      "walk": [
+        "start",
+        "first",
+        "activate",
+        "assigned"
+      ],
+      "focus": "assigned",
+      "effect": "按单号选出最早等这本书的读者。",
+      "proof": "handoff-next"
+    },
+    {
+      "id": "none",
+      "title": "无人候补",
+      "walk": [
+        "start",
+        "first",
+        "skip"
+      ],
+      "focus": "skip",
+      "effect": "通知借阅台把书放回书架。",
+      "proof": "handoff-none"
+    },
+    {
+      "id": "rollback",
+      "title": "激活失败",
+      "walk": [
+        "start",
+        "first",
+        "activate",
+        "failed"
+      ],
+      "focus": "failed",
+      "effect": "抛出异常，由还书事务回滚。",
+      "proof": "handoff-rollback"
+    }
+  ]
+}

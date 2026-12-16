@@ -86,5 +86,12 @@ export const sortingEvidence=[
   ['order/models',568,'订单行标识'],['order/models',570,'订单行创建时间'],['order/models',757,'按创建时间、主键排序'],
   ['order/tests/fixtures/order',345,'批量创建订单行'],['order/tests/fixtures/order',383,'准备第一件商品'],['order/tests/fixtures/order',410,'准备第二件商品'],['order/tests/fixtures/order',425,'组装商品行'],
   ['graphql/order/tests/mutations/test_order_fulfill',104,'按顺序读取商品行'],['graphql/order/tests/mutations/test_order_fulfill',115,'第一行请求三件'],['graphql/order/tests/mutations/test_order_fulfill',119,'第二行请求两件'],
-  ['checkout/models',441,'购物车商品行标识'],['checkout/models',443,'购物车商品行创建时间'],['checkout/models',504,'购物车商品行排序']
+  ['graphql/order/tests/mutations/test_order_fulfill',127,'要求接口无错误'],
+  ['order/tests/test_fulfillments_actions',26,'按返回顺序拆分订单行'],['order/tests/test_fulfillments_actions',36,'创建履约单'],
+  ['order/tests/test_fulfillments_actions',105,'审批用例读取订单行'],['order/tests/test_fulfillments_actions',114,'创建待审批履约单'],
+  ['checkout/models',441,'购物车商品行标识'],['checkout/models',443,'购物车商品行创建时间'],['checkout/models',504,'购物车商品行排序'],
+  ['tests/e2e/checkout/discounts/sales/test_checkout_product_on_fixed_sale',122,'按商品准备顺序添加两行'],
+  ['tests/e2e/checkout/discounts/sales/test_checkout_product_on_fixed_sale',142,'要求第一行对应第一件商品'],
+  ['tests/e2e/checkout/discounts/sales/test_checkout_product_on_fixed_sale',175,'追加两种商品'],
+  ['tests/e2e/checkout/discounts/sales/test_checkout_product_on_fixed_sale',181,'要求第三行对应第三件商品']
 ].map(([file,line,label])=>({file:'saleor/'+file+'.py',line,label}));
