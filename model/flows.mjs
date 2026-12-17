@@ -5,7 +5,7 @@ import {graphIndex} from '../lib/flow-graph.mjs';
 const paths={
   submit:'graphql/checkout/mutations/checkout_complete',done:'checkout/complete_checkout',
   wh:'warehouse/management',locks:'warehouse/lock_objects',stock:'warehouse/models',avail:'warehouse/availability',
-  exc:'core/exceptions',errors:'graphql/checkout/utils',trace:'core/tracing',orders:'order/actions',
+  exc:'core/exceptions',errors:'graphql/checkout/utils',trace:'core/tracing',orders:'order/actions',productModels:'product/models',
   channels:'graphql/product/mutations/channels',cart:'checkout/utils',add:'graphql/checkout/mutations/checkout_lines_add',
   coupon:'graphql/checkout/mutations/checkout_add_promo_code',draft:'graphql/order/mutations/draft_order_complete',
   orderTypes:'graphql/order/types',valid:'graphql/order/utils',fulfill:'graphql/order/mutations/order_fulfill',
@@ -37,8 +37,8 @@ export const stockOperations={
     title:'分配预购额度',fields:['quantity','product_variant_channel_listing'],table:'warehouse_preorderallocation',
     summary:'按预购行检查渠道与全局额度。满足条件才批量写入 PreorderAllocation。没有预购商品时直接返回。',
     protection:'服务的事务装饰器包住本次预购分配。锁定的是商品规格在渠道中的配置行，汇总已有分配和适用预留，再核对两个上限。',
-    limit:'预购额度与仓库实物数分别管理。分配失败时必须回到调用方检查先前的普通库存写入是否一起回滚。该分支尚未在此次单仓实测中触发。',
-    refs:[...done([859,'allocate_preorders','支付对象路径调用'],[1314,'allocate_preorders','交易记录路径调用']),
+    limit:'预购额度与仓库实物数分别管理。混合订单实测中，预购超限会撤销刚写入的普通分配。此版本已移除预购配置接口，实验用 ORM 预置已有预购状态。',
+    refs:[ref('productModels',372,'preorder API was removed','预购配置接口已移除'),...done([859,'allocate_preorders','支付对象路径调用'],[1314,'allocate_preorders','交易记录路径调用']),
       ...wh([810,'@traced_atomic_transaction','预购分配事务装饰器'],[811,'def allocate_preorders','仓储服务入口'],[819,'if not order_lines_info','无预购行时退出'],[826,'select_for_update','锁定规格渠道配置'],[892,'_create_preorder_allocation','检查额度'],[906,'raise InsufficientStock','汇总缺额后抛错'],[909,'bulk_create','写入预购分配'])]
   },
   decrease:{
@@ -136,10 +136,10 @@ export function checkoutFlow(){
   node('earlyShort',4,'right','预检库存不足','checkoutTotal','error','未调用分配服务','没有库存行或预检可用量低于请求量，直接抛出 InsufficientStock。此时没有待写入的 Allocation。交易记录路径回滚未提交的订单，支付对象路径在准备阶段终止。',
     [ref('avail',329,'if not stocks','没有候选库存'),ref('avail',339,'available_quantity=available_quantity','保留预检所得可用量'),ref('avail',344,'raise InsufficientStock','预检失败'),...done([1047,'except InsufficientStock','支付准备捕获'],[1698,'except InsufficientStock','交易建单捕获'])],{sample:'shortage'});
   node('preorderCheck',5,'left','检查预购额度','checkoutTotal','decision','按渠道与全局上限','有预购行时，检查渠道和全局的可用预购量。普通库存行足够并不能保证预购额度足够。没有预购行则直接继续。',
-    cited('avail',[186,'if preorder_variants','判断有无预购商品'],[187,'check_preorder_threshold_bulk','检查预购额度'],[512,'quantity > available_channel_quantity','比较渠道额度'],[529,'quantity > global_availability','比较全局额度']));
+    [ref('productModels',372,'preorder API was removed','已有预购标记的兼容处理'),...cited('avail',[186,'if preorder_variants','判断有无预购商品'],[187,'check_preorder_threshold_bulk','检查预购额度'],[512,'quantity > available_channel_quantity','比较渠道额度'],[529,'quantity > global_availability','比较全局额度'])]);
   node('earlyQuota',5,'right','预购预检超限','checkoutTotal','error','预购额度不足','预购量超过可用的渠道或全局上限。抛出 InsufficientStock 时携带对应的剩余额度，尚未进入常规库存分配。',
     cited('avail',[516,'available_quantity=available_channel_quantity','渠道剩余额度'],[533,'available_quantity=global_availability','全局剩余额度'],[538,'raise InsufficientStock','预购预检失败']));
-  node('precheckError',6,'right','返回预检错误','checkoutTotal','error','INSUFFICIENT_STOCK','普通库存预检和预购预检的异常都在建单前段映射为接口校验错误。两个阶段均未调用分配服务。下方实测只覆盖普通库存。',
+  node('precheckError',6,'right','返回预检错误','checkoutTotal','error','INSUFFICIENT_STOCK','普通库存预检和预购预检的异常都在建单前段映射为接口校验错误。两类预检失败均未调用分配服务。可对照普通库存不足、渠道预购超限和全局预购超限三种请求。',
     [...done([1048,'prepare_insufficient','支付准备错误转换'],[1848,'prepare_insufficient','交易路径错误转换']),ref('errors',16,'exc.code.value','向接口保留错误码')],{terminal:true});
   base('checkoutTotal',6,'left',{caption:'含税运费与商品合计'});
   node('payPhase',7,'left','处理支付','paymentChoice','branch','临时预留与网关','准备好数据后建立临时预留。存在适用的支付时调用支付网关，随后重新检查支付状态和结算单。',
@@ -167,7 +167,7 @@ export function checkoutFlow(){
     wh([345,'return insufficient_stock, allocations','本行分足'],[201,'bulk_create','写入分配记录'],[211,'quantity_allocated =','累加已分配量'],[213,'bulk_update','批量更新 Stock']),{owner:'allocate',sample:'success'});
   node('preorderAllocate',14,'left','分配预购额度','allocate','decision','allocate_preorders','两条建单路径都在常规库存分配之后调用预购服务。无预购行则立即返回。存在预购时锁定对应规格的渠道配置，按渠道及全局额度重新计算。',
     [...done([859,'allocate_preorders','支付对象路径调用'],[1314,'allocate_preorders','交易路径调用']),...wh([811,'def allocate_preorders','仓储服务的预购入口'],[819,'if not order_lines_info','没有预购行提前返回'],[826,'select_for_update','锁定规格渠道配置'],[892,'_create_preorder_allocation','逐行检查预购量'])]);
-  node('quotaShort',14,'right','预购分配超限','allocate','error','InsufficientStock','预购辅助函数返回空记录和缺额明细，仓储服务汇总后抛出异常。常规分配可能已经写入，仍需由外层建单事务一并撤销。此路径由源码确认。',
+  node('quotaShort',14,'right','预购分配超限','allocate','error','InsufficientStock','预购辅助函数返回空记录和缺额明细，仓储服务汇总后抛出异常。混合订单实测中，普通分配已写入。预购失败后建单事务或保存点将其一并撤销。',
     wh([941,'quantity > channel_availability','渠道限额不足'],[942,'return None, InsufficientStockData','返回渠道缺额'],[954,'quantity > global_availability','全局余量不足'],[955,'return None, InsufficientStockData','返回全局缺额'],[906,'raise InsufficientStock','分配服务抛出异常']));
   node('writePreorder',15,'left','写入预购分配','allocate','step','PreorderAllocation','所有预购商品都能满足数量要求时，批量写入预购分配。该记录独立于普通库存分配。',
     wh([959,'return (','成功返回预购记录'],[960,'PreorderAllocation(','构造分配'],[909,'PreorderAllocation.objects.bulk_create','批量保存']));
@@ -175,11 +175,11 @@ export function checkoutFlow(){
     done([1698,'except InsufficientStock','交易路径捕获'],[1208,'except InsufficientStock','支付路径捕获'],[1209,'_complete_checkout_fail_handler','处理建单失败'],[2059,'if voucher','按需归还优惠券用量'],[2072,'payment_refund_or_void','有支付则发出补偿请求']),{sample:'race'});
   base('orderResult',16,'left',{terminal:true,kind:'result',caption:'返回新订单'});
   node('stockError',16,'right','返回库存错误','allocate','error','INSUFFICIENT_STOCK','两种失败都被转成 ValidationError。GraphQL 返回 errors，order 为空。错误码相同，必须看调用阶段和写入情况才能区分原因。',
-    [...done([1848,'prepare_insufficient','交易记录路径包装错误'],[1048,'prepare_insufficient','支付准备失败'],[1216,'prepare_insufficient','支付后分配失败']),ref('errors',14,'return ValidationError','创建校验错误'),ref('errors',16,'exc.code.value','保留库存错误码'),ref('errors',17,'variants','携带受影响的规格标识')],{terminal:true});
+    [...done([1848,'prepare_insufficient','交易记录路径包装错误'],[1216,'prepare_insufficient','支付后分配失败']),ref('errors',14,'return ValidationError','创建校验错误'),ref('errors',16,'exc.code.value','保留库存错误码'),ref('errors',17,'variants','携带受影响的规格标识')],{terminal:true});
   edge('submit','already','已建单','结算单读取失败，按令牌找到可用订单','branch');
   edge('submit','invalid','查找失败','没有可复用的订单，或已有订单渠道已停用','failure');
   edge('submit','checkoutCheck','找到结算单','正常读取 Checkout');
-  edge('checkoutCheck','invalid','未通过','邮箱、可售商品或地址校验失败','failure');
+  edge('checkoutCheck','invalid','未通过','邮箱、空结算单、可售商品或地址校验失败','failure');
   edge('checkoutCheck','paymentChoice','校验通过','允许结算');
   edge('paymentChoice','transaction','交易记录','足额授权、允许未付下单等条件至少满足一项','branch');
   edge('paymentChoice','payment','支付对象','未进入交易记录路径','branch');
@@ -214,14 +214,49 @@ export function checkoutFlow(){
   edge('preorderAllocate','orderResult','无预购','无预购行，且后续建单操作成功','skip','outerLeft');
   edge('preorderAllocate','writePreorder','可分配','所有预购行都满足限额要求','success');
   edge('writePreorder','orderResult','完成建单','后续检查和写入均成功才返回订单','success');
-  for(const [path,title] of [['transaction','交易记录'],['payment','支付对象']]){
-    const start='submit checkoutCheck paymentChoice '+path+' precheck ';
-    const next=start+'preorderCheck checkoutTotal '+(path==='payment'?'payPhase payRefresh payAction refundCheck ':'')+'readyOrder allocate ';
-    for(const [branch,label,walk] of [
-      ['success','成功分配',next+'writeAllocation preorderAllocate orderResult'],
-      ['shortage','预检库存不足',start+'earlyShort precheckError'],
-      ['race','分配时库存不足',next+'short handleShort stockError']
-    ])scenario(path+'-'+branch,title+' · '+label,walk,{path,branch,proof:path+'-'+branch});
+  const routes=[['transaction','交易记录'],['payment','支付对象']];
+  const start=path=>'submit checkoutCheck paymentChoice '+path+' precheck ';
+  const prepare=path=>start(path)+'preorderCheck checkoutTotal ';
+  const allocate=path=>prepare(path)+(path==='payment'?'payPhase payRefresh payAction refundCheck ':'')+'readyOrder allocate ';
+  const measured=(path,branch,family,title,walk,focus)=>{
+    const id=path+'-'+branch;
+    scenario(id,title,walk,{path,branch,family,focus,proof:id});
+  };
+  for(const [path,title] of routes){
+    for(const [branch,label,walk,focus] of [
+      ['success','成功分配',allocate(path)+'writeAllocation preorderAllocate orderResult','writeAllocation'],
+      ['shortage','预检库存不足',start(path)+'earlyShort precheckError','earlyShort'],
+      ['race','分配时库存不足',allocate(path)+'short handleShort stockError','short']
+    ])measured(path,branch,'stock',title+' · '+label,walk,focus);
+  }
+  for(const [branch,label,tail] of [
+    ['inactive','网关返回后支付失效','inactive'],
+    ['confirm','等待支付确认','payRefresh payAction waitAction'],
+    ['refunding','退款处理中','payRefresh payAction refundCheck refundPending'],
+    ['missing-before','网关调用前结算单消失','concurrent'],
+    ['missing-after','网关返回后结算单消失','payRefresh concurrent']
+  ])measured('payment',branch,'payment',label,prepare('payment')+'payPhase '+tail,tail.split(' ').at(-1));
+
+  measured('transaction','preorder','preorder','仅预购 · 跳过普通分配',
+    allocate('transaction')+'preorderAllocate writePreorder orderResult','writePreorder');
+  for(const [branch,label] of [['channel-limit','渠道'],['global-limit','全局']]){
+    measured('transaction',branch,'preorder','预检 · '+label+'额度不足',
+      start('transaction')+'preorderCheck earlyQuota precheckError','earlyQuota');
+  }
+  for(const [path,title] of routes){
+    const mixed=allocate(path)+'writeAllocation preorderAllocate ';
+    measured(path,'mixed','preorder',title+' · 混合订单成功',mixed+'writePreorder orderResult','writePreorder');
+    measured(path,'quota-race','preorder',title+' · 预购分配超限',mixed+'quotaShort handleShort stockError','quotaShort');
+  }
+  // These requests finish before the transaction/payment split.
+  for(const [branch,title,walk] of [
+    ['retry','再次提交 · 返回原订单','submit already'],
+    ['channel','已有订单 · 渠道停用','submit invalid'],
+    ['missing','找不到结算单和订单','submit invalid'],
+    ['empty','结算单没有商品行','submit checkoutCheck invalid']
+  ]){
+    const id='entry-'+branch;
+    scenario(id,title,walk,{branch,family:'entry',focus:walk.split(' ').at(-1),proof:id});
   }
   return finish();
 }

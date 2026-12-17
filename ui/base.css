@@ -135,6 +135,7 @@ kbd{font:500 11px/1.4 Inter,sans-serif;border:1px solid var(--line-strong);backg
 .pop-section{padding:8px 10px 6px;font-size:11.5px;color:var(--faint);font-weight:550}
 .pop-item{padding:9px 10px;text-align:left;justify-content:flex-start;gap:11px;border-radius:8px}
 .pop-item .tile{width:33px;height:33px;border-radius:8px}
+.pop-item.atlas-link{display:flex;align-items:center;color:inherit;text-decoration:none}
 .pop-item:hover,.sequence-option:hover,.pop-item.selected{background:#f6f6fb}
 .pop-item.selected>.ic{color:var(--purple)}
 .pop-line{height:1px;margin:4px 7px;background:var(--line)}

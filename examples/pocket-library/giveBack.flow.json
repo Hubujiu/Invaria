@@ -1,0 +1,316 @@
+{
+  "schema": "invaria-flow/1",
+  "id": "giveBack",
+  "title": "还书",
+  "start": "start",
+  "pin": "09f17b1c797bf67c61ca1bfde7a254a1d40fa4cf",
+  "nodes": [
+    {
+      "id": "start",
+      "label": "提交还书申请",
+      "kind": "step",
+      "summary": "传入读者和书名，借阅台开始写事务。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 32,
+          "match": "def give_back(db, reader, book):"
+        },
+        {
+          "file": "desk.py",
+          "line": 34,
+          "match": "db.execute(\"BEGIN IMMEDIATE\")"
+        }
+      ],
+      "owner": "d32",
+      "caption": "读者姓名和书名"
+    },
+    {
+      "id": "close",
+      "label": "能结束原借阅吗",
+      "kind": "decision",
+      "summary": "按人、书和 BORROWED 状态更新原单，候补单不符合归还条件。",
+      "refs": [
+        {
+          "file": "loans.py",
+          "line": 19,
+          "match": "\"UPDATE tickets SET state = 'RETURNED' \""
+        },
+        {
+          "file": "loans.py",
+          "line": 20,
+          "match": "\"WHERE reader = ? AND book = ? AND state = 'BORROWED' RETURNING number\","
+        },
+        {
+          "file": "desk.py",
+          "line": 35,
+          "match": "closed = loans.close(db, reader, book)"
+        }
+      ],
+      "owner": "l17",
+      "caption": "只允许归还在借的书"
+    },
+    {
+      "id": "none",
+      "label": "没有在借记录",
+      "kind": "error",
+      "summary": "返回 NO_LOAN。不改可借数，也不处理候补。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 37,
+          "match": "return Reply(\"NO_LOAN\")"
+        }
+      ],
+      "terminal": true,
+      "caption": "不增加可借数"
+    },
+    {
+      "id": "passOn",
+      "label": "检查候补队列",
+      "kind": "decision",
+      "summary": "同步调用候补转借。返回获书人的单号或 None。激活失败则向外抛出。",
+      "refs": [
+        {
+          "file": "waitlist.py",
+          "line": 11,
+          "match": "def promote(db, book):"
+        },
+        {
+          "file": "waitlist.py",
+          "line": 13,
+          "match": "\"SELECT number FROM tickets WHERE book = ? AND state = 'WAITING' ORDER BY number LIMIT 1\","
+        },
+        {
+          "file": "desk.py",
+          "line": 38,
+          "match": "next_ticket = waitlist.promote(db, book)"
+        }
+      ],
+      "owner": "w11",
+      "caption": "优先转给第一位候补"
+    },
+    {
+      "id": "transferred",
+      "label": "转给下一位",
+      "kind": "result",
+      "summary": "返回 TRANSFERRED 和原候补单号。可借数不变。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 40,
+          "match": "return Reply(\"TRANSFERRED\", next_ticket)"
+        }
+      ],
+      "terminal": true,
+      "caption": "可借数保持不变"
+    },
+    {
+      "id": "restore",
+      "label": "放回书架",
+      "kind": "step",
+      "summary": "没有候补读者时可借数加一。",
+      "refs": [
+        {
+          "file": "shelf.py",
+          "line": 16,
+          "match": "db.execute(\"UPDATE books SET free = free + 1 WHERE title = ?\", (book,))"
+        },
+        {
+          "file": "desk.py",
+          "line": 41,
+          "match": "shelf.put_back(db, book)"
+        }
+      ],
+      "owner": "s15",
+      "caption": "可借数增加一册"
+    },
+    {
+      "id": "returned",
+      "label": "归还完成",
+      "kind": "result",
+      "summary": "返回 RETURNED 和本次归还的借阅单号。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 42,
+          "match": "return Reply(\"RETURNED\", closed[0])"
+        }
+      ],
+      "terminal": true,
+      "caption": "保留已归还记录"
+    },
+    {
+      "id": "failed",
+      "label": "撤销本次归还",
+      "kind": "error",
+      "summary": "候补转借写入失败，退出归还事务时原单恢复，异常继续传给调用者。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 33,
+          "match": "with db:"
+        },
+        {
+          "file": "desk.py",
+          "line": 38,
+          "match": "next_ticket = waitlist.promote(db, book)"
+        },
+        {
+          "file": "waitlist.py",
+          "line": 18,
+          "match": "loans.activate(db, first[0])"
+        },
+        {
+          "file": "loans.py",
+          "line": 32,
+          "match": "db.execute(\"UPDATE tickets SET state = 'BORROWED' WHERE number = ?\", (number,))"
+        }
+      ],
+      "terminal": true,
+      "caption": "原借阅和候补均保留"
+    }
+  ],
+  "edges": [
+    {
+      "id": "start-close",
+      "from": "start",
+      "to": "close",
+      "when": "收到归还",
+      "signal": "按读者和书名定位",
+      "kind": "main"
+    },
+    {
+      "id": "close-none",
+      "from": "close",
+      "to": "none",
+      "when": "未命中",
+      "signal": "没有更新 BORROWED 记录",
+      "kind": "failure"
+    },
+    {
+      "id": "close-passOn",
+      "from": "close",
+      "to": "passOn",
+      "when": "已结束",
+      "signal": "得到原借阅单号",
+      "kind": "main"
+    },
+    {
+      "id": "passOn-transferred",
+      "from": "passOn",
+      "to": "transferred",
+      "when": "有人等候",
+      "signal": "得到激活的候补单号",
+      "kind": "success"
+    },
+    {
+      "id": "passOn-restore",
+      "from": "passOn",
+      "to": "restore",
+      "when": "无人等候",
+      "signal": "返回 None",
+      "kind": "main"
+    },
+    {
+      "id": "passOn-failed",
+      "from": "passOn",
+      "to": "failed",
+      "when": "转借失败",
+      "signal": "激活时发生 IntegrityError",
+      "kind": "failure"
+    },
+    {
+      "id": "restore-returned",
+      "from": "restore",
+      "to": "returned",
+      "when": "上架成功",
+      "signal": "可借数加一",
+      "kind": "success"
+    }
+  ],
+  "operations": {
+    "d32": {
+      "role": "service",
+      "symbol": "desk.give_back",
+      "file": "desk.py",
+      "line": 32,
+      "guards": []
+    },
+    "l17": {
+      "role": "repository",
+      "symbol": "loans.close",
+      "file": "loans.py",
+      "line": 17,
+      "guards": []
+    },
+    "w11": {
+      "role": "service",
+      "symbol": "waitlist.promote",
+      "file": "waitlist.py",
+      "line": 11,
+      "guards": []
+    },
+    "s15": {
+      "role": "repository",
+      "symbol": "shelf.put_back",
+      "file": "shelf.py",
+      "line": 15,
+      "guards": []
+    }
+  },
+  "scenarios": [
+    {
+      "id": "shelf",
+      "title": "无人候补",
+      "walk": [
+        "start",
+        "close",
+        "passOn",
+        "restore",
+        "returned"
+      ],
+      "focus": "returned",
+      "effect": "原借阅结束，书回到书架。",
+      "proof": "giveBack-shelf"
+    },
+    {
+      "id": "next",
+      "title": "有人候补",
+      "walk": [
+        "start",
+        "close",
+        "passOn",
+        "transferred"
+      ],
+      "focus": "transferred",
+      "effect": "归还并激活队首，可借数不变。",
+      "proof": "giveBack-next"
+    },
+    {
+      "id": "absent",
+      "title": "没有在借单",
+      "walk": [
+        "start",
+        "close",
+        "none"
+      ],
+      "focus": "none",
+      "effect": "结束请求，库存不变。",
+      "proof": "giveBack-absent"
+    },
+    {
+      "id": "rollback",
+      "title": "转借失败",
+      "walk": [
+        "start",
+        "close",
+        "passOn",
+        "failed"
+      ],
+      "focus": "failed",
+      "effect": "撤销归还，原借阅和候补都保留。",
+      "proof": "giveBack-rollback"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {python as runtime} from './python.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync,readFileSync } from 'node:fs';
@@ -124,9 +125,8 @@ test('reported failure lines point inside their original test functions in the p
     }
   });
 
-const runtime=process.env.INVARIA_TEST_PYTHON||join(root,'output/saleor-runtime',process.platform==='win32'?'Scripts/python.exe':'bin/python');
 test('the collector rejects partial runs and accounts for setup, assertion and teardown outcomes',
-  {skip:!existsSync(runtime)},()=>{
+  {skip:runtime ? false : '需要 Python 3.12'},()=>{
     // Importing the observer does not load Saleor, connect to a database or run pytest.
     execFileSync(runtime,['-B','-X','utf8','-c',`
 import runpy,sys
@@ -158,3 +158,44 @@ for setup,call,teardown,expected in [
     assert observer.cases()["sample"]["status"]==expected
 `],{cwd:root,stdio:'pipe'});
   });
+
+test('ordering trials pin the same five volatile selectors and remain separate from ordinary test history',()=>{
+  const raw=read('vendor/saleor-ordering.json');
+  const proof=JSON.parse(raw);
+  assert.equal(proof.pin,run.pin);
+  assert.equal(proof.migrations,run.migrations);
+  assert.deepEqual(proof.flags,run.flags);
+  for(const part of proof.engine.split(' · '))assert.ok(run.engine.includes(part),part);
+  const inputs=Object.keys(proof.inputs).sort();
+  assert.deepEqual(inputs,['scripts/prove-ordering.py','scripts/prove-quality.py','scripts/saleor_database.py',
+    'scripts/saleor_env.py','vendor/saleor-quality.json']);
+  for(const file of inputs)assert.equal(sha(read(file)),proof.inputs[file],file);
+  assert.doesNotMatch(raw,/postgres(?:ql)?:\/\/|127\.0\.0\.1:\d+|@example\.test|secret_key|password|Traceback/i);
+  const current=Object.entries(run.cases).flatMap(([id,v])=>v.items.map(item=>({id,...item})));
+  const known=new Map(current.map(r=>[r.node,r.id]));
+  const failures=run.history.flatMap(r=>r.failures);
+  assert.equal(known.size,76);
+  assert.ok(run.history.some(r=>r.clock?.platform==='Windows'));
+  assert.ok([...run.history,run].some(r=>r.clock?.platform==='Linux'&&r.passed===r.total));
+  const volatile=new Set(failures.map(f=>f.node));
+  assert.equal(volatile.size,5);
+  const positions={cartE2E:142,fulfillInput:127,fulfillCreate:36,fulfillApproval:114};
+  assert.equal(Object.keys(proof.cases).length,8);
+  assert.equal(Object.values(proof.cases).flat().length,24);
+  for(const condition of ['distinct-forward','distinct-reverse','tied-forward','tied-reverse']){
+    const inverted=condition==='tied-reverse',first=proof.cases[condition],later=proof.cases['added-'+condition];
+    assert.deepEqual(new Set(first.map(v=>v.node)),volatile);
+    assert.deepEqual(later.map(v=>v.id),['cartE2E']);
+    for(const item of [...first,...later]){
+      assert.equal(known.get(item.node),item.id);
+      assert.equal(item.status,inverted?'fail':'pass');
+      const added=later.includes(item);
+      assert.equal(item.line,inverted?(added?181:positions[item.id]):null);
+      if(inverted){
+        const detail=added?'[1, 2, 4, 3]':item.id==='cartE2E'?'[2, 1]':'[2, 3]';
+        assert.ok(item.problem.includes(detail));
+        assert.ok(failures.some(f=>f.node===item.node&&f.line===item.line),item.node+'#L'+item.line);
+      }else assert.equal(item.problem,'');
+    }
+  }
+});

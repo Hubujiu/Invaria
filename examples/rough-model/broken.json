@@ -1,0 +1,52 @@
+{
+  "schema": "invaria-model/1",
+  "id": "reserveBroken",
+  "title": "预订最后一个座位 · 只在暂停前检查",
+  "sources": {"broken.py": "e9f18a69aaa725d8b0980fd3f5d1ede38b2392ad5ce0b4e9565070b13c121f10"},
+  "assumptions": [
+    "A、B 各预订一次，共用同一个初始为空的 Python 列表，只有一个座位。",
+    "同一线程和事件循环中的两次调用可在第 7 行让出执行权，恢复后到返回之间不会再次让出。",
+    "不含取消、异常、跨进程写入或外部付款。"
+  ],
+  "bounds": {"A": ["start", "waiting", "ok", "full"], "B": ["start", "waiting", "ok", "full"], "confirmed": [0, 1, 2]},
+  "initial": {"A": "start", "B": "start", "confirmed": 0},
+  "invariant": {"id": "OneSeat", "title": "只有一个座位，最多确认一位顾客", "check": ["<=", "$confirmed", 1]},
+  "actions": [
+    {
+      "id": "ACheck", "title": "A 看到空位后暂停",
+      "file": "broken.py", "line": 5, "match": "if confirmed:",
+      "when": ["and", ["=", "$A", "start"], ["=", "$confirmed", 0]],
+      "set": {"A": "waiting"}
+    },
+    {
+      "id": "AFull", "title": "A 已无座位，直接返回 FULL",
+      "file": "broken.py", "line": 6, "match": "return \"FULL\"",
+      "when": ["and", ["=", "$A", "start"], [">", "$confirmed", 0]],
+      "set": {"A": "full"}
+    },
+    {
+      "id": "AConfirm", "title": "A 恢复后直接写入确认名单",
+      "file": "broken.py", "line": 8, "match": "confirmed.append(customer)",
+      "when": ["=", "$A", "waiting"],
+      "set": {"A": "ok", "confirmed": ["+", "$confirmed", 1]}
+    },
+    {
+      "id": "BCheck", "title": "B 看到空位后暂停",
+      "file": "broken.py", "line": 5, "match": "if confirmed:",
+      "when": ["and", ["=", "$B", "start"], ["=", "$confirmed", 0]],
+      "set": {"B": "waiting"}
+    },
+    {
+      "id": "BFull", "title": "B 已无座位，直接返回 FULL",
+      "file": "broken.py", "line": 6, "match": "return \"FULL\"",
+      "when": ["and", ["=", "$B", "start"], [">", "$confirmed", 0]],
+      "set": {"B": "full"}
+    },
+    {
+      "id": "BConfirm", "title": "B 恢复后直接写入确认名单",
+      "file": "broken.py", "line": 8, "match": "confirmed.append(customer)",
+      "when": ["=", "$B", "waiting"],
+      "set": {"B": "ok", "confirmed": ["+", "$confirmed", 1]}
+    }
+  ]
+}

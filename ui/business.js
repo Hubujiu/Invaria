@@ -18,7 +18,9 @@ function selectBranch(c,id,scenario='',visit=-1){
   lens.visit=path?(path.walk[visit]===node.id?+visit:path.walk.indexOf(node.id)):-1;
   B.node=node.step;
   const route=path?.path||node.path;
-  if(route&&DATA.transactions[c.id].paths.some(p=>p.id===route))lens.path=route;
+  if(path?.family==='entry')lens.path='entry';
+  else if(route&&DATA.transactions[c.id].paths.some(p=>p.id===route))lens.path=route;
+  else if(lens.path==='entry')lens.path=DATA.transactions[c.id].paths[0].id;
 }
 function businessSelection(c){
   const ix=businessGraph(c),selected=ix.nodes.get(lens.vertex);
@@ -33,8 +35,10 @@ function branchSuffix(){
 }
 function branchGroup(c){
   if(c.id!=='checkout'||!branchContext())return '';
+  if(lens.path==='entry')return 'request';
   const group=({transaction:'create',payment:'prepare',payPhase:'pay',waitAction:'create',
-    inactive:'pay',refundCheck:'create',payRefresh:'create',payAction:'create',concurrent:'create',refundPending:'create',
+    inactive:'pay',refundCheck:'create',payRefresh:'create',payAction:'create',refundPending:'create',
+    concurrent:lens.scenario==='payment-missing-before'?'pay':'create',
     stockError:'response',precheckError:'response',readyOrder:'create'})[lens.vertex];
   return activePath(c).groups.some(g=>g.id===group)?group:'';
 }
@@ -49,8 +53,27 @@ function flowRoute(){
 function flowTabBar(tx){
   return menuTabs([['map','业务分支','git-fork'],['tx','事务与锁','lock']],tx?'tx':'map','flow-view','图的内容');
 }
+// A vertex is a jump. A condition follows one specific edge, including at a
+// merge where both endpoints can occur in a replay without that transition.
+function followFlowEdge(ix,edge,back){
+  const from=back?edge.to:edge.from,to=back?edge.from:edge.to,delta=back?-1:1;
+  const route=edge.path||ix.nodes.get(from).path||ix.nodes.get(to).path;
+  const run=ix.graph.scenarios.find(s=>s.id===lens.scenario);
+  let visit=-1;
+  if(run){
+    // Detail links start at this occurrence. A label elsewhere on the canvas
+    // may also jump directly to the closest recorded occurrence of its edge.
+    run.walk.forEach((id,i)=>{
+      if(id!==from||run.walk[i+delta]!==to)return;
+      if(from===lens.vertex&&i!==lens.visit)return;
+      if(visit<0||Math.abs(i+delta-lens.visit)<Math.abs(visit-lens.visit))visit=i+delta;
+    });
+  }
+  return {id:to,visit,scenario:visit<0?'':run.id,route};
+}
 function dispatchFlow(action,x,y){
-  if(action==='flow-export-proof')return download('saleor-checkout-branches.json',DATA.branchProof);
+  if(action==='flow-export-proof')return x==='exits'?download('saleor-checkout-exits.json',DATA.checkoutExits):
+    download('saleor-checkout-branches.json',DATA.branchProof);
   const c=getChain(B.chain),ix=businessGraph(c);
   if(action==='flow-node'&&lens.tab==='race'){
     const {rows}=stockTraceSchedule(lens.stockTrace);
@@ -65,11 +88,17 @@ function dispatchFlow(action,x,y){
     changeProjection(c,x==='tx'?'tx':'summary');
   }else {
     let scenario=lens.scenario,visit=-1,id=x;
+    if(action==='flow-edge'){
+      const edge=ix.graph.edges.find(e=>e.id===x);
+      if(!edge)return;
+      const next=followFlowEdge(ix,edge,y==='back');
+      ({scenario,visit,id}=next);
+      if(next.route)lens.path=next.route;
+    }
     if(action==='flow-run'){
       const path=ix.graph.scenarios.find(z=>z.id===x);
       scenario=path?.id||'';
-      id=y&&(path?.walk.includes(y)||(!path&&ix.nodes.has(y)))?y:!path?lens.vertex:path.illustration?'nextBatch':
-        path.branch==='race'?'short':path.branch==='shortage'?'earlyShort':'writeAllocation';
+      id=y&&(path?.walk.includes(y)||(!path&&ix.nodes.has(y)))?y:path?.focus||lens.vertex;
     }
     if(action==='flow-visit'){
       const path=ix.graph.scenarios.find(z=>z.id===scenario);
@@ -97,11 +126,17 @@ document.addEventListener('change',e=>{
   if(e.target.id==='flow-locate'&&e.target.value)dispatchFlow('flow-node',e.target.value);
 });
 
+const checkoutFamilies={entry:'入口与重试',stock:'普通库存',payment:'支付与提前返回',preorder:'预购与混合订单'};
+const checkoutPathLabel=v=>v.entry?'入口校验':v.path==='payment'?'支付对象':'交易记录';
 function flowToolbar(c,ix,selected,run){
   const graph=ix.graph;
+  const option=p=>`<option value="${p.id}" ${p.id===run?.id?'selected':''}>${esc(p.title)}</option>`;
+  const options=c.id==='checkout'?Object.entries(checkoutFamilies).map(([key,label])=>
+    `<optgroup label="${label}">${graph.scenarios.filter(p=>p.family===key).map(option).join('')}</optgroup>`).join(''):
+    graph.scenarios.map(option).join('');
   const scenarios=graph.scenarios.length?`<label class="fl-select">${icon('route',14)}<select id="flow-scenario" aria-label="选择业务情景">
-    <option value="">${c.id==='checkout'?'全部路径 · 可选 6 组实测':'全部路径 · 可回放循环'}</option>
-    ${graph.scenarios.map(p=>`<option value="${p.id}" ${p.id===run?.id?'selected':''}>${esc(p.title)}</option>`).join('')}</select></label>`:'';
+    <option value="">${c.id==='checkout'?'全部路径 · '+graph.scenarios.length+' 组实测':'全部路径 · 可回放循环'}</option>
+    ${options}</select></label>`:'';
   const outcomes=graph.nodes.filter(n=>n.id!==n.step);
   const jump=`<label class="fl-select">${icon('locate-fixed',14)}<select id="flow-locate" aria-label="跳到业务分支">
     <option value="">定位分支</option>${outcomes.map(n=>`<option value="${n.id}">${esc(n.label)}</option>`).join('')}</select></label>`;
@@ -185,7 +220,7 @@ function businessCanvas(c){
     const active=run?edges.has(e.id):e.from===selected.id||e.to===selected.id;
     const tone=run&&!active?'muted':e.kind==='failure'?'failure':e.kind==='loop'?'loop':active?'active':e.kind==='success'?'success':'normal';
     const caption=ix.nodes.get(e.from).label+' → '+ix.nodes.get(e.to).label+' · '+(e.signal||e.when);
-    if(e.when!=='继续'&&(!insert.some(z=>z.entry.starts===e.to)))labels.push(btn('flow-node:'+e.to,esc(e.when),'fl-guard '+tone+(side?' side':''),caption,'style="'+pointer(labelX,labelY)+'"'));
+    if(e.when!=='继续'&&(!insert.some(z=>z.entry.starts===e.to)))labels.push(btn('flow-edge:'+e.id,esc(e.when),'fl-guard '+tone+(side?' side':''),caption,'style="'+pointer(labelX,labelY)+'"'));
     return `<path data-edge="${e.id}" d="${d}" fill="none" stroke="${colors[tone]}" stroke-width="${active?2.2:1.45}" ${['loop','skip','event'].includes(e.kind)?'stroke-dasharray="5 3"':''} vector-effect="non-scaling-stroke" marker-end="url(#fl-arrow-${tone}-${vertical?'y':'x'})"><title>${esc(caption)}</title></path>`;
   }).join('');
   const nodes=graph.nodes.map(n=>{

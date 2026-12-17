@@ -8,7 +8,10 @@
   "scripts": {
     "start": "node server.mjs",
     "build": "node scripts/build.mjs",
+    "atlas": "python -B -X utf8 scripts/build-atlas.py --core",
+    "atlas:check": "python -B -X utf8 scripts/atlas-lock.py",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
+    "test:browser": "node tests/atlas.browser.mjs atlas.html && node tests/library.browser.mjs && node tests/flow.browser.mjs",
     "regression": "node scripts/regression.mjs",
     "impact": "node scripts/impact.mjs",
     "coverage-demo": "node scripts/coverage.mjs"

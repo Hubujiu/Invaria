@@ -1,0 +1,65 @@
+{
+  "schema": "invaria-labels/1",
+  "functions": {
+    "booking.py::place": {
+      "hash": "6ff66c8441d82ff745c083beb92c4bf1e1db3a8642cae36ddf6f547368b30afd",
+      "title": "分配座位"
+    },
+    "booking.py::available": {
+      "hash": "71747c9171e355c4b726f98cc39e7a897d7e540f1b3da1996da8513d539bb93e",
+      "title": "查询可售数量"
+    },
+    "counter.py::purchase": {
+      "hash": "4f05b8a7f5df112fa3e3e63b6bcb5a8605a92dfe4f82aa74c6a0a94e81e9a7e5",
+      "title": "购票",
+      "actor": "顾客"
+    },
+    "counter.py::available": {
+      "hash": "c5f19a58fab63d0a80926ce29972248f4b30859dda9c9f6b6ea56260901d0773",
+      "title": "查询余座",
+      "actor": "顾客"
+    },
+    "counter.py::queue_note": {
+      "hash": "9c50ea852f0f88bbe02d7989fa55699cb70a69428f1d874eb575a37b10bff65c",
+      "title": "生成候补通知"
+    },
+    "ledger.py::remaining": {
+      "hash": "9895e61cba9fcddbbf5c6b3e3de72a5a3af24f5d5b68d8f42b1275b92e6bdb6a",
+      "title": "计算余座"
+    },
+    "ledger.py::confirm": {
+      "hash": "7f6f9bbd94a6ead011aff9e3f95611f28a1da5ff147ed7ea5f9675480452cf73",
+      "title": "记录出票"
+    },
+    "ledger.py::enqueue": {
+      "hash": "30c3b05c2d2cedaf32b1d13fd2f91d8a8c64d1d1f310961c47c40beb3d3d837c",
+      "title": "登记候补"
+    }
+  },
+  "modules": {
+    "booking.py": {
+      "hash": "18372060a9da1dcecaf906eddc33a4ea6bc7b33dd122a1788714309f54d15e1d",
+      "title": "订票业务"
+    },
+    "counter.py": {
+      "hash": "94556810f720ac2a91cb613333ecfe83b7f316ab038eef0211123cf4804186d5",
+      "title": "售票窗口"
+    },
+    "ledger.py": {
+      "hash": "dad71053cb5179f6400dd2721e6be6b8f7a0d145d9c2a1d2a86d9dc1c6eb7829",
+      "title": "票务台账"
+    }
+  },
+  "steps": {
+    "counter.py::purchase": {
+      "8.match": "如何答复购票人？"
+    },
+    "booking.py::place": {
+      "6.if": "本场已售罄？",
+      "7.if": "开放候补？",
+      "9.return": "已登记候补",
+      "10.return": "未开放候补",
+      "12.return": "已出票"
+    }
+  }
+}

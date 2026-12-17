@@ -59,7 +59,22 @@ node scripts/build-atlas.mjs output/graphs.html --no-formal
 
 换机或继续开发先读 [HANDOFF.md](HANDOFF.md)。以下 Saleor、Orbit Shop、数据库实验与本地服务只用于完整项目。完整源码包已含固定版本的两个示例仓库。仅从 GitHub 克隆时，在根目录运行 `node scripts/restore-demo.mjs --saleor` 恢复它们。
 
-**打开 [index.html](index.html)** 就能从 Saleor 的用途和核心能力开始浏览。网店和商家后台共用这套电商后端。可以从发布商品、加入购物车、提交订单、发货履约开始，按需展开关联操作、业务步骤、模块、文件和源码。首页的业务视图与模块视图共用一张图。
+**先看 [多仓库图纸](atlas.html)**。左边是功能，右边是实现模块。点「购票」可查看每条分支，点 [PR 变更](atlas.html#pr) 查看 `WAITING` 为什么在一个没有修改的函数里落空。切到 [修复版](atlas.html?project=fix#pr) 对照。也可以直接看[借书的八个场景](atlas.html?project=library#flow?f=desk.py%3A%3Aborrow)，或打开[口袋图书馆的业务全景](examples/pocket-library/index.html)。
+
+若多个业务共用同一地址，试试[烘焙店的两个批次查询](atlas.html?project=graphql#operations?s=lotCount)。同名操作分别返回 12 和 −1。图纸按接口定义区分它们，并单列字段声明和处理代码。[GraphQL 指南](skills/invaria-flow/references/graphql.md) 也适用于只提供接口契约的仓库。
+
+**分析自己的仓库** 需要 Python 3.12。默认读取本地源码，分析目标项目时不执行其中的代码。下面两条命令生成并重新核验同一份图纸。
+
+```sh
+python -B -X utf8 skills/invaria-flow/scripts/analyze.py /path/to/repo --out output/map
+python -B -X utf8 skills/invaria-flow/scripts/analyze.py /path/to/repo --verify output/map
+```
+
+打开 `output/map/index.html`。[分析指南](model/atlas.md) 说明如何限定范围、加入分层规则、比较两个版本和检查有限模型。[Skill](skills/invaria-flow/SKILL.md) 和 [分支评测](model/atlas-benchmark.md) 可独立阅读。示例合集有十二个视图，包含七种语言的对照代码。也可以从[旧设备回收站](atlas.html?project=service#map)看三个服务如何声明接口，追到遗漏的隔离分支。
+
+**分析 Java、Rust、C# 或使用通用模式**，先按[安装说明](skills/invaria-flow/references/universal.md)准备固定的 Tree-sitter 语法包。看[库存预留](atlas.html?project=stock#flow?f=Stock.java%3A%3AStock.reserve)时，点开同步边界就能核对监视器保护的实例和源码范围。[迁移复测](model/atlas-tree-sitter.md)记录了与 JDK 的对照、漏报和耗时。
+
+**原有 [Saleor 和 orbit-shop 工作台](index.html)** 可从 Saleor 的用途和核心能力开始浏览。网店和商家后台共用这套电商后端。可以从发布商品、加入购物车、提交订单、发货履约开始，按需展开关联操作、业务步骤、模块、文件和源码。首页的业务视图与模块视图共用一张图。
 
 Windows 上双击 [start.cmd](start.cmd) 可启用本地 Git 读取、SQLite 复验和合并预检。需要 Node.js 24 或以上版本和 Git，无需安装 npm 依赖。也可以在项目根目录运行 `node server.mjs`。默认打开 [127.0.0.1:4173](http://127.0.0.1:4173/)，端口被占用时以终端输出为准。
 
@@ -211,6 +226,14 @@ node scripts/regression.mjs work examples/quality-policy.json
 这份原型提供可复现的具体缺陷和约束，尚无团队长期使用数据。接入日常流程后，可以按版本跟踪未定位的改动、失效证据、规则例外、合并后回归与同类问题复发，以及维护者从收到改动到定位受影响步骤所需的时间。应同时核对判断是否正确、是否漏掉分支。单次操作更快并不能证明长期质量提升。
 
 ## 改界面、重建与测试
+
+### 多仓库图纸与 Skill
+
+图纸由 [分析器](skills/invaria-flow/scripts/analyze.py) 和 [页面模板](skills/invaria-flow/templates/atlas.html) 生成。运行 `npm run atlas:check` 可快速检查已发布图纸与输入有没有变化。`npm run atlas` 会在 `output/atlas-core.html` 重建六个基础视图。完整重建、[架构审查原则](skills/invaria-flow/references/architecture.md)、[真实接口核对](model/interface-benchmark.md) 和 [Saleor PR 复现](model/atlas.md) 分开保存。
+
+用 `python -B -X utf8 scripts/package-atlas.py` 生成独立 Skill 包与离线合集，加 `--verify` 复核两份压缩包。写出离线合集和完整包之前会自动校验图纸与登记输入的字节。已具备本地 Playwright 和 Chromium 时，可用 `npm run test:browser` 验收多仓库图纸、图书馆和原有工作台。
+
+### 原有工作台
 
 - [ui/](ui/) 是原生 HTML、CSS 和 JavaScript 源码。[panorama.js](ui/panorama.js) 管全景和链路目录，[compare.js](ui/compare.js) 管图形对照与代码段，[trace.js](ui/trace.js) 管模型回放和证据，[importer.js](ui/importer.js) 管新补丁。[shell.js](ui/shell.js) 管布局，[graph.js](ui/graph.js) 管业务图和回放，[events.js](ui/events.js) 管交互，[coverage.js](ui/coverage.js) 管规则实验，[routes.js](ui/routes.js) 管路径和交接单。
 - [domain.js](ui/domain.js) 组织节点详情、事务边界和锁，[entities.js](ui/entities.js) 展开属性和父子类，[database.js](ui/database.js) 核对表结构，[quality.js](ui/quality.js) 关联测试和静态规则，[linked-impact.js](ui/linked-impact.js) 连接改动与定义。[扩展指南](model/evidence.md) 说明如何更新标注、重建索引和复跑实验。

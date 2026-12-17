@@ -1,0 +1,64 @@
+{
+  "schema": "invaria-model/1",
+  "id": "reserveFixed",
+  "title": "预订最后一个座位 · 恢复后复查",
+  "sources": {"fixed.py": "bd5024e0da9a63163704fd6f5bbd22d14a9334c530593bebce7c72700a281312"},
+  "assumptions": [
+    "A、B 各预订一次，共用同一个初始为空的 Python 列表，只有一个座位。",
+    "同一线程和事件循环中的两次调用可在第 7 行让出执行权，恢复后到返回之间不会再次让出。",
+    "不含取消、异常、跨进程写入或外部付款。"
+  ],
+  "bounds": {"A": ["start", "waiting", "ok", "full"], "B": ["start", "waiting", "ok", "full"], "confirmed": [0, 1, 2]},
+  "initial": {"A": "start", "B": "start", "confirmed": 0},
+  "invariant": {"id": "OneSeat", "title": "只有一个座位，最多确认一位顾客", "check": ["<=", "$confirmed", 1]},
+  "actions": [
+    {
+      "id": "ACheck", "title": "A 看到空位后暂停",
+      "file": "fixed.py", "line": 5, "match": "if confirmed:",
+      "when": ["and", ["=", "$A", "start"], ["=", "$confirmed", 0]],
+      "set": {"A": "waiting"}
+    },
+    {
+      "id": "AFull", "title": "A 已无座位，直接返回 FULL",
+      "file": "fixed.py", "line": 6, "match": "return \"FULL\"",
+      "when": ["and", ["=", "$A", "start"], [">", "$confirmed", 0]],
+      "set": {"A": "full"}
+    },
+    {
+      "id": "ARecheckFull", "title": "A 恢复后复查，返回 FULL",
+      "file": "fixed.py", "line": 9, "match": "return \"FULL\"",
+      "when": ["and", ["=", "$A", "waiting"], [">", "$confirmed", 0]],
+      "set": {"A": "full"}
+    },
+    {
+      "id": "AConfirm", "title": "A 恢复后复查有空位，写入确认名单",
+      "file": "fixed.py", "line": 10, "match": "confirmed.append(customer)",
+      "when": ["and", ["=", "$A", "waiting"], ["=", "$confirmed", 0]],
+      "set": {"A": "ok", "confirmed": ["+", "$confirmed", 1]}
+    },
+    {
+      "id": "BCheck", "title": "B 看到空位后暂停",
+      "file": "fixed.py", "line": 5, "match": "if confirmed:",
+      "when": ["and", ["=", "$B", "start"], ["=", "$confirmed", 0]],
+      "set": {"B": "waiting"}
+    },
+    {
+      "id": "BFull", "title": "B 已无座位，直接返回 FULL",
+      "file": "fixed.py", "line": 6, "match": "return \"FULL\"",
+      "when": ["and", ["=", "$B", "start"], [">", "$confirmed", 0]],
+      "set": {"B": "full"}
+    },
+    {
+      "id": "BRecheckFull", "title": "B 恢复后复查，返回 FULL",
+      "file": "fixed.py", "line": 9, "match": "return \"FULL\"",
+      "when": ["and", ["=", "$B", "waiting"], [">", "$confirmed", 0]],
+      "set": {"B": "full"}
+    },
+    {
+      "id": "BConfirm", "title": "B 恢复后复查有空位，写入确认名单",
+      "file": "fixed.py", "line": 10, "match": "confirmed.append(customer)",
+      "when": ["and", ["=", "$B", "waiting"], ["=", "$confirmed", 0]],
+      "set": {"B": "ok", "confirmed": ["+", "$confirmed", 1]}
+    }
+  ]
+}

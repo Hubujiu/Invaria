@@ -1,0 +1,15 @@
+flowchart TD
+  n0{"核对申请数量"}
+  n1(["数量无效"])
+  n2{"查找下一份库存"}
+  n3(["没有库存能单独满足请求"])
+  n4{"尝试一次预留全部数量"}
+  n5["保留当前余量，继续查找"]
+  n6(["预留成功"])
+  n0 -->|"数量非正 · units #60;#61; 0 → INVALID_QUANTITY"| n1
+  n0 -->|"数量为正 · units #62; 0"| n2
+  n2 -->|"还有候选 · stock#46;reserve#40;units#41;"| n4
+  n2 -->|"候选为空或已遍历完 · INSUFFICIENT_STOCK"| n3
+  n4 -->|"本份余量不足 · reserve 返回 false"| n5
+  n5 -.->|"本次未预留 · 推进迭代器，申请数量不变"| n2
+  n4 -->|"本份余量足够 · reserve 返回 true → RESERVED"| n6

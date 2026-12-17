@@ -1,4 +1,4 @@
 interface:
-  display_name: "功能图与源码解读"
-  short_description: "先看功能结果和分支，再按需追到自定义函数、关键条件与返回位置"
-  default_prompt: "用 $invaria-flow 静态解读这个仓库。先说明它解决什么问题，再为一条代表性功能画图。从关键节点给出解释结果所需的最少源码、项目内依赖和反向引用，标明未知项。"
+  display_name: "Invaria 功能与代码地图"
+  short_description: "从真实仓库生成离线功能地图，核对分支、架构、并发反例和单次变更的影响"
+  default_prompt: "用 $invaria-flow 为这个仓库生成离线功能与模块地图。展开关键业务分支，标出遗漏结果和架构风险，给出源码、验证依据和未确认处。"

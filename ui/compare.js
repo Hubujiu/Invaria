@@ -61,8 +61,9 @@ function plainNode(c,id,i){
 
 
   const nums=String(i+1).padStart(2,'0');
+  const picked=B.node===id&&(lens.tab!=='tx'||stepGroup(c).steps.includes(id));
   return `<div class="plain-step"><div class="step-row">${btn('focus-node:'+id,`<span class="node-number">${nums}</span><span class="pair"><strong>${esc(node.label)}${count?'<em>'+count+' 条变更</em>':''}</strong><small>${esc(node.output)}</small></span>${icon('chevron-right',15)}`,
-      'chain-step '+(B.node===id&&!(lens.tab==='tx'&&!stepGroup(c).steps.length)?'picked':''),'','aria-pressed="'+(B.node===id)+'"')}
+      'chain-step '+(picked?'picked':''),'','aria-pressed="'+picked+'"')}
     ${btn('dm-tests:'+id,icon('flask-conical',15)+'<small>'+'测试 '+checks.tests.length+'</small>','step-tests '+testTone(checks.tests),node.label+' · '+checks.tests.length+' 项关联测试')}</div></div>`;
 }
 function summaryInsight(c,n,index){

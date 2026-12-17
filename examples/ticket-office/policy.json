@@ -1,0 +1,9 @@
+{
+  "schema": "invaria-policy/1",
+  "forbidCycles": true,
+  "layers": [
+    {"id": "售票窗口", "include": ["counter.py"], "allows": ["订票业务"]},
+    {"id": "订票业务", "include": ["booking.py"], "allows": ["票务台账"]},
+    {"id": "票务台账", "include": ["ledger.py"], "allows": []}
+  ]
+}

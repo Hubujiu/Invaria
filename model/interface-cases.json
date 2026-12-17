@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "unit": "一个源码注册位置为一项。方法集合必须完全相同，不展开隐式 HEAD 或 OPTIONS。* 表示注册没有限定方法。",
+  "matching": "同一登记文件与行。路径接受原始字面值，或拼入已标注的明确前缀。另核对处理函数的文件、定义行和符号。匿名函数按文件和定义行。",
+  "categories": "single 是单个处理函数，decorated 是附加包装的视图。array 需显式标明中间件链，factory 需显式标明工厂。不能将数组末项或工厂参数计为直接到达。",
+  "repos": [
+    {
+      "id": "flaskr",
+      "repo": "pallets/flask",
+      "ref": "49943b5a94413a530761350f04e896f76e8d620e",
+      "files": [
+        {"path": "examples/tutorial/flaskr/auth.py", "blob": "34c03a204f03fdfb339640b788044174e7487eb7", "sha256": "a5ed5eaa05c6f6ee3e5bdb07b9e657a6e9320a115a68fd74b1cb4ac646680167"},
+        {"path": "examples/tutorial/flaskr/blog.py", "blob": "be0d92c4354c9ffa4fa10d970995d735c2c71209", "sha256": "c49c5f6e3db32d74bfac13633fd328ec904cb7159d76ca78f6956432076c1fd7"},
+        {"path": "examples/tutorial/flaskr/__init__.py", "blob": "ab96e719eefbcfd0348b24b7b58e1fb7d4417a56", "sha256": "cc44165ea4444bc114aedba76cf2f15451f182df97629317589d46902742f118"},
+        {"path": "examples/tutorial/flaskr/db.py", "blob": "dec22fde2d8fb4ebb0be5c03982d0f0ee69ccf17", "sha256": "700f9d0a455bf79c9bf6de4f2784f13b96256faea19c15ddee71fb7957e14c31"}
+      ],
+      "routes": [
+        {"file": "examples/tutorial/flaskr/__init__.py", "line": 26, "method": "GET", "path": "/hello", "kind": "single", "handlerFile": "examples/tutorial/flaskr/__init__.py", "handler": "create_app.hello", "definition": 27},
+        {"file": "examples/tutorial/flaskr/auth.py", "line": 46, "method": "GET POST", "path": "/register", "kind": "single", "handlerFile": "examples/tutorial/flaskr/auth.py", "handler": "register", "definition": 47, "prefix": "/auth"},
+        {"file": "examples/tutorial/flaskr/auth.py", "line": 84, "method": "GET POST", "path": "/login", "kind": "single", "handlerFile": "examples/tutorial/flaskr/auth.py", "handler": "login", "definition": 85, "prefix": "/auth"},
+        {"file": "examples/tutorial/flaskr/auth.py", "line": 112, "method": "GET", "path": "/logout", "kind": "single", "handlerFile": "examples/tutorial/flaskr/auth.py", "handler": "logout", "definition": 113, "prefix": "/auth"},
+        {"file": "examples/tutorial/flaskr/blog.py", "line": 16, "method": "GET", "path": "/", "kind": "single", "handlerFile": "examples/tutorial/flaskr/blog.py", "handler": "index", "definition": 17},
+        {"file": "examples/tutorial/flaskr/blog.py", "line": 60, "method": "GET POST", "path": "/create", "kind": "decorated", "handlerFile": "examples/tutorial/flaskr/blog.py", "handler": "create", "definition": 62, "wrapper": "login_required"},
+        {"file": "examples/tutorial/flaskr/blog.py", "line": 86, "method": "GET POST", "path": "/<int:id>/update", "kind": "decorated", "handlerFile": "examples/tutorial/flaskr/blog.py", "handler": "update", "definition": 88, "wrapper": "login_required"},
+        {"file": "examples/tutorial/flaskr/blog.py", "line": 113, "method": "POST", "path": "/<int:id>/delete", "kind": "decorated", "handlerFile": "examples/tutorial/flaskr/blog.py", "handler": "delete", "definition": 115, "wrapper": "login_required"}
+      ],
+      "exclusions": [
+        {"file": "examples/tutorial/flaskr/__init__.py", "lines": [39, 40, 46], "note": "挂载蓝图及已有地址的别名，没有独立视图"},
+        {"file": "examples/tutorial/flaskr/auth.py", "lines": [32, 36], "note": "请求前钩子与会话读取"},
+        {"file": "examples/tutorial/flaskr/db.py", "lines": [41, 55, 56], "note": "命令与清理回调"}
+      ]
+    },
+    {
+      "id": "fastapi",
+      "repo": "fastapi/full-stack-fastapi-template",
+      "ref": "a79cf1cd4c4b3884b24a9361844726736ae423fb",
+      "files": [
+        {"path": "backend/app/api/routes/items.py", "blob": "f0eb30e4cee50ac09904df0e3e30e5949b1edb04", "sha256": "7f0fa55d1f7b02188c4abd4f88aa6db92fe03de38258b765ed050ec72032b410"},
+        {"path": "backend/app/api/routes/utils.py", "blob": "fc093419b3aaaa600de9a00bb1c4ee0863ef5f48", "sha256": "5e77b59fab0bfcb1cef581938dcc8a47afb7518664a497763d4c50711898e925"},
+        {"path": "backend/app/api/main.py", "blob": "a42e5003eee0fa3c8bff1671ebe952d986cda40a", "sha256": "9e9d533bea7c8616a1d9dd3d7e7cdfefa36726fb221bb289fd102654b7e93b3f"}
+      ],
+      "routes": [
+        {"file": "backend/app/api/routes/items.py", "line": 13, "method": "GET", "path": "/", "kind": "single", "handlerFile": "backend/app/api/routes/items.py", "handler": "read_items", "definition": 14, "prefix": "/items"},
+        {"file": "backend/app/api/routes/items.py", "line": 48, "method": "GET", "path": "/{id}", "kind": "single", "handlerFile": "backend/app/api/routes/items.py", "handler": "read_item", "definition": 49, "prefix": "/items"},
+        {"file": "backend/app/api/routes/items.py", "line": 61, "method": "POST", "path": "/", "kind": "single", "handlerFile": "backend/app/api/routes/items.py", "handler": "create_item", "definition": 62, "prefix": "/items"},
+        {"file": "backend/app/api/routes/items.py", "line": 75, "method": "PUT", "path": "/{id}", "kind": "single", "handlerFile": "backend/app/api/routes/items.py", "handler": "update_item", "definition": 76, "prefix": "/items"},
+        {"file": "backend/app/api/routes/items.py", "line": 99, "method": "DELETE", "path": "/{id}", "kind": "single", "handlerFile": "backend/app/api/routes/items.py", "handler": "delete_item", "definition": 100, "prefix": "/items"},
+        {"file": "backend/app/api/routes/utils.py", "line": 11, "method": "POST", "path": "/test-email/", "kind": "single", "handlerFile": "backend/app/api/routes/utils.py", "handler": "test_email", "definition": 16, "prefix": "/utils"},
+        {"file": "backend/app/api/routes/utils.py", "line": 29, "method": "GET", "path": "/health-check/", "kind": "single", "handlerFile": "backend/app/api/routes/utils.py", "handler": "health_check", "definition": 30, "prefix": "/utils"}
+      ],
+      "exclusions": [
+        {"file": "backend/app/api/main.py", "lines": [7, 8, 9, 10, 14], "note": "路由器挂载，未包含的源文件不推断新地址"}
+      ]
+    },
+    {
+      "id": "go-cloud",
+      "repo": "GoogleCloudPlatform/golang-samples",
+      "ref": "54fabaa8bc93d15ea4c4a5da8ceba2afeee52ad6",
+      "files": [
+        {"path": "run/helloworld/main.go", "blob": "e33924f5b6437756f04eed6ff7fdfc2e3dcc0b9d", "sha256": "fb906c4a0697d3a58e11739645a680e178bf1065edf7e959dbbd2239264e190b"},
+        {"path": "run/markdown-preview/editor/main.go", "blob": "e9b48f615d052e0563d816e34f7a93e3c04e3764", "sha256": "473d38be332a99af3224942a8245dc167f62e5cc4781aeee15fe1a21302e8635"},
+        {"path": "run/markdown-preview/renderer/main.go", "blob": "17a40aa66a16d46bc765594ca855f872b23e57f2", "sha256": "aad2fcebfe241e623d5a4dc2b1db32d23173870b208364afc2e6bf7808ea80d8"}
+      ],
+      "routes": [
+        {"file": "run/helloworld/main.go", "line": 29, "method": "*", "path": "/", "kind": "single", "handlerFile": "run/helloworld/main.go", "handler": "handler", "definition": 45},
+        {"file": "run/markdown-preview/renderer/main.go", "line": 29, "method": "*", "path": "/", "kind": "single", "handlerFile": "run/markdown-preview/renderer/main.go", "handler": "markdownHandler", "definition": 44}
+      ],
+      "exclusions": [
+        {"file": "run/markdown-preview/editor/main.go", "lines": [34, 43], "note": "注册细节在快照外，启动服务器也没有声明路径"}
+      ]
+    },
+    {
+      "id": "node-cloud",
+      "repo": "GoogleCloudPlatform/nodejs-docs-samples",
+      "ref": "42ecb4a279a87430d95ffdaeaa25a92eff47a883",
+      "files": [
+        {"path": "run/markdown-preview/editor/app.js", "blob": "3873d9166f0d12c6f16faaf7ad5bf7176b557e7f", "sha256": "bd1d4bb4320e2844e7cd61cebc469b750d3784bb2fa09d2976b7f6c590603d4d"},
+        {"path": "run/markdown-preview/renderer/app.js", "blob": "8a7b7de408311ac3611c38e2fa259b77e3ee3fa1", "sha256": "a69123917d5cac9c008f20915966ca1c188002e61a5aa3ad09a156796d0554bf"}
+      ],
+      "routes": [
+        {"file": "run/markdown-preview/editor/app.js", "line": 42, "method": "GET", "path": "/", "kind": "single", "handlerFile": "run/markdown-preview/editor/app.js", "handler": null, "definition": 42},
+        {"file": "run/markdown-preview/editor/app.js", "line": 55, "method": "POST", "path": "/render", "kind": "single", "handlerFile": "run/markdown-preview/editor/app.js", "handler": null, "definition": 55},
+        {"file": "run/markdown-preview/renderer/app.js", "line": 21, "method": "POST", "path": "/", "kind": "single", "handlerFile": "run/markdown-preview/renderer/app.js", "handler": null, "definition": 21}
+      ],
+      "exclusions": [
+        {"file": "run/markdown-preview/editor/app.js", "lines": [21], "note": "通用中间件"},
+        {"file": "run/markdown-preview/renderer/app.js", "lines": [19], "note": "通用中间件"}
+      ]
+    },
+    {
+      "id": "mdn-library",
+      "repo": "mdn/express-locallibrary-tutorial",
+      "ref": "c58e408e8634765f0e32e60dd85de9f3dd65063d",
+      "files": [
+        {"path": "routes/index.js", "blob": "d1d34292ea9c9fe6ecdc12d4cc32a6097e40ed17", "sha256": "ae6895ef3110f47966b9331d79723267f921e54aad475485163af55f99f28643"},
+        {"path": "routes/users.js", "blob": "85b952d186444498a5f6abc797dd6e5def0b0203", "sha256": "8548dbdfee0aaf7f6136a9f5ce6443260cb86d30f4f10e3e855a7a618a4a2360"},
+        {"path": "routes/catalog.js", "blob": "e6050a98f9e5579310427fa1bc3f4148eeb8abfd", "sha256": "856fab9b8deb134926f797205dfe18ef985acc54dfe5028f1c930c795295f938"},
+        {"path": "app.js", "blob": "5ffab3a260374299e688d9e9b78cbccd26bb4372", "sha256": "f2d03647edfc1033a19ebce2be19a5b1cbbe5991d7b9469c4aacac20820383de"},
+        {"path": "controllers/bookController.js", "blob": "3a7435ab46876c83654bb7269529a613a8ba9b22", "sha256": "33ae1a8b4deeffa07e0f1eb2e2b6120ae5f591bf56bdce7faa8f8d5e69c3e065"},
+        {"path": "controllers/authorController.js", "blob": "9dba260332a73934c20319c722c89550f1a55221", "sha256": "fac5198112b2ce9411dbc381f8edd1fc178ec4d010ec19dfccba7560b069fc40"},
+        {"path": "controllers/genreController.js", "blob": "b9e8db3989c5108272260663f39a5e62db2eb22b", "sha256": "8f7db172ae6f5b2d868cb04a153c2fa70c5d4889d244345563319cadf8fe0859"},
+        {"path": "controllers/bookinstanceController.js", "blob": "fdab9835addd5624042755523a8d67b2ec2e53c6", "sha256": "ad54d3801d765446aee078b01c84f48cdd7596cb24add4000800e1fb7110df8d"},
+        {"path": "models/book.js", "blob": "370654a3399478388f408148089f52f7dc052c71", "sha256": "69686a6a895b8383bdcd4dbc5b01ed1309d95bab4b59076e719326a1233c3d98"},
+        {"path": "models/author.js", "blob": "68d275fe96a21510a88f80bb6678074885a61387", "sha256": "ef18c06330e9962d804158464457a587b789c69ea7431a98c6681c1dc14dfd69"},
+        {"path": "models/genre.js", "blob": "28eb74950d7f0d5b284c24ee980e3781bb46556a", "sha256": "cf3954358265f8f3df8de29d22156d0615eafa9538b94cb40076600c07cedc86"},
+        {"path": "models/bookinstance.js", "blob": "a0cae88c08d2e22d14d086cf71e2649710759969", "sha256": "79c9fbfe64d2aa73dd0ad30346e2b656eaecaef228c1ff294b772f754e2162be"}
+      ],
+      "routes": [
+        {"file": "routes/index.js", "line": 6, "method": "GET", "path": "/", "kind": "single", "handlerFile": "routes/index.js", "handler": null, "definition": 6},
+        {"file": "routes/users.js", "line": 5, "method": "GET", "path": "/", "kind": "single", "handlerFile": "routes/users.js", "handler": null, "definition": 5, "mount": "/users"},
+        {"file": "routes/catalog.js", "line": 14, "method": "GET", "path": "/", "kind": "single", "handlerFile": "controllers/bookController.js", "handler": "index", "definition": 8, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 17, "method": "GET", "path": "/book/create", "kind": "single", "handlerFile": "controllers/bookController.js", "handler": "bookCreateGet", "definition": 67, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 20, "method": "POST", "path": "/book/create", "kind": "array", "handlerFile": "controllers/bookController.js", "handler": "bookCreatePost", "definition": 82, "mount": "/catalog", "terminal": 109},
+        {"file": "routes/catalog.js", "line": 23, "method": "GET", "path": "/book/:id/delete", "kind": "single", "handlerFile": "controllers/bookController.js", "handler": "bookDeleteGet", "definition": 154, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 26, "method": "POST", "path": "/book/:id/delete", "kind": "single", "handlerFile": "controllers/bookController.js", "handler": "bookDeletePost", "definition": 174, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 29, "method": "GET", "path": "/book/:id/update", "kind": "single", "handlerFile": "controllers/bookController.js", "handler": "bookUpdateGet", "definition": 204, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 32, "method": "POST", "path": "/book/:id/update", "kind": "array", "handlerFile": "controllers/bookController.js", "handler": "bookUpdatePost", "definition": 233, "mount": "/catalog", "terminal": 260},
+        {"file": "routes/catalog.js", "line": 35, "method": "GET", "path": "/book/:id", "kind": "single", "handlerFile": "controllers/bookController.js", "handler": "bookDetail", "definition": 45, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 38, "method": "GET", "path": "/books", "kind": "single", "handlerFile": "controllers/bookController.js", "handler": "bookList", "definition": 35, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 43, "method": "GET", "path": "/author/create", "kind": "single", "handlerFile": "controllers/authorController.js", "handler": "authorCreateGet", "definition": 41, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 46, "method": "POST", "path": "/author/create", "kind": "array", "handlerFile": "controllers/authorController.js", "handler": "authorCreatePost", "definition": 46, "mount": "/catalog", "terminal": 72},
+        {"file": "routes/catalog.js", "line": 49, "method": "GET", "path": "/author/:id/delete", "kind": "single", "handlerFile": "controllers/authorController.js", "handler": "authorDeleteGet", "definition": 102, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 52, "method": "POST", "path": "/author/:id/delete", "kind": "single", "handlerFile": "controllers/authorController.js", "handler": "authorDeletePost", "definition": 123, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 55, "method": "GET", "path": "/author/:id/update", "kind": "single", "handlerFile": "controllers/authorController.js", "handler": "authorUpdateGet", "definition": 145, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 58, "method": "POST", "path": "/author/:id/update", "kind": "array", "handlerFile": "controllers/authorController.js", "handler": "authorUpdatePost", "definition": 159, "mount": "/catalog", "terminal": 185},
+        {"file": "routes/catalog.js", "line": 61, "method": "GET", "path": "/author/:id", "kind": "single", "handlerFile": "controllers/authorController.js", "handler": "authorDetail", "definition": 19, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 64, "method": "GET", "path": "/authors", "kind": "single", "handlerFile": "controllers/authorController.js", "handler": "authorList", "definition": 10, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 69, "method": "GET", "path": "/genre/create", "kind": "single", "handlerFile": "controllers/genreController.js", "handler": "genreCreateGet", "definition": 37, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 72, "method": "POST", "path": "/genre/create", "kind": "array", "handlerFile": "controllers/genreController.js", "handler": "genreCreatePost", "definition": 42, "mount": "/catalog", "terminal": 50},
+        {"file": "routes/catalog.js", "line": 75, "method": "GET", "path": "/genre/:id/delete", "kind": "single", "handlerFile": "controllers/genreController.js", "handler": "genreDeleteGet", "definition": 85, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 78, "method": "POST", "path": "/genre/:id/delete", "kind": "single", "handlerFile": "controllers/genreController.js", "handler": "genreDeletePost", "definition": 105, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 81, "method": "GET", "path": "/genre/:id/update", "kind": "single", "handlerFile": "controllers/genreController.js", "handler": "genreUpdateGet", "definition": 128, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 84, "method": "POST", "path": "/genre/:id/update", "kind": "array", "handlerFile": "controllers/genreController.js", "handler": "genreUpdatePost", "definition": 142, "mount": "/catalog", "terminal": 150},
+        {"file": "routes/catalog.js", "line": 87, "method": "GET", "path": "/genre/:id", "kind": "single", "handlerFile": "controllers/genreController.js", "handler": "genreDetail", "definition": 16, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 90, "method": "GET", "path": "/genres", "kind": "single", "handlerFile": "controllers/genreController.js", "handler": "genreList", "definition": 7, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 95, "method": "GET", "path": "/bookinstance/create", "kind": "single", "handlerFile": "controllers/bookinstanceController.js", "handler": "bookInstanceCreateGet", "definition": 36, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 101, "method": "POST", "path": "/bookinstance/create", "kind": "array", "handlerFile": "controllers/bookinstanceController.js", "handler": "bookInstanceCreatePost", "definition": 46, "mount": "/catalog", "terminal": 60},
+        {"file": "routes/catalog.js", "line": 107, "method": "GET", "path": "/bookinstance/:id/delete", "kind": "single", "handlerFile": "controllers/bookinstanceController.js", "handler": "bookInstanceDeleteGet", "definition": 94, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 113, "method": "POST", "path": "/bookinstance/:id/delete", "kind": "single", "handlerFile": "controllers/bookinstanceController.js", "handler": "bookInstanceDeletePost", "definition": 112, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 119, "method": "GET", "path": "/bookinstance/:id/update", "kind": "single", "handlerFile": "controllers/bookinstanceController.js", "handler": "bookInstanceUpdateGet", "definition": 119, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 125, "method": "POST", "path": "/bookinstance/:id/update", "kind": "array", "handlerFile": "controllers/bookinstanceController.js", "handler": "bookInstanceUpdatePost", "definition": 142, "mount": "/catalog", "terminal": 156},
+        {"file": "routes/catalog.js", "line": 131, "method": "GET", "path": "/bookinstance/:id", "kind": "single", "handlerFile": "controllers/bookinstanceController.js", "handler": "bookInstanceDetail", "definition": 17, "mount": "/catalog"},
+        {"file": "routes/catalog.js", "line": 134, "method": "GET", "path": "/bookinstances", "kind": "single", "handlerFile": "controllers/bookinstanceController.js", "handler": "bookInstanceList", "definition": 7, "mount": "/catalog"}
+      ],
+      "exclusions": [
+        {"file": "app.js", "lines": [44, 45, 46, 49, 54, 61], "note": "路由器挂载、错误中间件与设置读取"},
+        {"file": "models/author.js", "lines": [13, 25, 37, 43, 47], "note": "Mongoose 虚拟属性读取器"},
+        {"file": "models/book.js", "lines": [14], "note": "Mongoose 虚拟属性读取器"},
+        {"file": "models/bookinstance.js", "lines": [18, 30, 34], "note": "Mongoose 虚拟属性读取器"},
+        {"file": "models/genre.js", "lines": [9], "note": "Mongoose 虚拟属性读取器"}
+      ]
+    },
+    {
+      "id": "go-wiki",
+      "repo": "golang/website",
+      "ref": "caa06478eed70a2f3345b3c50a9e2e41ef585257",
+      "files": [
+        {"path": "_content/doc/articles/wiki/final.go", "blob": "431c7185b99834e11edbf69527b82b8e4c938fc0", "sha256": "2b96a61e77e112ae29b00969b978256bf61f6c48ef334366fa9264eb76386fda"}
+      ],
+      "routes": [
+        {"file": "_content/doc/articles/wiki/final.go", "line": 87, "method": "*", "path": "/view/", "kind": "factory", "handlerFile": "_content/doc/articles/wiki/final.go", "handler": "viewHandler", "definition": 36, "wrapper": "makeHandler", "factoryLine": 75, "closure": 76},
+        {"file": "_content/doc/articles/wiki/final.go", "line": 88, "method": "*", "path": "/edit/", "kind": "factory", "handlerFile": "_content/doc/articles/wiki/final.go", "handler": "editHandler", "definition": 45, "wrapper": "makeHandler", "factoryLine": 75, "closure": 76},
+        {"file": "_content/doc/articles/wiki/final.go", "line": 89, "method": "*", "path": "/save/", "kind": "factory", "handlerFile": "_content/doc/articles/wiki/final.go", "handler": "saveHandler", "definition": 53, "wrapper": "makeHandler", "factoryLine": 75, "closure": 76}
+      ],
+      "exclusions": []
+    },
+    {
+      "id": "go-outyet",
+      "repo": "golang/example",
+      "ref": "7f05d217867b2af52b0a28c6d1c91df97e1b5b39",
+      "files": [
+        {"path": "outyet/main.go", "blob": "496af2c182c9d7591daa6ec6c1a67396315b00b9", "sha256": "ef403452b9bca386c3168b78ea0db8360677aa196006d45e0b502d2b2c080c61"}
+      ],
+      "routes": [
+        {"file": "outyet/main.go", "line": 32, "method": "*", "path": "/", "kind": "factory", "handlerFile": "outyet/main.go", "handler": "Server.ServeHTTP", "definition": 98, "wrapper": "NewServer", "factoryLine": 59}
+      ],
+      "exclusions": [
+        {"file": "outyet/main.go", "lines": [34, 87], "note": "监听与外发请求"}
+      ]
+    }
+  ]
+}

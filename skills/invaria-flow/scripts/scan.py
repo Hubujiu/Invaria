@@ -1,4 +1,4 @@
-"""Index Python/Java code statically. Schema metadata is optional. Python 3.12+, stdlib."""
+"""Index Python and Java behavior with a read-only schema. Only Java needs Tree-sitter."""
 from __future__ import annotations
 
 import argparse
@@ -15,7 +15,6 @@ import tempfile
 import time
 import tokenize
 
-from java_index import scan_java
 from python_index import scan_python
 
 HERE = Path(__file__).resolve().parent
@@ -44,11 +43,13 @@ def save(path, raw):
         name.unlink(missing_ok=True)
 
 
-def fingerprint(with_schema=False):
-    files = ["scan.py", "python_index.py", "java_index.py"]
+def fingerprint(java=False, with_schema=False):
+    files = [HERE/"scan.py", HERE/"python_index.py"]
     if with_schema:
-        files.append("schema_index.py")
-    return {k: sha((HERE/k).read_bytes().replace(b"\r\n", b"\n")) for k in files}
+        files.append(HERE/"schema_index.py")
+    if java:
+        files.extend((HERE/"java_index.py", HERE/"syntax_tree.py", HERE.parent/"requirements-universal.txt"))
+    return {p.name: sha(p.read_bytes().replace(b"\r\n", b"\n")) for p in files}
 
 
 def discover(root, omit, includes, excludes):
@@ -107,6 +108,7 @@ def _file(task):
             text = raw.decode(encoding)
             result = scan_python(text.replace("\r\n", "\n"), path)
         else:
+            from java_index import scan_java
             text = raw.decode("utf-8-sig").replace("\r\n", "\n")
             result = scan_java(text, path)
         result["textHash"] = sha(text.replace("\r\n", "\n").encode())
@@ -199,13 +201,22 @@ def scan(root, output, *, include=(), exclude=(), schema=None, orm=None, jobs=4,
         raise ValueError("No matching .py or .java files. For a database only, use schema_index.py.")
     if schema:
         from schema_index import analyze_schema
-    inputs = fingerprint(bool(schema))
-    version = sha(payload([sys.version_info[:3], inputs]))
+    java = any(path.endswith(".java") for path, *_ in files)
+    inputs = fingerprint(java, bool(schema))
+    versions = {}
+    if java:
+        # Check the actual parser before looking at either cache, even on a warm scan.
+        from syntax_tree import parser_for
+        parser_for("java", versions)
+    version = sha(payload([sys.version_info[:3], inputs, versions]))
     tasks = [(str(root), desc, version, str(cache) if cache else "") for desc in files]
     out.mkdir(parents=True, exist_ok=True)
     stats = dict(files=0, classes=0, methods=0, calls=0, guards=0, branches=0, warnings=0)
     manifest = {"format": FORMAT, "parser": version, "analyzers": inputs, "stats": stats, "files": {}, "warnings": [],
                 "include": sorted(include), "exclude": sorted(exclude)}
+    if java:
+        manifest["parserPython"] = list(sys.version_info[:3])
+        manifest["java"] = dict(engine="tree-sitter", versions=versions)
     schema_workers = (max(1, min(2, jobs//2)) if schema else 0)
     code_workers = max(1, jobs-schema_workers)
     db_cache = cache/"tables" if cache else None
@@ -217,7 +228,9 @@ def scan(root, output, *, include=(), exclude=(), schema=None, orm=None, jobs=4,
             future = pool.submit(analyze_schema, schema, orm=orm, jobs=schema_workers, cache=db_cache)
         else:
             future = None
-        reused = bool(cache and _reuse_previous(root, files, out, previous, version, code_workers))
+        reused = bool(cache and previous and previous.get("analyzers") == inputs
+                      and previous.get("java") == manifest.get("java")
+                      and _reuse_previous(root, files, out, previous, version, code_workers))
         if reused:
             for key in ("stats", "files", "warnings", "contentHash", "snapshot"):
                 manifest[key] = previous[key]
@@ -247,7 +260,7 @@ def scan(root, output, *, include=(), exclude=(), schema=None, orm=None, jobs=4,
             (directory/"schema.json").write_bytes(raw)
             manifest["database"] = {k: db[k] for k in ("stats", "engine", "warnings", "pin", "ormPin", "schemaHash")}
             manifest["database"]["sha256"] = sha(raw)
-        if discover(root, omit, include, exclude) != files or inputs != fingerprint(bool(schema)):
+        if discover(root, omit, include, exclude) != files or inputs != fingerprint(java, bool(schema)):
             raise ValueError("Sources or analyzer changed during scan. Retry on a stable snapshot.")
         save(directory/"manifest.json", payload(manifest))
         # Manifest goes last. Readers verify both hashes and reject mixed generations.
@@ -265,8 +278,18 @@ def records(directory):
     report = json.loads((root/"manifest.json").read_text("utf-8"))
     if report.get("format") != FORMAT or sha(payload(report["files"])) != report.get("snapshot"):
         raise ValueError("Incomplete or unknown index")
-    if report["analyzers"] != fingerprint(bool(report.get("database"))):
+    java = any(name.endswith(".java") for name in report["files"])
+    if report["analyzers"] != fingerprint(java, bool(report.get("database"))):
         raise ValueError("The analyzer changed. Rebuild the index with this skill version.")
+    if java:
+        # Reading a completed index is offline. It only requires the local lock and scripts.
+        from syntax_tree import pinned_versions
+        pins = pinned_versions()
+        expected = {name: pins.get(name) for name in ("tree-sitter", "tree-sitter-java")}
+        if not all(expected.values()) or report.get("java") != dict(engine="tree-sitter", versions=expected):
+            raise ValueError("Java grammar version mismatch. Rebuild the index with this skill version.")
+        if report.get("parser") != sha(payload([report.get("parserPython"), report["analyzers"], expected])):
+            raise ValueError("Java parser fingerprint mismatch. Rebuild the index with this skill version.")
     digest, count = hashlib.sha256(), 0
     with gzip.open(root/"sources.jsonl.gz", "rb") as f:
         for blob in f:
@@ -310,4 +333,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (ImportError, OSError, RuntimeError, ValueError) as error:
+        sys.exit("Invaria scan failed: "+str(error))

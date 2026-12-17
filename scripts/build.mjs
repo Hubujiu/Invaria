@@ -77,6 +77,8 @@ const runners = Object.entries(data.revisions).map(([id,r]) => id + ': ' + offli
 const styles = ['base','review','inspector','pages','dialogs','change','coverage','routes','responsive','panorama','compare','importer','adaptive','domain','business','lens','references','inventory-lanes','virtual','lens-a','lens-b','lens-c'].map(name => read('ui/'+name+'.css')).join('\n');
 const js = ['chains','impact','projection','regression','associations','handoff','domain-impact','workbench','schema-compare','flow-graph'].map(k=>read('lib/'+k+'.mjs').split('// Node-only bridge')[0].replace(/^import .*?;$/gm,'').replace(/^export /gm,'')).join('\n')+'\n'+['primitives','core','shell','graph','inspector','pages','saleor','routes','change','coverage','dialogs','evidence','guide','panorama','compare','trace','associations','importer','orbit-delta','regressions','domain','entities','database','quality','linked-impact','business','branch-details','methods','explore','lens','references','inspector-nav','inventory-lanes','virtual','lens-a','lens-b','lens-c'].map(name => read('ui/'+name+'.js')).join('\n')+'\n'+reader.js+'\n'+read('ui/events.js');
 const logo = read('ui/mark.svg');
+const compressed=gzipSync(JSON.stringify(supplement),{level:9});
+compressed[9]=255; // RFC 1952 OS unspecified, identical headers on Windows and Linux.
 const app = read('ui/index.html')
   .replace('INITIAL_SCREEN',stockFirst?'stock':'overview')
   .replace('/* STYLES */',()=>(styles+'\n'+reader.css).replace('INTER_FONT',b64('vendor/inter.woff2')).replace('NOTO_FONT',b64('vendor/noto-sc.woff2')))
@@ -86,7 +88,7 @@ const ICONS=${icons};
 const MARK=${json(logo)};
 const LICENSES=${json(licenses)};
 const ARCHIVE="${b64('vendor/saleor-index.json.gz')}";
-const SUPPLEMENT="${gzipSync(JSON.stringify(supplement),{level:9}).toString('base64')}";
+const SUPPLEMENT="${compressed.toString('base64')}";
 const OFFLINE={${runners}};`)
   .replace('/* APP */',()=>js);
 writeFileSync(destination,app);

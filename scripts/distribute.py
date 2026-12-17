@@ -7,11 +7,12 @@ import argparse
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import tempfile
 import zipfile
 
-from release_zip import ReleaseZip
+ReleaseZip = runpy.run_path(str(Path(__file__).with_name("release_zip.py")))["ReleaseZip"]
 
 
 root = Path(__file__).resolve().parents[1]
@@ -34,11 +35,64 @@ remote = """[remote "origin"]
     merge = refs/heads/main
 """
 
+ROOT_FILES = ("README.md", "HANDOFF.md", "index.html", "atlas.html", "start.cmd", "start-workbench.cmd",
+              "server.mjs", "package.json", ".gitignore", ".gitattributes")
+SOURCES = {
+    "ui": (".js", ".css", ".html", ".svg"), "lib": (".mjs",), "model": (".mjs", ".md", ".cfg", ".tla", ".json"),
+    "docs": (".md", ".json", ".sha256", ".txt", "SHA256SUMS"), "formal": (".mjs", ".js", ".md", ".cfg", ".tla", ".css", ".json"),
+    "tests": (".mjs", ".py"), "scripts": (".py", ".mjs"),
+    "examples": (".diff", ".md", ".json", ".mmd", ".java", ".py", ".go", ".mod", ".rs", ".cs",
+                 ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts", ".html", ".cfg", ".tla"),
+    "skills/invaria-flow": (".md", ".py", ".yaml", ".mjs", ".go", ".html", ".json"),
+    "vendor": ("-LICENSE", ".woff2", ".json", ".json.gz", ".bundle"),
+}
+SKIP = {"__pycache__", "node_modules", "venv", "env", "output", "dist", "target", "build", "coverage"}
 
-def git(where, *args, data=None, env=None):
-    return subprocess.check_output(
-        ["git", "--no-replace-objects", *args], cwd=where, input=data, env=env
-    )
+
+def demo_files(base):
+    """Preserve the skill and example trees. Do not follow links or export local runtime data."""
+    for name in ROOT_FILES:
+        path = base / name
+        if not path.is_file() or path.is_symlink():
+            raise ValueError("Missing or linked demo input: " + name)
+        yield path
+    for folder, suffixes in SOURCES.items():
+        directory = base / folder
+        if not directory.is_dir() or directory.resolve() != directory:
+            raise ValueError("Missing or linked demo directory: " + folder)
+        for parent, dirs, files in os.walk(directory):
+            here = Path(parent)
+            dirs[:] = sorted(d for d in dirs if folder in ("skills/invaria-flow", "examples", "formal", "docs", "vendor")
+                             and not d.startswith(".") and d not in SKIP
+                             and (here/d).resolve() == here/d)
+            for name in sorted(files):
+                path = here / name
+                if path.is_symlink() or not path.is_file() or name.startswith("."):
+                    continue
+                if name.endswith(suffixes) or path in (
+                        base/"tests/JavaSyntaxReference.java",
+                        base/"vendor/saleor-demo.sqlite", base/"skills/invaria-flow/requirements-universal.txt",
+                        base/"skills/invaria-flow/templates/atlas-segments.js",
+                        base/"skills/invaria-flow/references/layered.policy.json"):
+                    yield path
+
+
+def git_options(where, *args, index=None):
+    # read-tree writes only our temporary index. Suppress post-index-change,
+    # inherited Git configuration, lazy fetches and any project fsmonitor.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_ATTR_NOSYSTEM="1",
+               GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0", GIT_ALLOW_PROTOCOL="",
+               GIT_TERMINAL_PROMPT="0", GIT_CEILING_DIRECTORIES=str(where.parent))
+    if index is not None:
+        env["GIT_INDEX_FILE"] = str(index)
+    argv = ["git", "--no-pager", "--no-replace-objects", "-C", str(where),
+            "-c", "core.fsmonitor=false", "-c", "core.hooksPath="+os.devnull, *args]
+    return dict(args=argv, cwd=root, env=env)
+
+
+def git(where, *args, data=None, index=None):
+    return subprocess.check_output(**git_options(where, *args, index=index), input=data)
 
 
 def repository(out, where, refs, tmp, upstream=False):
@@ -48,7 +102,7 @@ def repository(out, where, refs, tmp, upstream=False):
     print("Packing", where.name, head, flush=True)
     tmp.mkdir()
     idx = tmp / "index"
-    git(where, "read-tree", head, env={**os.environ, "GIT_INDEX_FILE": str(idx)})
+    git(where, "read-tree", head, index=idx)
     out.write(idx, base + ".git/index")
     out.writestr(base + ".git/config", config + (remote if upstream else ""))
     out.writestr(base + ".git/HEAD", "ref: refs/heads/main\n")
@@ -70,7 +124,7 @@ def repository(out, where, refs, tmp, upstream=False):
                   compress_type=zipfile.ZIP_STORED if part.suffix == ".pack" else zipfile.ZIP_DEFLATED)
 
     entries = git(where, "ls-tree", "-rz", head).rstrip(b"\0").split(b"\0")
-    with subprocess.Popen(["git", "--no-replace-objects", "cat-file", "--batch"], cwd=where,
+    with subprocess.Popen(**git_options(where, "cat-file", "--batch"),
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE) as cat:
         for record in entries:
             header, filename = record.split(b"\t", 1)
@@ -92,6 +146,16 @@ def repository(out, where, refs, tmp, upstream=False):
         raise RuntimeError("Git blob export failed")
 
 
+def project_snapshot(base):
+    """Read the project once so the archive gets the same bytes we checked."""
+    # Load our packaging tools only. Never import code from the example repositories.
+    helper = Path(__file__).with_name("package-atlas.py")
+    validate = runpy.run_path(str(helper))["validate_atlas_lock"]
+    files = {p.relative_to(base).as_posix(): p.read_bytes() for p in demo_files(base)}
+    validate(files)
+    return files
+
+
 def main():
     import gzip
     parser = argparse.ArgumentParser(description=__doc__)
@@ -99,7 +163,8 @@ def main():
     target = parser.parse_args().output.resolve()
     if target.suffix.lower() != ".zip":
         parser.error("--output must be a .zip file")
-    snapshot = json.loads(gzip.decompress((root / "vendor/saleor-index.json.gz").read_bytes()))
+    files = project_snapshot(root)
+    snapshot = json.loads(gzip.decompress(files["vendor/saleor-index.json.gz"]))
     heads = OrderedDict()
     ref_list = git(root, "bundle", "list-heads", "vendor/orbit-shop.bundle").decode()
     for line in ref_list.splitlines():
@@ -112,17 +177,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix=".invaria-pack-", dir=target.parent) as work:
         tmp = Path(work)
         with ReleaseZip(tmp / target.name) as out:
-            for name in ("README.md", "HANDOFF.md", "index.html", "start.cmd", "start-workbench.cmd", "server.mjs", "package.json", ".gitignore", ".gitattributes"):
-                out.write(root / name, prefix + name)
-            for folder in ("ui", "lib", "formal", "model", "tests", "scripts", "vendor", "examples", "docs", "skills/invaria-flow"):
-                for path in sorted((root / folder).rglob("*")):
-                    relative = path.relative_to(root)
-                    if any(part.startswith(".") or part in {"__pycache__", "node_modules"} for part in relative.parts):
-                        continue
-                    if path.suffix.lower() in {".pyc", ".pyo", ".jar", ".zip", ".log", ".pem", ".key", ".bak"}:
-                        continue
-                    if path.is_file() and not path.is_symlink() and path != target:
-                        out.write(path, prefix + relative.as_posix())
+            for name, raw in files.items():
+                out.writestr(prefix + name, raw)
             repository(out, orbit, heads, tmp / "orbit")
             repository(out, saleor, {"refs/heads/main": snapshot["rev"]}, tmp / "saleor", True)
         with zipfile.ZipFile(tmp / target.name) as check:

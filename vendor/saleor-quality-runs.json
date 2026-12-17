@@ -1,6 +1,6 @@
 {
   "pin": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
-  "at": "2026-12-16T05:44:38+00:00",
+  "at": "2026-12-16T08:35:38+00:00",
   "manifestHash": "77740a3add659e340669d6c280041202bf7c66df9f63deca516ff712278c5e4c",
   "runnerHash": "bc01ac0c99ff92a5b378e7e05bb2f5fecac76f8f6fdedcfb8559c00811a28b81",
   "inputs": {
@@ -9,7 +9,7 @@
     "saleor_database.py": "86af5f857bedb40aa7a5a02806eb84abf8c366df3e8f2d2d7a7d3abdcb95b51d",
     "saleor_env.py": "a8e5b29a62265872fe836059922851654d4bfcb674c92890d5e54919bb6ffb85"
   },
-  "elapsedMs": 188344,
+  "elapsedMs": 356785,
   "flags": [
     "-o",
     "addopts=",
@@ -30,19 +30,19 @@
   ],
   "engine": "Python 3.12.14 · Django 5.2.20 · PostgreSQL 15.20 · pytest 9.0.3",
   "clock": {
-    "platform": "Windows",
-    "implementation": "GetSystemTimeAsFileTime()",
-    "resolutionMs": 15.625
+    "platform": "Linux",
+    "implementation": "clock_gettime(CLOCK_REALTIME)",
+    "resolutionMs": 1.0000000000000002e-06
   },
   "mode": "完整迁移 · 独立临时数据库",
   "migrations": 1495,
   "functions": 67,
   "total": 76,
-  "passed": 72,
-  "failed": 4,
+  "passed": 76,
+  "failed": 0,
   "skipped": 0,
   "errors": 0,
-  "exitCode": 1,
+  "exitCode": 0,
   "cases": {
     "publishE2E": {
       "status": "pass",
@@ -51,12 +51,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 136468,
+      "ms": 282313,
       "items": [
         {
           "node": "saleor/tests/e2e/product/test_create_simple_product.py::test_should_create_simple_product_core_0302",
           "status": "pass",
-          "ms": 136468,
+          "ms": 282313,
           "problem": ""
         }
       ]
@@ -68,12 +68,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 167,
+      "ms": 423,
       "items": [
         {
           "node": "saleor/graphql/product/tests/mutations/test_product_create.py::test_create_product",
           "status": "pass",
-          "ms": 167,
+          "ms": 423,
           "problem": ""
         }
       ]
@@ -85,12 +85,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 62,
+      "ms": 243,
       "items": [
         {
           "node": "saleor/graphql/product/tests/mutations/test_product_create.py::test_product_create_without_product_type",
           "status": "pass",
-          "ms": 62,
+          "ms": 243,
           "problem": ""
         }
       ]
@@ -102,12 +102,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 89,
+      "ms": 386,
       "items": [
         {
           "node": "saleor/graphql/product/tests/mutations/test_product_create.py::test_create_product_invalid_product_attributes",
           "status": "pass",
-          "ms": 89,
+          "ms": 386,
           "problem": ""
         }
       ]
@@ -119,12 +119,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 115,
+      "ms": 421,
       "items": [
         {
           "node": "saleor/graphql/product/tests/mutations/test_product_channel_listing_update.py::test_product_channel_listing_update_publish_product_without_category",
           "status": "pass",
-          "ms": 115,
+          "ms": 421,
           "problem": ""
         }
       ]
@@ -136,12 +136,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 123,
+      "ms": 490,
       "items": [
         {
           "node": "saleor/graphql/product/tests/mutations/test_product_channel_listing_update.py::test_product_channel_listing_update_as_staff_user",
           "status": "pass",
-          "ms": 123,
+          "ms": 490,
           "problem": ""
         }
       ]
@@ -153,12 +153,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 119,
+      "ms": 427,
       "items": [
         {
           "node": "saleor/graphql/product/tests/mutations/test_product_channel_listing_update.py::test_product_channel_listing_update_trigger_webhook_product_updated",
           "status": "pass",
-          "ms": 119,
+          "ms": 427,
           "problem": ""
         }
       ]
@@ -170,12 +170,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 1053,
+      "ms": 4119,
       "items": [
         {
           "node": "saleor/tests/e2e/checkout/test_logged_in_customer_should_be_able_to_order_physical_product.py::test_process_checkout_with_physical_product_CORE_0103",
           "status": "pass",
-          "ms": 1053,
+          "ms": 4119,
           "problem": ""
         }
       ]
@@ -187,12 +187,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 140,
+      "ms": 246,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_complete.py::test_checkout_complete_no_checkout_email",
           "status": "pass",
-          "ms": 140,
+          "ms": 246,
           "problem": ""
         }
       ]
@@ -204,12 +204,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 173,
+      "ms": 546,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_payment.py::test_checkout_complete_with_variant_without_price",
           "status": "pass",
-          "ms": 173,
+          "ms": 546,
           "problem": ""
         }
       ]
@@ -221,12 +221,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 553,
+      "ms": 1420,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_payment.py::test_checkout_complete",
           "status": "pass",
-          "ms": 553,
+          "ms": 1420,
           "problem": ""
         }
       ]
@@ -238,12 +238,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 420,
+      "ms": 1038,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_transactions.py::test_checkout_with_authorized",
           "status": "pass",
-          "ms": 420,
+          "ms": 1038,
           "problem": ""
         }
       ]
@@ -255,18 +255,18 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 855,
+      "ms": 2145,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_transactions.py::test_checkout_with_voucher_complete_undiscounted_total_with_taxes[True-32.52-40.0]",
           "status": "pass",
-          "ms": 438,
+          "ms": 982,
           "problem": ""
         },
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_transactions.py::test_checkout_with_voucher_complete_undiscounted_total_with_taxes[False-40.0-49.2]",
           "status": "pass",
-          "ms": 417,
+          "ms": 1163,
           "problem": ""
         }
       ]
@@ -278,12 +278,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 168,
+      "ms": 406,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_complete.py::test_checkout_complete_order_already_exists",
           "status": "pass",
-          "ms": 168,
+          "ms": 406,
           "problem": ""
         }
       ]
@@ -295,18 +295,18 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 788,
+      "ms": 2366,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_payment.py::test_checkout_complete_does_not_delete_checkout_after_unsuccessful_payment[_process_payment_raise_error]",
           "status": "pass",
-          "ms": 395,
+          "ms": 1522,
           "problem": ""
         },
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_payment.py::test_checkout_complete_does_not_delete_checkout_after_unsuccessful_payment[_process_payment_transaction_returns_error]",
           "status": "pass",
-          "ms": 393,
+          "ms": 844,
           "problem": ""
         }
       ]
@@ -318,12 +318,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 322,
+      "ms": 690,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_payment.py::test_checkout_complete_insufficient_stock_payment_refunded",
           "status": "pass",
-          "ms": 322,
+          "ms": 690,
           "problem": ""
         }
       ]
@@ -335,12 +335,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 298,
+      "ms": 879,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_complete_with_transactions.py::test_checkout_with_insufficient_stock",
           "status": "pass",
-          "ms": 298,
+          "ms": 879,
           "problem": ""
         }
       ]
@@ -352,12 +352,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 538,
+      "ms": 2036,
       "items": [
         {
           "node": "saleor/checkout/tests/test_checkout_complete.py::test_complete_checkout_checkout_limited_use_voucher_multiple_thread",
           "status": "pass",
-          "ms": 538,
+          "ms": 2036,
           "problem": ""
         }
       ]
@@ -369,12 +369,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 87,
+      "ms": 285,
       "items": [
         {
           "node": "saleor/warehouse/tests/test_stock_management.py::test_allocate_stocks",
           "status": "pass",
-          "ms": 87,
+          "ms": 285,
           "problem": ""
         }
       ]
@@ -386,31 +386,30 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 88,
+      "ms": 197,
       "items": [
         {
           "node": "saleor/warehouse/tests/test_stock_management.py::test_allocate_stock_insufficient_stocks",
           "status": "pass",
-          "ms": 88,
+          "ms": 197,
           "problem": ""
         }
       ]
     },
     "cartE2E": {
-      "status": "fail",
+      "status": "pass",
       "count": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 1069,
+      "ms": 6797,
       "items": [
         {
           "node": "saleor/tests/e2e/checkout/discounts/sales/test_checkout_product_on_fixed_sale.py::test_checkout_products_on_fixed_sale_core_1002",
-          "status": "fail",
-          "ms": 1069,
-          "problem": "AssertionError · 测试第 142 行 · 按商品准备顺序编号，返回顺序为 [2, 1]",
-          "line": 142
+          "status": "pass",
+          "ms": 6797,
+          "problem": ""
         }
       ]
     },
@@ -421,12 +420,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 269,
+      "ms": 614,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_lines_add.py::test_checkout_lines_add",
           "status": "pass",
-          "ms": 269,
+          "ms": 614,
           "problem": ""
         }
       ]
@@ -438,12 +437,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 134,
+      "ms": 327,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_lines_add.py::test_checkout_lines_add_with_insufficient_stock",
           "status": "pass",
-          "ms": 134,
+          "ms": 327,
           "problem": ""
         }
       ]
@@ -455,12 +454,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 226,
+      "ms": 467,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_lines_add.py::test_checkout_lines_add_existing_variant",
           "status": "pass",
-          "ms": 226,
+          "ms": 467,
           "problem": ""
         }
       ]
@@ -472,12 +471,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 197,
+      "ms": 404,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_lines_add.py::test_checkout_lines_add_with_force_new_line",
           "status": "pass",
-          "ms": 197,
+          "ms": 404,
           "problem": ""
         }
       ]
@@ -489,12 +488,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 285,
+      "ms": 691,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_lines_add.py::test_concurrent_add_of_same_variant_merges_into_single_line",
           "status": "pass",
-          "ms": 285,
+          "ms": 691,
           "problem": ""
         }
       ]
@@ -506,12 +505,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 229,
+      "ms": 583,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_lines_add.py::test_checkout_lines_add_triggers_webhooks",
           "status": "pass",
-          "ms": 229,
+          "ms": 583,
           "problem": ""
         }
       ]
@@ -523,37 +522,36 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 1093,
+      "ms": 2997,
       "items": [
         {
           "node": "saleor/tests/e2e/orders/test_order_fulfill_and_add_tracking.py::test_order_fulfill_and_add_tracking_CORE_0219",
           "status": "pass",
-          "ms": 1093,
+          "ms": 2997,
           "problem": ""
         }
       ]
     },
     "fulfillInput": {
-      "status": "fail",
+      "status": "pass",
       "count": 2,
-      "passed": 1,
-      "failed": 1,
+      "passed": 2,
+      "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 211,
+      "ms": 414,
       "items": [
         {
           "node": "saleor/graphql/order/tests/mutations/test_order_fulfill.py::test_order_fulfill[True]",
           "status": "pass",
-          "ms": 108,
+          "ms": 224,
           "problem": ""
         },
         {
           "node": "saleor/graphql/order/tests/mutations/test_order_fulfill.py::test_order_fulfill[False]",
-          "status": "fail",
-          "ms": 103,
-          "problem": "AssertionError · 测试第 127 行 · 按顺序读到的订单行数量为 [2, 3]，两行创建时间相同",
-          "line": 127
+          "status": "pass",
+          "ms": 190,
+          "problem": ""
         }
       ]
     },
@@ -564,12 +562,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 102,
+      "ms": 218,
       "items": [
         {
           "node": "saleor/graphql/order/tests/mutations/test_order_fulfill.py::test_order_fulfill_above_available_quantity",
           "status": "pass",
-          "ms": 102,
+          "ms": 218,
           "problem": ""
         }
       ]
@@ -581,12 +579,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 90,
+      "ms": 255,
       "items": [
         {
           "node": "saleor/graphql/order/tests/mutations/test_order_fulfill.py::test_order_fulfill_unpaid_order_and_disallow_unpaid",
           "status": "pass",
-          "ms": 90,
+          "ms": 255,
           "problem": ""
         }
       ]
@@ -598,49 +596,47 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 77,
+      "ms": 254,
       "items": [
         {
           "node": "saleor/order/tests/test_fulfillments_actions.py::test_create_fulfillments_validate_lines_raise_error",
           "status": "pass",
-          "ms": 77,
+          "ms": 254,
           "problem": ""
         }
       ]
     },
     "fulfillCreate": {
-      "status": "fail",
+      "status": "pass",
       "count": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 71,
+      "ms": 363,
       "items": [
         {
           "node": "saleor/order/tests/test_fulfillments_actions.py::test_create_fulfillments",
-          "status": "fail",
-          "ms": 71,
-          "problem": "ValidationError · 测试第 36 行 · 按顺序读到的订单行数量为 [2, 3]，两行创建时间相同",
-          "line": 36
+          "status": "pass",
+          "ms": 363,
+          "problem": ""
         }
       ]
     },
     "fulfillApproval": {
-      "status": "fail",
+      "status": "pass",
       "count": 1,
-      "passed": 0,
-      "failed": 1,
+      "passed": 1,
+      "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 75,
+      "ms": 247,
       "items": [
         {
           "node": "saleor/order/tests/test_fulfillments_actions.py::test_create_fulfillments_require_approval",
-          "status": "fail",
-          "ms": 75,
-          "problem": "ValidationError · 测试第 114 行 · 按顺序读到的订单行数量为 [2, 3]，两行创建时间相同",
-          "line": 114
+          "status": "pass",
+          "ms": 247,
+          "problem": ""
         }
       ]
     },
@@ -651,12 +647,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 244,
+      "ms": 409,
       "items": [
         {
           "node": "saleor/discount/tests/test_tasks.py::test_handle_promotion_toggle",
           "status": "pass",
-          "ms": 244,
+          "ms": 409,
           "problem": ""
         }
       ]
@@ -668,12 +664,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 155,
+      "ms": 515,
       "items": [
         {
           "node": "saleor/discount/tests/test_tasks.py::test_fetch_promotion_variants",
           "status": "pass",
-          "ms": 155,
+          "ms": 515,
           "problem": ""
         }
       ]
@@ -685,12 +681,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 86,
+      "ms": 294,
       "items": [
         {
           "node": "saleor/product/tests/test_tasks.py::test_recalculate_discounted_price_for_products_task_updates_only_dirty_listings",
           "status": "pass",
-          "ms": 86,
+          "ms": 294,
           "problem": ""
         }
       ]
@@ -702,12 +698,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 96,
+      "ms": 304,
       "items": [
         {
           "node": "saleor/product/tests/test_tasks.py::test_recalculate_discounted_price_for_products_task_with_correct_prices",
           "status": "pass",
-          "ms": 96,
+          "ms": 304,
           "problem": ""
         }
       ]
@@ -719,12 +715,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 105,
+      "ms": 388,
       "items": [
         {
           "node": "saleor/product/tests/test_product_minimal_variant_price.py::test_update_discounted_prices_for_promotion_only_dirty_products",
           "status": "pass",
-          "ms": 105,
+          "ms": 388,
           "problem": ""
         }
       ]
@@ -736,12 +732,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 97,
+      "ms": 278,
       "items": [
         {
           "node": "saleor/product/tests/test_product_minimal_variant_price.py::test_update_discounted_prices_returns_changed_prices_when_discount_applied",
           "status": "pass",
-          "ms": 97,
+          "ms": 278,
           "problem": ""
         }
       ]
@@ -753,12 +749,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 106,
+      "ms": 262,
       "items": [
         {
           "node": "saleor/product/tests/test_tasks.py::test_recalculate_discounted_price_triggers_variant_price_updated_webhook",
           "status": "pass",
-          "ms": 106,
+          "ms": 262,
           "problem": ""
         }
       ]
@@ -770,12 +766,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 85,
+      "ms": 227,
       "items": [
         {
           "node": "saleor/product/tests/test_tasks.py::test_recalculate_discounted_price_no_webhook_when_prices_unchanged",
           "status": "pass",
-          "ms": 85,
+          "ms": 227,
           "problem": ""
         }
       ]
@@ -787,12 +783,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 1193,
+      "ms": 3656,
       "items": [
         {
           "node": "saleor/tests/e2e/checkout/discounts/vouchers/test_checkout_with_fixed_voucher.py::test_checkout_use_fixed_voucher_core_0901",
           "status": "pass",
-          "ms": 1193,
+          "ms": 3656,
           "problem": ""
         }
       ]
@@ -804,12 +800,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 116,
+      "ms": 398,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_add_promo_code.py::test_checkout_add_promo_code_invalid_promo_code",
           "status": "pass",
-          "ms": 116,
+          "ms": 398,
           "problem": ""
         }
       ]
@@ -821,12 +817,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 207,
+      "ms": 796,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_add_promo_code.py::test_checkout_add_voucher_code_invalidates_price",
           "status": "pass",
-          "ms": 207,
+          "ms": 796,
           "problem": ""
         }
       ]
@@ -838,12 +834,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 290,
+      "ms": 1085,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_add_promo_code.py::test_checkout_add_promo_code_marks_shipping_methods_as_stale",
           "status": "pass",
-          "ms": 290,
+          "ms": 1085,
           "problem": ""
         }
       ]
@@ -855,12 +851,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 148,
+      "ms": 465,
       "items": [
         {
           "node": "saleor/graphql/checkout/tests/mutations/test_checkout_add_promo_code.py::test_checkout_add_voucher_triggers_webhooks",
           "status": "pass",
-          "ms": 148,
+          "ms": 465,
           "problem": ""
         }
       ]
@@ -872,12 +868,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 213,
+      "ms": 519,
       "items": [
         {
           "node": "saleor/graphql/order/tests/queries/test_order_can_finalize.py::test_can_finalize_order",
           "status": "pass",
-          "ms": 213,
+          "ms": 519,
           "problem": ""
         }
       ]
@@ -889,12 +885,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 41,
+      "ms": 90,
       "items": [
         {
           "node": "saleor/graphql/order/tests/queries/test_order_can_finalize.py::test_can_finalize_order_no_order_lines",
           "status": "pass",
-          "ms": 41,
+          "ms": 90,
           "problem": ""
         }
       ]
@@ -906,12 +902,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 211,
+      "ms": 460,
       "items": [
         {
           "node": "saleor/graphql/order/tests/queries/test_order_can_finalize.py::test_can_finalize_order_product_unavailable_for_purchase",
           "status": "pass",
-          "ms": 211,
+          "ms": 460,
           "problem": ""
         }
       ]
@@ -923,18 +919,18 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 188,
+      "ms": 325,
       "items": [
         {
           "node": "saleor/warehouse/tests/test_stock_availability.py::test_get_available_quantity_with_equal_quantities_in_different_stocks[Different in-stock quantity in both warehouses-stock_quantities0-3-3]",
           "status": "pass",
-          "ms": 96,
+          "ms": 160,
           "problem": ""
         },
         {
           "node": "saleor/warehouse/tests/test_stock_availability.py::test_get_available_quantity_with_equal_quantities_in_different_stocks[Same in-stock quantity in both warehouses-stock_quantities1-3-4]",
           "status": "pass",
-          "ms": 92,
+          "ms": 165,
           "problem": ""
         }
       ]
@@ -946,12 +942,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 1191,
+      "ms": 2899,
       "items": [
         {
           "node": "saleor/tests/e2e/orders/test_draft_order_complete_with_transaction.py::test_draft_order_complete_with_transaction_CORE_0221",
           "status": "pass",
-          "ms": 1191,
+          "ms": 2899,
           "problem": ""
         }
       ]
@@ -963,12 +959,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 307,
+      "ms": 712,
       "items": [
         {
           "node": "saleor/graphql/order/tests/mutations/test_draft_order_complete.py::test_draft_order_complete",
           "status": "pass",
-          "ms": 307,
+          "ms": 712,
           "problem": ""
         }
       ]
@@ -980,12 +976,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 187,
+      "ms": 525,
       "items": [
         {
           "node": "saleor/graphql/order/tests/mutations/test_draft_order_complete.py::test_draft_order_complete_out_of_stock_variant",
           "status": "pass",
-          "ms": 187,
+          "ms": 525,
           "problem": ""
         }
       ]
@@ -997,24 +993,24 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 89,
+      "ms": 172,
       "items": [
         {
           "node": "saleor/order/tests/test_notifications.py::test_send_email_order_confirmation_only_to_staff[default args should notify customers-input_kwargs0-True]",
           "status": "pass",
-          "ms": 32,
+          "ms": 70,
           "problem": ""
         },
         {
           "node": "saleor/order/tests/test_notifications.py::test_send_email_order_confirmation_only_to_staff[notify_customer=True should notify customers-input_kwargs1-True]",
           "status": "pass",
-          "ms": 28,
+          "ms": 58,
           "problem": ""
         },
         {
           "node": "saleor/order/tests/test_notifications.py::test_send_email_order_confirmation_only_to_staff[notify_customer=False should not notify customers-input_kwargs2-False]",
           "status": "pass",
-          "ms": 29,
+          "ms": 44,
           "problem": ""
         }
       ]
@@ -1026,12 +1022,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 70,
+      "ms": 154,
       "items": [
         {
           "node": "saleor/order/tests/test_calculations.py::test_recalculate_with_plugins",
           "status": "pass",
-          "ms": 70,
+          "ms": 154,
           "problem": ""
         }
       ]
@@ -1043,30 +1039,30 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 288,
+      "ms": 676,
       "items": [
         {
           "node": "saleor/order/tests/test_calculations.py::test_recalculate_with_plugin_undiscounted_total[shipping_discount0-True-expected_net0-expected_gross0]",
           "status": "pass",
-          "ms": 70,
+          "ms": 187,
           "problem": ""
         },
         {
           "node": "saleor/order/tests/test_calculations.py::test_recalculate_with_plugin_undiscounted_total[shipping_discount0-False-expected_net1-expected_gross1]",
           "status": "pass",
-          "ms": 75,
+          "ms": 130,
           "problem": ""
         },
         {
           "node": "saleor/order/tests/test_calculations.py::test_recalculate_with_plugin_undiscounted_total[shipping_discount1-True-expected_net0-expected_gross0]",
           "status": "pass",
-          "ms": 71,
+          "ms": 182,
           "problem": ""
         },
         {
           "node": "saleor/order/tests/test_calculations.py::test_recalculate_with_plugin_undiscounted_total[shipping_discount1-False-expected_net1-expected_gross1]",
           "status": "pass",
-          "ms": 72,
+          "ms": 177,
           "problem": ""
         }
       ]
@@ -1078,12 +1074,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 116,
+      "ms": 218,
       "items": [
         {
           "node": "saleor/graphql/order/tests/mutations/test_order_cancel.py::test_order_cancel",
           "status": "pass",
-          "ms": 116,
+          "ms": 218,
           "problem": ""
         }
       ]
@@ -1095,12 +1091,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 103,
+      "ms": 159,
       "items": [
         {
           "node": "saleor/graphql/order/tests/mutations/test_order_cancel.py::test_order_cancel_no_channel_access",
           "status": "pass",
-          "ms": 103,
+          "ms": 159,
           "problem": ""
         }
       ]
@@ -1112,12 +1108,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 124,
+      "ms": 203,
       "items": [
         {
           "node": "saleor/graphql/order/tests/test_order_clean.py::test_clean_order_cancel_canceled_order",
           "status": "pass",
-          "ms": 124,
+          "ms": 203,
           "problem": ""
         }
       ]
@@ -1129,12 +1125,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 142,
+      "ms": 257,
       "items": [
         {
           "node": "saleor/order/tests/test_order_actions.py::test_cancel_order",
           "status": "pass",
-          "ms": 142,
+          "ms": 257,
           "problem": ""
         }
       ]
@@ -1146,12 +1142,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 105,
+      "ms": 174,
       "items": [
         {
           "node": "saleor/graphql/order/tests/mutations/test_order_cancel.py::test_order_cancel_with_bought_gift_cards",
           "status": "pass",
-          "ms": 105,
+          "ms": 174,
           "problem": ""
         }
       ]
@@ -1163,12 +1159,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 141,
+      "ms": 224,
       "items": [
         {
           "node": "saleor/graphql/order/tests/mutations/test_order_refund.py::test_order_refund",
           "status": "pass",
-          "ms": 141,
+          "ms": 224,
           "problem": ""
         }
       ]
@@ -1180,12 +1176,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 140,
+      "ms": 311,
       "items": [
         {
           "node": "saleor/graphql/order/tests/mutations/test_order_refund.py::test_order_fully_refunded",
           "status": "pass",
-          "ms": 140,
+          "ms": 311,
           "problem": ""
         }
       ]
@@ -1197,12 +1193,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 63,
+      "ms": 155,
       "items": [
         {
           "node": "saleor/graphql/order/tests/mutations/test_order_refund.py::test_order_refund_with_gift_card_lines",
           "status": "pass",
-          "ms": 63,
+          "ms": 155,
           "problem": ""
         }
       ]
@@ -1214,12 +1210,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 15,
+      "ms": 36,
       "items": [
         {
           "node": "saleor/graphql/order/tests/test_order_clean.py::test_clean_order_refund_payment",
           "status": "pass",
-          "ms": 15,
+          "ms": 36,
           "problem": ""
         }
       ]
@@ -1231,12 +1227,12 @@
       "failed": 0,
       "errors": 0,
       "skipped": 0,
-      "ms": 1149,
+      "ms": 329,
       "items": [
         {
           "node": "saleor/payment/tests/test_gateway.py::test_partial_refund_payment",
           "status": "pass",
-          "ms": 1149,
+          "ms": 329,
           "problem": ""
         }
       ]
@@ -1324,6 +1320,51 @@
           "line": 36
         }
       ]
+    },
+    {
+      "at": "2026-12-16T05:44:38+00:00",
+      "total": 76,
+      "passed": 72,
+      "failed": 4,
+      "skipped": 0,
+      "errors": 0,
+      "runnerHash": "bc01ac0c99ff92a5b378e7e05bb2f5fecac76f8f6fdedcfb8559c00811a28b81",
+      "source": "pytest-reports",
+      "failures": [
+        {
+          "id": "cartE2E",
+          "node": "saleor/tests/e2e/checkout/discounts/sales/test_checkout_product_on_fixed_sale.py::test_checkout_products_on_fixed_sale_core_1002",
+          "status": "fail",
+          "problem": "AssertionError · 测试第 142 行 · 按商品准备顺序编号，返回顺序为 [2, 1]",
+          "line": 142
+        },
+        {
+          "id": "fulfillInput",
+          "node": "saleor/graphql/order/tests/mutations/test_order_fulfill.py::test_order_fulfill[False]",
+          "status": "fail",
+          "problem": "AssertionError · 测试第 127 行 · 按顺序读到的订单行数量为 [2, 3]，两行创建时间相同",
+          "line": 127
+        },
+        {
+          "id": "fulfillCreate",
+          "node": "saleor/order/tests/test_fulfillments_actions.py::test_create_fulfillments",
+          "status": "fail",
+          "problem": "ValidationError · 测试第 36 行 · 按顺序读到的订单行数量为 [2, 3]，两行创建时间相同",
+          "line": 36
+        },
+        {
+          "id": "fulfillApproval",
+          "node": "saleor/order/tests/test_fulfillments_actions.py::test_create_fulfillments_require_approval",
+          "status": "fail",
+          "problem": "ValidationError · 测试第 114 行 · 按顺序读到的订单行数量为 [2, 3]，两行创建时间相同",
+          "line": 114
+        }
+      ],
+      "clock": {
+        "platform": "Windows",
+        "implementation": "GetSystemTimeAsFileTime()",
+        "resolutionMs": 15.625
+      }
     }
   ]
 }

@@ -1,0 +1,2233 @@
+{
+  "pin": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+  "engine": "PostgreSQL 15.20",
+  "django": "5.2.20",
+  "migrations": 1495,
+  "runner": "scripts/prove-checkout-exits.py",
+  "runnerHash": "ca91dc157927488370251dcb5c620fbaf5d733a85fd6c42a12af309d5a3bfc36",
+  "helpers": {
+    "scripts/prove-branches.py": "051eb4025fbf78b40870db363aceeeeb32c443ff3f650c52871df54a26038850",
+    "scripts/prove-quality.py": "bc01ac0c99ff92a5b378e7e05bb2f5fecac76f8f6fdedcfb8559c00811a28b81",
+    "scripts/prove-locks.py": "e3313249ff88f1d5254c9857b4bbba218a13f726fbf0f01431586b3029f8401e",
+    "scripts/saleor_env.py": "a8e5b29a62265872fe836059922851654d4bfcb674c92890d5e54919bb6ffb85",
+    "scripts/saleor_database.py": "86af5f857bedb40aa7a5a02806eb84abf8c366df3e8f2d2d7a7d3abdcb95b51d"
+  },
+  "inputs": {
+    "saleor/graphql/checkout/mutations/checkout_complete.py": "7bb350e0041aa80fc2effe179a66e7d872aaaa5eeb999f32c863ff7260b40826",
+    "saleor/checkout/complete_checkout.py": "9f408b4d43692dfeaf25607b057534d48311513a77b8f391ff7382792f15d379",
+    "saleor/order/models.py": "1b73449b345e09bf8c654f7c323f73a67fcd040c83b3b23beea78b72cce4d10c",
+    "saleor/product/models.py": "157d7c3a68bd1857af2bbe435ff0c391825dbd3808bbd58949603df1b62f9a48",
+    "saleor/warehouse/availability.py": "f7b8a342ff95b5c24e324e7cb2c99e7c6073fddf40747bb6c22806bbc51111db",
+    "saleor/warehouse/management.py": "03cbde44b995b5607d1d9e56d296abb34ba7dca2b87ab1dfe7547330a969dacf"
+  },
+  "ok": true,
+  "request": "mutation CheckoutComplete($id: ID) {\n  checkoutComplete(id: $id) {\n    order { id number } confirmationNeeded\n    errors { field code message }\n  }\n}",
+  "endpoint": "/graphql/",
+  "cases": [
+    {
+      "id": "payment-inactive",
+      "path": "payment",
+      "branch": "inactive",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "paymentActive": true,
+        "pendingRefunds": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 2,
+        "paymentActive": false,
+        "pendingRefunds": 0
+      },
+      "response": {
+        "status": 200,
+        "order": false,
+        "confirmationNeeded": false,
+        "errors": [
+          {
+            "field": null,
+            "code": "INACTIVE_PAYMENT",
+            "message": "The payment with pspReference: None is inactive."
+          }
+        ]
+      },
+      "trace": [
+        "payment",
+        "precheckPassed",
+        "reserve",
+        "commit",
+        "gateway",
+        "deactivatePayment",
+        "failureHandler",
+        "refundOrVoidRequested",
+        "commit",
+        "graphqlErrors",
+        "response"
+      ],
+      "precheck": {
+        "requested": 2,
+        "available": 7,
+        "passed": true
+      },
+      "allocation": null,
+      "failure": null,
+      "quotaCheck": null,
+      "quotaResult": null,
+      "postPayment": null,
+      "refundOngoing": null,
+      "lookupFound": null,
+      "title": "网关返回后支付失效",
+      "summary": "模拟网关将支付记录标为停用。刷新后触发失败处理并请求补偿，接口返回 INACTIVE_PAYMENT。两件临时预留仍在。",
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 364,
+          "label": "真实结算入口",
+          "match": "order, action_required, action_data = complete_checkout("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1790,
+          "label": "支付对象路径",
+          "match": "return complete_checkout_with_payment("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 2033,
+          "label": "写入临时预留",
+          "match": "Reservation.objects.bulk_create(reservations)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1089,
+          "label": "网关调用点，使用替身",
+          "match": "txn = gateway.process_payment("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1947,
+          "label": "刷新支付",
+          "match": "payment.refresh_from_db()"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1949,
+          "label": "处理失败",
+          "match": "_complete_checkout_fail_handler("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1958,
+          "label": "错误码",
+          "match": "code=CheckoutErrorCode.INACTIVE_PAYMENT.value,"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 2072,
+          "label": "请求退款或撤销，使用替身",
+          "match": "gateway.payment_refund_or_void("
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "payment-confirm",
+      "path": "payment",
+      "branch": "confirm",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "paymentActive": true,
+        "pendingRefunds": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 2,
+        "paymentActive": true,
+        "pendingRefunds": 0
+      },
+      "response": {
+        "status": 200,
+        "order": false,
+        "confirmationNeeded": true,
+        "errors": []
+      },
+      "trace": [
+        "payment",
+        "precheckPassed",
+        "reserve",
+        "commit",
+        "gateway",
+        "requireAction",
+        "commit",
+        "postPaymentResult",
+        "commit",
+        "response"
+      ],
+      "precheck": {
+        "requested": 2,
+        "available": 7,
+        "passed": true
+      },
+      "allocation": null,
+      "failure": null,
+      "quotaCheck": null,
+      "quotaResult": null,
+      "postPayment": {
+        "order": false,
+        "actionRequired": true,
+        "actionData": {
+          "step": "verify"
+        }
+      },
+      "refundOngoing": null,
+      "lookupFound": null,
+      "title": "等待支付确认",
+      "summary": "模拟网关要求额外确认，支付后处理返回确认数据，未检查退款状态。接口要求确认，无订单、无错误。仍有两件临时预留。",
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 364,
+          "label": "真实结算入口",
+          "match": "order, action_required, action_data = complete_checkout("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1790,
+          "label": "支付对象路径",
+          "match": "return complete_checkout_with_payment("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 2033,
+          "label": "写入临时预留",
+          "match": "Reservation.objects.bulk_create(reservations)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1089,
+          "label": "网关调用点，使用替身",
+          "match": "txn = gateway.process_payment("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1179,
+          "label": "读取确认要求",
+          "match": "action_required = txn.action_required"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1181,
+          "label": "保留确认数据",
+          "match": "action_data = txn.action_required_data"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1191,
+          "label": "短路跳过建单",
+          "match": "if not action_required and not _is_refund_ongoing(payment):"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1232,
+          "label": "返回支付状态",
+          "match": "return order, action_required, action_data"
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 381,
+          "label": "映射确认标记",
+          "match": "confirmation_needed=action_required,"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "payment-refunding",
+      "path": "payment",
+      "branch": "refunding",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "paymentActive": true,
+        "pendingRefunds": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 2,
+        "paymentActive": true,
+        "pendingRefunds": 1
+      },
+      "response": {
+        "status": 200,
+        "order": false,
+        "confirmationNeeded": false,
+        "errors": []
+      },
+      "trace": [
+        "payment",
+        "precheckPassed",
+        "reserve",
+        "commit",
+        "gateway",
+        "registerRefund",
+        "commit",
+        "refundOngoing",
+        "postPaymentResult",
+        "commit",
+        "response"
+      ],
+      "precheck": {
+        "requested": 2,
+        "available": 7,
+        "passed": true
+      },
+      "allocation": null,
+      "failure": null,
+      "quotaCheck": null,
+      "quotaResult": null,
+      "postPayment": {
+        "order": false,
+        "actionRequired": false,
+        "actionData": {}
+      },
+      "refundOngoing": true,
+      "lookupFound": null,
+      "title": "退款处理中",
+      "summary": "模拟网关登记一条成功的 REFUND_ONGOING 交易。查询返回真，跳过建单。接口无订单、无错误，也不要求确认。仍有两件临时预留。",
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 364,
+          "label": "真实结算入口",
+          "match": "order, action_required, action_data = complete_checkout("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1790,
+          "label": "支付对象路径",
+          "match": "return complete_checkout_with_payment("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 2033,
+          "label": "写入临时预留",
+          "match": "Reservation.objects.bulk_create(reservations)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1089,
+          "label": "网关调用点，使用替身",
+          "match": "txn = gateway.process_payment("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1239,
+          "label": "查询退款交易",
+          "match": "kind=TransactionKind.REFUND_ONGOING, is_success=True"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1191,
+          "label": "跳过建单",
+          "match": "if not action_required and not _is_refund_ongoing(payment):"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1232,
+          "label": "返回支付状态",
+          "match": "return order, action_required, action_data"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "payment-missing-before",
+      "path": "payment",
+      "branch": "missing-before",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "paymentActive": true,
+        "pendingRefunds": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": false,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "paymentActive": true,
+        "pendingRefunds": 0
+      },
+      "response": {
+        "status": 200,
+        "order": false,
+        "confirmationNeeded": false,
+        "errors": []
+      },
+      "trace": [
+        "payment",
+        "precheckPassed",
+        "reserve",
+        "commit",
+        "checkoutRemoved",
+        "lookupOrder",
+        "commit",
+        "response"
+      ],
+      "precheck": {
+        "requested": 2,
+        "available": 7,
+        "passed": true
+      },
+      "allocation": null,
+      "failure": null,
+      "quotaCheck": null,
+      "quotaResult": null,
+      "postPayment": null,
+      "refundOngoing": null,
+      "lookupFound": false,
+      "title": "网关调用前结算单消失",
+      "summary": "尚未调用网关。独立连接删除测试结算单及关联预留，没有建单。重读为空，按令牌也未找到订单。接口无订单、无错误，未要求确认。",
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 364,
+          "label": "真实结算入口",
+          "match": "order, action_required, action_data = complete_checkout("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1790,
+          "label": "支付对象路径",
+          "match": "return complete_checkout_with_payment("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 2033,
+          "label": "写入临时预留",
+          "match": "Reservation.objects.bulk_create(reservations)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1927,
+          "label": "重读结算单为空",
+          "match": "if not checkout:"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1928,
+          "label": "按令牌查订单",
+          "match": "order = Order.objects.get_by_checkout_token(checkout_pk)"
+        },
+        {
+          "file": "saleor/order/models.py",
+          "line": 51,
+          "label": "只查非草稿订单，可能返回空",
+          "match": "return self.non_draft().filter(checkout_token=token).first()"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1929,
+          "label": "提前返回",
+          "match": "return order, False, {}"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "payment-missing-after",
+      "path": "payment",
+      "branch": "missing-after",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "paymentActive": true,
+        "pendingRefunds": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": false,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "paymentActive": true,
+        "pendingRefunds": 0
+      },
+      "response": {
+        "status": 200,
+        "order": false,
+        "confirmationNeeded": false,
+        "errors": []
+      },
+      "trace": [
+        "payment",
+        "precheckPassed",
+        "reserve",
+        "commit",
+        "gateway",
+        "commit",
+        "checkoutRemoved",
+        "lookupOrder",
+        "commit",
+        "response"
+      ],
+      "precheck": {
+        "requested": 2,
+        "available": 7,
+        "passed": true
+      },
+      "allocation": null,
+      "failure": null,
+      "quotaCheck": null,
+      "quotaResult": null,
+      "postPayment": null,
+      "refundOngoing": null,
+      "lookupFound": false,
+      "title": "网关返回后结算单消失",
+      "summary": "已调用模拟网关。独立连接删除测试结算单及关联预留，没有建单。重读为空，按令牌也未找到订单。接口无订单、无错误，未要求确认。",
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 364,
+          "label": "真实结算入口",
+          "match": "order, action_required, action_data = complete_checkout("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1790,
+          "label": "支付对象路径",
+          "match": "return complete_checkout_with_payment("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 2033,
+          "label": "写入临时预留",
+          "match": "Reservation.objects.bulk_create(reservations)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1089,
+          "label": "网关调用点，使用替身",
+          "match": "txn = gateway.process_payment("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1967,
+          "label": "重读结算单为空",
+          "match": "if not checkout:"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1968,
+          "label": "按令牌查订单",
+          "match": "order = Order.objects.get_by_checkout_token(checkout_info.checkout.token)"
+        },
+        {
+          "file": "saleor/order/models.py",
+          "line": 51,
+          "label": "只查非草稿订单，可能返回空",
+          "match": "return self.non_draft().filter(checkout_token=token).first()"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1969,
+          "label": "提前返回",
+          "match": "return order, False, {}"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "transaction-preorder",
+      "path": "transaction",
+      "branch": "preorder",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 7,
+        "globalLimit": 7,
+        "preorderCount": 0,
+        "preorderQuantity": 0,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 1,
+        "orderLineCount": 1,
+        "orderStatus": "unconfirmed",
+        "checkoutExists": false,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 7,
+        "globalLimit": 7,
+        "preorderCount": 1,
+        "preorderQuantity": 2,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "response": {
+        "status": 200,
+        "order": true,
+        "confirmationNeeded": false,
+        "errors": []
+      },
+      "trace": [
+        "transaction",
+        "insertOrder",
+        "quotaPassed",
+        "insertLine",
+        "allocateStocks",
+        "allocatePreorders",
+        "lockQuota",
+        "quotaReady",
+        "insertPreorder",
+        "deleteCheckout",
+        "commit",
+        "orderCreated",
+        "confirmation",
+        "response"
+      ],
+      "precheck": null,
+      "allocation": null,
+      "failure": null,
+      "quotaCheck": {
+        "requested": 2,
+        "channel": 7,
+        "globalAvailable": 7,
+        "passed": true
+      },
+      "quotaResult": {
+        "channel": 7,
+        "globalAvailable": 7,
+        "allocated": 2,
+        "shortage": null,
+        "lockState": "55P03"
+      },
+      "postPayment": null,
+      "refundOngoing": null,
+      "lookupFound": null,
+      "title": "仅预购商品，跳过普通分配",
+      "summary": "普通分配服务提前返回。预购写入一条两件的 PreorderAllocation，未新增普通分配，实物库存保持 7 件。",
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 364,
+          "label": "真实结算入口",
+          "match": "order, action_required, action_data = complete_checkout("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1777,
+          "label": "交易记录路径",
+          "match": "order = complete_checkout_with_transaction("
+        },
+        {
+          "file": "saleor/product/models.py",
+          "line": 372,
+          "label": "预购配置接口已移除，实验在数据库中预置标记",
+          "match": "# TODO remove after 3.24: preorder API was removed in 3.24"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 187,
+          "label": "有预购行才核对额度",
+          "match": "check_preorder_threshold_bulk("
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 512,
+          "label": "渠道上限",
+          "match": "if quantity > available_channel_quantity:"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 529,
+          "label": "全局上限",
+          "match": "if quantity > global_availability:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 123,
+          "label": "无普通库存行时跳过普通分配",
+          "match": "if not order_lines_info:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 826,
+          "label": "锁定规格渠道记录",
+          "match": ".select_for_update(of=(\"self\",))"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 892,
+          "label": "试分配预购额度",
+          "match": "allocation_item, insufficient_stock = _create_preorder_allocation("
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 954,
+          "label": "核对全局余额",
+          "match": "if quantity > global_availability:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 960,
+          "label": "构造预购分配",
+          "match": "PreorderAllocation("
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 909,
+          "label": "批量保存",
+          "match": "PreorderAllocation.objects.bulk_create(allocations)"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "transaction-channel-limit",
+      "path": "transaction",
+      "branch": "channel-limit",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 1,
+        "globalLimit": 7,
+        "preorderCount": 0,
+        "preorderQuantity": 0,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 1,
+        "globalLimit": 7,
+        "preorderCount": 0,
+        "preorderQuantity": 0,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "response": {
+        "status": 200,
+        "order": false,
+        "confirmationNeeded": false,
+        "errors": [
+          {
+            "field": null,
+            "code": "INSUFFICIENT_STOCK",
+            "message": "Insufficient product stock: probe-6-main"
+          }
+        ]
+      },
+      "trace": [
+        "transaction",
+        "insertOrder",
+        "insufficientStock",
+        "quotaFailed",
+        "failureHandler",
+        "rollback",
+        "toValidationError",
+        "graphqlErrors",
+        "response"
+      ],
+      "precheck": null,
+      "allocation": null,
+      "failure": {
+        "type": "InsufficientStock",
+        "code": "insufficient_stock",
+        "availableQuantity": 1,
+        "hasOrderLine": false
+      },
+      "quotaCheck": {
+        "requested": 2,
+        "channel": 1,
+        "globalAvailable": 7,
+        "passed": false
+      },
+      "quotaResult": null,
+      "postPayment": null,
+      "refundOngoing": null,
+      "lookupFound": null,
+      "title": "渠道预购额度不足",
+      "summary": "预购两件，一项上限为 1，另一项为 7。预检即抛出缺额异常，明细保留可用量 1。未进入分配，建单事务回滚。",
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 364,
+          "label": "真实结算入口",
+          "match": "order, action_required, action_data = complete_checkout("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1777,
+          "label": "交易记录路径",
+          "match": "order = complete_checkout_with_transaction("
+        },
+        {
+          "file": "saleor/product/models.py",
+          "line": 372,
+          "label": "预购配置接口已移除，实验在数据库中预置标记",
+          "match": "# TODO remove after 3.24: preorder API was removed in 3.24"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 187,
+          "label": "有预购行才核对额度",
+          "match": "check_preorder_threshold_bulk("
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 512,
+          "label": "渠道上限",
+          "match": "if quantity > available_channel_quantity:"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 529,
+          "label": "全局上限",
+          "match": "if quantity > global_availability:"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 538,
+          "label": "抛出预检异常",
+          "match": "raise InsufficientStock(insufficient_stocks)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1848,
+          "label": "包装校验错误",
+          "match": "error = prepare_insufficient_stock_checkout_validation_error(e)"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "transaction-global-limit",
+      "path": "transaction",
+      "branch": "global-limit",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 7,
+        "globalLimit": 1,
+        "preorderCount": 0,
+        "preorderQuantity": 0,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 7,
+        "globalLimit": 1,
+        "preorderCount": 0,
+        "preorderQuantity": 0,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "response": {
+        "status": 200,
+        "order": false,
+        "confirmationNeeded": false,
+        "errors": [
+          {
+            "field": null,
+            "code": "INSUFFICIENT_STOCK",
+            "message": "Insufficient product stock: probe-7-main"
+          }
+        ]
+      },
+      "trace": [
+        "transaction",
+        "insertOrder",
+        "insufficientStock",
+        "quotaFailed",
+        "failureHandler",
+        "rollback",
+        "toValidationError",
+        "graphqlErrors",
+        "response"
+      ],
+      "precheck": null,
+      "allocation": null,
+      "failure": {
+        "type": "InsufficientStock",
+        "code": "insufficient_stock",
+        "availableQuantity": 1,
+        "hasOrderLine": false
+      },
+      "quotaCheck": {
+        "requested": 2,
+        "channel": 7,
+        "globalAvailable": 1,
+        "passed": false
+      },
+      "quotaResult": null,
+      "postPayment": null,
+      "refundOngoing": null,
+      "lookupFound": null,
+      "title": "全局预购额度不足",
+      "summary": "预购两件，一项上限为 1，另一项为 7。预检即抛出缺额异常，明细保留可用量 1。未进入分配，建单事务回滚。",
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 364,
+          "label": "真实结算入口",
+          "match": "order, action_required, action_data = complete_checkout("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1777,
+          "label": "交易记录路径",
+          "match": "order = complete_checkout_with_transaction("
+        },
+        {
+          "file": "saleor/product/models.py",
+          "line": 372,
+          "label": "预购配置接口已移除，实验在数据库中预置标记",
+          "match": "# TODO remove after 3.24: preorder API was removed in 3.24"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 187,
+          "label": "有预购行才核对额度",
+          "match": "check_preorder_threshold_bulk("
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 512,
+          "label": "渠道上限",
+          "match": "if quantity > available_channel_quantity:"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 529,
+          "label": "全局上限",
+          "match": "if quantity > global_availability:"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 538,
+          "label": "抛出预检异常",
+          "match": "raise InsufficientStock(insufficient_stocks)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1848,
+          "label": "包装校验错误",
+          "match": "error = prepare_insufficient_stock_checkout_validation_error(e)"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "transaction-mixed",
+      "path": "transaction",
+      "branch": "mixed",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 7,
+        "globalLimit": 7,
+        "preorderCount": 0,
+        "preorderQuantity": 0,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 2,
+        "allocationCount": 1,
+        "allocationQuantity": 2,
+        "orderCount": 1,
+        "orderLineCount": 2,
+        "orderStatus": "unconfirmed",
+        "checkoutExists": false,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 7,
+        "globalLimit": 7,
+        "preorderCount": 1,
+        "preorderQuantity": 2,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "response": {
+        "status": 200,
+        "order": true,
+        "confirmationNeeded": false,
+        "errors": []
+      },
+      "trace": [
+        "transaction",
+        "insertOrder",
+        "precheckPassed",
+        "quotaPassed",
+        "insertLine",
+        "allocateStocks",
+        "lockStock",
+        "allocationReady",
+        "insertAllocation",
+        "updateAllocated",
+        "allocatePreorders",
+        "lockQuota",
+        "quotaReady",
+        "insertPreorder",
+        "deleteCheckout",
+        "commit",
+        "orderCreated",
+        "confirmation",
+        "response"
+      ],
+      "precheck": {
+        "requested": 2,
+        "available": 7,
+        "passed": true
+      },
+      "allocation": {
+        "lockedQuantity": 7,
+        "alreadyAllocated": 0,
+        "reserved": 0,
+        "available": 7,
+        "requested": 2,
+        "candidateQuantity": 2,
+        "shortages": [],
+        "allocations": [
+          2
+        ],
+        "lockState": "55P03"
+      },
+      "failure": null,
+      "quotaCheck": {
+        "requested": 2,
+        "channel": 7,
+        "globalAvailable": 7,
+        "passed": true
+      },
+      "quotaResult": {
+        "channel": 7,
+        "globalAvailable": 7,
+        "allocated": 2,
+        "shortage": null,
+        "lockState": "55P03"
+      },
+      "postPayment": null,
+      "refundOngoing": null,
+      "lookupFound": null,
+      "title": "普通和预购商品一起建单",
+      "summary": "普通行写入 Allocation 并增加两件已分配量。预购行单独写入两件 PreorderAllocation。一个订单包含两行。",
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 364,
+          "label": "真实结算入口",
+          "match": "order, action_required, action_data = complete_checkout("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1777,
+          "label": "交易记录路径",
+          "match": "order = complete_checkout_with_transaction("
+        },
+        {
+          "file": "saleor/product/models.py",
+          "line": 372,
+          "label": "预购配置接口已移除，实验在数据库中预置标记",
+          "match": "# TODO remove after 3.24: preorder API was removed in 3.24"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 187,
+          "label": "有预购行才核对额度",
+          "match": "check_preorder_threshold_bulk("
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 512,
+          "label": "渠道上限",
+          "match": "if quantity > available_channel_quantity:"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 529,
+          "label": "全局上限",
+          "match": "if quantity > global_availability:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 123,
+          "label": "无普通库存行时跳过普通分配",
+          "match": "if not order_lines_info:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 826,
+          "label": "锁定规格渠道记录",
+          "match": ".select_for_update(of=(\"self\",))"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 892,
+          "label": "试分配预购额度",
+          "match": "allocation_item, insufficient_stock = _create_preorder_allocation("
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 954,
+          "label": "核对全局余额",
+          "match": "if quantity > global_availability:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 960,
+          "label": "构造预购分配",
+          "match": "PreorderAllocation("
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 909,
+          "label": "批量保存",
+          "match": "PreorderAllocation.objects.bulk_create(allocations)"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "transaction-quota-race",
+      "path": "transaction",
+      "branch": "quota-race",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 7,
+        "globalLimit": 7,
+        "preorderCount": 0,
+        "preorderQuantity": 0,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 1,
+        "globalLimit": 7,
+        "preorderCount": 0,
+        "preorderQuantity": 0,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "response": {
+        "status": 200,
+        "order": false,
+        "confirmationNeeded": false,
+        "errors": [
+          {
+            "field": null,
+            "code": "INSUFFICIENT_STOCK",
+            "message": "Insufficient product stock: probe-9-control"
+          }
+        ]
+      },
+      "trace": [
+        "transaction",
+        "insertOrder",
+        "precheckPassed",
+        "quotaPassed",
+        "insertLine",
+        "allocateStocks",
+        "lockStock",
+        "allocationReady",
+        "insertAllocation",
+        "updateAllocated",
+        "allocatePreorders",
+        "quotaCommitted",
+        "lockQuota",
+        "quotaRejected",
+        "insufficientStock",
+        "rollbackSavepoint",
+        "failureHandler",
+        "rollback",
+        "toValidationError",
+        "graphqlErrors",
+        "response"
+      ],
+      "precheck": {
+        "requested": 2,
+        "available": 7,
+        "passed": true
+      },
+      "allocation": {
+        "lockedQuantity": 7,
+        "alreadyAllocated": 0,
+        "reserved": 0,
+        "available": 7,
+        "requested": 2,
+        "candidateQuantity": 2,
+        "shortages": [],
+        "allocations": [
+          2
+        ],
+        "lockState": "55P03"
+      },
+      "failure": {
+        "type": "InsufficientStock",
+        "code": "insufficient_stock",
+        "availableQuantity": 1,
+        "hasOrderLine": false
+      },
+      "quotaCheck": {
+        "requested": 2,
+        "channel": 7,
+        "globalAvailable": 7,
+        "passed": true
+      },
+      "quotaResult": {
+        "channel": 1,
+        "globalAvailable": null,
+        "allocated": null,
+        "shortage": 1,
+        "lockState": "55P03"
+      },
+      "postPayment": null,
+      "refundOngoing": null,
+      "lookupFound": null,
+      "title": "普通分配写入后，预购额度降至 1",
+      "summary": "普通和预购各两件。另一连接在预购锁前把渠道上限从 7 改为 1。已写入的普通分配也被撤销，订单未保留。外层建单事务回滚。",
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 364,
+          "label": "真实结算入口",
+          "match": "order, action_required, action_data = complete_checkout("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1777,
+          "label": "交易记录路径",
+          "match": "order = complete_checkout_with_transaction("
+        },
+        {
+          "file": "saleor/product/models.py",
+          "line": 372,
+          "label": "预购配置接口已移除，实验在数据库中预置标记",
+          "match": "# TODO remove after 3.24: preorder API was removed in 3.24"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 187,
+          "label": "有预购行才核对额度",
+          "match": "check_preorder_threshold_bulk("
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 512,
+          "label": "渠道上限",
+          "match": "if quantity > available_channel_quantity:"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 529,
+          "label": "全局上限",
+          "match": "if quantity > global_availability:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 123,
+          "label": "无普通库存行时跳过普通分配",
+          "match": "if not order_lines_info:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 826,
+          "label": "锁定规格渠道记录",
+          "match": ".select_for_update(of=(\"self\",))"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 892,
+          "label": "试分配预购额度",
+          "match": "allocation_item, insufficient_stock = _create_preorder_allocation("
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 942,
+          "label": "返回空分配和缺额 1",
+          "match": "return None, InsufficientStockData("
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 906,
+          "label": "预购服务抛错",
+          "match": "raise InsufficientStock(insufficient_stocks)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1698,
+          "label": "调用方处理缺额",
+          "match": "except InsufficientStock:"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1848,
+          "label": "包装校验错误",
+          "match": "error = prepare_insufficient_stock_checkout_validation_error(e)"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "payment-mixed",
+      "path": "payment",
+      "branch": "mixed",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "paymentActive": true,
+        "pendingRefunds": 0,
+        "channelLimit": 7,
+        "globalLimit": 7,
+        "preorderCount": 0,
+        "preorderQuantity": 0,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 2,
+        "allocationCount": 1,
+        "allocationQuantity": 2,
+        "orderCount": 1,
+        "orderLineCount": 2,
+        "orderStatus": "unfulfilled",
+        "checkoutExists": false,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "paymentActive": true,
+        "pendingRefunds": 0,
+        "channelLimit": 7,
+        "globalLimit": 7,
+        "preorderCount": 1,
+        "preorderQuantity": 2,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "response": {
+        "status": 200,
+        "order": true,
+        "confirmationNeeded": false,
+        "errors": []
+      },
+      "trace": [
+        "payment",
+        "precheckPassed",
+        "quotaPassed",
+        "reserve",
+        "commit",
+        "gateway",
+        "commit",
+        "noRefund",
+        "insertOrder",
+        "insertLine",
+        "allocateStocks",
+        "lockStock",
+        "allocationReady",
+        "insertAllocation",
+        "updateAllocated",
+        "allocatePreorders",
+        "lockQuota",
+        "quotaReady",
+        "insertPreorder",
+        "deleteCheckout",
+        "postPaymentResult",
+        "commit",
+        "orderCreated",
+        "confirmation",
+        "response"
+      ],
+      "precheck": {
+        "requested": 2,
+        "available": 7,
+        "passed": true
+      },
+      "allocation": {
+        "lockedQuantity": 7,
+        "alreadyAllocated": 0,
+        "reserved": 0,
+        "available": 7,
+        "requested": 2,
+        "candidateQuantity": 2,
+        "shortages": [],
+        "allocations": [
+          2
+        ],
+        "lockState": "55P03"
+      },
+      "failure": null,
+      "quotaCheck": {
+        "requested": 2,
+        "channel": 7,
+        "globalAvailable": 7,
+        "passed": true
+      },
+      "quotaResult": {
+        "channel": 7,
+        "globalAvailable": 7,
+        "allocated": 2,
+        "shortage": null,
+        "lockState": "55P03"
+      },
+      "postPayment": {
+        "order": true,
+        "actionRequired": false,
+        "actionData": {}
+      },
+      "refundOngoing": false,
+      "lookupFound": null,
+      "title": "普通和预购商品一起建单",
+      "summary": "普通行写入 Allocation 并增加两件已分配量。预购行单独写入两件 PreorderAllocation。一个订单包含两行。",
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 364,
+          "label": "真实结算入口",
+          "match": "order, action_required, action_data = complete_checkout("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1790,
+          "label": "支付对象路径",
+          "match": "return complete_checkout_with_payment("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 2033,
+          "label": "写入临时预留",
+          "match": "Reservation.objects.bulk_create(reservations)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1089,
+          "label": "网关调用点，使用替身",
+          "match": "txn = gateway.process_payment("
+        },
+        {
+          "file": "saleor/product/models.py",
+          "line": 372,
+          "label": "预购配置接口已移除，实验在数据库中预置标记",
+          "match": "# TODO remove after 3.24: preorder API was removed in 3.24"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 187,
+          "label": "有预购行才核对额度",
+          "match": "check_preorder_threshold_bulk("
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 512,
+          "label": "渠道上限",
+          "match": "if quantity > available_channel_quantity:"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 529,
+          "label": "全局上限",
+          "match": "if quantity > global_availability:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 123,
+          "label": "无普通库存行时跳过普通分配",
+          "match": "if not order_lines_info:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 826,
+          "label": "锁定规格渠道记录",
+          "match": ".select_for_update(of=(\"self\",))"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 892,
+          "label": "试分配预购额度",
+          "match": "allocation_item, insufficient_stock = _create_preorder_allocation("
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 954,
+          "label": "核对全局余额",
+          "match": "if quantity > global_availability:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 960,
+          "label": "构造预购分配",
+          "match": "PreorderAllocation("
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 909,
+          "label": "批量保存",
+          "match": "PreorderAllocation.objects.bulk_create(allocations)"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "payment-quota-race",
+      "path": "payment",
+      "branch": "quota-race",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "paymentActive": true,
+        "pendingRefunds": 0,
+        "channelLimit": 7,
+        "globalLimit": 7,
+        "preorderCount": 0,
+        "preorderQuantity": 0,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 2,
+        "paymentActive": true,
+        "pendingRefunds": 0,
+        "channelLimit": 1,
+        "globalLimit": 7,
+        "preorderCount": 0,
+        "preorderQuantity": 0,
+        "quotaReserved": 0,
+        "preorderStockReserved": 2
+      },
+      "response": {
+        "status": 200,
+        "order": false,
+        "confirmationNeeded": false,
+        "errors": [
+          {
+            "field": null,
+            "code": "INSUFFICIENT_STOCK",
+            "message": "Insufficient product stock: probe-11-control"
+          }
+        ]
+      },
+      "trace": [
+        "payment",
+        "precheckPassed",
+        "quotaPassed",
+        "reserve",
+        "commit",
+        "gateway",
+        "commit",
+        "noRefund",
+        "insertOrder",
+        "insertLine",
+        "allocateStocks",
+        "lockStock",
+        "allocationReady",
+        "insertAllocation",
+        "updateAllocated",
+        "allocatePreorders",
+        "quotaCommitted",
+        "lockQuota",
+        "quotaRejected",
+        "insufficientStock",
+        "rollbackSavepoint",
+        "rollbackSavepoint",
+        "failureHandler",
+        "refundOrVoidRequested",
+        "toValidationError",
+        "commit",
+        "graphqlErrors",
+        "response"
+      ],
+      "precheck": {
+        "requested": 2,
+        "available": 7,
+        "passed": true
+      },
+      "allocation": {
+        "lockedQuantity": 7,
+        "alreadyAllocated": 0,
+        "reserved": 0,
+        "available": 7,
+        "requested": 2,
+        "candidateQuantity": 2,
+        "shortages": [],
+        "allocations": [
+          2
+        ],
+        "lockState": "55P03"
+      },
+      "failure": {
+        "type": "InsufficientStock",
+        "code": "insufficient_stock",
+        "availableQuantity": 1,
+        "hasOrderLine": false
+      },
+      "quotaCheck": {
+        "requested": 2,
+        "channel": 7,
+        "globalAvailable": 7,
+        "passed": true
+      },
+      "quotaResult": {
+        "channel": 1,
+        "globalAvailable": null,
+        "allocated": null,
+        "shortage": 1,
+        "lockState": "55P03"
+      },
+      "postPayment": null,
+      "refundOngoing": false,
+      "lookupFound": null,
+      "title": "普通分配写入后，预购额度降至 1",
+      "summary": "普通和预购各两件。另一连接在预购锁前把渠道上限从 7 改为 1。已写入的普通分配也被撤销，订单未保留。两行各两件临时预留仍在，已调用模拟补偿入口。",
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 364,
+          "label": "真实结算入口",
+          "match": "order, action_required, action_data = complete_checkout("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1790,
+          "label": "支付对象路径",
+          "match": "return complete_checkout_with_payment("
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 2033,
+          "label": "写入临时预留",
+          "match": "Reservation.objects.bulk_create(reservations)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1089,
+          "label": "网关调用点，使用替身",
+          "match": "txn = gateway.process_payment("
+        },
+        {
+          "file": "saleor/product/models.py",
+          "line": 372,
+          "label": "预购配置接口已移除，实验在数据库中预置标记",
+          "match": "# TODO remove after 3.24: preorder API was removed in 3.24"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 187,
+          "label": "有预购行才核对额度",
+          "match": "check_preorder_threshold_bulk("
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 512,
+          "label": "渠道上限",
+          "match": "if quantity > available_channel_quantity:"
+        },
+        {
+          "file": "saleor/warehouse/availability.py",
+          "line": 529,
+          "label": "全局上限",
+          "match": "if quantity > global_availability:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 123,
+          "label": "无普通库存行时跳过普通分配",
+          "match": "if not order_lines_info:"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 826,
+          "label": "锁定规格渠道记录",
+          "match": ".select_for_update(of=(\"self\",))"
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 892,
+          "label": "试分配预购额度",
+          "match": "allocation_item, insufficient_stock = _create_preorder_allocation("
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 942,
+          "label": "返回空分配和缺额 1",
+          "match": "return None, InsufficientStockData("
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 906,
+          "label": "预购服务抛错",
+          "match": "raise InsufficientStock(insufficient_stocks)"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1208,
+          "label": "调用方处理缺额",
+          "match": "except InsufficientStock as e:"
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1216,
+          "label": "包装校验错误",
+          "match": "error = prepare_insufficient_stock_checkout_validation_error(e)"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "entry-retry",
+      "branch": "retry",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 2,
+        "allocationCount": 1,
+        "allocationQuantity": 2,
+        "orderCount": 1,
+        "orderLineCount": 2,
+        "orderStatus": "unconfirmed",
+        "checkoutExists": false,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 7,
+        "globalLimit": 7,
+        "preorderCount": 1,
+        "preorderQuantity": 2,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0,
+        "channelActive": true,
+        "checkoutLineCount": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 2,
+        "allocationCount": 1,
+        "allocationQuantity": 2,
+        "orderCount": 1,
+        "orderLineCount": 2,
+        "orderStatus": "unconfirmed",
+        "checkoutExists": false,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 7,
+        "globalLimit": 7,
+        "preorderCount": 1,
+        "preorderQuantity": 2,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0,
+        "channelActive": true,
+        "checkoutLineCount": 0
+      },
+      "response": {
+        "status": 200,
+        "order": true,
+        "confirmationNeeded": false,
+        "errors": []
+      },
+      "trace": [
+        "entry",
+        "checkoutMissing",
+        "entryLookup",
+        "response"
+      ],
+      "entry": {
+        "checkoutFound": false,
+        "orderFound": true,
+        "lineCount": null,
+        "unavailableCount": null,
+        "previousRequest": "transaction-mixed"
+      },
+      "title": "再次提交，返回原订单",
+      "summary": "重用混合订单成功请求的结算单 ID。查到原订单，返回的 ID 和编号与首次一致。普通和预购分配均未增加。",
+      "ok": true,
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 262,
+          "label": "读取结算单",
+          "match": "checkout = get_checkout("
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 265,
+          "label": "捕获查找异常",
+          "match": "except ValidationError as e:"
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 273,
+          "label": "按结算令牌查找已有订单",
+          "match": "order = order_models.Order.objects.get_by_checkout_token(token)"
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 275,
+          "label": "检查渠道状态",
+          "match": "if not order.channel.is_active:"
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 288,
+          "label": "复用已有订单",
+          "match": "order=SyncWebhookControlContext(order),"
+        }
+      ]
+    },
+    {
+      "id": "entry-channel",
+      "branch": "channel",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 2,
+        "allocationCount": 1,
+        "allocationQuantity": 2,
+        "orderCount": 1,
+        "orderLineCount": 2,
+        "orderStatus": "unconfirmed",
+        "checkoutExists": false,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 7,
+        "globalLimit": 7,
+        "preorderCount": 1,
+        "preorderQuantity": 2,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0,
+        "channelActive": false,
+        "checkoutLineCount": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 2,
+        "allocationCount": 1,
+        "allocationQuantity": 2,
+        "orderCount": 1,
+        "orderLineCount": 2,
+        "orderStatus": "unconfirmed",
+        "checkoutExists": false,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelLimit": 7,
+        "globalLimit": 7,
+        "preorderCount": 1,
+        "preorderQuantity": 2,
+        "quotaReserved": 0,
+        "preorderStockReserved": 0,
+        "channelActive": false,
+        "checkoutLineCount": 0
+      },
+      "response": {
+        "status": 200,
+        "order": false,
+        "confirmationNeeded": false,
+        "errors": [
+          {
+            "field": "channel",
+            "code": "CHANNEL_INACTIVE",
+            "message": "Cannot complete checkout with inactive channel."
+          }
+        ]
+      },
+      "trace": [
+        "entry",
+        "checkoutMissing",
+        "entryLookup",
+        "graphqlErrors",
+        "response"
+      ],
+      "entry": {
+        "checkoutFound": false,
+        "orderFound": true,
+        "lineCount": null,
+        "unavailableCount": null,
+        "previousRequest": "transaction-mixed"
+      },
+      "title": "已有订单的渠道已停用",
+      "summary": "将同一订单的渠道停用后重试。按令牌查到原订单，接口在 channel 字段返回 CHANNEL_INACTIVE。订单和两种分配仍在。",
+      "ok": true,
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 262,
+          "label": "读取结算单",
+          "match": "checkout = get_checkout("
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 265,
+          "label": "捕获查找异常",
+          "match": "except ValidationError as e:"
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 273,
+          "label": "按结算令牌查找已有订单",
+          "match": "order = order_models.Order.objects.get_by_checkout_token(token)"
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 275,
+          "label": "原订单渠道已停用",
+          "match": "if not order.channel.is_active:"
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 280,
+          "label": "拒绝返回已有订单",
+          "match": "code=CheckoutErrorCode.CHANNEL_INACTIVE.value,"
+        }
+      ]
+    },
+    {
+      "id": "entry-missing",
+      "branch": "missing",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": false,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelActive": true,
+        "checkoutLineCount": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": false,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelActive": true,
+        "checkoutLineCount": 0
+      },
+      "response": {
+        "status": 200,
+        "order": false,
+        "confirmationNeeded": false,
+        "errors": [
+          {
+            "field": "id",
+            "code": "NOT_FOUND",
+            "message": "Couldn't resolve to a node: <checkout-id>"
+          }
+        ]
+      },
+      "trace": [
+        "entry",
+        "checkoutMissing",
+        "entryLookup",
+        "graphqlErrors",
+        "response"
+      ],
+      "entry": {
+        "checkoutFound": false,
+        "orderFound": false,
+        "lineCount": null,
+        "unavailableCount": null,
+        "previousRequest": null
+      },
+      "title": "结算单和订单都不存在",
+      "summary": "请求开始前已删除测试结算单。按令牌也未查到订单，重新抛出原校验错误。接口在 id 字段返回 NOT_FOUND。",
+      "ok": true,
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 262,
+          "label": "读取结算单",
+          "match": "checkout = get_checkout("
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 265,
+          "label": "捕获查找异常",
+          "match": "except ValidationError as e:"
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 273,
+          "label": "按结算令牌查找已有订单",
+          "match": "order = order_models.Order.objects.get_by_checkout_token(token)"
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 292,
+          "label": "重新抛出查找错误",
+          "match": "raise e"
+        }
+      ]
+    },
+    {
+      "id": "entry-empty",
+      "branch": "empty",
+      "before": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelActive": true,
+        "checkoutLineCount": 0
+      },
+      "after": {
+        "quantity": 7,
+        "quantityAllocated": 0,
+        "allocationCount": 0,
+        "allocationQuantity": 0,
+        "orderCount": 0,
+        "orderLineCount": 0,
+        "orderStatus": null,
+        "checkoutExists": true,
+        "checkoutProcessing": false,
+        "reservationQuantity": 0,
+        "channelActive": true,
+        "checkoutLineCount": 0
+      },
+      "response": {
+        "status": 200,
+        "order": false,
+        "confirmationNeeded": false,
+        "errors": [
+          {
+            "field": "lines",
+            "code": "NO_LINES",
+            "message": "Cannot complete checkout without lines."
+          }
+        ]
+      },
+      "trace": [
+        "entry",
+        "checkoutFound",
+        "readLines",
+        "graphqlErrors",
+        "response"
+      ],
+      "entry": {
+        "checkoutFound": true,
+        "orderFound": null,
+        "lineCount": 0,
+        "unavailableCount": 0,
+        "previousRequest": null
+      },
+      "title": "结算单没有商品行",
+      "summary": "找到了结算单，返回的商品行和不可用规格列表均为空。接口在 lines 字段返回 NO_LINES，未进入支付分流。",
+      "ok": true,
+      "source": [
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 262,
+          "label": "读取结算单",
+          "match": "checkout = get_checkout("
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 305,
+          "label": "读取商品行",
+          "match": "lines, unavailable_variant_pks = fetch_checkout_lines(checkout)"
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 320,
+          "label": "商品行为空",
+          "match": "if not lines:"
+        },
+        {
+          "file": "saleor/graphql/checkout/mutations/checkout_complete.py",
+          "line": 325,
+          "label": "商品行校验错误",
+          "match": "code=CheckoutErrorCode.NO_LINES.value,"
+        }
+      ]
+    }
+  ],
+  "scope": "独立 PostgreSQL，Django 测试客户端提交 checkoutComplete。有商品时每行两件，单仓、无需配送、无券。模拟网关、退款或撤销入口、通知和邮件。无实际资金或发货动作。固定版本已移除预购配置接口，预购标记及上限由 ORM 预置。",
+  "method": "记录真实函数返回、异常、HTTP 响应和请求前后的数据库状态。在锁定查询前由独立连接提交变更。55P03 表示此后无法立即重新取得同一行的锁。确认数据取自支付后处理函数，GraphQL 请求只查询确认标记。重试沿用混合订单的结算单 ID，记录中已隐去 ID。"
+}

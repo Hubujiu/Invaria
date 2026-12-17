@@ -1,0 +1,12 @@
+{
+  "schema": "invaria-policy/1",
+  "forbidCycles": true,
+  "layers": [
+    {"id": "入口", "include": ["src/api/*", "src/cli/*"], "allows": ["应用"]},
+    {"id": "应用", "include": ["src/application/*"], "allows": ["领域", "端口"]},
+    {"id": "领域", "include": ["src/domain/*"], "allows": []},
+    {"id": "端口", "include": ["src/ports/*"], "allows": ["领域"]},
+    {"id": "外部适配", "include": ["src/adapters/*"], "allows": ["端口", "领域"]},
+    {"id": "组装", "include": ["src/bootstrap/*"], "allows": ["入口", "应用", "端口", "外部适配"]}
+  ]
+}

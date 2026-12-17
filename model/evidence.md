@@ -16,6 +16,12 @@
 
 本版以 Saleor `b53cd68` 为基准，收录 12 条功能链路、59 个不同的业务步骤。业务使用关系经过人工标注。实体与数据库索引覆盖 137 张对应表，其中部分是框架生成的关联表。通过外键找邻居时仅逐层显示，避免把数百条关系挤进业务图。
 
+## 新增的运行对照
+
+[6 次基础请求](../vendor/saleor-branches.json) 和 [16 次补充请求](../vendor/saleor-checkout-exits.json) 共同覆盖当前提交订单图中的边。预购实验通过 ORM 准备前置配置。支付、通知和邮件等外部作用用替身隔离。结果按路径保存入口、异常与请求完成后的持久状态。复现脚本是 [prove-branches.py](../scripts/prove-branches.py) 和 [prove-checkout-exits.py](../scripts/prove-checkout-exits.py)。
+
+[排序对照](../vendor/saleor-ordering.json) 在固定条件下改变时间与标识顺序。24 次中 18 次通过，6 次复现排序差异。它们与上游选定的 76 个用例分别计数。复现见 [prove-ordering.py](../scripts/prove-ordering.py)。这些实验约束了可复现条件，不能反推每次历史失败的原因。
+
 ## 三个可以复核的例子
 
 **名称究竟怎样校验**  
@@ -68,7 +74,15 @@ uv run --no-project --python 3.12 --with 'graphql-core==3.2.6' python -B -X utf8
 & $py -B -X utf8 scripts/prove-quality.py --pg-bin $pg
 ```
 
-最后一条执行 67 个选定函数展开的 76 个用例。初次运行创建结果，再运行会保留相同提交、清单、数据库和用例集合的既往结果。用例失败会保留结构化结果并返回非零状态，请先核对报告是否完整。[运行记录](../vendor/saleor-quality-runs.json)中四轮分别通过 73、74、74、72 项。五个参数化标识的状态曾变化。页面可定位到具体断言，失败原因仍需单独调查。只运行一次不足以判断稳定性。
+继续复核完整提交订单及排序对照时使用同一运行环境。下列脚本会启动临时数据库并重算各自的实测记录。
+
+```powershell
+& $py -B -X utf8 scripts/prove-branches.py --pg-bin $pg
+& $py -B -X utf8 scripts/prove-checkout-exits.py --pg-bin $pg
+& $py -B -X utf8 scripts/prove-ordering.py --pg-bin $pg
+```
+
+上文的 `prove-quality.py` 执行 67 个选定函数展开的 76 个用例。初次运行创建结果，再运行会保留相同提交、清单、数据库和用例集合的既往结果。用例失败会保留结构化结果并返回非零状态，请先核对报告是否完整。[运行记录](../vendor/saleor-quality-runs.json)中四轮分别通过 73、74、74、72 项。五个参数化标识的状态曾变化。页面可定位到具体断言，失败原因仍需单独调查。只运行一次不足以判断稳定性。
 
 ```powershell
 node scripts/demo-database.mjs

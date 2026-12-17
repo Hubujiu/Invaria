@@ -1,0 +1,100 @@
+{
+  "functions": {
+    "desk.py::borrow": {
+      "hash": "c4e89a906863259b58c74b2e38fd82d75bdb4c36830a8b0682dce955cc540efd",
+      "title": "借书"
+    },
+    "desk.py::give_back": {
+      "hash": "014d99e1ddbfd48d31b9cffcb6d67552f6b7e9b08eb68f081cfda6712177c658",
+      "title": "还书"
+    },
+    "desk.py::mine": {
+      "hash": "eaad20ead375e03cce0903ddd5de2342b9e29e85328ccd72020ce88a79139fa6",
+      "title": "查借阅"
+    },
+    "loans.py::activate": {
+      "hash": "2cc2984f0a4ec8376aaeec8480fd5ba02ff57138fe2bf2c546d7c0088200ad70",
+      "title": "激活候补单"
+    },
+    "loans.py::active": {
+      "hash": "28cc20b8d42ea5709277fa41d2f0c048ea0db5e2969a442694e2beb9b25da36f",
+      "title": "查未结束的借阅或候补单"
+    },
+    "loans.py::close": {
+      "hash": "322e829055e1b46cf9e4dfb07667dae0c8415ca693cd6fe564fa7b60aa5ddcfa",
+      "title": "关闭借阅单"
+    },
+    "loans.py::for_reader": {
+      "hash": "11ba0f7787e8512c7695ac98715bf806bfd66cf7ad4d4c85e9fe4db6f783e7be",
+      "title": "按读者查单"
+    },
+    "loans.py::issue": {
+      "hash": "78b62fb53f7acc4095e80c9c598532a851e45fab439661d8f5e478aa0ee8f7a9",
+      "title": "登记借出"
+    },
+    "shelf.py::exists": {
+      "hash": "7a1a4ef09e5002e0af2919b01bccd734518eacf26d5667997c3cc2f216a336e2",
+      "title": "核对书目"
+    },
+    "shelf.py::put_back": {
+      "hash": "7757610568a0a864853f72ced026078cfbf6f235d15f06df4327ab481de95569",
+      "title": "归还上架"
+    },
+    "shelf.py::take": {
+      "hash": "203881bf3bbf85a90e3336f609c1562c01e3d082491bd78327eb4c226407755c",
+      "title": "尝试扣减一册"
+    },
+    "waitlist.py::join": {
+      "hash": "7e506fa5e2acfc6088a8fcb20e658ad7def5e8ba533d7f8b3d2dc6de0796e78e",
+      "title": "排队候补"
+    },
+    "waitlist.py::promote": {
+      "hash": "739564d826a9cad93e41a926af6c1057ca39bfc36198c50e2d8357d7a06fabfd",
+      "title": "检查并转借给队首"
+    }
+  },
+  "modules": {
+    "desk.py": {
+      "hash": "13c037383a23e6879fa715c4e0e85e48c00c05f2cc174a0cc5b85c25429afe73",
+      "title": "借阅台"
+    },
+    "loans.py": {
+      "hash": "83394271f474750bbf2c04a4a49cdde2cd28fe07e723aae7e40ea8370bd158f4",
+      "title": "借阅记录"
+    },
+    "shelf.py": {
+      "hash": "2aacb04d838f6bd5b60df869f7d25f6a523af06b2280c5d3042394c8ab90f8be",
+      "title": "馆藏"
+    },
+    "waitlist.py": {
+      "hash": "c2a66a5ac15dc5b9fd9a6cb947a57cb0275aba2e6228928e2e0b49c55b455138",
+      "title": "候补队列"
+    }
+  },
+  "schema": "invaria-labels/1",
+  "steps": {
+    "desk.py::borrow": {
+      "17.try": "受理借书请求",
+      "18.with": "管理提交和回滚",
+      "19.statement": "申请写事务",
+      "20.if": "未收录这本书？",
+      "21.return": "查无此书",
+      "23.if": "已有借阅或候补单？",
+      "24.return": "沿用原单",
+      "25.if": "成功扣减一册？",
+      "26.return": "登记借出并返回单号",
+      "27.return": "登记候补并返回单号",
+      "28.except": "捕获完整性错误",
+      "29.return": "告知登记失败"
+    },
+    "desk.py::give_back": {
+      "33.with": "管理提交和回滚",
+      "34.statement": "申请写事务",
+      "36.if": "没有在借记录？",
+      "37.return": "未找到借阅单",
+      "39.if": "有人候补？",
+      "40.return": "已转借给队首",
+      "42.return": "归还完成"
+    }
+  }
+}

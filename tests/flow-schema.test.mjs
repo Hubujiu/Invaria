@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {python} from './python.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
@@ -13,14 +14,6 @@ const script = join(scripts, 'schema_index.py');
 const demo = join(root, 'vendor/saleor-demo.sqlite');
 const postgres = join(root, 'vendor/saleor-postgres.json.gz');
 const orm = join(root, 'vendor/saleor-entities.json.gz');
-const python = [
-  process.env.INVARIA_TEST_PYTHON,
-  join(root, 'output/saleor-runtime/Scripts/python.exe'),
-  join(root, 'output/saleor-runtime/bin/python'),
-  'python3.12', 'python3', 'python',
-].filter(Boolean).find(p => spawnSync(p, ['-B', '-c',
-  'import sys;sys.exit(sys.version_info[:2] != (3,12))'
-], { timeout: 5000, windowsHide: true }).status === 0);
 const check = (name, fn) => test(name, { skip: python ? false : '需要 Python 3.12' }, fn);
 
 function sandbox(t) {

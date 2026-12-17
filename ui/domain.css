@@ -217,7 +217,11 @@
 .run-tile summary:hover{background:#f0efff}
 .run-tile summary strong{display:block;font-size:15px;margin:6px 0}
 .run-tile summary span{color:#b24646;display:flex;align-items:center;gap:6px}
+.run-tile summary .all-passed{color:#176e5a}
+.run-tile .d-note{padding:0 14px}
+.ordering-trials .probe-table{max-width:640px}
 .run-problem{display:block;text-align:left;border-top:1px solid #e4e9f2;padding:10px;width:100%;font-size:12px}
+.run-problem small{display:block;margin-top:4px}
 .run-problem:hover{color:var(--purple)}
 @media(max-width:850px){.plain-chain,.entity-grid{grid-template-columns:minmax(0,1fr)}.entity-list{max-height:420px}.lens-head{position:static}.quality-page{padding:14px}}
 

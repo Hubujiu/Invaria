@@ -1,0 +1,504 @@
+{
+  "schema": "invaria-flow/1",
+  "id": "borrow",
+  "title": "借书",
+  "start": "start",
+  "pin": "09f17b1c797bf67c61ca1bfde7a254a1d40fa4cf",
+  "nodes": [
+    {
+      "id": "start",
+      "label": "提交借书申请",
+      "kind": "step",
+      "summary": "读者提供姓名和书名。借阅台先申请写事务，再读取书目和可借数。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 16,
+          "match": "def borrow(db, reader, book):"
+        },
+        {
+          "file": "desk.py",
+          "line": 19,
+          "match": "db.execute(\"BEGIN IMMEDIATE\")"
+        }
+      ],
+      "owner": "d16",
+      "caption": "读者姓名和书名"
+    },
+    {
+      "id": "busy",
+      "label": "暂时无法受理",
+      "kind": "error",
+      "terminal": true,
+      "summary": "另一个连接持有写事务。等待超过连接设置的期限，BEGIN IMMEDIATE 抛出 OperationalError。这个异常没有被借阅台捕获，调用方没有收到借阅单。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 19,
+          "match": "db.execute(\"BEGIN IMMEDIATE\")"
+        },
+        {
+          "file": "desk.py",
+          "line": 28,
+          "match": "except sqlite3.IntegrityError:"
+        }
+      ],
+      "caption": "写入超时，抛出异常"
+    },
+    {
+      "id": "exists",
+      "label": "有这本书吗",
+      "kind": "decision",
+      "summary": "先核对书名。没有这种书与这本书暂时借完有不同结果。",
+      "refs": [
+        {
+          "file": "shelf.py",
+          "line": 5,
+          "match": "return db.execute(\"SELECT 1 FROM books WHERE title = ?\", (book,)).fetchone() is not None"
+        },
+        {
+          "file": "desk.py",
+          "line": 20,
+          "match": "if not shelf.exists(db, book):"
+        }
+      ],
+      "owner": "s4",
+      "caption": "核对馆藏书目"
+    },
+    {
+      "id": "unknown",
+      "label": "查无此书",
+      "kind": "error",
+      "summary": "返回 UNKNOWN_BOOK，不登记候补。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 21,
+          "match": "return Reply(\"UNKNOWN_BOOK\")"
+        }
+      ],
+      "terminal": true,
+      "caption": "结束申请，不排队"
+    },
+    {
+      "id": "active",
+      "label": "已有借阅或候补单吗",
+      "kind": "decision",
+      "summary": "同一个人和同一本书只能有一张借阅中或候补中的单。",
+      "refs": [
+        {
+          "file": "loans.py",
+          "line": 6,
+          "match": "\"SELECT state, number FROM tickets WHERE reader = ? AND book = ? AND state <> 'RETURNED'\","
+        },
+        {
+          "file": "desk.py",
+          "line": 22,
+          "match": "previous = loans.active(db, reader, book)"
+        },
+        {
+          "file": "schema.sql",
+          "line": 14,
+          "match": "CREATE UNIQUE INDEX one_active_ticket"
+        }
+      ],
+      "owner": "l4",
+      "caption": "核对这位读者和这本书"
+    },
+    {
+      "id": "reuse",
+      "label": "沿用原单",
+      "kind": "result",
+      "summary": "返回原状态和单号，reused 为 True。可借数不再变化。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 24,
+          "match": "return Reply(*previous, reused=True)"
+        }
+      ],
+      "terminal": true,
+      "caption": "不重复借出或排队"
+    },
+    {
+      "id": "take",
+      "label": "还有可借的册数吗",
+      "kind": "decision",
+      "summary": "只在 free 大于零时扣一册。实际更新一行才表示借到。",
+      "refs": [
+        {
+          "file": "shelf.py",
+          "line": 10,
+          "match": "\"UPDATE books SET free = free - 1 WHERE title = ? AND free > 0\", (book,)"
+        },
+        {
+          "file": "shelf.py",
+          "line": 12,
+          "match": "return changed.rowcount == 1"
+        },
+        {
+          "file": "desk.py",
+          "line": 25,
+          "match": "if shelf.take(db, book):"
+        }
+      ],
+      "owner": "s8",
+      "caption": "有余量才扣一册"
+    },
+    {
+      "id": "issue",
+      "label": "登记借出",
+      "kind": "step",
+      "summary": "写入 BORROWED 单。提交成功后才保留前面的扣减。",
+      "refs": [
+        {
+          "file": "loans.py",
+          "line": 13,
+          "match": "\"INSERT INTO tickets(reader, book, state) VALUES (?, ?, 'BORROWED')\", (reader, book)"
+        },
+        {
+          "file": "desk.py",
+          "line": 26,
+          "match": "return Reply(\"BORROWED\", loans.issue(db, reader, book))"
+        }
+      ],
+      "owner": "l11",
+      "caption": "写入借阅单"
+    },
+    {
+      "id": "queue",
+      "label": "登记候补",
+      "kind": "step",
+      "summary": "同样创建一张单，状态为 WAITING，沿用递增的单号作为候补顺序。",
+      "refs": [
+        {
+          "file": "waitlist.py",
+          "line": 7,
+          "match": "\"INSERT INTO tickets(reader, book, state) VALUES (?, ?, 'WAITING')\", (reader, book)"
+        },
+        {
+          "file": "desk.py",
+          "line": 27,
+          "match": "return Reply(\"WAITING\", waitlist.join(db, reader, book))"
+        }
+      ],
+      "owner": "w5",
+      "caption": "按申请先后排队"
+    },
+    {
+      "id": "loaned",
+      "label": "借书成功",
+      "kind": "result",
+      "summary": "返回 BORROWED 和借阅单号。可借数减少一册。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 26,
+          "match": "return Reply(\"BORROWED\", loans.issue(db, reader, book))"
+        },
+        {
+          "file": "desk.py",
+          "line": 18,
+          "match": "with db:",
+          "label": "请求退出事务后才交付结果"
+        }
+      ],
+      "terminal": true,
+      "caption": "可借数减少一册"
+    },
+    {
+      "id": "waiting",
+      "label": "等待归还",
+      "kind": "wait",
+      "summary": "返回 WAITING 和候补单号。可借数不变，本次请求到此结束。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 27,
+          "match": "return Reply(\"WAITING\", waitlist.join(db, reader, book))"
+        },
+        {
+          "file": "desk.py",
+          "line": 18,
+          "match": "with db:",
+          "label": "请求退出事务后才交付结果"
+        }
+      ],
+      "terminal": true,
+      "caption": "保留候补单号"
+    },
+    {
+      "id": "failed",
+      "label": "登记失败，回滚",
+      "kind": "error",
+      "summary": "sqlite3.IntegrityError 被借阅台捕获。写入和本次扣减一同回滚，返回 NOT_SAVED。",
+      "refs": [
+        {
+          "file": "desk.py",
+          "line": 28,
+          "match": "except sqlite3.IntegrityError:"
+        },
+        {
+          "file": "desk.py",
+          "line": 29,
+          "match": "return Reply(\"NOT_SAVED\")"
+        }
+      ],
+      "terminal": true,
+      "caption": "撤销本次写入"
+    }
+  ],
+  "edges": [
+    {
+      "id": "start-busy",
+      "from": "start",
+      "to": "busy",
+      "when": "等待超时",
+      "signal": "另一个写事务未释放，抛出 sqlite3.OperationalError",
+      "kind": "failure"
+    },
+    {
+      "id": "start-exists",
+      "from": "start",
+      "to": "exists",
+      "when": "开始受理",
+      "signal": "BEGIN IMMEDIATE 成功，传入读者姓名和书名",
+      "kind": "main"
+    },
+    {
+      "id": "exists-unknown",
+      "from": "exists",
+      "to": "unknown",
+      "when": "未收录",
+      "signal": "shelf.exists 返回 False",
+      "kind": "failure"
+    },
+    {
+      "id": "exists-active",
+      "from": "exists",
+      "to": "active",
+      "when": "已收录",
+      "signal": "shelf.exists 返回 True",
+      "kind": "main"
+    },
+    {
+      "id": "active-reuse",
+      "from": "active",
+      "to": "reuse",
+      "when": "已有原单",
+      "signal": "查询到未结束的单",
+      "kind": "branch"
+    },
+    {
+      "id": "active-take",
+      "from": "active",
+      "to": "take",
+      "when": "首次申请或已还",
+      "signal": "loans.active 返回 None",
+      "kind": "main"
+    },
+    {
+      "id": "take-issue",
+      "from": "take",
+      "to": "issue",
+      "when": "已扣一册",
+      "signal": "更新 1 行",
+      "kind": "main"
+    },
+    {
+      "id": "take-queue",
+      "from": "take",
+      "to": "queue",
+      "when": "已借完",
+      "signal": "更新 0 行",
+      "kind": "branch"
+    },
+    {
+      "id": "issue-loaned",
+      "from": "issue",
+      "to": "loaned",
+      "when": "写入成功",
+      "signal": "提交借阅单和扣减",
+      "kind": "success"
+    },
+    {
+      "id": "issue-failed",
+      "from": "issue",
+      "to": "failed",
+      "when": "借出失败",
+      "signal": "插入借阅单时发生 IntegrityError",
+      "kind": "failure"
+    },
+    {
+      "id": "queue-waiting",
+      "from": "queue",
+      "to": "waiting",
+      "when": "排队成功",
+      "signal": "提交候补单",
+      "kind": "success"
+    },
+    {
+      "id": "queue-failed",
+      "from": "queue",
+      "to": "failed",
+      "when": "候补失败",
+      "signal": "插入候补单时发生 IntegrityError",
+      "kind": "failure"
+    }
+  ],
+  "operations": {
+    "d16": {
+      "role": "service",
+      "symbol": "desk.borrow",
+      "file": "desk.py",
+      "line": 16,
+      "guards": []
+    },
+    "s4": {
+      "role": "repository",
+      "symbol": "shelf.exists",
+      "file": "shelf.py",
+      "line": 4,
+      "guards": []
+    },
+    "l4": {
+      "role": "repository",
+      "symbol": "loans.active",
+      "file": "loans.py",
+      "line": 4,
+      "guards": []
+    },
+    "s8": {
+      "role": "repository",
+      "symbol": "shelf.take",
+      "file": "shelf.py",
+      "line": 8,
+      "guards": []
+    },
+    "l11": {
+      "role": "repository",
+      "symbol": "loans.issue",
+      "file": "loans.py",
+      "line": 11,
+      "guards": []
+    },
+    "w5": {
+      "role": "service",
+      "symbol": "waitlist.join",
+      "file": "waitlist.py",
+      "line": 5,
+      "guards": []
+    }
+  },
+  "scenarios": [
+    {
+      "id": "ok",
+      "title": "有书可借",
+      "walk": [
+        "start",
+        "exists",
+        "active",
+        "take",
+        "issue",
+        "loaned"
+      ],
+      "focus": "loaned",
+      "effect": "生成借阅单，可借数减一。",
+      "proof": "borrow-ok"
+    },
+    {
+      "id": "full",
+      "title": "书已借完",
+      "walk": [
+        "start",
+        "exists",
+        "active",
+        "take",
+        "queue",
+        "waiting"
+      ],
+      "focus": "waiting",
+      "effect": "新建候补单，等待有人还书。",
+      "proof": "borrow-full"
+    },
+    {
+      "id": "missing",
+      "title": "没有这个书目",
+      "walk": [
+        "start",
+        "exists",
+        "unknown"
+      ],
+      "focus": "unknown",
+      "effect": "直接结束，不登记候补。",
+      "proof": "borrow-missing"
+    },
+    {
+      "id": "repeat",
+      "title": "重复借书",
+      "walk": [
+        "start",
+        "exists",
+        "active",
+        "reuse"
+      ],
+      "focus": "reuse",
+      "effect": "返回原借阅单，不再扣减。",
+      "proof": "borrow-repeat"
+    },
+    {
+      "id": "repeatWait",
+      "title": "重复排队",
+      "walk": [
+        "start",
+        "exists",
+        "active",
+        "reuse"
+      ],
+      "focus": "reuse",
+      "effect": "保留原候补单和排队顺序。",
+      "proof": "borrow-repeatWait"
+    },
+    {
+      "id": "rollback",
+      "title": "借出登记失败",
+      "walk": [
+        "start",
+        "exists",
+        "active",
+        "take",
+        "issue",
+        "failed"
+      ],
+      "focus": "failed",
+      "effect": "回滚扣减，不生成借阅单。",
+      "proof": "borrow-rollback"
+    },
+    {
+      "id": "queueError",
+      "title": "候补登记失败",
+      "walk": [
+        "start",
+        "exists",
+        "active",
+        "take",
+        "queue",
+        "failed"
+      ],
+      "focus": "failed",
+      "effect": "不新增候补，原借阅不受影响。",
+      "proof": "borrow-queueError"
+    },
+    {
+      "id": "busy",
+      "walk": [
+        "start",
+        "busy"
+      ],
+      "focus": "busy",
+      "title": "写入超时",
+      "effect": "请求未取得写权限，异常交给调用方。",
+      "proof": "borrow-busy"
+    }
+  ]
+}

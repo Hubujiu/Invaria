@@ -1,0 +1,245 @@
+{
+  "versions": {
+    "python": "3.12.14",
+    "graphene": "2.1.9",
+    "graphql-core": "2.3.2"
+  },
+  "pins": {
+    "roastery/__init__.py": "a21e28c2f8bb8eeb86160fa597ae6e79e5b15ea0d115c46102b053c737f24d16",
+    "roastery/archive.py": "d6796026ade0f781883f62eced6f2e7b3c42c284f154b816ed5a2e78712f9859",
+    "roastery/commands.py": "26d96e9bcb77a17a3b3094716d096ef14f31562c9e0edf7ab2f3d32b4c77c0a6",
+    "roastery/desk/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "roastery/desk/catalog.py": "15f04f8f17e730839e0de60d34a810884c27770b4dd83cb672b157f0aab27e30",
+    "roastery/desk/counter.py": "b266f7f9d912788e65c11283041347aca6d652c3e473e0a9c588668db7c46792",
+    "roastery/gateway.py": "c3b84f89c4a6b53e20a96efcef88ec83a6cb713e20a584a5b9e98341532c5d93",
+    "roastery/selectors.py": "8b75354bb24436d507fbb7342c20b3b1dab1afbb250d767eab3bd7c3ddace645",
+    "urls.py": "ed259ff339562eff0873095a5956ebeb4d2364c020e292de6d53d1c955875584"
+  },
+  "coverage": "仅在进程内执行已核对源码的咖啡样例，未启动 Django 或发送 HTTP 请求。firstLine 取自 Python 的 co_firstlineno，含装饰器起始行。",
+  "schemas": {
+    "retail": {
+      "queryType": [
+        "detail",
+        "gramsLeft",
+        "labelOnBag",
+        "lotCount",
+        "origin"
+      ],
+      "mutationType": [
+        "weigh"
+      ]
+    },
+    "archive": {
+      "queryType": [
+        "lotCount",
+        "supplierCost"
+      ],
+      "mutationType": [
+        "eraseRoasts"
+      ]
+    }
+  },
+  "requests": [
+    {
+      "schema": "retail",
+      "text": "query { __schema { queryType { fields { name } } mutationType { fields { name } } } }",
+      "data": {
+        "__schema": {
+          "queryType": {
+            "fields": [
+              {
+                "name": "lotCount"
+              },
+              {
+                "name": "labelOnBag"
+              },
+              {
+                "name": "origin"
+              },
+              {
+                "name": "detail"
+              },
+              {
+                "name": "gramsLeft"
+              }
+            ]
+          },
+          "mutationType": {
+            "fields": [
+              {
+                "name": "weigh"
+              }
+            ]
+          }
+        }
+      },
+      "errors": [],
+      "calls": []
+    },
+    {
+      "schema": "archive",
+      "text": "query { __schema { queryType { fields { name } } mutationType { fields { name } } } }",
+      "data": {
+        "__schema": {
+          "queryType": {
+            "fields": [
+              {
+                "name": "supplierCost"
+              },
+              {
+                "name": "lotCount"
+              }
+            ]
+          },
+          "mutationType": {
+            "fields": [
+              {
+                "name": "eraseRoasts"
+              }
+            ]
+          }
+        }
+      },
+      "errors": [],
+      "calls": []
+    },
+    {
+      "schema": "retail",
+      "text": "query { lotCount origin gramsLeft labelOnBag detail { tastingNote } }",
+      "data": {
+        "lotCount": 12,
+        "origin": "counter",
+        "gramsLeft": 450,
+        "labelOnBag": "sample",
+        "detail": null
+      },
+      "errors": [],
+      "calls": [
+        {
+          "target": "roastery/gateway.py::TastingDesk.resolve_lot_count",
+          "firstLine": 8
+        },
+        {
+          "target": "roastery/desk/counter.py::Prices.resolve_origin",
+          "firstLine": 9
+        },
+        {
+          "target": "roastery/selectors.py::available",
+          "firstLine": 1
+        },
+        {
+          "target": "roastery/desk/catalog.py::Lots.resolve_cup_label",
+          "firstLine": 20
+        }
+      ]
+    },
+    {
+      "schema": "retail",
+      "text": "mutation { weigh(grams: 25) { accepted } }",
+      "data": {
+        "weigh": {
+          "accepted": true
+        }
+      },
+      "errors": [],
+      "calls": [
+        {
+          "target": "roastery/commands.py::Weigh.mutate",
+          "firstLine": 10
+        }
+      ]
+    },
+    {
+      "schema": "retail",
+      "text": "mutation { weigh(grams: 0) { accepted } }",
+      "data": {
+        "weigh": {
+          "accepted": false
+        }
+      },
+      "errors": [],
+      "calls": [
+        {
+          "target": "roastery/commands.py::Weigh.mutate",
+          "firstLine": 10
+        }
+      ]
+    },
+    {
+      "schema": "retail",
+      "text": "mutation { weigh(grams: -7) { accepted } }",
+      "data": {
+        "weigh": {
+          "accepted": false
+        }
+      },
+      "errors": [],
+      "calls": [
+        {
+          "target": "roastery/commands.py::Weigh.mutate",
+          "firstLine": 10
+        }
+      ]
+    },
+    {
+      "schema": "archive",
+      "text": "query { lotCount supplierCost }",
+      "data": {
+        "lotCount": -1,
+        "supplierCost": null
+      },
+      "errors": [],
+      "calls": [
+        {
+          "target": "roastery/archive.py::Query.resolve_lot_count",
+          "firstLine": 8
+        }
+      ]
+    },
+    {
+      "schema": "archive",
+      "text": "mutation { eraseRoasts }",
+      "data": {
+        "eraseRoasts": null
+      },
+      "errors": [],
+      "calls": []
+    },
+    {
+      "schema": "retail",
+      "text": "query { supplierCost }",
+      "data": null,
+      "errors": [
+        "Cannot query field \"supplierCost\" on type \"TastingDesk\"."
+      ],
+      "calls": []
+    },
+    {
+      "schema": "archive",
+      "text": "query { gramsLeft }",
+      "data": null,
+      "errors": [
+        "Cannot query field \"gramsLeft\" on type \"Query\"."
+      ],
+      "calls": []
+    },
+    {
+      "schema": "retail",
+      "text": "mutation { eraseRoasts }",
+      "data": null,
+      "errors": [
+        "Cannot query field \"eraseRoasts\" on type \"Edits\"."
+      ],
+      "calls": []
+    },
+    {
+      "schema": "retail",
+      "text": "query { cupLabel }",
+      "data": null,
+      "errors": [
+        "Cannot query field \"cupLabel\" on type \"TastingDesk\"."
+      ],
+      "calls": []
+    }
+  ]
+}

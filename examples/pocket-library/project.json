@@ -1,0 +1,506 @@
+{
+  "schema": "invaria-project/1",
+  "id": "pocket-library",
+  "title": "口袋图书馆",
+  "pin": "09f17b1c797bf67c61ca1bfde7a254a1d40fa4cf",
+  "summary": "读者可以借书、还书和查询借阅。书被借完时先排队，归还后优先转给最早等这本书的人。",
+  "scope": "一次请求使用一个独立 SQLite 连接。样例从已确认的读者身份开始，省略登录、网络接口、借期和罚金。",
+  "modules": [
+    {
+      "id": "desk",
+      "title": "借阅台",
+      "files": [
+        "desk.py"
+      ],
+      "summary": "接收读者请求，决定何时提交或回滚。"
+    },
+    {
+      "id": "shelf",
+      "title": "馆藏",
+      "files": [
+        "shelf.py"
+      ],
+      "summary": "核对书目，更新可以借出的册数。"
+    },
+    {
+      "id": "loans",
+      "title": "借阅记录",
+      "files": [
+        "loans.py"
+      ],
+      "summary": "登记借还状态，保留历史，按读者查单。"
+    },
+    {
+      "id": "waitlist",
+      "title": "候补队列",
+      "files": [
+        "waitlist.py"
+      ],
+      "summary": "登记等待的读者，按书名和单号选出队首。"
+    }
+  ],
+  "features": [
+    {
+      "id": "borrow",
+      "title": "借书",
+      "actor": "读者",
+      "summary": "读者按书名申请。先核对书目和已有借阅，再决定借出或排队。登记失败会回滚本次写入。",
+      "entry": {
+        "file": "desk.py",
+        "line": 16,
+        "match": "def borrow(db, reader, book):"
+      },
+      "flow": "borrow.flow.json",
+      "roles": [
+        {
+          "module": "desk",
+          "label": "受理借书申请",
+          "mode": "entry",
+          "nodes": [
+            "start",
+            "busy",
+            "unknown",
+            "reuse",
+            "loaned",
+            "waiting",
+            "failed"
+          ]
+        },
+        {
+          "module": "shelf",
+          "label": "查书目、扣可借数",
+          "mode": "action",
+          "nodes": [
+            "exists",
+            "take"
+          ]
+        },
+        {
+          "module": "loans",
+          "label": "查重、登记借出",
+          "mode": "action",
+          "nodes": [
+            "active",
+            "issue"
+          ]
+        },
+        {
+          "module": "waitlist",
+          "label": "借完时排队",
+          "mode": "conditional",
+          "nodes": [
+            "queue"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "file": "test_library.py",
+          "line": 32,
+          "match": "self.assertEqual(borrow(self.db, \"小林\", \"星图\"), Reply(\"BORROWED\", 1))",
+          "label": "有书时登记并扣一册"
+        },
+        {
+          "file": "test_library.py",
+          "line": 37,
+          "match": "self.assertEqual(borrow(self.db, \"小林\", \"别的书\"), Reply(\"UNKNOWN_BOOK\"))",
+          "label": "书目不存在"
+        },
+        {
+          "file": "test_library.py",
+          "line": 42,
+          "match": "self.assertEqual(borrow(self.db, \"小林\", \"星图\"), Reply(\"BORROWED\", 1, True))",
+          "label": "重复请求复用原单"
+        },
+        {
+          "file": "test_library.py",
+          "line": 58,
+          "match": "self.assertEqual(borrow(self.db, \"小林\", \"星图\"), Reply(\"NOT_SAVED\"))",
+          "label": "登记异常返回未保存"
+        },
+        {
+          "file": "test_library.py",
+          "line": 60,
+          "match": "self.assertEqual(self.free(), 1)",
+          "label": "失败后可借数恢复"
+        },
+        {
+          "file": "test_library.py",
+          "line": 72,
+          "match": "self.assertCountEqual(results, [\"BORROWED\", \"WAITING\"])",
+          "label": "两位读者争最后一册"
+        },
+        {
+          "file": "test_library.py",
+          "line": 78,
+          "match": "self.assertEqual(borrow(self.db, \"小周\", \"星图\"), Reply(\"WAITING\", 2, True))",
+          "label": "再次申请不重复排队"
+        }
+      ],
+      "boundary": {
+        "summary": "借阅台在读取前用 BEGIN IMMEDIATE 开启写事务。SQLite 同一库只能同时有一个写者。扣减另有 free > 0 条件。登记触发完整性错误时，退出 with 先回滚，外层才返回 NOT_SAVED。其他数据库错误可能继续抛出。",
+        "refs": [
+          {
+            "file": "desk.py",
+            "line": 18,
+            "match": "with db:"
+          },
+          {
+            "file": "desk.py",
+            "line": 19,
+            "match": "db.execute(\"BEGIN IMMEDIATE\")"
+          },
+          {
+            "file": "shelf.py",
+            "line": 10,
+            "match": "\"UPDATE books SET free = free - 1 WHERE title = ? AND free > 0\", (book,)"
+          },
+          {
+            "file": "shelf.py",
+            "line": 12,
+            "match": "return changed.rowcount == 1"
+          },
+          {
+            "file": "schema.sql",
+            "line": 4,
+            "match": "free INTEGER NOT NULL CHECK (free BETWEEN 0 AND total)"
+          },
+          {
+            "file": "schema.sql",
+            "line": 14,
+            "match": "CREATE UNIQUE INDEX one_active_ticket"
+          },
+          {
+            "file": "desk.py",
+            "line": 28,
+            "match": "except sqlite3.IntegrityError:"
+          },
+          {
+            "file": "desk.py",
+            "line": 29,
+            "match": "return Reply(\"NOT_SAVED\")"
+          }
+        ]
+      }
+    },
+    {
+      "id": "giveBack",
+      "title": "还书",
+      "actor": "读者",
+      "summary": "只有正在借阅的单可以归还。有候补时直接转借，无人等候才把书放回书架。",
+      "entry": {
+        "file": "desk.py",
+        "line": 32,
+        "match": "def give_back(db, reader, book):"
+      },
+      "flow": "giveBack.flow.json",
+      "roles": [
+        {
+          "module": "desk",
+          "label": "受理归还",
+          "mode": "entry",
+          "nodes": [
+            "start",
+            "none",
+            "transferred",
+            "returned",
+            "failed"
+          ]
+        },
+        {
+          "module": "shelf",
+          "label": "无人等候时上架",
+          "mode": "conditional",
+          "nodes": [
+            "restore"
+          ]
+        },
+        {
+          "module": "loans",
+          "label": "结束原借阅",
+          "mode": "action",
+          "nodes": [
+            "close"
+          ]
+        },
+        {
+          "module": "waitlist",
+          "label": "归还后查队首",
+          "mode": "conditional",
+          "nodes": [
+            "passOn"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "file": "test_library.py",
+          "line": 47,
+          "match": "self.assertEqual(give_back(self.db, \"小林\", \"星图\"), Reply(\"RETURNED\", 1))",
+          "label": "无人等候时归还"
+        },
+        {
+          "file": "test_library.py",
+          "line": 48,
+          "match": "self.assertEqual(give_back(self.db, \"小林\", \"星图\"), Reply(\"NO_LOAN\"))",
+          "label": "重复归还不会多加库存"
+        },
+        {
+          "file": "test_library.py",
+          "line": 79,
+          "match": "self.assertEqual(give_back(self.db, \"小周\", \"星图\"), Reply(\"NO_LOAN\"))",
+          "label": "候补单不能归还"
+        },
+        {
+          "file": "test_library.py",
+          "line": 85,
+          "match": "self.assertEqual(give_back(self.db, \"小林\", \"星图\"), Reply(\"TRANSFERRED\", 2))",
+          "label": "有人等候时转借"
+        },
+        {
+          "file": "test_library.py",
+          "line": 110,
+          "match": "with self.assertRaises(sqlite3.IntegrityError):",
+          "label": "转借失败向外抛错"
+        }
+      ],
+      "boundary": {
+        "summary": "归还在借阅台的一笔 SQLite 写事务中完成。先结束原借阅，再决定转借或上架。候补激活失败时，原单的归还也会回滚。这里没有捕获 IntegrityError，调用者收到异常。",
+        "refs": [
+          {
+            "file": "desk.py",
+            "line": 33,
+            "match": "with db:"
+          },
+          {
+            "file": "desk.py",
+            "line": 34,
+            "match": "db.execute(\"BEGIN IMMEDIATE\")"
+          },
+          {
+            "file": "desk.py",
+            "line": 35,
+            "match": "closed = loans.close(db, reader, book)"
+          },
+          {
+            "file": "desk.py",
+            "line": 38,
+            "match": "next_ticket = waitlist.promote(db, book)"
+          },
+          {
+            "file": "desk.py",
+            "line": 41,
+            "match": "shelf.put_back(db, book)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mine",
+      "title": "查借阅",
+      "actor": "读者",
+      "summary": "按单号查看自己的借阅中、候补中和已归还记录。",
+      "entry": {
+        "file": "desk.py",
+        "line": 45,
+        "match": "def mine(db, reader):"
+      },
+      "flow": "mine.flow.json",
+      "roles": [
+        {
+          "module": "desk",
+          "label": "接收查询",
+          "mode": "entry",
+          "nodes": [
+            "start"
+          ]
+        },
+        {
+          "module": "loans",
+          "label": "按读者查单",
+          "mode": "action",
+          "nodes": [
+            "query",
+            "result"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "file": "test_library.py",
+          "line": 34,
+          "match": "self.assertEqual(mine(self.db, \"小林\"), [(1, \"星图\", \"BORROWED\")])",
+          "label": "读者看到自己借出的书"
+        },
+        {
+          "file": "test_library.py",
+          "line": 38,
+          "match": "self.assertEqual(mine(self.db, \"小林\"), [])",
+          "label": "无记录时返回空列表"
+        },
+        {
+          "file": "test_library.py",
+          "line": 49,
+          "match": "self.assertEqual(mine(self.db, \"小林\"), [(1, \"星图\", \"RETURNED\")])",
+          "label": "已归还记录仍可查询"
+        },
+        {
+          "file": "test_library.py",
+          "line": 80,
+          "match": "self.assertEqual(mine(self.db, \"小周\"), [(2, \"星图\", \"WAITING\")])",
+          "label": "能看到候补单"
+        },
+        {
+          "file": "test_library.py",
+          "line": 101,
+          "match": "self.assertEqual(mine(self.db, \"小周\"), [(2, \"星图\", \"WAITING\"), (4, \"海图\", \"BORROWED\")])",
+          "label": "两本书分别显示对应状态"
+        }
+      ],
+      "boundary": {
+        "summary": "只执行一次按读者过滤的 SELECT。未进入借书或还书的写事务，未改动可借数和候补队列。",
+        "refs": [
+          {
+            "file": "desk.py",
+            "line": 46,
+            "match": "return loans.for_reader(db, reader)"
+          },
+          {
+            "file": "loans.py",
+            "line": 27,
+            "match": "\"SELECT number, book, state FROM tickets WHERE reader = ? ORDER BY number\", (reader,)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "handoff",
+      "title": "候补转借",
+      "actor": "系统",
+      "summary": "成功归还后按书名找最早的候补单。激活原单，不另建单，也不先加回库存。",
+      "entry": {
+        "file": "waitlist.py",
+        "line": 11,
+        "match": "def promote(db, book):"
+      },
+      "flow": "handoff.flow.json",
+      "roles": [
+        {
+          "module": "desk",
+          "label": "归还时触发",
+          "mode": "trigger",
+          "nodes": [
+            "start"
+          ]
+        },
+        {
+          "module": "loans",
+          "label": "激活候补单",
+          "mode": "conditional",
+          "nodes": [
+            "activate"
+          ]
+        },
+        {
+          "module": "waitlist",
+          "label": "选择同书队首",
+          "mode": "entry",
+          "nodes": [
+            "first",
+            "skip",
+            "assigned",
+            "failed"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "file": "test_library.py",
+          "line": 85,
+          "match": "self.assertEqual(give_back(self.db, \"小林\", \"星图\"), Reply(\"TRANSFERRED\", 2))",
+          "label": "最早的候补单转为借阅"
+        },
+        {
+          "file": "test_library.py",
+          "line": 88,
+          "match": "self.assertEqual(mine(self.db, \"小陈\"), [(3, \"星图\", \"WAITING\")])",
+          "label": "其余读者继续等待"
+        },
+        {
+          "file": "test_library.py",
+          "line": 89,
+          "match": "self.assertEqual(self.free(), 0)",
+          "label": "可借数保持为零"
+        },
+        {
+          "file": "test_library.py",
+          "line": 100,
+          "match": "self.assertEqual(give_back(self.db, \"小林\", \"海图\"), Reply(\"TRANSFERRED\", 4))",
+          "label": "不同书名分别排队"
+        },
+        {
+          "file": "test_library.py",
+          "line": 112,
+          "match": "self.assertEqual(mine(self.db, \"小林\"), [(1, \"星图\", \"BORROWED\")])",
+          "label": "激活异常恢复原借阅"
+        },
+        {
+          "file": "test_library.py",
+          "line": 113,
+          "match": "self.assertEqual(mine(self.db, \"小周\"), [(2, \"星图\", \"WAITING\")])",
+          "label": "激活异常保留候补状态"
+        }
+      ],
+      "boundary": {
+        "summary": "仅由还书调用，复用调用方传入的连接和事务。这个方法本身没有开启事务。判断队首和修改状态的保护范围需要回到调用者核对。",
+        "refs": [
+          {
+            "file": "desk.py",
+            "line": 33,
+            "match": "with db:"
+          },
+          {
+            "file": "desk.py",
+            "line": 34,
+            "match": "db.execute(\"BEGIN IMMEDIATE\")"
+          },
+          {
+            "file": "desk.py",
+            "line": 38,
+            "match": "next_ticket = waitlist.promote(db, book)"
+          },
+          {
+            "file": "waitlist.py",
+            "line": 13,
+            "match": "\"SELECT number FROM tickets WHERE book = ? AND state = 'WAITING' ORDER BY number LIMIT 1\","
+          },
+          {
+            "file": "waitlist.py",
+            "line": 18,
+            "match": "loans.activate(db, first[0])"
+          },
+          {
+            "file": "loans.py",
+            "line": 32,
+            "match": "db.execute(\"UPDATE tickets SET state = 'BORROWED' WHERE number = ?\", (number,))"
+          }
+        ]
+      }
+    }
+  ],
+  "relations": [
+    {
+      "source": "giveBack",
+      "target": "handoff",
+      "node": "passOn",
+      "when": "原借阅结束后，在同一笔事务内查找候补",
+      "ref": {
+        "file": "desk.py",
+        "line": 38,
+        "match": "next_ticket = waitlist.promote(db, book)"
+      }
+    }
+  ],
+  "base": "6168b3424874da4384fb028c61ede97bfc08fb27",
+  "receiptsSha256": "40edc3fae8b3c17bbf3def8b7075490770c94d731009c99769c6ce11bef3d7f1"
+}

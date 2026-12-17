@@ -133,7 +133,9 @@ function popContent(kind) {
     ${item('atlas','book-open-text','purple','仓库阅读','按业务图查看源码与相关实现')}
     ${item('open-saleor','map','blue','saleor / saleor','真实开源仓库 · 4,743 个文件',isSaleor()&&!isLensPage())}
     ${item('go:overview','folder-git-2','purple','orbit-shop','可运行的订单与库存服务',!isSaleor())}
-    ${item('lc-topic:stock','activity','teal','交互示例','库存扣减、支付收款与账号更新',isLensPage())}`;
+    ${item('lc-topic:stock','activity','teal','交互示例','库存扣减、支付收款与账号更新',isLensPage())}
+    <div class="pop-line"></div>
+    <a class="pop-item atlas-link" href="atlas.html">${tile('map','teal',18)}<span class="pair"><strong>多仓库图纸</strong><small>功能与模块、架构检查和 PR 对照</small></span></a>`;
   if(kind==='branch') return `<div class="pop-section">选择要审查的版本</div>${['risk','fixed','payment','criteria','base'].map(id=>{
     const r=revisions[id];
     return item('rev:'+id,'git-branch',id==='criteria'?'orange':id==='payment'?'blue':'purple',r.branch,meta[id].key+' · '+short(r.commit),S.rev===id);

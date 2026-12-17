@@ -52,6 +52,9 @@ const server = createServer(async (req,res) => {
       const page = readFileSync(join(root,'index.html'),'utf8').replace('content="offline"', 'content="' + token + '"');
       return send(200,page,'text/html; charset=utf-8');
     }
+    if (req.method === 'GET' && ['/atlas.html','/examples/pocket-library/index.html'].includes(url.pathname)) {
+      return send(200,readFileSync(join(root,url.pathname.slice(1)),'utf8'),'text/html; charset=utf-8');
+    }
     if (req.method === 'GET' && url.pathname === '/favicon.ico') return send(204,'');
     if (req.method !== 'POST' || req.headers['x-invaria'] !== token ||
         req.headers.origin !== 'http://' + req.headers.host) return send(403,{ error:'请刷新本地页面再试' });

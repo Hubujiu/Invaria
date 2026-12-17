@@ -1,0 +1,192 @@
+{
+  "schema": "invaria-labels/1",
+  "modules": {
+    "Owner.java": {
+      "hash": "a5273cbccaf4993c92cc204c4481d52ebc611b731862f078b203b2a7eefa5f8a",
+      "title": "主人档案"
+    },
+    "Pet.java": {
+      "hash": "ec77c2d70ae043c6eb441e47ebc93a3d848d8ae9729068e8f4e997aedfa0bbd7",
+      "title": "宠物档案"
+    },
+    "OwnerController.java": {
+      "hash": "34be6443f3672e2d991be037a55bacd24033d448c6a5fccf81554b0d3d1ed7b9",
+      "title": "主人资料与检索"
+    },
+    "PetController.java": {
+      "hash": "359b53aa9b73129d23eab65671a750d21ed82451afc5a2076c0850a71fa2cff5",
+      "title": "宠物登记与编辑"
+    },
+    "Visit.java": {
+      "hash": "587191bc74fbbb696e90114366db6988cd6f07c25cd2e991c038d6bda52df123",
+      "title": "就诊记录"
+    }
+  },
+  "functions": {
+    "OwnerController.java::OwnerController.processFindForm": {
+      "hash": "6d2749e96ec4e9e15202ed377928adc0f5635276a1499a5a7622b00f085e98ca",
+      "title": "按姓氏查找宠物主人"
+    },
+    "OwnerController.java::OwnerController.processCreationForm": {
+      "hash": "98b80f28101bb654d8fca416fc6d0801b7d9fd22ee8cf88d1e54685d66885cda",
+      "title": "新建主人档案"
+    },
+    "OwnerController.java::OwnerController.processUpdateOwnerForm": {
+      "hash": "3d855b43e945765bb77a8391ca97a9c9041e84822de9f0cd25860c53026d7825",
+      "title": "修改主人档案"
+    },
+    "Owner.java::Owner.addPet": {
+      "hash": "483f7dee9e1d75b5be432eed100d71010da616654f687d0b87c5506fa954d68e",
+      "title": "把宠物加入主人档案"
+    },
+    "Owner.java::Owner.addVisit": {
+      "hash": "0d09825f3dcce7178b24270acb05eb443eaef00515f2f5fdf186886579dfccfc",
+      "title": "为宠物登记就诊"
+    },
+    "PetController.java::PetController.initCreationForm": {
+      "hash": "0cf56dd8f382f3ebaeb0085fe457fa1c88fdca75be78343567e79f90a4b4a9fd",
+      "title": "打开新增宠物表单"
+    },
+    "OwnerController.java::OwnerController.findPaginatedForOwnersLastName": {
+      "hash": "b4f4b61fcf0d2168c2925084c16576aceeffc246f93330c8cc100d1b1f9f5c19",
+      "title": "按姓氏前缀分页查询"
+    },
+    "OwnerController.java::OwnerController.addPaginationModel": {
+      "hash": "0f6e22b6f1fb5eb5adc86e4dc4a434cfd30c8c1f4763f08efffeb55438c616f1",
+      "title": "准备分页和主人列表"
+    },
+    "Owner.java::Owner.toString": {
+      "hash": "94b4b2d4bc67a7460d20c9f8cbc194c1a2ac140042709634e342ed74fef7d105",
+      "title": "格式化主人档案摘要"
+    },
+    "Owner.java::Owner.getPets": {
+      "hash": "bcc27e8b242ba711bdc3c007e157f63e5a4067f217ecb9e85b91603a7288232d",
+      "title": "读取名下宠物"
+    },
+    "PetController.java::PetController.processCreationForm": {
+      "hash": "fcb76d0e85a730548efa0451da2b8a00e72131eddfd9427d0f229b9f9afec707",
+      "title": "登记新宠物"
+    },
+    "PetController.java::PetController.processUpdateForm": {
+      "hash": "23fab9596067d4a1ff9fde2ec5a7e285c2ad46d2417b6274135a1020d42332a0",
+      "title": "修改宠物资料"
+    },
+    "PetController.java::PetController.isDuplicatePetNameViolation": {
+      "hash": "7f6f4060c86859676ca3d660fe9cf261a8a98b57ef111e13da1aab98a6436620",
+      "title": "检查异常消息中的重名约束"
+    },
+    "PetController.java::PetController.updatePetDetails": {
+      "hash": "0cf563d0d54af7144db26e2649a1cf1a5b78c93a659feb09d5d22acea051f339",
+      "title": "更新或加入宠物档案"
+    },
+    "Pet.java::Pet.addVisit": {
+      "hash": "c39a94c7c3704d97666a3efeee93899278e4ff2de8205f14ae81a329f4a75bf5",
+      "title": "添加到宠物的就诊集合"
+    }
+  },
+  "steps": {
+    "OwnerController.java::OwnerController.processFindForm": {
+      "98.step": "读取查询姓氏",
+      "99.if": "未传入姓氏？",
+      "100.step": "用空串匹配所有姓氏",
+      "103.step": "去掉首尾空白",
+      "107.step": "按姓氏前缀分页查询",
+      "108.if": "页码超出范围？",
+      "109.step": "重置为第一页",
+      "110.if": "有搜索条件？",
+      "111.step": "保留姓氏筛选",
+      "113.return": "跳转到有效页",
+      "116.if": "没找到主人？",
+      "118.step": "标注未找到",
+      "119.return": "返回搜索表单",
+      "122.if": "恰好找到一位主人？",
+      "124.step": "取出唯一结果",
+      "125.return": "跳转到主人详情",
+      "129.step": "保留当前姓氏",
+      "130.return": "展示分页列表"
+    },
+    "OwnerController.java::OwnerController.processCreationForm": {
+      "79.if": "表单有错误？",
+      "80.step": "记录创建失败提示",
+      "81.return": "返回编辑表单",
+      "84.step": "保存主人档案",
+      "85.step": "提示创建成功",
+      "86.return": "打开新档案"
+    },
+    "OwnerController.java::OwnerController.processUpdateOwnerForm": {
+      "157.if": "表单有错误？",
+      "158.step": "记录修改失败提示",
+      "159.return": "返回编辑表单",
+      "162.if": "表单编号与地址不一致？",
+      "163.step": "标明编号错误",
+      "164.step": "提示重新核对",
+      "165.return": "重新打开编辑页",
+      "168.step": "采用地址中的主人编号",
+      "169.step": "保存修改",
+      "170.step": "提示修改成功",
+      "171.return": "回到档案详情"
+    },
+    "Owner.java::Owner.addPet": {
+      "101.if": "宠物为空？",
+      "102.return": "忽略空值",
+      "104.if": "集合里已有这只宠物？",
+      "105.return": "跳过已有宠物",
+      "107.loop": "逐一核对名下宠物",
+      "108.if": "都已入库且编号相同？",
+      "109.return": "跳过重复编号",
+      "112.step": "加入名下宠物集合"
+    },
+    "Owner.java::Owner.addVisit": {
+      "178.step": "要求提供宠物编号",
+      "179.step": "要求提供就诊记录",
+      "181.step": "按编号找宠物",
+      "183.step": "核对编号有效性",
+      "185.step": "交给宠物对象添加记录"
+    },
+    "PetController.java::PetController.initCreationForm": {
+      "102.step": "创建空白宠物对象",
+      "103.step": "请求关联主人档案",
+      "104.return": "显示宠物表单"
+    },
+    "PetController.java::PetController.processCreationForm": {
+      "111.if": "新宠物有名字且与已入库宠物重名？",
+      "112.step": "登记名字重复错误",
+      "115.step": "读取今天的日期",
+      "116.if": "出生日期晚于今天？",
+      "117.step": "登记日期错误",
+      "120.if": "存在表单错误？",
+      "121.return": "返回宠物表单",
+      "124.try": "尝试登记并保存",
+      "125.step": "将宠物加入主人档案",
+      "126.step": "保存并刷新主人档案",
+      "128.catch": "捕获数据完整性异常",
+      "129.if": "异常消息未匹配宠物重名约束？",
+      "130.raise": "继续抛出原异常",
+      "132.step": "登记名字重复错误",
+      "133.return": "返回宠物表单",
+      "135.step": "提示登记成功",
+      "136.return": "打开主人档案"
+    },
+    "PetController.java::PetController.processUpdateForm": {
+      "148.step": "读取宠物名",
+      "151.if": "填写了宠物名？",
+      "152.step": "在主人名下按名称查找",
+      "153.if": "另一只宠物已经使用该名称？",
+      "154.step": "登记名字重复错误",
+      "158.step": "读取今天的日期",
+      "159.if": "出生日期晚于今天？",
+      "160.step": "登记日期错误",
+      "163.if": "存在表单错误？",
+      "164.return": "返回宠物表单",
+      "167.try": "尝试保存编辑结果",
+      "168.step": "更新或加入宠物档案",
+      "170.catch": "捕获数据完整性异常",
+      "171.if": "异常消息未匹配宠物重名约束？",
+      "172.raise": "继续抛出原异常",
+      "174.step": "登记名字重复错误",
+      "175.return": "返回宠物表单",
+      "177.step": "提示修改成功",
+      "178.return": "打开主人档案"
+    }
+  }
+}

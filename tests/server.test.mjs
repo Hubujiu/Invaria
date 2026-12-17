@@ -18,6 +18,14 @@ test('the loopback preview authenticates the page, rejects stale inputs and runs
   assert.equal(res.status,200);
   const token=html.match(/name="invaria" content="([0-9a-f]{40})"/)?.[1];
   assert.ok(token);
+  assert.match(html,/href="atlas.html"/);
+  for (const path of ['/atlas.html?project=ticket','/examples/pocket-library/index.html']) {
+    const response=await fetch(origin+path);
+    assert.equal(response.status,200);
+    const body=await response.text();
+    assert.match(body,/id="payload" type="application\/json"/);
+    assert.equal(body.includes(token),false);
+  }
   const post=(path,from=origin)=>fetch(origin+'/api/'+path,{method:'POST',headers:{'x-invaria':token,origin:from}});
   assert.equal((await fetch(origin+'/api/workspace')).status,403);
   assert.equal((await post('verify?id=fixed','http://invalid.test')).status,403);

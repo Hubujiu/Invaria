@@ -355,6 +355,12 @@
       "summary": "有预购行时，检查渠道和全局的可用预购量。普通库存行足够并不能保证预购额度足够。没有预购行则直接继续。",
       "refs": [
         {
+          "file": "saleor/product/models.py",
+          "line": 372,
+          "match": "preorder API was removed",
+          "label": "已有预购标记的兼容处理"
+        },
+        {
           "file": "saleor/warehouse/availability.py",
           "line": 186,
           "match": "if preorder_variants",
@@ -486,7 +492,7 @@
       "step": "checkoutTotal",
       "kind": "error",
       "caption": "INSUFFICIENT_STOCK",
-      "summary": "普通库存预检和预购预检的异常都在建单前段映射为接口校验错误。两个阶段均未调用分配服务。下方实测只覆盖普通库存。",
+      "summary": "普通库存预检和预购预检的异常都在建单前段映射为接口校验错误。两类预检失败均未调用分配服务。可对照普通库存不足、渠道预购超限和全局预购超限三种请求。",
       "refs": [
         {
           "file": "saleor/checkout/complete_checkout.py",
@@ -1307,7 +1313,7 @@
       "step": "allocate",
       "kind": "error",
       "caption": "InsufficientStock",
-      "summary": "预购辅助函数返回空记录和缺额明细，仓储服务汇总后抛出异常。常规分配可能已经写入，仍需由外层建单事务一并撤销。此路径由源码确认。",
+      "summary": "预购辅助函数返回空记录和缺额明细，仓储服务汇总后抛出异常。混合订单实测中，普通分配已写入。预购失败后建单事务或保存点将其一并撤销。",
       "refs": [
         {
           "file": "saleor/warehouse/management.py",
@@ -1570,12 +1576,6 @@
         },
         {
           "file": "saleor/checkout/complete_checkout.py",
-          "line": 1048,
-          "match": "prepare_insufficient",
-          "label": "支付准备失败"
-        },
-        {
-          "file": "saleor/checkout/complete_checkout.py",
           "line": 1216,
           "match": "prepare_insufficient",
           "label": "支付后分配失败"
@@ -1661,7 +1661,7 @@
       "from": "checkoutCheck",
       "to": "invalid",
       "when": "未通过",
-      "signal": "邮箱、可售商品或地址校验失败",
+      "signal": "邮箱、空结算单、可售商品或地址校验失败",
       "kind": "failure",
       "route": ""
     },
@@ -1994,6 +1994,8 @@
       ],
       "path": "transaction",
       "branch": "success",
+      "family": "stock",
+      "focus": "writeAllocation",
       "proof": "transaction-success"
     },
     {
@@ -2010,6 +2012,8 @@
       ],
       "path": "transaction",
       "branch": "shortage",
+      "family": "stock",
+      "focus": "earlyShort",
       "proof": "transaction-shortage"
     },
     {
@@ -2031,6 +2035,8 @@
       ],
       "path": "transaction",
       "branch": "race",
+      "family": "stock",
+      "focus": "short",
       "proof": "transaction-race"
     },
     {
@@ -2056,6 +2062,8 @@
       ],
       "path": "payment",
       "branch": "success",
+      "family": "stock",
+      "focus": "writeAllocation",
       "proof": "payment-success"
     },
     {
@@ -2072,6 +2080,8 @@
       ],
       "path": "payment",
       "branch": "shortage",
+      "family": "stock",
+      "focus": "earlyShort",
       "proof": "payment-shortage"
     },
     {
@@ -2097,7 +2107,331 @@
       ],
       "path": "payment",
       "branch": "race",
+      "family": "stock",
+      "focus": "short",
       "proof": "payment-race"
+    },
+    {
+      "id": "payment-inactive",
+      "title": "网关返回后支付失效",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "paymentChoice",
+        "payment",
+        "precheck",
+        "preorderCheck",
+        "checkoutTotal",
+        "payPhase",
+        "inactive"
+      ],
+      "path": "payment",
+      "branch": "inactive",
+      "family": "payment",
+      "focus": "inactive",
+      "proof": "payment-inactive"
+    },
+    {
+      "id": "payment-confirm",
+      "title": "等待支付确认",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "paymentChoice",
+        "payment",
+        "precheck",
+        "preorderCheck",
+        "checkoutTotal",
+        "payPhase",
+        "payRefresh",
+        "payAction",
+        "waitAction"
+      ],
+      "path": "payment",
+      "branch": "confirm",
+      "family": "payment",
+      "focus": "waitAction",
+      "proof": "payment-confirm"
+    },
+    {
+      "id": "payment-refunding",
+      "title": "退款处理中",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "paymentChoice",
+        "payment",
+        "precheck",
+        "preorderCheck",
+        "checkoutTotal",
+        "payPhase",
+        "payRefresh",
+        "payAction",
+        "refundCheck",
+        "refundPending"
+      ],
+      "path": "payment",
+      "branch": "refunding",
+      "family": "payment",
+      "focus": "refundPending",
+      "proof": "payment-refunding"
+    },
+    {
+      "id": "payment-missing-before",
+      "title": "网关调用前结算单消失",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "paymentChoice",
+        "payment",
+        "precheck",
+        "preorderCheck",
+        "checkoutTotal",
+        "payPhase",
+        "concurrent"
+      ],
+      "path": "payment",
+      "branch": "missing-before",
+      "family": "payment",
+      "focus": "concurrent",
+      "proof": "payment-missing-before"
+    },
+    {
+      "id": "payment-missing-after",
+      "title": "网关返回后结算单消失",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "paymentChoice",
+        "payment",
+        "precheck",
+        "preorderCheck",
+        "checkoutTotal",
+        "payPhase",
+        "payRefresh",
+        "concurrent"
+      ],
+      "path": "payment",
+      "branch": "missing-after",
+      "family": "payment",
+      "focus": "concurrent",
+      "proof": "payment-missing-after"
+    },
+    {
+      "id": "transaction-preorder",
+      "title": "仅预购 · 跳过普通分配",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "paymentChoice",
+        "transaction",
+        "precheck",
+        "preorderCheck",
+        "checkoutTotal",
+        "readyOrder",
+        "allocate",
+        "preorderAllocate",
+        "writePreorder",
+        "orderResult"
+      ],
+      "path": "transaction",
+      "branch": "preorder",
+      "family": "preorder",
+      "focus": "writePreorder",
+      "proof": "transaction-preorder"
+    },
+    {
+      "id": "transaction-channel-limit",
+      "title": "预检 · 渠道额度不足",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "paymentChoice",
+        "transaction",
+        "precheck",
+        "preorderCheck",
+        "earlyQuota",
+        "precheckError"
+      ],
+      "path": "transaction",
+      "branch": "channel-limit",
+      "family": "preorder",
+      "focus": "earlyQuota",
+      "proof": "transaction-channel-limit"
+    },
+    {
+      "id": "transaction-global-limit",
+      "title": "预检 · 全局额度不足",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "paymentChoice",
+        "transaction",
+        "precheck",
+        "preorderCheck",
+        "earlyQuota",
+        "precheckError"
+      ],
+      "path": "transaction",
+      "branch": "global-limit",
+      "family": "preorder",
+      "focus": "earlyQuota",
+      "proof": "transaction-global-limit"
+    },
+    {
+      "id": "transaction-mixed",
+      "title": "交易记录 · 混合订单成功",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "paymentChoice",
+        "transaction",
+        "precheck",
+        "preorderCheck",
+        "checkoutTotal",
+        "readyOrder",
+        "allocate",
+        "writeAllocation",
+        "preorderAllocate",
+        "writePreorder",
+        "orderResult"
+      ],
+      "path": "transaction",
+      "branch": "mixed",
+      "family": "preorder",
+      "focus": "writePreorder",
+      "proof": "transaction-mixed"
+    },
+    {
+      "id": "transaction-quota-race",
+      "title": "交易记录 · 预购分配超限",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "paymentChoice",
+        "transaction",
+        "precheck",
+        "preorderCheck",
+        "checkoutTotal",
+        "readyOrder",
+        "allocate",
+        "writeAllocation",
+        "preorderAllocate",
+        "quotaShort",
+        "handleShort",
+        "stockError"
+      ],
+      "path": "transaction",
+      "branch": "quota-race",
+      "family": "preorder",
+      "focus": "quotaShort",
+      "proof": "transaction-quota-race"
+    },
+    {
+      "id": "payment-mixed",
+      "title": "支付对象 · 混合订单成功",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "paymentChoice",
+        "payment",
+        "precheck",
+        "preorderCheck",
+        "checkoutTotal",
+        "payPhase",
+        "payRefresh",
+        "payAction",
+        "refundCheck",
+        "readyOrder",
+        "allocate",
+        "writeAllocation",
+        "preorderAllocate",
+        "writePreorder",
+        "orderResult"
+      ],
+      "path": "payment",
+      "branch": "mixed",
+      "family": "preorder",
+      "focus": "writePreorder",
+      "proof": "payment-mixed"
+    },
+    {
+      "id": "payment-quota-race",
+      "title": "支付对象 · 预购分配超限",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "paymentChoice",
+        "payment",
+        "precheck",
+        "preorderCheck",
+        "checkoutTotal",
+        "payPhase",
+        "payRefresh",
+        "payAction",
+        "refundCheck",
+        "readyOrder",
+        "allocate",
+        "writeAllocation",
+        "preorderAllocate",
+        "quotaShort",
+        "handleShort",
+        "stockError"
+      ],
+      "path": "payment",
+      "branch": "quota-race",
+      "family": "preorder",
+      "focus": "quotaShort",
+      "proof": "payment-quota-race"
+    },
+    {
+      "id": "entry-retry",
+      "title": "再次提交 · 返回原订单",
+      "walk": [
+        "submit",
+        "already"
+      ],
+      "branch": "retry",
+      "family": "entry",
+      "focus": "already",
+      "proof": "entry-retry"
+    },
+    {
+      "id": "entry-channel",
+      "title": "已有订单 · 渠道停用",
+      "walk": [
+        "submit",
+        "invalid"
+      ],
+      "branch": "channel",
+      "family": "entry",
+      "focus": "invalid",
+      "proof": "entry-channel"
+    },
+    {
+      "id": "entry-missing",
+      "title": "找不到结算单和订单",
+      "walk": [
+        "submit",
+        "invalid"
+      ],
+      "branch": "missing",
+      "family": "entry",
+      "focus": "invalid",
+      "proof": "entry-missing"
+    },
+    {
+      "id": "entry-empty",
+      "title": "结算单没有商品行",
+      "walk": [
+        "submit",
+        "checkoutCheck",
+        "invalid"
+      ],
+      "branch": "empty",
+      "family": "entry",
+      "focus": "invalid",
+      "proof": "entry-empty"
     }
   ],
   "operations": {

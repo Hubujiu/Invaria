@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "fixture": "examples/rough-service",
+  "sources": {
+    "charges/api.ts": "daa407832273b7ff136c4fb55ff5c1a0d27a2c857dcb7fcf0aa165d8c45d63c4",
+    "intake/api.py": "1b1c5ba64743cef0a0181ffd01ec487c063e3c41084d33a4be693dbe21dc1028",
+    "pickup/api.go": "d6d839f2492a394fb9af4c80febdba92c59742e94aa6fdf768fa77dee90ed653",
+    "pickup/go.mod": "3a911186e6993bf25de936156eacf4c3c7a432360c123cc4c3f2a478784e7518"
+  },
+  "routes": [
+    {"file": "charges/api.ts", "line": 18, "method": "GET", "path": "/devices/:serial/estimate", "handler": "quote", "definition": 11},
+    {"file": "intake/api.py", "line": 20, "method": "POST", "path": "/devices/{serial}/intake", "handler": "receive", "definition": 21},
+    {"file": "pickup/api.go", "line": 23, "method": "POST", "path": "/devices/{serial}/release", "handler": "release", "definition": 15}
+  ],
+  "dynamic": [{"file": "charges/api.ts", "line": 21, "method": "GET", "handler": "quote"}],
+  "nonRoutes": [
+    {"file": "charges/api.ts", "line": 25, "path": "/devices/latest/estimate"},
+    {"file": "intake/api.py", "line": 31, "path": "/devices/previous"},
+    {"file": "pickup/api.go", "line": 34, "path": "/devices/audit"}
+  ],
+  "localCalls": [
+    ["charges/api.ts", "quote", 12, "cost"],
+    ["intake/api.py", "receive", 27, "destination"],
+    ["intake/api.py", "receive", 27, "receive.receipt"],
+    ["intake/api.py", "destination", 15, "grade"],
+    ["pickup/api.go", "release", 18, "decision"]
+  ],
+  "missing": [
+    {"file": "intake/api.py", "caller": "destination", "callLine": 15, "tableLine": 16, "line": 17, "value": "QUARANTINE", "source": 8}
+  ]
+}
