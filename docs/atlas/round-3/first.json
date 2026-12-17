@@ -1,0 +1,444 @@
+[
+  {
+    "question": "余额分别为 2449 分和 2450 分时，预计到期日各是哪一天？为什么？",
+    "assumptions": "校园网服务正常，学校未给出到期日，每期固定 31 天，资费 2450 分，无月费。当前周期有效，末日为 2026-12-01，金额字段按整数分存储。",
+    "snippets": [
+      {
+        "file": "src/desktop/package_detail.cpp",
+        "symbol": "estimate_package_expiry",
+        "lines": [
+          "176:     const auto fee = package_fee(info);",
+          "177:     if (!fee || *fee <= 0) return {}; // A free plan has no finite balance-based expiry.",
+          "178:     const auto periods = *info.balance / *fee; // Unspent change cannot buy a fraction of a billing period.",
+          "179:     const auto cycle = current_cycle(info, today);",
+          "180:     if (info.monthly_fee) {"
+        ]
+      },
+      {
+        "file": "src/desktop/package_detail.cpp",
+        "symbol": "current_cycle",
+        "lines": [
+          "60:     const auto start = billing_day(info.cycle_start), end = billing_day(info.cycle_end);",
+          "63:     return std::pair{*start, *end};"
+        ]
+      },
+      {
+        "file": "src/desktop/package_detail.cpp",
+        "symbol": "estimate_package_expiry",
+        "lines": [
+          "197:     if (info.service_normal != true || !cycle || !info.cycle_days || *info.cycle_days < 1 || *info.cycle_days > 366 ||",
+          "198:         (cycle->second - cycle->first).count() + 1 != std::int64_t(*info.cycle_days)) return {};",
+          "199:     const auto last = std::chrono::sys_days(std::chrono::year{2199} / 12 / 31);",
+          "200:     if (periods > (last - cycle->second).count() / *info.cycle_days) return {};",
+          "201:     return forecast_date(cycle->second + std::chrono::days(periods * *info.cycle_days));"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "记录页斜杠两边分别会显示多少条？右边统计的是哪些记录？",
+    "assumptions": "本地共读取 900 条记录，其中 700 条符合筛选，列表实际展示 500 条。查询成功，跨语言回调已正确装配，界面收到的就是本次结果。",
+    "snippets": [
+      {
+        "file": "src/nsh/src/pages.rs",
+        "symbol": "logs_page",
+        "lines": [
+          "1854:                     Logs::Ready(rows, total) => format!(\"{} / {} 条\", rows.len(), total),"
+        ]
+      },
+      {
+        "file": "src/desktop/logs.cpp",
+        "symbol": "LogSelection::consider",
+        "lines": [
+          "180:     record.sequence = ++total_;",
+          "181:     if (query_.level != LogLevel::All && record.level != query_.level)",
+          "182:         return;",
+          "183:     if (record.timestamp_ms < since_ || (query_.range != LogRange::All && record.timestamp_ms > query_.now_ms))",
+          "184:         return;",
+          "185:     if (!search_.empty() && !contains_ci_wide(record.title, search_) &&",
+          "186:         !contains_ci_ascii(record.event, search_))",
+          "187:         return;",
+          "188:     ++matching_;",
+          "190:     if (heap_.size() < limit_) {"
+        ]
+      },
+      {
+        "file": "src/nsh/host.cpp",
+        "symbol": "forward_event",
+        "lines": [
+          "170:         output.log_count = log_rows.size();",
+          "171:         output.matching_count = event.logs.matching_count;"
+        ]
+      },
+      {
+        "file": "src/nsh/src/backend.rs",
+        "symbol": "receive",
+        "lines": [
+          "320:             Ok((entries, event.matching_count))"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "第一次定时检查未绑定校园网账号，稍后补绑。系统会在当天补做这次重连吗？为什么？",
+    "assumptions": "定时器已启用。当天首次满足预约触发条件时不在加载中。补绑后仍在同一天、同一进程，时钟正常，再次检查时允许连接。排除开机自动登录和手动操作。",
+    "snippets": [
+      {
+        "file": "src/nsh/host.cpp",
+        "symbol": "Host::check_reconnect_locked",
+        "lines": [
+          "235:         if (status == Status::Loading) return;",
+          "238:         if (reconnect.due(settings, now) && accounts.first_account() &&",
+          "239:             (status == Status::Online || status == Status::Offline || status == Status::Error))",
+          "240:             backend->scheduled_reconnect();"
+        ]
+      },
+      {
+        "file": "src/desktop/platform.cpp",
+        "symbol": "DailyReconnect::due",
+        "lines": [
+          "162:     const unsigned day = local.wYear * 10000u + local.wMonth * 100u + local.wDay;",
+          "163:     const unsigned minute = local.wHour * 60u + local.wMinute;",
+          "164:     const unsigned target = settings.daily_reconnect ? settings.reconnect_minute : 1440;",
+          "165:     const bool crossed = target == target_ && previous_day_ != 0 &&",
+          "166:         (day > previous_day_ || (day == previous_day_ && previous_minute_ < target));",
+          "167:     target_ = target;",
+          "168:     previous_day_ = day;",
+          "169:     previous_minute_ = minute;",
+          "170:     if (!crossed || minute < target || day <= last_run_) return false;",
+          "171:     last_run_ = day;",
+          "172:     return true;"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "第一项工具被拦截并要求终止，第二项执行成功且未要求终止。这批工具处理完，还会发起一次模型请求吗？为什么？",
+    "assumptions": "使用并行工具模式。该批只有这两条最终回执，未截断，无追加消息、干预、取消或异常。只判断是否发起请求。",
+    "snippets": [
+      {
+        "file": "packages/agent/src/agent-loop.ts",
+        "symbol": "shouldTerminateToolBatch",
+        "lines": [
+          "691: \treturn finalizedCalls.length > 0 && finalizedCalls.every((finalized) => finalized.result.terminate === true);"
+        ]
+      },
+      {
+        "file": "packages/agent/src/agent-loop.ts",
+        "symbol": "runLoop",
+        "lines": [
+          "276: \t\t\t\tconst executedToolBatch =",
+          "277: \t\t\t\t\tmessage.stopReason === \"length\"",
+          "278: \t\t\t\t\t\t? await failToolCallsFromTruncatedMessage(toolCalls, emit)",
+          "279: \t\t\t\t\t\t: await executeToolCalls(currentContext, message, config, signal, emit);",
+          "280: \t\t\t\ttoolResults.push(...executedToolBatch.messages);",
+          "281: \t\t\t\thasMoreToolCalls = !executedToolBatch.terminate;"
+        ]
+      },
+      {
+        "file": "packages/agent/src/agent-loop.ts",
+        "symbol": "runLoop",
+        "lines": [
+          "192: \t\twhile (hasMoreToolCalls || pendingMessages.length > 0) {",
+          "194: \t\t\tif (lastCompletedTurn) {",
+          "195: \t\t\t\tconst nextTurnSnapshot = await config.prepareNextTurn?.(lastCompletedTurn);",
+          "196: \t\t\t\tif (nextTurnSnapshot) {"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "一条开头的系统消息后只有一条用户提问，输入 /compact。命令会怎样回应？会生成摘要吗？为什么？",
+    "assumptions": "会话使用 Basic 后端，当前空闲。消息顺序稳定，词元计量结果与两条消息一致且非负。没有取消或失败。",
+    "snippets": [
+      {
+        "file": "packages/compaction/command-compact/src/index.ts",
+        "symbol": "executeCompact",
+        "lines": [
+          "68:     const result = await ctx.compaction.compactNow(invocation.agent, invocation.signal, invocation.commandId)",
+          "69:     if (result === null) return { kind: 'success', text: 'No compactable history yet.' }"
+        ]
+      },
+      {
+        "file": "packages/compaction/compaction-basic/src/index.ts",
+        "symbol": "BasicCompactionEngine.compactNow",
+        "lines": [
+          "448:           const range = selectCompactableRange(",
+          "449:             agent.session,",
+          "450:             this.ctx.tokenMeter.measure(agent.session),",
+          "451:             0,",
+          "453:           if (range === null) return null",
+          "454:           return await compactSurfaceRegion("
+        ]
+      },
+      {
+        "file": "packages/compaction/compaction-basic/src/region.ts",
+        "symbol": "selectCompactableRange",
+        "lines": [
+          "132:   const firstIdx = systemHead(session, surfaceNodes[0]!) === undefined ? 0 : 1",
+          "134:   let accumulated = 0",
+          "135:   let keepFromIdx = pricedNodes.length",
+          "136:   for (let index = pricedNodes.length - 1; index >= 0; index -= 1) {",
+          "138:     accumulated += pricedNodes[index]!.tokens",
+          "139:     keepFromIdx = index",
+          "140:     if (accumulated >= retainTokens) break",
+          "142:   if (keepFromIdx <= firstIdx) return null"
+        ]
+      },
+      {
+        "file": "packages/compaction/compaction-basic/src/region.ts",
+        "symbol": "systemHead",
+        "lines": [
+          "104:   const head = session.eventAt(headSeq)!",
+          "105:   return head.type === 'system/message' ? head : undefined"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "第一行先生成结束符。下一步会跳过这行计算吗？这一行结束符之后的词元会显示吗？为什么？",
+    "assumptions": "文件模式下，同批只有两行，都已经读完提问。第二行尚未结束，仍有生成空间。只考虑正常执行的参考生成脚本。",
+    "snippets": [
+      {
+        "file": "inference/generate.py",
+        "symbol": "generate",
+        "lines": [
+          "66:         next_token = torch.where(prompt_mask[:, cur_pos], tokens[:, cur_pos], next_token)",
+          "67:         tokens[:, cur_pos] = next_token",
+          "68:         finished |= torch.logical_and(~prompt_mask[:, cur_pos], next_token == eos_id)",
+          "69:         prev_pos = cur_pos",
+          "70:         if finished.all():",
+          "71:             break"
+        ]
+      },
+      {
+        "file": "inference/generate.py",
+        "symbol": "generate",
+        "lines": [
+          "60:     for cur_pos in range(min(prompt_lens), total_len):",
+          "61:         logits = model.forward(tokens[:, prev_pos:cur_pos], prev_pos)"
+        ]
+      },
+      {
+        "file": "inference/generate.py",
+        "symbol": "generate",
+        "lines": [
+          "73:     for i, toks in enumerate(tokens.tolist()):",
+          "74:         toks = toks[prompt_lens[i]:prompt_lens[i]+max_new_tokens]",
+          "75:         if eos_id in toks:",
+          "76:             toks = toks[:toks.index(eos_id)]",
+          "77:         completion_tokens.append(toks)",
+          "78:     return completion_tokens"
+        ]
+      },
+      {
+        "file": "inference/generate.py",
+        "symbol": "main",
+        "lines": [
+          "150:         completion_tokens = generate(model, prompt_tokens, max_new_tokens, tokenizer.eos_token_id, temperature)",
+          "151:         completions = tokenizer.batch_decode(completion_tokens, skip_special_tokens=True)",
+          "152:         for prompt, completion in zip(prompts, completions):",
+          "154:             print(\"Completion:\", completion)"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "GET 读取集合键时会收到什么？MGET 读取同一个键时，当前项和后续项会怎样？",
+    "assumptions": "在普通主库读取一个存在且未过期的集合键。参数和权限有效。MGET 在它之后还有其他正常字符串键。",
+    "snippets": [
+      {
+        "file": "src/t_string.c",
+        "symbol": "getGenericCommand",
+        "lines": [
+          "326:     if ((o = lookupKeyReadOrReply(c,c->argv[1],shared.null[c->resp])) == NULL)",
+          "329:     if (checkType(c,o,OBJ_STRING)) {",
+          "330:         return C_ERR;"
+        ]
+      },
+      {
+        "file": "src/object.c",
+        "symbol": "checkType",
+        "lines": [
+          "595:     if (o && o->type != type) {",
+          "596:         addReplyErrorObject(c,shared.wrongtypeerr);",
+          "597:         return 1;"
+        ]
+      },
+      {
+        "file": "src/server.c",
+        "symbol": "createSharedObjects",
+        "lines": [
+          "1841:     shared.wrongtypeerr = createObject(OBJ_STRING,sdsnew(",
+          "1842:         \"-WRONGTYPE Operation against a key holding the wrong kind of value\\r\\n\"));"
+        ]
+      },
+      {
+        "file": "src/t_string.c",
+        "symbol": "mgetCommand",
+        "lines": [
+          "546:     addReplyArrayLen(c,c->argc-1);",
+          "547:     for (j = 1; j < c->argc; j++) {",
+          "548:         robj *o = lookupKeyRead(c->db,c->argv[j]);",
+          "549:         if (o == NULL) {",
+          "550:             addReplyNull(c);",
+          "551:         } else {",
+          "552:             if (o->type != OBJ_STRING) {",
+          "553:                 addReplyNull(c);",
+          "554:             } else {",
+          "555:                 addReplyBulk(c,o);",
+          "556:             }",
+          "557:         }",
+          "558:     }"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "分页迭代器何时跳过前几行？在跳行途中，正常读到末尾和读取失败分别会怎样？",
+    "assumptions": "普通 SELECT 使用分页迭代器，偏移量大于零。下游初始化成功，未取消。只比较跳行过程中分页层传回的信号，不分析后续计数或磁盘读取。",
+    "snippets": [
+      {
+        "file": "sql/iterators/composite_iterators.cc",
+        "symbol": "LimitOffsetIterator::Read",
+        "lines": [
+          "130: int LimitOffsetIterator::Read() {",
+          "131:   if (m_seen_rows >= m_limit) {",
+          "134:     if (m_needs_offset) {"
+        ]
+      },
+      {
+        "file": "sql/iterators/composite_iterators.cc",
+        "symbol": "LimitOffsetIterator::Init",
+        "lines": [
+          "116: bool LimitOffsetIterator::Init() {",
+          "117:   if (m_source->Init()) {",
+          "118:     return true;",
+          "119:   }",
+          "120:   if (m_offset > 0) {",
+          "121:     m_seen_rows = m_limit;",
+          "122:     m_needs_offset = true;",
+          "127:   return false;",
+          "128: }"
+        ]
+      },
+      {
+        "file": "sql/iterators/composite_iterators.cc",
+        "symbol": "LimitOffsetIterator::Read",
+        "lines": [
+          "144:       for (ha_rows row_idx = 0; row_idx < m_offset; ++row_idx) {",
+          "145:         int err = m_source->Read();",
+          "146:         if (err != 0) {",
+          "149:           return err;"
+        ]
+      },
+      {
+        "file": "sql/iterators/row_iterator.h",
+        "symbol": "RowIterator::Read",
+        "lines": [
+          "110:       0   OK",
+          "112:       -1   End of records",
+          "114:       1   Error",
+          "116:   virtual int Read() = 0;"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "AVIF 已收到估时。主线程接下来先执行取消回调，整图成功消息即使随后到达，会提示什么、还会下载吗？哪段实现决定谁生效？",
+    "assumptions": "一次 AVIF 导出，界面格式名为 AVIF。页面仍在，取消回调确实触发，未出现其他错误、卸载或通知覆盖。只判断应用给出的提示和下载请求。",
+    "snippets": [
+      {
+        "file": "src/lib/exportCover.ts",
+        "symbol": "exportCover",
+        "lines": [
+          "213:   const blob = state.exportFormat === \"avif\"",
+          "214:     ? new Blob([new Uint8Array(await encodeAvif(",
+          "218:         signal: options.signal,",
+          "219:         onEstimate: (estimate) => onProgress({",
+          "220:           value: 58,",
+          "221:           label: \"正在编码 AVIF\",",
+          "222:           estimate,",
+          "223:         }),"
+        ]
+      },
+      {
+        "file": "src/lib/avifEncoder.ts",
+        "symbol": "encodeAvif.finish",
+        "lines": [
+          "45:   return new Promise<ArrayBuffer>((resolve, reject) => {",
+          "46:     let settled = false;",
+          "47:     const finish = (callback: () => void) => {",
+          "48:       if (settled) return;",
+          "49:       settled = true;",
+          "50:       runtimeOptions.signal?.removeEventListener(\"abort\", handleAbort);",
+          "51:       worker.terminate();",
+          "52:       callback();",
+          "55:     const handleAbort = () => finish(() => reject(createAbortError()));"
+        ]
+      },
+      {
+        "file": "src/components/EditorShell.tsx",
+        "symbol": "EditorShell.handleExport",
+        "lines": [
+          "105:       await exportCover(exportSnapshot, setExportProgress, { signal: abortController.signal });",
+          "107:     } catch (exportError) {",
+          "108:       if (exportError instanceof Error && exportError.name === \"AbortError\") {",
+          "109:         setError(null);",
+          "110:         setNotice(`已取消 ${exportConfig.label} 导出`);"
+        ]
+      },
+      {
+        "file": "src/lib/exportCover.ts",
+        "symbol": "exportCover",
+        "lines": [
+          "233:   const downloadUrl = URL.createObjectURL(blob);",
+          "235:   link.href = downloadUrl;",
+          "236:   link.download = getExportFilename(state.title, config.extension);",
+          "238:   link.click();"
+        ]
+      }
+    ]
+  },
+  {
+    "question": "同一个 A.java，格式化前后文本不同。--dry-run 输出什么，会改文件吗？加 --set-exit-if-changed 后，Main.formatFiles 的返回值怎样变？",
+    "assumptions": "合法选项均在文件名前且正确传入该方法。只有这一个文件，读取、格式化、输出和任务收尾均正常，不考虑其他选项。",
+    "snippets": [
+      {
+        "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+        "symbol": "Main.formatFiles",
+        "lines": [
+          "182:       boolean changed = result.changed();",
+          "183:       if (changed && parameters.setExitIfChanged()) {",
+          "184:         allOk = false;"
+        ]
+      },
+      {
+        "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+        "symbol": "Main.formatFiles",
+        "lines": [
+          "186:       if (parameters.inPlace()) {",
+          "191:           Files.write(path, formatted.getBytes(UTF_8));"
+        ]
+      },
+      {
+        "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+        "symbol": "Main.formatFiles",
+        "lines": [
+          "197:       } else if (parameters.dryRun()) {",
+          "198:         if (changed) {",
+          "199:           outWriter.println(path);",
+          "201:       } else {",
+          "202:         outWriter.write(formatted);"
+        ]
+      },
+      {
+        "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+        "symbol": "Main.formatFiles",
+        "lines": [
+          "209:     return allOk ? 0 : 1;"
+        ]
+      }
+    ]
+  }
+]

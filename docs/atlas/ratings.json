@@ -1,0 +1,82 @@
+{
+  "scau": {
+    "diagram": 28,
+    "source": 29,
+    "context": 20,
+    "navigation": 14,
+    "total": 91,
+    "reason": "余额差一分钱就能多续整期，图上容易看懂。要核实日期还得追查多次转换，完整展开与相关定义等长。"
+  },
+  "scau-logs": {
+    "diagram": 29,
+    "source": 29,
+    "context": 20,
+    "navigation": 12,
+    "total": 90,
+    "reason": "读取、命中、展示三种数量区分清楚。计数从 C++ 传到 Rust 要经过多层，读者需同时核对三个名称。"
+  },
+  "scau-reconnect": {
+    "diagram": 28,
+    "source": 27,
+    "context": 21,
+    "navigation": 13,
+    "total": 89,
+    "reason": "先记日期再查账号决定结果。首次观察与首次跨过预约时刻容易混淆，还要排除宿主状态的变化。"
+  },
+  "pi": {
+    "diagram": 26,
+    "source": 28,
+    "context": 19,
+    "navigation": 12,
+    "total": 85,
+    "reason": "非空批次里的全体判断、主循环取反和轮末干预缺一不可。回环、跨层分派和再次请求前的准备过程最费心。"
+  },
+  "harness": {
+    "diagram": 27,
+    "source": 29,
+    "context": 21,
+    "navigation": 12,
+    "total": 89,
+    "reason": "能区分命令成功和生成摘要。为什么预算为零仍保留末条，要对照倒序循环和维护任务的返回值。"
+  },
+  "deepseek": {
+    "diagram": 28,
+    "source": 29,
+    "context": 24,
+    "navigation": 14,
+    "total": 95,
+    "reason": "短片段串起单行标记、整批继续与逐行截断。第二次循环需要滚动，结论限于参考脚本怎样调用模型和展示结果。"
+  },
+  "redis": {
+    "diagram": 29,
+    "source": 29,
+    "context": 22,
+    "navigation": 14,
+    "total": 94,
+    "reason": "GET 的错误与 MGET 的空位容易对照。协议原文要追到共享对象初始化，还要确认键对应的对象可见。"
+  },
+  "mysql": {
+    "diagram": 27,
+    "source": 30,
+    "context": 23,
+    "navigation": 14,
+    "total": 94,
+    "reason": "执行顺序与头文件注释的冲突可直接查证。读者仍须区分跳行、正常取行和满页后的额外计数。"
+  },
+  "cover": {
+    "diagram": 28,
+    "source": 29,
+    "context": 22,
+    "navigation": 13,
+    "total": 92,
+    "reason": "取消先到只走四个节点，错误提示可追到界面。核对从估时到下载的过程要跨多个回调，无法证明文件已保存。"
+  },
+  "java": {
+    "diagram": 29,
+    "source": 29,
+    "context": 22,
+    "navigation": 14,
+    "total": 94,
+    "reason": "输出、写回和返回码可分别核对。同名重载和生成的实现仍需进一步判断。"
+  }
+}

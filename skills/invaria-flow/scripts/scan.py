@@ -1,4 +1,4 @@
-"""Index Python/Java behavior and a read-only schema together. Python 3.12+, stdlib."""
+"""Index Python/Java code statically. Schema metadata is optional. Python 3.12+, stdlib."""
 from __future__ import annotations
 
 import argparse
@@ -17,7 +17,6 @@ import tokenize
 
 from java_index import scan_java
 from python_index import scan_python
-from schema_index import analyze_schema
 
 HERE = Path(__file__).resolve().parent
 MAX_SOURCE = 8 * 1024 * 1024
@@ -45,9 +44,11 @@ def save(path, raw):
         name.unlink(missing_ok=True)
 
 
-def fingerprint():
-    return {k: sha((HERE/k).read_bytes().replace(b"\r\n", b"\n")) for k in
-            ("scan.py", "python_index.py", "java_index.py", "schema_index.py")}
+def fingerprint(with_schema=False):
+    files = ["scan.py", "python_index.py", "java_index.py"]
+    if with_schema:
+        files.append("schema_index.py")
+    return {k: sha((HERE/k).read_bytes().replace(b"\r\n", b"\n")) for k in files}
 
 
 def discover(root, omit, includes, excludes):
@@ -196,7 +197,9 @@ def scan(root, output, *, include=(), exclude=(), schema=None, orm=None, jobs=4,
     files = discover(root, omit, include, exclude)
     if not files:
         raise ValueError("No matching .py or .java files. For a database only, use schema_index.py.")
-    inputs = fingerprint()
+    if schema:
+        from schema_index import analyze_schema
+    inputs = fingerprint(bool(schema))
     version = sha(payload([sys.version_info[:3], inputs]))
     tasks = [(str(root), desc, version, str(cache) if cache else "") for desc in files]
     out.mkdir(parents=True, exist_ok=True)
@@ -244,7 +247,7 @@ def scan(root, output, *, include=(), exclude=(), schema=None, orm=None, jobs=4,
             (directory/"schema.json").write_bytes(raw)
             manifest["database"] = {k: db[k] for k in ("stats", "engine", "warnings", "pin", "ormPin", "schemaHash")}
             manifest["database"]["sha256"] = sha(raw)
-        if discover(root, omit, include, exclude) != files or inputs != fingerprint():
+        if discover(root, omit, include, exclude) != files or inputs != fingerprint(bool(schema)):
             raise ValueError("Sources or analyzer changed during scan. Retry on a stable snapshot.")
         save(directory/"manifest.json", payload(manifest))
         # Manifest goes last. Readers verify both hashes and reject mixed generations.
@@ -262,7 +265,7 @@ def records(directory):
     report = json.loads((root/"manifest.json").read_text("utf-8"))
     if report.get("format") != FORMAT or sha(payload(report["files"])) != report.get("snapshot"):
         raise ValueError("Incomplete or unknown index")
-    if report["analyzers"] != fingerprint():
+    if report["analyzers"] != fingerprint(bool(report.get("database"))):
         raise ValueError("The analyzer changed. Rebuild the index with this skill version.")
     digest, count = hashlib.sha256(), 0
     with gzip.open(root/"sources.jsonl.gz", "rb") as f:

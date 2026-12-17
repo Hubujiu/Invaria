@@ -18,6 +18,12 @@ const activePath=c=>DATA.transactions[c.id].paths.find(p=>p.id===lens.path)||DAT
 const groupFor=(c,id=B.node)=>activePath(c).groups.find(g=>g.steps.includes(id));
 const stepGroup=c=>activePath(c).groups.find(g=>lens.group===g.id)||groupFor(c);
 const sqlGroupName={atomic:'原子事务',outside:'事务外',after:'提交后',read:'读取'};
+function fieldAcrossViews(key,from,detail,to){
+  const fields=schemaOf(key).fields;
+  if(from==='fields'&&to==='db')return fields.find(f=>f.name===detail)?.column||'';
+  if(from==='db'&&to==='fields')return fields.find(f=>f.column===detail)?.name||'';
+  return '';
+}
 function setEntityFocus(key,view='fields',detail='',step=B.node){
   if(!Object.hasOwn(S.saleor.orm.entities,key))key=fieldLinksFor(step)[0]?.entity||'Product';
   const entity=schemaOf(key);
@@ -26,11 +32,13 @@ function setEntityFocus(key,view='fields',detail='',step=B.node){
   lens.method=methodFocus(key,detail,step);
   lens.base=lens.view==='tree'&&Object.hasOwn(S.saleor.orm.classes,detail)?detail:key;
   lens.field=entity.fields.find(f=>f.name===detail||f.column===detail)?.name||fromStep(key,step)[0]||(key==='Product'?'name':entity.fields.find(f=>f.name!=='id')?.name)||entity.fields[0].name;
-  lens.column=lens.view==='db'&&/^[A-Za-z_]\w*$/.test(detail)?detail:'';
+  lens.column=lens.view==='db'&&/^[A-Za-z_]\w*$/.test(detail)?
+    entity.fields.find(f=>f.name===detail)?.column||detail:'';
   lens.searchField='';lens.columnFilter='all';
 }
 function openLens(z='',keep=false){
   const c=getChain(B.chain);
+  if(c.id==='checkout'&&z.startsWith('race~'))return selectStockTrace(c,...z.split('~').slice(1));
   const [main,via]=z.split('~via~');
   const parts=main.split('~'),route=parts[0]==='branch'?parts:via?['branch',...via.split('~')]:null;
   z=parts[0]==='branch'?'summary':main;
@@ -50,6 +58,7 @@ function dataPosition(){
 }
 function lensPosition(){
   const compact=S.saleorMode==='entities';
+  if(!compact&&lens.tab==='race')return '/race~'+lens.stockTrace+'~'+lens.stockFrame;
   if(!compact&&flowRoute())return flowRoute();
   const path=!compact&&lens.path!==DATA.transactions[B.chain].paths[0].id?lens.path:'';
   const params=compact?dataPosition():lens.tab==='tx'?['tx',lens.group?lens.path:path,lens.group,lens.evidence?'evidence':lens.lock>=0?lens.lock:'']:
@@ -58,6 +67,7 @@ function lensPosition(){
   return compact?id:(id==='summary'?'':'/'+id+branchSuffix());
 }
 function dispatchDomain(a,x,y,z){
+  if(S.dialog?.type==='lcOrm'&&!['dm-open','dm-name-report'].includes(a))return modalDomain(a,x,y,z);
   const c=getChain(B.chain);
   const standalone=S.saleorMode==='entities';
   let keepLeft=true,keepRight=false,historyMode='replace';
@@ -84,7 +94,9 @@ function dispatchDomain(a,x,y,z){
     case 'dm-open':return goCatalog('entities',x+'~'+(y||'fields')+'~'+(z||''));
     case 'dm-view':{
       if(x==='tree')lens.base=lens.entity;
-      if(x==='db'&&lens.view!=='db')lens.column='';
+      const mapped=fieldAcrossViews(...dataPosition(),x);
+      if(x==='db'&&lens.view!=='db')lens.column=mapped;
+      if(x==='fields'&&mapped)lens.field=mapped;
       lens.view=x;lens.searchField='';lens.columnFilter='all';break;
     }
     case 'dm-entity':
@@ -178,9 +190,10 @@ function dataOverview(c,id){
   const e=currentEntry(c,id),g=groupFor(c,id),links=domain.fieldLinks[id],tests=DATA.quality.chains[c.id].steps[id];
   return `<div class="summary-stack">
     ${btn('dm-tab:api',icon('route',16)+'<span>'+entryTag(e)+'</span>'+icon('chevron-right',14),'d-line')}
+    ${virtualLinks(c,id)}
     <div class="summary-models"><h3>实体与表</h3>${links.map(({entity,fields},i)=>{
       const f=schemaOf(entity);
-      return btn('dm-entity:'+entity,icon('database',15)+`<span>${labelWithKey(entity)}<small>${esc(f.table)}</small></span>${!i?'<small>'+esc(fieldSummary(f.fields.find(z=>z.name===fields[0]),entity))+'</small>':''}`+icon('chevron-right',14),'d-line');
+      return btn('lc-orm:'+entity+':fields:'+fields[0],icon('database',15)+`<span>${labelWithKey(entity)}<small>${esc(f.table)}</small></span>${!i?'<small>'+esc(fieldSummary(f.fields.find(z=>z.name===fields[0]),entity))+'</small>':''}`+icon('arrow-up-right',14),'d-line');
     }).join('')}</div>
     ${btn('dm-tab:tx',icon('lock',16)+'<span>'+sqlGroupName[g.kind]+' · '+esc(g.title)+'<small>'+esc(DATA.transactions[c.id].summary)+'</small></span>'+icon('chevron-right',14),'d-line')}
     ${btn('dm-tab:tests',icon('flask-conical',16)+'<span>本步测试 · '+tests.tests.length+' 项<small>'+esc(tests.summary)+'</small></span>'+testChip(tests.tests)+icon('chevron-right',14),'d-line')}
@@ -188,6 +201,7 @@ function dataOverview(c,id){
 }
 function chainInsight(c,n,index){
   const id=c.steps[index],g=stepGroup(c);
+  if(lens.tab==='race'&&c.id==='checkout')return stockTracePanel(c);
   if(lens.tab==='summary'&&(lens.vertex!==id||lens.scenario))return branchInsight(c);
   const back=branchContext()?btn('dm-tab:summary',icon('corner-up-left',13)+'返回'+esc(businessSelection(c).label)+(lens.scenario?' · 第 '+(lens.visit+1)+' 步':''),'text-link'):lens.tab==='tx'&&!g.steps.length?'中间处理':'业务步骤 · '+(index+1);
   const top=`<div class="lens-head"><div class="insight-position">${btn('chain-back',icon('arrow-left',15)+'链路图','back-graph')}${back}<span class="grow"></span>${btn('smod:'+n.module,icon('folder',14)+esc(saleorLabels[n.module]||n.module)+icon('chevron-right',13),'text-link')}</div>
@@ -210,7 +224,7 @@ function paramRows(name,args,visited=[]){
     const [entity,field]=(links[p.name]||'').split('.');
     const code=btn('show-sfile:'+S.saleor.keys.get(info.file)+':'+p.line,'<b>'+esc(p.name)+'</b> <code>'+esc(p.type)+'</code>'+icon('arrow-up-right',12),'arg-source',name+'.'+p.name+' · L'+p.line);
     const tagRow=p.deprecated?tag('已弃用'):p.required?tag('必传','orange'):tag('可选');
-    const linked=entity?btn('dm-entity:'+entity+':fields:'+field,icon('arrow-right',13)+esc(links[p.name]),'text-link'):'';
+    const linked=entity?ormButton(entity,field,links[p.name],'fields','text-link'):'';
     const desc=p.default!==undefined?'<small>默认值 '+esc(JSON.stringify(p.default))+'</small>':'';
     const child=p.child&&!visited.includes(p.child)?info.inputs[p.child]:null;
     return `<div class="arg-row"><div class="d-flex">${code}${tagRow}${desc}${linked}</div>
@@ -220,7 +234,7 @@ function paramRows(name,args,visited=[]){
 function apiPanel(c,id){
   const e=currentEntry(c,id),op=DATA.interfaces.ops[e.op],steps=domain.entryPoints[c.id];
   const start=businessSteps[e.starts];
-  const overview=`${steps.length>1?menuTabs(steps.map((entry,i)=>[entry.starts,'请求 '+(i+1)+' · '+entry.title]),e.starts,'dm-api','请求顺序'):''}
+  const overview=`${virtualLinks(c,id)}${steps.length>1?menuTabs(steps.map((entry,i)=>[entry.starts,'请求 '+(i+1)+' · '+entry.title]),e.starts,'dm-api','请求顺序'):''}
     <div class="d-intro"><div class="d-flex">${entryTag(e)}</div><p>${esc(e.description)}</p>
     ${e.permission?'<code>'+esc(e.permission)+'</code>':''}
     ${id!==e.starts?btn('dm-api:'+e.starts,icon('corner-up-left',13)+'入口步骤 · '+esc(start.label),'text-link'):''}</div>`;
@@ -262,7 +276,7 @@ function transactionPanel(c,g){
     ${blockers.length?`<div class="d-section"><h3>加锁位置与保护对象</h3>${blockers.map(({l,i})=>`<div class="lock-detail ${lens.lock===i?'highlight':''}">
       <div class="d-flex">${icon('lock',14)}<b>${esc(l.title)}</b>${l.step?'<small>'+esc(businessSteps[l.step].label)+'</small>':''}</div>
       <p>${esc(l.detail)}</p>
-      <div class="d-flex">${l.models.map(k=>schemaOf(k)?btn('dm-entity:'+k,icon('database',13)+esc(k),'d-chip'):esc(k)).join('')}</div>
+      <div class="d-flex">${l.models.map(k=>ormButton(k)).join('')}</div>
       ${originFold(l.source,'锁的实现',lens.lock===i)}</div>`).join('')}</div>`:''}
     ${!lens.evidence?replay:''}
     <div class="d-section"><h3>如何读图</h3><p class="d-note">蓝绿色边框标出同一个原子写入范围。分开的框可分别提交或回滚。事务外指在所示写入块之外，内部还可能短暂开启其他事务。锁标记表示已追到的显式锁或框架取锁点。未标记处仍可能有数据库隐式锁。</p>

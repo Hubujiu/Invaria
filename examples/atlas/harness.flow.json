@@ -1,0 +1,985 @@
+{
+  "schema": "invaria-flow/1",
+  "id": "harness",
+  "pin": "d87fa15ef2c744cab21b4684eb7bd3d882c36a39",
+  "repo": "deepseek-ai/deepseek-harness",
+  "name": "DeepSeek Harness",
+  "language": "TypeScript",
+  "category": "智能体框架",
+  "licenseFile": "LICENSE",
+  "purpose": "DeepSeek Harness 用插件组织对话、模型和工具。手动压缩把较早的消息换成摘要，给后续对话留出空间。",
+  "title": "为什么 /compact 成功却没有摘要？",
+  "start": "command",
+  "focus": "empty",
+  "boundary": "Web 标准预设的 Basic 插件。假设会话空闲、选择的历史稳定，不含取消、提交中断与自动压缩。",
+  "nodes": [
+    {
+      "id": "command",
+      "kind": "decision",
+      "label": "手动压缩",
+      "entity": "命令",
+      "summary": "输入 /compact 时不带参数。命令交给当前会话的压缩插件，不要求对话已接近长度上限。",
+      "refs": [
+        {
+          "id": "compactRequest",
+          "file": "packages/compaction/command-compact/src/index.ts",
+          "symbol": "executeCompact",
+          "line": 68,
+          "match": "await ctx.compaction.compactNow",
+          "start": 64,
+          "end": 69,
+          "why": "命令先检查参数。选区为空也会返回成功，因此只看成功标志无法推断会话有变化。",
+          "deps": [
+            {
+              "to": "selectRegion",
+              "why": "手动请求如何选择历史？",
+              "line": 68,
+              "symbol": "compactNow"
+            },
+            {
+              "to": "preset",
+              "why": "为什么这次会使用 Basic 实现？",
+              "line": 68,
+              "symbol": "ctx.compaction"
+            },
+            {
+              "to": "registration",
+              "why": "输入 /compact 后是谁接收命令？"
+            }
+          ]
+        },
+        {
+          "id": "registration",
+          "file": "packages/compaction/command-compact/src/index.ts",
+          "symbol": "apply",
+          "line": 104,
+          "match": "name: 'compact'",
+          "start": 102,
+          "end": 106,
+          "why": "命令插件把 compact 注册到命令表，handler 再调用 executeCompact。",
+          "deps": [
+            {
+              "to": "dispatch",
+              "why": "处理函数怎样连接到这条命令？",
+              "line": 106,
+              "symbol": "handler"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "invalid",
+      "kind": "error",
+      "label": "参数不合规",
+      "entity": "命令",
+      "summary": "额外文字会触发用法提示，压缩插件尚未收到请求。",
+      "refs": [
+        {
+          "id": "usage",
+          "file": "packages/compaction/command-compact/src/index.ts",
+          "symbol": "executeCompact",
+          "line": 65,
+          "match": "text: USAGE",
+          "start": 64,
+          "end": 66,
+          "why": "非空参数会在调用插件前提前返回。",
+          "deps": [
+            {
+              "to": "usageText",
+              "why": "用法提示写了什么？",
+              "line": 65,
+              "symbol": "USAGE"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "range",
+      "kind": "decision",
+      "label": "可压缩的历史",
+      "entity": "会话",
+      "summary": "保留开头的系统消息和最后一条消息。若分界线拆开了工具请求和结果，就往前移动，直到不再拆开。",
+      "refs": [
+        {
+          "id": "selectRegion",
+          "file": "packages/compaction/compaction-basic/src/index.ts",
+          "symbol": "BasicCompactionEngine.compactNow",
+          "line": 453,
+          "match": "if (range === null) return null",
+          "start": 448,
+          "end": 454,
+          "why": "手动模式的保留预算是 0。没有安全的历史区间时直接返回，不进入摘要流程。",
+          "deps": [
+            {
+              "to": "tail",
+              "why": "为什么预算为 0 仍会留下一条消息？",
+              "line": 448,
+              "symbol": "selectCompactableRange"
+            },
+            {
+              "to": "rangeInputs",
+              "why": "第三个参数 0 表示什么？",
+              "line": 451,
+              "symbol": "0"
+            },
+            {
+              "to": "paired",
+              "why": "怎样避免拆开工具请求和结果？",
+              "line": 448,
+              "symbol": "selectCompactableRange"
+            },
+            {
+              "to": "executeRegion",
+              "why": "有候选历史时哪里会写入摘要？",
+              "line": 454,
+              "symbol": "compactSurfaceRegion"
+            }
+          ]
+        },
+        {
+          "id": "tail",
+          "file": "packages/compaction/compaction-basic/src/region.ts",
+          "symbol": "selectCompactableRange",
+          "line": 142,
+          "match": "if (keepFromIdx <= firstIdx) return null",
+          "start": 132,
+          "end": 142,
+          "why": "先把最后一条划入保留区，再检查预算。跳过系统消息后若没有更早的内容，就返回空。",
+          "deps": [
+            {
+              "to": "head",
+              "why": "为什么开头有时从第 2 条开始？",
+              "line": 132,
+              "symbol": "systemHead"
+            },
+            {
+              "to": "rangeInputs",
+              "why": "会话与词元计量对应的是同一批消息吗？",
+              "line": 135,
+              "symbol": "pricedNodes"
+            },
+            {
+              "to": "vacant",
+              "why": "没有任何消息会怎样？",
+              "line": 135,
+              "symbol": "pricedNodes"
+            },
+            {
+              "to": "paired",
+              "why": "剩余历史还需要通过哪一关？",
+              "line": 142,
+              "symbol": "keepFromIdx"
+            }
+          ]
+        },
+        {
+          "id": "paired",
+          "file": "packages/compaction/compaction-basic/src/region.ts",
+          "symbol": "selectCompactableRange",
+          "line": 146,
+          "match": "if (toolPairingBalancedBefore",
+          "start": 144,
+          "end": 149,
+          "why": "若工具回执跨越分界线，就扩大保留区。移到最前仍无法安全切分时返回空。",
+          "deps": [
+            {
+              "to": "pairCheck",
+              "why": "工具请求与结果在何处配对？",
+              "line": 146,
+              "symbol": "toolPairingBalancedBefore"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "kind": "result",
+      "label": "成功 · 无需压缩",
+      "entity": "命令结果",
+      "summary": "命令成功返回“No compactable history yet.”（暂无可压缩历史）。只有开头的系统消息和最后一条提问时，两条都保留。没有生成摘要，也没有写入压缩事件。",
+      "refs": [
+        {
+          "id": "emptyReply",
+          "file": "packages/compaction/command-compact/src/index.ts",
+          "symbol": "executeCompact",
+          "line": 69,
+          "match": "No compactable history yet.",
+          "start": 68,
+          "end": 69,
+          "why": "空值沿维护任务和压缩服务原样返回。命令把它翻译为成功提示，不会生成摘要编号。",
+          "deps": [
+            {
+              "to": "maintenance",
+              "why": "Basic 后端如何交回任务的结果？",
+              "line": 68,
+              "symbol": "compactNow"
+            },
+            {
+              "to": "selectRegion",
+              "why": "哪条路径会在生成摘要前返回空？",
+              "line": 68,
+              "symbol": "compactNow"
+            },
+            {
+              "to": "preset",
+              "why": "谁提供当前的压缩服务？",
+              "line": 68,
+              "symbol": "ctx.compaction"
+            },
+            {
+              "to": "noWriteTest",
+              "why": "仓库中怎样断言没有摘要调用和压缩事件？"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "summary",
+      "kind": "decision",
+      "label": "摘要大小",
+      "entity": "会话摘要",
+      "summary": "选中一段历史后才请求摘要。算上包装文字，摘要的估计词元数必须比被替换的内容更少。",
+      "refs": [
+        {
+          "id": "comparison",
+          "file": "packages/compaction/compaction-basic/src/region.ts",
+          "symbol": "summarizeCompaction",
+          "line": 424,
+          "match": "if (framedSummaryTokenCount >=",
+          "start": 423,
+          "end": 428,
+          "why": "以包装后的消息计价。节省量为零也会拒绝替换。",
+          "deps": [
+            {
+              "to": "summaryCall",
+              "why": "摘要由谁生成？",
+              "line": 423,
+              "symbol": "checkpointMessage"
+            },
+            {
+              "to": "summaryError",
+              "why": "这类异常如何变成手动压缩失败？",
+              "line": 425,
+              "symbol": "throw new Error"
+            }
+          ]
+        },
+        {
+          "id": "summaryCall",
+          "file": "packages/compaction/compaction-basic/src/region.ts",
+          "symbol": "summarizeCompaction",
+          "line": 406,
+          "match": "await dependencies.summarize",
+          "start": 403,
+          "end": 407,
+          "why": "摘要提供者由后端注入，摘要文本和能节省的长度都取决于返回值。",
+          "deps": [
+            {
+              "to": "binding",
+              "why": "注入的是哪个摘要方法？",
+              "line": 406,
+              "symbol": "dependencies.summarize"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unhelpful",
+      "kind": "error",
+      "label": "摘要未采用",
+      "entity": "命令结果",
+      "summary": "没有得到足够短的摘要。保留原来的对话内容，日志中留有本次尝试。",
+      "refs": [
+        {
+          "id": "notSmaller",
+          "file": "packages/compaction/command-compact/src/index.ts",
+          "symbol": "expectedFailure",
+          "line": 42,
+          "match": "could not produce a useful summary",
+          "start": 39,
+          "end": 43,
+          "why": "生成失败会向用户报告摘要无效。它与没有可压缩内容的成功提示不同。",
+          "deps": [
+            {
+              "to": "summaryError",
+              "why": "是哪种错误到达这里？",
+              "line": 39,
+              "symbol": "summary"
+            },
+            {
+              "to": "closeError",
+              "why": "失败后还会记录这次尝试吗？"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "replace",
+      "kind": "decision",
+      "label": "上下文替换",
+      "entity": "会话",
+      "summary": "把摘要写入会话日志，在模型可见的对话中替换选中的历史，再保存会话。原消息的事件编号仍可追溯。",
+      "refs": [
+        {
+          "id": "checkpoint",
+          "file": "packages/compaction/compaction-basic/src/region.ts",
+          "symbol": "commitCompactionBody",
+          "line": 513,
+          "match": "surfaceOp: { op: 'replace'",
+          "start": 512,
+          "end": 515,
+          "why": "替换的是当前对话里的指定位置。记录同时引用原消息、开始事件和摘要事件。",
+          "deps": [
+            {
+              "to": "executeRegion",
+              "why": "替换前后还有哪些步骤？",
+              "line": 513,
+              "symbol": "surfaceOp"
+            },
+            {
+              "to": "flush",
+              "why": "替换完成后怎样保存？"
+            }
+          ]
+        },
+        {
+          "id": "executeRegion",
+          "file": "packages/compaction/compaction-basic/src/region.ts",
+          "symbol": "compactSurfaceRegion",
+          "line": 236,
+          "match": "commitCompactionBody",
+          "start": 233,
+          "end": 240,
+          "why": "确认选中的历史仍有效后，写入替换和结束事件，随后才会执行保存。",
+          "deps": [
+            {
+              "to": "checkpoint",
+              "why": "替换后的记录如何追溯原消息？",
+              "line": 236,
+              "symbol": "commitCompactionBody"
+            },
+            {
+              "to": "flush",
+              "why": "已关闭的压缩如何持久化？",
+              "line": 239,
+              "symbol": "closed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "saved",
+      "kind": "result",
+      "label": "成功 · 摘要已保存",
+      "entity": "命令结果",
+      "summary": "返回被替换的历史条数及其估计词元数。这个数字是原文大小，不能直接当成实际节省量。",
+      "refs": [
+        {
+          "id": "doneMessage",
+          "file": "packages/compaction/command-compact/src/index.ts",
+          "symbol": "executeCompact",
+          "line": 72,
+          "match": "Compacted ",
+          "start": 70,
+          "end": 74,
+          "why": "参数来自 shadowedTokenCount。成功结果还保留摘要事件编号。",
+          "deps": [
+            {
+              "to": "count",
+              "why": "原文计数取自哪里？",
+              "line": 72,
+              "symbol": "shadowedTokenCount"
+            },
+            {
+              "to": "flush",
+              "why": "成功返回前保存是否已完成？"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "unsaved",
+      "kind": "error",
+      "label": "会话保存失败",
+      "entity": "命令结果",
+      "summary": "摘要已经替换进当前会话，保存却失败了。重新加载后能否看见这次修改不能保证。",
+      "refs": [
+        {
+          "id": "failedPersistence",
+          "file": "packages/compaction/command-compact/src/index.ts",
+          "symbol": "expectedFailure",
+          "line": 52,
+          "match": "could not be saved",
+          "start": 49,
+          "end": 53,
+          "why": "明确告知压缩已完成、会话未能保存。与生成摘要失败属于不同阶段。",
+          "deps": [
+            {
+              "to": "persistence",
+              "why": "保存失败如何传回命令？",
+              "line": 49,
+              "symbol": "persistence"
+            },
+            {
+              "to": "flush",
+              "why": "何时等待会话保存？"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    }
+  ],
+  "edges": [
+    {
+      "id": "command-range",
+      "from": "command",
+      "to": "range",
+      "when": "无参数",
+      "signal": "进入 Basic 后端的手动压缩方法",
+      "kind": "success"
+    },
+    {
+      "id": "command-invalid",
+      "from": "command",
+      "to": "invalid",
+      "when": "带参数",
+      "signal": "显示用法，不调用压缩服务",
+      "kind": "failure"
+    },
+    {
+      "id": "range-empty",
+      "from": "range",
+      "to": "empty",
+      "when": "没有可压缩的历史",
+      "signal": "保留原消息，命令成功返回",
+      "kind": "success"
+    },
+    {
+      "id": "range-summary",
+      "from": "range",
+      "to": "summary",
+      "when": "有可压缩的历史",
+      "signal": "仅对选中历史请求摘要",
+      "kind": "success"
+    },
+    {
+      "id": "summary-replace",
+      "from": "summary",
+      "to": "replace",
+      "when": "摘要更短",
+      "signal": "替换后可减少输入长度",
+      "kind": "success"
+    },
+    {
+      "id": "summary-unhelpful",
+      "from": "summary",
+      "to": "unhelpful",
+      "when": "摘要不够短",
+      "signal": "报告摘要错误，保留原内容",
+      "kind": "failure"
+    },
+    {
+      "id": "replace-saved",
+      "from": "replace",
+      "to": "saved",
+      "when": "保存成功",
+      "signal": "返回摘要事件和被替换条数",
+      "kind": "success"
+    },
+    {
+      "id": "replace-unsaved",
+      "from": "replace",
+      "to": "unsaved",
+      "when": "保存失败",
+      "signal": "压缩记录已生成，持久化失败",
+      "kind": "failure"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "nothing",
+      "label": "无需压缩",
+      "walk": [
+        "command",
+        "range",
+        "empty"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "normal",
+      "label": "摘要已保存",
+      "walk": [
+        "command",
+        "range",
+        "summary",
+        "replace",
+        "saved"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "tooBig",
+      "label": "摘要过长",
+      "walk": [
+        "command",
+        "range",
+        "summary",
+        "unhelpful"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "cannotSave",
+      "label": "保存失败",
+      "walk": [
+        "command",
+        "range",
+        "summary",
+        "replace",
+        "unsaved"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "badInput",
+      "label": "参数错误",
+      "walk": [
+        "command",
+        "invalid"
+      ],
+      "illustration": true
+    }
+  ],
+  "context": [
+    {
+      "id": "preset",
+      "file": "packages/bundle/web-app/presets/standard.patch.yml",
+      "symbol": "standard.patch.yml",
+      "line": 79,
+      "match": "dsh-compaction-basic",
+      "start": 74,
+      "end": 81,
+      "why": "Web 标准预设在隔离的压缩服务中同时加载 Basic 和命令插件。切换预设或覆盖实现需要重新核实。",
+      "deps": [
+        {
+          "to": "plugin",
+          "why": "Basic 插件继承哪个服务？",
+          "line": 79,
+          "symbol": "dsh-compaction-basic"
+        },
+        {
+          "to": "registration",
+          "why": "命令如何注册？",
+          "line": 81,
+          "symbol": "dsh-command-compact"
+        }
+      ]
+    },
+    {
+      "id": "plugin",
+      "file": "packages/compaction/compaction-basic/src/index.ts",
+      "symbol": "BasicCompactionEngine",
+      "line": 137,
+      "match": "extends CompactionEngine",
+      "start": 137,
+      "end": 138,
+      "why": "Basic 后端继承压缩服务。它实现 compactNow，并依赖计量、模型、会话等服务。",
+      "deps": [
+        {
+          "to": "contract",
+          "why": "服务名称从哪里来？",
+          "line": 137,
+          "symbol": "CompactionEngine"
+        },
+        {
+          "to": "maintenance",
+          "why": "手动压缩进入哪个方法？",
+          "line": 137,
+          "symbol": "BasicCompactionEngine"
+        }
+      ]
+    },
+    {
+      "id": "contract",
+      "file": "packages/compaction/compaction/src/index.ts",
+      "symbol": "CompactionEngine",
+      "line": 121,
+      "match": "super(ctx, 'compaction')",
+      "start": 119,
+      "end": 122,
+      "why": "服务通过 compaction 这个名字挂到上下文中。"
+    },
+    {
+      "id": "maintenance",
+      "file": "packages/compaction/compaction-basic/src/index.ts",
+      "symbol": "BasicCompactionEngine.compactNow",
+      "line": 444,
+      "match": "agent.runMaintenance",
+      "start": 437,
+      "end": 447,
+      "why": "Basic 的 compactNow 直接返回 runMaintenance 的结果。选区判断位于传入的异步任务里。",
+      "deps": [
+        {
+          "to": "idleOnly",
+          "why": "谁接收这个回调，什么时候会被拒绝？",
+          "line": 444,
+          "symbol": "runMaintenance"
+        }
+      ]
+    },
+    {
+      "id": "idleOnly",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "symbol": "ReactLoopAgent.runMaintenance",
+      "line": 202,
+      "match": "this.phase.kind !== 'idle'",
+      "start": 201,
+      "end": 202,
+      "why": "空闲状态允许进入维护。参数 job 就是压缩插件传入的任务。",
+      "deps": [
+        {
+          "to": "returnJob",
+          "why": "维护任务返回空值后会被覆盖吗？",
+          "line": 201,
+          "symbol": "job"
+        }
+      ]
+    },
+    {
+      "id": "dispatch",
+      "file": "packages/compaction/command-compact/src/index.ts",
+      "symbol": "apply",
+      "line": 89,
+      "match": "executeCompact(ctx, invocation)",
+      "start": 88,
+      "end": 90,
+      "why": "处理函数将命令上下文和调用对象转交给 executeCompact。",
+      "deps": [
+        {
+          "to": "compactRequest",
+          "why": "命令如何解析参数？",
+          "line": 89,
+          "symbol": "executeCompact"
+        }
+      ]
+    },
+    {
+      "id": "usageText",
+      "file": "packages/compaction/command-compact/src/index.ts",
+      "symbol": "USAGE",
+      "line": 15,
+      "match": "Usage: /compact",
+      "start": 15,
+      "end": 15,
+      "why": "提示手动压缩不接受额外参数。"
+    },
+    {
+      "id": "rangeInputs",
+      "file": "packages/compaction/compaction-basic/src/region.ts",
+      "symbol": "selectCompactableRange",
+      "line": 121,
+      "match": "retainTokens: number",
+      "start": 118,
+      "end": 130,
+      "why": "第三个参数是保留预算。计量列表和当前会话的消息列表必须等长，且各位置的事件编号必须一致。",
+      "deps": [
+        {
+          "to": "tail",
+          "why": "两表对齐后怎样算可替换区间？",
+          "line": 126,
+          "symbol": "surfaceNodes"
+        },
+        {
+          "to": "head",
+          "why": "对应的第一条消息怎样识别为系统消息？",
+          "line": 126,
+          "symbol": "surfaceNodes"
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "file": "packages/compaction/compaction-basic/src/region.ts",
+      "symbol": "systemHead",
+      "line": 105,
+      "match": "head.type === 'system/message'",
+      "start": 104,
+      "end": 106,
+      "why": "只检查当前可见消息中的第一条是否为系统消息。"
+    },
+    {
+      "id": "vacant",
+      "file": "packages/compaction/compaction-basic/src/region.ts",
+      "symbol": "selectCompactableRange",
+      "line": 124,
+      "match": "pricedNodes.length === 0",
+      "start": 123,
+      "end": 124,
+      "why": "没有可计量的消息时立即返回空。"
+    },
+    {
+      "id": "pairCheck",
+      "file": "packages/compaction/compaction/src/tool-pairing.ts",
+      "symbol": "toolPairingBalancedBefore",
+      "line": 113,
+      "match": "cutBalance(balanceCache(session)",
+      "start": 112,
+      "end": 114,
+      "why": "查询当前分界线之前是否还有未完成的工具调用。",
+      "deps": [
+        {
+          "to": "pairCache",
+          "why": "如何把消息位置映射到检查结果？",
+          "line": 113,
+          "symbol": "cutBalance"
+        },
+        {
+          "to": "pairFold",
+          "why": "配对计数怎样维护？",
+          "line": 113,
+          "symbol": "balanceCache"
+        }
+      ]
+    },
+    {
+      "id": "pairCache",
+      "file": "packages/compaction/compaction/src/tool-pairing.ts",
+      "symbol": "cutBalance",
+      "line": 97,
+      "match": "cache.cutBalanced[index + offset]",
+      "start": 95,
+      "end": 98,
+      "why": "偏移量为 0 时读取该条消息之前的分界线状态。"
+    },
+    {
+      "id": "pairFold",
+      "file": "packages/compaction/compaction/src/tool-pairing.ts",
+      "symbol": "extendCache",
+      "line": 62,
+      "match": "inProgressToolCalls === 0",
+      "start": 58,
+      "end": 63,
+      "why": "累加未闭合调用数。仅当它等于零时，这条分界线才可以切开。",
+      "deps": [
+        {
+          "to": "eventDelta",
+          "why": "哪些消息增加或减少计数？",
+          "line": 58,
+          "symbol": "eventDelta"
+        }
+      ]
+    },
+    {
+      "id": "eventDelta",
+      "file": "packages/compaction/compaction/src/tool-pairing.ts",
+      "symbol": "eventDelta",
+      "line": 32,
+      "match": "block.type === 'tool-call'",
+      "start": 30,
+      "end": 36,
+      "why": "一次助手消息按工具调用块的个数加，工具结果逐条减。这里检验计数，不按调用 ID 做一一匹配。"
+    },
+    {
+      "id": "noWriteTest",
+      "file": "packages/compaction/compaction-basic/tests/manual-compaction.spec.ts",
+      "symbol": "manual-compaction.spec.ts",
+      "line": 434,
+      "match": "expect(compactEvents(session))",
+      "start": 431,
+      "end": 434,
+      "why": "这是空会话测试里的断言，检查返回空值、没有摘要调用、没有压缩事件。未执行测试。"
+    },
+    {
+      "id": "binding",
+      "file": "packages/compaction/compaction-basic/src/index.ts",
+      "symbol": "BasicCompactionEngine.regionDependencies",
+      "line": 495,
+      "match": "this.summarize(input, owner, abort)",
+      "start": 492,
+      "end": 496,
+      "why": "绑定当前插件的 summarize 方法。子类可以另行实现它。",
+      "deps": [
+        {
+          "to": "route",
+          "why": "默认后端如何发出请求？",
+          "line": 495,
+          "symbol": "this.summarize"
+        }
+      ]
+    },
+    {
+      "id": "route",
+      "file": "packages/compaction/compaction-basic/src/index.ts",
+      "symbol": "BasicCompactionEngine.summarize",
+      "line": 309,
+      "match": "return summarizeWithLlm",
+      "start": 305,
+      "end": 309,
+      "why": "依据会话路由和配置选择摘要模型。",
+      "deps": [
+        {
+          "to": "llm",
+          "why": "哪个位置向模型取回摘要？",
+          "line": 309,
+          "symbol": "summarizeWithLlm"
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "file": "packages/compaction/compaction-basic/src/summarizer.ts",
+      "symbol": "summarizeWithLlm",
+      "line": 140,
+      "match": "ctx.llm.stream",
+      "start": 137,
+      "end": 142,
+      "why": "这次请求的用途是压缩。模型返回内容无法从静态源码确定。",
+      "deps": [
+        {
+          "external": "模型提供方",
+          "type": "service",
+          "why": "具体路由和输出由部署配置及本次请求决定。",
+          "line": 140,
+          "symbol": "ctx.llm.stream"
+        }
+      ]
+    },
+    {
+      "id": "summaryError",
+      "file": "packages/compaction/compaction-basic/src/region.ts",
+      "symbol": "throwManualFailure",
+      "line": 296,
+      "match": "'summary'",
+      "start": 295,
+      "end": 299,
+      "why": "普通摘要生成失败归入 summary。会话发生变化或提交阶段的错误另行分类。",
+      "deps": [
+        {
+          "to": "mapping",
+          "why": "命令如何把异常改为用户提示？"
+        }
+      ]
+    },
+    {
+      "id": "mapping",
+      "file": "packages/compaction/command-compact/src/index.ts",
+      "symbol": "executeCompact",
+      "line": 77,
+      "match": "expectedFailure(error)",
+      "start": 75,
+      "end": 79,
+      "why": "取消优先处理。手动压缩错误交给 expectedFailure，未知异常继续抛出。"
+    },
+    {
+      "id": "closeError",
+      "file": "packages/compaction/compaction-basic/src/region.ts",
+      "symbol": "compactSurfaceRegion",
+      "line": 246,
+      "match": "session.append('compaction/end'",
+      "start": 241,
+      "end": 248,
+      "why": "摘要阶段遇错会尝试记录携带错误的结束事件。"
+    },
+    {
+      "id": "flush",
+      "file": "packages/compaction/compaction-basic/src/region.ts",
+      "symbol": "compactSurfaceRegion",
+      "line": 256,
+      "match": "await options.flush()",
+      "start": 254,
+      "end": 260,
+      "why": "已关闭的尝试需要等待保存，失败原因会记录下来用于分类。",
+      "deps": [
+        {
+          "to": "store",
+          "why": "保存函数由谁传入？",
+          "line": 256,
+          "symbol": "options.flush"
+        },
+        {
+          "to": "persistence",
+          "why": "单独的保存错误如何分类？",
+          "line": 258,
+          "symbol": "flushFailure"
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "file": "packages/compaction/compaction-basic/src/index.ts",
+      "symbol": "BasicCompactionEngine.compactNow",
+      "line": 465,
+      "match": "this.ctx.sessions.flush",
+      "start": 461,
+      "end": 466,
+      "why": "手动路径让会话服务保存当前会话。具体存储取决于已安装的插件。",
+      "deps": [
+        {
+          "external": "会话存储插件",
+          "type": "dynamic",
+          "why": "存储后端由运行时组合的会话服务决定。",
+          "line": 465,
+          "symbol": "this.ctx.sessions.flush"
+        }
+      ]
+    },
+    {
+      "id": "persistence",
+      "file": "packages/compaction/compaction-basic/src/region.ts",
+      "symbol": "compactSurfaceRegion",
+      "line": 269,
+      "match": "'persistence'",
+      "start": 267,
+      "end": 273,
+      "why": "无更早失败时，单独的保存错误会被包装成 persistence。",
+      "deps": [
+        {
+          "to": "mapping",
+          "why": "如何传到人工命令结果？"
+        }
+      ]
+    },
+    {
+      "id": "count",
+      "file": "packages/compaction/compaction-basic/src/region.ts",
+      "symbol": "commitCompactionBody",
+      "line": 526,
+      "match": "shadowedTokenCount",
+      "start": 522,
+      "end": 527,
+      "why": "返回的计数属于被替换的消息。"
+    },
+    {
+      "id": "returnJob",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "symbol": "ReactLoopAgent.runMaintenance",
+      "line": 214,
+      "match": "return await job(maintenance.abort.signal)",
+      "start": 212,
+      "end": 222,
+      "why": "返回异步任务的值。清理阶段恢复空闲并通知等待者，正常执行时不会替换返回值。",
+      "deps": [
+        {
+          "to": "selectRegion",
+          "why": "传入的任务什么时候会返回空值？",
+          "line": 214,
+          "symbol": "job"
+        }
+      ]
+    }
+  ]
+}

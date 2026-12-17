@@ -19,11 +19,14 @@ function stockMethodTabs(){
 }
 function stockMethodDetail(){
   const op=DATA.stockOperations[lens.method]||DATA.stockOperations.decrease;
+  const group=DATA.lens.virtual[lens.method];
   const jumps=lens.method==='preorder'?[['checkout','allocate','提交订单','preorderAllocate'],['draft','draftAllocate','草稿转订单']]:lens.method==='fulfill'?[['fulfill','package','发货履约']]:lens.method==='allocate'?
     [['checkout','allocate','提交订单'],['draft','draftAllocate','草稿转订单']]:[];
   return `<div class="d-intro">
       <div class="d-flex">${tag(op.owner,op.kind==='entity'?'teal':'purple')}<b>${esc(op.title)}</b></div>
       <p><code>${esc(op.module+'.'+op.name)}()</code></p><p>${esc(op.summary)}</p>
+      ${group?btn('lc-virtual:'+group.id,icon('circle-dashed',14)+'虚拟实体 · '+esc(group.title)+icon('arrow-up-right',12),'lr-chip'):''}
+      ${lens.method==='allocate'?btn('lc-stock-trace:race',icon('activity',14)+'库存并发时序','lr-chip'):''}
       <div class="d-flex">${op.fields.map(f=>btn('dm-entity:'+op.entity+':fields:'+f,esc(op.entity+'.'+f)+icon('chevron-right',11),'d-chip')).join('')}</div>
     </div><div class="d-section"><h3>并发控制的范围</h3>
       <p>${esc(op.protection)}</p><p class="test-gap">${esc(op.limit)}</p>
@@ -47,7 +50,7 @@ function flowDestinations(c,id){
   }).join('');
   const quick=c.id==='checkout'&&id==='allocate'?`<div class="d-flex fl-actions">${btn('flow-run:'+lens.path+'-race',icon('activity',14)+'重放分配时缺货','text-link')}
       ${btn('flow-run:'+lens.path+'-success','对照成功分配','text-link')}</div>`:'';
-  return `${node.owner?operationJoin(node.owner):''}
+  return `${stockTraceEntry(c,id)}${node.owner?operationJoin(node.owner):''}
     ${out.length>1?'<div class="fl-exits">'+links+'</div>':''}${quick}`;
 }
 const observedSteps={
@@ -65,7 +68,7 @@ const observedSteps={
 function inventoryObservation(test){
   const v=test,response=v.response,a=v.allocation;
   const before=v.before,after=v.after,err=response.errors[0];
-  const rows=[['实物库存','Stock.quantity','quantity'],['已分配','Stock.quantity_allocated','quantityAllocated'],['分配记录数','Allocation','allocationCount'],['临时预留','Reservation.quantity','reservationQuantity'],['订单数','Order','orderCount'],['结算单存在','Checkout','checkoutExists']];
+  const rows=[['实物库存','Stock.quantity','quantity'],['已分配','Stock.quantity_allocated','quantityAllocated'],['分配记录数','Allocation','allocationCount'],['临时预留','Reservation.quantity_reserved','reservationQuantity'],['订单数','Order','orderCount'],['结算单存在','Checkout','checkoutExists']];
   const show=v=>v===false?'否':v===true?'是':v;
   const output=err?`<b>errors[0].code</b><code>${esc(err.code)}</code>
      <b>errors[0].field</b><code>${esc(String(err.field))}</code><b>order</b><code>null</code>`:
@@ -83,7 +86,7 @@ function inventoryObservation(test){
     </div></details>
     <h3>请求前后的数据库</h3>
     <table class="probe-table"><thead><tr><th>表与字段</th><th>请求前</th><th>请求后</th></tr></thead><tbody>
-      ${rows.map(([name,field,key])=>`<tr class="${before[key]!==after[key]?'outcome-changed':''}"><td>${name}<small> ${field}</small></td><td>${show(before[key])}</td><td>${show(after[key])}</td></tr>`).join('')}
+      ${rows.map(([name,field,key])=>`<tr class="${before[key]!==after[key]?'outcome-changed':''}"><td>${ormButton(field.split('.')[0],field.split('.')[1],name,'fields','lr-mention')}<small> ${field}</small></td><td>${show(before[key])}</td><td>${show(after[key])}</td></tr>`).join('')}
     </tbody></table>
     ${v.branch==='race'?'<p class="d-note">实物库存由另一个连接在预检通过后改为 1。请求失败不会撤销另一个连接已提交的修改。</p>':''}
     <details class="d-fold"><summary>实测执行顺序 · ${v.trace.length} 项${icon('chevron-down',13)}</summary>
@@ -127,7 +130,8 @@ function branchInsight(c){
       ${btn('flow-view:tx',icon('lock',13)+'事务与锁','d-chip')}
       ${btn('dm-tab:api',icon('route',13)+'接口','d-chip')}
     </div></div><div class="lens-body">
-      <div class="d-intro"><b>${esc(n.caption)}</b><p>${esc(n.summary)}</p></div>
+      ${stockTraceEntry(c,n.id)}
+      <div class="d-intro"><b>${esc(n.caption)}</b><p>${lrMentions(n.summary,n.step)}</p>${lrBranchEntities(n.step)}</div>
       ${n.id==='short'?'<div class="fl-return"><b>试分配返回</b><code>([InsufficientStockData(…)], [])</code><b>仓储服务抛出</b><code>InsufficientStock</code></div>':''}
       ${into.length?'<div class="d-section"><h3>什么条件会来到这里</h3>'+cards(into,true)+'</div>':''}
       ${out.length?'<div class="d-section"><h3>接下来</h3>'+cards(out,false)+'</div>':'<p class="d-note">本次请求或任务在这里结束。</p>'}

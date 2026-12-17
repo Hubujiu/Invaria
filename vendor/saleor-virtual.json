@@ -1,0 +1,411 @@
+{
+  "pin": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+  "builder": "4a4040911ad4e93d40b5bd380c96ec7fde5f31a0cab7b528157811808f91645e",
+  "groups": {
+    "allocate": {
+      "symbol": "saleor.warehouse.management.allocate_stocks",
+      "fields": [
+        {
+          "id": "order_lines_info",
+          "line": 92,
+          "type": "list[\"OrderLineInfo\"]",
+          "uses": [
+            122,
+            123,
+            128,
+            185
+          ]
+        },
+        {
+          "id": "country_code",
+          "line": 93,
+          "type": "str",
+          "uses": [
+            141
+          ]
+        },
+        {
+          "id": "channel",
+          "line": 94,
+          "type": "\"Channel\"",
+          "uses": [
+            126,
+            171,
+            173
+          ]
+        },
+        {
+          "id": "check_reservations",
+          "line": 101,
+          "type": "bool",
+          "uses": [
+            153
+          ],
+          "default": "False"
+        },
+        {
+          "id": "checkout_lines",
+          "line": 102,
+          "type": "Iterable[\"CheckoutLine\"] | None",
+          "uses": [
+            153
+          ],
+          "default": "None"
+        }
+      ],
+      "calls": [
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 847,
+          "bindings": {
+            "order_lines_info": {
+              "kind": "positional",
+              "line": 848,
+              "end": 848,
+              "text": "order_lines_info"
+            },
+            "country_code": {
+              "kind": "positional",
+              "line": 849,
+              "end": 849,
+              "text": "country_code"
+            },
+            "channel": {
+              "kind": "positional",
+              "line": 850,
+              "end": 850,
+              "text": "checkout_info.channel"
+            },
+            "check_reservations": {
+              "kind": "keyword",
+              "line": 856,
+              "end": 856,
+              "text": "True"
+            },
+            "checkout_lines": {
+              "kind": "keyword",
+              "line": 857,
+              "end": 857,
+              "text": "[line.line for line in checkout_lines]"
+            }
+          }
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1302,
+          "bindings": {
+            "order_lines_info": {
+              "kind": "positional",
+              "line": 1303,
+              "end": 1303,
+              "text": "order_lines_info"
+            },
+            "country_code": {
+              "kind": "positional",
+              "line": 1304,
+              "end": 1304,
+              "text": "country_code"
+            },
+            "channel": {
+              "kind": "positional",
+              "line": 1305,
+              "end": 1305,
+              "text": "checkout_info.channel"
+            },
+            "check_reservations": {
+              "kind": "keyword",
+              "line": 1311,
+              "end": 1311,
+              "text": "True"
+            },
+            "checkout_lines": {
+              "kind": "keyword",
+              "line": 1312,
+              "end": 1312,
+              "text": "[line.line for line in checkout_lines]"
+            }
+          }
+        },
+        {
+          "file": "saleor/graphql/order/mutations/draft_order_complete.py",
+          "line": 236,
+          "bindings": {
+            "order_lines_info": {
+              "kind": "positional",
+              "line": 237,
+              "end": 237,
+              "text": "[line_data]"
+            },
+            "country_code": {
+              "kind": "positional",
+              "line": 238,
+              "end": 238,
+              "text": "country"
+            },
+            "channel": {
+              "kind": "positional",
+              "line": 239,
+              "end": 239,
+              "text": "channel"
+            },
+            "check_reservations": {
+              "kind": "keyword",
+              "line": 242,
+              "end": 244,
+              "text": "is_reservation_enabled(\n                                    site_settings\n                                )"
+            },
+            "checkout_lines": {
+              "kind": "default"
+            }
+          }
+        },
+        {
+          "file": "saleor/warehouse/management.py",
+          "line": 558,
+          "local": "increase_allocations",
+          "ownerLine": 520,
+          "bindings": {
+            "order_lines_info": {
+              "kind": "positional",
+              "line": 559,
+              "end": 559,
+              "text": "lines_info"
+            },
+            "country_code": {
+              "kind": "positional",
+              "line": 560,
+              "end": 560,
+              "text": "country_code"
+            },
+            "channel": {
+              "kind": "positional",
+              "line": 561,
+              "end": 561,
+              "text": "channel"
+            },
+            "check_reservations": {
+              "kind": "default"
+            },
+            "checkout_lines": {
+              "kind": "default"
+            }
+          }
+        }
+      ]
+    },
+    "preorder": {
+      "symbol": "saleor.warehouse.management.allocate_preorders",
+      "fields": [
+        {
+          "id": "order_lines_info",
+          "line": 812,
+          "type": "list[\"OrderLineInfo\"]",
+          "uses": [
+            818,
+            819,
+            822,
+            890
+          ]
+        },
+        {
+          "id": "channel_slug",
+          "line": 813,
+          "type": "str",
+          "uses": [
+            854
+          ]
+        },
+        {
+          "id": "check_reservations",
+          "line": 814,
+          "type": "bool",
+          "uses": [
+            863
+          ],
+          "default": "False"
+        },
+        {
+          "id": "checkout_lines",
+          "line": 815,
+          "type": "Iterable[\"CheckoutLine\"] | None",
+          "uses": [
+            870
+          ],
+          "default": "None"
+        }
+      ],
+      "calls": [
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 859,
+          "bindings": {
+            "order_lines_info": {
+              "kind": "positional",
+              "line": 860,
+              "end": 860,
+              "text": "order_lines_info"
+            },
+            "channel_slug": {
+              "kind": "positional",
+              "line": 861,
+              "end": 861,
+              "text": "checkout_info.channel.slug"
+            },
+            "check_reservations": {
+              "kind": "keyword",
+              "line": 862,
+              "end": 862,
+              "text": "is_reservation_enabled(site_settings)"
+            },
+            "checkout_lines": {
+              "kind": "keyword",
+              "line": 863,
+              "end": 863,
+              "text": "[line.line for line in checkout_lines]"
+            }
+          }
+        },
+        {
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1314,
+          "bindings": {
+            "order_lines_info": {
+              "kind": "positional",
+              "line": 1315,
+              "end": 1315,
+              "text": "order_lines_info"
+            },
+            "channel_slug": {
+              "kind": "positional",
+              "line": 1316,
+              "end": 1316,
+              "text": "checkout_info.channel.slug"
+            },
+            "check_reservations": {
+              "kind": "keyword",
+              "line": 1317,
+              "end": 1317,
+              "text": "reservation_enabled"
+            },
+            "checkout_lines": {
+              "kind": "keyword",
+              "line": 1318,
+              "end": 1318,
+              "text": "[line.line for line in checkout_lines]"
+            }
+          }
+        },
+        {
+          "file": "saleor/graphql/order/mutations/draft_order_complete.py",
+          "line": 247,
+          "bindings": {
+            "order_lines_info": {
+              "kind": "positional",
+              "line": 248,
+              "end": 248,
+              "text": "[line_data]"
+            },
+            "channel_slug": {
+              "kind": "positional",
+              "line": 249,
+              "end": 249,
+              "text": "channel.slug"
+            },
+            "check_reservations": {
+              "kind": "keyword",
+              "line": 250,
+              "end": 252,
+              "text": "is_reservation_enabled(\n                                    site_settings\n                                )"
+            },
+            "checkout_lines": {
+              "kind": "default"
+            }
+          }
+        }
+      ]
+    },
+    "fulfill": {
+      "symbol": "saleor.warehouse.management.decrease_stock",
+      "fields": [
+        {
+          "id": "order_lines_info",
+          "line": 587,
+          "type": "list[\"OrderLineInfo\"]",
+          "uses": [
+            601,
+            603,
+            604,
+            606,
+            607,
+            637
+          ]
+        },
+        {
+          "id": "allow_stock_to_be_exceeded",
+          "line": 590,
+          "type": "bool",
+          "uses": [
+            640
+          ],
+          "default": "False"
+        }
+      ],
+      "calls": [
+        {
+          "file": "saleor/order/actions.py",
+          "line": 923,
+          "bindings": {
+            "order_lines_info": {
+              "kind": "positional",
+              "line": 924,
+              "end": 924,
+              "text": "lines_to_fulfill"
+            },
+            "allow_stock_to_be_exceeded": {
+              "kind": "keyword",
+              "line": 927,
+              "end": 927,
+              "text": "allow_stock_to_be_exceeded"
+            }
+          }
+        },
+        {
+          "file": "saleor/order/actions.py",
+          "line": 1086,
+          "bindings": {
+            "order_lines_info": {
+              "kind": "positional",
+              "line": 1087,
+              "end": 1087,
+              "text": "order_lines_info"
+            },
+            "allow_stock_to_be_exceeded": {
+              "kind": "keyword",
+              "line": 1090,
+              "end": 1090,
+              "text": "allow_stock_to_be_exceeded"
+            }
+          }
+        },
+        {
+          "file": "saleor/order/actions.py",
+          "line": 1211,
+          "bindings": {
+            "order_lines_info": {
+              "kind": "positional",
+              "line": 1212,
+              "end": 1212,
+              "text": "lines_info"
+            },
+            "allow_stock_to_be_exceeded": {
+              "kind": "keyword",
+              "line": 1215,
+              "end": 1215,
+              "text": "allow_stock_to_be_exceeded"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

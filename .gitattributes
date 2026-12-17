@@ -11,3 +11,15 @@ index.html text eol=lf
 *.gz binary
 *.sqlite binary
 *.woff2 binary
+
+skills/invaria-flow/references/example/*.py text eol=lf
+docs/atlas/trial/** text eol=lf
+docs/invaria-flow-release.sha256 text eol=lf
+formal/spec/*.tla text eol=lf
+formal/spec/*.cfg text eol=lf
+examples/lens-atomic.mjs text eol=lf
+docs/atlas/round-*/** text eol=lf
+skills/invaria-flow/SKILL.md text eol=lf
+skills/invaria-flow/agents/*.yaml text eol=lf
+skills/invaria-flow/references/*.md text eol=lf
+skills/invaria-flow/references/example/*.json text eol=lf

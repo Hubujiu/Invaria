@@ -1,0 +1,354 @@
+{
+  "schema": "invaria-atlas/1",
+  "id": "harness",
+  "pin": "d87fa15ef2c744cab21b4684eb7bd3d882c36a39",
+  "sourceHash": "73891b6e8d53bcfd7a876f5a42990a830b0f80de307b8743199cb3b78922d45c",
+  "files": {
+    "packages/compaction/command-compact/src/index.ts": {
+      "sha256": "62a90a84b6bb2499307426ebc0d54cb53c8792f99ea56bb027c0f3c5d55fd8bd",
+      "lines": 109
+    },
+    "packages/compaction/compaction-basic/src/index.ts": {
+      "sha256": "4885b50d9a9abb1247d60870427024556601300ae3428a384d050c7ce526acf9",
+      "lines": 506
+    },
+    "packages/compaction/compaction-basic/src/region.ts": {
+      "sha256": "bd81d81b57f6d5512e0c6cd03e8cffc16a994af76c23e52ce92f94e1e4f5db72",
+      "lines": 606
+    },
+    "packages/bundle/web-app/presets/standard.patch.yml": {
+      "sha256": "3cf13bbb98d57e11cba04fd9b6bcf3acfb4951f6dff4dd208d87e4639f215947",
+      "lines": 138
+    },
+    "packages/compaction/compaction/src/index.ts": {
+      "sha256": "eef07d0e6cb57c42258e362400e3191e816a5e8d6f01456014cf421645993b0c",
+      "lines": 196
+    },
+    "packages/core/agent-loop/src/agent.ts": {
+      "sha256": "6e898110ede40ecd996d4a2fdc3441a8b4318b5a89ce8f90af521de4b93d3ae2",
+      "lines": 727
+    },
+    "packages/compaction/compaction/src/tool-pairing.ts": {
+      "sha256": "30916d32b421553a7753aa56f5e5890bdfa2bf41b0ce3c8f42bd529fd2da4b9a",
+      "lines": 126
+    },
+    "packages/compaction/compaction-basic/tests/manual-compaction.spec.ts": {
+      "sha256": "f9b6941e9e069ef47506ced0be95623777c9f06bbfa82dc2bc3a95e0c6881a2f",
+      "lines": 959
+    },
+    "packages/compaction/compaction-basic/src/summarizer.ts": {
+      "sha256": "800178cf5f1867a6e954123b9170bae4a90ff200d728b63f2ea557ea593ad364",
+      "lines": 198
+    }
+  },
+  "samples": {
+    "compactRequest": [
+      "  if (invocation.rawInput.trim().length > 0) {",
+      "    return { kind: 'error', text: USAGE }",
+      "  }",
+      "  try {",
+      "    const result = await ctx.compaction.compactNow(invocation.agent, invocation.signal, invocation.commandId)",
+      "    if (result === null) return { kind: 'success', text: 'No compactable history yet.' }"
+    ],
+    "registration": [
+      "    yield ctx.commands.register({",
+      "      definitionId: brandString<CommandDefinitionId>('@deepseek-ai/dsh-command-compact'),",
+      "      name: 'compact',",
+      "      description: 'Compact older conversation history',",
+      "      handler,"
+    ],
+    "usage": [
+      "  if (invocation.rawInput.trim().length > 0) {",
+      "    return { kind: 'error', text: USAGE }",
+      "  }"
+    ],
+    "selectRegion": [
+      "          const range = selectCompactableRange(",
+      "            agent.session,",
+      "            this.ctx.tokenMeter.measure(agent.session),",
+      "            0,",
+      "          )",
+      "          if (range === null) return null",
+      "          return await compactSurfaceRegion("
+    ],
+    "tail": [
+      "  const firstIdx = systemHead(session, surfaceNodes[0]!) === undefined ? 0 : 1",
+      "",
+      "  let accumulated = 0",
+      "  let keepFromIdx = pricedNodes.length",
+      "  for (let index = pricedNodes.length - 1; index >= 0; index -= 1) {",
+      "    // oxlint-disable-next-line typescript/no-non-null-assertion",
+      "    accumulated += pricedNodes[index]!.tokens",
+      "    keepFromIdx = index",
+      "    if (accumulated >= retainTokens) break",
+      "  }",
+      "  if (keepFromIdx <= firstIdx) return null"
+    ],
+    "paired": [
+      "  while (keepFromIdx > firstIdx) {",
+      "    // oxlint-disable-next-line typescript/no-non-null-assertion",
+      "    if (toolPairingBalancedBefore(session, surfaceNodes[keepFromIdx]!)) break",
+      "    keepFromIdx -= 1",
+      "  }",
+      "  if (keepFromIdx <= firstIdx) return null"
+    ],
+    "emptyReply": [
+      "    const result = await ctx.compaction.compactNow(invocation.agent, invocation.signal, invocation.commandId)",
+      "    if (result === null) return { kind: 'success', text: 'No compactable history yet.' }"
+    ],
+    "comparison": [
+      "  const framedSummaryTokenCount = dependencies.meter.estimateMessage(checkpointMessage)",
+      "  if (framedSummaryTokenCount >= prepared.shadowedRouteTokenCount) {",
+      "    throw new Error(",
+      "      `summary is not smaller than the shadowed content (${framedSummaryTokenCount} estimated framed tokens >= ${prepared.shadowedRouteTokenCount})`,",
+      "    )",
+      "  }"
+    ],
+    "summaryCall": [
+      "  for (;;) {",
+      "    signal?.throwIfAborted()",
+      "    try {",
+      "      summaryResult = await dependencies.summarize(prepared.input, agent, signal)",
+      "      break"
+    ],
+    "notSmaller": [
+      "    case 'summary':",
+      "      return {",
+      "        kind: 'error',",
+      "        text: 'Compaction could not produce a useful summary. The attempt is recorded in the session log.',",
+      "      }"
+    ],
+    "checkpoint": [
+      "  session.append('user/message', checkpointMessage, {",
+      "    surfaceOp: { op: 'replace', startSeq: start, endSeq: end },",
+      "    sourceEventSeqs: [startEvent.seq, summaryEvent.seq, ...shadowedSeqs],",
+      "  })"
+    ],
+    "executeRegion": [
+      "    if (options.owner === null) signal?.throwIfAborted()",
+      "    assertStable(dependencies, session, summarized)",
+      "    stage = 'commit'",
+      "    const pending = commitCompactionBody(session, startEvent, summarized)",
+      "    closing = true",
+      "    const endEvent = session.append('compaction/end', lifecycle)",
+      "    closed = true",
+      "    result = completeCompaction(pending, endEvent)"
+    ],
+    "doneMessage": [
+      "    return {",
+      "      kind: 'success',",
+      "      text: `Compacted ${result.shadowedSeqs.length} history items (~${result.shadowedTokenCount} tokens).`,",
+      "      sourceEventSeq: result.summarySeq,",
+      "    }"
+    ],
+    "failedPersistence": [
+      "    case 'persistence':",
+      "      return {",
+      "        kind: 'error',",
+      "        text: 'Compaction finished, but the session could not be saved.',",
+      "      }"
+    ],
+    "preset": [
+      "            isolate:",
+      "              compaction: true",
+      "              toolResultPruner: true",
+      "            config:",
+      "              - id: compaction-basic",
+      "                name: '@deepseek-ai/dsh-compaction-basic'",
+      "              - id: command-compact",
+      "                name: '@deepseek-ai/dsh-command-compact'"
+    ],
+    "plugin": [
+      "export class BasicCompactionEngine extends CompactionEngine {",
+      "  static inject = ['llm', 'tokenMeter', 'sessions', 'sessionProjections']"
+    ],
+    "contract": [
+      "export abstract class CompactionEngine extends Service {",
+      "  constructor(ctx: Context) {",
+      "    super(ctx, 'compaction')",
+      "  }"
+    ],
+    "maintenance": [
+      "  override compactNow(",
+      "    agent: Agent,",
+      "    signal: AbortSignal,",
+      "    sourceCommandId?: CommandId,",
+      "  ): Promise<CompactionResult | null> {",
+      "    signal.throwIfAborted()",
+      "    try {",
+      "      return agent.runMaintenance(async (agentSignal) => {",
+      "        const operationSignal = AbortSignal.any([agentSignal, signal])",
+      "        try {",
+      "          operationSignal.throwIfAborted()"
+    ],
+    "idleOnly": [
+      "  runMaintenance<T>(job: (signal: AbortSignal) => Promise<T>): Promise<T> {",
+      "    if (this.phase.kind !== 'idle') throw new Error(`agent \"${this.id}\" already has active work`)"
+    ],
+    "dispatch": [
+      "  const handler = (invocation: CommandInvocation): Promise<CommandResult> => {",
+      "    const operation = executeCompact(ctx, invocation)",
+      "    active.add(operation)"
+    ],
+    "usageText": [
+      "const USAGE = 'Usage: /compact (no arguments)'"
+    ],
+    "rangeInputs": [
+      "export function selectCompactableRange(",
+      "  session: Session,",
+      "  measurement: TokenMeasurement,",
+      "  retainTokens: number,",
+      "): { start: SessionSeq; end: SessionSeq } | null {",
+      "  const pricedNodes = measurement.nodes",
+      "  if (pricedNodes.length === 0) return null",
+      "",
+      "  const surfaceNodes = session.surface.nodes",
+      "  if (surfaceNodes.length !== pricedNodes.length",
+      "    || surfaceNodes.some((seq, index) => seq !== pricedNodes[index]?.seq)) {",
+      "    throw new Error('compaction: token-meter surface does not match the current session surface')",
+      "  }"
+    ],
+    "head": [
+      "  const head = session.eventAt(headSeq)!",
+      "  return head.type === 'system/message' ? head : undefined",
+      "}"
+    ],
+    "vacant": [
+      "  const pricedNodes = measurement.nodes",
+      "  if (pricedNodes.length === 0) return null"
+    ],
+    "pairCheck": [
+      "export function toolPairingBalancedBefore(session: Session, seq: SessionSeq): boolean {",
+      "  return cutBalance(balanceCache(session), seq, 0)",
+      "}"
+    ],
+    "pairCache": [
+      "function cutBalance(cache: BalanceCache, seq: SessionSeq, offset: 0 | 1): boolean {",
+      "  const index = cache.indexBySeq.get(seq)",
+      "  const balanced = index === undefined ? undefined : cache.cutBalanced[index + offset]",
+      "  if (balanced === undefined) {"
+    ],
+    "pairFold": [
+      "    inProgressToolCalls += eventDelta(event)",
+      "    if (inProgressToolCalls < 0) {",
+      "      throw new Error(`tool-pairing balance: tool/result at surface seq ${seq} has no matching tool-call (corrupt surface)`)",
+      "    }",
+      "    pendingCuts.push(inProgressToolCalls === 0)",
+      "  }"
+    ],
+    "eventDelta": [
+      "  switch (event.type) {",
+      "    case 'assistant/message':",
+      "      return event.data.message.content.filter(block => block.type === 'tool-call').length",
+      "    case 'tool/result':",
+      "      return -1",
+      "    default:",
+      "      return 0"
+    ],
+    "noWriteTest": [
+      "    expect(await compact.compactNow(agent, SIGNAL)).toBeNull()",
+      "    expect(released).toBe(1)",
+      "    expect(compact.calls).toHaveLength(0)",
+      "    expect(compactEvents(session)).toEqual([])"
+    ],
+    "binding": [
+      "  private regionDependencies(): Parameters<typeof compactSurfaceRegion>[0] {",
+      "    return {",
+      "      meter: this.ctx.tokenMeter,",
+      "      summarize: (input, owner, abort) => this.summarize(input, owner, abort),",
+      "      recover: (error, agent, sourceEventSeqs, signal) => this.ctx.waterfall('compaction/summary-error', {"
+    ],
+    "route": [
+      "    const target = conversationTarget(agent, (await this.answeredRoute).stateOf(agent.session))",
+      "    const config = target === undefined",
+      "      ? this.config",
+      "      : resolveTargetPolicy(this.config, target)",
+      "    return summarizeWithLlm(this.ctx, config, input, agent, target, signal)"
+    ],
+    "llm": [
+      "    purpose: 'compaction',",
+      "    ...signal === undefined ? {} : { signal },",
+      "  }",
+      "  for await (const chunk of ctx.llm.stream(options)) assembler.push(chunk)",
+      "  const error = finishError(assembler.finish)",
+      "  if (error !== undefined) throw error"
+    ],
+    "summaryError": [
+      "  throw new ManualCompactionError(",
+      "    'summary',",
+      "    'manual compaction could not produce a smaller summary',",
+      "    { cause: failure.error },",
+      "  )"
+    ],
+    "mapping": [
+      "  } catch (error: unknown) {",
+      "    if (invocation.signal.aborted) return { kind: 'error', text: 'Compaction cancelled.' }",
+      "    if (error instanceof ManualCompactionError) return expectedFailure(error)",
+      "    throw error",
+      "  }"
+    ],
+    "closeError": [
+      "  } catch (error: unknown) {",
+      "    failure = { error, stage: closing ? 'commit' : stage }",
+      "    if (!closing) {",
+      "      closing = true",
+      "      try {",
+      "        session.append('compaction/end', { ...lifecycle, error: errorChain(error) })",
+      "        closed = true",
+      "      } catch (closeError: unknown) {"
+    ],
+    "flush": [
+      "  if (closed && options.flush !== undefined) {",
+      "    try {",
+      "      await options.flush()",
+      "    } catch (error: unknown) {",
+      "      flushFailure = error",
+      "    }",
+      "  }"
+    ],
+    "store": [
+      "              owner: null,",
+      "              stability: 'selected-span',",
+      "              ...sourceCommandId === undefined ? {} : { sourceCommandId },",
+      "              flush: async () => {",
+      "                await this.ctx.sessions.flush(agent.session)",
+      "              },"
+    ],
+    "persistence": [
+      "  if (flushFailure !== undefined) {",
+      "    throw new ManualCompactionError(",
+      "      'persistence',",
+      "      'manual compaction durability checkpoint failed',",
+      "      { cause: flushFailure },",
+      "    )",
+      "  }"
+    ],
+    "count": [
+      "    summarySeq: summaryEvent.seq,",
+      "    summary,",
+      "    shadowedRange: { start, end },",
+      "    shadowedSeqs: [...shadowedSeqs],",
+      "    shadowedTokenCount,",
+      "  }"
+    ],
+    "returnJob": [
+      "    return (async () => {",
+      "      try {",
+      "        return await job(maintenance.abort.signal)",
+      "      } finally {",
+      "        this.setPhase({ kind: 'idle', lastTurn: maintenance.lastTurn })",
+      "        const cause = abortedCancelCause(maintenance.abort.signal)",
+      "        if (cause?.kind !== 'disposed' && maintenance.wakeRequested && this.inbox.hasPending) this.wakeDriver()",
+      "        done.resolve()",
+      "      }",
+      "    })()",
+      "  }"
+    ]
+  },
+  "license": {
+    "file": "LICENSE",
+    "content": "MIT License\n\nCopyright (c) 2026 DeepSeek\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+  },
+  "checksum": "6c0b4ed889d6e76b1af69743842683a08d14f47bca17fedcaf610234656c0bcb"
+}

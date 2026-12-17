@@ -45,7 +45,7 @@ function methodBrowser(key){
   const intro=stock?stockMethodTabs():'';
   const choices=methods.map(m=>`<option value="${esc(m.id)}" ${lens.method===m.id?'selected':''}>${esc(m.id)}()${m.owner!==key?' · 父类':''}</option>`).join('');
   const select=methods.length?`<label class="fl-choose-method"><span>声明与继承 · ${methods.length} 个方法</span>
-    <select id="flow-method" aria-label="选择声明方法">${current?'':'<option value="">按方法名查源码</option>'}${choices}</select></label>`:'';
+    <select id="${ormControl('flow-method')}" aria-label="选择声明方法">${current?'':'<option value="">按方法名查源码</option>'}${choices}</select></label>`:'';
   return intro+select+(current?methodScope(current):stock?stockMethodDetail():'');
 }
 function operationEvidence(key){
@@ -60,5 +60,5 @@ function operationEvidence(key){
     <details class="d-fold"><summary>展开方法内部的保护与返回位置${icon('chevron-down',14)}</summary><div>${methodScope(method)}</div></details></div>`;
 }
 document.addEventListener('change',event=>{
-  if(event.target.id==='flow-method'&&event.target.value)dispatchDomain('dm-declared',event.target.value);
+  if(['flow-method','lr-flow-method'].includes(event.target.id)&&event.target.value)dispatchDomain('dm-declared',event.target.value);
 });

@@ -79,8 +79,9 @@ function modelDialog(which) {
   const id=which||(['risk','criteria'].includes(S.rev)?'Stale':'Atomic');
   const m=DATA.models[id];
   const stale=id==='Stale';
-  const changed=Object.keys(m.inputs).some(file=>current().sources['spec/'+file]!==revisions.base.sources['spec/'+file]);
-  const compare=['Stale','Atomic'].map(k=>btn('model:'+k,k==='Stale'?'旧值写回':'原子扣减',k===id?'selected':'')).join('');
+  const pinned=S.dialog?.type==='lcProof';
+  const changed=!pinned&&Object.keys(m.inputs).some(file=>current().sources['spec/'+file]!==revisions.base.sources['spec/'+file]);
+  const compare=['Stale','Atomic'].map(k=>btn((pinned?'lc-proof:':'model:')+k,k==='Stale'?'旧值写回':'原子扣减',k===id?'selected':'')).join('');
   const explanation=stale?'两个请求都读到 1，各自按旧值写回 0。第二个成功凭证出现时违反 NoOversell。':'提交时重新判断余额。先提交的订单拿到最后 1 件，后提交的订单被拒绝。';
   return modal('TLA+ 并发模型',`
     <div class="block-heading"><div class="segmented">${compare}</div>${changed?tag('当前模型待验证','orange','clock-3'):tag(m.status==='fail'?'发现反例':'有限模型通过',m.status==='fail'?'red':'green')}</div>
@@ -93,12 +94,13 @@ function modelDialog(which) {
       <dt>执行时间</dt><dd>${new Date(m.at).toLocaleString('zh-CN')} · TLC 2.19</dd>
       <dt>搜索结果</dt><dd>生成 ${m.generated} 个状态，找到 ${m.distinct} 个不同状态。${m.status==='fail'?'遇到反例后停止。':'当前配置的搜索已完成。'}</dd></dl>`)}
     <div class="inline-notice blue">${icon('info',16)}这份结果只适用于所示模型和配置。实现是否符合规则，另由 SQLite 检查。</div>
-    ${changed?btn('dialog:diff','对照当前模型与基线'+icon('arrow-right',14),'simple-row'):sourceLink('spec/Reservation.tla',19)+sourceLink('spec/'+id+'.cfg',3)}
+    ${pinned?lrSource('model','Reservation.tla')+rawDetails(revisions.base.sources['spec/'+id+'.cfg'],id+'.cfg'):
+      changed?btn('dialog:diff','对照当前模型与基线'+icon('arrow-right',14),'simple-row'):sourceLink('spec/Reservation.tla',19)+sourceLink('spec/'+id+'.cfg',3)}
     ${rawDetails(m.log,'TLC 原始输出 · exit '+m.code)}
     ${rawDetails({jar:m.jar,inputs:m.inputs},'模型、配置与工具指纹')}`,
     btn('export-model:'+id,icon('download',15)+'导出记录','button ghost')+'<span class="grow"></span>'+
       (live?btn('run-model:'+id,icon(S.modelBusy?'loader-circle':'play',15,S.modelBusy?'spinning':'')+(S.modelBusy?'TLC 运行中':changed?'重跑基线 TLC':'重跑 TLC'),'button primary-button','',S.modelBusy?'disabled':''):
-        btn('dialog:repoInfo','离线记录说明','button ghost')),'medium','flask-conical');
+        pinned?'<small class="muted">固定版本 · 已保存记录</small>':btn('dialog:repoInfo','离线记录说明','button ghost')),'medium','flask-conical');
 }
 function gateDialog() {
   const [label,color,mark,state]=gateState();

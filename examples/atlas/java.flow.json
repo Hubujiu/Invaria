@@ -1,0 +1,1186 @@
+{
+  "schema": "invaria-flow/1",
+  "id": "java",
+  "name": "Google Java Format",
+  "repo": "google/google-java-format",
+  "licenseFile": "LICENSE",
+  "language": "Java",
+  "category": "命令行工具",
+  "pin": "fe9abad423097aebcc1f2a3c8815a746f253f452",
+  "purpose": "检查 Java 文件时，--dry-run 只列出需要调整的文件路径，不改原文件。退出码还取决于另一个选项。",
+  "title": "列出待调整的文件，检查就会失败吗？",
+  "boundary": "v1.24.0。仅讨论单个 .java 文件，选项放在文件名前，输出与任务收尾正常。标准输入与多文件不在图内。只读源码，未执行格式化器或测试。",
+  "start": "mode",
+  "focus": "policy",
+  "operations": {
+    "parseArgs": {
+      "role": "service",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "line": 244,
+      "symbol": "com.google.googlejavaformat.java.Main.processArgs",
+      "guards": []
+    },
+    "formatFiles": {
+      "role": "service",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "line": 132,
+      "symbol": "com.google.googlejavaformat.java.Main.formatFiles",
+      "guards": []
+    },
+    "compare": {
+      "role": "entity",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/FormatFileCallable.java",
+      "line": 39,
+      "symbol": "com.google.googlejavaformat.java.FormatFileCallable.Result.changed",
+      "guards": []
+    },
+    "writerMain": {
+      "role": "service",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "line": 88,
+      "symbol": "com.google.googlejavaformat.java.Main.main",
+      "guards": []
+    },
+    "cliMain": {
+      "role": "service",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "line": 69,
+      "symbol": "com.google.googlejavaformat.java.Main.main",
+      "guards": []
+    },
+    "streamMain": {
+      "role": "service",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "line": 78,
+      "symbol": "com.google.googlejavaformat.java.Main.main",
+      "guards": []
+    },
+    "format": {
+      "role": "service",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "line": 109,
+      "symbol": "com.google.googlejavaformat.java.Main.format",
+      "guards": []
+    },
+    "task": {
+      "role": "entity",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/FormatFileCallable.java",
+      "line": 68,
+      "symbol": "com.google.googlejavaformat.java.FormatFileCallable.call",
+      "guards": []
+    },
+    "parser": {
+      "role": "service",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptionsParser.java",
+      "line": 41,
+      "symbol": "com.google.googlejavaformat.java.CommandLineOptionsParser.parse",
+      "guards": []
+    }
+  },
+  "nodes": [
+    {
+      "id": "mode",
+      "kind": "decision",
+      "entity": "命令选项",
+      "label": "只检查格式",
+      "summary": "把 --dry-run 放在文件名前。检查会计算新文本，但不会改写文件。若还要求原地写回，命令会拒绝执行。",
+      "owner": "parseArgs",
+      "refs": [
+        {
+          "id": "conflict",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+          "symbol": "Main.processArgs",
+          "start": 278,
+          "end": 281,
+          "line": 278,
+          "match": "parameters.dryRun() && parameters.inPlace()",
+          "why": "同时要求检查和写回会在处理文件之前被拒绝。",
+          "deps": [
+            {
+              "to": "inPlaceFlag",
+              "why": "写回选项有哪些别名？",
+              "line": 278,
+              "symbol": "inPlace"
+            },
+            {
+              "to": "usage",
+              "why": "这个用法错误对应什么退出码？",
+              "line": 279,
+              "symbol": "UsageException"
+            },
+            {
+              "to": "parse",
+              "why": "参数从哪一处解析？"
+            }
+          ]
+        },
+        {
+          "id": "flags",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptionsParser.java",
+          "symbol": "CommandLineOptionsParser.parse",
+          "start": 118,
+          "end": 123,
+          "line": 122,
+          "match": "optionsBuilder.setExitIfChanged(true)",
+          "why": "--dry-run 和 --set-exit-if-changed 各自打开一个独立开关。",
+          "deps": [
+            {
+              "to": "defaults",
+              "why": "省略第二个开关时会怎样？"
+            },
+            {
+              "to": "setFlags",
+              "why": "构造器如何记住两个开关？",
+              "line": 122,
+              "symbol": "setExitIfChanged"
+            },
+            {
+              "to": "order",
+              "why": "为什么选项要写在文件名前？"
+            },
+            {
+              "to": "inPlaceFlag",
+              "why": "哪些选项要求写回文件？"
+            },
+            {
+              "to": "parseResult",
+              "why": "怎样把选项传给主程序？"
+            },
+            {
+              "to": "shortFlag",
+              "why": "-n 是否也是检查模式？"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "file",
+      "kind": "decision",
+      "entity": "格式化任务",
+      "label": "候选文本",
+      "summary": "程序读入 Java 文件并实际计算格式化结果。处理出错时会给出诊断，只有成功的结果才用来比较。",
+      "owner": "formatFiles",
+      "refs": [
+        {
+          "id": "submit",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+          "symbol": "Main.formatFiles",
+          "start": 146,
+          "end": 150,
+          "line": 149,
+          "match": "cs.submit(new FormatFileCallable",
+          "why": "将文件路径、读到的文本和参数交给一个格式化任务。",
+          "deps": [
+            {
+              "to": "formatResult",
+              "why": "任务服务将执行哪个 call 方法？",
+              "line": 149,
+              "symbol": "FormatFileCallable"
+            },
+            {
+              "to": "collect",
+              "why": "怎样收取结果？",
+              "line": 149,
+              "symbol": "cs"
+            },
+            {
+              "to": "readFailure",
+              "why": "文件无法读入时会怎样？"
+            },
+            {
+              "external": "ExecutorCompletionService.submit",
+              "why": "接收 Callable，由执行器调度执行，不是本行直接调用 call。",
+              "type": "standard"
+            }
+          ]
+        },
+        {
+          "id": "diagnostics",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+          "symbol": "Main.formatFiles",
+          "start": 176,
+          "end": 180,
+          "line": 177,
+          "match": "errWriter.print(result.exception().formatDiagnostics",
+          "why": "若结果含格式化错误，先打印诊断再跳过这份结果，不会为这个文件打印待调整路径。",
+          "deps": [
+            {
+              "to": "formatResult",
+              "why": "任务如何返回错误？",
+              "line": 176,
+              "symbol": "exception"
+            },
+            {
+              "to": "code",
+              "why": "如何换成退出码？"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "difference",
+      "kind": "decision",
+      "entity": "文件内容",
+      "label": "文本差异",
+      "summary": "逐字符比较原文与候选文本。连空格、换行都相同时不会列出文件，打开差异退出选项也一样。",
+      "owner": "compare",
+      "refs": [
+        {
+          "id": "sameText",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/FormatFileCallable.java",
+          "symbol": "FormatFileCallable.Result.changed",
+          "start": 39,
+          "end": 41,
+          "line": 40,
+          "match": "!input().equals(output())",
+          "why": "直接比较输入和输出字符串。即使只有换行不同，也算有差异。",
+          "deps": [
+            {
+              "to": "formatResult",
+              "why": "格式化后的字符串从哪来？",
+              "line": 40,
+              "symbol": "output"
+            },
+            {
+              "to": "resultFields",
+              "why": "输入和输出由哪个对象携带？",
+              "line": 40,
+              "symbol": "input"
+            },
+            {
+              "external": "String.equals",
+              "why": "逐字符比较，空白字符同样参与。",
+              "type": "standard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "policy",
+      "kind": "decision",
+      "entity": "命令选项",
+      "label": "差异与退出码",
+      "summary": "检测到差异时，两种检查都只打印文件路径，原文件不变。单独用 --dry-run 返回 0。加上 --set-exit-if-changed 才会因差异返回 1。",
+      "owner": "formatFiles",
+      "refs": [
+        {
+          "id": "status",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+          "symbol": "Main.formatFiles",
+          "start": 182,
+          "end": 185,
+          "line": 183,
+          "match": "if (changed && parameters.setExitIfChanged())",
+          "why": "文本有差异且要求据此退出时，才将本次检查标记为未通过。",
+          "deps": [
+            {
+              "to": "sameText",
+              "why": "什么算有差异？",
+              "line": 182,
+              "symbol": "changed"
+            },
+            {
+              "to": "flags",
+              "why": "两个选项分别开启什么？"
+            },
+            {
+              "to": "initial",
+              "why": "检查开始时通过标记是什么？"
+            },
+            {
+              "to": "write",
+              "why": "哪一条分支会改文件？"
+            },
+            {
+              "to": "print",
+              "why": "只检查时打印什么？"
+            },
+            {
+              "to": "code",
+              "why": "标记怎样变成退出码？",
+              "line": 184,
+              "symbol": "allOk"
+            },
+            {
+              "to": "getFlags",
+              "why": "参数对象如何返回选项的值？",
+              "line": 183,
+              "symbol": "setExitIfChanged"
+            }
+          ]
+        },
+        {
+          "id": "write",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+          "symbol": "Main.formatFiles",
+          "start": 186,
+          "end": 191,
+          "line": 191,
+          "match": "Files.write(path, formatted.getBytes(UTF_8))",
+          "why": "只有打开写回选项且内容变化时才会写回。检查模式走后面的互斥分支。",
+          "deps": [
+            {
+              "to": "conflict",
+              "why": "检查与写回两个选项可以一起用吗？",
+              "line": 186,
+              "symbol": "inPlace"
+            },
+            {
+              "to": "writeError",
+              "why": "如果是写回模式，磁盘出错会怎样？"
+            },
+            {
+              "to": "print",
+              "why": "写回分支之后有哪些选择？"
+            },
+            {
+              "external": "Files.write",
+              "why": "尝试把格式化文本按 UTF-8 写入路径。",
+              "type": "standard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reported",
+      "kind": "result",
+      "entity": "检查结果",
+      "label": "列出路径 · 返回 0",
+      "summary": "例如检查 A.java，标准输出为 A.java 和一个换行。只报告需要调整的文件，检查仍正常通过。",
+      "owner": "formatFiles",
+      "refs": [
+        {
+          "id": "initial",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+          "symbol": "Main.formatFiles",
+          "start": 138,
+          "end": 138,
+          "line": 138,
+          "match": "boolean allOk = true",
+          "why": "文件处理开始时默认通过。读取或处理失败、检测到要求报告的差异时才会改掉这个值。",
+          "deps": [
+            {
+              "to": "status",
+              "why": "差异会让检查未通过吗？",
+              "line": 138,
+              "symbol": "allOk"
+            },
+            {
+              "to": "readFailure",
+              "why": "读取失败会改动标记吗？"
+            },
+            {
+              "to": "workerFailure",
+              "why": "等待任务时出现异常会怎样？"
+            },
+            {
+              "to": "diagnostics",
+              "why": "格式化器返回错误时会继续判断差异吗？"
+            },
+            {
+              "to": "shutdown",
+              "why": "最后还可能因为什么失败？"
+            }
+          ]
+        },
+        {
+          "id": "noFlagTest",
+          "file": "core/src/test/java/com/google/googlejavaformat/java/MainTest.java",
+          "symbol": "MainTest.dryRunFiles",
+          "start": 393,
+          "end": 408,
+          "line": 400,
+          "match": "assertThat(exitCode).isEqualTo(0)",
+          "why": "已有用例对照。-n 单独启用时，期望返回 0 并逐行列出待调整路径。未运行。",
+          "deps": [
+            {
+              "to": "shortFlag",
+              "why": "-n 对应哪个长选项？"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "strict",
+      "kind": "result",
+      "entity": "检查结果",
+      "label": "列出路径 · 返回 1",
+      "summary": "同样输出 A.java 和换行。非零退出码可让自动检查发现格式差异。这次没有产生格式化错误。",
+      "owner": "formatFiles",
+      "refs": [
+        {
+          "id": "code",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+          "symbol": "Main.formatFiles",
+          "start": 209,
+          "end": 209,
+          "line": 209,
+          "match": "return allOk ? 0 : 1;",
+          "why": "文件处理方法把通过标记换成 0 或 1。命令行入口会接着传出这个数。",
+          "deps": [
+            {
+              "to": "status",
+              "why": "哪两个条件决定差异会使检查未通过？",
+              "line": 209,
+              "symbol": "allOk"
+            },
+            {
+              "to": "route",
+              "why": "方法的返回值如何到达命令行？"
+            },
+            {
+              "to": "shutdown",
+              "why": "退出前有哪些收尾检查？"
+            },
+            {
+              "to": "strictTest",
+              "why": "仓库如何描述启用差异退出后的结果？"
+            }
+          ]
+        },
+        {
+          "id": "strictTest",
+          "file": "core/src/test/java/com/google/googlejavaformat/java/MainTest.java",
+          "symbol": "MainTest.exitIfChangedFiles",
+          "start": 483,
+          "end": 495,
+          "line": 495,
+          "match": "assertThat(process.exitValue()).isEqualTo(1)",
+          "why": "已有用例对照。-n 配合差异退出参数，期望仅输出路径和换行且状态为 1。未运行。",
+          "deps": [
+            {
+              "to": "flags",
+              "why": "用例中的两个选项怎样识别？"
+            }
+          ]
+        },
+        {
+          "id": "defaults",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptions.java",
+          "symbol": "CommandLineOptions.Builder",
+          "start": 194,
+          "end": 195,
+          "line": 195,
+          "match": "setExitIfChanged = false",
+          "why": "这两个开关默认都关闭。只传 --dry-run 不会开启差异退出。"
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "silent",
+      "kind": "result",
+      "entity": "检查结果",
+      "label": "无输出 · 返回 0",
+      "summary": "原文已经符合格式。无论是否开启差异退出，都不会列出路径，命令正常通过。",
+      "owner": "formatFiles",
+      "refs": [
+        {
+          "id": "print",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+          "symbol": "Main.formatFiles",
+          "start": 197,
+          "end": 203,
+          "line": 199,
+          "match": "outWriter.println(path)",
+          "why": "检查模式只在有差异时打印一行路径。输出格式化正文的是后面另一个分支。",
+          "deps": [
+            {
+              "to": "status",
+              "why": "这里的差异标记从哪来？",
+              "line": 198,
+              "symbol": "changed"
+            },
+            {
+              "to": "path",
+              "why": "要打印的是哪个文件？",
+              "line": 199,
+              "symbol": "path"
+            },
+            {
+              "to": "writerBinding",
+              "why": "输出写到哪里？",
+              "line": 199,
+              "symbol": "outWriter"
+            },
+            {
+              "to": "noFlagTest",
+              "why": "仓库如何描述只检查时的输出？"
+            },
+            {
+              "external": "PrintWriter.println",
+              "why": "输出路径的字符串形式，随后输出行分隔符。",
+              "type": "standard"
+            }
+          ]
+        },
+        {
+          "id": "getFlags",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptions.java",
+          "symbol": "CommandLineOptions",
+          "start": 149,
+          "end": 156,
+          "line": 155,
+          "match": "return setExitIfChanged;",
+          "why": "读取方法原样返回开关值。",
+          "deps": [
+            {
+              "to": "storeFlags",
+              "why": "字段是谁保存的？",
+              "line": 155,
+              "symbol": "setExitIfChanged"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "failed",
+      "kind": "result",
+      "entity": "检查结果",
+      "label": "处理失败 · 返回 1",
+      "summary": "文件读入或格式化失败时，错误流收到诊断。检查没有得出可比较的文本，也不会把路径作为待调整项打印。",
+      "owner": "formatFiles",
+      "refs": [
+        {
+          "id": "readFailure",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+          "symbol": "Main.formatFiles",
+          "start": 151,
+          "end": 154,
+          "line": 153,
+          "match": "allOk = false",
+          "why": "文件读取异常会打印诊断并将结果置为未通过。",
+          "deps": [
+            {
+              "to": "code",
+              "why": "如何换成退出码？"
+            }
+          ]
+        },
+        {
+          "id": "workerFailure",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+          "symbol": "Main.formatFiles",
+          "start": 162,
+          "end": 171,
+          "line": 169,
+          "match": "allOk = false",
+          "why": "等待被打断或任务抛出执行异常时，将检查标记为未通过。",
+          "deps": [
+            {
+              "to": "code",
+              "why": "如何换成退出码？"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "invalid",
+      "kind": "result",
+      "entity": "命令选项",
+      "label": "选项冲突 · 返回 2",
+      "summary": "例如同时指定 --dry-run 和 -i。命令提示用法错误，尚未开始读取这个 Java 文件。去掉写回选项后可以再检查。",
+      "owner": "writerMain",
+      "refs": [
+        {
+          "id": "usage",
+          "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+          "symbol": "Main.main",
+          "start": 92,
+          "end": 99,
+          "line": 95,
+          "match": "return 2;",
+          "why": "参数用法错误打印到错误流并返回 2。无论从何处返回，都会刷新两个输出流。",
+          "deps": [
+            {
+              "to": "invoke",
+              "why": "哪个重载捕获该错误？"
+            },
+            {
+              "to": "conflict",
+              "why": "两个选项在哪里判为冲突？"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    }
+  ],
+  "edges": [
+    {
+      "id": "valid",
+      "from": "mode",
+      "to": "file",
+      "when": "只查不写",
+      "signal": "dryRun() && !inPlace()",
+      "kind": "success"
+    },
+    {
+      "id": "incompatible",
+      "from": "mode",
+      "to": "invalid",
+      "when": "还要求写回",
+      "signal": "dryRun() && inPlace() → UsageException",
+      "kind": "failure"
+    },
+    {
+      "id": "ready",
+      "from": "file",
+      "to": "difference",
+      "when": "处理成功",
+      "signal": "result.exception() == null",
+      "kind": "success"
+    },
+    {
+      "id": "problem",
+      "from": "file",
+      "to": "failed",
+      "when": "读入或处理失败",
+      "signal": "IOException、任务异常或 result.exception() != null",
+      "kind": "failure"
+    },
+    {
+      "id": "modified",
+      "from": "difference",
+      "to": "policy",
+      "when": "有差异",
+      "signal": "result.changed() == true",
+      "kind": "success"
+    },
+    {
+      "id": "unchanged",
+      "from": "difference",
+      "to": "silent",
+      "when": "完全相同",
+      "signal": "!changed",
+      "kind": "success"
+    },
+    {
+      "id": "inform",
+      "from": "policy",
+      "to": "reported",
+      "when": "仅报告",
+      "signal": "!parameters.setExitIfChanged()",
+      "kind": "success"
+    },
+    {
+      "id": "require",
+      "from": "policy",
+      "to": "strict",
+      "when": "差异退出",
+      "signal": "changed && parameters.setExitIfChanged() → allOk = false",
+      "kind": "success"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "listed",
+      "label": "只列路径",
+      "walk": [
+        "mode",
+        "file",
+        "difference",
+        "policy",
+        "reported"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "exitOne",
+      "label": "差异退出",
+      "walk": [
+        "mode",
+        "file",
+        "difference",
+        "policy",
+        "strict"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "equal",
+      "label": "格式一致",
+      "walk": [
+        "mode",
+        "file",
+        "difference",
+        "silent"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "diagnostic",
+      "label": "处理失败",
+      "walk": [
+        "mode",
+        "file",
+        "failed"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "conflictCase",
+      "label": "选项冲突",
+      "walk": [
+        "mode",
+        "invalid"
+      ],
+      "illustration": true
+    }
+  ],
+  "context": [
+    {
+      "id": "route",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "symbol": "Main.format",
+      "start": 125,
+      "end": 130,
+      "line": 128,
+      "match": "return formatFiles(parameters, options)",
+      "why": "文件输入走 formatFiles。标准输入另走 formatStdin，不能拿那一段当文件模式的依据。",
+      "deps": [
+        {
+          "to": "invoke",
+          "why": "调用方怎样处理 format 的返回值？"
+        },
+        {
+          "to": "startArgs",
+          "why": "执行前如何取得参数？",
+          "line": 125,
+          "symbol": "parameters"
+        },
+        {
+          "to": "submit",
+          "why": "文件任务如何提交？",
+          "line": 128,
+          "symbol": "formatFiles"
+        }
+      ]
+    },
+    {
+      "id": "invoke",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "symbol": "Main.main",
+      "start": 88,
+      "end": 91,
+      "line": 91,
+      "match": "return formatter.format(args)",
+      "why": "接收 PrintWriter 的重载创建主程序实例，返回文件或标准输入处理的结果。",
+      "deps": [
+        {
+          "to": "writers",
+          "why": "上一层在哪里创建 PrintWriter？"
+        },
+        {
+          "to": "usage",
+          "why": "遇到参数错误会返回什么？"
+        },
+        {
+          "to": "writerBinding",
+          "why": "输出对象如何保存到实例中？",
+          "line": 90,
+          "symbol": "Main"
+        }
+      ]
+    },
+    {
+      "id": "writers",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "symbol": "Main.main",
+      "start": 78,
+      "end": 82,
+      "line": 81,
+      "match": "return main(in, outWriter, errWriter, args)",
+      "why": "这一层接收 PrintStream，再把新建的两个 PrintWriter 传给另一个四参数重载。",
+      "deps": [
+        {
+          "to": "cli",
+          "why": "哪一层拿到退出码并结束进程？"
+        },
+        {
+          "to": "invoke",
+          "why": "传入两个 PrintWriter 对应哪一处声明？",
+          "line": 81,
+          "symbol": "main"
+        }
+      ]
+    },
+    {
+      "id": "cli",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "symbol": "Main.main",
+      "start": 69,
+      "end": 72,
+      "line": 71,
+      "match": "System.exit(result)",
+      "why": "公开入口将标准输出、标准错误传给接收 PrintStream 的重载，然后把返回值交给系统。",
+      "deps": [
+        {
+          "to": "writers",
+          "why": "System.out 和 System.err 的类型对应哪个重载？",
+          "line": 70,
+          "symbol": "main"
+        },
+        {
+          "external": "System.exit",
+          "why": "按给定状态码结束正常启动的命令行进程。",
+          "type": "standard"
+        }
+      ]
+    },
+    {
+      "id": "writerBinding",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "symbol": "Main.Main",
+      "start": 56,
+      "end": 60,
+      "line": 57,
+      "match": "this.outWriter = outWriter",
+      "why": "保存构造时传入的输出对象。命令行中它对应标准输出。",
+      "deps": [
+        {
+          "to": "invoke",
+          "why": "谁提供输出对象？"
+        }
+      ]
+    },
+    {
+      "id": "startArgs",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "symbol": "Main.format",
+      "start": 109,
+      "end": 111,
+      "line": 110,
+      "match": "processArgs(args)",
+      "why": "先解析并验证参数。只有验证成功才会进入文件分支。",
+      "deps": [
+        {
+          "to": "parse",
+          "why": "解析实现在什么位置？",
+          "line": 110,
+          "symbol": "processArgs"
+        }
+      ]
+    },
+    {
+      "id": "parse",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "symbol": "Main.processArgs",
+      "start": 244,
+      "end": 250,
+      "line": 247,
+      "match": "CommandLineOptionsParser.parse",
+      "why": "解析器把每个选项存入参数对象。无法识别的选项会被转成用法错误。",
+      "deps": [
+        {
+          "to": "flags",
+          "why": "检查和退出两个参数如何识别？",
+          "line": 247,
+          "symbol": "parse"
+        },
+        {
+          "to": "conflict",
+          "why": "检查和写回冲突在哪里被拦下？"
+        }
+      ]
+    },
+    {
+      "id": "order",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptionsParser.java",
+      "symbol": "CommandLineOptionsParser.parse",
+      "start": 45,
+      "end": 51,
+      "line": 49,
+      "match": "optionsBuilder.filesBuilder().add(option).addAll(it)",
+      "why": "遇到第一个普通文件名后，后面的参数都按文件名收下。示例将所有开关放在文件名前。"
+    },
+    {
+      "id": "inPlaceFlag",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptionsParser.java",
+      "symbol": "CommandLineOptionsParser.parse",
+      "start": 63,
+      "end": 69,
+      "line": 68,
+      "match": "optionsBuilder.inPlace(true)",
+      "why": "-i、-r、-replace 和 --replace 都要求写回源文件。",
+      "deps": [
+        {
+          "to": "conflict",
+          "why": "和检查同时开启会怎样？",
+          "line": 68,
+          "symbol": "inPlace"
+        }
+      ]
+    },
+    {
+      "id": "setFlags",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptions.java",
+      "symbol": "CommandLineOptions.Builder",
+      "start": 258,
+      "end": 266,
+      "line": 264,
+      "match": "this.setExitIfChanged = setExitIfChanged",
+      "why": "两个同名设置方法各自保存传入的布尔值并返回构造器。",
+      "deps": [
+        {
+          "to": "buildFlags",
+          "why": "构造参数对象时按什么次序传递？"
+        }
+      ]
+    },
+    {
+      "id": "parseResult",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptionsParser.java",
+      "symbol": "CommandLineOptionsParser.parse",
+      "start": 131,
+      "end": 133,
+      "line": 132,
+      "match": "return optionsBuilder.build()",
+      "why": "解析后从构造器取得最终的参数对象。",
+      "deps": [
+        {
+          "to": "buildFlags",
+          "why": "两个开关如何传给构造函数？",
+          "line": 132,
+          "symbol": "build"
+        }
+      ]
+    },
+    {
+      "id": "buildFlags",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptions.java",
+      "symbol": "CommandLineOptions.Builder.build",
+      "start": 295,
+      "end": 302,
+      "line": 298,
+      "match": "setExitIfChanged,",
+      "why": "检查开关在前，差异退出开关紧随其后。",
+      "deps": [
+        {
+          "to": "buildCall",
+          "why": "这组实参传给谁？"
+        },
+        {
+          "to": "argNames",
+          "why": "构造器形参的次序一致吗？"
+        }
+      ]
+    },
+    {
+      "id": "buildCall",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptions.java",
+      "symbol": "CommandLineOptions.Builder.build",
+      "start": 283,
+      "end": 287,
+      "line": 284,
+      "match": "return new CommandLineOptions(",
+      "why": "构造参数对象，并传入文件列表、写回开关等。",
+      "deps": [
+        {
+          "to": "argNames",
+          "why": "末尾的两个开关对应哪些形参？",
+          "line": 284,
+          "symbol": "CommandLineOptions"
+        }
+      ]
+    },
+    {
+      "id": "argNames",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptions.java",
+      "symbol": "CommandLineOptions.CommandLineOptions",
+      "start": 60,
+      "end": 66,
+      "line": 63,
+      "match": "boolean setExitIfChanged",
+      "why": "构造函数接收检查、差异退出两个相邻开关。",
+      "deps": [
+        {
+          "to": "storeFlags",
+          "why": "如何赋给成员字段？"
+        }
+      ]
+    },
+    {
+      "id": "storeFlags",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptions.java",
+      "symbol": "CommandLineOptions.CommandLineOptions",
+      "start": 77,
+      "end": 82,
+      "line": 80,
+      "match": "this.setExitIfChanged = setExitIfChanged",
+      "why": "构造时原样保存两个开关。",
+      "deps": [
+        {
+          "to": "getFlags",
+          "why": "如何取回这两个开关？"
+        }
+      ]
+    },
+    {
+      "id": "collect",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "symbol": "Main.formatFiles",
+      "start": 157,
+      "end": 161,
+      "line": 161,
+      "match": "results.add(cs.take().get())",
+      "why": "等待已经提交的任务，将完成结果加入列表。",
+      "deps": [
+        {
+          "to": "path",
+          "why": "如何取出每份结果？",
+          "line": 161,
+          "symbol": "results"
+        },
+        {
+          "to": "workerFailure",
+          "why": "等待或任务异常时如何处理？"
+        }
+      ]
+    },
+    {
+      "id": "path",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "symbol": "Main.formatFiles",
+      "start": 173,
+      "end": 176,
+      "line": 175,
+      "match": "Path path = result.path()",
+      "why": "当前路径来自本次任务的返回对象。多文件时，程序先按路径排序。",
+      "deps": [
+        {
+          "to": "collect",
+          "why": "结果列表从哪里得到？",
+          "line": 174,
+          "symbol": "results"
+        },
+        {
+          "to": "resultFields",
+          "why": "任务结果的路径字段在哪里声明？",
+          "line": 175,
+          "symbol": "path"
+        }
+      ]
+    },
+    {
+      "id": "writeError",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "symbol": "Main.formatFiles",
+      "start": 192,
+      "end": 196,
+      "line": 194,
+      "match": "allOk = false",
+      "why": "写回失败会输出诊断并设置失败标记。只检查时到不了这个异常处理分支。"
+    },
+    {
+      "id": "shutdown",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/Main.java",
+      "symbol": "Main.formatFiles",
+      "start": 205,
+      "end": 208,
+      "line": 207,
+      "match": "allOk = false",
+      "why": "如果线程池收尾也失败，会额外报告错误。图中正常结果以收尾成功为前提。",
+      "deps": [
+        {
+          "external": "MoreExecutors.shutdownAndAwaitTermination",
+          "why": "调用方只按布尔结果处理，此处未验证库内的线程终止行为。",
+          "type": "library"
+        }
+      ]
+    },
+    {
+      "id": "formatResult",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/FormatFileCallable.java",
+      "symbol": "FormatFileCallable.call",
+      "start": 68,
+      "end": 84,
+      "line": 80,
+      "match": "return Result.create(path, input, formatted",
+      "why": "任务实际计算候选文本，处理导入和长字符串。正常返回输入与输出，格式化异常时返回错误。",
+      "deps": [
+        {
+          "to": "resultFields",
+          "why": "结果中哪两个字段用于判断差异？",
+          "line": 80,
+          "symbol": "Result"
+        },
+        {
+          "to": "resultCreate",
+          "why": "结果对象怎样构造？",
+          "line": 80,
+          "symbol": "create"
+        },
+        {
+          "to": "fixImports",
+          "why": "处理导入时使用哪些选项？",
+          "line": 76,
+          "symbol": "fixImports"
+        }
+      ]
+    },
+    {
+      "id": "fixImports",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/FormatFileCallable.java",
+      "symbol": "FormatFileCallable.fixImports",
+      "start": 86,
+      "end": 94,
+      "line": 91,
+      "match": "ImportOrderer.reorderImports",
+      "why": "根据参数移除未用导入、调整导入次序。这些处理也可能改变输出。本文不追踪格式规则内部。"
+    },
+    {
+      "id": "resultFields",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/FormatFileCallable.java",
+      "symbol": "FormatFileCallable.Result",
+      "start": 31,
+      "end": 37,
+      "line": 37,
+      "match": "abstract @Nullable String output()",
+      "why": "结果持有路径、输入和可为空的输出。异常会在比较文本前被处理。",
+      "deps": [
+        {
+          "to": "resultCreate",
+          "why": "谁提供对应的具体类？"
+        }
+      ]
+    },
+    {
+      "id": "resultCreate",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/FormatFileCallable.java",
+      "symbol": "FormatFileCallable.Result.create",
+      "start": 45,
+      "end": 51,
+      "line": 50,
+      "match": "new AutoValue_FormatFileCallable_Result",
+      "why": "构造工厂调用生成类，依次给出路径、原文、候选文本和异常。",
+      "deps": [
+        {
+          "external": "AutoValue_FormatFileCallable_Result",
+          "why": "生成类源码不在本次检出中。按 AutoValue 字段契约理解，实际生成物未核验。",
+          "type": "library"
+        }
+      ]
+    },
+    {
+      "id": "shortFlag",
+      "file": "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptionsParser.java",
+      "symbol": "CommandLineOptionsParser.parse",
+      "start": 117,
+      "end": 117,
+      "line": 117,
+      "match": "case \"-n\":",
+      "why": "-n 和 --dry-run 是同一个开关的两个名字。"
+    }
+  ]
+}

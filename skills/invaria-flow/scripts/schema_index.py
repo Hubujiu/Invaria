@@ -16,7 +16,6 @@ import json
 import os
 from pathlib import Path
 import re
-import sqlite3
 import sys
 import tempfile
 
@@ -121,7 +120,20 @@ def _db_uri(path, state):
     return path.as_uri() + "?mode=ro&immutable=1&cache=shared"
 
 
+def _sqlite_read(action, *args):
+    # Source-only scans and exported JSON do not need a SQLite driver.
+    try:
+        import sqlite3
+    except ImportError as exc:
+        raise ValueError("读取 SQLite 文件需要 Python 的 sqlite3 模块，可改用表结构 JSON") from exc
+    try:
+        return action(*args)
+    except sqlite3.Error as exc:
+        raise ValueError(f"无法读取 SQLite 表结构：{exc}") from exc
+
+
 def _connect(uri):
+    import sqlite3
     con = sqlite3.connect(uri, timeout=3.0, uri=True)
     try:
         con.execute("PRAGMA query_only=ON")
@@ -134,6 +146,7 @@ def _connect(uri):
 
 
 def _catalog(uri):
+    import sqlite3
     with closing(_connect(uri)) as db:
         cookie = db.execute("PRAGMA schema_version").fetchone()[0]
         # Only DDL contributes to the hash. Default literals and SQL are
@@ -179,6 +192,7 @@ def _new_column(name, kind, ordinal, nullable, primary, unique, length=None):
 
 
 def _sqlite_group(uri, cookie, details, names):
+    import sqlite3
     group = {}
     with closing(_connect(uri)) as db:
         if db.execute("PRAGMA schema_version").fetchone()[0] != cookie:
@@ -544,7 +558,7 @@ def analyze_schema(source, *, orm=None, jobs=4, cache=None):
     if sqlite:
         db_state = _db_signature(path)
         uri = _db_uri(path, db_state)
-        cookie, fingerprint, details, skipped = _catalog(uri)
+        cookie, fingerprint, details, skipped = _sqlite_read(_catalog, uri)
 
     def stable():
         if _signature(path) != initial or (model_path and _signature(model_path) != model_state):
@@ -574,7 +588,7 @@ def analyze_schema(source, *, orm=None, jobs=4, cache=None):
             warnings.append(f"已跳过 {skipped} 个视图、虚拟表或影子表。")
         if any(item[2] for item in details.values()):
             warnings.append("CHECK 仅统计声明次数，不导出表达式和字面量。")
-        tables = _schedule(details, jobs, _sqlite_group, uri, cookie, details)
+        tables = _sqlite_read(_schedule, details, jobs, _sqlite_group, uri, cookie, details)
     else:
         source_json, fingerprint = _load(path)
         views, engine, pin = _export_catalog(source_json)
@@ -627,7 +641,7 @@ def main():
             args.output.write_bytes(data)
         else:
             sys.stdout.buffer.write(data)
-    except (ValueError, OSError, sqlite3.Error, EOFError) as exc:
+    except (ValueError, OSError, EOFError) as exc:
         parser.error(str(exc))
 
 

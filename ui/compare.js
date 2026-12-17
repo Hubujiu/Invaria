@@ -83,7 +83,7 @@ function sourceAnchor(file,line){
   return `<div class="anchor-link">${btn('show-sfile:'+id+':'+line,icon('file-code-2',15)+'<span>'+esc(file.replace(/^saleor\//,''))+'<b> · L'+line+'</b></span>','source-anchor','打开 '+file+' 第 '+line+' 行')}${ib('sfile:'+id,'network','文件依赖 · '+filename(file),'',15)}</div>`;
 }
 function nodeProperties(n,id){
-  return `<dl class="node-contract">${Object.entries(fieldTitles).filter(([k])=>n[k]).map(([k,v])=>'<dt>'+v+'</dt><dd>'+esc(n[k])+'</dd>').join('')}</dl>${nodeExits(n.routes,id)}`;
+  return `<dl class="node-contract">${Object.entries(fieldTitles).filter(([k])=>n[k]).map(([k,v])=>'<dt>'+v+'</dt><dd>'+(id?lrMentions(n[k],id):esc(n[k]))+'</dd>').join('')}</dl>${nodeExits(n.routes,id)}`;
 }
 function nodeExits(routes,id){
   const walks=DATA.project.walks?.[id];

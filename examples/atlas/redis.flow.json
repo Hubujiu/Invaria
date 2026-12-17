@@ -1,0 +1,842 @@
+{
+  "schema": "invaria-flow/1",
+  "id": "redis",
+  "pin": "83937c51afb53e1c69661c8e1533e0e19b896fe1",
+  "repo": "redis/redis",
+  "name": "Redis",
+  "language": "C",
+  "category": "键值存储",
+  "licenseFile": "COPYING",
+  "purpose": "应用用键保存和读取数据。GET 读一个键，MGET 按输入顺序读多个键。",
+  "title": "同一个集合，为什么 GET 报错而 MGET 留空？",
+  "start": "key",
+  "focus": "type",
+  "boundary": "Redis 7.2.17。普通客户端在正常运行的主库读取一个键或数组中的一项。已通过权限和参数检查，未暂停过期清理。图按判断归组，不含集群路由。",
+  "nodes": [
+    {
+      "id": "key",
+      "kind": "decision",
+      "label": "键的查找",
+      "entity": "键",
+      "summary": "两条命令都先在当前数据库里查键。查无记录就返回空值，查到还要看有效期。",
+      "refs": [
+        {
+          "id": "lookup",
+          "file": "src/db.c",
+          "symbol": "lookupKey",
+          "line": 89,
+          "match": "dictFind(db->dict,key->ptr)",
+          "start": 88,
+          "end": 92,
+          "why": "先按键名查字典。没有记录时，值指针保持为空。",
+          "deps": [
+            {
+              "to": "dict",
+              "why": "字典如何表示没找到？",
+              "line": 89,
+              "symbol": "dictFind"
+            },
+            {
+              "to": "hide",
+              "why": "查到的值还可能被隐藏吗？"
+            },
+            {
+              "to": "lookupReturn",
+              "why": "最终交给读命令的是什么？"
+            }
+          ]
+        },
+        {
+          "id": "getSpec",
+          "file": "src/commands/get.json",
+          "symbol": "GET",
+          "line": 8,
+          "match": "\"getCommand\"",
+          "start": 2,
+          "end": 8,
+          "why": "GET 的命令表指定单键读取入口。参数总数包括命令名。",
+          "deps": [
+            {
+              "to": "getEntry",
+              "why": "单键读取从哪里开始？",
+              "line": 8,
+              "symbol": "getCommand"
+            }
+          ]
+        },
+        {
+          "id": "multiSpec",
+          "file": "src/commands/mget.json",
+          "symbol": "MGET",
+          "line": 8,
+          "match": "\"mgetCommand\"",
+          "start": 2,
+          "end": 8,
+          "why": "MGET 接收一个或多个键，单独进入批量读取函数。",
+          "deps": [
+            {
+              "to": "batch",
+              "why": "批量读取怎样处理每一项？",
+              "line": 8,
+              "symbol": "mgetCommand"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ttl",
+      "kind": "decision",
+      "label": "键的有效期",
+      "entity": "过期时间",
+      "summary": "未设置期限，或命令开始时还没超过截止时间，就继续读取。恰好相等时也仍然有效。",
+      "refs": [
+        {
+          "id": "deadline",
+          "file": "src/db.c",
+          "symbol": "keyIsExpired",
+          "line": 1743,
+          "match": "return now > when;",
+          "start": 1734,
+          "end": 1743,
+          "why": "过期判断使用严格大于。负数代表未设期限，命令期间取同一个时间快照。",
+          "deps": [
+            {
+              "to": "expireAt",
+              "why": "没设期限时返回什么？",
+              "line": 1734,
+              "symbol": "getExpire"
+            },
+            {
+              "to": "clock",
+              "why": "比较用的是哪个时刻？",
+              "line": 1739,
+              "symbol": "commandTimeSnapshot"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "expired",
+      "kind": "action",
+      "label": "过期键清理",
+      "entity": "键",
+      "summary": "当前主库在读取时发现键过期，会移除它并传播删除。之后客户端看到的结果与键不存在相同。",
+      "refs": [
+        {
+          "id": "expireDelete",
+          "file": "src/db.c",
+          "symbol": "expireIfNeeded",
+          "line": 1813,
+          "match": "deleteExpiredKeyAndPropagate(db,key);",
+          "start": 1812,
+          "end": 1817,
+          "why": "正常主库走到删除分支，返回 1 表示原值不再可读。",
+          "deps": [
+            {
+              "to": "delete",
+              "why": "移除键还会触发什么？",
+              "line": 1813,
+              "symbol": "deleteExpiredKeyAndPropagate"
+            },
+            {
+              "to": "replica",
+              "why": "哪些读请求会跳过实际删除？"
+            },
+            {
+              "to": "hide",
+              "why": "清理后，查询结果怎样变为空值？"
+            }
+          ]
+        },
+        {
+          "id": "hide",
+          "file": "src/db.c",
+          "symbol": "lookupKey",
+          "line": 109,
+          "match": "val = NULL;",
+          "start": 107,
+          "end": 110,
+          "why": "只要过期检查返回真，查到的对象也被视为不存在。",
+          "deps": [
+            {
+              "to": "expireCheck",
+              "why": "谁决定是否过期？",
+              "line": 107,
+              "symbol": "expireIfNeeded"
+            },
+            {
+              "to": "lookupReturn",
+              "why": "值指针如何返回给读命令？"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nil",
+      "kind": "result",
+      "label": "空值 null",
+      "entity": "空值回复",
+      "summary": "GET 返回 null，MGET 在当前位置放入 null。它只说明没有可读的字符串，不能据此推断键从未存在。",
+      "refs": [
+        {
+          "id": "noValue",
+          "file": "src/db.c",
+          "symbol": "lookupKeyReadOrReply",
+          "line": 178,
+          "match": "if (!o) addReplyOrErrorObject",
+          "start": 176,
+          "end": 180,
+          "why": "GET 的辅助函数在找不到对象时就写出调用方传来的回复，再返回空指针。",
+          "deps": [
+            {
+              "to": "read",
+              "why": "查找经过哪些只读封装？",
+              "line": 177,
+              "symbol": "lookupKeyRead"
+            },
+            {
+              "to": "get",
+              "why": "GET 传给它的回复是什么？"
+            },
+            {
+              "to": "nullProto",
+              "why": "不同协议怎样表示 null？"
+            },
+            {
+              "to": "reply",
+              "why": "空值是否属于错误回复？",
+              "line": 178,
+              "symbol": "addReplyOrErrorObject"
+            }
+          ]
+        },
+        {
+          "id": "nullProto",
+          "file": "src/server.c",
+          "symbol": "createSharedObjects",
+          "line": 1882,
+          "match": "shared.null[2]",
+          "start": 1882,
+          "end": 1883,
+          "why": "单键空值在 RESP2 中是 $-1，在 RESP3 中是下划线。空字符串的长度则为 0。",
+          "deps": [
+            {
+              "to": "batchNull",
+              "why": "MGET 的空位编码是否相同？"
+            },
+            {
+              "to": "bulk",
+              "why": "空字符串的长度如何写出？"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "type",
+      "kind": "decision",
+      "label": "值的类型",
+      "entity": "值对象",
+      "summary": "空字符串也是字符串。若键存的是集合，GET 报类型错误，MGET 只把这一项留空，继续读取其余键。",
+      "refs": [
+        {
+          "id": "get",
+          "file": "src/t_string.c",
+          "symbol": "getGenericCommand",
+          "line": 329,
+          "match": "checkType(c,o,OBJ_STRING)",
+          "start": 326,
+          "end": 334,
+          "why": "GET 先处理空指针。对象存在时由 checkType 判断类型并负责报错，只有字符串才进入正常回复。",
+          "deps": [
+            {
+              "to": "check",
+              "why": "类型不符时，谁给客户端报错？",
+              "line": 329,
+              "symbol": "checkType"
+            },
+            {
+              "to": "batch",
+              "why": "对照 MGET 如何处理同一个键。"
+            },
+            {
+              "to": "noValue",
+              "why": "为什么找不到键也返回 C_OK？",
+              "line": 326,
+              "symbol": "lookupKeyReadOrReply"
+            },
+            {
+              "to": "bulk",
+              "why": "如何返回字符串？",
+              "line": 333,
+              "symbol": "addReplyBulk"
+            }
+          ]
+        },
+        {
+          "id": "objectType",
+          "file": "src/server.h",
+          "symbol": "redisObject",
+          "line": 901,
+          "match": "unsigned type:4;",
+          "start": 900,
+          "end": 902,
+          "why": "对象的逻辑类型与内部编码分开保存。读取时判断 type。",
+          "deps": [
+            {
+              "to": "types",
+              "why": "字符串和集合的类型编号分别是什么？",
+              "line": 901,
+              "symbol": "type"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "kind": "result",
+      "label": "字符串内容",
+      "entity": "字符串回复",
+      "summary": "返回原值。即使内容是空串，长度也是 0，客户端仍然拿到一个字符串。",
+      "refs": [
+        {
+          "id": "bulk",
+          "file": "src/networking.c",
+          "symbol": "addReplyBulk",
+          "line": 1065,
+          "match": "addReplyBulkLen(c,obj)",
+          "start": 1064,
+          "end": 1068,
+          "why": "单键与多键都通过同一函数写出字节长度、内容和结尾。",
+          "deps": [
+            {
+              "to": "bulkLen",
+              "why": "长度为 0 时，协议如何标记？",
+              "line": 1065,
+              "symbol": "addReplyBulkLen"
+            },
+            {
+              "to": "emptyTest",
+              "why": "仓库里是否有读取空串的用例？"
+            }
+          ]
+        },
+        {
+          "id": "bulkLen",
+          "file": "src/networking.c",
+          "symbol": "addReplyBulkLen",
+          "line": 1060,
+          "match": "addReplyLongLongWithPrefix",
+          "start": 1057,
+          "end": 1061,
+          "why": "字符串长度使用美元符号前缀。空字符串有 $0 长度头。",
+          "deps": [
+            {
+              "to": "stringLen",
+              "why": "长度如何从值对象取得？",
+              "line": 1058,
+              "symbol": "stringObjectLen"
+            },
+            {
+              "to": "bulkHeader",
+              "why": "编码数字 0 的路径在哪里？",
+              "line": 1060,
+              "symbol": "addReplyLongLongWithPrefix"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "wrong",
+      "kind": "error",
+      "label": "GET 类型错误",
+      "entity": "错误回复",
+      "summary": "非字符串触发 WRONGTYPE。内部返回的 C_ERR 只控制函数退出，具体报错由类型检查函数写出。",
+      "refs": [
+        {
+          "id": "check",
+          "file": "src/object.c",
+          "symbol": "checkType",
+          "line": 596,
+          "match": "addReplyErrorObject(c,shared.wrongtypeerr)",
+          "start": 595,
+          "end": 599,
+          "why": "非空对象类型不匹配时，先发送错误对象，再返回 1 让调用者停止。",
+          "deps": [
+            {
+              "to": "errorText",
+              "why": "实际错误码是什么？",
+              "line": 596,
+              "symbol": "wrongtypeerr"
+            },
+            {
+              "to": "sendError",
+              "why": "错误对象如何发给客户端？",
+              "line": 596,
+              "symbol": "addReplyErrorObject"
+            },
+            {
+              "to": "objectType",
+              "why": "比较的是哪一个字段？",
+              "line": 595,
+              "symbol": "type"
+            },
+            {
+              "to": "get",
+              "why": "调用方怎样结束处理？"
+            }
+          ]
+        },
+        {
+          "id": "errorText",
+          "file": "src/server.c",
+          "symbol": "createSharedObjects",
+          "line": 1842,
+          "match": "-WRONGTYPE",
+          "start": 1841,
+          "end": 1842,
+          "why": "共享错误对象的原始回复以 WRONGTYPE 开头。"
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "slot",
+      "kind": "result",
+      "label": "MGET 单项为空",
+      "entity": "数组回复",
+      "summary": "集合占据的下标仍然保留，该项为 null。比如依次读取字符串、集合、字符串，结果是 [“甲”, null, “乙”]。",
+      "refs": [
+        {
+          "id": "batch",
+          "file": "src/t_string.c",
+          "symbol": "mgetCommand",
+          "line": 553,
+          "match": "addReplyNull(c);",
+          "start": 546,
+          "end": 558,
+          "why": "数组长度等于键数。循环中，无对象与类型不符都写入 null，其余项写入原字符串。",
+          "deps": [
+            {
+              "to": "batchNull",
+              "why": "空位写入什么内容？",
+              "line": 553,
+              "symbol": "addReplyNull"
+            },
+            {
+              "to": "read",
+              "why": "读取键时和 GET 共用哪一层？",
+              "line": 548,
+              "symbol": "lookupKeyRead"
+            },
+            {
+              "to": "bulk",
+              "why": "字符串由谁返回？",
+              "line": 555,
+              "symbol": "addReplyBulk"
+            },
+            {
+              "to": "batchTest",
+              "why": "仓库现有用例怎样断言各个位置？"
+            },
+            {
+              "to": "get",
+              "why": "对照 GET 的类型错误。"
+            }
+          ]
+        },
+        {
+          "id": "batchNull",
+          "file": "src/networking.c",
+          "symbol": "addReplyNull",
+          "line": 1030,
+          "match": "addReplyProto(c,\"$-1",
+          "start": 1028,
+          "end": 1034,
+          "why": "单个空位的协议值与 GET 缺失时相同。这里不会发送类型错误。",
+          "deps": [
+            {
+              "to": "nullProto",
+              "why": "对照 GET 的空值编码。"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    }
+  ],
+  "edges": [
+    {
+      "id": "key-ttl",
+      "from": "key",
+      "to": "ttl",
+      "when": "查到记录",
+      "signal": "字典命中",
+      "kind": "success"
+    },
+    {
+      "id": "key-nil",
+      "from": "key",
+      "to": "nil",
+      "when": "没有记录",
+      "signal": "值指针为空",
+      "kind": "success"
+    },
+    {
+      "id": "ttl-type",
+      "from": "ttl",
+      "to": "type",
+      "when": "仍有效",
+      "signal": "无期限或未超过截止时间",
+      "kind": "success"
+    },
+    {
+      "id": "ttl-expired",
+      "from": "ttl",
+      "to": "expired",
+      "when": "已经过期",
+      "signal": "命令时间超过截止时间",
+      "kind": "success"
+    },
+    {
+      "id": "expired-nil",
+      "from": "expired",
+      "to": "nil",
+      "when": "清理后",
+      "signal": "值指针置空",
+      "kind": "success"
+    },
+    {
+      "id": "type-text",
+      "from": "type",
+      "to": "text",
+      "when": "字符串",
+      "signal": "返回内容，允许长度为 0",
+      "kind": "success"
+    },
+    {
+      "id": "type-wrong",
+      "from": "type",
+      "to": "wrong",
+      "when": "GET 非字符串",
+      "signal": "发出 WRONGTYPE",
+      "kind": "failure"
+    },
+    {
+      "id": "type-slot",
+      "from": "type",
+      "to": "slot",
+      "when": "MGET 非字符串",
+      "signal": "填入 null 后继续",
+      "kind": "success"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "single",
+      "label": "GET 读集合",
+      "walk": [
+        "key",
+        "ttl",
+        "type",
+        "wrong"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "many",
+      "label": "MGET 读集合",
+      "walk": [
+        "key",
+        "ttl",
+        "type",
+        "slot"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "empty",
+      "label": "空字符串",
+      "walk": [
+        "key",
+        "ttl",
+        "type",
+        "text"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "expired",
+      "label": "已过期",
+      "walk": [
+        "key",
+        "ttl",
+        "expired",
+        "nil"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "absent",
+      "label": "键不存在",
+      "walk": [
+        "key",
+        "nil"
+      ],
+      "illustration": true
+    }
+  ],
+  "context": [
+    {
+      "id": "getEntry",
+      "file": "src/t_string.c",
+      "symbol": "getCommand",
+      "line": 338,
+      "match": "getGenericCommand(c);",
+      "start": 337,
+      "end": 339,
+      "why": "GET 将处理交给通用取值函数。",
+      "deps": [
+        {
+          "to": "get",
+          "why": "通用函数如何选择结果？",
+          "line": 338,
+          "symbol": "getGenericCommand"
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "file": "src/db.c",
+      "symbol": "lookupKeyRead",
+      "line": 159,
+      "match": "return lookupKeyReadWithFlags",
+      "start": 158,
+      "end": 160,
+      "why": "两条命令都走默认读路径，未设置写入标志。",
+      "deps": [
+        {
+          "to": "readFlags",
+          "why": "只读标志如何传递？",
+          "line": 159,
+          "symbol": "lookupKeyReadWithFlags"
+        },
+        {
+          "to": "lookup",
+          "why": "跳过只读转发层，直接看字典查询。"
+        }
+      ]
+    },
+    {
+      "id": "readFlags",
+      "file": "src/db.c",
+      "symbol": "lookupKeyReadWithFlags",
+      "line": 153,
+      "match": "return lookupKey(db, key, flags);",
+      "start": 151,
+      "end": 154,
+      "why": "断言没有写标志后，把键和参数原样转交。",
+      "deps": [
+        {
+          "to": "lookup",
+          "why": "转发到哪个查询函数？",
+          "line": 153,
+          "symbol": "lookupKey"
+        }
+      ]
+    },
+    {
+      "id": "dict",
+      "file": "src/dict.c",
+      "symbol": "dictFind",
+      "line": 681,
+      "match": "dictCompareKeys",
+      "start": 679,
+      "end": 687,
+      "why": "键相同就返回字典项，所有候选都不匹配时返回空指针。"
+    },
+    {
+      "id": "lookupReturn",
+      "file": "src/db.c",
+      "symbol": "lookupKey",
+      "line": 139,
+      "match": "return val;",
+      "start": 139,
+      "end": 140,
+      "why": "未命中与读到过期键时都返回空指针。"
+    },
+    {
+      "id": "expireCheck",
+      "file": "src/db.c",
+      "symbol": "expireIfNeeded",
+      "line": 1777,
+      "match": "!keyIsExpired(db,key)",
+      "start": 1775,
+      "end": 1777,
+      "why": "启用惰性过期时先检查截止时间。尚未过期就直接返回 0。",
+      "deps": [
+        {
+          "to": "deadline",
+          "why": "恰好等于过期时间时还能读取吗？",
+          "line": 1777,
+          "symbol": "keyIsExpired"
+        },
+        {
+          "to": "expireDelete",
+          "why": "超过期限后主库如何处理？"
+        }
+      ]
+    },
+    {
+      "id": "expireAt",
+      "file": "src/db.c",
+      "symbol": "getExpire",
+      "line": 1674,
+      "match": "return -1;",
+      "start": 1673,
+      "end": 1676,
+      "why": "过期字典里没有这一项时返回 -1，存在则读取截止时间。",
+      "deps": [
+        {
+          "to": "dict",
+          "why": "字典如何判定未命中？",
+          "line": 1674,
+          "symbol": "dictFind"
+        }
+      ]
+    },
+    {
+      "id": "clock",
+      "file": "src/server.c",
+      "symbol": "commandTimeSnapshot",
+      "line": 226,
+      "match": "return server.cmd_time_snapshot;",
+      "start": 226,
+      "end": 227,
+      "why": "使用服务端缓存的本次命令时间。"
+    },
+    {
+      "id": "replica",
+      "file": "src/db.c",
+      "symbol": "expireIfNeeded",
+      "line": 1794,
+      "match": "return 1;",
+      "start": 1792,
+      "end": 1795,
+      "why": "边界说明。副本的普通只读请求可以先返回过期信号，等主库发来删除操作。"
+    },
+    {
+      "id": "delete",
+      "file": "src/db.c",
+      "symbol": "deleteExpiredKeyAndPropagate",
+      "line": 1683,
+      "match": "dbGenericDelete",
+      "start": 1683,
+      "end": 1689,
+      "why": "移除过期键后通知订阅者、标记变动并传播删除。实际内存释放可异步进行。"
+    },
+    {
+      "id": "reply",
+      "file": "src/networking.c",
+      "symbol": "addReplyOrErrorObject",
+      "line": 605,
+      "match": "rep[0] == '-'",
+      "start": 604,
+      "end": 609,
+      "why": "错误回复以减号开头。空值的首字符是美元符号或下划线，走普通回复。",
+      "deps": [
+        {
+          "to": "sendError",
+          "why": "错误回复还有什么处理？",
+          "line": 606,
+          "symbol": "addReplyErrorObject"
+        }
+      ]
+    },
+    {
+      "id": "sendError",
+      "file": "src/networking.c",
+      "symbol": "addReplyErrorObject",
+      "line": 593,
+      "match": "addReply(c, err);",
+      "start": 592,
+      "end": 595,
+      "why": "先将错误加入回复，再执行错误的后续处理。"
+    },
+    {
+      "id": "types",
+      "file": "src/server.h",
+      "symbol": "OBJ_STRING",
+      "line": 695,
+      "match": "#define OBJ_STRING 0",
+      "start": 695,
+      "end": 697,
+      "why": "字符串编号为 0，列表为 1，集合为 2。"
+    },
+    {
+      "id": "stringLen",
+      "file": "src/object.c",
+      "symbol": "stringObjectLen",
+      "line": 802,
+      "match": "return sdslen(o->ptr);",
+      "start": 799,
+      "end": 806,
+      "why": "普通字符串直接取字节数，整数编码按十进制表示计算长度。"
+    },
+    {
+      "id": "bulkHeader",
+      "file": "src/networking.c",
+      "symbol": "addReplyLongLongWithPrefix",
+      "line": 971,
+      "match": "shared.bulkhdr[ll]",
+      "start": 965,
+      "end": 973,
+      "why": "长度 0 属于可复用的小整数，美元符号分支写出相应长度头。",
+      "deps": [
+        {
+          "to": "headerText",
+          "why": "预先生成的头部采用什么格式？",
+          "line": 971,
+          "symbol": "bulkhdr"
+        }
+      ]
+    },
+    {
+      "id": "headerText",
+      "file": "src/server.c",
+      "symbol": "createSharedObjects",
+      "line": 1977,
+      "match": "\"$%d",
+      "start": 1973,
+      "end": 1977,
+      "why": "下标从 0 开始生成头部，长度 0 对应 $0。"
+    },
+    {
+      "id": "emptyTest",
+      "file": "tests/unit/type/string.tcl",
+      "symbol": "SET and GET an empty item",
+      "line": 9,
+      "match": "r get x",
+      "start": 7,
+      "end": 10,
+      "why": "已有测试定义了空字符串取回的预期。此处仅读测试源码。"
+    },
+    {
+      "id": "batchTest",
+      "file": "tests/unit/type/string.tcl",
+      "symbol": "MGET against non-string key",
+      "line": 214,
+      "match": "r mget foo",
+      "start": 207,
+      "end": 215,
+      "why": "现有用例同时含缺失键和集合。测试文本都用空项表示，协议编码另看 addReplyNull。"
+    }
+  ]
+}

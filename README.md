@@ -1,12 +1,93 @@
-# Invaria · 项目全景与变更审查
+# Invaria · 从问题读到代码
 
-**换机或继续开发请先读 [HANDOFF.md](HANDOFF.md)**。首次从 GitHub 克隆后，在根目录运行 `node scripts/restore-demo.mjs --saleor`，即可恢复两个示例仓库。仅查看离线页面无需恢复。
+[从 SCAU-Link 的套餐到期日开始](index.html#atlas/scau)。沿图读条件和结果，点“关键代码”查看直接依据，再按需展开项目里的函数、类型和配置。从片段可以反查业务节点，返回时保留已经走过的路径。
+
+想先比较 8 个仓库的 10 张图，打开 **`Invaria-Review.html`**，从评分进入实际图和源码。单文件 `Invaria-Reader.html` 默认进入 SCAU-Link 的套餐问题。完整项目保留原来的 Saleor 首页，在顶部仓库菜单中选择“仓库阅读”可切换过来。
+
+| 想做什么 | 入口 | 需要准备什么 |
+| --- | --- | --- |
+| 离线读图 | 单文件 `Invaria-Reader.html` 或 [阅读器指南](docs/atlas/reader.md) | 现代浏览器。图、摘录和许可已内嵌，只有打开上游原文需要联网。 |
+| 解释自己的项目 | [invaria-flow](skills/invaria-flow/SKILL.md) · [两文件示例](skills/invaria-flow/references/indexing.md#独立示例) | 解压 `invaria-flow.zip`，将整个 `invaria-flow/` 目录放进 `$CODEX_HOME/skills/`，默认是 `~/.codex/skills/`。辅助脚本只用 Python 3.12 标准库。 |
+| 从图构建 HTML | [工具包](docs/atlas/toolkit.md) · [自定义图](docs/atlas/reader.md#把自己的图导出成单文件) | `Invaria-Toolkit.zip` 或本项目源码，Node.js 24.2+。不需要启动目标项目或连接数据库。 |
+| 判断上下文是否够用 | [评测和取舍](docs/atlas/evaluation.md) · [逐题量测](docs/atlas/measurements.md) | 按问题核对决定结果的代码和删去它可能造成的误读。行数只衡量已选片段，不能替代真人阅读测试。 |
+| 查看一个并发反例 | [状态图](index.html#formal/risk/ABAB/4) · [模型和源码映射](formal/README.md) | 浏览内置状态图无需 Java。只有独立复算模型需要 Java 和 TLA+ Tools。 |
+
+### 用一个问题选图
+
+- **普通应用**。SCAU-Link 的[日志分母](index.html#atlas/scau-logs/limited/countText~matching)按筛选命中数计算。[并排查看 Rust 和 C++](index.html#atlas/scau-logs/limited/countText~matching/_/full) 后，还可沿[跨语言回执](index.html#atlas/scau-logs/limited/countText~receiveCount~rustCount~sendCount)核对数据传递。另见[定时重连](index.html#atlas/scau-reconnect/slot)和 [Cover Atelier 的导出取消](index.html#atlas/cover/encode)。
+- **模型与工具**。比较 [Pi 的工具拦截](index.html#atlas/pi/batch)、[Harness 的对话压缩](index.html#atlas/harness/empty)和 [DeepSeek-V3 的批量停止条件](index.html#atlas/deepseek/finished/_/_/reading)。
+- **命令行与大仓库**。对照 [Google Java Format 的检查模式](index.html#atlas/java/policy)、[Redis 的类型处理](index.html#atlas/redis/type)和 [MySQL 的分页](index.html#atlas/mysql/skip)。
+
+每张图只解释固定版本的一个问题。虚拟实体把散落的参数与值合在一起读，页面会注明它在源码中的实际形态。
+
+### 技能如何取回上下文
+
+本次[交付的技能](docs/invaria-flow-release.sha256)在 Cover Atelier 第四次试读和 Cobra 试读之后，给[上下文指南](skills/invaria-flow/references/context.md)补了一段说明，区分片段能直接证明的行为和仍要核对的依赖。其余 16 个文件与[第四次试读版本](docs/atlas/trial/current.sha256)相同。试读结果只对应当时的版本。
+
+先试[自带的两文件示例](skills/invaria-flow/references/indexing.md#独立示例)。以下命令从解压后的 `invaria-flow/` 运行。在完整源码中则先进入 `skills/invaria-flow/`。
+
+```sh
+python -B -X utf8 scripts/scan.py references/example --out review-index --jobs 1
+python -B -X utf8 scripts/context.py references/example/display.flow.json --repo references/example --index review-index --reading --lines 15
+```
+
+这张图自带 [`reading` 清单](skills/invaria-flow/references/graph.md)。一份清单围绕一个主要问题取材。`--reading` 按清单依次取回返回分支、项目内清理规则和导入位置，共 15 行。行数预算改成 10 时，第一段完整展开，余下两段列在 `pending`。
+
+内置 10 张图的评审问题由 [questions.json](docs/atlas/questions.json) 单独维护，由阅读器在构建时载入。命令行的 `--reading` 只读取图自身的 `reading` 字段。要在完整工程里按节点核对内置问题，回到项目根目录运行以下命令。
+
+```sh
+python -B -X utf8 skills/invaria-flow/scripts/context.py examples/atlas/scau-logs.flow.json --snapshot vendor/atlas/scau-logs.json --node limited
+```
+
+### 重建阅读器
+
+从本项目或解压后的 `Invaria-Toolkit/` 目录运行。内置图使用已核对的摘录，无需克隆示例仓库。评测和评审构建脚本使用 `import.meta.main`，以下命令以 Node.js 24.22.3 为准。
+
+```sh
+node scripts/atlas.mjs --check
+node scripts/atlas-evaluation.mjs --check
+node scripts/build-atlas.mjs output/Invaria-Reader.html
+node scripts/atlas-review.mjs --reader output/Invaria-Reader.html --out output/Invaria-Review.html
+node scripts/build-atlas.mjs output/graphs.html --no-formal
+```
+
+如果结论取决于另一个仓库的实现，先分别标注两处源码，再按[跨仓库对照说明](docs/atlas/links.md)用 `build-atlas.mjs --links` 建立双向跳转。注明版本依据和仍待核对的边界。该选项用于导出自己的图，不影响内置十题的统计。
+
+普通流程由技能做静态解读。并发示例单独用 TLC 枚举有限模型，再把转换对照到限定语法下的源码。两个请求分别读取同一份额度时，即使每次写入都是原子的，先判断再扣减仍可能出错。图中可对照[分步原子减](index.html#formal/split/ABAB/4)和[比较并交换](index.html#formal/cas/ABAB/4)。结论依赖模型假设，不能外推至未建模的并发场景。
+
+## 完整项目中的旧版示例与变更审查
+
+换机或继续开发先读 [HANDOFF.md](HANDOFF.md)。以下 Saleor、Orbit Shop、数据库实验与本地服务只用于完整项目。完整源码包已含固定版本的两个示例仓库。仅从 GitHub 克隆时，在根目录运行 `node scripts/restore-demo.mjs --saleor` 恢复它们。
 
 **打开 [index.html](index.html)** 就能从 Saleor 的用途和核心能力开始浏览。网店和商家后台共用这套电商后端。可以从发布商品、加入购物车、提交订单、发货履约开始，按需展开关联操作、业务步骤、模块、文件和源码。首页的业务视图与模块视图共用一张图。
 
 Windows 上双击 [start.cmd](start.cmd) 可启用本地 Git 读取、SQLite 复验和合并预检。需要 Node.js 24 或以上版本和 Git，无需安装 npm 依赖。也可以在项目根目录运行 `node server.mjs`。默认打开 [127.0.0.1:4173](http://127.0.0.1:4173/)，端口被占用时以终端输出为准。
 
 如已安装 Local API Workbench，可以用 [start-workbench.cmd](start-workbench.cmd) 直接调用它的 SQLite 只读查询器。默认与 Invaria 同级放置，读取 Invaria 附带的空库。设置 `INVARIA_WORKBENCH_ROOT` 和 `INVARIA_DB` 可以指定其他路径。见[数据库接入](model/workbench.md)。
+
+## 实体与并发
+
+在完整项目的顶部仓库菜单选择“交互示例”，或从 Saleor 侧栏进入“实体与并发”。历史实验仅供对照，顶部可转到独立的 [TLA+ 并发状态图](index.html#formal/risk/ABAB/4)。示例默认进入 [C · 时序](index.html#saleor/lens/stock/c)。先看 T2 的第二次读取，再走到 [T4 的两张成功凭证](index.html#saleor/lens/stock/c/risk~ABAB~3)。可以切到 [A · 流程](index.html#saleor/lens/stock/a/risk~ABAB~3) 核对分支，或切到 [B · 实体](index.html#saleor/lens/stock/b/risk~ABAB~3) 查看字段和表。切换视图保留当前策略、顺序和步骤。详见[三版走查与评审](docs/lens-evaluation.md)。
+
+点字段、动作、实现或库表可逐层查证。放大后可以继续跳转，左箭头、`Esc` 和浏览器后退逐层返回，右上角 × 关闭整组详情。复制位置链接可保留当前步骤、选中字段或行号，直接打开链接时没有之前的阅读历史。
+
+| 问题 | 入口与证据 |
+| --- | --- |
+| 最后一件库存为什么能卖两次 | Orbit Shop 的两个 SQLite 连接各请求 1 件。每个请求各有一次读和一次提交，六种合法交错中，[旧值写回](index.html#saleor/lens/stock/c/risk~ABAB~3) 有四种超卖。余额为 0 也可能已经批准 2 件。对照[条件扣减](index.html#saleor/lens/stock/c/fixed~ABAB~3!entity~stock~take)、[事务内重读](index.html#saleor/lens/stock/c/base~ABAB~3)和 [TLC 反例](index.html#saleor/lens/stock/c/risk~ABAB~3!proof~Stale)。 |
+| 原子计数器为什么还会出现负数 | [分开判断和原子减](index.html#saleor/lens/stock/c/split~ABAB~3) 与 [CAS 失败后重新检查](index.html#saleor/lens/stock/c/cas~ABAB~3!entity~atomicStock~reserved) 使用同一教学类。六种调度仅穷举这里定义的两个请求和两个检查点。 |
+| A 已付款，B 没有到账 | 查看中间层如何区分[拒收](index.html#saleor/lens/payment/c/failed)、[退款补偿](index.html#saleor/lens/payment/c/compensate)与[回执未知](index.html#saleor/lens/payment/c/unknown)。回执未知时保留待核对状态。该示例不执行实际转账。 |
+| 一组形参能否当成一个实体阅读 | [账户更新资料](index.html#saleor/lens/account/c/update!entity~credentials~password) 将 `name` 和 `password` 组合为虚拟实体。再看 [Saleor 分配参数](index.html#saleor/chain/checkout/allocate!virtual~allocate~channel) 的函数签名、已收录调用点和传入表达式。虚拟实体没有对应的 DTO 类或表。 |
+| Saleor 下单在哪里处理冲突 | 以 [预检后注入并发变更](index.html#saleor/chain/checkout/allocate/race~race~1) 为起点，切到[持锁冲突](index.html#saleor/chain/checkout/allocate/race~stock~2)、[支付后缺货](index.html#saleor/chain/checkout/allocate/race~payment-race~2)和[回滚](index.html#saleor/chain/checkout/allocate/race~rollback~2)。保存的 PostgreSQL 实验可以追到行锁和 [Stock.quantity_allocated](index.html#saleor/chain/checkout/allocate!orm~Stock~fields~quantity_allocated)。这里分配库存，履约扣减另有实现。 |
+
+旧版演示文件与完整项目首页共用源码和数据。解压 `Invaria-Next-source.zip` 后进入 `Invaria/`，执行以下命令即可重建。只克隆主仓库时请先按上文恢复两个示例仓库。
+
+```sh
+node scripts/build.mjs
+node scripts/build.mjs --stock ../Invaria.html
+npm test
+```
+
+`index.html` 默认进入项目全景，`../Invaria.html` 默认进入库存时序。已有位置链接优先。两个文件都能离线浏览示例、内嵌代码与已有实验记录。读取其余本地源码或重跑实验需要启动服务，重跑 TLC 还需要 Java 和已校验的工具包。
 
 ## 从问题进入仓库
 
@@ -140,9 +221,9 @@ node scripts/build.mjs
 npm test
 ```
 
-**独立 HTML** 内嵌字体、图标、候选源码、SQLite 报告、TLC 输出、Saleor 路径、129 个重点文件全文、Django 实体、迁移后的表结构与实验记录。离线重跑使用相同业务函数与检查场景，以及浏览器内存库存。独立 Git 预检、读取工作区、未内嵌的 Saleor 源码和重跑对照实验依赖本地服务。界面使用现代 Chrome 或 Edge 的 DecompressionStream。
+**完整版 index.html** 内嵌字体、图标、候选源码、SQLite 报告、TLC 输出、Saleor 路径、129 个重点文件全文、Django 实体、迁移后的表结构与实验记录。离线重跑使用相同业务函数与检查场景，以及浏览器内存库存。独立 Git 预检、读取工作区、未内嵌的 Saleor 源码和重跑对照实验依赖本地服务。界面使用现代 Chrome 或 Edge 的 DecompressionStream。
 
-**可选的证据重建**。常规修改界面无需下列步骤。重新生成模型证据需 Java 17 与固定的 [TLC 1.7.4](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4)。项目包提供已记录的结果，JAR 由可选脚本下载并核对 SHA-256，也可设置 `TLA2TOOLS` 指向已下载的同版文件。orbit-shop 模型只描述两个各请求 1 件的客户端、初始库存 1 件与原子提交边界。Saleor 加购模型只描述两个请求、同一规格、初始空车及每次加购两件。模型结果与实现证据独立。
+**可选的证据重建**。常规修改界面无需下列步骤。重新生成模型证据需 Java 17 与固定的 [TLA+ Tools v1.7.4](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4)。项目包提供已记录的结果，JAR 由可选脚本下载并核对 SHA-256，也可设置 `TLA2TOOLS` 指向已下载的同版文件。orbit-shop 模型只描述两个各请求 1 件的客户端、初始库存 1 件与原子提交边界。Saleor 加购模型只描述两个请求、同一规格、初始空车及每次加购两件。模型结果与实现证据独立。
 
 ```sh
 node scripts/get-tlc.mjs
@@ -156,8 +237,10 @@ node scripts/build.mjs
 npm test
 ```
 
+`python -B scripts/package-reader.py` 在 `output/reader-release/` 生成独立技能、单文件阅读器、交互评审页、配套报告和工具包。脚本从解压后的技能运行自带示例，再用解压后的工具包重建 HTML，逐字节比对。
+
 `scripts/distribute.py` 用 Python 标准库和 Git 重建项目包。按已记录提交打包两个仓库，忽略本地未提交改动、Git 日志、钩子与个人配置。`scripts/icons.mjs` 和 `scripts/subset-font.py` 仅在重新提取图标或字体子集时使用，依赖开发缓存里的 Lucide SVG 与 Noto Sans SC 字体源文件。日常构建使用随附资源。
 
 ## 许可
 
-保留 [Saleor](vendor/SALEOR-LICENSE)、[Lucide](vendor/LUCIDE-LICENSE)、[Inter](vendor/INTER-LICENSE) 和 [Noto Sans SC](vendor/NOTO-LICENSE) 的许可。图标来自 lucide-static 0.468.0，西文字体来自 @fontsource-variable/inter 5.2.5，中文字体按所用字符做了子集。
+新阅读器的“来源与范围”列出摘录的上游版本与许可，详见 [vendor/atlas/](vendor/atlas/)。另保留 [Saleor](vendor/SALEOR-LICENSE)、[Lucide](vendor/LUCIDE-LICENSE)、[Inter](vendor/INTER-LICENSE) 和 [Noto Sans SC](vendor/NOTO-LICENSE) 的许可。图标来自 lucide-static 0.468.0，西文字体来自 @fontsource-variable/inter 5.2.5，中文字体按所用字符做了子集。

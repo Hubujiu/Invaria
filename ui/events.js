@@ -95,7 +95,7 @@ async function getWorkspace() {
   } catch (e) {toast(e.message,'circle-alert');}
 }
 async function refreshWorkspaceIfChanged() {
-  if(isSaleor()||S.rev!=='work'||!live||S.busy||S.dialog||document.hidden||S.polling) return;
+  if(S.page==='atlas'||isSaleor()||S.rev!=='work'||!live||S.busy||S.dialog||document.hidden||S.polling) return;
   S.polling=true;
   const old=current(), prior=validReport();
   try {
@@ -161,7 +161,7 @@ async function runModel(which) {
     if(!['pass','fail'].includes(out.status)) throw new Error('TLC 没有完整返回结果');
     DATA.models[which]=out; toast(out.status==='pass'?'有限模型检查完成':'TLC 发现超卖反例',out.status==='pass'?'check':'circle-alert');
   } catch(e) {toast(e.message,'circle-alert');}
-  finally { S.modelBusy=false; if(S.dialog?.type==='model')renderDialog(); }
+  finally { S.modelBusy=false; if(['model','lcProof'].includes(S.dialog?.type))renderDialog(); }
 }
 async function openSaleor(){
   try {
@@ -172,13 +172,18 @@ async function openSaleor(){
 async function showSaleorFile(id,line) {
   const data=S.saleor, file=data.files[id];
   if(!file) return;
+  openDialog('ssource',id,line);
+  const card=S.dialog;
   if(data.code[file]===undefined && live) {
     try {
       const result=await api('source',id);
       data.code[file]=result.source;
-    } catch(e) {toast(e.message,'info');}
+    } catch(e) {card.error=e.message;}
+    // Finishing a read may populate the cache, but never reopen a dismissed
+    // card or overwrite the user's newer destination.
+    delete card.scroll;
+    if(S.dialog===card) renderDialog();
   }
-  openDialog('ssource',id,line);
 }
 function goToFile(id) {
   if(S.dialog) closeDialog(true);
@@ -200,7 +205,7 @@ function pickModule(key) {
 }
 let restoringUrl=false;
 function syncUrl(method='push'){
-  if(restoringUrl)return;
+  if(restoringUrl||S.page==='atlas')return;
   let hash=isSaleor()?catalogHash():'#'+S.page+'/'+S.rev+(S.page==='review'?'/'+S.tab+'/'+S.scenario:'');
   if(S.page==='rules'&&S.regressions)hash+='/regressions';
   if(S.page==='rules'&&S.coverage)hash='#lab';
@@ -214,8 +219,9 @@ async function navigateHash(){
   if(S.busy){syncUrl('replace');return;}
   restoringUrl=true;
   try{
-    const [page,revision,tab,scenario,depth,group]=location.hash.slice(1).split('/');
+    const [page,revision,tab,scenario,depth,group]=location.hash.split('!')[0].slice(1).split('/');
     stopTrace();stopReplay();S.coverage=false;S.regressions=false;S.mobileNav=false;S.fullscreen=false;S.mobilePanel=false;S.detail='';
+    if(page==='atlas'||page==='formal'){ S.page='atlas'; Atlas.render(); return; }
     if(page==='lab')return openCoverage();
     if(!page||page==='saleor'||!Object.hasOwn(navigation,page)){
       await unpackIndex();S.page='saleor';
@@ -236,18 +242,20 @@ async function navigateHash(){
       S.activeRule=S.report?.results.find(x=>x.status!=='pass')?.id||'';
     }
     render();$('.page-scroll')?.scrollTo(0,0);focusCatalog();
-  }finally{restoringUrl=false;}
+  }finally{restoringUrl=false;restoreInspector(location.hash.split('!')[1]);}
 }
 
 async function dispatch(action,target) {
   const [a,x,y]=action.split(':');
   if(a!=='pop')closePop();
+  if(a.startsWith('lc-'))return lcDispatch(action);
   if(a==='recipes'||a.startsWith('recipe-'))return recipeAction(a,x);
   switch(a){
     case 'pop':return openPop(x,target);
     case 'dialog':return openDialog(x,y);
-    case 'close':return closeDialog();
-    case 'close-all':case 'outside':return closeDialog(true);
+    case 'close':return closeInspector();
+    case 'close-all':case 'outside':return closeInspector(true);
+    case 'atlas':case 'formal':location.hash='#'+a;return;
     case 'home':case 'reset':return isSaleor()?goCatalog('overview'):showPage('overview');
     case 'go':return showPage(x);
     case 'nav':S.mobileNav=!S.mobileNav;S.mobilePanel=false;break;
@@ -376,6 +384,7 @@ async function dispatch(action,target) {
   render();syncUrl();
 }
 document.addEventListener('click',event=>{
+  if(S.page==='atlas')return;
   const t=event.target.closest('[data-act]');
   if(!t) {if(!event.target.closest('.menu-card'))closePop();return;}
   if(t.dataset.act==='outside'&&event.target!==t) return;
@@ -407,10 +416,11 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('keydown',e=>{
   S.keyboard=true;
-  if(e.isComposing)return;
+  if(e.isComposing||S.page==='atlas')return;
   if(e.key==='Escape') {
     if(S.popup) closePop();
-    else if(S.dialog)closeDialog();
+    else if(S.dialog)closeInspector();
+    else if(LC.timer)lcPause();
     else if(S.mobileNav||S.mobilePanel||S.fullscreen){S.mobileNav=false;S.mobilePanel=false;S.fullscreen=false;render();}
     else if(S.replay){stopReplay();render();}
     else if(S.detail) {S.detail='';render();}
@@ -428,7 +438,7 @@ document.addEventListener('keydown',e=>{
   }
   if(S.dialog) {
     if(e.key==='Tab'){
-      const focus=$$('.dialog button:not([disabled]), .dialog a, .dialog input, .dialog summary').filter(n=>n.offsetWidth);
+      const focus=$$('.dialog button:not([disabled]), .dialog a, .dialog input, .dialog summary, .dialog select, .dialog textarea').filter(n=>n.offsetWidth);
       const i=focus.indexOf(document.activeElement);
       if(e.shiftKey&&i<=0){e.preventDefault();focus.at(-1)?.focus();}
       else if(!e.shiftKey&&i===focus.length-1){e.preventDefault();focus[0]?.focus();}
@@ -443,6 +453,9 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(e.target.matches('input,textarea,select'))return;
+  if(isLensPage()&&['ArrowRight','ArrowLeft'].includes(e.key)&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
+    e.preventDefault();lcAdvance(LC.index+(e.key==='ArrowRight'?1:-1));return;
+  }
   if(isSaleor()&&$('.race-figure')&&['ArrowRight','ArrowLeft'].includes(e.key)){
     e.preventDefault();stopTrace();setTraceFrame(B.frame+(e.key==='ArrowRight'?1:-1));return;
   }
@@ -478,7 +491,12 @@ addEventListener('resize',()=>{
   }
   syncGraphSize();
 });
-addEventListener('hashchange',()=>{stopReplay();closeDialog(true);navigateHash();});
+addEventListener('hashchange',event=>{
+  if(inspectorChange(event))return;
+  lcStop();stopReplay();closeDialog(true);navigateHash();
+});
 document.addEventListener('visibilitychange',refreshWorkspaceIfChanged);
 if(live)setInterval(refreshWorkspaceIfChanged,7000);
+if(!location.hash&&$('meta[name=invaria-start]')?.content==='stock')
+  history.replaceState(null,'','#saleor/lens/stock/'+lcDefaultVersion);
 navigateHash().catch(e=>{console.error(e);S.page='overview';render();toast('无法打开该视图','circle-alert');});

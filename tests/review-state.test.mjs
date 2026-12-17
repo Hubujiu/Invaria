@@ -10,7 +10,7 @@ function state() {
   const read=file=>readFileSync(join(root,file),'utf8');
   const store=new Map();
   const webStorage={getItem:key=>store.get(key)??null,setItem:(key,value)=>store.set(key,String(value))};
-  const code=['core','graph','inspector','pages','dialogs','evidence'].map(name=>read('ui/'+name+'.js')).join('\n');
+  const code=['primitives','core','graph','inspector','pages','dialogs','evidence'].map(name=>read('ui/'+name+'.js')).join('\n');
   const reload=read('ui/events.js').split('function resetReview()')[0];
   const view=new Function('DATA','ICONS','document','localStorage','sessionStorage',code+'\n'+reload+
     '\nreturn {S,restoreReview,rememberReview,current,validReport,matchesVersion,gateState,modelDialog,listRun,taskList};');

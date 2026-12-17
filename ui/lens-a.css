@@ -1,0 +1,177 @@
+/* A single paper keeps the functional path and its interleaving in view. */
+.lens-a {
+  --la-ink:#222d43; --la-secondary:#57647a; --la-line:#e2e6ee; --la-accent:#5b40d3;
+  --la-bg:#f8f9fd; --la-pad:clamp(14px,1.7vw,26px);
+  width:100%; max-width:1550px; margin:0 auto; padding:20px clamp(16px,2.6vw,42px) 32px;
+  color:var(--la-ink); container:lens-a / inline-size;
+}
+.lens-a :where(.la-intro,.la-title,.la-head,.la-modes,.la-controls,.la-owner,.la-schedule,.la-narrative>div,.la-jumps,.la-entities,.la-result,.la-proof) {
+  display:flex; align-items:center; gap:10px;
+}
+.lens-a .la-phone-jump { display:none }
+.lens-a .la-intro { justify-content:space-between; flex-wrap:wrap; margin-bottom:17px }
+.lens-a .la-intro>div:first-child { flex:1 1 260px }
+.lens-a .la-title { flex-wrap:wrap; gap:5px 13px }
+.lens-a .la-title span { display:inline-flex; gap:5px; align-items:center; font-size:12px; color:var(--la-secondary) }
+.lens-a .la-intro p { font-size:13px; line-height:1.5; margin-top:5px; color:var(--la-secondary) }
+.lens-a .la-modes { gap:3px; flex-wrap:wrap; padding:3px; border-radius:10px; border:1px solid var(--la-line); background:#eff1f6 }
+.lens-a .la-modes button { padding:7px 12px; font-size:13px; font-weight:510; border-radius:7px; color:#4e586e }
+.lens-a .la-modes button:hover { background:#ffffff8a }
+.lens-a .la-modes button[aria-pressed=true] { color:var(--la-accent); background:white; box-shadow:0 1px 4px #17213e1c; font-weight:640 }
+.lens-a .la-paper { display:grid; grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr); border:1px solid var(--la-line); border-radius:14px; overflow:hidden; background:white; box-shadow:0 2px 6px #28305505 }
+.lens-a .la-head { min-height:55px; padding:9px var(--la-pad); justify-content:space-between; border-bottom:1px solid var(--la-line); flex-wrap:wrap }
+.lens-a .la-head h2 { display:flex; gap:8px; align-items:center; font-size:16px; font-weight:630 }
+.lens-a .la-head h2 svg { color:var(--la-accent) }
+.lens-a .la-entities { gap:14px; flex-wrap:wrap }
+.lens-a .la-link,.lens-a .la-code { gap:4px; color:var(--la-accent); font-size:12.5px; line-height:1.4; padding:4px 1px; border-radius:4px; font-weight:530; overflow-wrap:anywhere; flex-shrink:1 }
+.lens-a .la-link:hover,.lens-a .la-code:hover,.lens-a .la-why:hover { color:#4120ad; text-decoration:underline; text-underline-offset:3px }
+.lens-a .la-flow { border-right:1px solid var(--la-line); display:flex; flex-direction:column }
+.lens-a .la-grid { flex:1; display:flex; flex-direction:column; justify-content:center; padding:21px var(--la-pad); background:radial-gradient(#dfe4ed .74px,transparent .95px) center / 15px 15px,var(--la-bg) }
+.lens-a .la-level { display:grid; grid-template-columns:repeat(var(--la-cols), minmax(0,1fr)); justify-items:center }
+.lens-a .la-node { position:relative; border-radius:10px; width:calc(100% - 12px); border:1px solid #d6ddea; background:white; display:flex; flex-direction:column; padding:10px 13px 9px; gap:4px; box-shadow:0 2px 3px #262c4808; min-width:0; isolation:isolate }
+.lens-a .la-single .la-node { width:min(100% - 12px,390px); display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 10px; align-items:center; padding-top:7px }
+.lens-a .la-decision { background:#f2f7ff; border-color:#bdcfee }
+.lens-a .la-node.la-current { border-color:#8365e6; background:#f8f6ff; box-shadow:0 0 0 3px #7043dc18 }
+.lens-a .la-node:has(.la-hit:hover) { border-color:#8975df; box-shadow:0 0 0 3px #7043dc12 }
+.lens-a .la-hit { justify-content:flex-start; font-size:14px; text-align:left; gap:7px; line-height:1.4; font-weight:640; overflow-wrap:anywhere }
+.lens-a .la-hit::after { content:''; position:absolute; inset:0; border-radius:10px }
+.lens-a .la-hit svg { color:#687995 }
+.lens-a .la-decision .la-hit svg { color:#326bc6 }
+.lens-a .la-current .la-hit,.lens-a .la-current .la-hit svg { color:var(--la-accent) }
+.lens-a .la-node small { grid-column:1/-1; color:var(--la-secondary); font-size:12.5px; line-height:1.52; overflow-wrap:anywhere; min-width:0 }
+.lens-a .la-node small>span { display:block }
+.lens-a .la-owner { margin-top:auto; order:1; gap:6px; justify-content:space-between }
+.lens-a .la-single .la-owner { order:0; margin-top:0; justify-content:flex-end; gap:8px }
+.lens-a .la-owner button,.lens-a .la-predicate,.lens-a .la-param { position:relative; z-index:1 }
+.lens-a .la-param + .la-param { margin-left:17px }
+.lens-a .la-predicate { color:#223e70; text-align:left; justify-content:flex-start; max-width:100%; border-radius:5px; line-height:1.55; padding:2px 0 }
+.lens-a .la-predicate:hover { color:var(--la-accent); text-decoration:underline; text-underline-offset:3px }
+.lens-a .la-owner .la-link { font-size:12px; flex-wrap:wrap; justify-content:flex-start; text-align:left; gap:3px }
+.lens-a .la-owner .la-code { flex-shrink:0; padding:5px 6px; color:#6a7490; margin-right:-5px }
+.lens-a .la-owner .la-code:hover { color:var(--la-accent); background:#eae4ff }
+.lens-a .la-edges { position:relative; height:34px }
+.lens-a .la-edges svg { position:absolute; width:100%; height:100%; inset:0; pointer-events:none }
+.lens-a .la-edges path { fill:none; stroke:#98a5bc; stroke-width:1.4; vector-effect:non-scaling-stroke }
+.lens-a .la-edges path.la-active { stroke:#7455da; stroke-width:1.9 }
+.lens-a .la-tip { position:absolute; transform:translateX(-50%); bottom:0; border:5px solid transparent; border-width:6px 4px 0; border-top-color:#98a5bc }
+.lens-a .la-tip.la-active { border-top-color:#7455da }
+.lens-a .la-condition { position:absolute; top:48%; transform:translate(-50%,-50%); background:var(--la-bg); color:#52617c; font-size:12px; padding:1px 5px; border-radius:4px; line-height:1.3; max-width:47% }
+.lens-a .la-condition.la-active,.lens-a .la-condition:hover { color:var(--la-accent); background:#eee9ff }
+.lens-a .la-controls { gap:5px }
+.lens-a .la-controls button { width:29px; height:29px; border:1px solid #dce0ea; font-weight:520; border-radius:7px; color:#475471 }
+.lens-a .la-controls button:hover:not(:disabled) { border-color:#bdb2e7; color:var(--la-accent); background:#f6f4ff }
+.lens-a .la-controls button:disabled { opacity:.38 }
+.lens-a .la-controls button.la-play { color:white; background:var(--purple); border-color:var(--purple) }
+.lens-a .la-controls button.la-play:hover { color:white; background:#5132d5 }
+.lens-a .la-controls span { font-size:12px; margin-left:4px; color:var(--la-secondary); font-variant-numeric:tabular-nums }
+.lens-a .la-record { display:flex; flex-direction:column }
+.lens-a .la-body { padding:15px var(--la-pad) 17px; flex:1; display:flex; flex-direction:column; gap:13px }
+.lens-a .la-schedule { justify-content:space-between; font-size:12px; color:#5c6781; margin-bottom:-6px }
+.lens-a .la-schedule span:first-child { font-weight:580; color:#38445d }
+.lens-a .la-choices { display:flex; gap:6px; flex-wrap:wrap }
+.lens-a .la-schedule + .la-choices { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)) }
+.lens-a .la-choices button { flex:1 0 auto; gap:5px; padding:6px 8px; border-radius:7px; border:1px solid var(--la-line); color:#485670; font-size:12px; font-weight:540; letter-spacing:.25px }
+.lens-a .la-choices .la-warn svg { color:#bd531f }
+.lens-a .la-choices .la-ok svg { color:#167762 }
+.lens-a .la-choices button[aria-pressed=true],.lens-a .la-choices button:hover { background:#f6f3ff; border-color:#a48be9; color:#563bc0 }
+.lens-a .la-choices button[aria-pressed=true] { font-weight:660 }
+.lens-a .la-track { --la-window:#017663; --la-fill:#f4fcf9; display:grid }
+.lens-a .la-track.la-failed { --la-window:#cc672b; --la-fill:#fff8f1 }
+.lens-a .la-scale,.lens-a .la-event { display:grid; grid-template-columns:42px repeat(var(--la-lanes),minmax(0,1fr)) minmax(85px,.93fr); align-items:stretch; gap:0; width:100%; text-align:center; border:1px solid transparent; padding:0 4px }
+.lens-a .la-scale { color:#66728a; font-size:12px; border-bottom-color:#e7ebf1; min-height:34px; align-items:center }
+.lens-a .la-actor-0 { --la-who:#325ea8; --la-tint:#edf4ff; --la-thread:#c9d7ee }
+.lens-a .la-actor-1 { --la-who:#147360; --la-tint:#e7f8f4; --la-thread:#b6e2d9 }
+.lens-a .la-actor-2 { --la-who:#775322; --la-tint:#fbf4e7; --la-thread:#f1d99b }
+.lens-a .la-actor { color:var(--la-who); display:flex; gap:6px; justify-content:center; align-items:center; font-weight:610 }
+.lens-a .la-actor i { width:7px; height:7px; border-radius:50%; background:var(--la-who) }
+.lens-a button.la-actor:hover { text-decoration:underline; text-underline-offset:3px }
+.lens-a .la-event { min-height:53px; padding-block:0; border-bottom-color:#f0f2f6; color:#364155; border-radius:0; font-size:12.5px; font-variant-numeric:tabular-nums }
+.lens-a .la-event.la-overlap { border-left:2px solid var(--la-window); padding-left:3px; background:var(--la-fill) }
+.lens-a .la-event.la-future { opacity:.84 }
+.lens-a .la-event.la-current,.lens-a .la-event:hover { border-color:#a38ae8; border-radius:8px; background:#f7f5ff; opacity:1 }
+.lens-a .la-event.la-current.la-overlap { border-left-color:var(--la-window) }
+.lens-a .la-time,.lens-a .la-state { align-self:center; font-size:12px; overflow-wrap:anywhere }
+.lens-a .la-state small { display:block; font-size:11px; color:#58627d; font-weight:490 }
+.lens-a .la-time { font:12px var(--mono); color:#66728a }
+.lens-a .la-current .la-time { font-weight:670; color:var(--la-accent) }
+.lens-a .la-risk { color:#915316; font-weight:620 }
+.lens-a .la-loss { color:#b63042; font-weight:670 }
+.lens-a .la-lane { position:relative; display:flex; align-items:center; justify-content:center; padding:6px 3px; isolation:isolate }
+.lens-a .la-lane::before { position:absolute; content:''; inset-block:-1px; left:50%; border-left:1.5px dashed var(--la-thread); z-index:-1 }
+.lens-a .la-lane b { display:block; color:var(--la-who); background:var(--la-tint); border:1px solid var(--la-thread); border-radius:7px; padding:5px 10px; line-height:1.4; font-weight:540; overflow-wrap:anywhere }
+.lens-a .la-result { padding:9px 11px; border-radius:8px; gap:8px; background:#eef9f5; color:#146047; align-items:flex-start }
+.lens-a .la-result.la-warn { background:#fff0ef; color:#a03537 }
+.lens-a .la-moment { font-weight:590; line-height:inherit; text-align:left }
+.lens-a .la-moment + b { margin-left:4px }
+.lens-a .la-moment:hover { text-decoration:underline; text-underline-offset:3px }
+.lens-a .la-result svg { margin-top:2px }
+.lens-a .la-result p { line-height:1.6; font-size:12.5px; color:inherit }
+.lens-a .la-narrative>div { gap:12px; flex-wrap:wrap }
+.lens-a .la-narrative b { font-size:13px }
+.lens-a .la-narrative .la-code { margin-left:auto }
+.lens-a .la-narrative p,.lens-a .la-guard p { color:var(--la-secondary); margin-top:2px; font-size:13px; line-height:1.6 }
+.lens-a .la-guard { border-top:1px solid var(--la-line); padding:14px var(--la-pad); background:#faf9ff; display:grid; gap:5px }
+.lens-a .la-why { font-size:14px; font-weight:640; color:#392b77; text-align:left }
+.lens-a .la-jumps { flex-shrink:0; justify-content:space-between; gap:4px 12px; flex-wrap:wrap }
+.lens-a .la-proof { padding:11px var(--la-pad); font-size:12px; color:var(--la-secondary); border-top:1px solid var(--la-line); line-height:1.55 }
+.lens-a .la-proof .la-link { flex-shrink:0; font-size:12px }
+.lens-a .la-log { flex-shrink:1; text-align:left; font-size:12px; gap:4px; line-height:1.55 }
+.lens-a .la-log:hover { text-decoration:underline; text-underline-offset:3px; color:var(--la-accent) }
+@media(max-height:820px) {
+  .lens-a { padding-top:13px; --la-pad:clamp(14px,1.25vw,20px) }
+  .lens-a .la-paper { grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) }
+  .lens-a .la-intro { margin-bottom:12px }
+  .lens-a .la-head { min-height:47px; padding-block:8px }
+  .lens-a .la-grid { padding-block:13px }
+  .lens-a .la-edges { height:28px }
+  .lens-a .la-node { padding-block:7px; gap:2px }
+  .lens-a .la-event { min-height:43px }
+  .lens-a .la-scale { min-height:30px }
+  .lens-a .la-proof { padding-block:8px }
+  .lens-a .la-body { gap:9px; padding-block:11px }
+  .lens-a .la-guard { padding-block:10px }
+}
+@container lens-a (max-width:990px) {
+  .lens-a .la-modes button { font-size:12px; padding-inline:8px }
+  .lens-a .la-paper { grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr) }
+  .lens-a .la-head,.lens-a .la-grid,.lens-a .la-body,.lens-a .la-guard { padding-inline:14px }
+  .lens-a .la-entities,.lens-a .la-jumps { gap:9px }
+  .lens-a .la-choices { gap:4px }
+  .lens-a .la-choices button { padding-inline:2px; gap:3px; font-size:11.5px; letter-spacing:0 }
+  .lens-a .la-node { padding-inline:10px }
+  .lens-a .la-lane b { padding-inline:6px; font-size:12px }
+  .lens-a .la-level .la-node { width:min(100% - 8px,380px) }
+}
+@container lens-a (max-width:755px) {
+  .lens-a .la-phone-jump { display:flex; width:100%; padding:10px 13px; gap:3px; font-size:12px; font-weight:610; color:var(--la-accent); background:#f2efff; border-bottom:1px solid var(--la-line) }
+  .lens-a .la-phone-jump span { margin-right:auto; text-align:left; font-weight:500; color:#493e78 }
+  .lens-a .la-paper { grid-template-columns:minmax(0,1fr) }
+  .lens-a .la-flow { border-right:none; border-bottom:1px solid var(--la-line) }
+  .lens-a .la-grid { padding-block:13px }
+  .lens-a .la-head { padding-block:8px; min-height:45px; gap:5px 12px }
+  .lens-a .la-head h2 { font-size:15px }
+  .lens-a .la-intro { gap:12px }
+  .lens-a .la-node { padding-block:7px; gap:2px }
+  .lens-a .la-event { min-height:44px }
+  .lens-a .la-edges { height:28px }
+}
+@container lens-a (max-width:455px) {
+  .lens-a .la-schedule + .la-choices { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@container lens-a (max-width:440px) {
+  .lens-a .la-grid { padding-inline:5px }
+  .lens-a .la-modes { width:100% }
+  .lens-a .la-modes:has(button:nth-child(5)) button { flex-basis:28% }
+  .lens-a .la-modes:not(:has(button:nth-child(5))):has(button:nth-child(4)) button { flex-basis:45% }
+  .lens-a .la-modes button { flex:1 1 auto; padding-inline:7px }
+  .lens-a .la-head,.lens-a .la-body,.lens-a .la-guard { padding-inline:11px }
+  .lens-a .la-title h1 { font-size:21px }
+  .lens-a .la-choices button { flex-basis:28% }
+  .lens-a .la-scale,.lens-a .la-event { grid-template-columns:30px repeat(var(--la-lanes),minmax(0,1fr)) minmax(63px,1fr) }
+  .lens-a .la-lane b { padding-inline:4px }
+  .lens-a .la-actor { gap:3px }
+  .lens-a .la-actor i { display:none }
+  .lens-a .la-head .la-link { font-size:12px }
+  .lens-a .la-hit { font-size:13px }
+  .lens-a .la-jumps { gap:10px; flex-shrink:1 }
+}

@@ -1,0 +1,982 @@
+{
+  "schema": "invaria-flow/1",
+  "id": "mysql",
+  "pin": "500c3117e6f638043c4fea8aacf17d63a8d07de6",
+  "repo": "mysql/mysql-server",
+  "name": "MySQL",
+  "language": "C++",
+  "category": "关系数据库",
+  "purpose": "MySQL 根据查询条件返回数据。分页时，调用者可以跳过前几行，只取下一页。",
+  "title": "只返回两行，为什么要取五行结果？",
+  "start": "window",
+  "focus": "skip",
+  "boundary": "MySQL 8.4.4 的普通 SELECT，根迭代器负责分页，不含标量子查询。只计从下游取到的结果行，无法推断磁盘读取次数。假定初始化、发送成功且未取消。",
+  "nodes": [
+    {
+      "id": "window",
+      "kind": "decision",
+      "label": "分页范围",
+      "entity": "查询表达式",
+      "summary": "LIMIT 2 OFFSET 3 跳过 3 行，最多返回接下来的 2 行。迭代器的上限包含跳过的行，所以是 5。",
+      "refs": [
+        {
+          "id": "bound",
+          "file": "sql/sql_lex.cc",
+          "line": 3872,
+          "match": "select_limit_cnt += offset_limit_cnt;",
+          "symbol": "Query_expression::set_limit",
+          "why": "先取跳过量和页大小，再相加。这里假设 2 + 3 不溢出。",
+          "start": 3867,
+          "end": 3874,
+          "deps": [
+            {
+              "to": "offsetValue",
+              "why": "跳过几行？",
+              "line": 3868,
+              "symbol": "get_offset"
+            },
+            {
+              "to": "limitValue",
+              "why": "页大小来自哪里？",
+              "line": 3869,
+              "symbol": "get_limit"
+            },
+            {
+              "to": "plan",
+              "why": "合计数怎样进入执行计划？",
+              "line": 3872,
+              "symbol": "select_limit_cnt"
+            }
+          ]
+        },
+        {
+          "id": "syntax",
+          "file": "sql/sql_yacc.yy",
+          "line": 12590,
+          "match": "| limit_option OFFSET_SYM limit_option",
+          "symbol": "limit_options",
+          "why": "LIMIT 3, 2 也表示先跳 3 行、再取 2 行。两种写法的数字顺序相反。",
+          "start": 12584,
+          "end": 12595,
+          "deps": [
+            {
+              "to": "bindArgs",
+              "why": "两个数字绑定到哪些字段？",
+              "line": 12593,
+              "symbol": "opt_offset"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skip",
+      "kind": "decision",
+      "label": "跳过前几行",
+      "entity": "分页迭代器",
+      "summary": "初始化只记下跳行任务。首次取数才逐行跳过。跳行途中读到末尾，返回 −1，得到空页。读取失败则返回 1，查询中止。",
+      "refs": [
+        {
+          "id": "firstRead",
+          "file": "sql/iterators/composite_iterators.cc",
+          "line": 134,
+          "match": "if (m_needs_offset) {",
+          "symbol": "LimitOffsetIterator::Read",
+          "why": "首次取数会进入这个分支。头文件说初始化就会跳行，实际实现与这句注释有出入。",
+          "start": 130,
+          "end": 136,
+          "deps": [
+            {
+              "to": "arm",
+              "why": "谁在初始化时设置标记？",
+              "line": 134,
+              "symbol": "m_needs_offset"
+            },
+            {
+              "to": "advance",
+              "why": "逐行跳过时怎样处理提前结束？",
+              "line": 134,
+              "symbol": "m_needs_offset"
+            },
+            {
+              "to": "headerNote",
+              "why": "头文件为什么容易误导？"
+            }
+          ]
+        },
+        {
+          "id": "skipped",
+          "file": "sql/iterators/composite_iterators.cc",
+          "line": 157,
+          "match": "m_needs_offset = false;",
+          "symbol": "LimitOffsetIterator::Read",
+          "why": "跳完后，已读行数改为偏移量并清除标记。下一次取数不会重复跳过。",
+          "start": 151,
+          "end": 157,
+          "deps": [
+            {
+              "to": "unlock",
+              "why": "调用 UnlockRow 一定释放了行锁吗？",
+              "line": 154,
+              "symbol": "UnlockRow"
+            },
+            {
+              "to": "cap",
+              "why": "跳过的行算不算在上限里？",
+              "line": 156,
+              "symbol": "m_seen_rows"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quota",
+      "kind": "decision",
+      "label": "剩余名额",
+      "entity": "分页迭代器",
+      "summary": "跳过 3 行后还剩 2 个名额。每发一行再检查一次。名额用完通常就停，要求统计总行数时还要往下读。",
+      "refs": [
+        {
+          "id": "cap",
+          "file": "sql/iterators/composite_iterators.cc",
+          "line": 162,
+          "match": "if (m_seen_rows >= m_limit) {",
+          "symbol": "LimitOffsetIterator::Read",
+          "why": "这里再次比较计数与上限，已经排除了尚未处理偏移量的情况。",
+          "start": 162,
+          "end": 165,
+          "deps": [
+            {
+              "to": "bound",
+              "why": "为什么读取上限是 5？",
+              "line": 162,
+              "symbol": "m_limit"
+            },
+            {
+              "to": "consumeRest",
+              "why": "什么情况下仍会继续读？",
+              "line": 165,
+              "symbol": "m_count_all_rows"
+            },
+            {
+              "to": "pull",
+              "why": "还有名额时如何取下一行？"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fetch",
+      "kind": "decision",
+      "label": "下一行",
+      "entity": "行数据源",
+      "summary": "每次向数据源取一行。取到才交给结果集，提前到头就保留已有行。读取失败与正常结束走不同出口。",
+      "refs": [
+        {
+          "id": "pull",
+          "file": "sql/iterators/composite_iterators.cc",
+          "line": 175,
+          "match": "const int result = m_source->Read();",
+          "symbol": "LimitOffsetIterator::Read",
+          "why": "按普通分页路径取行。此处关闭了标量子查询的多行检查。",
+          "start": 175,
+          "end": 176,
+          "deps": [
+            {
+              "to": "contract",
+              "why": "下游的 Read 返回行数据吗？",
+              "line": 175,
+              "symbol": "Read"
+            },
+            {
+              "to": "forward",
+              "why": "结果怎么传给上层？",
+              "line": 175,
+              "symbol": "result"
+            },
+            {
+              "to": "plan",
+              "why": "为什么不走多行错误检查？",
+              "line": 176,
+              "symbol": "m_reject_multiple_rows"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "send",
+      "kind": "action",
+      "label": "本页新增一行",
+      "entity": "结果集",
+      "summary": "将当前行交给结果集，再请求下一行。示例中第 4、5 行依次进入这一页。",
+      "refs": [
+        {
+          "id": "deliver",
+          "file": "sql/sql_union.cc",
+          "line": 1793,
+          "match": "if (query_result->send_data(thd, *fields)) {",
+          "symbol": "Query_expression::ExecuteIteratorQuery",
+          "why": "返回码为 0 且未出错时，执行器把当前行交给查询结果对象。这里假设发送成功。",
+          "start": 1791,
+          "end": 1796,
+          "deps": [
+            {
+              "to": "sendImpl",
+              "why": "返回给客户端时，谁负责传送？",
+              "line": 1793,
+              "symbol": "send_data"
+            },
+            {
+              "to": "consumer",
+              "why": "谁再次发起取数？"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "count",
+      "kind": "action",
+      "label": "剩余行计数",
+      "entity": "分页迭代器",
+      "summary": "满页后只统计剩余行。下游结束或报错时都返回结束信号，只有线程也记录了错误，上层才中止。",
+      "refs": [
+        {
+          "id": "consumeRest",
+          "file": "sql/iterators/composite_iterators.cc",
+          "line": 167,
+          "match": "while (m_source->Read() == 0) {",
+          "symbol": "LimitOffsetIterator::Read",
+          "why": "每次成功再计一行。非零返回码都会结束这个循环。迭代器此处返回 -1，上层另查线程错误。",
+          "start": 165,
+          "end": 171,
+          "deps": [
+            {
+              "to": "option",
+              "why": "谁决定是否计数？",
+              "line": 165,
+              "symbol": "m_count_all_rows"
+            },
+            {
+              "to": "consumer",
+              "why": "为何还要检查线程错误？",
+              "line": 171
+            },
+            {
+              "to": "accumulator",
+              "why": "计数与返回行数怎样合并？",
+              "line": 168,
+              "symbol": "m_skipped_rows"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "full",
+      "kind": "result",
+      "label": "整页返回",
+      "entity": "结果集",
+      "summary": "本页共 2 行。默认情况下不会为了确认有没有第 6 行，再向下游取一次。",
+      "refs": [
+        {
+          "id": "stop",
+          "file": "sql/iterators/composite_iterators.cc",
+          "line": 171,
+          "match": "return -1;",
+          "symbol": "LimitOffsetIterator::Read",
+          "why": "达到上限后返回结束信号。额外计数关闭时直接来到这里。",
+          "start": 169,
+          "end": 172,
+          "deps": [
+            {
+              "to": "cap",
+              "why": "停止条件在哪里？"
+            },
+            {
+              "to": "consumer",
+              "why": "执行器如何识别结束？",
+              "line": 171
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "short",
+      "kind": "result",
+      "label": "不足一页",
+      "entity": "结果集",
+      "summary": "数据源先到末尾。只有 4 行时，跳过 3 行还能返回 1 行。最多只有 3 行时返回空页。",
+      "refs": [
+        {
+          "id": "finish",
+          "file": "sql/sql_union.cc",
+          "line": 1783,
+          "match": "else if (error < 0)",
+          "symbol": "Query_expression::ExecuteIteratorQuery",
+          "why": "执行器收到负数并且线程无错时结束循环。已经发出的行保留。",
+          "start": 1781,
+          "end": 1784,
+          "deps": [
+            {
+              "to": "contract",
+              "why": "负数表示什么？",
+              "line": 1783,
+              "symbol": "error"
+            },
+            {
+              "to": "complete",
+              "why": "结果集怎样结束？"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "error",
+      "kind": "error",
+      "label": "查询中止",
+      "entity": "查询执行器",
+      "summary": "跳行或取行时报错会中止查询。已发出的部分结果不能当成完整的一页。",
+      "refs": [
+        {
+          "id": "fatal",
+          "file": "sql/sql_union.cc",
+          "line": 1781,
+          "match": "if (error > 0 || thd->is_error())  // Fatal error",
+          "symbol": "Query_expression::ExecuteIteratorQuery",
+          "why": "正数或线程错误都会使执行器返回失败，不能当成空页。",
+          "start": 1777,
+          "end": 1782,
+          "deps": [
+            {
+              "to": "advance",
+              "why": "偏移量处理会原样转发错误吗？"
+            },
+            {
+              "to": "regression",
+              "why": "上游有针对跳行错误的例子吗？"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    }
+  ],
+  "edges": [
+    {
+      "id": "window-skip",
+      "from": "window",
+      "to": "skip",
+      "when": "有偏移量",
+      "signal": "OFFSET > 0",
+      "kind": "success"
+    },
+    {
+      "id": "window-quota",
+      "from": "window",
+      "to": "quota",
+      "when": "从头开始",
+      "signal": "OFFSET = 0",
+      "kind": "success"
+    },
+    {
+      "id": "skip-quota",
+      "from": "skip",
+      "to": "quota",
+      "when": "跳行完成",
+      "signal": "m_needs_offset 清零",
+      "kind": "success"
+    },
+    {
+      "id": "skip-short",
+      "from": "skip",
+      "to": "short",
+      "when": "提前到头",
+      "signal": "跳行返回 -1",
+      "kind": "success"
+    },
+    {
+      "id": "skip-error",
+      "from": "skip",
+      "to": "error",
+      "when": "跳行报错",
+      "signal": "跳行返回 1",
+      "kind": "failure"
+    },
+    {
+      "id": "quota-fetch",
+      "from": "quota",
+      "to": "fetch",
+      "when": "仍有名额",
+      "signal": "已读数小于上限",
+      "kind": "success"
+    },
+    {
+      "id": "quota-full",
+      "from": "quota",
+      "to": "full",
+      "when": "满页即停",
+      "signal": "达到上限且不另计总数",
+      "kind": "success"
+    },
+    {
+      "id": "quota-count",
+      "from": "quota",
+      "to": "count",
+      "when": "仍需总数",
+      "signal": "达到上限且要求总数",
+      "kind": "success"
+    },
+    {
+      "id": "fetch-send",
+      "from": "fetch",
+      "to": "send",
+      "when": "取到一行",
+      "signal": "Read 返回 0",
+      "kind": "success"
+    },
+    {
+      "id": "fetch-short",
+      "from": "fetch",
+      "to": "short",
+      "when": "数据已尽",
+      "signal": "Read 返回 -1",
+      "kind": "success"
+    },
+    {
+      "id": "fetch-error",
+      "from": "fetch",
+      "to": "error",
+      "when": "取行失败",
+      "signal": "Read 返回 1",
+      "kind": "failure"
+    },
+    {
+      "id": "send-quota",
+      "from": "send",
+      "to": "quota",
+      "when": "请求下一行",
+      "signal": "继续执行取数循环",
+      "kind": "loop"
+    },
+    {
+      "id": "count-full",
+      "from": "count",
+      "to": "full",
+      "when": "统计结束",
+      "signal": "返回 -1 且线程无错",
+      "kind": "success"
+    },
+    {
+      "id": "count-error",
+      "from": "count",
+      "to": "error",
+      "when": "线程报错",
+      "signal": "thd->is_error() 成立",
+      "kind": "failure"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "page",
+      "label": "第 4、5 行",
+      "walk": [
+        "window",
+        "skip",
+        "quota",
+        "fetch",
+        "send",
+        "quota",
+        "fetch",
+        "send",
+        "quota",
+        "full"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "countAll",
+      "label": "同时统计总数",
+      "walk": [
+        "window",
+        "skip",
+        "quota",
+        "fetch",
+        "send",
+        "quota",
+        "fetch",
+        "send",
+        "quota",
+        "count",
+        "full"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "partial",
+      "label": "只剩 1 行",
+      "walk": [
+        "window",
+        "skip",
+        "quota",
+        "fetch",
+        "send",
+        "quota",
+        "fetch",
+        "short"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "empty",
+      "label": "跳行时已到头",
+      "walk": [
+        "window",
+        "skip",
+        "short"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "offsetError",
+      "label": "跳行报错",
+      "walk": [
+        "window",
+        "skip",
+        "error"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "readError",
+      "label": "无偏移量，取行失败",
+      "walk": [
+        "window",
+        "quota",
+        "fetch",
+        "error"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "countError",
+      "label": "统计时线程报错",
+      "walk": [
+        "window",
+        "skip",
+        "quota",
+        "fetch",
+        "send",
+        "quota",
+        "fetch",
+        "send",
+        "quota",
+        "count",
+        "error"
+      ],
+      "illustration": true
+    }
+  ],
+  "context": [
+    {
+      "id": "arm",
+      "file": "sql/iterators/composite_iterators.cc",
+      "line": 122,
+      "match": "m_needs_offset = true;",
+      "symbol": "LimitOffsetIterator::Init",
+      "why": "子迭代器初始化成功后，偏移量大于 0 时把已读数暂设为上限，打开待跳行标记。此方法没有跳行循环。",
+      "start": 116,
+      "end": 128,
+      "deps": [
+        {
+          "to": "firstRead",
+          "why": "暂设的计数如何触发首次跳行？",
+          "line": 121,
+          "symbol": "m_seen_rows"
+        },
+        {
+          "to": "consumer",
+          "why": "谁先初始化，再调用 Read？"
+        }
+      ]
+    },
+    {
+      "id": "advance",
+      "file": "sql/iterators/composite_iterators.cc",
+      "line": 145,
+      "match": "int err = m_source->Read();",
+      "symbol": "LimitOffsetIterator::Read",
+      "why": "偏移量为 3 时最多先取 3 行。若提前到头或报错，本次调用原样返回下游信号。",
+      "start": 144,
+      "end": 150,
+      "deps": [
+        {
+          "to": "contract",
+          "why": "0、-1、1 分别代表什么？",
+          "line": 145,
+          "symbol": "Read"
+        },
+        {
+          "to": "skipped",
+          "why": "跳完后为什么不再重复？"
+        },
+        {
+          "to": "consumer",
+          "why": "返回码如何改变查询的去向？",
+          "line": 149,
+          "symbol": "err"
+        }
+      ]
+    },
+    {
+      "id": "headerNote",
+      "file": "sql/iterators/composite_iterators.h",
+      "line": 106,
+      "match": "Handles LIMIT and/or OFFSET; Init() eats the first \"offset\" rows, and Read()",
+      "symbol": "LimitOffsetIterator",
+      "why": "类注释说初始化消耗偏移行。此版本的实现把取行推迟到首次 Read，需以两个函数体交叉核对。",
+      "start": 105,
+      "end": 109,
+      "deps": [
+        {
+          "to": "arm",
+          "why": "初始化实际做了什么？",
+          "line": 106,
+          "symbol": "Init"
+        },
+        {
+          "to": "firstRead",
+          "why": "何处开始跳过？",
+          "line": 106,
+          "symbol": "Read"
+        }
+      ]
+    },
+    {
+      "id": "contract",
+      "file": "sql/iterators/row_iterator.h",
+      "line": 116,
+      "match": "virtual int Read() = 0;",
+      "symbol": "RowIterator::Read",
+      "why": "项目内的虚方法契约。0 是成功，-1 是数据结束，1 是错误。调用点没有指定具体数据源。",
+      "start": 109,
+      "end": 116,
+      "deps": [
+        {
+          "external": "m_source->Read()",
+          "type": "dynamic",
+          "why": "下游实现由执行计划选择，无法仅凭虚接口推断扫描了多少物理记录。"
+        }
+      ]
+    },
+    {
+      "id": "unlock",
+      "file": "sql/iterators/row_iterator.h",
+      "line": 153,
+      "match": "virtual void UnlockRow() = 0;",
+      "symbol": "RowIterator::UnlockRow",
+      "why": "不同迭代器可以转交此请求，也可以忽略。仅凭方法名不能确定实际释放了锁。",
+      "start": 150,
+      "end": 153
+    },
+    {
+      "id": "consumer",
+      "file": "sql/sql_union.cc",
+      "line": 1778,
+      "match": "int error = m_root_iterator->Read();",
+      "symbol": "Query_expression::ExecuteIteratorQuery",
+      "why": "执行器先初始化，再循环读根迭代器。读错或线程出错则失败，负数正常结束。",
+      "start": 1771,
+      "end": 1784,
+      "deps": [
+        {
+          "to": "arm",
+          "why": "分页迭代器如何准备？",
+          "line": 1771,
+          "symbol": "Init"
+        },
+        {
+          "to": "firstRead",
+          "why": "根节点是分页时会进入哪段逻辑？",
+          "line": 1778,
+          "symbol": "Read"
+        },
+        {
+          "to": "deliver",
+          "why": "成功的一行交给谁？"
+        },
+        {
+          "to": "root",
+          "why": "根迭代器如何选定？",
+          "line": 1778,
+          "symbol": "m_root_iterator"
+        }
+      ]
+    },
+    {
+      "id": "root",
+      "file": "sql/sql_union.cc",
+      "line": 1135,
+      "match": "m_root_iterator = CreateIteratorFromAccessPath(",
+      "symbol": "Query_expression::optimize",
+      "why": "根迭代器按计划构建。只有选中分页路径时才进入这里讨论的分支。",
+      "start": 1135,
+      "end": 1139,
+      "deps": [
+        {
+          "to": "build",
+          "why": "分页路径会构造哪个类？",
+          "line": 1135,
+          "symbol": "CreateIteratorFromAccessPath"
+        }
+      ]
+    },
+    {
+      "id": "forward",
+      "file": "sql/iterators/composite_iterators.cc",
+      "line": 189,
+      "match": "return result;",
+      "symbol": "LimitOffsetIterator::Read",
+      "why": "普通路径递增内部计数，并原样转交下游结果。读到末尾或出错时也执行递增，计数不能代替实际发出的行数。",
+      "start": 188,
+      "end": 190,
+      "deps": [
+        {
+          "to": "consumer",
+          "why": "调用方怎么解释返回值？",
+          "line": 189,
+          "symbol": "result"
+        }
+      ]
+    },
+    {
+      "id": "complete",
+      "file": "sql/sql_union.cc",
+      "line": 1808,
+      "match": "return query_result->send_eof(thd);",
+      "symbol": "Query_expression::ExecuteIteratorQuery",
+      "why": "执行器保存计数并通知结果集结束。",
+      "start": 1806,
+      "end": 1809
+    },
+    {
+      "id": "sendImpl",
+      "file": "sql/query_result.cc",
+      "line": 103,
+      "match": "if (thd->send_result_set_row(items)) {",
+      "symbol": "Query_result_send::send_data",
+      "why": "直接面向客户端的发送实现。写行失败则放弃当前行，否则结束本行。",
+      "start": 102,
+      "end": 109
+    },
+    {
+      "id": "offsetValue",
+      "file": "sql/sql_lex.cc",
+      "line": 2540,
+      "match": "return ha_rows{offset_limit->val_uint()};",
+      "symbol": "Query_block::get_offset",
+      "why": "显式偏移量由参数求值得到，没有偏移量时取 0。",
+      "start": 2538,
+      "end": 2543,
+      "deps": [
+        {
+          "to": "bindArgs",
+          "why": "哪一项是偏移量？",
+          "line": 2540,
+          "symbol": "offset_limit"
+        }
+      ]
+    },
+    {
+      "id": "limitValue",
+      "file": "sql/sql_lex.cc",
+      "line": 2552,
+      "match": "return ha_rows{select_limit->val_uint()};",
+      "symbol": "Query_block::get_limit",
+      "why": "显式页大小优先。没有显式值时还要看会话选项。",
+      "start": 2551,
+      "end": 2556,
+      "deps": [
+        {
+          "to": "bindArgs",
+          "why": "哪一项是页大小？",
+          "line": 2552,
+          "symbol": "select_limit"
+        }
+      ]
+    },
+    {
+      "id": "bindArgs",
+      "file": "sql/parse_tree_nodes.cc",
+      "line": 3866,
+      "match": "pc->select->select_limit = limit_options.limit;",
+      "symbol": "PT_limit_clause::do_contextualize",
+      "why": "解析树将页大小和跳过量分别放入查询块。",
+      "start": 3866,
+      "end": 3867,
+      "deps": [
+        {
+          "to": "syntax",
+          "why": "逗号写法哪个数字在前？",
+          "line": 3867,
+          "symbol": "opt_offset"
+        }
+      ]
+    },
+    {
+      "id": "plan",
+      "file": "sql/sql_executor.cc",
+      "line": 3430,
+      "match": "path = NewLimitOffsetAccessPath(",
+      "symbol": "JOIN::attach_access_paths_for_having_and_limit",
+      "why": "普通查询把合计数、偏移量与计数开关传入计划。紧随开关的 false 关闭标量子查询专用检查。",
+      "start": 3428,
+      "end": 3434,
+      "deps": [
+        {
+          "to": "planFields",
+          "why": "各参数在计划中对应哪个字段？",
+          "line": 3430,
+          "symbol": "NewLimitOffsetAccessPath"
+        },
+        {
+          "to": "option",
+          "why": "计数开关从哪来？",
+          "line": 3432,
+          "symbol": "calc_found_rows"
+        }
+      ]
+    },
+    {
+      "id": "planFields",
+      "file": "sql/join_optimizer/access_path.h",
+      "line": 1553,
+      "match": "path->limit_offset().limit = limit;",
+      "symbol": "NewLimitOffsetAccessPath",
+      "why": "分页计划把下游、上限、偏移量和两个开关分开保存。",
+      "start": 1550,
+      "end": 1556,
+      "deps": [
+        {
+          "to": "build",
+          "why": "执行时分别交给谁？",
+          "line": 1553,
+          "symbol": "limit"
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "file": "sql/join_optimizer/access_path.cc",
+      "line": 1064,
+      "match": "iterator = NewIterator<LimitOffsetIterator>(",
+      "symbol": "CreateIteratorFromAccessPath",
+      "why": "构建分页迭代器时传入子迭代器与计划参数。",
+      "start": 1064,
+      "end": 1068,
+      "deps": [
+        {
+          "to": "fields",
+          "why": "构造函数把上限和偏移量存到哪里？",
+          "line": 1064,
+          "symbol": "LimitOffsetIterator"
+        },
+        {
+          "to": "factory",
+          "why": "泛型工厂会不会再多包一层？",
+          "line": 1064,
+          "symbol": "NewIterator"
+        }
+      ]
+    },
+    {
+      "id": "fields",
+      "file": "sql/iterators/composite_iterators.h",
+      "line": 130,
+      "match": "m_limit(limit),",
+      "symbol": "LimitOffsetIterator::LimitOffsetIterator",
+      "why": "上限、偏移和统计开关分别进入各自成员。",
+      "start": 125,
+      "end": 134,
+      "deps": [
+        {
+          "to": "arm",
+          "why": "初始化时如何使用偏移量？",
+          "line": 131,
+          "symbol": "m_offset"
+        }
+      ]
+    },
+    {
+      "id": "factory",
+      "file": "sql/iterators/timing_iterator.h",
+      "line": 230,
+      "match": "new (mem_root) RealIterator(thd, std::forward<Args>(args)...));",
+      "symbol": "NewIterator",
+      "why": "EXPLAIN ANALYZE 额外包一层计时器。示例按普通查询直接创建真实迭代器。",
+      "start": 224,
+      "end": 231
+    },
+    {
+      "id": "option",
+      "file": "sql/sql_optimizer.cc",
+      "line": 484,
+      "match": "calc_found_rows = m_select_limit != HA_POS_ERROR &&",
+      "symbol": "JOIN::optimize",
+      "why": "仅当本例的简单查询指定了上限和已弃用的 SQL_CALC_FOUND_ROWS，才会继续计数。",
+      "start": 475,
+      "end": 487,
+      "deps": [
+        {
+          "to": "deprecated",
+          "why": "原 SQL 选项是什么？",
+          "line": 476,
+          "symbol": "OPTION_FOUND_ROWS"
+        }
+      ]
+    },
+    {
+      "id": "deprecated",
+      "file": "sql/sql_yacc.yy",
+      "line": 17370,
+      "match": "$$= OPTION_FOUND_ROWS;",
+      "symbol": "query_spec_option",
+      "why": "解析器仍设置 OPTION_FOUND_ROWS，并为 SQL_CALC_FOUND_ROWS 发出弃用警告。",
+      "start": 17366,
+      "end": 17371
+    },
+    {
+      "id": "accumulator",
+      "file": "sql/sql_union.cc",
+      "line": 1745,
+      "match": "send_records_ptr = &first_query_block()->join->send_records;",
+      "symbol": "Query_expression::ExecuteIteratorQuery",
+      "why": "简单查询用同一个计数器记录跳过和发出的行。",
+      "start": 1740,
+      "end": 1745,
+      "deps": [
+        {
+          "to": "complete",
+          "why": "最终在哪里保存？"
+        }
+      ]
+    },
+    {
+      "id": "regression",
+      "file": "mysql-test/t/limit.test",
+      "line": 306,
+      "match": "--error ER_JSON_DOCUMENT_NULL_KEY",
+      "symbol": "limit.test",
+      "why": "上游测试把报错放在处理 OFFSET 的查询里，预期 JSON 键为空的错误。本次仅核对测试文本，未运行。",
+      "start": 304,
+      "end": 307
+    }
+  ]
+}

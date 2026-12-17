@@ -1,0 +1,149 @@
+{
+  "schema": "invaria-atlas/1",
+  "id": "deepseek",
+  "pin": "9b4e9788e4a3a731f7567338ed15d3ec549ce03b",
+  "sourceHash": "235e444d20629f5540c7e050f3f4878fdfd5e4a61e642aabb0c56859ee09907a",
+  "files": {
+    "inference/generate.py": {
+      "sha256": "d1a5db4b9bc602ce5b7f875475c07e675c9c3aa58e5539f6cd187d0e1b813dec",
+      "lines": 185
+    },
+    "inference/model.py": {
+      "sha256": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "lines": 808
+    }
+  },
+  "samples": {
+    "fileBatch": [
+      "        with open(input_file) as f:",
+      "            prompts = [line.strip() for line in f.readlines()]",
+      "        assert len(prompts) <= args.max_batch_size, f\"Number of prompts exceeds maximum batch size ({args.max_batch_size})\"",
+      "        prompt_tokens = [tokenizer.apply_chat_template([{\"role\": \"user\", \"content\": prompt}], add_generation_prompt=True) for prompt in prompts]",
+      "        completion_tokens = generate(model, prompt_tokens, max_new_tokens, tokenizer.eos_token_id, temperature)"
+    ],
+    "fileArgs": [
+      "    parser.add_argument(\"--input-file\", type=str, default=\"\")",
+      "    parser.add_argument(\"--interactive\", action=\"store_true\")",
+      "    parser.add_argument(\"--max-new-tokens\", type=int, default=200)",
+      "    parser.add_argument(\"--temperature\", type=float, default=0.2)",
+      "    args = parser.parse_args()",
+      "    assert args.input_file or args.interactive, \"Either input-file or interactive mode must be specified\"",
+      "    main(args.ckpt_path, args.config, args.input_file, args.interactive, args.max_new_tokens, args.temperature)"
+    ],
+    "rejectPrompt": [
+      "    prompt_lens = [len(t) for t in prompt_tokens]",
+      "    assert max(prompt_lens) <= model.max_seq_len, f\"Prompt length exceeds model maximum sequence length (max_seq_len={model.max_seq_len})\""
+    ],
+    "window": [
+      "    prompt_lens = [len(t) for t in prompt_tokens]",
+      "    assert max(prompt_lens) <= model.max_seq_len, f\"Prompt length exceeds model maximum sequence length (max_seq_len={model.max_seq_len})\"",
+      "    total_len = min(model.max_seq_len, max_new_tokens + max(prompt_lens))"
+    ],
+    "cursor": [
+      "    prev_pos = 0",
+      "    finished = torch.tensor([False] * len(prompt_tokens), device=\"cuda\")",
+      "    prompt_mask = tokens != -1",
+      "    for cur_pos in range(min(prompt_lens), total_len):",
+      "        logits = model.forward(tokens[:, prev_pos:cur_pos], prev_pos)"
+    ],
+    "predict": [
+      "    for cur_pos in range(min(prompt_lens), total_len):",
+      "        logits = model.forward(tokens[:, prev_pos:cur_pos], prev_pos)",
+      "        if temperature > 0:",
+      "            next_token = sample(logits, temperature)",
+      "        else:",
+      "            next_token = logits.argmax(dim=-1)"
+    ],
+    "sampleToken": [
+      "    logits = logits / max(temperature, 1e-5)",
+      "    probs = torch.softmax(logits, dim=-1)",
+      "    return probs.div_(torch.empty_like(probs).exponential_(1)).argmax(dim=-1)"
+    ],
+    "bestToken": [
+      "        if temperature > 0:",
+      "            next_token = sample(logits, temperature)",
+      "        else:",
+      "            next_token = logits.argmax(dim=-1)"
+    ],
+    "markEnd": [
+      "        next_token = torch.where(prompt_mask[:, cur_pos], tokens[:, cur_pos], next_token)",
+      "        tokens[:, cur_pos] = next_token",
+      "        finished |= torch.logical_and(~prompt_mask[:, cur_pos], next_token == eos_id)",
+      "        prev_pos = cur_pos",
+      "        if finished.all():",
+      "            break"
+    ],
+    "trim": [
+      "    completion_tokens = []",
+      "    for i, toks in enumerate(tokens.tolist()):",
+      "        toks = toks[prompt_lens[i]:prompt_lens[i]+max_new_tokens]",
+      "        if eos_id in toks:",
+      "            toks = toks[:toks.index(eos_id)]",
+      "        completion_tokens.append(toks)",
+      "    return completion_tokens"
+    ],
+    "printAnswers": [
+      "        completion_tokens = generate(model, prompt_tokens, max_new_tokens, tokenizer.eos_token_id, temperature)",
+      "        completions = tokenizer.batch_decode(completion_tokens, skip_special_tokens=True)",
+      "        for prompt, completion in zip(prompts, completions):",
+      "            print(\"Prompt:\", prompt)",
+      "            print(\"Completion:\", completion)"
+    ],
+    "mask": [
+      "    tokens = torch.full((len(prompt_tokens), total_len), -1, dtype=torch.long, device=\"cuda\")",
+      "    for i, t in enumerate(prompt_tokens):",
+      "        tokens[i, :len(t)] = torch.tensor(t, dtype=torch.long, device=\"cuda\")",
+      "    prev_pos = 0",
+      "    finished = torch.tensor([False] * len(prompt_tokens), device=\"cuda\")",
+      "    prompt_mask = tokens != -1"
+    ],
+    "forward": [
+      "        for layer in self.layers:",
+      "            h = layer(h, start_pos, freqs_cis, mask)",
+      "        h = self.norm(h)[:, -1]",
+      "        logits = self.head(h)",
+      "        if world_size > 1:",
+      "            all_logits = [torch.empty_like(logits) for _ in range(world_size)]",
+      "            dist.all_gather(all_logits, logits)",
+      "            logits = torch.cat(all_logits, dim=-1)",
+      "        return logits"
+    ],
+    "headBinding": [
+      "        self.layers = torch.nn.ModuleList()",
+      "        for layer_id in range(args.n_layers):",
+      "            self.layers.append(Block(layer_id, args))",
+      "        self.norm = RMSNorm(args.dim)",
+      "        self.head = ColumnParallelLinear(args.dim, args.vocab_size, dtype=torch.get_default_dtype())"
+    ],
+    "projection": [
+      "        y = linear(x, self.weight, self.bias)",
+      "        return y"
+    ],
+    "linearMath": [
+      "    if weight.element_size() > 1:",
+      "        return F.linear(x, weight, bias)"
+    ],
+    "nextLayer": [
+      "        x = x + self.attn(self.attn_norm(x), start_pos, freqs_cis, mask)",
+      "        x = x + self.ffn(self.ffn_norm(x))",
+      "        return x"
+    ],
+    "layerBinding": [
+      "        self.attn = MLA(args)",
+      "        self.ffn = MLP(args.dim, args.inter_dim) if layer_id < args.n_dense_layers else MoE(args)",
+      "        self.attn_norm = RMSNorm(args.dim)",
+      "        self.ffn_norm = RMSNorm(args.dim)"
+    ],
+    "printRank": [
+      "    global print",
+      "    if rank != 0:",
+      "        print = lambda *_, **__: None"
+    ]
+  },
+  "license": {
+    "file": "LICENSE-CODE",
+    "content": "MIT License\n\nCopyright (c) 2023 DeepSeek\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+    "sha256": "1c8f573e830ca9b3ebfeb7ace1823146e22b66f99ee223840e7637c9e745e1c7"
+  },
+  "checksum": "909675e4c48296fc0a4101f2134c6da9b4cea40da38a2aba054b808db5da55f7"
+}

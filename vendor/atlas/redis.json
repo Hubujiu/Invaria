@@ -1,0 +1,308 @@
+{
+  "schema": "invaria-atlas/1",
+  "id": "redis",
+  "pin": "83937c51afb53e1c69661c8e1533e0e19b896fe1",
+  "sourceHash": "f1c2ba68ca0f25d247e06b05ac72e3cc29e3527a95fa5ed28a95e0347d48c0e9",
+  "files": {
+    "src/db.c": {
+      "sha256": "a4410edfb7c538abc37f8cfb78e689d8bc111add25a40d61b0c8df7f0aed7793",
+      "lines": 2566
+    },
+    "src/commands/get.json": {
+      "sha256": "7a0db1d578a81fc5a2176f2a4bbce45d73ffe1964418f8540ce1c0478c7b37f2",
+      "lines": 56
+    },
+    "src/commands/mget.json": {
+      "sha256": "5f4185dfa9613ab96af98e084952b3eece58fb44f5b42f6a3bb1f7664fb7afa5",
+      "lines": 63
+    },
+    "src/server.c": {
+      "sha256": "13e473b344c8c4947d84d41463c428d1f2efbe3b1d68296ac4dd40533338219d",
+      "lines": 7375
+    },
+    "src/t_string.c": {
+      "sha256": "9fae89d4f0c7355612fe2e5daa8fa859d4df2d8f419fffa78719b07daac60b9f",
+      "lines": 951
+    },
+    "src/server.h": {
+      "sha256": "7f6c4a8b9698f7af351dfb0310d17ca3e77239de9d219db738d16d9c0577e8c8",
+      "lines": 3749
+    },
+    "src/networking.c": {
+      "sha256": "e7b410f85ceea68aebad04a43617886599adb97e1b15c65445e22c042508819c",
+      "lines": 4608
+    },
+    "src/object.c": {
+      "sha256": "6245cdc22667c615dcdabe64bebee734a5e5939f45f2c1ba7890ea3526fb7e2a",
+      "lines": 1688
+    },
+    "src/dict.c": {
+      "sha256": "81764d1b75a69899ae4ce2cffb344716cb1306002d325644f36d2bfbff08581a",
+      "lines": 1749
+    },
+    "tests/unit/type/string.tcl": {
+      "sha256": "c93d0fe15783ef8a2d621066b7a0b386bb6a995dfdc536a40653bf095fa26b6d",
+      "lines": 674
+    }
+  },
+  "samples": {
+    "lookup": [
+      "robj *lookupKey(redisDb *db, robj *key, int flags) {",
+      "    dictEntry *de = dictFind(db->dict,key->ptr);",
+      "    robj *val = NULL;",
+      "    if (de) {",
+      "        val = dictGetVal(de);"
+    ],
+    "getSpec": [
+      "    \"GET\": {",
+      "        \"summary\": \"Returns the string value of a key.\",",
+      "        \"complexity\": \"O(1)\",",
+      "        \"group\": \"string\",",
+      "        \"since\": \"1.0.0\",",
+      "        \"arity\": 2,",
+      "        \"function\": \"getCommand\","
+    ],
+    "multiSpec": [
+      "    \"MGET\": {",
+      "        \"summary\": \"Atomically returns the string values of one or more keys.\",",
+      "        \"complexity\": \"O(N) where N is the number of keys to retrieve.\",",
+      "        \"group\": \"string\",",
+      "        \"since\": \"1.0.0\",",
+      "        \"arity\": -2,",
+      "        \"function\": \"mgetCommand\","
+    ],
+    "deadline": [
+      "    mstime_t when = getExpire(db,key);",
+      "    mstime_t now;",
+      "",
+      "    if (when < 0) return 0; /* No expire for this key */",
+      "",
+      "    now = commandTimeSnapshot();",
+      "",
+      "    /* The key expired if the current (virtual or real) time is greater",
+      "     * than the expire time of the key. */",
+      "    return now > when;"
+    ],
+    "expireDelete": [
+      "    /* Delete the key */",
+      "    deleteExpiredKeyAndPropagate(db,key);",
+      "    if (static_key) {",
+      "        decrRefCount(key);",
+      "    }",
+      "    return 1;"
+    ],
+    "hide": [
+      "        if (expireIfNeeded(db, key, expire_flags)) {",
+      "            /* The key is no longer valid. */",
+      "            val = NULL;",
+      "        }"
+    ],
+    "noValue": [
+      "robj *lookupKeyReadOrReply(client *c, robj *key, robj *reply) {",
+      "    robj *o = lookupKeyRead(c->db, key);",
+      "    if (!o) addReplyOrErrorObject(c, reply);",
+      "    return o;",
+      "}"
+    ],
+    "nullProto": [
+      "    shared.null[2] = createObject(OBJ_STRING,sdsnew(\"$-1\\r\\n\"));",
+      "    shared.null[3] = createObject(OBJ_STRING,sdsnew(\"_\\r\\n\"));"
+    ],
+    "get": [
+      "    if ((o = lookupKeyReadOrReply(c,c->argv[1],shared.null[c->resp])) == NULL)",
+      "        return C_OK;",
+      "",
+      "    if (checkType(c,o,OBJ_STRING)) {",
+      "        return C_ERR;",
+      "    }",
+      "",
+      "    addReplyBulk(c,o);",
+      "    return C_OK;"
+    ],
+    "objectType": [
+      "struct redisObject {",
+      "    unsigned type:4;",
+      "    unsigned encoding:4;"
+    ],
+    "bulk": [
+      "void addReplyBulk(client *c, robj *obj) {",
+      "    addReplyBulkLen(c,obj);",
+      "    addReply(c,obj);",
+      "    addReplyProto(c,\"\\r\\n\",2);",
+      "}"
+    ],
+    "bulkLen": [
+      "void addReplyBulkLen(client *c, robj *obj) {",
+      "    size_t len = stringObjectLen(obj);",
+      "",
+      "    addReplyLongLongWithPrefix(c,len,'$');",
+      "}"
+    ],
+    "check": [
+      "    if (o && o->type != type) {",
+      "        addReplyErrorObject(c,shared.wrongtypeerr);",
+      "        return 1;",
+      "    }",
+      "    return 0;"
+    ],
+    "errorText": [
+      "    shared.wrongtypeerr = createObject(OBJ_STRING,sdsnew(",
+      "        \"-WRONGTYPE Operation against a key holding the wrong kind of value\\r\\n\"));"
+    ],
+    "batch": [
+      "    addReplyArrayLen(c,c->argc-1);",
+      "    for (j = 1; j < c->argc; j++) {",
+      "        robj *o = lookupKeyRead(c->db,c->argv[j]);",
+      "        if (o == NULL) {",
+      "            addReplyNull(c);",
+      "        } else {",
+      "            if (o->type != OBJ_STRING) {",
+      "                addReplyNull(c);",
+      "            } else {",
+      "                addReplyBulk(c,o);",
+      "            }",
+      "        }",
+      "    }"
+    ],
+    "batchNull": [
+      "void addReplyNull(client *c) {",
+      "    if (c->resp == 2) {",
+      "        addReplyProto(c,\"$-1\\r\\n\",5);",
+      "    } else {",
+      "        addReplyProto(c,\"_\\r\\n\",3);",
+      "    }",
+      "}"
+    ],
+    "getEntry": [
+      "void getCommand(client *c) {",
+      "    getGenericCommand(c);",
+      "}"
+    ],
+    "read": [
+      "robj *lookupKeyRead(redisDb *db, robj *key) {",
+      "    return lookupKeyReadWithFlags(db,key,LOOKUP_NONE);",
+      "}"
+    ],
+    "readFlags": [
+      "robj *lookupKeyReadWithFlags(redisDb *db, robj *key, int flags) {",
+      "    serverAssert(!(flags & LOOKUP_WRITE));",
+      "    return lookupKey(db, key, flags);",
+      "}"
+    ],
+    "dict": [
+      "        while(he) {",
+      "            void *he_key = dictGetKey(he);",
+      "            if (key == he_key || dictCompareKeys(d, key, he_key))",
+      "                return he;",
+      "            he = dictGetNext(he);",
+      "        }",
+      "        if (!dictIsRehashing(d)) return NULL;",
+      "    }",
+      "    return NULL;"
+    ],
+    "lookupReturn": [
+      "    return val;",
+      "}"
+    ],
+    "expireCheck": [
+      "int expireIfNeeded(redisDb *db, robj *key, int flags) {",
+      "    if (server.lazy_expire_disabled) return 0;",
+      "    if (!keyIsExpired(db,key)) return 0;"
+    ],
+    "expireAt": [
+      "    if (dictSize(db->expires) == 0 ||",
+      "       (de = dictFind(db->expires,key->ptr)) == NULL) return -1;",
+      "",
+      "    return dictGetSignedIntegerVal(de);"
+    ],
+    "clock": [
+      "    return server.cmd_time_snapshot;",
+      "}"
+    ],
+    "replica": [
+      "    if (server.masterhost != NULL) {",
+      "        if (server.current_client && (server.current_client->flags & CLIENT_MASTER)) return 0;",
+      "        if (!(flags & EXPIRE_FORCE_DELETE_EXPIRED)) return 1;",
+      "    }"
+    ],
+    "delete": [
+      "    dbGenericDelete(db,keyobj,server.lazyfree_lazy_expire,DB_FLAG_KEY_EXPIRED);",
+      "    latencyEndMonitor(expire_latency);",
+      "    latencyAddSampleIfNeeded(\"expire-del\",expire_latency);",
+      "    notifyKeyspaceEvent(NOTIFY_EXPIRED,\"expired\",keyobj,db->id);",
+      "    signalModifiedKey(NULL, db, keyobj);",
+      "    propagateDeletion(db,keyobj,server.lazyfree_lazy_expire);",
+      "    server.stat_expiredkeys++;"
+    ],
+    "reply": [
+      "    sds rep = reply->ptr;",
+      "    if (sdslen(rep) > 1 && rep[0] == '-') {",
+      "        addReplyErrorObject(c, reply);",
+      "    } else {",
+      "        addReply(c, reply);",
+      "    }"
+    ],
+    "sendError": [
+      "void addReplyErrorObject(client *c, robj *err) {",
+      "    addReply(c, err);",
+      "    afterErrorReply(c, err->ptr, sdslen(err->ptr)-2, 0); /* Ignore trailing \\r\\n */",
+      "}"
+    ],
+    "types": [
+      "#define OBJ_STRING 0    /* String object. */",
+      "#define OBJ_LIST 1      /* List object. */",
+      "#define OBJ_SET 2       /* Set object. */"
+    ],
+    "stringLen": [
+      "size_t stringObjectLen(robj *o) {",
+      "    serverAssertWithInfo(NULL,o,o->type == OBJ_STRING);",
+      "    if (sdsEncodedObject(o)) {",
+      "        return sdslen(o->ptr);",
+      "    } else {",
+      "        return sdigits10((long)o->ptr);",
+      "    }",
+      "}"
+    ],
+    "bulkHeader": [
+      "    const int opt_hdr = ll < OBJ_SHARED_BULKHDR_LEN && ll >= 0;",
+      "    const size_t hdr_len = OBJ_SHARED_HDR_STRLEN(ll);",
+      "    if (prefix == '*' && opt_hdr) {",
+      "        addReplyProto(c,shared.mbulkhdr[ll]->ptr,hdr_len);",
+      "        return;",
+      "    } else if (prefix == '$' && opt_hdr) {",
+      "        addReplyProto(c,shared.bulkhdr[ll]->ptr,hdr_len);",
+      "        return;",
+      "    } else if (prefix == '%' && opt_hdr) {"
+    ],
+    "headerText": [
+      "    for (j = 0; j < OBJ_SHARED_BULKHDR_LEN; j++) {",
+      "        shared.mbulkhdr[j] = createObject(OBJ_STRING,",
+      "            sdscatprintf(sdsempty(),\"*%d\\r\\n\",j));",
+      "        shared.bulkhdr[j] = createObject(OBJ_STRING,",
+      "            sdscatprintf(sdsempty(),\"$%d\\r\\n\",j));"
+    ],
+    "emptyTest": [
+      "    test {SET and GET an empty item} {",
+      "        r set x {}",
+      "        r get x",
+      "    } {}"
+    ],
+    "batchTest": [
+      "    test {MGET against non existing key} {",
+      "        r mget foo{t} baazz{t} bar{t}",
+      "    } {BAR {} FOO}",
+      "",
+      "    test {MGET against non-string key} {",
+      "        r sadd myset{t} ciao",
+      "        r sadd myset{t} bau",
+      "        r mget foo{t} baazz{t} bar{t} myset{t}",
+      "    } {BAR {} FOO {}}"
+    ]
+  },
+  "license": {
+    "file": "COPYING",
+    "content": "Copyright (c) 2006-2020, Salvatore Sanfilippo\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n\n    * Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n    * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n    * Neither the name of Redis nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n",
+    "sha256": "97f0a15b7bbae580d2609dad2e11f1956ae167be296ab60f4691ab9c30ee9828"
+  },
+  "checksum": "8971116834064c9e56c7968b002fd483bd6cc8f3b32b447c54317fb075de2b60"
+}

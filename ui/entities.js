@@ -158,11 +158,11 @@ function fieldsView(key,id){
   return `<div class="d-section d-attr">
     <div class="d-flex"><b>${stepFields.length?'本步关注的属性':'选择属性'}</b>
       <span class="grow"></span><label class="all-attrs"><span>全部 ${m.fields.length} 个属性</span>${icon('chevron-down',13)}
-      <select id="field-jump" aria-label="选择任意属性">${m.fields.map(v=>'<option value="'+esc(v.name)+'" '+(v===f?'selected':'')+'>'+esc(v.name+' · '+fieldSummary(v,key))+'</option>').join('')}</select></label></div>
+      <select id="${ormControl('field-jump')}" aria-label="选择任意属性">${m.fields.map(v=>'<option value="'+esc(v.name)+'" '+(v===f?'selected':'')+'>'+esc(v.name+' · '+fieldSummary(v,key))+'</option>').join('')}</select></label></div>
     <div class="d-flex field-chips">${focusKeys.map(name=>btn('dm-field:'+name,esc(name),'d-chip mono '+(name===f.name?'selected':''))).join('')}</div>
     ${fieldCard(key,m,f)}</div>
     <details class="d-fold"><summary>${icon('list',15)}全部属性与列 · ${m.fields.length}${icon('chevron-down',14)}</summary>
-      <div>${pgSearch('field-search','属性、列、类型或声明类',lens.searchField)}<div id="field-results">${fieldRows()}</div></div></details>
+      <div>${pgSearch(ormControl('field-search'),'属性、列、类型或声明类',lens.searchField)}<div id="${ormControl('field-results')}">${fieldRows()}</div></div></details>
     ${constraintList(key,m)}${linkedSteps(key,f.name)}`;
 }
 function paramSources(key,name){
@@ -295,5 +295,5 @@ function relationsView(key){
     </div>${constraintList(key,m)}</div>`;
 }
 document.addEventListener('change',e=>{
-  if(e.target.id==='field-jump')dispatchDomain('dm-field',e.target.value);
+  if(['field-jump','lr-field-jump'].includes(e.target.id))dispatchDomain('dm-field',e.target.value);
 });

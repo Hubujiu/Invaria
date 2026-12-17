@@ -1,0 +1,15 @@
+.lv-entry{gap:6px;padding:8px 0}
+.lv-group .lr-intro code,.lv-group .lr-member code{overflow-wrap:anywhere;white-space:normal}
+.lv-group .lr-member{align-items:start}
+.lv-group .lr-member-name{padding:4px 0}
+.lv-group .lr-member>.lr-source{white-space:nowrap}
+.lv-detail{grid-column:1/-1;display:grid;gap:5px;justify-items:start;grid-template-columns:minmax(0,1fr)}
+.lv-detail code{font:12px/1.6 var(--mono);color:#514575}
+.lv-detail h4{font-size:12px;color:#585377;margin-top:4px}
+.lv-site{width:100%;padding:5px 9px;border-radius:6px;background:#ffffffc9}
+.lv-site>div{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
+.lv-site .lr-source{padding:0}
+.lv-site small{font-size:11px;color:var(--muted)}
+.lv-site code{display:block;color:var(--ink);margin-top:3px}
+.lv-badge{display:inline-block;vertical-align:middle;margin-left:9px;padding:2px 6px;border-radius:5px;background:#fff3e3;color:#92510a;font-size:12px;font-weight:500}
+@media(max-width:405px){.lv-badge{display:block;width:max-content;margin:0;padding:0 4px;font-size:11px}}

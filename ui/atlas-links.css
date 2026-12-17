@@ -1,0 +1,19 @@
+/* Optional comparison controls are local to the custom reader. */
+.ap-hint,.ap-compact,.ap-return,.ap-detail b,.ap-detail>svg{color:var(--at-violet)}
+.ap-compact,.ap-detail,.ap-return,.ap-links h3,.ap-detail b{display:flex;align-items:center;gap:7px;text-align:left}
+.ap-compact{display:inline-flex;max-width:100%;margin-top:8px;background:#f5f3ff;border:1px solid #ddd7ff;padding:5px 9px;border-radius:7px;font-size:12px;flex-wrap:wrap;justify-content:flex-start}
+.ap-compact span,.ap-detail span,.ap-return span{min-width:0;overflow-wrap:anywhere}
+.ap-compact code,.ap-detail code{font:11.5px var(--mono);color:#66549d}
+.ap-links{margin-top:16px;scroll-margin-top:10px}
+.ap-links h3{font-size:13px;flex-wrap:wrap}
+.ap-links h3 small{font-size:11.5px;font-weight:450;color:var(--at-dim)}
+.ap-detail{margin-top:7px;border:1px solid #ded9f9;border-radius:9px;padding:10px 12px;background:#fcfbff;font-size:12.5px;color:var(--at-ink)}
+.ap-detail b{font-weight:620;flex-wrap:wrap}
+.ap-text{flex:1;display:grid;gap:4px;line-height:1.6}
+.ap-text small{color:var(--at-dim);font-size:11.5px}
+.ap-return{width:100%;justify-content:flex-start;background:#f6f4ff;border-bottom:1px solid #e6e2fc;padding:9px 15px;font-size:12px}
+.ap-return span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-compact:hover,.ap-detail:hover,.ap-return:hover{background:#eeebff}
+@media(max-width:500px){
+  .ap-compact,.ap-detail,.ap-return{gap:5px;padding:7px 9px}
+}

@@ -1,0 +1,366 @@
+{
+  "schema": "invaria-atlas/1",
+  "id": "java",
+  "pin": "fe9abad423097aebcc1f2a3c8815a746f253f452",
+  "sourceHash": "5df53c99c2c4a863de207332e23fe7dd2c6e3f775e4ad5d89b47202310014927",
+  "files": {
+    "core/src/main/java/com/google/googlejavaformat/java/Main.java": {
+      "sha256": "8030326ce8a7f85f74c4cb02c1df371b96054d4afb706b8a27bf19583d180b33",
+      "lines": 283
+    },
+    "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptionsParser.java": {
+      "sha256": "b82980a1e78ce0b673116182e731108a4ceffc1e627b560829730ac4041b495e",
+      "lines": 209
+    },
+    "core/src/main/java/com/google/googlejavaformat/java/FormatFileCallable.java": {
+      "sha256": "436996dc56ddbccd58a81892ae9e3005ee3497ebfec9771c29931120252be0eb",
+      "lines": 118
+    },
+    "core/src/test/java/com/google/googlejavaformat/java/MainTest.java": {
+      "sha256": "5d822eaa69fd8bd943e72e1adace715fda4b545e78962b80e45a8b22479068ba",
+      "lines": 693
+    },
+    "core/src/main/java/com/google/googlejavaformat/java/CommandLineOptions.java": {
+      "sha256": "90d98975b6226ae9783f421aa97933063efeda7e923ba00e153b5c91f5f568e2",
+      "lines": 304
+    }
+  },
+  "samples": {
+    "conflict": [
+      "    if (parameters.dryRun() && parameters.inPlace()) {",
+      "      throw new UsageException(\"cannot use --dry-run and --in-place at the same time\");",
+      "    }",
+      "    return parameters;"
+    ],
+    "flags": [
+      "        case \"--dry-run\":",
+      "          optionsBuilder.dryRun(true);",
+      "          break;",
+      "        case \"--set-exit-if-changed\":",
+      "          optionsBuilder.setExitIfChanged(true);",
+      "          break;"
+    ],
+    "submit": [
+      "      Path path = Paths.get(fileName);",
+      "      try {",
+      "        String input = new String(Files.readAllBytes(path), UTF_8);",
+      "        cs.submit(new FormatFileCallable(parameters, path, input, options));",
+      "        files++;"
+    ],
+    "diagnostics": [
+      "      if (result.exception() != null) {",
+      "        errWriter.print(result.exception().formatDiagnostics(path.toString(), result.input()));",
+      "        allOk = false;",
+      "        continue;",
+      "      }"
+    ],
+    "sameText": [
+      "    boolean changed() {",
+      "      return !input().equals(output());",
+      "    }"
+    ],
+    "status": [
+      "      boolean changed = result.changed();",
+      "      if (changed && parameters.setExitIfChanged()) {",
+      "        allOk = false;",
+      "      }"
+    ],
+    "write": [
+      "      if (parameters.inPlace()) {",
+      "        if (!changed) {",
+      "          continue; // preserve original file",
+      "        }",
+      "        try {",
+      "          Files.write(path, formatted.getBytes(UTF_8));"
+    ],
+    "initial": [
+      "    boolean allOk = true;"
+    ],
+    "noFlagTest": [
+      "    int exitCode =",
+      "        main.format(",
+      "            \"-n\",",
+      "            a.toAbsolutePath().toAbsolutePath().toString(),",
+      "            b.toAbsolutePath().toString(),",
+      "            c.toAbsolutePath().toString());",
+      "",
+      "    assertThat(exitCode).isEqualTo(0);",
+      "",
+      "    assertThat(out.toString())",
+      "        .isEqualTo(",
+      "            b.toAbsolutePath()",
+      "                + System.lineSeparator()",
+      "                + c.toAbsolutePath()",
+      "                + System.lineSeparator());",
+      "    assertThat(err.toString()).isEmpty();"
+    ],
+    "code": [
+      "    return allOk ? 0 : 1;"
+    ],
+    "strictTest": [
+      "                    .add(\"-n\")",
+      "                    .add(\"--set-exit-if-changed\")",
+      "                    .add(path.toAbsolutePath().toString())",
+      "                    .build())",
+      "            .redirectError(Redirect.PIPE)",
+      "            .redirectOutput(Redirect.PIPE)",
+      "            .start();",
+      "    process.waitFor();",
+      "    String err = new String(ByteStreams.toByteArray(process.getErrorStream()), UTF_8);",
+      "    String out = new String(ByteStreams.toByteArray(process.getInputStream()), UTF_8);",
+      "    assertThat(err).isEmpty();",
+      "    assertThat(out).isEqualTo(path.toAbsolutePath() + System.lineSeparator());",
+      "    assertThat(process.exitValue()).isEqualTo(1);"
+    ],
+    "defaults": [
+      "    private boolean dryRun = false;",
+      "    private boolean setExitIfChanged = false;"
+    ],
+    "print": [
+      "      } else if (parameters.dryRun()) {",
+      "        if (changed) {",
+      "          outWriter.println(path);",
+      "        }",
+      "      } else {",
+      "        outWriter.write(formatted);",
+      "      }"
+    ],
+    "getFlags": [
+      "  boolean dryRun() {",
+      "    return dryRun;",
+      "  }",
+      "",
+      "  /** Return exit code 1 if there are any formatting changes. */",
+      "  boolean setExitIfChanged() {",
+      "    return setExitIfChanged;",
+      "  }"
+    ],
+    "readFailure": [
+      "      } catch (IOException e) {",
+      "        errWriter.println(fileName + \": could not read file: \" + e.getMessage());",
+      "        allOk = false;",
+      "      }"
+    ],
+    "workerFailure": [
+      "      } catch (InterruptedException e) {",
+      "        errWriter.println(e.getMessage());",
+      "        allOk = false;",
+      "        continue;",
+      "      } catch (ExecutionException e) {",
+      "        errWriter.println(\"error: \" + e.getCause().getMessage());",
+      "        e.getCause().printStackTrace(errWriter);",
+      "        allOk = false;",
+      "        continue;",
+      "      }"
+    ],
+    "usage": [
+      "    } catch (UsageException e) {",
+      "      err.print(e.getMessage());",
+      "      // We return exit code 2 to differentiate usage issues from code formatting issues.",
+      "      return 2;",
+      "    } finally {",
+      "      err.flush();",
+      "      out.flush();",
+      "    }"
+    ],
+    "route": [
+      "    if (parameters.stdin()) {",
+      "      return formatStdin(parameters, options);",
+      "    } else {",
+      "      return formatFiles(parameters, options);",
+      "    }",
+      "  }"
+    ],
+    "invoke": [
+      "  static int main(InputStream in, PrintWriter out, PrintWriter err, String... args) {",
+      "    try {",
+      "      Main formatter = new Main(out, err, in);",
+      "      return formatter.format(args);"
+    ],
+    "writers": [
+      "  static int main(InputStream in, PrintStream out, PrintStream err, String... args) {",
+      "    PrintWriter outWriter = new PrintWriter(new OutputStreamWriter(out, UTF_8));",
+      "    PrintWriter errWriter = new PrintWriter(new OutputStreamWriter(err, UTF_8));",
+      "    return main(in, outWriter, errWriter, args);",
+      "  }"
+    ],
+    "cli": [
+      "  public static void main(String... args) {",
+      "    int result = main(System.in, System.out, System.err, args);",
+      "    System.exit(result);",
+      "  }"
+    ],
+    "writerBinding": [
+      "  public Main(PrintWriter outWriter, PrintWriter errWriter, InputStream inStream) {",
+      "    this.outWriter = outWriter;",
+      "    this.errWriter = errWriter;",
+      "    this.inStream = inStream;",
+      "  }"
+    ],
+    "startArgs": [
+      "  public int format(String... args) throws UsageException {",
+      "    CommandLineOptions parameters = processArgs(args);",
+      "    if (parameters.version()) {"
+    ],
+    "parse": [
+      "  public static CommandLineOptions processArgs(String... args) throws UsageException {",
+      "    CommandLineOptions parameters;",
+      "    try {",
+      "      parameters = CommandLineOptionsParser.parse(Arrays.asList(args));",
+      "    } catch (IllegalArgumentException e) {",
+      "      throw new UsageException(e.getMessage());",
+      "    } catch (Throwable t) {"
+    ],
+    "order": [
+      "    Iterator<String> it = expandedOptions.iterator();",
+      "    while (it.hasNext()) {",
+      "      String option = it.next();",
+      "      if (!option.startsWith(\"-\")) {",
+      "        optionsBuilder.filesBuilder().add(option).addAll(it);",
+      "        break;",
+      "      }"
+    ],
+    "inPlaceFlag": [
+      "      switch (flag) {",
+      "        case \"-i\":",
+      "        case \"-r\":",
+      "        case \"-replace\":",
+      "        case \"--replace\":",
+      "          optionsBuilder.inPlace(true);",
+      "          break;"
+    ],
+    "setFlags": [
+      "    Builder dryRun(boolean dryRun) {",
+      "      this.dryRun = dryRun;",
+      "      return this;",
+      "    }",
+      "",
+      "    Builder setExitIfChanged(boolean setExitIfChanged) {",
+      "      this.setExitIfChanged = setExitIfChanged;",
+      "      return this;",
+      "    }"
+    ],
+    "parseResult": [
+      "    }",
+      "    return optionsBuilder.build();",
+      "  }"
+    ],
+    "buildFlags": [
+      "          sortImports,",
+      "          removeUnusedImports,",
+      "          dryRun,",
+      "          setExitIfChanged,",
+      "          assumeFilename,",
+      "          reflowLongStrings,",
+      "          formatJavadoc);",
+      "    }"
+    ],
+    "buildCall": [
+      "    CommandLineOptions build() {",
+      "      return new CommandLineOptions(",
+      "          files.build(),",
+      "          inPlace,",
+      "          ImmutableRangeSet.copyOf(lines),"
+    ],
+    "argNames": [
+      "      boolean sortImports,",
+      "      boolean removeUnusedImports,",
+      "      boolean dryRun,",
+      "      boolean setExitIfChanged,",
+      "      Optional<String> assumeFilename,",
+      "      boolean reflowLongStrings,",
+      "      boolean formatJavadoc) {"
+    ],
+    "storeFlags": [
+      "    this.sortImports = sortImports;",
+      "    this.removeUnusedImports = removeUnusedImports;",
+      "    this.dryRun = dryRun;",
+      "    this.setExitIfChanged = setExitIfChanged;",
+      "    this.assumeFilename = assumeFilename;",
+      "    this.reflowLongStrings = reflowLongStrings;"
+    ],
+    "collect": [
+      "    List<FormatFileCallable.Result> results = new ArrayList<>();",
+      "    while (files > 0) {",
+      "      try {",
+      "        files--;",
+      "        results.add(cs.take().get());"
+    ],
+    "path": [
+      "    Collections.sort(results, comparing(FormatFileCallable.Result::path));",
+      "    for (FormatFileCallable.Result result : results) {",
+      "      Path path = result.path();",
+      "      if (result.exception() != null) {"
+    ],
+    "writeError": [
+      "        } catch (IOException e) {",
+      "          errWriter.println(path + \": could not write file: \" + e.getMessage());",
+      "          allOk = false;",
+      "          continue;",
+      "        }"
+    ],
+    "shutdown": [
+      "    if (!MoreExecutors.shutdownAndAwaitTermination(executorService, Duration.ofSeconds(5))) {",
+      "      errWriter.println(\"Failed to shut down ExecutorService\");",
+      "      allOk = false;",
+      "    }"
+    ],
+    "formatResult": [
+      "  public Result call() {",
+      "    try {",
+      "      if (parameters.fixImportsOnly()) {",
+      "        return Result.create(path, input, fixImports(input), /* exception= */ null);",
+      "      }",
+      "",
+      "      Formatter formatter = new Formatter(options);",
+      "      String formatted = formatter.formatSource(input, characterRanges(input).asRanges());",
+      "      formatted = fixImports(formatted);",
+      "      if (parameters.reflowLongStrings()) {",
+      "        formatted = StringWrapper.wrap(Formatter.MAX_LINE_LENGTH, formatted, formatter);",
+      "      }",
+      "      return Result.create(path, input, formatted, /* exception= */ null);",
+      "    } catch (FormatterException e) {",
+      "      return Result.create(path, input, /* output= */ null, e);",
+      "    }",
+      "  }"
+    ],
+    "fixImports": [
+      "  private String fixImports(String input) throws FormatterException {",
+      "    if (parameters.removeUnusedImports()) {",
+      "      input = RemoveUnusedImports.removeUnusedImports(input);",
+      "    }",
+      "    if (parameters.sortImports()) {",
+      "      input = ImportOrderer.reorderImports(input, options.style());",
+      "    }",
+      "    return input;",
+      "  }"
+    ],
+    "resultFields": [
+      "  @AutoValue",
+      "  abstract static class Result {",
+      "    abstract @Nullable Path path();",
+      "",
+      "    abstract String input();",
+      "",
+      "    abstract @Nullable String output();"
+    ],
+    "resultCreate": [
+      "    static Result create(",
+      "        @Nullable Path path,",
+      "        String input,",
+      "        @Nullable String output,",
+      "        @Nullable FormatterException exception) {",
+      "      return new AutoValue_FormatFileCallable_Result(path, input, output, exception);",
+      "    }"
+    ],
+    "shortFlag": [
+      "        case \"-n\":"
+    ]
+  },
+  "license": {
+    "file": "LICENSE",
+    "content": "The following Apache 2.0 license applies to all code in this package except\ngoogle-java-format-diff.py.\n\n                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n\n------------------------------------------------------------------------------\n\nThe following NCSA license applies only to google-java-format-diff.py.\n\n==============================================================================\nLLVM Release License\n==============================================================================\nUniversity of Illinois/NCSA\nOpen Source License\n\nCopyright (c) 2007-2015 University of Illinois at Urbana-Champaign.\nAll rights reserved.\n\nDeveloped by:\n\n    LLVM Team\n\n    University of Illinois at Urbana-Champaign\n\n    http://llvm.org\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal with\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies\nof the Software, and to permit persons to whom the Software is furnished to do\nso, subject to the following conditions:\n\n    * Redistributions of source code must retain the above copyright notice,\n      this list of conditions and the following disclaimers.\n\n    * Redistributions in binary form must reproduce the above copyright notice,\n      this list of conditions and the following disclaimers in the\n      documentation and/or other materials provided with the distribution.\n\n    * Neither the names of the LLVM Team, University of Illinois at\n      Urbana-Champaign, nor the names of its contributors may be used to\n      endorse or promote products derived from this Software without specific\n      prior written permission.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE\nCONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE\nSOFTWARE.\n\n==============================================================================\nThe LLVM software contains code written by third parties.  Such software will\nhave its own individual LICENSE.TXT file in the directory in which it appears.\nThis file will describe the copyrights, license, and restrictions which apply\nto that code.\n\nThe disclaimer of warranty in the University of Illinois Open Source License\napplies to all code in the LLVM Distribution, and nothing in any of the\nother licenses gives permission to use the names of the LLVM Team or the\nUniversity of Illinois to endorse or promote products derived from this\nSoftware.\n\nThe following pieces of software have additional or alternate copyrights,\nlicenses, and/or restrictions:\n\nProgram             Directory\n-------             ---------\n<none yet>\n\n",
+    "sha256": "2c7e23c8000fe553b6f380b5e365dd72198439174f1b6821d5e3b190b54af0dc"
+  },
+  "checksum": "c3ee1367549d311f96db0f4e8aed7190d5a2118970b0188246053bcab573d748"
+}

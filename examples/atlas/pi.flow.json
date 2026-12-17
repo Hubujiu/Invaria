@@ -1,0 +1,1627 @@
+{
+  "schema": "invaria-flow/1",
+  "id": "pi",
+  "pin": "e7eafcaa6663271ff9cd21c203113e31d07225a6",
+  "repo": "earendil-works/pi",
+  "name": "Pi",
+  "language": "TypeScript",
+  "category": "智能体循环",
+  "licenseFile": "LICENSE",
+  "purpose": "Pi 把模型的回答、工具调用和工具结果接成一轮轮对话。一次回复可以请求多项工具。",
+  "title": "工具被拦截，为什么 Pi 还会继续回答？",
+  "start": "answer",
+  "focus": "batch",
+  "boundary": "本批走并行路径，配置和各工具均未要求串行。假设没有追加消息、提前叫停、取消或异常。只判断是否发出请求。",
+  "nodes": [
+    {
+      "id": "answer",
+      "kind": "decision",
+      "label": "模型回复",
+      "entity": "助手消息",
+      "summary": "Pi 收到回复后才决定要不要调用工具。没有工具请求时，本次对话可以结束。",
+      "refs": [
+        {
+          "id": "calls",
+          "file": "packages/agent/src/agent-loop.ts",
+          "symbol": "runLoop",
+          "line": 268,
+          "match": "message.content.filter",
+          "start": 268,
+          "end": 273,
+          "why": "只提取工具请求。没有工具调用时，是否继续的初始值为假。",
+          "deps": [
+            {
+              "to": "stream",
+              "why": "模型回复从哪里进来？",
+              "line": 268,
+              "symbol": "message.content"
+            },
+            {
+              "to": "resume",
+              "why": "有工具调用时怎样分派？",
+              "line": 272,
+              "symbol": "toolCalls.length"
+            },
+            {
+              "to": "sdk",
+              "why": "如何从 Agent.prompt 进入循环？"
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "file": "packages/agent/src/agent.ts",
+          "symbol": "Agent.prompt",
+          "line": 394,
+          "match": "await this.runPromptMessages",
+          "start": 393,
+          "end": 395,
+          "why": "空闲时，提示输入转换成消息后交给运行器。",
+          "deps": [
+            {
+              "to": "agentStart",
+              "why": "状态对象怎样把提示交给循环？",
+              "line": 394,
+              "symbol": "runPromptMessages"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "kind": "decision",
+      "label": "工具预检",
+      "entity": "工具请求",
+      "summary": "Pi 逐项查找工具、整理并检查参数。执行前的规则可以单独拦下一项，其他项仍可执行。",
+      "refs": [
+        {
+          "id": "prepare",
+          "file": "packages/agent/src/agent-loop.ts",
+          "symbol": "prepareToolCall",
+          "line": 736,
+          "match": "validateToolArguments",
+          "start": 734,
+          "end": 742,
+          "why": "参数先由工具整理，再通过项目内校验器。拦截钩子收到的是整理并校验后的参数。",
+          "deps": [
+            {
+              "to": "validate",
+              "why": "自写校验器如何处理这些参数？",
+              "line": 736,
+              "symbol": "validateToolArguments"
+            },
+            {
+              "to": "blockFlag",
+              "why": "拦截以后是否同时要求结束？",
+              "line": 738,
+              "symbol": "config.beforeToolCall"
+            },
+            {
+              "to": "toolSelection",
+              "why": "哪个名字决定要调什么工具？"
+            },
+            {
+              "to": "argumentPrep",
+              "why": "参数怎样在校验之前被改写？",
+              "line": 735,
+              "symbol": "prepareToolCallArguments"
+            }
+          ]
+        },
+        {
+          "id": "planCalls",
+          "file": "packages/agent/src/agent-loop.ts",
+          "symbol": "executeToolCallsParallel",
+          "line": 610,
+          "match": "await prepareToolCall",
+          "start": 610,
+          "end": 618,
+          "why": "准备阶段按请求逐一判断。立即返回的项已有回执，不再安排工具执行。",
+          "deps": [
+            {
+              "to": "prepare",
+              "why": "放行前做哪几项检查？",
+              "line": 610,
+              "symbol": "prepareToolCall"
+            },
+            {
+              "to": "blockFlag",
+              "why": "被拦的项如何产生回执？",
+              "line": 611,
+              "symbol": "immediate"
+            },
+            {
+              "to": "scheduled",
+              "why": "其余项何时真正启动？"
+            },
+            {
+              "to": "queueResult",
+              "why": "放入立即回执后为什么不会再执行这一项？",
+              "line": 618,
+              "symbol": "finalizedCalls.push"
+            },
+            {
+              "to": "endNotice",
+              "why": "错误回执何时发出执行结束通知？",
+              "line": 617,
+              "symbol": "emitToolExecutionEnd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blocked",
+      "kind": "decision",
+      "label": "未执行的工具",
+      "entity": "错误回执",
+      "summary": "未通过检查或被拦截的工具会收到错误回执。拦截规则可以要求结束，但这只代表该工具的意见。",
+      "refs": [
+        {
+          "id": "blockFlag",
+          "file": "packages/agent/src/agent-loop.ts",
+          "symbol": "prepareToolCall",
+          "line": 756,
+          "match": "beforeResult.terminate === true",
+          "start": 754,
+          "end": 763,
+          "why": "拦截生成错误回执。只有钩子明确要求终止时，回执才带上终止标记。",
+          "deps": [
+            {
+              "to": "allStop",
+              "why": "这一项请求终止，是否足以结束整批？",
+              "line": 757,
+              "symbol": "result.terminate"
+            },
+            {
+              "to": "errorText",
+              "why": "错误原因写到哪里？",
+              "line": 755,
+              "symbol": "createErrorToolResult"
+            },
+            {
+              "to": "mixedHook",
+              "why": "仓库的混合批次用例拦截了哪一项？"
+            }
+          ]
+        },
+        {
+          "id": "failedCheck",
+          "file": "packages/agent/src/agent-loop.ts",
+          "symbol": "prepareToolCall",
+          "line": 775,
+          "match": "createErrorToolResult",
+          "start": 772,
+          "end": 778,
+          "why": "参数处理或执行前钩子抛错，也会生成立即返回的错误回执。"
+        }
+      ]
+    },
+    {
+      "id": "execute",
+      "kind": "action",
+      "label": "放行的工具",
+      "entity": "工具结果",
+      "summary": "通过检查的工具会继续执行。执行后的规则可以调整结果，整批以调整后的结束标记为准。",
+      "refs": [
+        {
+          "id": "executeOne",
+          "file": "packages/agent/src/agent-loop.ts",
+          "symbol": "executePreparedToolCall",
+          "line": 835,
+          "match": "await prepared.tool.execute",
+          "start": 834,
+          "end": 842,
+          "why": "调用准备好的工具实现。外部注册的具体工具可能成功、报错或产生副作用。",
+          "deps": [
+            {
+              "external": "AgentTool.execute",
+              "type": "dynamic",
+              "why": "工具由调用方注册。需要查它的实际对象，单凭工具名无法推断实现。",
+              "line": 835,
+              "symbol": "prepared.tool.execute"
+            },
+            {
+              "to": "scheduled",
+              "why": "并行路径何时启动这些调用？"
+            },
+            {
+              "to": "afterHook",
+              "why": "工具执行后谁还能改结束标记？"
+            }
+          ]
+        },
+        {
+          "id": "afterHook",
+          "file": "packages/agent/src/agent-loop.ts",
+          "symbol": "finalizeExecutedToolCall",
+          "line": 895,
+          "match": "afterResult.terminate ?? result.terminate",
+          "start": 890,
+          "end": 896,
+          "why": "执行后钩子的终止决定优先。没有明确改写时，沿用工具返回的标记。",
+          "deps": [
+            {
+              "to": "allStop",
+              "why": "所有工具都完成后如何决定？",
+              "line": 895,
+              "symbol": "result.terminate"
+            },
+            {
+              "to": "outcome",
+              "why": "调整后的结果怎样装入最终回执？",
+              "line": 895,
+              "symbol": "terminate"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "batch",
+      "kind": "decision",
+      "label": "整批结束条件",
+      "entity": "工具回执",
+      "summary": "只有所有工具都明确要求结束，整批才要求停止。只要有一项没要求结束，且没有其他规则提前叫停本轮，Pi 就会再问模型。",
+      "refs": [
+        {
+          "id": "allStop",
+          "file": "packages/agent/src/agent-loop.ts",
+          "symbol": "shouldTerminateToolBatch",
+          "line": 691,
+          "match": "finalizedCalls.every",
+          "start": 690,
+          "end": 692,
+          "why": "检查整批的最终回执，看每项是否都要求终止。出错或被拦截本身不决定是否继续。",
+          "deps": [
+            {
+              "to": "joined",
+              "why": "谁把每项的最终结果放在一起？",
+              "line": 691,
+              "symbol": "finalizedCalls"
+            },
+            {
+              "to": "resume",
+              "why": "批次决定怎样影响下一轮？"
+            },
+            {
+              "to": "blockFlag",
+              "why": "拦截项的终止标记来自哪里？",
+              "line": 691,
+              "symbol": "terminate"
+            },
+            {
+              "to": "mixedExpect",
+              "why": "项目测试预计模型会回答几次？"
+            }
+          ]
+        },
+        {
+          "id": "resume",
+          "file": "packages/agent/src/agent-loop.ts",
+          "symbol": "runLoop",
+          "line": 281,
+          "match": "hasMoreToolCalls = !executedToolBatch.terminate",
+          "start": 276,
+          "end": 281,
+          "why": "完整回复进入工具分派，截断回复只生成错误回执。两条路径都把整批终止结果取反，作为继续标记。",
+          "deps": [
+            {
+              "to": "turnOverride",
+              "why": "设好继续标记后，还有谁能在本轮结束前叫停？",
+              "line": 281,
+              "symbol": "hasMoreToolCalls"
+            },
+            {
+              "to": "loopTest",
+              "why": "这个继续标记在哪个条件中使用？",
+              "line": 281,
+              "symbol": "hasMoreToolCalls"
+            },
+            {
+              "to": "parallel",
+              "why": "这一批调用使用的是哪种调度方式？",
+              "line": 279,
+              "symbol": "executeToolCalls"
+            },
+            {
+              "to": "truncatedReply",
+              "why": "截断的工具为什么不会执行？",
+              "line": 278,
+              "symbol": "failToolCallsFromTruncatedMessage"
+            },
+            {
+              "to": "appendResults",
+              "why": "工具回执怎样追加进对话？",
+              "line": 280,
+              "symbol": "toolResults"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "kind": "result",
+      "label": "本次运行结束",
+      "entity": "智能体",
+      "summary": "没有待处理的消息或额外继续指令，Pi 发出结束事件。最后一条消息可以是工具回执。",
+      "refs": [
+        {
+          "id": "finishedRun",
+          "file": "packages/agent/src/agent-loop.ts",
+          "symbol": "runLoop",
+          "line": 329,
+          "match": "type: \"agent_end\"",
+          "start": 325,
+          "end": 330,
+          "why": "退出循环后发出 agent_end，其中包含本次新增的消息。",
+          "deps": [
+            {
+              "to": "followUp",
+              "why": "自然结束前还会看哪些消息？"
+            },
+            {
+              "to": "onlyBlocked",
+              "why": "全批只有一项被拦并要求终止，测试预期是什么？"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "truncated",
+      "kind": "action",
+      "label": "被截断的请求",
+      "entity": "错误回执",
+      "summary": "回复因长度上限截断时，所有工具都跳过执行。Pi 逐项记录错误，把结果带回模型。",
+      "refs": [
+        {
+          "id": "truncatedReply",
+          "file": "packages/agent/src/agent-loop.ts",
+          "symbol": "failToolCallsFromTruncatedMessage",
+          "line": 512,
+          "match": "return { messages, terminate: false }",
+          "start": 507,
+          "end": 513,
+          "why": "截断路径统一返回不终止，不能因有工具事件就断定执行过工具。",
+          "deps": [
+            {
+              "to": "truncError",
+              "why": "具体的错误回执如何构造？",
+              "line": 508,
+              "symbol": "createToolResultMessage"
+            },
+            {
+              "to": "resume",
+              "why": "不终止如何触发下一轮？",
+              "line": 512,
+              "symbol": "terminate"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aborted",
+      "kind": "error",
+      "label": "模型中断",
+      "entity": "助手消息",
+      "summary": "回复本身标为错误或取消时，当前轮立即结束，不再处理其中的工具请求。",
+      "refs": [
+        {
+          "id": "hardEnd",
+          "file": "packages/agent/src/agent-loop.ts",
+          "symbol": "runLoop",
+          "line": 254,
+          "match": "message.stopReason === \"error\"",
+          "start": 254,
+          "end": 265,
+          "why": "模型中断会直接发出本轮和本次运行的结束事件。工具执行错误走另一条路径。"
+        }
+      ],
+      "terminal": true
+    }
+  ],
+  "edges": [
+    {
+      "id": "answer-check",
+      "from": "answer",
+      "to": "check",
+      "when": "完整工具请求",
+      "signal": "进入工具预检",
+      "kind": "success"
+    },
+    {
+      "id": "answer-end",
+      "from": "answer",
+      "to": "end",
+      "when": "无需工具",
+      "signal": "正常回复且没有后续请求",
+      "kind": "success"
+    },
+    {
+      "id": "answer-truncated",
+      "from": "answer",
+      "to": "truncated",
+      "when": "工具请求截断",
+      "signal": "整批跳过执行，记录错误回执",
+      "kind": "failure"
+    },
+    {
+      "id": "answer-aborted",
+      "from": "answer",
+      "to": "aborted",
+      "when": "模型异常或取消",
+      "signal": "直接结束，不生成工具回执",
+      "kind": "failure"
+    },
+    {
+      "id": "check-blocked",
+      "from": "check",
+      "to": "blocked",
+      "when": "有未放行项",
+      "signal": "未放行项立即得到错误回执",
+      "kind": "failure"
+    },
+    {
+      "id": "check-execute",
+      "from": "check",
+      "to": "execute",
+      "when": "全部放行",
+      "signal": "执行本批工具",
+      "kind": "success"
+    },
+    {
+      "id": "blocked-execute",
+      "from": "blocked",
+      "to": "execute",
+      "when": "另有放行项",
+      "signal": "其余工具仍然执行",
+      "kind": "success"
+    },
+    {
+      "id": "blocked-batch",
+      "from": "blocked",
+      "to": "batch",
+      "when": "全未放行",
+      "signal": "整批都是立即返回的回执",
+      "kind": "success"
+    },
+    {
+      "id": "execute-batch",
+      "from": "execute",
+      "to": "batch",
+      "when": "结果齐备",
+      "signal": "包括已拦截的项和实际执行的项",
+      "kind": "success"
+    },
+    {
+      "id": "batch-answer",
+      "from": "batch",
+      "to": "answer",
+      "when": "并非全要结束",
+      "signal": "利用本批结果再问模型",
+      "kind": "loop"
+    },
+    {
+      "id": "batch-end",
+      "from": "batch",
+      "to": "end",
+      "when": "全部要求结束",
+      "signal": "没有追加消息时运行结束",
+      "kind": "success"
+    },
+    {
+      "id": "truncated-answer",
+      "from": "truncated",
+      "to": "answer",
+      "when": "反馈错误",
+      "signal": "让模型有机会重新发出完整请求",
+      "kind": "loop"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "mixed",
+      "label": "拦一项，另一项继续",
+      "walk": [
+        "answer",
+        "check",
+        "blocked",
+        "execute",
+        "batch",
+        "answer",
+        "end"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "single",
+      "label": "拦截并终止",
+      "walk": [
+        "answer",
+        "check",
+        "blocked",
+        "batch",
+        "end"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "allowed",
+      "label": "全部放行",
+      "walk": [
+        "answer",
+        "check",
+        "execute",
+        "batch",
+        "answer",
+        "end"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "cut",
+      "label": "请求截断",
+      "walk": [
+        "answer",
+        "truncated",
+        "answer",
+        "end"
+      ],
+      "illustration": true
+    },
+    {
+      "id": "interrupt",
+      "label": "模型中断",
+      "walk": [
+        "answer",
+        "aborted"
+      ],
+      "illustration": true
+    }
+  ],
+  "context": [
+    {
+      "id": "agentStart",
+      "file": "packages/agent/src/agent.ts",
+      "symbol": "Agent.runPromptMessages",
+      "line": 451,
+      "match": "await runAgentLoop",
+      "start": 450,
+      "end": 458,
+      "why": "这里传入上下文快照、循环配置、事件处理器和模型流函数。",
+      "deps": [
+        {
+          "to": "enterLoop",
+          "why": "从运行器如何到达主循环？",
+          "line": 451,
+          "symbol": "runAgentLoop"
+        },
+        {
+          "to": "config",
+          "why": "工具策略与回调从哪里传入？",
+          "line": 454,
+          "symbol": "createLoopConfig"
+        }
+      ]
+    },
+    {
+      "id": "enterLoop",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "runAgentLoop",
+      "line": 133,
+      "match": "await runLoop(",
+      "start": 133,
+      "end": 135,
+      "why": "新提示和上下文准备完成后，进入共享的 runLoop。",
+      "deps": [
+        {
+          "to": "stream",
+          "why": "每一轮从哪里取模型回复？",
+          "line": 133,
+          "symbol": "runLoop"
+        }
+      ]
+    },
+    {
+      "id": "config",
+      "file": "packages/agent/src/agent.ts",
+      "symbol": "Agent.createLoopConfig",
+      "line": 495,
+      "match": "beforeToolCall: this.beforeToolCall",
+      "start": 494,
+      "end": 499,
+      "why": "执行方式、前后钩子和轮次结束策略都可由调用方配置。",
+      "deps": [
+        {
+          "external": "beforeToolCall",
+          "type": "dynamic",
+          "why": "图中的拦截决定采用测试中的示例钩子。",
+          "line": 495,
+          "symbol": "beforeToolCall"
+        }
+      ]
+    },
+    {
+      "id": "stream",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "runLoop",
+      "line": 251,
+      "match": "await streamAssistantResponse",
+      "start": 250,
+      "end": 252,
+      "why": "完成可选的上下文和模型配置更新后，主循环向模型发出下一次请求。",
+      "deps": [
+        {
+          "to": "provider",
+          "why": "流函数在哪一行真正调用？",
+          "line": 251,
+          "symbol": "streamAssistantResponse"
+        },
+        {
+          "to": "hardEnd",
+          "why": "请求返回错误或被取消会怎样？",
+          "line": 251,
+          "symbol": "streamAssistantResponse"
+        }
+      ]
+    },
+    {
+      "id": "provider",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "streamAssistantResponse",
+      "line": 412,
+      "match": "await streamFunction",
+      "start": 412,
+      "end": 417,
+      "why": "流函数由配置传入。这里不推断某家服务实际返回了哪些工具请求。",
+      "deps": [
+        {
+          "external": "StreamFn",
+          "type": "dynamic",
+          "why": "具体请求实现可被替换，示例使用模拟模型。",
+          "line": 412,
+          "symbol": "streamFunction"
+        }
+      ]
+    },
+    {
+      "id": "appendResults",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "runLoop",
+      "line": 284,
+      "match": "currentContext.messages.push(result)",
+      "start": 283,
+      "end": 286,
+      "why": "无论是否继续，都先把本批回执放入当前上下文和新消息列表。"
+    },
+    {
+      "id": "parallel",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "executeToolCalls",
+      "line": 532,
+      "match": "return executeToolCallsParallel",
+      "start": 525,
+      "end": 533,
+      "why": "配置或任一工具要求串行就改走顺序执行。否则直接返回并行批次的结果，不再改写终止标记。",
+      "deps": [
+        {
+          "to": "planCalls",
+          "why": "并行批次如何逐项审核？",
+          "line": 532,
+          "symbol": "executeToolCallsParallel"
+        },
+        {
+          "to": "resume",
+          "why": "上层拿到这份结果后如何决定继续？",
+          "line": 532,
+          "symbol": "executeToolCallsParallel"
+        },
+        {
+          "to": "joined",
+          "why": "并行路径如何汇总结束标记？",
+          "line": 532,
+          "symbol": "executeToolCallsParallel"
+        }
+      ]
+    },
+    {
+      "id": "toolSelection",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "prepareToolCall",
+      "line": 725,
+      "match": "tools.find",
+      "start": 725,
+      "end": 731,
+      "why": "按名称查当前可用工具。找不到也会返回错误回执。"
+    },
+    {
+      "id": "argumentPrep",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "prepareToolCallArguments",
+      "line": 698,
+      "match": "tool.prepareArguments(toolCall.arguments)",
+      "start": 694,
+      "end": 701,
+      "why": "如果注册了参数整理函数，则在校验之前调用它。",
+      "deps": [
+        {
+          "external": "AgentTool.prepareArguments",
+          "type": "dynamic",
+          "why": "由工具自身提供，未注册则保留原调用。",
+          "line": 698,
+          "symbol": "tool.prepareArguments"
+        }
+      ]
+    },
+    {
+      "id": "validate",
+      "file": "packages/ai/src/utils/validation.ts",
+      "symbol": "validateToolArguments",
+      "line": 59,
+      "match": "getValidator(tool.parameters).parse",
+      "start": 54,
+      "end": 62,
+      "why": "校验原始参数的副本，再返回解析后的值。这一层来自仓库里的 pi-ai 包。",
+      "deps": [
+        {
+          "to": "cachedValidator",
+          "why": "校验器来自标准库还是本项目？",
+          "line": 59,
+          "symbol": "getValidator"
+        },
+        {
+          "to": "parse",
+          "why": "为什么字符串形式的数字也可能通过？",
+          "line": 59,
+          "symbol": ".parse"
+        },
+        {
+          "external": "structuredClone",
+          "type": "standard",
+          "why": "先复制参数，避免校验器修改会话里的原始调用。",
+          "line": 59,
+          "symbol": "structuredClone"
+        }
+      ]
+    },
+    {
+      "id": "cachedValidator",
+      "file": "packages/ai/src/utils/validation.ts",
+      "symbol": "getValidator",
+      "line": 15,
+      "match": "compile(schema",
+      "start": 15,
+      "end": 17,
+      "why": "本仓 pi-schema 编译校验器时启用了类型转换，并按参数结构缓存。",
+      "deps": [
+        {
+          "to": "compile",
+          "why": "开启类型转换会构造哪个类？",
+          "line": 15,
+          "symbol": "compile"
+        }
+      ]
+    },
+    {
+      "id": "compile",
+      "file": "packages/schema/src/validator.ts",
+      "symbol": "compile",
+      "line": 25,
+      "match": "new CoercingValidator",
+      "start": 23,
+      "end": 27,
+      "why": "开启转换时，返回项目内的 CoercingValidator。",
+      "deps": [
+        {
+          "to": "parse",
+          "why": "具体转换和校验的先后顺序？",
+          "line": 25,
+          "symbol": "CoercingValidator"
+        }
+      ]
+    },
+    {
+      "id": "parse",
+      "file": "packages/schema/src/validator.ts",
+      "symbol": "CoercingValidator.parse",
+      "line": 86,
+      "match": "this.validate(this.coerce(value))",
+      "start": 85,
+      "end": 87,
+      "why": "先尝试转换输入，再按结构校验。并非任意字符串都能转成数字。"
+    },
+    {
+      "id": "errorText",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "createErrorToolResult",
+      "line": 917,
+      "match": "type: \"text\"",
+      "start": 915,
+      "end": 920,
+      "why": "错误原因进入文本消息。这个帮助函数本身不设置终止标记。"
+    },
+    {
+      "id": "scheduled",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "executeToolCallsParallel",
+      "line": 647,
+      "match": "typeof entry === \"function\"",
+      "start": 646,
+      "end": 649,
+      "why": "遍历已收集的条目。被拦截的项直接沿用回执，其余项在这里启动。Promise.all 按输入顺序交回最终回执，供整批判断使用。",
+      "deps": [
+        {
+          "to": "entryList",
+          "why": "这组回执和待执行任务在哪里开始收集？",
+          "line": 647,
+          "symbol": "finalizedCalls"
+        },
+        {
+          "to": "queuedCall",
+          "why": "待执行项如何调用工具？",
+          "line": 647,
+          "symbol": "entry()"
+        },
+        {
+          "external": "Promise.all",
+          "type": "standard",
+          "why": "等待各项结果，并保留输入顺序。",
+          "line": 646,
+          "symbol": "Promise.all"
+        },
+        {
+          "to": "resultMessages",
+          "why": "模型收到的工具消息怎样组成？",
+          "line": 649,
+          "symbol": "messages"
+        }
+      ]
+    },
+    {
+      "id": "queuedCall",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "executeToolCallsParallel",
+      "line": 632,
+      "match": "await executePreparedToolCall",
+      "start": 632,
+      "end": 640,
+      "why": "放行后先执行，再应用执行后钩子。",
+      "deps": [
+        {
+          "to": "executeOne",
+          "why": "注册的工具在哪一行被调用？",
+          "line": 632,
+          "symbol": "executePreparedToolCall"
+        },
+        {
+          "to": "afterHook",
+          "why": "结束标记何时可以调整？",
+          "line": 633,
+          "symbol": "finalizeExecutedToolCall"
+        },
+        {
+          "to": "queueDone",
+          "why": "执行完成后，待执行函数究竟交回什么？",
+          "line": 633,
+          "symbol": "finalized"
+        }
+      ]
+    },
+    {
+      "id": "joined",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "executeToolCallsParallel",
+      "line": 658,
+      "match": "shouldTerminateToolBatch",
+      "start": 656,
+      "end": 660,
+      "why": "并行路径将整批的判断写入 terminate，与对话里的工具结果一起返回。",
+      "deps": [
+        {
+          "to": "parallel",
+          "why": "谁选择了并行批次并直接返回它的结果？",
+          "line": 658,
+          "symbol": "terminate"
+        },
+        {
+          "to": "allStop",
+          "why": "整批结束使用的是任一项还是所有项？",
+          "line": 658,
+          "symbol": "shouldTerminateToolBatch"
+        },
+        {
+          "to": "scheduled",
+          "why": "有错误回执和实际调用时如何汇合？",
+          "line": 658,
+          "symbol": "orderedFinalizedCalls"
+        },
+        {
+          "to": "resume",
+          "why": "主循环怎样使用 terminate？",
+          "line": 658,
+          "symbol": "terminate"
+        }
+      ]
+    },
+    {
+      "id": "loopTest",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "runLoop",
+      "line": 192,
+      "match": "while (hasMoreToolCalls",
+      "start": 192,
+      "end": 196,
+      "why": "工具要求继续或还有待处理消息时就进入下一轮。准备钩子可更新下一轮上下文，题中没有额外干预。",
+      "deps": [
+        {
+          "to": "stream",
+          "why": "下一轮在哪里请求模型？",
+          "line": 192,
+          "symbol": "hasMoreToolCalls"
+        },
+        {
+          "to": "nextSettings",
+          "why": "可选核查 1/5 · 进入下一轮后，如何应用准备好的消息和配置？",
+          "line": 196,
+          "symbol": "nextTurnSnapshot"
+        },
+        {
+          "to": "prepareRequest",
+          "why": "直接查看请求前的配置更新"
+        },
+        {
+          "to": "turnCallbacks",
+          "why": "使用 Agent 时，谁提供下一轮的准备逻辑？",
+          "line": 195,
+          "symbol": "prepareNextTurn"
+        }
+      ]
+    },
+    {
+      "id": "turnOverride",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "runLoop",
+      "line": 298,
+      "match": "decision?.action === \"end\"",
+      "start": 295,
+      "end": 308,
+      "why": "finishTurn 只有明确要求结束时才直接返回。循环末尾清除的是额外继续指令，工具批次留下的继续标记仍然有效。",
+      "deps": [
+        {
+          "to": "loopTest",
+          "why": "轮次没有被叫停，下一步看哪个条件？",
+          "line": 305,
+          "symbol": "hasMoreToolCalls"
+        }
+      ]
+    },
+    {
+      "id": "followUp",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "runLoop",
+      "line": 311,
+      "match": "config.getFollowUpMessages",
+      "start": 310,
+      "end": 317,
+      "why": "正常退出内层循环后，仍要检查后续消息。"
+    },
+    {
+      "id": "truncError",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "failToolCallsFromTruncatedMessage",
+      "line": 503,
+      "match": "the response hit the output token limit",
+      "start": 500,
+      "end": 506,
+      "why": "回复触及输出限制时，即使参数看起来合法，工具也不会被调用。"
+    },
+    {
+      "id": "mixedHook",
+      "file": "packages/agent/test/agent-loop.test.ts",
+      "symbol": "agent-loop.test.ts",
+      "line": 1990,
+      "match": "value === \"first\"",
+      "start": 1987,
+      "end": 1992,
+      "why": "静态测试样例仅拦第一项，并给它设置终止标记。",
+      "deps": [
+        {
+          "to": "mixedExpect",
+          "why": "这个用例断言哪些调用发生？"
+        }
+      ]
+    },
+    {
+      "id": "mixedExpect",
+      "file": "packages/agent/test/agent-loop.test.ts",
+      "symbol": "agent-loop.test.ts",
+      "line": 2019,
+      "match": "expect(llmCalls).toBe(2)",
+      "start": 2018,
+      "end": 2020,
+      "why": "仓库断言仅第二项执行、模型被请求两次。这里阅读测试，没有运行。",
+      "deps": [
+        {
+          "to": "mixedHook",
+          "why": "具体的测试前置条件是什么？"
+        }
+      ]
+    },
+    {
+      "id": "onlyBlocked",
+      "file": "packages/agent/test/agent-loop.test.ts",
+      "symbol": "agent-loop.test.ts",
+      "line": 1956,
+      "match": "expect(llmCalls).toBe(1)",
+      "start": 1955,
+      "end": 1961,
+      "why": "单项拦截且要求终止时，测试预期工具没执行、模型仅被请求一次。",
+      "deps": [
+        {
+          "to": "singleHook",
+          "why": "这个用例有没有设置终止标记？"
+        }
+      ]
+    },
+    {
+      "id": "singleHook",
+      "file": "packages/agent/test/agent-loop.test.ts",
+      "symbol": "agent-loop.test.ts",
+      "line": 1929,
+      "match": "block: true",
+      "start": 1927,
+      "end": 1930,
+      "why": "拦截和终止同时开启。"
+    },
+    {
+      "id": "prepareRequest",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "runLoop",
+      "line": 228,
+      "match": "const requestUpdate = await config.prepareRequest",
+      "start": 226,
+      "end": 237,
+      "why": "请求前可调整模型与上下文。这里处理的是请求配置，finishTurn 的提前结束检查发生在上一轮。",
+      "deps": [
+        {
+          "to": "requestSettings",
+          "why": "可选核查 5/5 · 新的模型配置会让本轮提前结束吗？",
+          "line": 236,
+          "symbol": "requestUpdate"
+        },
+        {
+          "to": "stream",
+          "why": "准备结束后，哪一行开始请求模型？",
+          "line": 236,
+          "symbol": "requestUpdate"
+        },
+        {
+          "to": "turnCallbacks",
+          "why": "使用 Agent 时，谁提供请求准备函数？",
+          "line": 228,
+          "symbol": "prepareRequest"
+        }
+      ]
+    },
+    {
+      "id": "nextSettings",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "runLoop",
+      "line": 198,
+      "match": "preparedMessages = nextTurnSnapshot.messages",
+      "start": 197,
+      "end": 209,
+      "why": "只有准备函数返回了新配置，才会替换上下文、消息、模型或推理设置。这里没有主动结束循环的分支。",
+      "deps": [
+        {
+          "to": "pendingPoll",
+          "why": "可选核查 2/5 · 准备期间有新消息怎么办？"
+        }
+      ]
+    },
+    {
+      "id": "pendingPoll",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "runLoop",
+      "line": 214,
+      "match": "await config.getSteeringMessages",
+      "start": 210,
+      "end": 218,
+      "why": "上次没有取到消息时才再检查队列，然后通知新一轮开始。",
+      "deps": [
+        {
+          "to": "stageMessages",
+          "why": "可选核查 3/5 · 消息怎样进入对话？"
+        },
+        {
+          "to": "pollAgent",
+          "why": "使用 Agent 时怎样从队列取消息？",
+          "line": 214,
+          "symbol": "getSteeringMessages"
+        },
+        {
+          "to": "eventSink",
+          "why": "事件通知有何返回约定？",
+          "line": 216,
+          "symbol": "emit"
+        }
+      ]
+    },
+    {
+      "id": "stageMessages",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "runLoop",
+      "line": 220,
+      "match": "declareToolChanges(currentContext",
+      "start": 219,
+      "end": 225,
+      "why": "先处理可用工具的变化，再把消息逐条加入当前上下文和本轮消息列表。即使没有消息，后面的请求准备仍会继续。",
+      "deps": [
+        {
+          "to": "prepareRequest",
+          "why": "可选核查 4/5 · 发起请求前还能调整什么？"
+        },
+        {
+          "to": "toolChanges",
+          "why": "项目怎样处理工具清单变化？",
+          "line": 220,
+          "symbol": "declareToolChanges"
+        },
+        {
+          "to": "eventSink",
+          "why": "事件通知会给出结束决定吗？",
+          "line": 221,
+          "symbol": "emit"
+        }
+      ]
+    },
+    {
+      "id": "requestSettings",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "runLoop",
+      "line": 240,
+      "match": "model: requestUpdate.model",
+      "start": 238,
+      "end": 249,
+      "why": "这里只更新模型和推理设置。准备过程正常返回后，下一条语句就调用模型回复函数。",
+      "deps": [
+        {
+          "to": "stream",
+          "why": "查看紧接着的模型请求"
+        }
+      ]
+    },
+    {
+      "id": "turnCallbacks",
+      "file": "packages/agent/src/agent.ts",
+      "symbol": "Agent.createLoopConfig",
+      "line": 500,
+      "match": "prepareNextTurn:",
+      "start": 498,
+      "end": 508,
+      "why": "Agent 把请求准备函数交给主循环。准备下一轮时，优先调用接收上下文的版本。两种都没有时该步骤留空。",
+      "deps": [
+        {
+          "to": "callbackSources",
+          "why": "这些回调由谁提供？",
+          "line": 501,
+          "symbol": "prepareNextTurnWithContext"
+        }
+      ]
+    },
+    {
+      "id": "callbackSources",
+      "file": "packages/agent/src/agent.ts",
+      "symbol": "Agent.constructor",
+      "line": 257,
+      "match": "this.prepareRequest = runtimeOptions.prepareRequest",
+      "start": 256,
+      "end": 259,
+      "why": "这些回调来自创建 Agent 时的选项。具体实现取决于调用者，这里只确认接入位置。",
+      "deps": [
+        {
+          "external": "finishTurn",
+          "why": "外部规则可要求结束。本题没有提前叫停。",
+          "type": "dynamic",
+          "line": 256,
+          "symbol": "finishTurn"
+        },
+        {
+          "external": "prepareRequest",
+          "why": "调用者可定义请求准备过程。",
+          "type": "dynamic",
+          "line": 257,
+          "symbol": "prepareRequest"
+        },
+        {
+          "external": "prepareNextTurn",
+          "why": "调用者可定义下一轮准备过程。",
+          "type": "dynamic",
+          "line": 258,
+          "symbol": "prepareNextTurn"
+        },
+        {
+          "external": "prepareNextTurnWithContext",
+          "why": "调用者可提供接收上下文的准备过程。",
+          "type": "dynamic",
+          "line": 259,
+          "symbol": "prepareNextTurnWithContext"
+        }
+      ]
+    },
+    {
+      "id": "pollAgent",
+      "file": "packages/agent/src/agent.ts",
+      "symbol": "Agent.createLoopConfig",
+      "line": 517,
+      "match": "return this.steeringQueue.drain()",
+      "start": 512,
+      "end": 518,
+      "why": "Agent 可跳过首次查询，之后按队列策略取出消息。",
+      "deps": [
+        {
+          "to": "pollQueue",
+          "why": "一次取出一条还是全部？",
+          "line": 517,
+          "symbol": "drain"
+        }
+      ]
+    },
+    {
+      "id": "pollQueue",
+      "file": "packages/agent/src/agent.ts",
+      "symbol": "PendingMessageQueue.drain",
+      "line": 174,
+      "match": "const drained = this.peek()",
+      "start": 167,
+      "end": 177,
+      "why": "模式为 all 时取全部，否则最多取一条。取出的条目从队列移除。"
+    },
+    {
+      "id": "eventSink",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "AgentEventSink",
+      "line": 35,
+      "match": "export type AgentEventSink",
+      "start": 35,
+      "end": 35,
+      "why": "事件接收函数约定返回空值或完成通知。调用方等待它完成，本题假设它正常返回。",
+      "deps": [
+        {
+          "external": "AgentEventSink",
+          "why": "具体事件接收函数由调用方传入。",
+          "type": "dynamic",
+          "line": 35,
+          "symbol": "AgentEventSink"
+        }
+      ]
+    },
+    {
+      "id": "toolChanges",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "declareToolChanges",
+      "line": 356,
+      "match": "const changes = getToolStateChanges",
+      "start": 342,
+      "end": 359,
+      "why": "检查待处理消息中最后一条系统消息，再对比对话里已声明的工具与当前可执行的工具。",
+      "deps": [
+        {
+          "to": "changedMessages",
+          "why": "工具有变化时会生成什么消息？",
+          "line": 356,
+          "symbol": "changes"
+        },
+        {
+          "to": "readToolState",
+          "why": "怎样读取对话中已有的工具？",
+          "line": 357,
+          "symbol": "getCurrentTools"
+        },
+        {
+          "to": "compareTools",
+          "why": "如何找出新增和移除的工具？",
+          "line": 356,
+          "symbol": "getToolStateChanges"
+        },
+        {
+          "to": "toolDeclaration",
+          "why": "比较之前保留哪些工具信息？",
+          "line": 358,
+          "symbol": "toToolDeclaration"
+        },
+        {
+          "to": "changeFields",
+          "why": "如何替换消息里的工具字段？",
+          "line": 353,
+          "symbol": "withToolChanges"
+        }
+      ]
+    },
+    {
+      "id": "changedMessages",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "declareToolChanges",
+      "line": 367,
+      "match": "if (unchanged) return pendingMessages",
+      "start": 360,
+      "end": 372,
+      "why": "这里的 return 只向主循环交回消息列表。有变动时更新已有系统消息，或插入新的系统消息。",
+      "deps": [
+        {
+          "to": "changeFields",
+          "why": "如何把工具变动写入系统消息？",
+          "line": 368,
+          "symbol": "withToolChanges"
+        },
+        {
+          "to": "stageMessages",
+          "why": "返回的列表交给主循环后做什么？"
+        }
+      ]
+    },
+    {
+      "id": "changeFields",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "withToolChanges",
+      "line": 377,
+      "match": "function withToolChanges",
+      "start": 377,
+      "end": 384,
+      "why": "复制原系统消息并替换工具变动字段，空列表省略。"
+    },
+    {
+      "id": "readToolState",
+      "file": "packages/ai/src/utils/transcript.ts",
+      "symbol": "getCurrentTools",
+      "line": 58,
+      "match": "export function getCurrentTools",
+      "start": 58,
+      "end": 66,
+      "why": "按顺序处理系统消息，以工具名称为键更新清单。",
+      "deps": [
+        {
+          "to": "isSystem",
+          "why": "如何识别系统消息？",
+          "line": 61,
+          "symbol": "isSystemMessage"
+        }
+      ]
+    },
+    {
+      "id": "isSystem",
+      "file": "packages/ai/src/utils/transcript.ts",
+      "symbol": "isSystemMessage",
+      "line": 43,
+      "match": "message.role === \"system\"",
+      "start": 42,
+      "end": 44,
+      "why": "只按消息角色识别系统消息。"
+    },
+    {
+      "id": "compareTools",
+      "file": "packages/ai/src/utils/transcript.ts",
+      "symbol": "getToolStateChanges",
+      "line": 150,
+      "match": "export function getToolStateChanges",
+      "start": 150,
+      "end": 167,
+      "why": "按名称比较工具声明。定义改变时，旧声明算移除，新声明算新增。",
+      "deps": [
+        {
+          "to": "sameTool",
+          "why": "两个同名工具的声明怎样判断相等？",
+          "line": 157,
+          "symbol": "declarationsEqual"
+        },
+        {
+          "to": "toolDeclaration",
+          "why": "新增工具保留哪些信息？",
+          "line": 159,
+          "symbol": "toToolDeclaration"
+        }
+      ]
+    },
+    {
+      "id": "sameTool",
+      "file": "packages/ai/src/utils/transcript.ts",
+      "symbol": "declarationsEqual",
+      "line": 141,
+      "match": "JSON.stringify(toToolDeclaration",
+      "start": 140,
+      "end": 142,
+      "why": "只比较工具声明的序列化结果。",
+      "deps": [
+        {
+          "to": "toolDeclaration",
+          "why": "哪些字段组成工具声明？",
+          "line": 141,
+          "symbol": "toToolDeclaration"
+        }
+      ]
+    },
+    {
+      "id": "toolDeclaration",
+      "file": "packages/ai/src/utils/transcript.ts",
+      "symbol": "toToolDeclaration",
+      "line": 123,
+      "match": "export function toToolDeclaration",
+      "start": 123,
+      "end": 130,
+      "why": "声明保留名称、描述、参数和可选采样约束，不携带执行函数。"
+    },
+    {
+      "id": "entryList",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "executeToolCallsParallel",
+      "line": 600,
+      "match": "const finalizedCalls:",
+      "start": 600,
+      "end": 609,
+      "why": "创建一个空列表，按模型请求工具的顺序逐项检查。",
+      "deps": [
+        {
+          "to": "planCalls",
+          "why": "哪些项直接放入回执？",
+          "line": 602,
+          "symbol": "toolCall"
+        },
+        {
+          "to": "eventSink",
+          "why": "工具开始事件由谁接收？",
+          "line": 603,
+          "symbol": "emit"
+        }
+      ]
+    },
+    {
+      "id": "queueResult",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "executeToolCallsParallel",
+      "line": 622,
+      "match": "finalizedCalls.push(async ()",
+      "start": 619,
+      "end": 631,
+      "why": "已有回执的项直接继续检查下一项。其余项先放入一个待执行函数，函数在整批汇合时启动。若已取消，函数会交回错误回执。",
+      "deps": [
+        {
+          "to": "queuedCall",
+          "why": "没有取消时，如何执行并整理回执？"
+        },
+        {
+          "to": "scheduled",
+          "why": "这些函数统一在哪里启动？",
+          "line": 622,
+          "symbol": "finalizedCalls"
+        },
+        {
+          "to": "errorText",
+          "why": "取消时会得到什么错误回执？",
+          "line": 626,
+          "symbol": "createErrorToolResult"
+        }
+      ]
+    },
+    {
+      "id": "outcome",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "finalizeExecutedToolCall",
+      "line": 909,
+      "match": "result,",
+      "start": 907,
+      "end": 913,
+      "why": "最终回执保留工具请求、执行结果、错误状态和耗时。结束标记位于结果内部。",
+      "deps": [
+        {
+          "to": "queueDone",
+          "why": "这个回执由哪里交回整批？"
+        }
+      ]
+    },
+    {
+      "id": "queueDone",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "executeToolCallsParallel",
+      "line": 642,
+      "match": "return finalized",
+      "start": 641,
+      "end": 644,
+      "why": "发送执行结束事件，随后把最终回执交给等待整批完成的 Promise.all。",
+      "deps": [
+        {
+          "to": "scheduled",
+          "why": "哪一行接收所有最终回执？",
+          "line": 642,
+          "symbol": "finalized"
+        },
+        {
+          "to": "endNotice",
+          "why": "执行结束事件包含哪些字段？",
+          "line": 641,
+          "symbol": "emitToolExecutionEnd"
+        }
+      ]
+    },
+    {
+      "id": "endNotice",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "emitToolExecutionEnd",
+      "line": 924,
+      "match": "type: \"tool_execution_end\"",
+      "start": 922,
+      "end": 931,
+      "why": "工具执行结束通知包含结果和错误信息。发送通知后，调用处仍自行保存回执。",
+      "deps": [
+        {
+          "to": "eventSink",
+          "why": "事件接收函数如何接入？",
+          "line": 923,
+          "symbol": "emit"
+        }
+      ]
+    },
+    {
+      "id": "resultMessages",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "executeToolCallsParallel",
+      "line": 651,
+      "match": "createToolResultMessage(finalized)",
+      "start": 650,
+      "end": 654,
+      "why": "按顺序把回执转成对话消息并发出通知。整批是否结束则直接读取原始回执。",
+      "deps": [
+        {
+          "to": "toMessage",
+          "why": "对话消息保留了回执的哪些字段？",
+          "line": 651,
+          "symbol": "createToolResultMessage"
+        },
+        {
+          "to": "messageNotice",
+          "why": "消息通知发给谁？",
+          "line": 652,
+          "symbol": "emitToolResultMessage"
+        },
+        {
+          "to": "joined",
+          "why": "消息和整批终止标记怎样一起返回？",
+          "line": 653,
+          "symbol": "messages"
+        }
+      ]
+    },
+    {
+      "id": "toMessage",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "createToolResultMessage",
+      "line": 933,
+      "match": "function createToolResultMessage",
+      "start": 933,
+      "end": 947,
+      "why": "对话消息里包含调用编号、工具名、内容、错误状态等。结束标记仍留在原回执里。"
+    },
+    {
+      "id": "messageNotice",
+      "file": "packages/agent/src/agent-loop.ts",
+      "symbol": "emitToolResultMessage",
+      "line": 949,
+      "match": "async function emitToolResultMessage",
+      "start": 949,
+      "end": 952,
+      "why": "工具消息分别触发消息开始和消息结束通知。",
+      "deps": [
+        {
+          "to": "eventSink",
+          "why": "事件的返回约定是什么？",
+          "line": 950,
+          "symbol": "emit"
+        }
+      ]
+    }
+  ]
+}

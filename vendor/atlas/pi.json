@@ -1,0 +1,650 @@
+{
+  "schema": "invaria-atlas/1",
+  "id": "pi",
+  "pin": "e7eafcaa6663271ff9cd21c203113e31d07225a6",
+  "sourceHash": "7a0d2a4dacd34f26d908633a87bae6e091d1eaf66c3e288826bac4daa2f187da",
+  "files": {
+    "packages/agent/src/agent-loop.ts": {
+      "sha256": "62480ec03f459676bb05a3536daafb7a66c162d963ad1115824d80c472004379",
+      "lines": 952
+    },
+    "packages/agent/src/agent.ts": {
+      "sha256": "30d3ff1c0f5bc01ff4649f4b79cc277b8f230f42c115abba495e0dc3e1c4b5fe",
+      "lines": 629
+    },
+    "packages/ai/src/utils/validation.ts": {
+      "sha256": "78675918c09c649aba19b6d268cc07aacb25629351ae2950d18d5b3d282867ad",
+      "lines": 69
+    },
+    "packages/schema/src/validator.ts": {
+      "sha256": "173734355e3c770dad137503635e87e2438fc2769f37800470cb0b555ea182cd",
+      "lines": 104
+    },
+    "packages/agent/test/agent-loop.test.ts": {
+      "sha256": "2e3e8918fef55a265ed6e1e8a1998c84ce266d73c7994536a2665c520ee22bf0",
+      "lines": 2375
+    },
+    "packages/ai/src/utils/transcript.ts": {
+      "sha256": "1a99597907e03b3716de601e3beff5b97698f8b1d5ba67f71f37eeea57b92218",
+      "lines": 263
+    }
+  },
+  "samples": {
+    "calls": [
+      "\t\t\tconst toolCalls = message.content.filter((c) => c.type === \"toolCall\");",
+      "",
+      "\t\t\tconst toolResults: ToolResultMessage[] = [];",
+      "\t\t\thasMoreToolCalls = false;",
+      "\t\t\tif (toolCalls.length > 0) {",
+      "\t\t\t\t// A \"length\" stop means the output was cut off by the token limit, so"
+    ],
+    "sdk": [
+      "\t\tconst messages = this.normalizePromptInput(input, images);",
+      "\t\tawait this.runPromptMessages(messages);",
+      "\t}"
+    ],
+    "prepare": [
+      "\ttry {",
+      "\t\tconst preparedToolCall = prepareToolCallArguments(tool, toolCall);",
+      "\t\tconst validatedArgs = validateToolArguments(tool, preparedToolCall);",
+      "\t\tif (config.beforeToolCall) {",
+      "\t\t\tconst beforeResult = await config.beforeToolCall(",
+      "\t\t\t\t{",
+      "\t\t\t\t\tassistantMessage,",
+      "\t\t\t\t\ttoolCall,",
+      "\t\t\t\t\targs: validatedArgs,"
+    ],
+    "planCalls": [
+      "\t\tconst preparation = await prepareToolCall(currentContext, assistantMessage, toolCall, config, signal);",
+      "\t\tif (preparation.kind === \"immediate\") {",
+      "\t\t\tconst finalized = {",
+      "\t\t\t\ttoolCall,",
+      "\t\t\t\tresult: preparation.result,",
+      "\t\t\t\tisError: preparation.isError,",
+      "\t\t\t} satisfies FinalizedToolCallOutcome;",
+      "\t\t\tawait emitToolExecutionEnd(finalized, emit);",
+      "\t\t\tfinalizedCalls.push(finalized);"
+    ],
+    "blockFlag": [
+      "\t\t\tif (beforeResult?.block) {",
+      "\t\t\t\tconst result = createErrorToolResult(beforeResult.reason || \"Tool execution was blocked\");",
+      "\t\t\t\tif (beforeResult.terminate === true) {",
+      "\t\t\t\t\tresult.terminate = true;",
+      "\t\t\t\t}",
+      "\t\t\t\treturn {",
+      "\t\t\t\t\tkind: \"immediate\",",
+      "\t\t\t\t\tresult,",
+      "\t\t\t\t\tisError: true,",
+      "\t\t\t\t};"
+    ],
+    "failedCheck": [
+      "\t} catch (error) {",
+      "\t\treturn {",
+      "\t\t\tkind: \"immediate\",",
+      "\t\t\tresult: createErrorToolResult(error instanceof Error ? error.message : String(error)),",
+      "\t\t\tisError: true,",
+      "\t\t};",
+      "\t}"
+    ],
+    "executeOne": [
+      "\ttry {",
+      "\t\tconst result = await prepared.tool.execute(",
+      "\t\t\tprepared.toolCall.id,",
+      "\t\t\tprepared.args as never,",
+      "\t\t\tsignal,",
+      "\t\t\t(partialResult) => {",
+      "\t\t\t\tif (!acceptingUpdates) return;",
+      "\t\t\t\tupdateEvents.push(Promise.resolve(onUpdate(partialResult)));",
+      "\t\t\t},"
+    ],
+    "afterHook": [
+      "\t\t\t\tresult = {",
+      "\t\t\t\t\t...result,",
+      "\t\t\t\t\tcontent: afterResult.content ?? result.content,",
+      "\t\t\t\t\tdetails: afterResult.details ?? result.details,",
+      "\t\t\t\t\tusage: afterResult.usage ?? result.usage,",
+      "\t\t\t\t\tterminate: afterResult.terminate ?? result.terminate,",
+      "\t\t\t\t};"
+    ],
+    "allStop": [
+      "function shouldTerminateToolBatch(finalizedCalls: FinalizedToolCallOutcome[]): boolean {",
+      "\treturn finalizedCalls.length > 0 && finalizedCalls.every((finalized) => finalized.result.terminate === true);",
+      "}"
+    ],
+    "resume": [
+      "\t\t\t\tconst executedToolBatch =",
+      "\t\t\t\t\tmessage.stopReason === \"length\"",
+      "\t\t\t\t\t\t? await failToolCallsFromTruncatedMessage(toolCalls, emit)",
+      "\t\t\t\t\t\t: await executeToolCalls(currentContext, message, config, signal, emit);",
+      "\t\t\t\ttoolResults.push(...executedToolBatch.messages);",
+      "\t\t\t\thasMoreToolCalls = !executedToolBatch.terminate;"
+    ],
+    "finishedRun": [
+      "\t\t// No more messages, exit",
+      "\t\tbreak;",
+      "\t}",
+      "",
+      "\tawait emit({ type: \"agent_end\", messages: newMessages });",
+      "}"
+    ],
+    "truncatedReply": [
+      "\t\tawait emitToolExecutionEnd(finalized, emit);",
+      "\t\tconst toolResultMessage = createToolResultMessage(finalized);",
+      "\t\tawait emitToolResultMessage(toolResultMessage, emit);",
+      "\t\tmessages.push(toolResultMessage);",
+      "\t}",
+      "\treturn { messages, terminate: false };",
+      "}"
+    ],
+    "hardEnd": [
+      "\t\t\tif (message.stopReason === \"error\" || message.stopReason === \"aborted\") {",
+      "\t\t\t\tlastCompletedTurn = {",
+      "\t\t\t\t\tmessage,",
+      "\t\t\t\t\ttoolResults: [],",
+      "\t\t\t\t\tcontext: currentContext,",
+      "\t\t\t\t\tnewMessages,",
+      "\t\t\t\t};",
+      "\t\t\t\tawait config.finishTurn?.(lastCompletedTurn, signal);",
+      "\t\t\t\tawait emit({ type: \"turn_end\", message, toolResults: [] });",
+      "\t\t\t\tawait emit({ type: \"agent_end\", messages: newMessages });",
+      "\t\t\t\treturn;",
+      "\t\t\t}"
+    ],
+    "agentStart": [
+      "\t\tawait this.runWithLifecycle(async (signal) => {",
+      "\t\t\tawait runAgentLoop(",
+      "\t\t\t\tmessages,",
+      "\t\t\t\tthis.createContextSnapshot(),",
+      "\t\t\t\tthis.createLoopConfig(options),",
+      "\t\t\t\t(event) => this.processEvents(event),",
+      "\t\t\t\tsignal,",
+      "\t\t\t\tthis.streamFunction,",
+      "\t\t\t);"
+    ],
+    "enterLoop": [
+      "\tawait runLoop(currentContext, newMessages, config, signal, emit, streamFn ?? getDefaultStreamFn());",
+      "\treturn newMessages;",
+      "}"
+    ],
+    "config": [
+      "\t\t\ttoolExecution: this.toolExecution,",
+      "\t\t\tbeforeToolCall: this.beforeToolCall,",
+      "\t\t\tafterToolCall: this.afterToolCall,",
+      "\t\t\tmissingToolError: this.missingToolError,",
+      "\t\t\tfinishTurn: this.finishTurn,",
+      "\t\t\tprepareRequest: this.prepareRequest,"
+    ],
+    "stream": [
+      "\t\t\t// Stream assistant response",
+      "\t\t\tconst message = await streamAssistantResponse(currentContext, config, signal, emit, streamFunction);",
+      "\t\t\tnewMessages.push(message);"
+    ],
+    "provider": [
+      "\tconst response = await streamFunction(config.model, llmContext, {",
+      "\t\t...config,",
+      "\t\tapiKey: resolvedApiKey,",
+      "\t\tidentity: mergeClientIdentity(DEFAULT_AGENT_IDENTITY, config.identity),",
+      "\t\tsignal,",
+      "\t});"
+    ],
+    "appendResults": [
+      "\t\t\t\tfor (const result of toolResults) {",
+      "\t\t\t\t\tcurrentContext.messages.push(result);",
+      "\t\t\t\t\tnewMessages.push(result);",
+      "\t\t\t\t}"
+    ],
+    "parallel": [
+      "\tconst toolCalls = assistantMessage.content.filter((c) => c.type === \"toolCall\");",
+      "\tconst hasSequentialToolCall = toolCalls.some(",
+      "\t\t(tc) => currentContext.tools?.find((t) => t.name === tc.name)?.executionMode === \"sequential\",",
+      "\t);",
+      "\tif (config.toolExecution === \"sequential\" || hasSequentialToolCall) {",
+      "\t\treturn executeToolCallsSequential(currentContext, assistantMessage, toolCalls, config, signal, emit);",
+      "\t}",
+      "\treturn executeToolCallsParallel(currentContext, assistantMessage, toolCalls, config, signal, emit);",
+      "}"
+    ],
+    "toolSelection": [
+      "\tconst tool = tools.find((t) => t.name === toolCall.name);",
+      "\tif (!tool) {",
+      "\t\treturn {",
+      "\t\t\tkind: \"immediate\",",
+      "\t\t\tresult: createErrorToolResult(config.missingToolError?.(toolCall) ?? `Tool ${toolCall.name} not found`),",
+      "\t\t\tisError: true,",
+      "\t\t};"
+    ],
+    "argumentPrep": [
+      "function prepareToolCallArguments(tool: AgentTool<any>, toolCall: AgentToolCall): AgentToolCall {",
+      "\tif (!tool.prepareArguments) {",
+      "\t\treturn toolCall;",
+      "\t}",
+      "\tconst preparedArguments = tool.prepareArguments(toolCall.arguments);",
+      "\tif (preparedArguments === toolCall.arguments) {",
+      "\t\treturn toolCall;",
+      "\t}"
+    ],
+    "validate": [
+      "export function validateToolArguments(tool: Tool, toolCall: ToolCall): any {",
+      "\tif (toolCall.argumentsError) {",
+      "\t\tthrow new Error(`Invalid arguments for tool \"${toolCall.name}\": ${toolCall.argumentsError}`);",
+      "\t}",
+      "\t// A copy, so tools that modify their arguments never modify the tool call in the transcript.",
+      "\tconst result = getValidator(tool.parameters).parse(structuredClone(toolCall.arguments));",
+      "\tif (result.ok) {",
+      "\t\treturn result.value;",
+      "\t}"
+    ],
+    "cachedValidator": [
+      "\tconst validator = compile(schema, { formats, coerce: true, unresolvedRefs: \"reject\" });",
+      "\tvalidatorCache.set(schema, validator);",
+      "\treturn validator;"
+    ],
+    "compile": [
+      "\tconst check = compileCheck(schema, options);",
+      "\treturn options.coerce === true",
+      "\t\t? new CoercingValidator(schema, options, check)",
+      "\t\t: new Validator(schema, options, check);",
+      "}"
+    ],
+    "parse": [
+      "\tparse(value: unknown): ParseResult<T> {",
+      "\t\treturn this.validate(this.coerce(value));",
+      "\t}"
+    ],
+    "errorText": [
+      "function createErrorToolResult(message: string): AgentToolResult<any> {",
+      "\treturn {",
+      "\t\tcontent: [{ type: \"text\", text: message }],",
+      "\t\tdetails: {},",
+      "\t};",
+      "}"
+    ],
+    "scheduled": [
+      "\tconst orderedFinalizedCalls = await Promise.all(",
+      "\t\tfinalizedCalls.map((entry) => (typeof entry === \"function\" ? entry() : Promise.resolve(entry))),",
+      "\t);",
+      "\tconst messages: ToolResultMessage[] = [];"
+    ],
+    "queuedCall": [
+      "\t\t\tconst executed = await executePreparedToolCall(preparation, signal, emitToolExecutionUpdate(toolCall, emit));",
+      "\t\t\tconst finalized = await finalizeExecutedToolCall(",
+      "\t\t\t\tcurrentContext,",
+      "\t\t\t\tassistantMessage,",
+      "\t\t\t\tpreparation,",
+      "\t\t\t\texecuted,",
+      "\t\t\t\tconfig,",
+      "\t\t\t\tsignal,",
+      "\t\t\t);"
+    ],
+    "joined": [
+      "\treturn {",
+      "\t\tmessages,",
+      "\t\tterminate: shouldTerminateToolBatch(orderedFinalizedCalls),",
+      "\t};",
+      "}"
+    ],
+    "loopTest": [
+      "\t\twhile (hasMoreToolCalls || pendingMessages.length > 0) {",
+      "\t\t\tlet preparedMessages: AgentMessage[] = [];",
+      "\t\t\tif (lastCompletedTurn) {",
+      "\t\t\t\tconst nextTurnSnapshot = await config.prepareNextTurn?.(lastCompletedTurn);",
+      "\t\t\t\tif (nextTurnSnapshot) {"
+    ],
+    "turnOverride": [
+      "\t\t\tconst decision = await config.finishTurn?.(lastCompletedTurn, signal);",
+      "\t\t\tawait emit({ type: \"turn_end\", message, toolResults });",
+      "",
+      "\t\t\tif (decision?.action === \"end\") {",
+      "\t\t\t\tawait emit({ type: \"agent_end\", messages: newMessages });",
+      "\t\t\t\treturn;",
+      "\t\t\t}",
+      "",
+      "\t\t\texplicitContinuation = decision?.action === \"continue\";",
+      "\t\t\tpendingMessages = (await config.getSteeringMessages?.()) || [];",
+      "\t\t\tif (hasMoreToolCalls || pendingMessages.length > 0) {",
+      "\t\t\t\texplicitContinuation = false;",
+      "\t\t\t}",
+      "\t\t}"
+    ],
+    "followUp": [
+      "\t\t// Agent would stop here. Check for follow-up messages.",
+      "\t\tconst followUpMessages = (await config.getFollowUpMessages?.()) || [];",
+      "\t\tif (followUpMessages.length > 0) {",
+      "\t\t\t// Set as pending so inner loop processes them",
+      "\t\t\texplicitContinuation = false;",
+      "\t\t\tpendingMessages = followUpMessages;",
+      "\t\t\tcontinue;",
+      "\t\t}"
+    ],
+    "truncError": [
+      "\t\tconst finalized: FinalizedToolCallOutcome = {",
+      "\t\t\ttoolCall,",
+      "\t\t\tresult: createErrorToolResult(",
+      "\t\t\t\t`Tool call \"${toolCall.name}\" was not executed: the response hit the output token limit, so its arguments may be truncated. Re-issue the tool call with complete arguments.`,",
+      "\t\t\t),",
+      "\t\t\tisError: true,",
+      "\t\t};"
+    ],
+    "mixedHook": [
+      "\t\t\ttoolExecution: \"parallel\",",
+      "\t\t\tbeforeToolCall: async ({ args }) => {",
+      "\t\t\t\tconst { value } = args as { value: string };",
+      "\t\t\t\treturn value === \"first\" ? { block: true, reason: \"Blocked first\", terminate: true } : undefined;",
+      "\t\t\t},",
+      "\t\t};"
+    ],
+    "mixedExpect": [
+      "\t\texpect(executed).toEqual([\"second\"]);",
+      "\t\texpect(llmCalls).toBe(2);",
+      "\t});"
+    ],
+    "onlyBlocked": [
+      "\t\texpect(executed).toBe(false);",
+      "\t\texpect(llmCalls).toBe(1);",
+      "\t\texpect(toolResult?.role === \"toolResult\" ? toolResult.isError : false).toBe(true);",
+      "\t\texpect(toolResult?.role === \"toolResult\" ? toolResult.content : []).toContainEqual({",
+      "\t\t\ttype: \"text\",",
+      "\t\t\ttext: \"Blocked by policy\",",
+      "\t\t});"
+    ],
+    "singleHook": [
+      "\t\t\tmodel: createModel(),",
+      "\t\t\tconvertToLlm: identityConverter,",
+      "\t\t\tbeforeToolCall: async () => ({ block: true, reason: \"Blocked by policy\", terminate: true }),",
+      "\t\t};"
+    ],
+    "prepareRequest": [
+      "\t\t\tpendingMessages = [];",
+      "",
+      "\t\t\tconst requestUpdate = await config.prepareRequest?.(",
+      "\t\t\t\t{",
+      "\t\t\t\t\tcontext: currentContext,",
+      "\t\t\t\t\tmodel: config.model,",
+      "\t\t\t\t\tthinkingLevel: config.reasoning ?? \"off\",",
+      "\t\t\t\t},",
+      "\t\t\t\tsignal,",
+      "\t\t\t);",
+      "\t\t\tif (requestUpdate) {",
+      "\t\t\t\tcurrentContext = requestUpdate.context ?? currentContext;"
+    ],
+    "nextSettings": [
+      "\t\t\t\t\tcurrentContext = nextTurnSnapshot.context ?? currentContext;",
+      "\t\t\t\t\tpreparedMessages = nextTurnSnapshot.messages ?? [];",
+      "\t\t\t\t\tconfig = {",
+      "\t\t\t\t\t\t...config,",
+      "\t\t\t\t\t\tmodel: nextTurnSnapshot.model ?? config.model,",
+      "\t\t\t\t\t\treasoning:",
+      "\t\t\t\t\t\t\tnextTurnSnapshot.thinkingLevel === undefined",
+      "\t\t\t\t\t\t\t\t? config.reasoning",
+      "\t\t\t\t\t\t\t\t: nextTurnSnapshot.thinkingLevel === \"off\"",
+      "\t\t\t\t\t\t\t\t\t? undefined",
+      "\t\t\t\t\t\t\t\t\t: nextTurnSnapshot.thinkingLevel,",
+      "\t\t\t\t\t};",
+      "\t\t\t\t}"
+    ],
+    "pendingPoll": [
+      "\t\t\t\t// Preparation can be long-running (for example, compaction). Pick up steering",
+      "\t\t\t\t// queued while it ran. Only poll again if the earlier poll returned nothing;",
+      "\t\t\t\t// otherwise one-at-a-time mode would deliver two messages in this turn.",
+      "\t\t\t\tif (pendingMessages.length === 0) {",
+      "\t\t\t\t\tpendingMessages = (await config.getSteeringMessages?.()) || [];",
+      "\t\t\t\t}",
+      "\t\t\t\tawait emit({ type: \"turn_start\" });",
+      "\t\t\t}",
+      ""
+    ],
+    "stageMessages": [
+      "\t\t\t// Process prepared and queued messages before the next assistant response.",
+      "\t\t\tfor (const message of declareToolChanges(currentContext, [...preparedMessages, ...pendingMessages])) {",
+      "\t\t\t\tawait emit({ type: \"message_start\", message });",
+      "\t\t\t\tawait emit({ type: \"message_end\", message });",
+      "\t\t\t\tcurrentContext.messages.push(message);",
+      "\t\t\t\tnewMessages.push(message);",
+      "\t\t\t}"
+    ],
+    "requestSettings": [
+      "\t\t\t\tconfig = {",
+      "\t\t\t\t\t...config,",
+      "\t\t\t\t\tmodel: requestUpdate.model ?? config.model,",
+      "\t\t\t\t\treasoning:",
+      "\t\t\t\t\t\trequestUpdate.thinkingLevel === undefined",
+      "\t\t\t\t\t\t\t? config.reasoning",
+      "\t\t\t\t\t\t\t: requestUpdate.thinkingLevel === \"off\"",
+      "\t\t\t\t\t\t\t\t? undefined",
+      "\t\t\t\t\t\t\t\t: requestUpdate.thinkingLevel,",
+      "\t\t\t\t};",
+      "\t\t\t}",
+      ""
+    ],
+    "turnCallbacks": [
+      "\t\t\tfinishTurn: this.finishTurn,",
+      "\t\t\tprepareRequest: this.prepareRequest,",
+      "\t\t\tprepareNextTurn:",
+      "\t\t\t\tthis.prepareNextTurnWithContext || this.prepareNextTurn",
+      "\t\t\t\t\t? async (context) => {",
+      "\t\t\t\t\t\t\tif (this.prepareNextTurnWithContext) {",
+      "\t\t\t\t\t\t\t\treturn await this.prepareNextTurnWithContext(context, this.signal);",
+      "\t\t\t\t\t\t\t}",
+      "\t\t\t\t\t\t\treturn await this.prepareNextTurn?.(this.signal);",
+      "\t\t\t\t\t\t}",
+      "\t\t\t\t\t: undefined,"
+    ],
+    "callbackSources": [
+      "\t\tthis.finishTurn = runtimeOptions.finishTurn;",
+      "\t\tthis.prepareRequest = runtimeOptions.prepareRequest;",
+      "\t\tthis.prepareNextTurn = runtimeOptions.prepareNextTurn;",
+      "\t\tthis.prepareNextTurnWithContext = runtimeOptions.prepareNextTurnWithContext;"
+    ],
+    "pollAgent": [
+      "\t\t\tgetSteeringMessages: async () => {",
+      "\t\t\t\tif (skipInitialSteeringPoll) {",
+      "\t\t\t\t\tskipInitialSteeringPoll = false;",
+      "\t\t\t\t\treturn [];",
+      "\t\t\t\t}",
+      "\t\t\t\treturn this.steeringQueue.drain();",
+      "\t\t\t},"
+    ],
+    "pollQueue": [
+      "\tpeek(): AgentMessage[] {",
+      "\t\tif (this.mode === \"all\") return this.messages.slice();",
+      "\t\tconst first = this.messages[0];",
+      "\t\treturn first ? [first] : [];",
+      "\t}",
+      "",
+      "\tdrain(): AgentMessage[] {",
+      "\t\tconst drained = this.peek();",
+      "\t\tthis.messages = this.messages.slice(drained.length);",
+      "\t\treturn drained;",
+      "\t}"
+    ],
+    "eventSink": [
+      "export type AgentEventSink = (event: AgentEvent) => Promise<void> | void;"
+    ],
+    "toolChanges": [
+      "function declareToolChanges(context: AgentContext, pendingMessages: AgentMessage[]): AgentMessage[] {",
+      "\tlet systemIndex = -1;",
+      "\tfor (let i = pendingMessages.length - 1; i >= 0; i--) {",
+      "\t\tif (pendingMessages[i].role === \"system\") {",
+      "\t\t\tsystemIndex = i;",
+      "\t\t\tbreak;",
+      "\t\t}",
+      "\t}",
+      "\tconst pending = pendingMessages[systemIndex] as SystemMessage | undefined;",
+      "\tconst baseline = pending",
+      "\t\t? pendingMessages.map((message, index) =>",
+      "\t\t\t\tindex === systemIndex ? withToolChanges(pending, NO_CHANGES) : message,",
+      "\t\t\t)",
+      "\t\t: pendingMessages;",
+      "\tconst changes = getToolStateChanges(",
+      "\t\tgetCurrentTools([...context.messages, ...baseline]),",
+      "\t\t(context.tools ?? []).map(toToolDeclaration),",
+      "\t);"
+    ],
+    "changedMessages": [
+      "\tconst unchanged = changes.toolsAdded.length === 0 && changes.toolsRemoved.length === 0;",
+      "",
+      "\tif (pending) {",
+      "\t\t// Keep the caller's message object when it already declares no tool changes.",
+      "\t\tif (unchanged && !pending.toolsAdded?.length && !pending.toolsRemoved?.length) return pendingMessages;",
+      "\t\treturn baseline.map((message, index) => (index === systemIndex ? withToolChanges(pending, changes) : message));",
+      "\t}",
+      "\tif (unchanged) return pendingMessages;",
+      "\tconst update = withToolChanges({ role: \"system\", content: \"\", timestamp: Date.now() }, changes);",
+      "\tconst insertIndex = pendingMessages.findIndex((message) => message.role !== \"system\");",
+      "\tconst index = insertIndex === -1 ? pendingMessages.length : insertIndex;",
+      "\treturn [...pendingMessages.slice(0, index), update, ...pendingMessages.slice(index)];",
+      "}"
+    ],
+    "changeFields": [
+      "function withToolChanges(message: SystemMessage, { toolsAdded, toolsRemoved }: ToolStateChanges): SystemMessage {",
+      "\tconst { toolsAdded: _added, toolsRemoved: _removed, ...rest } = message;",
+      "\treturn {",
+      "\t\t...rest,",
+      "\t\t...(toolsAdded.length > 0 ? { toolsAdded } : {}),",
+      "\t\t...(toolsRemoved.length > 0 ? { toolsRemoved } : {}),",
+      "\t};",
+      "}"
+    ],
+    "readToolState": [
+      "export function getCurrentTools(messages: TranscriptMessages): Tool[] {",
+      "\tconst tools = new Map<string, Tool>();",
+      "\tfor (const message of messages) {",
+      "\t\tif (!isSystemMessage(message)) continue;",
+      "\t\tfor (const tool of message.toolsRemoved ?? []) tools.delete(tool.name);",
+      "\t\tfor (const tool of message.toolsAdded ?? []) tools.set(tool.name, tool);",
+      "\t}",
+      "\treturn [...tools.values()];",
+      "}"
+    ],
+    "isSystem": [
+      "function isSystemMessage(message: { role: string }): message is SystemMessage {",
+      "\treturn message.role === \"system\";",
+      "}"
+    ],
+    "compareTools": [
+      "export function getToolStateChanges(previous: readonly Tool[], current: readonly Tool[]): ToolStateChanges {",
+      "\tconst previousTools = new Map(previous.map((tool) => [tool.name, tool]));",
+      "\tconst currentTools = new Map(current.map((tool) => [tool.name, tool]));",
+      "\treturn {",
+      "\t\ttoolsAdded: current",
+      "\t\t\t.filter((tool) => {",
+      "\t\t\t\tconst previousTool = previousTools.get(tool.name);",
+      "\t\t\t\treturn previousTool === undefined || !declarationsEqual(previousTool, tool);",
+      "\t\t\t})",
+      "\t\t\t.map(toToolDeclaration),",
+      "\t\ttoolsRemoved: previous",
+      "\t\t\t.filter((tool) => {",
+      "\t\t\t\tconst currentTool = currentTools.get(tool.name);",
+      "\t\t\t\treturn currentTool === undefined || !declarationsEqual(tool, currentTool);",
+      "\t\t\t})",
+      "\t\t\t.map((tool) => ({ name: tool.name })),",
+      "\t};",
+      "}"
+    ],
+    "sameTool": [
+      "export function declarationsEqual(left: Tool, right: Tool): boolean {",
+      "\treturn JSON.stringify(toToolDeclaration(left)) === JSON.stringify(toToolDeclaration(right));",
+      "}"
+    ],
+    "toolDeclaration": [
+      "export function toToolDeclaration(tool: Tool): Tool {",
+      "\treturn {",
+      "\t\tname: tool.name,",
+      "\t\tdescription: tool.description,",
+      "\t\tparameters: JSON.parse(JSON.stringify(tool.parameters)) as Tool[\"parameters\"],",
+      "\t\t...(tool.constrainedSampling === undefined ? {} : { constrainedSampling: tool.constrainedSampling }),",
+      "\t};",
+      "}"
+    ],
+    "entryList": [
+      "\tconst finalizedCalls: FinalizedToolCallEntry[] = [];",
+      "",
+      "\tfor (const toolCall of toolCalls) {",
+      "\t\tawait emit({",
+      "\t\t\ttype: \"tool_execution_start\",",
+      "\t\t\ttoolCallId: toolCall.id,",
+      "\t\t\ttoolName: toolCall.name,",
+      "\t\t\targs: toolCall.arguments,",
+      "\t\t});",
+      ""
+    ],
+    "queueResult": [
+      "\t\t\tcontinue;",
+      "\t\t}",
+      "",
+      "\t\tfinalizedCalls.push(async () => {",
+      "\t\t\tif (signal?.aborted) {",
+      "\t\t\t\tconst finalized = {",
+      "\t\t\t\t\ttoolCall,",
+      "\t\t\t\t\tresult: createErrorToolResult(\"Operation aborted\"),",
+      "\t\t\t\t\tisError: true,",
+      "\t\t\t\t} satisfies FinalizedToolCallOutcome;",
+      "\t\t\t\tawait emitToolExecutionEnd(finalized, emit);",
+      "\t\t\t\treturn finalized;",
+      "\t\t\t}"
+    ],
+    "outcome": [
+      "\treturn {",
+      "\t\ttoolCall: prepared.toolCall,",
+      "\t\tresult,",
+      "\t\tisError,",
+      "\t\tdurationMs: executed.durationMs,",
+      "\t};",
+      "}"
+    ],
+    "queueDone": [
+      "\t\t\tawait emitToolExecutionEnd(finalized, emit);",
+      "\t\t\treturn finalized;",
+      "\t\t});",
+      "\t}"
+    ],
+    "endNotice": [
+      "async function emitToolExecutionEnd(finalized: FinalizedToolCallOutcome, emit: AgentEventSink): Promise<void> {",
+      "\tawait emit({",
+      "\t\ttype: \"tool_execution_end\",",
+      "\t\ttoolCallId: finalized.toolCall.id,",
+      "\t\ttoolName: finalized.toolCall.name,",
+      "\t\tresult: finalized.result,",
+      "\t\tisError: finalized.isError,",
+      "\t\t...(finalized.durationMs === undefined ? {} : { durationMs: finalized.durationMs }),",
+      "\t});",
+      "}"
+    ],
+    "resultMessages": [
+      "\tfor (const finalized of orderedFinalizedCalls) {",
+      "\t\tconst toolResultMessage = createToolResultMessage(finalized);",
+      "\t\tawait emitToolResultMessage(toolResultMessage, emit);",
+      "\t\tmessages.push(toolResultMessage);",
+      "\t}"
+    ],
+    "toMessage": [
+      "function createToolResultMessage(finalized: FinalizedToolCallOutcome): ToolResultMessage {",
+      "\treturn {",
+      "\t\trole: \"toolResult\",",
+      "\t\ttoolCallId: finalized.toolCall.id,",
+      "\t\ttoolName: finalized.toolCall.name,",
+      "\t\t// Untyped tools (JS extensions) can return results without content; normalize",
+      "\t\t// so the null never enters session history or provider payloads.",
+      "\t\tcontent: finalized.result.content ?? [],",
+      "\t\tdetails: finalized.result.details,",
+      "\t\tusage: finalized.result.usage,",
+      "\t\tisError: finalized.isError,",
+      "\t\t...(finalized.durationMs === undefined ? {} : { durationMs: finalized.durationMs }),",
+      "\t\ttimestamp: Date.now(),",
+      "\t};",
+      "}"
+    ],
+    "messageNotice": [
+      "async function emitToolResultMessage(toolResultMessage: ToolResultMessage, emit: AgentEventSink): Promise<void> {",
+      "\tawait emit({ type: \"message_start\", message: toolResultMessage });",
+      "\tawait emit({ type: \"message_end\", message: toolResultMessage });",
+      "}"
+    ]
+  },
+  "license": {
+    "file": "LICENSE",
+    "content": "MIT License\n\nCopyright (c) 2026 Earendil Inc.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+    "sha256": "4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7"
+  },
+  "checksum": "1cc5f33e962b29f0445b1edc4cdafba738d1f5f40ac9f6175d7d73209bef2ea8"
+}

@@ -1,0 +1,1047 @@
+{
+  "schema": "invaria-flow/1",
+  "id": "cover",
+  "name": "Cover Atelier",
+  "repo": "Hubujiu/cover-atelier",
+  "licenseFile": "LICENSE",
+  "language": "TypeScript",
+  "pin": "fc3b12b3a944f45b5a1d19963e29307d95b120fb",
+  "title": "Cover Atelier 导出停在 58%，现在取消还会下载吗？",
+  "purpose": "区分估时、整图完成和浏览器收到下载请求。对照取消与成功的处理顺序，以及四种格式的弹窗。",
+  "boundary": "固定提交的静态推演。一次有效点击，编辑器仍挂载，其他操作不覆盖提示。假定浏览器按标准调度事件与 Promise，Worker 按本项目协议回复。流程可停在等待中。进度上报不保证逐帧可见，下载请求不证明文件已落盘。未运行项目或测试。",
+  "start": "export",
+  "focus": "estimate",
+  "nodes": [
+    {
+      "id": "export",
+      "kind": "decision",
+      "entity": "编辑器",
+      "label": "按选定格式导出封面",
+      "summary": "点击后固定格式，弹出进度框，等待字体，按需读背景并绘制。忙时不能重复导出。仅 AVIF 提供计时和“取消导出”。准备期间点取消要等到进入 AVIF 编码才检查，之前仍可能报错。",
+      "refs": [
+        {
+          "id": "begin",
+          "file": "src/components/EditorShell.tsx",
+          "symbol": "EditorShell.handleExport",
+          "start": 92,
+          "end": 105,
+          "line": 105,
+          "match": "await exportCover(exportSnapshot, setExportProgress, { signal: abortController.signal })",
+          "why": "一次导出共用同一个控制器。字体等待在传递信号之前，取消按钮不会直接关闭弹窗。",
+          "deps": [
+            {
+              "to": "modalProps",
+              "why": "同一份格式快照怎样控制计时和取消？",
+              "line": 99,
+              "symbol": "setExportSnapshot"
+            },
+            {
+              "to": "button",
+              "why": "找到界面入口及禁用条件。"
+            },
+            {
+              "to": "prepare",
+              "why": "导出函数先准备画布和图片，未给图片加载传入取消信号。",
+              "line": 105,
+              "symbol": "exportCover"
+            },
+            {
+              "to": "encodeCall",
+              "why": "同一信号传给了哪个编码器？",
+              "line": 105,
+              "symbol": "signal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "estimate",
+      "kind": "decision",
+      "entity": "AVIF 编码线程",
+      "label": "58% · 正在估算 AVIF 所需时间",
+      "summary": "这是固定阶段值。先预热，再用小样本测速，尚未收到整张封面的结果。弹窗显示测速提示和已用时间。等待中仍可取消，没有强制超时。",
+      "refs": [
+        {
+          "id": "stageValues",
+          "file": "src/lib/exportProgress.ts",
+          "symbol": "getExportProgressStages",
+          "start": 38,
+          "end": 43,
+          "line": 39,
+          "match": "value: 58",
+          "why": "第一次 58% 来自阶段表。准备下载为 92%，完成为 100%。",
+          "deps": [
+            {
+              "to": "encodeCall",
+              "why": "何时上报第一次 58%，何时又报同一个数？"
+            },
+            {
+              "to": "report",
+              "why": "阶段名怎样变成界面收到的进度？"
+            },
+            {
+              "to": "modalValue",
+              "why": "弹窗显示传入的值和文案。"
+            },
+            {
+              "to": "workerOrder",
+              "why": "核对预热、测速和全图的先后顺序。"
+            }
+          ]
+        }
+      ],
+      "path": "avif"
+    },
+    {
+      "id": "encode",
+      "kind": "decision",
+      "entity": "AVIF 编码器与主线程",
+      "label": "仍是 58% · 正在编码 AVIF",
+      "summary": "收到测速结果后改为预计时长范围，继续显示已用时间。估时没有结束本次导出。取消、整图成功和错误中，主线程先处理的终止事件决定结果。没有回复时可以继续等或取消。",
+      "refs": [
+        {
+          "id": "encodeCall",
+          "file": "src/lib/exportCover.ts",
+          "symbol": "exportCover",
+          "start": 211,
+          "end": 225,
+          "line": 219,
+          "match": "onEstimate: (estimate) => onProgress({",
+          "why": "测速回调只改文案并上报 58%。必须等编码返回整图字节，才会创建 AVIF 文件数据。",
+          "deps": [
+            {
+              "to": "estimateMessage",
+              "why": "估时回调收到什么？为何还会等？",
+              "line": 219,
+              "symbol": "onEstimate"
+            },
+            {
+              "to": "finalMessage",
+              "why": "整图结果和错误如何让等待结束？",
+              "line": 214,
+              "symbol": "encodeAvif"
+            },
+            {
+              "to": "precheck",
+              "why": "进入编码前信号已取消会怎样？",
+              "line": 218,
+              "symbol": "signal"
+            },
+            {
+              "to": "timing",
+              "why": "预计范围、已用时间和取消按钮是怎样显示的？"
+            },
+            {
+              "to": "encodeBinding",
+              "why": "核对实际调用的编码器和阶段表。"
+            }
+          ]
+        }
+      ],
+      "path": "avif"
+    },
+    {
+      "id": "native",
+      "kind": "decision",
+      "entity": "浏览器画布",
+      "label": "PNG、JPEG、WebP · 58% 无取消按钮",
+      "summary": "同样会报 58%，文案为“正在编码”加格式名。由浏览器生成图片，无 AVIF 计时和取消入口。没有图片数据或实际格式不符时不下载。",
+      "refs": [
+        {
+          "id": "nativeBlob",
+          "file": "src/lib/exportCover.ts",
+          "symbol": "exportCover",
+          "start": 226,
+          "end": 227,
+          "line": 226,
+          "match": "canvas.toBlob(resolve, config.mimeType, config.quality)",
+          "why": "非 AVIF 分支没有传入取消信号。空结果在下载前抛错。",
+          "deps": [
+            {
+              "to": "encodeCall",
+              "why": "对照上文的格式选择。此处不会调用 AVIF 编码器。"
+            },
+            {
+              "to": "mimeCheck",
+              "why": "有数据还要核对什么？"
+            },
+            {
+              "to": "modalProps",
+              "why": "对照弹窗条件，非 AVIF 不绑定取消回调。"
+            },
+            {
+              "external": "HTMLCanvasElement.toBlob",
+              "type": "standard",
+              "line": 226,
+              "symbol": "toBlob",
+              "why": "编码能力和异步回调结果由浏览器提供。"
+            }
+          ]
+        }
+      ],
+      "path": "canvas"
+    },
+    {
+      "id": "download",
+      "kind": "decision",
+      "entity": "导出函数与浏览器",
+      "label": "92% · 准备下载，点击下载链接",
+      "summary": "图片数据就绪后不再检查取消。程序准备临时链接并点击，随后移除链接、释放地址，再上报 100%。成功已先处理时，迟到的取消无法撤回下载。",
+      "refs": [
+        {
+          "id": "click",
+          "file": "src/lib/exportCover.ts",
+          "symbol": "exportCover",
+          "start": 231,
+          "end": 241,
+          "line": 238,
+          "match": "link.click()",
+          "why": "这里才向浏览器发起下载。点击和上报完成之间只有清理，没有保存回执。",
+          "deps": [
+            {
+              "to": "stageValues",
+              "why": "核对下载前后两个阶段的百分比。",
+              "line": 231,
+              "symbol": "report"
+            },
+            {
+              "to": "finalMessage",
+              "why": "AVIF 在哪一刻不再响应取消？"
+            },
+            {
+              "to": "mimeCheck",
+              "why": "进入下载之前，其他格式还有类型检查。"
+            },
+            {
+              "external": "HTMLAnchorElement.click",
+              "type": "standard",
+              "line": 238,
+              "symbol": "click",
+              "why": "触发下载链接，应用无法由此确认浏览器是否允许下载、写入位置或落盘结果。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cancelled",
+      "kind": "result",
+      "entity": "编辑器",
+      "label": "已取消 AVIF 导出 · 不下载",
+      "summary": "先处理取消就终止正在运行的编码线程。若进入编码前已取消，则不会创建线程。弹窗关闭，控制面板显示“已取消 AVIF 导出”，可重新导出。",
+      "refs": [
+        {
+          "id": "finish",
+          "file": "src/lib/avifEncoder.ts",
+          "symbol": "encodeAvif.finish",
+          "start": 45,
+          "end": 55,
+          "line": 47,
+          "match": "const finish = (callback: () => void) => {",
+          "why": "只有第一个终止事件能结算。先移除监听、终止线程，再执行成功或失败回调。",
+          "deps": [
+            {
+              "to": "abortName",
+              "why": "取消抛出的错误如何区别于编码失败？",
+              "line": 55,
+              "symbol": "createAbortError"
+            },
+            {
+              "to": "noticeMap",
+              "why": "取消错误怎样转成界面提示？"
+            },
+            {
+              "external": "Worker.terminate",
+              "type": "standard",
+              "line": 51,
+              "symbol": "terminate",
+              "why": "主线程请求立即终止此 Worker，不等待其回传编码结果。"
+            },
+            {
+              "to": "precheck",
+              "why": "对照进入编码前已取消的路径，此时还没有线程要终止。"
+            }
+          ]
+        }
+      ],
+      "path": "avif",
+      "terminal": true
+    },
+    {
+      "id": "saved",
+      "kind": "result",
+      "entity": "编辑器",
+      "label": "100% · 提示已保存，落盘待核实",
+      "summary": "导出函数正常返回，关闭弹窗。AVIF 提示“AVIF 已保存到本机下载目录”，其他格式替换格式名。实际文件请在浏览器下载记录中确认。",
+      "refs": [
+        {
+          "id": "successNotice",
+          "file": "src/components/EditorShell.tsx",
+          "symbol": "EditorShell.handleExport",
+          "start": 106,
+          "end": 106,
+          "line": 106,
+          "match": "已保存到本机下载目录",
+          "why": "这是应用自行设置的通知。它紧跟导出函数返回，没有读取浏览器下载状态。",
+          "deps": [
+            {
+              "to": "begin",
+              "why": "查看触发这条通知前等待的调用。"
+            },
+            {
+              "to": "click",
+              "why": "核对导出函数返回前的最后一个外部动作。"
+            },
+            {
+              "to": "restore",
+              "why": "查看弹窗关闭及焦点恢复。"
+            },
+            {
+              "to": "panelProps",
+              "why": "核对通知出现在哪里。"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "failure",
+      "kind": "error",
+      "entity": "编辑器",
+      "label": "导出失败 · 显示错误原因",
+      "summary": "普通错误会清除通知并显示错误消息，弹窗关闭。若失败发生在点击链接前，不发起下载。编码出错可重试，背景读取失败可重选图片。已触发的下载不能靠后续错误撤回。",
+      "refs": [
+        {
+          "id": "noticeMap",
+          "file": "src/components/EditorShell.tsx",
+          "symbol": "EditorShell.handleExport",
+          "start": 107,
+          "end": 114,
+          "line": 108,
+          "match": "exportError instanceof Error && exportError.name === \"AbortError\"",
+          "why": "只有名为 AbortError 的 Error 才清错并显示取消。其他异常显示原消息，非 Error 显示“导出失败，请重试。”",
+          "deps": [
+            {
+              "to": "abortName",
+              "why": "对照编码器为取消创建的错误名。"
+            },
+            {
+              "to": "restore",
+              "why": "三种结果都要退出忙碌状态。"
+            },
+            {
+              "to": "panelProps",
+              "why": "通知与错误分别传给哪个控件？"
+            }
+          ]
+        }
+      ],
+      "terminal": true
+    },
+    {
+      "id": "unsupported",
+      "kind": "error",
+      "entity": "浏览器画布",
+      "label": "格式不符 · 请换格式，不下载",
+      "summary": "浏览器返回了其他类型的图片。弹窗关闭，提示“当前浏览器不支持 … 导出，请选择其他格式。”",
+      "refs": [
+        {
+          "id": "mimeCheck",
+          "file": "src/lib/exportCover.ts",
+          "symbol": "exportCover",
+          "start": 228,
+          "end": 230,
+          "line": 228,
+          "match": "state.exportFormat !== \"avif\" && blob.type !== config.mimeType",
+          "why": "仅非 AVIF 检查返回的类型，失败在 92% 之前。",
+          "deps": [
+            {
+              "to": "formats",
+              "why": "目标 MIME 类型取自哪里？",
+              "line": 228,
+              "symbol": "config.mimeType"
+            },
+            {
+              "to": "noticeMap",
+              "why": "错误提示怎样到达控制面板？"
+            }
+          ]
+        }
+      ],
+      "path": "canvas",
+      "terminal": true
+    }
+  ],
+  "edges": [
+    {
+      "id": "sample",
+      "from": "export",
+      "to": "estimate",
+      "when": "AVIF 开始测速",
+      "signal": "avif && !signal?.aborted",
+      "path": "avif"
+    },
+    {
+      "id": "before",
+      "from": "export",
+      "to": "cancelled",
+      "when": "进入编码前已取消",
+      "signal": "signal?.aborted → AbortError",
+      "path": "avif"
+    },
+    {
+      "id": "browser",
+      "from": "export",
+      "to": "native",
+      "when": "选择其他格式",
+      "signal": "exportFormat !== \"avif\"",
+      "path": "canvas"
+    },
+    {
+      "id": "prepareError",
+      "from": "export",
+      "to": "failure",
+      "when": "准备或启动失败",
+      "signal": "throw / reject",
+      "kind": "failure"
+    },
+    {
+      "id": "measured",
+      "from": "estimate",
+      "to": "encode",
+      "when": "收到测速时间",
+      "signal": "estimate(calibrationMs)",
+      "path": "avif"
+    },
+    {
+      "id": "stopSample",
+      "from": "estimate",
+      "to": "cancelled",
+      "when": "测速时先处理取消",
+      "signal": "abort → AbortError",
+      "path": "avif"
+    },
+    {
+      "id": "sampleError",
+      "from": "estimate",
+      "to": "failure",
+      "when": "测速阶段先报错",
+      "signal": "error / onerror",
+      "path": "avif",
+      "kind": "failure"
+    },
+    {
+      "id": "stopFull",
+      "from": "encode",
+      "to": "cancelled",
+      "when": "取消先被处理",
+      "signal": "abort → AbortError",
+      "path": "avif"
+    },
+    {
+      "id": "done",
+      "from": "encode",
+      "to": "download",
+      "when": "整图成功先被处理",
+      "signal": "success → resolve(buffer)",
+      "path": "avif",
+      "kind": "success"
+    },
+    {
+      "id": "encodeError",
+      "from": "encode",
+      "to": "failure",
+      "when": "编码错误先被处理",
+      "signal": "error / onerror",
+      "path": "avif",
+      "kind": "failure"
+    },
+    {
+      "id": "valid",
+      "from": "native",
+      "to": "download",
+      "when": "图片格式正确",
+      "signal": "blob.type === config.mimeType",
+      "path": "canvas"
+    },
+    {
+      "id": "empty",
+      "from": "native",
+      "to": "failure",
+      "when": "未生成图片",
+      "signal": "!blob",
+      "path": "canvas",
+      "kind": "failure"
+    },
+    {
+      "id": "mismatch",
+      "from": "native",
+      "to": "unsupported",
+      "when": "返回类型不符",
+      "signal": "blob.type !== config.mimeType",
+      "path": "canvas",
+      "kind": "failure"
+    },
+    {
+      "id": "complete",
+      "from": "download",
+      "to": "saved",
+      "when": "发起下载，正常返回",
+      "signal": "report(\"complete\")",
+      "kind": "success"
+    },
+    {
+      "id": "domError",
+      "from": "download",
+      "to": "failure",
+      "when": "下载步骤抛出异常",
+      "signal": "throw",
+      "kind": "failure"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "normal",
+      "label": "正常导出，发起下载",
+      "walk": [
+        "export",
+        "estimate",
+        "encode",
+        "download",
+        "saved"
+      ],
+      "illustration": true,
+      "path": "avif"
+    },
+    {
+      "id": "late",
+      "label": "若屏幕还停在 58%，主线程先处理成功，迟到的取消无效",
+      "walk": [
+        "export",
+        "estimate",
+        "encode",
+        "download",
+        "saved"
+      ],
+      "illustration": true,
+      "path": "avif"
+    },
+    {
+      "id": "cancelDuringEstimate",
+      "label": "等待测速结果时取消",
+      "walk": [
+        "export",
+        "estimate",
+        "cancelled"
+      ],
+      "illustration": true,
+      "path": "avif"
+    },
+    {
+      "id": "cancelDuringFull",
+      "label": "已显示预计时间，成功尚未被处理就取消",
+      "walk": [
+        "export",
+        "estimate",
+        "encode",
+        "cancelled"
+      ],
+      "illustration": true,
+      "path": "avif"
+    },
+    {
+      "id": "cancelBefore",
+      "label": "等待字体时取消，后续准备正常，进入编码时停止",
+      "walk": [
+        "export",
+        "cancelled"
+      ],
+      "illustration": true,
+      "path": "avif"
+    },
+    {
+      "id": "loadFails",
+      "label": "等待背景时取消，图片先加载失败，未到取消检查",
+      "walk": [
+        "export",
+        "failure"
+      ],
+      "illustration": true,
+      "path": "avif"
+    },
+    {
+      "id": "calibrationFails",
+      "label": "小样本编码失败",
+      "walk": [
+        "export",
+        "estimate",
+        "failure"
+      ],
+      "illustration": true,
+      "path": "avif"
+    },
+    {
+      "id": "workerFails",
+      "label": "整图编码出错，后续取消无法改写错误",
+      "walk": [
+        "export",
+        "estimate",
+        "encode",
+        "failure"
+      ],
+      "illustration": true,
+      "path": "avif"
+    },
+    {
+      "id": "downloadSetupFails",
+      "label": "准备临时下载链接时抛错",
+      "walk": [
+        "export",
+        "estimate",
+        "encode",
+        "download",
+        "failure"
+      ],
+      "illustration": true,
+      "path": "avif"
+    },
+    {
+      "id": "png",
+      "label": "PNG 成功，无取消按钮",
+      "walk": [
+        "export",
+        "native",
+        "download",
+        "saved"
+      ],
+      "illustration": true,
+      "path": "canvas"
+    },
+    {
+      "id": "jpeg",
+      "label": "JPEG 回调未给出图片",
+      "walk": [
+        "export",
+        "native",
+        "failure"
+      ],
+      "illustration": true,
+      "path": "canvas"
+    },
+    {
+      "id": "webp",
+      "label": "请求 WebP 却得到 PNG，提示改选格式",
+      "walk": [
+        "export",
+        "native",
+        "unsupported"
+      ],
+      "illustration": true,
+      "path": "canvas"
+    }
+  ],
+  "context": [
+    {
+      "id": "button",
+      "file": "src/components/EditorShell.tsx",
+      "symbol": "EditorShell",
+      "start": 145,
+      "end": 155,
+      "line": 153,
+      "match": "onClick={handleExport}",
+      "why": "选定格式写进编辑状态，导出期间格式选择和按钮都禁用。"
+    },
+    {
+      "id": "modalProps",
+      "file": "src/components/EditorShell.tsx",
+      "symbol": "EditorShell",
+      "start": 184,
+      "end": 192,
+      "line": 190,
+      "match": "onCancel={exportSnapshot.exportFormat === \"avif\" ? handleCancelExport : undefined}",
+      "why": "仅 AVIF 同时传入计时开关和取消回调。进度或快照清空就卸下弹窗。",
+      "deps": [
+        {
+          "to": "timing",
+          "why": "子组件如何决定按钮和时间是否可见？",
+          "line": 185,
+          "symbol": "ExportProgressModal"
+        },
+        {
+          "to": "cancelClick",
+          "why": "按钮回调操作哪个控制器？",
+          "line": 190,
+          "symbol": "handleCancelExport"
+        },
+        {
+          "to": "formats",
+          "why": "确认当前格式、显示名和导出类型的对应关系。",
+          "line": 188,
+          "symbol": "getExportConfig"
+        }
+      ]
+    },
+    {
+      "id": "modalValue",
+      "file": "src/components/ExportProgressModal.tsx",
+      "symbol": "ExportProgressModal",
+      "start": 59,
+      "end": 62,
+      "line": 61,
+      "match": "{progress.value}%",
+      "why": "百分比直接展示上报值，没有按已用时间或字节推算进度。"
+    },
+    {
+      "id": "timing",
+      "file": "src/components/ExportProgressModal.tsx",
+      "symbol": "ExportProgressModal",
+      "start": 73,
+      "end": 89,
+      "line": 84,
+      "match": "onClick={onCancel}",
+      "why": "有预计值就显示范围，否则提示小样本测速。计时和取消分别取决于 showTiming 和 onCancel。",
+      "deps": [
+        {
+          "to": "clock",
+          "why": "已用时间是否会触发超时？",
+          "line": 76,
+          "symbol": "elapsedSeconds"
+        },
+        {
+          "to": "range",
+          "why": "时间区间具体怎样显示？",
+          "line": 75,
+          "symbol": "formatEstimateRange"
+        }
+      ]
+    },
+    {
+      "id": "clock",
+      "file": "src/components/ExportProgressModal.tsx",
+      "symbol": "ExportProgressModal",
+      "start": 25,
+      "end": 34,
+      "line": 31,
+      "match": "setElapsedSeconds",
+      "why": "每秒更新弹窗的已用时间，卸载清理计时器。没有到时取消逻辑。"
+    },
+    {
+      "id": "cancelClick",
+      "file": "src/components/EditorShell.tsx",
+      "symbol": "EditorShell.handleCancelExport",
+      "start": 126,
+      "end": 128,
+      "line": 127,
+      "match": "exportAbortControllerRef.current?.abort()",
+      "why": "按钮只向当前请求发出取消信号，不直接终止页面操作。",
+      "deps": [
+        {
+          "to": "finalMessage",
+          "why": "信号由谁监听，成功或出错又走到哪？"
+        },
+        {
+          "to": "precheck",
+          "why": "若信号发出时监听还未安装，入口在哪里补查？"
+        },
+        {
+          "external": "AbortController.abort",
+          "type": "standard",
+          "line": 127,
+          "symbol": "abort",
+          "why": "标记本次 signal 为已取消并通知其监听器。"
+        }
+      ]
+    },
+    {
+      "id": "prepare",
+      "file": "src/lib/exportCover.ts",
+      "symbol": "exportCover",
+      "start": 175,
+      "end": 186,
+      "line": 183,
+      "match": "await loadImage(state.backgroundUrl)",
+      "why": "创建画布，只有提供背景才等待图片。这里可能在进入编码检查前失败。",
+      "deps": [
+        {
+          "to": "imageWait",
+          "why": "图片等待如何结束？",
+          "line": 183,
+          "symbol": "loadImage"
+        }
+      ]
+    },
+    {
+      "id": "imageWait",
+      "file": "src/lib/exportCover.ts",
+      "symbol": "loadImage",
+      "start": 77,
+      "end": 83,
+      "line": 81,
+      "match": "背景图片读取失败",
+      "why": "图片读取只等待加载成功或出错，未订阅取消。"
+    },
+    {
+      "id": "report",
+      "file": "src/lib/exportCover.ts",
+      "symbol": "exportCover.report",
+      "start": 163,
+      "end": 173,
+      "line": 172,
+      "match": "onProgress({ value: stage.value, label: stage.label })",
+      "why": "按阶段键查值并转发，主界面提供进度回调和 signal。",
+      "deps": [
+        {
+          "to": "formats",
+          "why": "首条 AVIF 文案依赖大写的显示名。",
+          "line": 168,
+          "symbol": "getExportConfig"
+        }
+      ]
+    },
+    {
+      "id": "formats",
+      "file": "src/lib/exportFormat.ts",
+      "symbol": "getExportConfig",
+      "start": 17,
+      "end": 28,
+      "line": 24,
+      "match": "label: \"AVIF\"",
+      "why": "AVIF 对应 image/avif 和质量 0.6，其他格式对照浏览器返回的类型。"
+    },
+    {
+      "id": "encodeBinding",
+      "file": "src/lib/exportCover.ts",
+      "symbol": "exportCover.encodeAvif",
+      "start": 4,
+      "end": 5,
+      "line": 4,
+      "match": "import { encodeAvif } from \"./avifEncoder\"",
+      "why": "把调用精确绑定到本地编码器和阶段表。"
+    },
+    {
+      "id": "precheck",
+      "file": "src/lib/avifEncoder.ts",
+      "symbol": "encodeAvif",
+      "start": 30,
+      "end": 38,
+      "line": 35,
+      "match": "if (runtimeOptions.signal?.aborted) throw createAbortError()",
+      "why": "编码前已取消会直接拒绝，不会创建线程。未取消则按文件路径启动模块 Worker。",
+      "deps": [
+        {
+          "to": "abortName",
+          "why": "与运行中取消共用同一种错误。",
+          "line": 35,
+          "symbol": "createAbortError"
+        },
+        {
+          "to": "post",
+          "why": "主线程准备了哪些输入交给这条线程？"
+        },
+        {
+          "to": "workerOrder",
+          "why": "按模块 URL 定位真正接收消息的脚本。",
+          "line": 37,
+          "symbol": "avifEncoder.worker.ts"
+        }
+      ]
+    },
+    {
+      "id": "post",
+      "file": "src/lib/avifEncoder.ts",
+      "symbol": "encodeAvif",
+      "start": 79,
+      "end": 94,
+      "line": 79,
+      "match": "worker.postMessage(",
+      "why": "同一次消息携带整图、小样本和选项，采用两个独立数据缓冲区。",
+      "deps": [
+        {
+          "to": "workerOrder",
+          "why": "核对接收方解构的字段及处理次序。",
+          "line": 79,
+          "symbol": "postMessage"
+        }
+      ]
+    },
+    {
+      "id": "workerOrder",
+      "file": "src/workers/avifEncoder.worker.ts",
+      "symbol": "workerScope.onmessage",
+      "start": 35,
+      "end": 51,
+      "line": 47,
+      "match": "type: \"estimate\", calibrationMs",
+      "why": "先预热，再测速。第一次只回传小样本耗时，整图编码完成才回传 success 和 buffer。",
+      "deps": [
+        {
+          "to": "workerError",
+          "why": "预热、测速、整图任一步失败时发送什么？"
+        },
+        {
+          "external": "@jsquash/avif.encode",
+          "type": "library",
+          "line": 50,
+          "symbol": "encode",
+          "why": "Worker 等待外部库的编码结果，库内部耗时和实际输出未测。"
+        },
+        {
+          "to": "workerLibrary",
+          "line": 50,
+          "symbol": "encode",
+          "why": "预热、测速和整图共用哪个外部编码函数？"
+        }
+      ]
+    },
+    {
+      "id": "workerError",
+      "file": "src/workers/avifEncoder.worker.ts",
+      "symbol": "workerScope.onmessage",
+      "start": 52,
+      "end": 56,
+      "line": 54,
+      "match": "type: \"error\"",
+      "why": "Worker 捕获异常后发送错误文本，不发成功数据。"
+    },
+    {
+      "id": "estimateMessage",
+      "file": "src/lib/avifEncoder.ts",
+      "symbol": "encodeAvif",
+      "start": 57,
+      "end": 66,
+      "line": 59,
+      "match": "response.type === \"estimate\"",
+      "why": "仅通知估算范围后返回，未调用 finish，取消监听仍有效。",
+      "deps": [
+        {
+          "to": "duration",
+          "why": "估时用的是耗时和像素比，还是已完成比例？",
+          "line": 60,
+          "symbol": "estimateAvifDuration"
+        },
+        {
+          "to": "workerOrder",
+          "why": "核对消息名和 calibrationMs 的来源。",
+          "line": 61,
+          "symbol": "calibrationMs"
+        }
+      ]
+    },
+    {
+      "id": "duration",
+      "file": "src/lib/avifEstimate.ts",
+      "symbol": "estimateAvifDuration",
+      "start": 43,
+      "end": 52,
+      "line": 48,
+      "match": "outputPixels / calibrationPixels",
+      "why": "小样本用时按像素比推算上下界，没有用它更新百分比。"
+    },
+    {
+      "id": "range",
+      "file": "src/lib/avifEstimate.ts",
+      "symbol": "formatEstimateRange",
+      "start": 63,
+      "end": 65,
+      "line": 64,
+      "match": "estimate.minSeconds",
+      "why": "展示时长区间。已用时间另计，区间不会随秒数倒数。"
+    },
+    {
+      "id": "finalMessage",
+      "file": "src/lib/avifEncoder.ts",
+      "symbol": "encodeAvif",
+      "start": 68,
+      "end": 77,
+      "line": 69,
+      "match": "finish(() => resolve(response.buffer))",
+      "why": "成功、错误消息、线程异常和单次取消监听都汇到同一个结束逻辑。",
+      "deps": [
+        {
+          "to": "finish",
+          "why": "成功与报错都调用 finish。第 77 行注册的 handleAbort 也通过它结算。",
+          "line": 69,
+          "symbol": "finish"
+        },
+        {
+          "to": "workerOrder",
+          "why": "成功缓冲区来自哪个编码结果？",
+          "line": 69,
+          "symbol": "response.buffer"
+        },
+        {
+          "to": "workerError",
+          "why": "错误消息来自哪个分支？",
+          "line": 73,
+          "symbol": "response.message"
+        }
+      ]
+    },
+    {
+      "id": "abortName",
+      "file": "src/lib/avifEncoder.ts",
+      "symbol": "createAbortError",
+      "start": 24,
+      "end": 28,
+      "line": 26,
+      "match": "error.name = \"AbortError\"",
+      "why": "取消通过错误名识别，内部错误文本和最终提示不同。"
+    },
+    {
+      "id": "restore",
+      "file": "src/components/EditorShell.tsx",
+      "symbol": "EditorShell.handleExport",
+      "start": 115,
+      "end": 123,
+      "line": 121,
+      "match": "setIsExporting(false)",
+      "why": "仅清除仍属于本次的控制器。清空进度及快照会关闭弹窗，随后解除忙碌并安排焦点回到导出按钮。",
+      "deps": [
+        {
+          "to": "button",
+          "why": "忙碌结束后原按钮恢复可用。",
+          "line": 122,
+          "symbol": "exportButtonRef"
+        }
+      ]
+    },
+    {
+      "id": "panelProps",
+      "file": "src/components/EditorShell.tsx",
+      "symbol": "EditorShell",
+      "start": 162,
+      "end": 167,
+      "line": 166,
+      "match": "notice={notice}",
+      "why": "最终通知与错误沿控件属性传入控制面板。",
+      "deps": [
+        {
+          "to": "status",
+          "why": "查看实际可见的消息及错误优先级。",
+          "line": 162,
+          "symbol": "ControlPanel"
+        }
+      ]
+    },
+    {
+      "id": "status",
+      "file": "src/components/ControlPanel.tsx",
+      "symbol": "ControlPanel",
+      "start": 280,
+      "end": 285,
+      "line": 283,
+      "match": "error ?? notice",
+      "why": "有错误显示警报，否则显示状态通知。取消不会把内部异常文本直接展示为警报。"
+    },
+    {
+      "id": "workerLibrary",
+      "file": "src/workers/avifEncoder.worker.ts",
+      "symbol": "avifEncoder.worker.encode",
+      "line": 1,
+      "match": "import { encode } from \"@jsquash/avif\"",
+      "why": "此处调用第三方 AVIF 编码库，进度文案与取消处理由项目自行实现。"
+    }
+  ]
+}

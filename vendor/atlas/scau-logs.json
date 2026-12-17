@@ -1,0 +1,508 @@
+{
+  "schema": "invaria-atlas/1",
+  "id": "scau-logs",
+  "pin": "32a153e0bf6a9fd70e7a3acee5d1962c924c5514",
+  "sourceHash": "05eb9e549d7a466b18f68cf98cbe82b9babb2f781e9db8d5ff6bb5e230617b08",
+  "files": {
+    "src/nsh/src/lib.rs": {
+      "sha256": "1a511b11015e7dff25905f40d97203f4a2baacde672dab93197e3f6cb82fca12",
+      "lines": 864
+    },
+    "src/nsh/src/pages.rs": {
+      "sha256": "f6407cd87baa3fd48bf68ff69002d82131e7d385e90918e42d9019f66b3defe5",
+      "lines": 1880
+    },
+    "src/desktop/backend.cpp": {
+      "sha256": "b03d73e08a25a953f4b556dc6d53cab02a533698405a1e3aa7bf6d9181448abd",
+      "lines": 1239
+    },
+    "src/desktop/logs.cpp": {
+      "sha256": "cffb301cbbd5cbbe06a55cd353c1b6dffb5fd990b46685788254cfcda3ff0a3e",
+      "lines": 206
+    },
+    "tests/logs_tests.cpp": {
+      "sha256": "d353508ce8de66b2f610c6a6e56aa9a4b25ed2f5fb285f58d14becd76dfab3db",
+      "lines": 107
+    },
+    "src/nsh/src/backend.rs": {
+      "sha256": "bab11327653863b85dcf86324521ee3ba7f6500801e08e6aa77743b101e46561",
+      "lines": 424
+    },
+    "src/nsh/host.cpp": {
+      "sha256": "20d63908945d2ee0e7583acdfc0b01ea456eeffd336132702edbe40925be2a38",
+      "lines": 612
+    },
+    "src/desktop/logs.hpp": {
+      "sha256": "04015ef59a62af5b5621b64002b57a24ab8852cf10deca461fb0e17a256b39f0",
+      "lines": 51
+    },
+    "src/desktop/platform.cpp": {
+      "sha256": "77f76c06632572474cb4fa8c759156cee5baf6a11dbc41315d7f8c28e64935a2",
+      "lines": 491
+    }
+  },
+  "samples": {
+    "submitLogs": [
+      "    fn load_logs(&self) {",
+      "        self.logs.set(",
+      "            if self.backend.submit(",
+      "                Command::LoadLogs,",
+      "                self.filter.get(),",
+      "                \"\",",
+      "                [&self.search.get(), \"\"],",
+      "            ) {",
+      "                Logs::Loading",
+      "            } else {",
+      "                Logs::Error(\"记录读取失败\".into())",
+      "            },",
+      "        );"
+    ],
+    "logDelay": [
+      "        .on_change(move |v: &str| {",
+      "            search.set(v.to_string());",
+      "            let token = generation.get() + 1;",
+      "            generation.set(token);",
+      "            let model = model.clone();",
+      "            set_timeout(Duration::from_millis(120), move || {",
+      "                if generation.get() == token {",
+      "                    model.load_logs();",
+      "                }",
+      "            });",
+      "        });"
+    ],
+    "loadSource": [
+      "        } else",
+      "            try {",
+      "                e.logs = query_logs_cached(query);",
+      "            } catch (const std::exception &) {",
+      "                e.message = L\"记录读取失败\";",
+      "                e.success = false;",
+      "            }",
+      "        if (generation == log_generation_)",
+      "            post(std::move(e));",
+      "    });"
+    ],
+    "scanRows": [
+      "                    if (parse_log_line(line, record))",
+      "                        cached.records.push_back(std::move(record));",
+      "                }",
+      "                cached.offset = next_offset;",
+      "            }",
+      "        }",
+      "        for (const auto &item : cached.records)",
+      "            selection.consider(item);",
+      "    }",
+      "    for (auto it = log_cache_.begin(); it != log_cache_.end();)",
+      "        it = active_names.contains(it->first) ? std::next(it) : log_cache_.erase(it);",
+      "    return selection.finish();"
+    ],
+    "matching": [
+      "void LogSelection::consider(LogRecord record) {",
+      "    record.sequence = ++total_;",
+      "    if (query_.level != LogLevel::All && record.level != query_.level)",
+      "        return;",
+      "    if (record.timestamp_ms < since_ || (query_.range != LogRange::All && record.timestamp_ms > query_.now_ms))",
+      "        return;",
+      "    if (!search_.empty() && !contains_ci_wide(record.title, search_) &&",
+      "        !contains_ci_ascii(record.event, search_))",
+      "        return;",
+      "    ++matching_;",
+      "    auto compare = [this](const auto &a, const auto &b) { return before(a, b); };",
+      "    if (heap_.size() < limit_) {"
+    ],
+    "filterFixture": [
+      "        query = {}; query.now_ms = now; query.level = LogLevel::Error; query.range = LogRange::Hour; query.search = L\"失败\";",
+      "        LogSelection combined(query);",
+      "        combined.consider(record(now - 3600000, LogLevel::Error, L\"登录失败\", \"desktop_authentication_error\"));",
+      "        combined.consider(record(now - 3600001, LogLevel::Error, L\"登录失败\", \"desktop_authentication_error\"));",
+      "        combined.consider(record(now - 1000, LogLevel::Success, L\"连接成功\", \"worker_authenticated\"));",
+      "        combined.consider(record(now - 1000, LogLevel::Error, L\"认证核心异常退出\", \"worker_crashed\"));",
+      "        result = combined.finish();",
+      "        require(result.entries.size() == 1 && result.total_count == 4, \"Status, time boundary and search must combine with AND semantics\");"
+    ],
+    "createSelection": [
+      "LogResult Backend::query_logs_cached(const LogQuery &query) {",
+      "    LogSelection selection(query);",
+      "    if (!std::filesystem::is_directory(logs_))",
+      "        return selection.finish();"
+    ],
+    "sortedLimit": [
+      "    ++matching_;",
+      "    auto compare = [this](const auto &a, const auto &b) { return before(a, b); };",
+      "    if (heap_.size() < limit_) {",
+      "        heap_.push_back(std::move(record));",
+      "        std::push_heap(heap_.begin(), heap_.end(), compare);",
+      "    } else if (before(record, heap_.front())) {",
+      "        std::pop_heap(heap_.begin(), heap_.end(), compare);",
+      "        heap_.back() = std::move(record);",
+      "        std::push_heap(heap_.begin(), heap_.end(), compare);",
+      "    }",
+      "}"
+    ],
+    "countText": [
+      "        .child(label(",
+      "            move || {",
+      "                logs.with(|v| match v {",
+      "                    Logs::Ready(rows, total) => format!(\"{} / {} 条\", rows.len(), total),",
+      "                    Logs::Loading => \"正在读取记录\".into(),",
+      "                    Logs::Error(message) => message.clone(),",
+      "                })",
+      "            },"
+    ],
+    "finish": [
+      "LogResult LogSelection::finish() {",
+      "    std::sort(heap_.begin(), heap_.end(), [this](const auto &a, const auto &b) { return before(a, b); });",
+      "    for (auto &record : heap_)",
+      "        record.time_label = format_log_time(record.timestamp_ms);",
+      "    return {std::move(heap_), matching_, total_};",
+      "}"
+    ],
+    "rank": [
+      "bool LogSelection::before(const LogRecord &a, const LogRecord &b) const {",
+      "    if (query_.order == LogOrder::ErrorsFirst && a.level != b.level)",
+      "        return priority(a.level) < priority(b.level);",
+      "    if (a.timestamp_ms != b.timestamp_ms)",
+      "        return query_.order == LogOrder::Oldest ? a.timestamp_ms < b.timestamp_ms",
+      "                                                : a.timestamp_ms > b.timestamp_ms;",
+      "    return a.sequence < b.sequence;",
+      "}"
+    ],
+    "emptyList": [
+      "                .child(when(",
+      "                    move || {",
+      "                        logs.with(|state| matches!(state, Logs::Ready(rows, _) if rows.is_empty()))",
+      "                    },",
+      "                    || empty_list(Icon::Logs),",
+      "                ))"
+    ],
+    "failureText": [
+      "            Event::Logs(result) => self.logs.set(match result {",
+      "                Ok((rows, total)) => Logs::Ready(rows, total),",
+      "                Err(message) => Logs::Error(message),",
+      "            }),"
+    ],
+    "generation": [
+      "void Backend::load_logs(LogQuery query, unsigned request) {",
+      "    const auto generation = ++log_generation_;",
+      "    queue([this, query = std::move(query), request, generation] {",
+      "        if (generation != log_generation_)",
+      "            return;",
+      "        Event e;",
+      "        e.kind = EventKind::Logs;",
+      "        e.log_request = request;"
+    ],
+    "rustCommand": [
+      "        let mut data = fields.map(|v| v.encode_utf16().chain([0]).collect::<Vec<_>>());",
+      "        let result = unsafe {",
+      "            scau_nsh_command(",
+      "                self.handle.as_ptr(),",
+      "                command,",
+      "                flags,",
+      "                key.as_ptr(),",
+      "                data[0].as_ptr(),",
+      "                data[1].as_ptr(),",
+      "            )",
+      "        };"
+    ],
+    "criteriaBridge": [
+      "        case Command::LoadLogs: {",
+      "            LogQuery q;",
+      "            q.search = a;",
+      "            q.level = LogLevel(flags & 15);",
+      "            q.range = LogRange((flags >> 4) & 15);",
+      "            q.order = LogOrder(flags >> 8);",
+      "            backend.load_logs(q);",
+      "            return true;",
+      "        }"
+    ],
+    "criteriaNames": [
+      "    for (shift, values, width) in [",
+      "        (0, &[\"全部状态\", \"成功\", \"提醒\", \"失败\", \"其他\"][..], 108.),",
+      "        (4, &[\"全部时间\", \"近一小时\", \"近一天\", \"今天\", \"近一周\"][..], 126.),",
+      "        (8, &[\"最新在前\", \"最早在前\", \"失败优先\"][..], 126.),",
+      "    ] {",
+      "        let model = ui.clone();",
+      "        let current = move || values[((filter.get() >> shift) & 15) as usize];"
+    ],
+    "limitValue": [
+      "  public:",
+      "    explicit LogSelection(LogQuery query, std::size_t limit = 500);",
+      "    void consider(LogRecord record);",
+      "    LogResult finish();",
+      "};"
+    ],
+    "configured": [
+      "LogSelection::LogSelection(LogQuery query, std::size_t limit)",
+      "    : query_(std::move(query)), search_(folded(query_.search)),",
+      "      limit_(std::clamp(limit, std::size_t(1), std::size_t(2000))) {",
+      "    if (!query_.now_ms)",
+      "        query_.now_ms = log_now_ms();"
+    ],
+    "counterStart": [
+      "class LogSelection {",
+      "    LogQuery query_;",
+      "    std::wstring search_;",
+      "    std::uint64_t since_{};",
+      "    std::size_t limit_, matching_{}, total_{};",
+      "    std::vector<LogRecord> heap_;"
+    ],
+    "counts": [
+      "struct LogResult {",
+      "    std::vector<LogRecord> entries;",
+      "    std::size_t matching_count{}, total_count{};",
+      "};"
+    ],
+    "sendCount": [
+      "    case EventKind::Logs:",
+      "        output.kind = static_cast<std::uint32_t>(Notification::Logs);",
+      "        log_rows.reserve(event.logs.entries.size());",
+      "        for (const auto &log : event.logs.entries)",
+      "            log_rows.push_back({log.title.c_str(), log.time_label.c_str(), log_level_label(log.level), unsigned(log.level)});",
+      "        output.logs = log_rows.data();",
+      "        output.log_count = log_rows.size();",
+      "        output.matching_count = event.logs.matching_count;",
+      "        break;"
+    ],
+    "rustCount": [
+      "                .collect();",
+      "            Ok((entries, event.matching_count))",
+      "        } else {",
+      "            Err(text(event.message))",
+      "        }),"
+    ],
+    "collectRows": [
+      "        5 => Event::Logs(if event.success {",
+      "            let entries = (0..event.log_count)",
+      "                .map(|i| {",
+      "                    let log = unsafe { &*event.logs.add(i) };",
+      "                    LogRow {"
+    ],
+    "logTag": [
+      "enum class Notification : std::uint32_t {",
+      "    Initialized,",
+      "    State,",
+      "    Mode,",
+      "    Settings,",
+      "    Package,",
+      "    Logs,"
+    ],
+    "hostLayout": [
+      "    unsigned flags;",
+      "    const wchar_t *fee_label, *fee, *charge_label, *charge;",
+      "    const NativeLog *logs;",
+      "    std::size_t log_count, matching_count;",
+      "};",
+      "",
+      "using Listener = void (*)(void *, const NativeEvent *);"
+    ],
+    "rustLayout": [
+      "    charge_label: *const u16,",
+      "    charge: *const u16,",
+      "    logs: *const NativeLog,",
+      "    log_count: usize,",
+      "    matching_count: usize,",
+      "}"
+    ],
+    "rustRepr": [
+      "#[repr(C)]",
+      "struct NativeEvent {",
+      "    kind: u32,",
+      "    status: u32,",
+      "    mode: u32,"
+    ],
+    "receiveContext": [
+      "unsafe extern \"C\" fn receive(context: *mut c_void, event: *const NativeEvent) {",
+      "    let sender = unsafe { &*context.cast::<mpsc::UnboundedSender<Event>>() };",
+      "    let event = unsafe { &*event };"
+    ],
+    "registerReceive": [
+      "    pub fn new() -> Option<(Self, mpsc::UnboundedReceiver<Event>)> {",
+      "        let (sender, receiver) = mpsc::unbounded_channel();",
+      "        let mut sender = Box::new(sender);",
+      "        let context = ptr::from_mut(sender.as_mut()).cast();",
+      "        let handle = NonNull::new(unsafe { scau_nsh_backend(context, receive) })?;"
+    ],
+    "callbackType": [
+      "unsafe extern \"C\" {",
+      "    fn scau_nsh_backend(",
+      "        context: *mut c_void,",
+      "        listener: unsafe extern \"C\" fn(*mut c_void, *const NativeEvent),",
+      "    ) -> *mut c_void;"
+    ],
+    "registerHost": [
+      "extern \"C\" Host *scau_nsh_backend(void *context, Listener listener) noexcept {",
+      "    try {",
+      "        auto h = std::make_unique<Host>();",
+      "        h->context = context;",
+      "        h->listener = listener;",
+      "        h->backend = std::make_unique<Backend>([host = h.get()](Event e) { host->receive(std::move(e)); }, launch.options);"
+    ],
+    "dispatchHost": [
+      "        }",
+      "        if (listener) forward_event(context, listener, e);",
+      "        if (e.kind == EventKind::Initialized) {"
+    ],
+    "deliver": [
+      "    output.rows = rows.data();",
+      "    output.row_count = rows.size();",
+      "    listener(context, &output);",
+      "}"
+    ],
+    "receiveCount": [
+      "            Event::Logs(result) => self.logs.set(match result {",
+      "                Ok((rows, total)) => Logs::Ready(rows, total),",
+      "                Err(message) => Logs::Error(message),",
+      "            }),"
+    ],
+    "parseEntry": [
+      "bool parse_log_line(std::string_view line, LogRecord &out) {",
+      "    if (line.size() > 2048) return false;",
+      "    const auto event = json_str_view(line, \"\\\"event\\\":\\\"\");",
+      "    if (event.empty()) return false;",
+      "    const auto detail = json_str_view(line, \"\\\"detail\\\":\\\"\");",
+      "    const auto value = json_num_view(line, \"\\\"value\\\":\");",
+      "    const wchar_t *title = nullptr;",
+      "    LogLevel level = LogLevel::Info;",
+      "    if (!resolve_event(event, detail, value, title, level)) return false;",
+      "    const auto time = parse_log_time(json_str_view(line, \"\\\"time\\\":\\\"\"));",
+      "    if (!time) return false;",
+      "    out.timestamp_ms = time;",
+      "    out.level = level;",
+      "    out.title = title;",
+      "    out.time_label.clear();",
+      "    out.event.assign(event);",
+      "    return true;"
+    ],
+    "knownEvent": [
+      "    const auto *begin = std::begin(event_specs);",
+      "    const auto *end = std::end(event_specs);",
+      "    const auto *it = std::lower_bound(begin, end, event,",
+      "                                      [](const EventSpec &spec, std::string_view key) { return spec.key < key; });",
+      "    if (it != end && it->key == event) {",
+      "        title = it->title;",
+      "        level = it->level;",
+      "        return true;",
+      "    }",
+      "    return false;"
+    ],
+    "parseTime": [
+      "std::uint64_t parse_log_time(std::string_view text) {",
+      "    if (text.size() < 20 || text.size() > 40 || text.back() != 'Z')",
+      "        return 0;",
+      "    if (text[4] != '-' || text[7] != '-' || text[10] != 'T' || text[13] != ':' || text[16] != ':')",
+      "        return 0;"
+    ],
+    "priority": [
+      "int priority(LogLevel level) noexcept {",
+      "    return level == LogLevel::Error ? 0 : level == LogLevel::Warning ? 1",
+      "                                    : level == LogLevel::Success ? 2 : 3;",
+      "}"
+    ],
+    "timeRange": [
+      "    const auto period = query_.range == LogRange::Hour ? 3600000ULL",
+      "                        : query_.range == LogRange::Day ? 86400000ULL",
+      "                        : query_.range == LogRange::Week ? 604800000ULL : 0ULL;",
+      "    since_ = query_.now_ms > period ? query_.now_ms - period : 0;",
+      "    if (query_.range == LogRange::All)",
+      "        since_ = 0;",
+      "    if (query_.range == LogRange::Today) {",
+      "        auto utc = utc_system(query_.now_ms);",
+      "        SYSTEMTIME local{}, midnight{};",
+      "        if (SystemTimeToTzSpecificLocalTime(nullptr, &utc, &local)) {",
+      "            local.wHour = local.wMinute = local.wSecond = local.wMilliseconds = 0;",
+      "            if (TzSpecificLocalTimeToSystemTime(nullptr, &local, &midnight))",
+      "                since_ = system_ms(midnight);",
+      "        }",
+      "    }"
+    ],
+    "titleMatch": [
+      "bool contains_ci_wide(std::wstring_view hay, std::wstring_view needle_lower) {",
+      "    if (needle_lower.empty()) return true;",
+      "    if (needle_lower.size() > hay.size()) return false;",
+      "    // Fast path for ASCII-free CJK titles or exact case match without heap copy.",
+      "    if (hay.find(needle_lower) != std::wstring_view::npos) return true;",
+      "    // Only allocate+fold if hay has uppercase ASCII or non-trivial case characters.",
+      "    bool has_upper = false;",
+      "    for (wchar_t ch : hay) {",
+      "        if ((ch >= L'A' && ch <= L'Z') || (ch >= 0xC0 && ch < 0x3000)) { has_upper = true; break; }",
+      "    }",
+      "    if (!has_upper) return false;",
+      "    return folded(std::wstring(hay)).find(needle_lower) != std::wstring::npos;"
+    ],
+    "caseFold": [
+      "std::wstring folded(std::wstring value) {",
+      "    if (!value.empty())",
+      "        CharLowerBuffW(value.data(), DWORD(value.size()));",
+      "    return value;",
+      "}"
+    ],
+    "eventMatch": [
+      "bool contains_ci_ascii(std::string_view hay, std::wstring_view needle_lower) noexcept {",
+      "    if (needle_lower.empty()) return true;",
+      "    if (needle_lower.size() > hay.size()) return false;",
+      "    for (wchar_t ch : needle_lower)",
+      "        if (ch > 0x7F) return false;",
+      "    const std::size_t last = hay.size() - needle_lower.size();",
+      "    for (std::size_t i = 0; i <= last; ++i) {",
+      "        std::size_t j = 0;",
+      "        for (; j < needle_lower.size(); ++j) {",
+      "            unsigned char c = static_cast<unsigned char>(hay[i + j]);",
+      "            if (c >= 'A' && c <= 'Z') c += 'a' - 'A';",
+      "            if (c != static_cast<unsigned char>(needle_lower[j])) break;",
+      "        }",
+      "        if (j == needle_lower.size()) return true;",
+      "    }"
+    ],
+    "countFixture": [
+      "        LogQuery query; query.now_ms = now;",
+      "        LogSelection newest(query, 3);",
+      "        for (unsigned i = 0; i < 700; ++i)",
+      "            newest.consider(record(now - i * 1000, LogLevel::Success, L\"互联网检查通过\", \"internet_probe_ok\"));",
+      "        auto result = newest.finish();",
+      "        require(result.entries.size() == 3 && result.matching_count == 700 && result.entries[0].timestamp_ms == now,",
+      "                \"The display limit must retain globally newest records and a complete match count\");"
+    ],
+    "missingFile": [
+      "        std::error_code ec;",
+      "        const auto fsize = std::filesystem::file_size(path, ec);",
+      "        if (ec) continue;",
+      "        auto &cached = log_cache_[name];",
+      "        if (fsize < cached.offset) {",
+      "            cached.offset = 0;",
+      "            cached.records.clear();",
+      "        }",
+      "        if (fsize > cached.offset) {",
+      "            std::ifstream in(path, std::ios::binary);",
+      "            if (in) {",
+      "                in.seekg(static_cast<std::streamoff>(cached.offset), std::ios::beg);"
+    ],
+    "enqueue": [
+      "void Backend::queue(std::function<void()> task) {",
+      "    {",
+      "        std::lock_guard lock(queue_mutex_);",
+      "        if (quitting_)",
+      "            return;",
+      "        queue_.push_back(std::move(task));",
+      "    }",
+      "    queue_cv_.notify_one();",
+      "}"
+    ],
+    "worker": [
+      "            std::unique_lock lock(queue_mutex_);",
+      "            queue_cv_.wait(lock, [&] { return quitting_ || !queue_.empty(); });",
+      "            if (quitting_)",
+      "                break;",
+      "            task = std::move(queue_.front());",
+      "            queue_.pop_front();",
+      "        }",
+      "        try {",
+      "            task();"
+    ]
+  },
+  "license": {
+    "file": "LICENSE",
+    "content": "                    GNU GENERAL PUBLIC LICENSE\n                       Version 3, 29 June 2007\n\n Copyright (C) 2007 Free Software Foundation, Inc. <http://fsf.org/>\n Everyone is permitted to copy and distribute verbatim copies\n of this license document, but changing it is not allowed.\n\n                            Preamble\n\n  The GNU General Public License is a free, copyleft license for\nsoftware and other kinds of works.\n\n  The licenses for most software and other practical works are designed\nto take away your freedom to share and change the works.  By contrast,\nthe GNU General Public License is intended to guarantee your freedom to\nshare and change all versions of a program--to make sure it remains free\nsoftware for all its users.  We, the Free Software Foundation, use the\nGNU General Public License for most of our software; it applies also to\nany other work released this way by its authors.  You can apply it to\nyour programs, too.\n\n  When we speak of free software, we are referring to freedom, not\nprice.  Our General Public Licenses are designed to make sure that you\nhave the freedom to distribute copies of free software (and charge for\nthem if you wish), that you receive source code or can get it if you\nwant it, that you can change the software or use pieces of it in new\nfree programs, and that you know you can do these things.\n\n  To protect your rights, we need to prevent others from denying you\nthese rights or asking you to surrender the rights.  Therefore, you have\ncertain responsibilities if you distribute copies of the software, or if\nyou modify it: responsibilities to respect the freedom of others.\n\n  For example, if you distribute copies of such a program, whether\ngratis or for a fee, you must pass on to the recipients the same\nfreedoms that you received.  You must make sure that they, too, receive\nor can get the source code.  And you must show them these terms so they\nknow their rights.\n\n  Developers that use the GNU GPL protect your rights with two steps:\n(1) assert copyright on the software, and (2) offer you this License\ngiving you legal permission to copy, distribute and/or modify it.\n\n  For the developers' and authors' protection, the GPL clearly explains\nthat there is no warranty for this free software.  For both users' and\nauthors' sake, the GPL requires that modified versions be marked as\nchanged, so that their problems will not be attributed erroneously to\nauthors of previous versions.\n\n  Some devices are designed to deny users access to install or run\nmodified versions of the software inside them, although the manufacturer\ncan do so.  This is fundamentally incompatible with the aim of\nprotecting users' freedom to change the software.  The systematic\npattern of such abuse occurs in the area of products for individuals to\nuse, which is precisely where it is most unacceptable.  Therefore, we\nhave designed this version of the GPL to prohibit the practice for those\nproducts.  If such problems arise substantially in other domains, we\nstand ready to extend this provision to those domains in future versions\nof the GPL, as needed to protect the freedom of users.\n\n  Finally, every program is threatened constantly by software patents.\nStates should not allow patents to restrict development and use of\nsoftware on general-purpose computers, but in those that do, we wish to\navoid the special danger that patents applied to a free program could\nmake it effectively proprietary.  To prevent this, the GPL assures that\npatents cannot be used to render the program non-free.\n\n  The precise terms and conditions for copying, distribution and\nmodification follow.\n\n                       TERMS AND CONDITIONS\n\n  0. Definitions.\n\n  \"This License\" refers to version 3 of the GNU General Public License.\n\n  \"Copyright\" also means copyright-like laws that apply to other kinds of\nworks, such as semiconductor masks.\n\n  \"The Program\" refers to any copyrightable work licensed under this\nLicense.  Each licensee is addressed as \"you\".  \"Licensees\" and\n\"recipients\" may be individuals or organizations.\n\n  To \"modify\" a work means to copy from or adapt all or part of the work\nin a fashion requiring copyright permission, other than the making of an\nexact copy.  The resulting work is called a \"modified version\" of the\nearlier work or a work \"based on\" the earlier work.\n\n  A \"covered work\" means either the unmodified Program or a work based\non the Program.\n\n  To \"propagate\" a work means to do anything with it that, without\npermission, would make you directly or secondarily liable for\ninfringement under applicable copyright law, except executing it on a\ncomputer or modifying a private copy.  Propagation includes copying,\ndistribution (with or without modification), making available to the\npublic, and in some countries other activities as well.\n\n  To \"convey\" a work means any kind of propagation that enables other\nparties to make or receive copies.  Mere interaction with a user through\na computer network, with no transfer of a copy, is not conveying.\n\n  An interactive user interface displays \"Appropriate Legal Notices\"\nto the extent that it includes a convenient and prominently visible\nfeature that (1) displays an appropriate copyright notice, and (2)\ntells the user that there is no warranty for the work (except to the\nextent that warranties are provided), that licensees may convey the\nwork under this License, and how to view a copy of this License.  If\nthe interface presents a list of user commands or options, such as a\nmenu, a prominent item in the list meets this criterion.\n\n  1. Source Code.\n\n  The \"source code\" for a work means the preferred form of the work\nfor making modifications to it.  \"Object code\" means any non-source\nform of a work.\n\n  A \"Standard Interface\" means an interface that either is an official\nstandard defined by a recognized standards body, or, in the case of\ninterfaces specified for a particular programming language, one that\nis widely used among developers working in that language.\n\n  The \"System Libraries\" of an executable work include anything, other\nthan the work as a whole, that (a) is included in the normal form of\npackaging a Major Component, but which is not part of that Major\nComponent, and (b) serves only to enable use of the work with that\nMajor Component, or to implement a Standard Interface for which an\nimplementation is available to the public in source code form.  A\n\"Major Component\", in this context, means a major essential component\n(kernel, window system, and so on) of the specific operating system\n(if any) on which the executable work runs, or a compiler used to\nproduce the work, or an object code interpreter used to run it.\n\n  The \"Corresponding Source\" for a work in object code form means all\nthe source code needed to generate, install, and (for an executable\nwork) run the object code and to modify the work, including scripts to\ncontrol those activities.  However, it does not include the work's\nSystem Libraries, or general-purpose tools or generally available free\nprograms which are used unmodified in performing those activities but\nwhich are not part of the work.  For example, Corresponding Source\nincludes interface definition files associated with source files for\nthe work, and the source code for shared libraries and dynamically\nlinked subprograms that the work is specifically designed to require,\nsuch as by intimate data communication or control flow between those\nsubprograms and other parts of the work.\n\n  The Corresponding Source need not include anything that users\ncan regenerate automatically from other parts of the Corresponding\nSource.\n\n  The Corresponding Source for a work in source code form is that\nsame work.\n\n  2. Basic Permissions.\n\n  All rights granted under this License are granted for the term of\ncopyright on the Program, and are irrevocable provided the stated\nconditions are met.  This License explicitly affirms your unlimited\npermission to run the unmodified Program.  The output from running a\ncovered work is covered by this License only if the output, given its\ncontent, constitutes a covered work.  This License acknowledges your\nrights of fair use or other equivalent, as provided by copyright law.\n\n  You may make, run and propagate covered works that you do not\nconvey, without conditions so long as your license otherwise remains\nin force.  You may convey covered works to others for the sole purpose\nof having them make modifications exclusively for you, or provide you\nwith facilities for running those works, provided that you comply with\nthe terms of this License in conveying all material for which you do\nnot control copyright.  Those thus making or running the covered works\nfor you must do so exclusively on your behalf, under your direction\nand control, on terms that prohibit them from making any copies of\nyour copyrighted material outside their relationship with you.\n\n  Conveying under any other circumstances is permitted solely under\nthe conditions stated below.  Sublicensing is not allowed; section 10\nmakes it unnecessary.\n\n  3. Protecting Users' Legal Rights From Anti-Circumvention Law.\n\n  No covered work shall be deemed part of an effective technological\nmeasure under any applicable law fulfilling obligations under article\n11 of the WIPO copyright treaty adopted on 20 December 1996, or\nsimilar laws prohibiting or restricting circumvention of such\nmeasures.\n\n  When you convey a covered work, you waive any legal power to forbid\ncircumvention of technological measures to the extent such circumvention\nis effected by exercising rights under this License with respect to\nthe covered work, and you disclaim any intention to limit operation or\nmodification of the work as a means of enforcing, against the work's\nusers, your or third parties' legal rights to forbid circumvention of\ntechnological measures.\n\n  4. Conveying Verbatim Copies.\n\n  You may convey verbatim copies of the Program's source code as you\nreceive it, in any medium, provided that you conspicuously and\nappropriately publish on each copy an appropriate copyright notice;\nkeep intact all notices stating that this License and any\nnon-permissive terms added in accord with section 7 apply to the code;\nkeep intact all notices of the absence of any warranty; and give all\nrecipients a copy of this License along with the Program.\n\n  You may charge any price or no price for each copy that you convey,\nand you may offer support or warranty protection for a fee.\n\n  5. Conveying Modified Source Versions.\n\n  You may convey a work based on the Program, or the modifications to\nproduce it from the Program, in the form of source code under the\nterms of section 4, provided that you also meet all of these conditions:\n\n    a) The work must carry prominent notices stating that you modified\n    it, and giving a relevant date.\n\n    b) The work must carry prominent notices stating that it is\n    released under this License and any conditions added under section\n    7.  This requirement modifies the requirement in section 4 to\n    \"keep intact all notices\".\n\n    c) You must license the entire work, as a whole, under this\n    License to anyone who comes into possession of a copy.  This\n    License will therefore apply, along with any applicable section 7\n    additional terms, to the whole of the work, and all its parts,\n    regardless of how they are packaged.  This License gives no\n    permission to license the work in any other way, but it does not\n    invalidate such permission if you have separately received it.\n\n    d) If the work has interactive user interfaces, each must display\n    Appropriate Legal Notices; however, if the Program has interactive\n    interfaces that do not display Appropriate Legal Notices, your\n    work need not make them do so.\n\n  A compilation of a covered work with other separate and independent\nworks, which are not by their nature extensions of the covered work,\nand which are not combined with it such as to form a larger program,\nin or on a volume of a storage or distribution medium, is called an\n\"aggregate\" if the compilation and its resulting copyright are not\nused to limit the access or legal rights of the compilation's users\nbeyond what the individual works permit.  Inclusion of a covered work\nin an aggregate does not cause this License to apply to the other\nparts of the aggregate.\n\n  6. Conveying Non-Source Forms.\n\n  You may convey a covered work in object code form under the terms\nof sections 4 and 5, provided that you also convey the\nmachine-readable Corresponding Source under the terms of this License,\nin one of these ways:\n\n    a) Convey the object code in, or embodied in, a physical product\n    (including a physical distribution medium), accompanied by the\n    Corresponding Source fixed on a durable physical medium\n    customarily used for software interchange.\n\n    b) Convey the object code in, or embodied in, a physical product\n    (including a physical distribution medium), accompanied by a\n    written offer, valid for at least three years and valid for as\n    long as you offer spare parts or customer support for that product\n    model, to give anyone who possesses the object code either (1) a\n    copy of the Corresponding Source for all the software in the\n    product that is covered by this License, on a durable physical\n    medium customarily used for software interchange, for a price no\n    more than your reasonable cost of physically performing this\n    conveying of source, or (2) access to copy the\n    Corresponding Source from a network server at no charge.\n\n    c) Convey individual copies of the object code with a copy of the\n    written offer to provide the Corresponding Source.  This\n    alternative is allowed only occasionally and noncommercially, and\n    only if you received the object code with such an offer, in accord\n    with subsection 6b.\n\n    d) Convey the object code by offering access from a designated\n    place (gratis or for a charge), and offer equivalent access to the\n    Corresponding Source in the same way through the same place at no\n    further charge.  You need not require recipients to copy the\n    Corresponding Source along with the object code.  If the place to\n    copy the object code is a network server, the Corresponding Source\n    may be on a different server (operated by you or a third party)\n    that supports equivalent copying facilities, provided you maintain\n    clear directions next to the object code saying where to find the\n    Corresponding Source.  Regardless of what server hosts the\n    Corresponding Source, you remain obligated to ensure that it is\n    available for as long as needed to satisfy these requirements.\n\n    e) Convey the object code using peer-to-peer transmission, provided\n    you inform other peers where the object code and Corresponding\n    Source of the work are being offered to the general public at no\n    charge under subsection 6d.\n\n  A separable portion of the object code, whose source code is excluded\nfrom the Corresponding Source as a System Library, need not be\nincluded in conveying the object code work.\n\n  A \"User Product\" is either (1) a \"consumer product\", which means any\ntangible personal property which is normally used for personal, family,\nor household purposes, or (2) anything designed or sold for incorporation\ninto a dwelling.  In determining whether a product is a consumer product,\ndoubtful cases shall be resolved in favor of coverage.  For a particular\nproduct received by a particular user, \"normally used\" refers to a\ntypical or common use of that class of product, regardless of the status\nof the particular user or of the way in which the particular user\nactually uses, or expects or is expected to use, the product.  A product\nis a consumer product regardless of whether the product has substantial\ncommercial, industrial or non-consumer uses, unless such uses represent\nthe only significant mode of use of the product.\n\n  \"Installation Information\" for a User Product means any methods,\nprocedures, authorization keys, or other information required to install\nand execute modified versions of a covered work in that User Product from\na modified version of its Corresponding Source.  The information must\nsuffice to ensure that the continued functioning of the modified object\ncode is in no case prevented or interfered with solely because\nmodification has been made.\n\n  If you convey an object code work under this section in, or with, or\nspecifically for use in, a User Product, and the conveying occurs as\npart of a transaction in which the right of possession and use of the\nUser Product is transferred to the recipient in perpetuity or for a\nfixed term (regardless of how the transaction is characterized), the\nCorresponding Source conveyed under this section must be accompanied\nby the Installation Information.  But this requirement does not apply\nif neither you nor any third party retains the ability to install\nmodified object code on the User Product (for example, the work has\nbeen installed in ROM).\n\n  The requirement to provide Installation Information does not include a\nrequirement to continue to provide support service, warranty, or updates\nfor a work that has been modified or installed by the recipient, or for\nthe User Product in which it has been modified or installed.  Access to a\nnetwork may be denied when the modification itself materially and\nadversely affects the operation of the network or violates the rules and\nprotocols for communication across the network.\n\n  Corresponding Source conveyed, and Installation Information provided,\nin accord with this section must be in a format that is publicly\ndocumented (and with an implementation available to the public in\nsource code form), and must require no special password or key for\nunpacking, reading or copying.\n\n  7. Additional Terms.\n\n  \"Additional permissions\" are terms that supplement the terms of this\nLicense by making exceptions from one or more of its conditions.\nAdditional permissions that are applicable to the entire Program shall\nbe treated as though they were included in this License, to the extent\nthat they are valid under applicable law.  If additional permissions\napply only to part of the Program, that part may be used separately\nunder those permissions, but the entire Program remains governed by\nthis License without regard to the additional permissions.\n\n  When you convey a copy of a covered work, you may at your option\nremove any additional permissions from that copy, or from any part of\nit.  (Additional permissions may be written to require their own\nremoval in certain cases when you modify the work.)  You may place\nadditional permissions on material, added by you to a covered work,\nfor which you have or can give appropriate copyright permission.\n\n  Notwithstanding any other provision of this License, for material you\nadd to a covered work, you may (if authorized by the copyright holders of\nthat material) supplement the terms of this License with terms:\n\n    a) Disclaiming warranty or limiting liability differently from the\n    terms of sections 15 and 16 of this License; or\n\n    b) Requiring preservation of specified reasonable legal notices or\n    author attributions in that material or in the Appropriate Legal\n    Notices displayed by works containing it; or\n\n    c) Prohibiting misrepresentation of the origin of that material, or\n    requiring that modified versions of such material be marked in\n    reasonable ways as different from the original version; or\n\n    d) Limiting the use for publicity purposes of names of licensors or\n    authors of the material; or\n\n    e) Declining to grant rights under trademark law for use of some\n    trade names, trademarks, or service marks; or\n\n    f) Requiring indemnification of licensors and authors of that\n    material by anyone who conveys the material (or modified versions of\n    it) with contractual assumptions of liability to the recipient, for\n    any liability that these contractual assumptions directly impose on\n    those licensors and authors.\n\n  All other non-permissive additional terms are considered \"further\nrestrictions\" within the meaning of section 10.  If the Program as you\nreceived it, or any part of it, contains a notice stating that it is\ngoverned by this License along with a term that is a further\nrestriction, you may remove that term.  If a license document contains\na further restriction but permits relicensing or conveying under this\nLicense, you may add to a covered work material governed by the terms\nof that license document, provided that the further restriction does\nnot survive such relicensing or conveying.\n\n  If you add terms to a covered work in accord with this section, you\nmust place, in the relevant source files, a statement of the\nadditional terms that apply to those files, or a notice indicating\nwhere to find the applicable terms.\n\n  Additional terms, permissive or non-permissive, may be stated in the\nform of a separately written license, or stated as exceptions;\nthe above requirements apply either way.\n\n  8. Termination.\n\n  You may not propagate or modify a covered work except as expressly\nprovided under this License.  Any attempt otherwise to propagate or\nmodify it is void, and will automatically terminate your rights under\nthis License (including any patent licenses granted under the third\nparagraph of section 11).\n\n  However, if you cease all violation of this License, then your\nlicense from a particular copyright holder is reinstated (a)\nprovisionally, unless and until the copyright holder explicitly and\nfinally terminates your license, and (b) permanently, if the copyright\nholder fails to notify you of the violation by some reasonable means\nprior to 60 days after the cessation.\n\n  Moreover, your license from a particular copyright holder is\nreinstated permanently if the copyright holder notifies you of the\nviolation by some reasonable means, this is the first time you have\nreceived notice of violation of this License (for any work) from that\ncopyright holder, and you cure the violation prior to 30 days after\nyour receipt of the notice.\n\n  Termination of your rights under this section does not terminate the\nlicenses of parties who have received copies or rights from you under\nthis License.  If your rights have been terminated and not permanently\nreinstated, you do not qualify to receive new licenses for the same\nmaterial under section 10.\n\n  9. Acceptance Not Required for Having Copies.\n\n  You are not required to accept this License in order to receive or\nrun a copy of the Program.  Ancillary propagation of a covered work\noccurring solely as a consequence of using peer-to-peer transmission\nto receive a copy likewise does not require acceptance.  However,\nnothing other than this License grants you permission to propagate or\nmodify any covered work.  These actions infringe copyright if you do\nnot accept this License.  Therefore, by modifying or propagating a\ncovered work, you indicate your acceptance of this License to do so.\n\n  10. Automatic Licensing of Downstream Recipients.\n\n  Each time you convey a covered work, the recipient automatically\nreceives a license from the original licensors, to run, modify and\npropagate that work, subject to this License.  You are not responsible\nfor enforcing compliance by third parties with this License.\n\n  An \"entity transaction\" is a transaction transferring control of an\norganization, or substantially all assets of one, or subdividing an\norganization, or merging organizations.  If propagation of a covered\nwork results from an entity transaction, each party to that\ntransaction who receives a copy of the work also receives whatever\nlicenses to the work the party's predecessor in interest had or could\ngive under the previous paragraph, plus a right to possession of the\nCorresponding Source of the work from the predecessor in interest, if\nthe predecessor has it or can get it with reasonable efforts.\n\n  You may not impose any further restrictions on the exercise of the\nrights granted or affirmed under this License.  For example, you may\nnot impose a license fee, royalty, or other charge for exercise of\nrights granted under this License, and you may not initiate litigation\n(including a cross-claim or counterclaim in a lawsuit) alleging that\nany patent claim is infringed by making, using, selling, offering for\nsale, or importing the Program or any portion of it.\n\n  11. Patents.\n\n  A \"contributor\" is a copyright holder who authorizes use under this\nLicense of the Program or a work on which the Program is based.  The\nwork thus licensed is called the contributor's \"contributor version\".\n\n  A contributor's \"essential patent claims\" are all patent claims\nowned or controlled by the contributor, whether already acquired or\nhereafter acquired, that would be infringed by some manner, permitted\nby this License, of making, using, or selling its contributor version,\nbut do not include claims that would be infringed only as a\nconsequence of further modification of the contributor version.  For\npurposes of this definition, \"control\" includes the right to grant\npatent sublicenses in a manner consistent with the requirements of\nthis License.\n\n  Each contributor grants you a non-exclusive, worldwide, royalty-free\npatent license under the contributor's essential patent claims, to\nmake, use, sell, offer for sale, import and otherwise run, modify and\npropagate the contents of its contributor version.\n\n  In the following three paragraphs, a \"patent license\" is any express\nagreement or commitment, however denominated, not to enforce a patent\n(such as an express permission to practice a patent or covenant not to\nsue for patent infringement).  To \"grant\" such a patent license to a\nparty means to make such an agreement or commitment not to enforce a\npatent against the party.\n\n  If you convey a covered work, knowingly relying on a patent license,\nand the Corresponding Source of the work is not available for anyone\nto copy, free of charge and under the terms of this License, through a\npublicly available network server or other readily accessible means,\nthen you must either (1) cause the Corresponding Source to be so\navailable, or (2) arrange to deprive yourself of the benefit of the\npatent license for this particular work, or (3) arrange, in a manner\nconsistent with the requirements of this License, to extend the patent\nlicense to downstream recipients.  \"Knowingly relying\" means you have\nactual knowledge that, but for the patent license, your conveying the\ncovered work in a country, or your recipient's use of the covered work\nin a country, would infringe one or more identifiable patents in that\ncountry that you have reason to believe are valid.\n\n  If, pursuant to or in connection with a single transaction or\narrangement, you convey, or propagate by procuring conveyance of, a\ncovered work, and grant a patent license to some of the parties\nreceiving the covered work authorizing them to use, propagate, modify\nor convey a specific copy of the covered work, then the patent license\nyou grant is automatically extended to all recipients of the covered\nwork and works based on it.\n\n  A patent license is \"discriminatory\" if it does not include within\nthe scope of its coverage, prohibits the exercise of, or is\nconditioned on the non-exercise of one or more of the rights that are\nspecifically granted under this License.  You may not convey a covered\nwork if you are a party to an arrangement with a third party that is\nin the business of distributing software, under which you make payment\nto the third party based on the extent of your activity of conveying\nthe work, and under which the third party grants, to any of the\nparties who would receive the covered work from you, a discriminatory\npatent license (a) in connection with copies of the covered work\nconveyed by you (or copies made from those copies), or (b) primarily\nfor and in connection with specific products or compilations that\ncontain the covered work, unless you entered into that arrangement,\nor that patent license was granted, prior to 28 March 2007.\n\n  Nothing in this License shall be construed as excluding or limiting\nany implied license or other defenses to infringement that may\notherwise be available to you under applicable patent law.\n\n  12. No Surrender of Others' Freedom.\n\n  If conditions are imposed on you (whether by court order, agreement or\notherwise) that contradict the conditions of this License, they do not\nexcuse you from the conditions of this License.  If you cannot convey a\ncovered work so as to satisfy simultaneously your obligations under this\nLicense and any other pertinent obligations, then as a consequence you may\nnot convey it at all.  For example, if you agree to terms that obligate you\nto collect a royalty for further conveying from those to whom you convey\nthe Program, the only way you could satisfy both those terms and this\nLicense would be to refrain entirely from conveying the Program.\n\n  13. Use with the GNU Affero General Public License.\n\n  Notwithstanding any other provision of this License, you have\npermission to link or combine any covered work with a work licensed\nunder version 3 of the GNU Affero General Public License into a single\ncombined work, and to convey the resulting work.  The terms of this\nLicense will continue to apply to the part which is the covered work,\nbut the special requirements of the GNU Affero General Public License,\nsection 13, concerning interaction through a network will apply to the\ncombination as such.\n\n  14. Revised Versions of this License.\n\n  The Free Software Foundation may publish revised and/or new versions of\nthe GNU General Public License from time to time.  Such new versions will\nbe similar in spirit to the present version, but may differ in detail to\naddress new problems or concerns.\n\n  Each version is given a distinguishing version number.  If the\nProgram specifies that a certain numbered version of the GNU General\nPublic License \"or any later version\" applies to it, you have the\noption of following the terms and conditions either of that numbered\nversion or of any later version published by the Free Software\nFoundation.  If the Program does not specify a version number of the\nGNU General Public License, you may choose any version ever published\nby the Free Software Foundation.\n\n  If the Program specifies that a proxy can decide which future\nversions of the GNU General Public License can be used, that proxy's\npublic statement of acceptance of a version permanently authorizes you\nto choose that version for the Program.\n\n  Later license versions may give you additional or different\npermissions.  However, no additional obligations are imposed on any\nauthor or copyright holder as a result of your choosing to follow a\nlater version.\n\n  15. Disclaimer of Warranty.\n\n  THERE IS NO WARRANTY FOR THE PROGRAM, TO THE EXTENT PERMITTED BY\nAPPLICABLE LAW.  EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT\nHOLDERS AND/OR OTHER PARTIES PROVIDE THE PROGRAM \"AS IS\" WITHOUT WARRANTY\nOF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, BUT NOT LIMITED TO,\nTHE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR\nPURPOSE.  THE ENTIRE RISK AS TO THE QUALITY AND PERFORMANCE OF THE PROGRAM\nIS WITH YOU.  SHOULD THE PROGRAM PROVE DEFECTIVE, YOU ASSUME THE COST OF\nALL NECESSARY SERVICING, REPAIR OR CORRECTION.\n\n  16. Limitation of Liability.\n\n  IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING\nWILL ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MODIFIES AND/OR CONVEYS\nTHE PROGRAM AS PERMITTED ABOVE, BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY\nGENERAL, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF THE\nUSE OR INABILITY TO USE THE PROGRAM (INCLUDING BUT NOT LIMITED TO LOSS OF\nDATA OR DATA BEING RENDERED INACCURATE OR LOSSES SUSTAINED BY YOU OR THIRD\nPARTIES OR A FAILURE OF THE PROGRAM TO OPERATE WITH ANY OTHER PROGRAMS),\nEVEN IF SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF\nSUCH DAMAGES.\n\n  17. Interpretation of Sections 15 and 16.\n\n  If the disclaimer of warranty and limitation of liability provided\nabove cannot be given local legal effect according to their terms,\nreviewing courts shall apply local law that most closely approximates\nan absolute waiver of all civil liability in connection with the\nProgram, unless a warranty or assumption of liability accompanies a\ncopy of the Program in return for a fee.\n\n                     END OF TERMS AND CONDITIONS\n\n            How to Apply These Terms to Your New Programs\n\n  If you develop a new program, and you want it to be of the greatest\npossible use to the public, the best way to achieve this is to make it\nfree software which everyone can redistribute and change under these terms.\n\n  To do so, attach the following notices to the program.  It is safest\nto attach them to the start of each source file to most effectively\nstate the exclusion of warranty; and each file should have at least\nthe \"copyright\" line and a pointer to where the full notice is found.\n\n    <one line to give the program's name and a brief idea of what it does.>\n    Copyright (C) <year>  <name of author>\n\n    This program is free software: you can redistribute it and/or modify\n    it under the terms of the GNU General Public License as published by\n    the Free Software Foundation, either version 3 of the License, or\n    (at your option) any later version.\n\n    This program is distributed in the hope that it will be useful,\n    but WITHOUT ANY WARRANTY; without even the implied warranty of\n    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n    GNU General Public License for more details.\n\n    You should have received a copy of the GNU General Public License\n    along with this program.  If not, see <http://www.gnu.org/licenses/>.\n\nAlso add information on how to contact you by electronic and paper mail.\n\n  If the program does terminal interaction, make it output a short\nnotice like this when it starts in an interactive mode:\n\n    <program>  Copyright (C) <year>  <name of author>\n    This program comes with ABSOLUTELY NO WARRANTY; for details type `show w'.\n    This is free software, and you are welcome to redistribute it\n    under certain conditions; type `show c' for details.\n\nThe hypothetical commands `show w' and `show c' should show the appropriate\nparts of the General Public License.  Of course, your program's commands\nmight be different; for a GUI interface, you would use an \"about box\".\n\n  You should also get your employer (if you work as a programmer) or school,\nif any, to sign a \"copyright disclaimer\" for the program, if necessary.\nFor more information on this, and how to apply and follow the GNU GPL, see\n<http://www.gnu.org/licenses/>.\n\n  The GNU General Public License does not permit incorporating your program\ninto proprietary programs.  If your program is a subroutine library, you\nmay consider it more useful to permit linking proprietary applications with\nthe library.  If this is what you want to do, use the GNU Lesser General\nPublic License instead of this License.  But first, please read\n<http://www.gnu.org/philosophy/why-not-lgpl.html>.\n",
+    "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+  },
+  "checksum": "83e99981f42796ff7fa7128d9be6aea7664ee6c326c16a728b965f106060b6a8"
+}

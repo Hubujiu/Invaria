@@ -1,6 +1,7 @@
-const routesForCatalog=['overview','entities','example','standards','impact','chains','reviews','modules','proofs','path','change','chain','review','files','route'];
+const routesForCatalog=['overview','entities','example','standards','impact','chains','reviews','modules','proofs','path','change','chain','review','files','route','lens'];
 function catalogHash(){
   const mode=S.saleorMode;
+  if(mode==='lens')return lcHash();
   if(mode==='review'&&incoming?.source==='entity'&&incoming.review?.id===B.review)return '#saleor/example/product-name/'+B.node;
   if(mode==='impact')return '#saleor/impact/'+B.impactId;
   if(mode==='route')return routeUrl();
@@ -16,9 +17,11 @@ function catalogHash(){
 }
 function setCatalog(mode,x,y,z){
   if(!routesForCatalog.includes(mode))mode='overview';
+  lcStop();
   stopTrace();
   S.page='saleor';S.mobileNav=false;S.mobilePanel=false;S.fullscreen=false;
   S.saleorMode=mode;
+  if(mode==='lens')lcSet(x,y,z);
   B.context=false;B.mobile=false;B.side='both';B.patch=0;B.sample=0;
   B.frame=DATA.cartModel.Snapshot.trace.length-1;
   if(mode==='example'){
@@ -62,10 +65,13 @@ function goCatalog(mode,x,y,z){
   focusCatalog();
 }
 function focusCatalog(open=false){
+  if(isLensPage())return lcFocus();
   const mobile=window.matchMedia('(max-width: 850px)').matches;
-  if(mobile&&open){
+  if(mobile&&(open||S.saleorMode==='chain'&&lens.tab==='race')){
     const el=$('.node-insight');
     el?.scrollIntoView({block:'start'});
+    const hit=$('.st-lane.current');
+    if(hit&&hit.getBoundingClientRect().bottom>innerHeight-10)hit.scrollIntoView({block:'center'});
     if(S.keyboard)el?.focus({preventScroll:true});
   }else if(!mobile){
     const picked=$('.match-body .picked');
@@ -89,6 +95,13 @@ function updateFocus(id){
   focusCatalog(true);
 }
 function filterCatalog(id,value){
+  if(id==='lr-field-search'&&S.dialog?.type==='lcOrm'){
+    S.dialog.query=value;
+    $('#lr-field-results').innerHTML=withOrmFocus(S.dialog.arg,()=>{
+      lens.searchField=value;return fieldRows();
+    });
+    return;
+  }
   if(id==='lint-query')$('#lint-results').innerHTML=ruleResults(value);
   if(id==='entity-search'){lens.finder=value;$('#entity-results').innerHTML=entityRows();}
   if(id==='field-search'){lens.searchField=value;$('#field-results').innerHTML=fieldRows();}

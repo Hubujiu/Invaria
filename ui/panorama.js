@@ -22,6 +22,7 @@ const B={
 };
 const pageFrame=(html,cls='')=>`<div class="page-scroll pg ${cls}"><div class="pg-wrap">${html}</div></div>`;
 function saleorTitle(){
+  if(isLensPage())return lcTopics[LC.topic][0];
   if(S.saleorMode==='chain')return getChain(B.chain)?.title||'功能链路';
   if(S.saleorMode==='review')return getAudit(B.review)?.title||'变更审查';
   return pageLabels[S.saleorMode]||'项目全景';
@@ -49,6 +50,9 @@ function saleorSide(){
   return `<nav class="primary">${pages.map(([k,i])=>btn('saleor-mode:'+k,icon(i,18)+'<span>'+pageLabels[k]+'</span>'+(k==='reviews'?'<span class="rail-count">'+auditCases.length+'</span>':''),
     'nav-item '+(k===section?'active':''),pageLabels[k],k===section?'aria-current="page"':'')).join('')}</nav>
     <div class="side-divider"></div>
+    ${btn('atlas',icon('book-open-text',18)+'<span>仓库阅读</span>','nav-item','仓库阅读')}
+    ${DATA.formal?btn('formal',icon('git-fork',18)+'<span>并发分析</span>','nav-item','并发分析 · TLA+ 状态图'):''}
+    ${btn('saleor-mode:lens',icon('activity',18)+'<span>实体与并发</span><small>示例</small>','nav-item lc-entry '+(section==='lens'?'active':''),'实体与并发示例',section==='lens'?'aria-current="page"':'')}
     <div class="rail-group"><div class="section-label">${saved.length?'固定与常用链路':'常用链路'}${ib('saleor-mode:chains','arrow-right','浏览全部链路','',14)}</div>
     ${links.map(id=>quick(id)).join('')}</div>
     ${section==='modules'&&['files','route'].includes(S.saleorMode)?`<div class="side-divider"></div><div class="rail-group"><div class="section-label">模块索引</div>
@@ -135,6 +139,7 @@ function panorama(){
         ${btn('show-sfile:'+data.keys.get('README.md')+':1',icon('book-open',15)+'README'+icon('arrow-up-right',13))}</div>
     </div>${shopDrawing()}</section>
     ${panoramaMap()}
+    ${lcEntryLinks()}
     <div class="home-bottom">
       <section class="panel-paper home-activity">
         <div class="band-title"><div><h2>变更审查</h2></div>${btn('saleor-mode:reviews','查看全部'+icon('arrow-right',14),'text-link')}</div>
@@ -183,6 +188,7 @@ function orbitHome(){
     <div class="intro-stats">${btn('go:map',icon('blocks',15)+'3 个模块')}${btn('dialog:files',icon('folder',15)+'仓库文件')}${btn('go:rules',icon('shield-check',15)+rules.length+' 条规则')}</div></div>${shopDrawing()}</section>
     <section class="panel-paper orbit-feature"><div class="band-title"><h2>核心能力</h2>${btn('go:map','查看模块与依赖'+icon('arrow-right',14),'text-link')}</div><div class="orbit-links">
     ${flows.map(([id,name,desc,i])=>btn('scenario:'+id,tile(i,'purple',19)+'<span class="pair"><strong>'+name+'</strong><small>'+desc+'</small></span>'+icon('chevron-right',16),'activity-link')).join('')}</div></section>
+    ${lcEntryLinks(true)}
     <div class="home-bottom"><section class="panel-paper home-activity"><div class="band-title"><h2>变更审查</h2></div>
     ${['risk','fixed','payment','criteria'].map((id,i)=>btn('rev:'+id,tag(['内部变化','内部变化','判断条件','规则变化'][i],i===3?'purple':'orange')+'<span class="pair"><strong>'+meta[id].title+'</strong><small>'+['提交订单 · 预占库存','提交订单 · 写入余量','处理缺货 · 允许支付','库存预占 · 验收条件'][i]+'</small></span>'+icon('chevron-right',15),'activity-link')).join('')}</section>
     <section class="panel-paper home-doors"><div class="band-title"><h2>质量检查</h2></div>

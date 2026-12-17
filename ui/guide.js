@@ -20,6 +20,8 @@ function guideDialog(){
     ['saleor-mode:overview','map','purple','项目全景','了解 Saleor 为顾客和商家提供的能力。'],
     ['saleor-mode:chains','workflow','blue','功能链路','选一件事，从第一步看到结果，再追到源码。'],
     ['saleor-mode:entities','database','teal','实体与表','从表列追到属性、父类、引用和相关功能。'],
+    ['lc-stock-trace:race','activity','purple','库存分配的并发时序','从预检后缺货追到仓储服务的锁和库存字段。'],
+    ['lc-topic:stock','blocks','blue','交互示例','比较六种请求顺序，逐步查看支付、收款和虚拟实体。'],
     ['saleor-mode:standards','flask-conical','blue','测试与规则','查看各步骤关联测试、复跑历史和静态检查。'],
     ['saleor-mode:reviews','git-compare','teal','变更审查','从受影响的链路定位步骤，对照输入输出与 Git 补丁。'],
     ['dialog:legend','layers','orange','读懂图例','区分结构、行为、规则与新发现的情景。'],
@@ -61,6 +63,8 @@ function searchResults() {
     options.push(...Object.keys(current().sources).map(f=>['source:'+f+':1','file-code-2',filename(f),f]));
     options.push(...Object.entries(meta).filter(([k])=>k!=='work').map(([k,m])=>['rev:'+k,'git-branch',m.title,revisions[k].branch+' · '+short(revisions[k].commit)]));
   }
+  if(isLensPage())options.unshift(...lcSearch());
+  else if(q)options.unshift(...lcSearch());
   const hits=options.filter(([,i,t,d])=>q.split(/\s+/).every(part=>(t+' '+d).toLowerCase().includes(part)));
   if(!hits.length) return emptyPanel('file-search','没有匹配项','尝试其他关键词或文件路径。');
   return `<div class="result-hint">${q?'找到 '+format(hits.length)+' 项'+(hits.length>60?' · 显示前 60 项':''):'常用入口'}</div>`+

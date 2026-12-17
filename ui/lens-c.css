@@ -1,0 +1,216 @@
+.lens-c {
+  --c-gutter: clamp(16px, 2.5vw, 38px);
+  --c-pad: 21px;
+  --c-accent: #5a40d9;
+  --c-copy: #59637b;
+  --c-dim: #68738c;
+  --c-red: #ae3639;
+  --c-green: #096e58;
+  --c-slot: 59px;
+  --c-stat: 31px;
+  min-width: 0;
+  max-width: 1460px;
+  margin: auto;
+  padding: 22px var(--c-gutter) 35px;
+  container: chronology / inline-size;
+  font-size: 13px;
+}
+.lens-c p { font-size: 13px; color: var(--c-copy); line-height: 1.7 }
+.lens-c h2 { font-size: 15px; letter-spacing: 0 }
+.lens-c :where(.c-hero, .c-hero > div, .c-refs, .c-section-head, .c-section-head h2, .c-player, .c-guard, .c-reading-title, .c-runs, .c-level, .c-result, .c-targets) {
+  display: flex; align-items: center; gap: 9px;
+}
+.lens-c :is(.c-hero,.c-refs,.c-reading-title,.c-runs,.c-targets) { flex-wrap: wrap }
+.lens-c .c-hero { justify-content: space-between; margin-bottom: 8px }
+.lens-c .c-hero > div:first-child { flex-wrap: wrap }
+.lens-c .c-hero span { font-size: 12px; color: var(--c-dim) }
+.lens-c .c-hero .c-modes { padding: 3px; gap: 3px; flex-wrap: wrap; background: #eef0f7; border-radius: 9px; border: 1px solid var(--line-strong) }
+.lens-c .c-modes button { border-radius: 6px; min-height: 30px; padding: 4px 13px; color: var(--c-copy); font-weight: 520 }
+.lens-c .c-modes button:hover { background: #ffffffa6 }
+.lens-c .c-modes button[aria-pressed=true] { color: var(--c-accent); background: white; box-shadow: 0 1px 4px #12123219; font-weight: 640 }
+.lens-c .c-brief { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; margin: 0 0 15px }
+.lens-c .c-split { display: grid; grid-template-columns: minmax(0, 1.93fr) minmax(320px, 1fr); gap: 16px }
+.lens-c :is(.c-flow,.c-trace,.c-guard) {
+  min-width: 0; background: white; border: 1px solid var(--line-strong); border-radius: 13px;
+  box-shadow: 0 2px 3px #1a264205; overflow: hidden;
+}
+.lens-c :is(.c-flow,.c-trace) { display: flex; flex-direction: column }
+.lens-c .c-section-head { padding: 10px var(--c-pad); min-height: 55px; justify-content: space-between; border-bottom: 1px solid var(--line) }
+.lens-c .c-section-head h2 { white-space: nowrap }
+.lens-c .c-section-head .c-link { flex-shrink: 1 }
+.lens-c .c-section-head h2 .ic { color: var(--c-dim) }
+.lens-c .c-player { gap: 5px }
+.lens-c .c-player span { min-width: 40px; color: var(--c-copy); font-variant-numeric: tabular-nums; text-align: right; font-weight: 550 }
+.lens-c .c-control { width: 32px; height: 32px; color: var(--c-copy); border-radius: 50% }
+.lens-c .c-control:disabled { opacity: .45 }
+.lens-c .c-control:hover:not(:disabled) { background: var(--purple-bg); color: var(--purple) }
+.lens-c .c-control.c-play { background: var(--purple); color: white; box-shadow: 0 2px 4px #4d3ee72a }
+.lens-c .c-control.c-play:hover { background: var(--purple-deep); color: white }
+.lens-c .c-play .ic { fill: currentColor }
+.lens-c .c-runs { margin: 14px var(--c-pad) 4px; gap: 6px }
+.lens-c .c-run { flex: 1 0 66px; padding: 6px 4px; border: 1px solid var(--line-strong); border-radius: 7px; background: white; color: var(--c-copy); font: 550 12px/1.3 Inter, sans-serif; gap: 5px }
+.lens-c .c-run .ic { color: var(--c-green); stroke-width: 2.3 }
+.lens-c .c-run.c-bad .ic { color: var(--c-red) }
+.lens-c .c-run:hover { border-color: #c2b7fb }
+.lens-c .c-run[aria-pressed=true] { background: #f2efff; color: var(--c-accent); border-color: #9b8bec; font-weight: 680 }
+.lens-c .c-count { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; font-size: 12px; color: var(--c-dim); margin: 3px var(--c-pad) 0 }
+.lens-c .c-window { display: inline-flex; align-items: center; gap: 5px; color: var(--c-copy) }
+.lens-c .c-window-tick::after { content: ''; position: absolute; inset: auto 0 0; height: 5px; border-bottom: 1.5px solid #a998ea }
+.lens-c .c-window-tick.c-start::after { left: 50%; border-left: 1.5px solid #a998ea; border-bottom-left-radius: 3px }
+.lens-c .c-window-tick.c-end::after { right: 50%; border-right: 1.5px solid #a998ea; border-bottom-right-radius: 3px }
+.lens-c .c-viewport { margin: auto 0; overflow-x: auto; padding: 12px var(--c-pad) }
+.lens-c .c-chart {
+  display: grid;
+  grid-template-columns: 80px repeat(var(--n), minmax(0,1fr));
+}
+.lens-c .c-chart.c-account { --c-stat: 46px }
+.lens-c :is(.c-axis, .c-column) {
+  display: grid; align-items: stretch; grid-template-rows: 29px repeat(var(--lanes), var(--c-slot)) repeat(var(--rows),var(--c-stat));
+  grid-template-columns: minmax(0,1fr); gap: 0; line-height: 1.4;
+}
+.lens-c .c-axis { color: var(--c-copy); font-size: 12px }
+.lens-c .c-column { border-radius: 7px; position: relative; color: var(--c-copy); font-size: 12px; font-variant-numeric: tabular-nums }
+.lens-c .c-column:hover { background: #f8f8fc }
+.lens-c .c-column.c-now { background: #f5f3ff; box-shadow: inset 0 0 0 1px #e0d8ff }
+.lens-c .c-column.c-now.c-exposed { background: #fff9ef; box-shadow: inset 0 0 0 1px #f5d8a6 }
+.lens-c .c-column.c-now.c-risk { background: #fff6f4; box-shadow: inset 0 0 0 1px #fad4cd }
+.lens-c :is(.c-lane,.c-tick,.c-mark) { display: flex; align-items: center; gap: 5px; position: relative }
+.lens-c .c-column :is(.c-lane,.c-tick,.c-mark) { justify-content: center; padding: 3px 6px }
+.lens-c .c-column .c-tick { color: var(--c-dim); font-weight: 520; font-size: 12px }
+.lens-c .c-tick small { font-size: 11.5px; font-weight: 560; white-space: nowrap }
+.lens-c .c-column.c-exposed .c-tick small { color: #8a4a08 }
+.lens-c .c-column.c-risk .c-tick small { color: var(--c-red) }
+.lens-c .c-column .c-tick::before { content: ''; width: 5px; height: 5px; background: #bdc6d9; border-radius: 50% }
+.lens-c .c-now .c-tick { color: var(--c-accent); font-weight: 700 }
+.lens-c .c-now.c-exposed .c-tick { color: #9a5207 }
+.lens-c .c-now.c-risk .c-tick { color: var(--c-red) }
+.lens-c .c-now .c-tick::before { background: currentColor; box-shadow: 0 0 0 3px #6854c817 }
+.lens-c .c-column .c-lane::before { content: ''; position: absolute; left: 0; right: 0; border-top: 1px dashed #c4cade }
+.lens-c .c-mark { border-top: 1px solid #e7e9f2; overflow-wrap: anywhere }
+.lens-c .c-stock .c-column .c-mark { font-size: 14px; font-weight: 550 }
+.lens-c .c-column .c-mark.c-changed { font-weight: 680; color: var(--ink) }
+.lens-c .c-risk .c-mark:last-child { color: var(--c-red) }
+.lens-c .c-lane-0 { --c-tone: #5338be; --c-fill: #efeaff; --c-edge: #d5cafa }
+.lens-c .c-lane-1 { --c-tone: #096b61; --c-fill: #e2f6f0; --c-edge: #b7e5d9 }
+.lens-c .c-lane-2 { --c-tone: #2359b3; --c-fill: #e7f1ff; --c-edge: #bfd8fb }
+.lens-c .c-event {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 4px 6px; min-height: 35px; min-width: min(100%,72px); overflow-wrap: anywhere; text-wrap: balance;
+  background: var(--c-fill); color: var(--c-tone); border: 1px solid var(--c-edge); border-radius: 7px; font-weight: 620;
+}
+.lens-c .c-now .c-event { background: var(--c-tone); border-color: var(--c-tone); color: #fff; box-shadow: 0 2px 5px #37457116 }
+.lens-c .c-exposed .c-event { --c-tone: #975307; --c-fill: #fff5df; --c-edge: #f9dda8 }
+.lens-c .c-risk .c-event { --c-tone: var(--c-red); --c-fill: #ffefea; --c-edge: #f2c2b7 }
+.lens-c .c-label { color: var(--c-tone,var(--c-copy)); font-size: 12px; gap: 2px; font-weight: 550; text-align: left }
+.lens-c :is(.c-label,.c-link,.c-related):hover { color: var(--purple); text-decoration: underline; text-underline-offset: 3px }
+.lens-c .c-reading { margin: 0 var(--c-pad); padding: 13px 0 15px; border-top: 1px solid var(--line) }
+.lens-c .c-reading-title { margin-bottom: 5px; gap: 7px 14px; font-size: 14px }
+.lens-c .c-reading-title :is(h2,b) { margin-right: auto }
+.lens-c .c-link { color: var(--c-accent); font-size: 12px; gap: 4px; font-weight: 550; overflow-wrap: anywhere }
+.lens-c .c-result { padding: 13px var(--c-pad); color: var(--c-green); background: #f0fbf7; border-top: 1px solid #d3eee4; line-height: 1.65 }
+.lens-c .c-result b { margin-right: 10px }
+.lens-c .c-result.c-bad { color: var(--c-red); background: #fff5f1; border-top-color: #f8ded9 }
+.lens-c .c-compare { margin-left: auto; color: var(--c-accent); font-size: 12px; font-weight: 600; gap: 4px }
+.lens-c .c-compare:hover { text-decoration: underline; text-underline-offset: 3px }
+.lens-c .c-diagram {
+  display: flex; flex-direction: column; flex: 1; justify-content: center;
+  padding: 18px var(--c-pad); background-image: radial-gradient(#e1e5f1 .7px,transparent .9px); background-size: 15px 15px;
+}
+.lens-c .c-level { justify-content: center; gap: 12px }
+.lens-c .c-node {
+  display: flex; position: relative; flex: 1; flex-wrap: wrap; min-width: 0; align-items: stretch; margin: auto;
+  background: white; border: 1px solid #dbe0ed; box-shadow: 0 2px 3px #18243b06; border-radius: 8px;
+}
+.lens-c .c-node:only-child { max-width: 220px }
+.lens-c .c-node:has(.c-predicate) { max-width: 282px }
+.lens-c .c-hit { flex: 1; min-height: 42px; flex-direction: column; gap: 2px; padding: 7px 0 7px 10px; text-align: center; font-weight: 560; font-size: 13px; overflow-wrap: anywhere }
+.lens-c .c-hit code { font-size: 11px; font-weight: 450; color: var(--c-copy) }
+.lens-c .c-node small { font-size: 11.5px; font-weight: 460; color: var(--c-copy) }
+.lens-c .c-predicate { flex-basis: 100%; flex-direction: column; gap: 3px; background: #f7f8fc; padding: 5px; border-radius: 0 0 7px 7px; border-top: 1px solid var(--line) }
+.lens-c .c-predicate code { font-size: 11.5px; color: #4d3abc }
+.lens-c .c-predicate:hover { background: var(--purple-bg); text-decoration: underline }
+.lens-c .c-code { width: 28px; border-radius: 7px; color: var(--c-dim) }
+.lens-c .c-code:hover { color: var(--purple); background: var(--purple-bg) }
+.lens-c .c-node:hover { border-color: #ac9bf0 }
+.lens-c .c-node.c-active { background: #f6f3ff; color: var(--c-accent); border-color: #8b76f3; box-shadow: 0 0 0 3px #634ee415 }
+.lens-c .c-connect { position: relative; height: 34px }
+.lens-c .c-connect svg:not(.ic) { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #aab3c7; stroke-width: 1.4px }
+.lens-c .c-connect > span { position: absolute; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; color: #838fab; max-width: 48% }
+.lens-c .c-connect > span::after { content: ''; border: 4px solid transparent; border-bottom: none; border-top: 5px solid currentColor; margin-top: 2px }
+.lens-c .c-condition { padding: 0 5px; color: var(--c-copy); background: white; font-size: 11.5px; overflow-wrap: anywhere }
+.lens-c .c-connect path.c-to-active { stroke: var(--purple); stroke-width: 1.8px }
+.lens-c .c-connect span.c-to-active, .lens-c .c-connect .c-to-active .c-condition { color: var(--purple-deep); font-weight: 630 }
+.lens-c .c-condition:hover { color: var(--c-accent); text-decoration: underline }
+.lens-c .c-targets { margin: 4px 0 }
+.lens-c .c-flow > p { padding: 13px var(--c-pad); background: #fafbfe; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.65 }
+.lens-c .c-guard { grid-column: 1/-1; align-items: flex-start; gap: 13px; padding: 15px var(--c-pad) }
+.lens-c .c-guard-icon { display: flex; justify-content: center; align-items: center; width: 35px; height: 35px; border-radius: 10px; background: var(--purple-bg); color: var(--c-accent); flex-shrink: 0 }
+.lens-c .c-guard > div:last-child { flex: 1; min-width: 0 }
+.lens-c .c-refs { color: var(--c-dim); gap: 4px 12px; font-size: 12px }
+.lens-c .c-related { color: var(--c-accent); gap: 3px; padding: 4px 0; font-weight: 550 }
+.lens-c .c-panel-jump { display: none }
+.lens-c [data-lc-panel] { scroll-margin-top: 20px }
+.lens-c [data-lc-panel]:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px }
+@container chronology (max-width: 970px) {
+  .lens-c .c-split { --c-pad: 15px; gap: 12px; grid-template-columns: minmax(0,1fr) minmax(280px,34%) }
+  .lens-c .c-run { flex-basis: 57px; gap: 3px; padding-inline: 3px }
+  .lens-c .c-level { gap: 7px }
+  .lens-c .c-hit { padding-left: 6px; font-size: 12px }
+  .lens-c .c-hero .c-modes button { padding-inline: 8px }
+  .lens-c .c-payment .c-event { padding-inline: 3px }
+  .lens-c .c-payment .c-column .c-lane { padding-inline: 2px }
+}
+@container chronology (max-width: 790px) {
+  .lens-c .c-split { grid-template-columns: minmax(0,1fr); reading-flow: grid-rows }
+  .lens-c .c-flow { order: 1 }
+  .lens-c .c-diagram { padding-inline: max(var(--c-pad), (100% - 420px) / 2) }
+  .lens-c .c-panel-jump { display: inline-flex; color: var(--c-accent); font-weight: 550; font-size: 12px; padding-block: 8px }
+  .lens-c .c-reading:has(.c-panel-jump) { padding-bottom: 3px }
+}
+@container chronology (max-width: 530px) {
+  .lens-c .c-hero h1 { font-size: 22px }
+  .lens-c .c-hero .c-modes { display: grid; grid-template-columns: 1fr 1fr; width: 100% }
+  .lens-c .c-hero .c-modes:has(> :nth-child(5):last-child) { grid-template-columns: repeat(6,1fr) }
+  .lens-c .c-modes:has(> :nth-child(5):last-child) button { grid-column: span 2 }
+  .lens-c .c-modes:has(> :nth-child(5):last-child) button:nth-child(n+4) { grid-column: span 3 }
+  .lens-c .c-hero .c-modes:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3,1fr) }
+  .lens-c .c-hero .c-modes button { padding: 6px 3px; font-size: 12px }
+  .lens-c .c-split, .lens-c .c-guard { --c-pad: 12px }
+  .lens-c .c-runs:has(> :nth-child(3)) { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .lens-c .c-run { padding-block: 8px }
+  .lens-c .c-chart { grid-template-columns: 53px repeat(var(--n),minmax(0,1fr)) }
+  .lens-c .c-chart .c-event { padding: 4px 2px; min-width: 0; width: 100%; font-size: 11.5px; gap: 0; flex-wrap: wrap }
+  .lens-c .c-chart :is(.c-lane,.c-mark) .ic { display: none }
+  .lens-c .c-chart .c-column :is(.c-lane,.c-mark) { padding-inline: 2px }
+  .lens-c .c-chart .c-column .c-mark { font-size: 11.5px }
+  .lens-c .c-chart .c-label { font-size: 11.5px }
+  .lens-c .c-stock :is(.c-axis,.c-column) { grid-template-rows: 43px repeat(var(--lanes),var(--c-slot)) repeat(var(--rows),var(--c-stat)) }
+  .lens-c .c-stock .c-column .c-tick { flex-direction: column; gap: 0; padding: 2px 0 4px }
+  .lens-c .c-stock .c-column .c-tick::before { display: none }
+  .lens-c .c-stock .c-tick small { font-size: 11px }
+  .lens-c .c-split { --c-slot: 52px; --c-stat: 28px }
+  .lens-c .c-payment { --c-slot: 60px }
+  .lens-c .c-result { display: grid; grid-template-columns: auto 1fr; gap: 5px 8px }
+  .lens-c .c-compare { grid-column: 2; justify-self: start; margin-left: 0; padding-block: 2px }
+  .lens-c .c-refs { gap: 2px 7px }
+  .lens-c .c-reading-title { gap: 6px 11px }
+  .lens-c .c-reading-title :is(h2,b) { width: 100% }
+  .lens-c .c-player { gap: 0 }
+  .lens-c .c-player span { min-width: 36px }
+  .lens-c .c-guard-icon { display: none }
+  .lens-c .c-brief { margin-bottom: 12px }
+}
+@media (max-height: 830px) and (min-width: 850px) {
+  .lens-c { padding-top: 13px; --c-slot: 47px; --c-stat: 27px }
+  .lens-c .c-hero { margin-bottom: 4px }
+  .lens-c .c-brief { margin-bottom: 10px }
+  .lens-c .c-split { row-gap: 11px }
+  .lens-c .c-section-head { min-height: 46px; padding-block: 6px }
+  .lens-c .c-runs { margin-top: 9px }
+  .lens-c .c-viewport { padding-block: 7px }
+  .lens-c .c-reading, .lens-c .c-result, .lens-c .c-flow > p { padding-block: 9px }
+  .lens-c .c-diagram { padding-block: 11px }
+  .lens-c .c-guard { padding-block: 11px }
+  .lens-c .c-hit { min-height: 37px; padding-block: 5px }
+  .lens-c .c-connect { height: 31px }
+}

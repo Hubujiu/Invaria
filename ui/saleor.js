@@ -37,7 +37,7 @@ async function unpackIndex(){
   S.saleorFile=keys.get('saleor/warehouse/management.py');
 }
 function saleorPage() {
-  const views={impact:importPage,overview:panorama,chains:chainDirectory,chain:chainPage,reviews:reviewDirectory,
+  const views={lens:lensPage,impact:importPage,overview:panorama,chains:chainDirectory,chain:chainPage,reviews:reviewDirectory,
     review:reviewPage,proofs:proofPage,modules:moduleDirectory,entities:entityPage,standards:standardsPage};
   if(Object.hasOwn(views,S.saleorMode))return views[S.saleorMode]();
   if(S.saleorMode==='change')return changePage();

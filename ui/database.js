@@ -39,6 +39,7 @@ function driftDetail(key,row){
     ${note?`<strong>${esc(note.title)}</strong><p>${esc(note.text)}</p>${originRows(note.source)}`:''}</div>`;
 }
 function dbTransfers(key){
+  if(ormDialogScope)return btn('dm-open:'+key+':db:'+lens.column,'在目录核对本机数据库'+icon('arrow-up-right',13),'text-link');
   const table=schemaOf(key).table,sql=workbenchSQL(lens.provider,table);
   return `<div class="db-actions d-flex">
     ${live?btn('dm-db-read',icon('database-zap',14)+'读取本机 SQLite','button ghost'):'<small>用 node server.mjs 启动可直接读取本地 SQLite</small>'}

@@ -2,16 +2,27 @@ const dialogStack=[];
 let focusBefore=null;
 function openDialog(type,arg='',line=0,replace=false) {
   closePop();
+  lcPause();
+  const expanded=!!S.dialog?.expanded&&(type==='source'||!!inspectorKey({type,arg,line}));
+  const destination=inspectorKey({type,arg,line,expanded});
+  if(destination&&destination===inspectorKey(S.dialog))return;
+  // A search for the field already underneath it has no new URL or history
+  // entry. Resume that card, including its scroll, focus and expanded state.
+  const parent=dialogStack.at(-1);
+  if(destination&&S.dialog?.type==='search'&&parent&&
+     inspectorKey({...parent,expanded:false})===inspectorKey({type,arg,line}))return closeDialog();
   if(S.replay) {stopReplay(false);updateReplay();}
   if(!S.dialog) focusBefore=document.activeElement;
   else if(!replace) {
-    S.dialog.scroll=$('.dialog-body')?.scrollTop||0;
+    captureInspector();
     dialogStack.push(S.dialog);
   }
-  S.dialog={type,arg,line};
+  S.dialog={type,arg,line,expanded};
+  if(restoringInspector&&destination)S.dialog.navigationDepth=history.state?.inspector?.depth||0;
   if(B.timer){stopTrace();setTraceFrame(B.frame);}
   if(type==='search') {S.search=''; S.searchIndex=0;}
   renderDialog();
+  inspectorUrl();
 }
 function closeDialog(all=false) {
   closePop();
@@ -24,13 +35,18 @@ function closeDialog(all=false) {
     if(focusBefore?.isConnected) focusBefore.focus({preventScroll:true});
   }
 }
-function modal(title,body,actions='',size='',i='') {
-  return `<div class="veil" data-act="outside">
+function modal(title,body,actions='',size='',i='',context='') {
+  const full=S.dialog?.expanded,hasLink=typeof inspectorKey==='function'&&inspectorKey(S.dialog);
+  return `<div class="veil ${full?'lr-full':''}" data-act="outside">
     <section class="dialog ${size}" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" tabindex="-1">
       <div class="dialog-heading">
-        ${dialogStack.length?ib('close','arrow-left','返回上一层'):i?icon(i,20):''}
-        <h2 id="dialogTitle">${title}</h2><span class="grow"></span>${ib('close-all','x','关闭')}
+        ${dialogStack.length||full||S.dialog?.navigationDepth>1?ib('close','arrow-left','返回上一层'):i?icon(i,20):''}
+        <h2 id="dialogTitle">${title}</h2><span class="grow"></span>
+        ${hasLink?ib('copy-route','link-2','复制此位置链接'):''}
+        ${hasLink||size.includes('code-dialog')?ib('lc-expand',full?'minimize-2':'maximize-2',full?'还原弹窗':'放大到整页'):''}
+        ${ib('close-all','x','关闭')}
       </div>
+      ${context}
       <div class="dialog-body">${body}</div>
       ${actions?`<footer class="dialog-foot">${actions}</footer>`:''}
     </section>
@@ -39,6 +55,7 @@ function modal(title,body,actions='',size='',i='') {
 function renderDialog() {
   const {type,arg,line}=S.dialog;
   const views={
+    lcRef:lcEntityDialog,lcCode:lcCodeDialog,lcOrm:lcOrmDialog,lcVirtual:virtualDialog,lcProof:modelDialog,
     diff:diffDialog, fix:fixDialog, next:nextDialog, guide:guideDialog,
     repoInfo:repoInfoDialog, model:modelDialog, rule:ruleDialog,
     evidence:evidenceDialog, run:runDialog, files:filesDialog, impact:impactDialog,
@@ -54,22 +71,19 @@ function renderDialog() {
   if(type==='search') $('#quick-search').focus();
   else node.focus({preventScroll:true});
   const body=$('.dialog-body');
-  if(S.dialog.scroll) body.scrollTop=S.dialog.scroll;
-  if(['source','ssource'].includes(type) && line>1) {
+  if(S.dialog.details)$$('details',body).forEach((el,i)=>{if(i<S.dialog.details.length)el.open=S.dialog.details[i];});
+  if(S.dialog.scroll!=null) {
+    body.scrollTop=S.dialog.scroll;
+    body.scrollLeft=S.dialog.left||0;
+    if(S.dialog.active)focusInspector(S.dialog.active,node);
+  } else if(['source','ssource','lcCode'].includes(type) && line>1) {
     const target=$('.code-line.marked',body);
     if(target) body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-body.clientHeight*.34;
+  } else if(type==='lcRef'||type==='lcVirtual'){
+    const hit=$('.lr-hit',body);
+    if(hit&&hit.getBoundingClientRect().bottom>body.getBoundingClientRect().bottom)
+      body.scrollTop=hit.getBoundingClientRect().top-body.getBoundingClientRect().top-body.clientHeight*.28;
   }
-}
-function highlight(line) {
-  const pattern=/(\/\/.*$|#.*$|--\s+.*$|'[^'\n]*'|"[^"\n]*"|\x60[^\x60\n]*\x60|\b(?:const|let|var|export|function|class|import|from|async|await|return|if|else|for|of|in|try|except|catch|def|raise|throw|new|true|false|True|False|None|void|undefined|null|with|as|not|and|or|INSERT|SELECT|WHERE|UPDATE|INTO|SET|VALUES|BEGIN|COMMIT|IF|THEN|UNCHANGED|EXTENDS|INVARIANT|ELSE)\b|\b\d+\b)/g;
-  let last=0, html='';
-  for(const match of line.matchAll(pattern)) {
-    const word=match[0];
-    const type=/^(\/\/|#|--)/.test(word)?'comment':/^["'\x60]/.test(word)?'str':/^\d/.test(word)?'num':'key';
-    html+=esc(line.slice(last,match.index))+'<span class="syntax-'+type+'">'+esc(word)+'</span>';
-    last=match.index+word.length;
-  }
-  return html+esc(line.slice(last));
 }
 function codeLines(source,focus=0,radius=-1,firstLine=1,lastLine=Infinity) {
   const lines=String(source||'').split('\n');
@@ -107,11 +121,12 @@ function saleorSourceDialog(id,line) {
   const file=S.saleor.files[id], source=S.saleor.code[file];
   const excerpt=source?.length>100000;
   const body=source!==undefined?`<div class="source-shell">${codeLines(source,+line||(excerpt?1:0),excerpt?100:-1)}</div>`:
+    live&&!S.dialog.error?emptyPanel('file-code','正在读取源码','从本机固定版本加载文件…'):
     emptyPanel('file-code','未内嵌该文件全文',S.dialog.error||'离线版本内嵌了导览相关的源码，其余文件可打开 GitHub 固定版本。');
   const actions=`<span class="source-version mono">${short(S.saleor.rev)} ${excerpt?'· 选取前后 100 行 ':''}${line?'· L'+line:''}</span><span class="grow"></span>
     ${btn('sfile:'+id,icon('network',15)+'查看依赖','button ghost')}
     <a class="button primary-button" target="_blank" rel="noopener noreferrer" href="${esc(saleorURL(id,line))}">GitHub ${icon('external-link',15)}</a>`;
-  return modal(esc(file),body,actions,'wide code-dialog','file-code');
+  return modal(esc(file),body,actions,'wide code-dialog','file-code',lrSourceLinks(file,+line));
 }
 function diffDialog() {
   const r=current();

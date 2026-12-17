@@ -52,6 +52,11 @@ function flowTabBar(tx){
 function dispatchFlow(action,x,y){
   if(action==='flow-export-proof')return download('saleor-checkout-branches.json',DATA.branchProof);
   const c=getChain(B.chain),ix=businessGraph(c);
+  if(action==='flow-node'&&lens.tab==='race'){
+    const {rows}=stockTraceSchedule(lens.stockTrace);
+    const selected=rows.findIndex(r=>r.vertex===x);
+    if(selected>=0)return openStockTrace(lens.stockTrace,selected);
+  }
   if(action==='flow-json')return download('invaria-'+c.id+'.flow.json',ix.graph);
   const previous=$('.match-body')?.scrollTop||0,old=lens.tab;
   let mode='push',same=false;

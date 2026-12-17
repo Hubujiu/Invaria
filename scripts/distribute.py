@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from hashlib import sha256
+import argparse
 import json
 import os
 from pathlib import Path
@@ -10,9 +11,10 @@ import subprocess
 import tempfile
 import zipfile
 
+from release_zip import ReleaseZip
+
 
 root = Path(__file__).resolve().parents[1]
-target = root / "Invaria-demo.zip"
 saleor = root / "output/sources/saleor"
 orbit = root / "orbit-shop"
 prefix = "Invaria/"
@@ -61,9 +63,9 @@ def repository(out, where, refs, tmp, upstream=False):
             if cut:
                 out.writestr(base + ".git/shallow", "\n".join(cut) + "\n")
     pack = tmp / "pack"
-    git(where, "pack-objects", "--quiet", "--revs", str(pack),
+    git(where, "pack-objects", "--quiet", "--threads=1", "--revs", str(pack),
         data=("\n".join(dict.fromkeys(refs.values())) + "\n").encode())
-    for part in tmp.glob("pack-*"):
+    for part in sorted(tmp.glob("pack-*")):
         out.write(part, base + ".git/objects/pack/" + part.name,
                   compress_type=zipfile.ZIP_STORED if part.suffix == ".pack" else zipfile.ZIP_DEFLATED)
 
@@ -92,6 +94,11 @@ def repository(out, where, refs, tmp, upstream=False):
 
 def main():
     import gzip
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=root / "Invaria-demo.zip")
+    target = parser.parse_args().output.resolve()
+    if target.suffix.lower() != ".zip":
+        parser.error("--output must be a .zip file")
     snapshot = json.loads(gzip.decompress((root / "vendor/saleor-index.json.gz").read_bytes()))
     heads = OrderedDict()
     ref_list = git(root, "bundle", "list-heads", "vendor/orbit-shop.bundle").decode()
@@ -101,15 +108,21 @@ def main():
             heads[name] = oid
     if len(heads) != 9 or "refs/heads/main" not in heads:
         raise RuntimeError("Check the expected Orbit branches before packaging")
-    with tempfile.TemporaryDirectory(prefix="invaria-pack-") as work:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".invaria-pack-", dir=target.parent) as work:
         tmp = Path(work)
-        with zipfile.ZipFile(tmp / target.name, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as out:
-            for name in ("README.md", "index.html", "start.cmd", "start-workbench.cmd", "server.mjs", "package.json", ".gitignore"):
+        with ReleaseZip(tmp / target.name) as out:
+            for name in ("README.md", "HANDOFF.md", "index.html", "start.cmd", "start-workbench.cmd", "server.mjs", "package.json", ".gitignore", ".gitattributes"):
                 out.write(root / name, prefix + name)
-            for folder in ("ui", "lib", "model", "tests", "scripts", "vendor", "examples"):
-                for path in sorted((root / folder).glob("*")):
-                    if path.is_file() and not path.is_symlink() and not path.name.startswith("."):
-                        out.write(path, prefix + path.relative_to(root).as_posix())
+            for folder in ("ui", "lib", "formal", "model", "tests", "scripts", "vendor", "examples", "docs", "skills/invaria-flow"):
+                for path in sorted((root / folder).rglob("*")):
+                    relative = path.relative_to(root)
+                    if any(part.startswith(".") or part in {"__pycache__", "node_modules"} for part in relative.parts):
+                        continue
+                    if path.suffix.lower() in {".pyc", ".pyo", ".jar", ".zip", ".log", ".pem", ".key", ".bak"}:
+                        continue
+                    if path.is_file() and not path.is_symlink() and path != target:
+                        out.write(path, prefix + relative.as_posix())
             repository(out, orbit, heads, tmp / "orbit")
             repository(out, saleor, {"refs/heads/main": snapshot["rev"]}, tmp / "saleor", True)
         with zipfile.ZipFile(tmp / target.name) as check:
@@ -117,7 +130,7 @@ def main():
                 raise RuntimeError("Archive verification failed")
             print("Verified", len(check.namelist()), "files")
         data = (tmp / target.name).read_bytes()
-        target.write_bytes(data)
+        (tmp / target.name).replace(target)
         print(target.name, len(data), "bytes", sha256(data).hexdigest())
 
 

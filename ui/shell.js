@@ -1,5 +1,6 @@
 function header() {
   const large = isSaleor();
+  const examples=isLensPage();
   return `<header class="topbar">
     <div class="brand-wrap">
       ${ib('nav','menu','展开导航','mobile-menu')}
@@ -7,9 +8,9 @@ function header() {
       ${ib('collapse',S.collapsed?'panel-left':'panel-left-close',S.collapsed?'展开侧栏':'收起侧栏','sidebar-trigger',16)}
     </div>
     <div class="repo-bar">
-      ${btn('pop:repo',icon('folder-git-2',18)+'<span>'+(large?'saleor / saleor':'orbit-shop')+'</span>'+icon('chevron-down',14),'repo-button','切换仓库','aria-haspopup="menu"')}
+      ${btn('pop:repo',icon(examples?'blocks':'folder-git-2',18)+'<span>'+(examples?'交互示例':large?'saleor / saleor':'orbit-shop')+'</span>'+icon('chevron-down',14),'repo-button','切换仓库','aria-haspopup="menu"')}
       <span class="slash">/</span>
-      ${large ? btn('dialog:repoInfo',icon('git-commit-horizontal',17)+'<span class="mono">'+short(S.saleor?.rev)+'</span>','branch-button','快照信息') :
+      ${examples?btn('lc-stock-trace:race',icon('arrow-left',15)+'<span>Saleor 库存分配</span>','branch-button','查看 Saleor 实测'):large ? btn('dialog:repoInfo',icon('git-commit-horizontal',17)+'<span class="mono">'+short(S.saleor?.rev)+'</span>','branch-button','快照信息') :
         btn('pop:branch',icon('git-branch',16)+'<span>'+esc(S.rev==='work'?'工作区 · '+current().branch:current().branch)+'</span>'+icon('chevron-down',14),'branch-button','切换候选版本','aria-haspopup="menu"')}
       <span class="grow"></span>
       ${btn('dialog:search',icon('search',16)+'<span>'+(large?'搜索功能、实体、文件':'搜索模块、文件、规则')+'</span>'+kbd('Ctrl K'),'search-bar','搜索 · Ctrl K')}
@@ -106,10 +107,11 @@ function setPanelAccess() {
   if(panel)panel.inert=innerWidth<=810&&!S.mobilePanel;
 }
 function render() {
+  if(S.page==='atlas')return Atlas.render();
   const scroll=$('.page-scroll')?.scrollTop||0;
   const side=$('.sidebar-content')?.scrollTop||0;
   const active = document.activeElement?.dataset?.act;
-  document.title='Invaria · '+(isSaleor()?saleorTitle()+' · Saleor':navigation[S.page][1]);
+  document.title='Invaria · '+(isSaleor()?saleorTitle()+(isLensPage()?' · 交互示例':' · Saleor'):navigation[S.page][1]);
   $('#root').className=`shell ${S.collapsed?'collapsed':''} ${S.mobileNav?'show-nav':''}`;
   const page={overview:orbitHome,review,map:mapPage,rules:rulesPage,history:historyPage,saleor:saleorPage}[S.page];
   $('#root').innerHTML=header()+sideBar()+
@@ -121,14 +123,17 @@ function render() {
     $$('[data-act]').find(x=>x.dataset.act===active)?.focus({preventScroll:true});
   }
   syncGraphSize();
+  if(isLensPage())lcFocus();
 }
 function popContent(kind) {
   function item(a,i,c,title,sub,selected=false) {
     return btn(a,tile(i,c,18)+`<span class="pair"><strong>${title}</strong><small>${sub}</small></span>`+(selected?icon('check',16):''),'pop-item '+(selected?'selected':''));
   }
   if(kind==='repo') return `<div class="pop-section">切换仓库</div>
-    ${item('open-saleor','map','blue','saleor / saleor','真实开源仓库 · 4,743 个文件',isSaleor())}
-    ${item('go:overview','folder-git-2','purple','orbit-shop','可运行的订单与库存服务',!isSaleor())}`;
+    ${item('atlas','book-open-text','purple','仓库阅读','按业务图查看源码与相关实现')}
+    ${item('open-saleor','map','blue','saleor / saleor','真实开源仓库 · 4,743 个文件',isSaleor()&&!isLensPage())}
+    ${item('go:overview','folder-git-2','purple','orbit-shop','可运行的订单与库存服务',!isSaleor())}
+    ${item('lc-topic:stock','activity','teal','交互示例','库存扣减、支付收款与账号更新',isLensPage())}`;
   if(kind==='branch') return `<div class="pop-section">选择要审查的版本</div>${['risk','fixed','payment','criteria','base'].map(id=>{
     const r=revisions[id];
     return item('rev:'+id,'git-branch',id==='criteria'?'orange':id==='payment'?'blue':'purple',r.branch,meta[id].key+' · '+short(r.commit),S.rev===id);
