@@ -1,3 +1,4 @@
+import {startPanorama,readPanorama,generatePanorama} from './lib/panorama.mjs';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -48,7 +49,12 @@ const server = createServer(async (req,res) => {
   if (!['127.0.0.1:'+port,'localhost:'+port].includes(req.headers.host)) return send(403,{ error:'无效的本地地址' });
   try {
     const url = new URL(req.url,'http://' + req.headers.host);
-    if (req.method === 'GET' && ['/', '/index.html'].includes(url.pathname)) {
+    if (req.method === 'GET' && url.pathname === '/') return send(200,startPanorama(token),'text/html; charset=utf-8');
+    if (req.method === 'GET' && url.pathname.startsWith('/panorama/')) {
+      const page=readPanorama(url.pathname.slice(10),token);
+      return page?send(200,page,'text/html; charset=utf-8'):send(404,{error:'全景会话已过期'});
+    }
+    if (req.method === 'GET' && url.pathname === '/index.html') {
       const page = readFileSync(join(root,'index.html'),'utf8').replace('content="offline"', 'content="' + token + '"');
       return send(200,page,'text/html; charset=utf-8');
     }
@@ -58,6 +64,7 @@ const server = createServer(async (req,res) => {
     if (req.method === 'GET' && url.pathname === '/favicon.ico') return send(204,'');
     if (req.method !== 'POST' || req.headers['x-invaria'] !== token ||
         req.headers.origin !== 'http://' + req.headers.host) return send(403,{ error:'请刷新本地页面再试' });
+    if(url.pathname==='/api/panorama')return await generatePanorama(req,send);
     const id = url.searchParams.get('id');
     if(url.pathname==='/api/database')return send(200,dbMode);
     if(url.pathname==='/api/table'){

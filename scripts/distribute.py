@@ -38,6 +38,7 @@ remote = """[remote "origin"]
 ROOT_FILES = ("README.md", "HANDOFF.md", "index.html", "atlas.html", "start.cmd", "start-workbench.cmd",
               "server.mjs", "package.json", ".gitignore", ".gitattributes")
 SOURCES = {
+    "panorama": (".py", ".html", ".js", ".css", ".txt"),
     "ui": (".js", ".css", ".html", ".svg"), "lib": (".mjs",), "model": (".mjs", ".md", ".cfg", ".tla", ".json"),
     "docs": (".md", ".json", ".sha256", ".txt", "SHA256SUMS"), "formal": (".mjs", ".js", ".md", ".cfg", ".tla", ".css", ".json"),
     "tests": (".mjs", ".py"), "scripts": (".py", ".mjs"),

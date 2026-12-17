@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import posixpath
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -26,14 +27,7 @@ LINK = re.compile(r"\[([^]\n]+)\]\(([^)\n]+)\)")
 
 # Explicit allowlists keep local target projects, caches and evidence from the
 # optional commerce demo out of both lightweight archives.
-SKILL_FILES = """
-SKILL.md agents/openai.yaml
-references/graph.md references/context.md references/indexing.md
-references/concurrency.md references/extensions.md
-references/example/labels.py references/example/profile.py references/example/display.flow.json
-scripts/check_graph.py scripts/context.py scripts/scan.py scripts/lookup.py
-scripts/java_index.py scripts/python_index.py scripts/schema_index.py
-""".split()
+SKILL_FILES = runpy.run_path(str(ROOT / "scripts/package-atlas.py"))["SKILL_FILES"]
 READER_FILES = """
 lib/atlas.mjs lib/atlas-links.mjs scripts/atlas.mjs scripts/atlas-evaluation.mjs scripts/atlas-probes.mjs scripts/atlas-review.mjs
 scripts/build-atlas.mjs scripts/reader-assets.mjs scripts/get-tlc.mjs

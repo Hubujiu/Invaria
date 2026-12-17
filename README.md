@@ -1,4 +1,30 @@
-# Invaria · 从问题读到代码
+# Invaria · 从仓库全景读到源码
+
+用仓库和版本生成全景，选择功能查看动作、条件和源码，再从实体反查使用它的功能。可以在同一张图打开固定版本的 PR。
+
+## 本地开始
+
+需要 Git、Python 3.12 和 Node.js 24。工作台自动识别以下虚拟环境。
+
+```sh
+python3.12 -m venv output/universal/venv
+output/universal/venv/bin/python -m pip install -r panorama/requirements.txt
+npm start
+```
+
+也可直接用命令行生成独立 HTML，打开 `output/panorama/index.html`。
+
+```sh
+output/universal/venv/bin/python panorama/cli.py Hubujiu/SCAU-Link 32a153e0bf6a9fd70e7a3acee5d1962c924c5514
+```
+
+[完整操作、证据协议和 PR 命令](docs/panorama.md) · [本轮验收与限制](docs/panorama-validation.md)
+
+默认本地分析使用源码分组。设置 `INVARIA_AGENT` 后可分批生成业务标注。无论是否启用 Agent，程序都从固定对象建立事实图，缺少依据的绑定保留未知。生成的 HTML 包含选取的源码，请按仓库权限保管。
+
+## 历史阅读器与示例
+
+以下内容用于复验历史图纸和评审材料。原有 `index.html` 仍可从本地服务的 `/index.html` 访问。
 
 [从 SCAU-Link 的套餐到期日开始](index.html#atlas/scau)。沿图读条件和结果，点“关键代码”查看直接依据，再按需展开项目里的函数、类型和配置。从片段可以反查业务节点，返回时保留已经走过的路径。
 
