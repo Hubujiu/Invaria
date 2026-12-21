@@ -3,17 +3,17 @@
   "repositories": 34,
   "isolatedCliPairs": 319,
   "mcpSamplePins": 10,
-  "evalCases": 777,
-  "evalSha256": "50a6cb41206f27216b1bde39cdc5f23b8808b08f9d0234d0928d85a7590ebcc5",
-  "evalPageSha256": "e0558eb5021f1972816e4db3bae6fd1d5504136ae030ebcd6c8faa1436607948",
+  "evalCases": 785,
+  "evalSha256": "b21ac230fb8e28e3aea7d3ef07679338c816f446e0c2613f1c4b201663330a2f",
+  "evalPageSha256": "af9fce8f5fb3d17d741ef02ab8b6938f6f48e5fa83f322f012b1ea29c6deea87",
   "renderedViews": 220,
   "statuses": {
     "pass": 68,
     "blocked": 124,
     "review": 28
   },
-  "browserChecks": 116,
-  "showcaseSha256": "c667d8609ce5cac1299b3117a671a385f3d3297cf5a537d484c054430df129fd",
+  "browserChecks": 117,
+  "showcaseSha256": "9b31467fbaa0e658ba9cb40df1eca81cc84536eaf0dd8abb1e42ae7eda160918",
   "additionalReports": 9,
   "verifiedReportFiles": 1374,
   "sarifValidated": 229,
@@ -360,7 +360,7 @@
       }
     },
     "contracts": {
-      "bundleSha256": "7b20f3af051eec2b132a75d87a4a1ee543ce25d7610df1b7c1a938fba3b105f3",
+      "bundleSha256": "11689ac70017189df4f68b8e3288ac0956fc42f6a2e8b81d99bd70639501ce26",
       "statuses": {
         "good": "pass",
         "order_read": "blocked",

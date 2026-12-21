@@ -273,3 +273,17 @@ button.proof-link,.steps li>button.proof-link{display:flex;color:var(--blue);fon
 .result span,.reach{font-size:13px}
 .result.passed{color:#097453}.result.failed{color:#b02d38}
 .reach p{margin-bottom:0}
+
+.policy-effects{margin:12px 0 16px;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px;overflow-wrap:anywhere}
+.policy-effects .proof-head{background:#f5f7fc;padding:9px 12px;margin:0;flex-wrap:wrap;gap:6px}
+.policy-effects ul{list-style:none;padding:0 12px;margin:0}
+.policy-effects li{display:flex;align-items:flex-start;gap:10px;padding:10px 0}
+.policy-effects li+li{border-top:1px solid var(--line)}
+.policy-effects li>div{min-width:0}
+.policy-effects li code{color:var(--muted);font-size:12px}
+.policy-effects .delta{flex:none;display:inline-block;font-weight:600;padding:1px 7px;color:#4654bc;background:#eef0ff;border-radius:5px;font-size:12px}
+.policy-effects .widened{background:#fff0e4;color:#9f4c0f}
+.policy-effects .narrowed{background:#e0f5ee;color:#176353}
+.change-state{display:block;color:#475976;margin-top:3px}
+.policy-effects small,.delta-note{padding:10px 12px;color:#844912;background:#fff7e7}
+.delta-note button{color:#394bbf;display:flex;justify-content:flex-start;text-align:left;margin-top:4px;font-size:12px;font-weight:600}

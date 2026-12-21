@@ -32,7 +32,31 @@ function changeImpact() {
   return `<div class="reach"><strong>影响范围</strong>　${files.size} 个相关文件 · ${ids.size} 个实体
     ${checks.map(c=>`<p>建议复测 <code>${esc(c.verification.test)}</code></p>`).join('')}</div>`
 }
-let patchPage=0, fixedPage=0, ruleFilter=filter||''
+function policyEffects(diff){
+  if(!diff)return ''
+  const size=5
+  const names={widened:'放宽',narrowed:'收紧',changed:'变更'}
+  const {counts,rows,baselineOnly}=diff
+  const pages=Math.ceil(rows.length/size)
+  const cell=v=>v===null?'—':v===true?'是':v===false?'否':esc(v)
+  const effect=row=>{
+    const {kind,subject,before,after}=row
+    const meaning=v=>['ownerScope','root','owner'].includes(kind)&&v?title(v):cell(v)
+    const state=before===null&&after===null?'':`<span class="change-state">${meaning(before)} → ${meaning(after)}</span>`
+    return `<li><span class="delta ${esc(row.effect)}">${names[row.effect]}</span>
+      <div>${esc(row.label)} <code>${esc(subject)}</code>${state}</div></li>`
+  }
+  const example=diff.examples?.map(id=>allIssues[issuesById.get(id)]).find(d=>d&&fileNum(d.file)>=0)
+  return `<div class="policy-effects">
+    <div class="proof-head"><strong>放宽 ${counts.widened}　收紧 ${counts.narrowed}　其他 ${counts.changed}</strong>
+    ${pager(policyPage,pages,'policyPage')}</div>
+    <ul>${rows.slice(policyPage*size,(policyPage+1)*size).map(effect).join('')}</ul>
+    ${baselineOnly?`<div class="delta-note">有 ${baselineOnly} 条基线诊断未出现在候选结果中。
+      ${example?`<button data-act="source:${fileNum(example.file)}:${example.line}:${example.column}">${example.variant?esc(example.variant)+' · ':''}查看 ${esc(example.file)}:${example.line} ${icon('arrow-up-right',14)}</button>`:''}</div>`:''}
+    ${diff.omitted||diff.pairsOmitted?`<small>${diff.omitted?'另有 '+diff.omitted+' 项未列出。':''}${diff.pairsOmitted?'模块组合过多，未逐对比较。':''}请核对完整规则。</small>`:''}
+    </div>`
+}
+let patchPage=0, fixedPage=0, policyPage=0, ruleFilter=filter||''
 function changeIssue(index) {
   activeIssue=index
   patchPage=0
@@ -96,8 +120,9 @@ function reviewPage(kind,page){
   }
   if(kind==='patchPage')patchPage=page
   if(kind==='fixedPage')fixedPage=page
+  if(kind==='policyPage')policyPage=page
   draw()
-  const target=kind==='patchPage'?'.other':kind==='fixedPage'?'.resolved':'.filter'
+  const target=kind==='patchPage'?'.other':kind==='fixedPage'?'.resolved':kind==='policyPage'?'.policy-effects':'.filter'
   const focus=$(target+' .pagination button:not(:disabled)')||$(target+' select')
   focus?.focus({preventScroll:true})
   if(focus)focus.scrollIntoView({block:'nearest'})

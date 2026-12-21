@@ -99,7 +99,7 @@ for folder in views:
 extra=len(views)
 browser_checks=0
 for folder,name,shots in [
-        ('accept','browser','map source pr policy mobile'),
+        ('accept','browser','map source pr policy policy-effects policy-effects-mobile mobile'),
         ('polyglot','multi-browser','python-pr mixed-map mixed-source mixed-pr'),
         ('extended','extended-browser','interop-map interop-abi bridge-abi hybrid-abi cgo-abi bridge-pr cgo-pr interop-pr warehouse-map'),
         ('prod/views','production-browser','hybrid-path hybrid-pr scope path-mobile sqlite-write branches branches-mobile'),

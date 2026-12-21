@@ -85,7 +85,8 @@ export function sarif(model, dir) {
       }))}},
       columnKind:'utf16CodeUnits', results,
       properties:{exitCode:v.exit,status:v.status,policyHash:v.policyHash,analysisHash:v.analysisHash,snapshot:v.digest,
-        fixed:v.pr?.fixed.length,requiresApproval:!!v.pr?.policy.requiresApproval}
+        fixed:v.pr?.fixed.length,requiresApproval:!!v.pr?.policy.requiresApproval,
+        ...(v.pr?.policy.effects&&{policyChanges:v.pr.policy.effects.counts,baselineOnly:v.pr.policy.effects.baselineOnly})}
     }]
   }
 }
@@ -99,6 +100,13 @@ export function summary(model, dir) {
   if(v.pr) {
     rows.push('','新增 '+v.pr.added.length+' · 保留 '+v.pr.retained.length+' · 修复 '+v.pr.fixed.length)
     if(v.pr.policy.requiresApproval) rows.push('','**规则变更须独立审批，本次判定使用基线规则。**')
+    const diff=v.pr.policy.effects
+    if(diff){
+      const c=diff.counts
+      rows.push('','权限或检查范围变化 · 放宽 '+c.widened+' · 收紧 '+c.narrowed+' · 其他 '+c.changed+
+        (diff.baselineOnly===undefined?' · 候选无效':' · 仅基线判定命中 '+diff.baselineOnly+' 条诊断'))
+      if(diff.pairsOmitted||diff.omitted)rows.push('','对照结果过长，请逐项审阅原始规则差异。')
+    }
   }
   const issues=findings(model)
   if(issues.length) {

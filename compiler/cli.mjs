@@ -16,7 +16,7 @@ const help = readerOnly ? `Invaria reader · node cli.mjs <command> [--model FIL
   refs TARGET                --direction in|out --kind call|reference|read|write|unknown --module PEER
   index                      --index DIR builds a private literal-search index
   deps [MODULE]              direct dependencies
-  changes                    PR changes and affected tests
+  changes                    PR changes and affected tests, --policy for declaration changes
   coverage                   unresolved evidence and inactive ranges
   trace START END            confirmed path to a symbol or entity
   impact TARGET              --depth 1..12 --possible
@@ -49,7 +49,7 @@ Exit 0 pass, 1 blocked, 2 input/tool error, 3 separate policy review required.
                              --kind call|reference|read|write|unknown --module PEER
   impact TARGET              affected readers and callers, --depth 1..12, with --model FILE
                              --possible shows only unresolved alternatives
-  changes                    file impact before and after a PR, with affected tests
+  changes                    file impact before and after a PR, --policy for declaration changes
   trace START END            confirmed path from a function ID to a symbol or entity, --depth 1..64
   deps [MODULE]              observed direct dependencies, including imports
   coverage                   analysis coverage, unresolved evidence and inactive ranges
@@ -75,7 +75,7 @@ async function run() {
     allowPositionals: true, tokens:true,
     options: { ...Object.fromEntries(['root','head','base','out','model','sha256','format','prefix','limit','offset','lines','depth','column','caller','sources','variant','index','module'].map(k => [k, { type: 'string' }])),
       locations:{type:'boolean'},'group-callbacks':{type:'boolean'},related:{type:'string'},
-      direction:{type:'string'},kind:{type:'string'},
+      direction:{type:'string'},kind:{type:'string'},policy:{type:'boolean'},
       possible:{type:'boolean'},full:{type:'boolean'}, help: { type: 'boolean', short: 'h' } }
   })
   if (v.help) { process.stdout.write(help); return 0 }
@@ -122,7 +122,7 @@ async function run() {
   if (cmd==='route' && v.format==='sarif' || v.locations && !['route','search'].includes(cmd))
     throw Error('Use route [--format json] [--locations]')
   if (((v.limit||v.offset) && (!query || cmd==='read')) ||
-      ((v['group-callbacks']||v.related) && cmd!=='findings') ||
+      ((v['group-callbacks']||v.related) && cmd!=='findings') || (v.policy && cmd!=='changes') ||
       (v.depth && !['impact','trace'].includes(cmd)) || (v.possible && cmd!=='impact') ||
       (v.caller && (cmd!=='route'||args.length!==2)) ||
       ((v.lines||v.column) && cmd!=='read')) throw Error('Invalid query options')
@@ -197,7 +197,7 @@ async function run() {
         find:{...opts,query:args[0],module:v.module},
         search:{...opts,query:args[0],module:v.module,includeSource:!v.locations},
         refs:{...opts,target:args[0],direction:v.direction,kind:v.kind,module:v.module},
-        deps:{...opts,module:args[0]},changes:opts,coverage:opts,
+        deps:{...opts,module:args[0]},changes:{...opts,policy:v.policy},coverage:opts,
         trace:{...opts,start:args[0],end:args[1],depth:v.depth},
         findings:{...opts,entity:args[0],groupCallbacks:v['group-callbacks'],related:v.related},
         explain:{...opts,id:args[0]},

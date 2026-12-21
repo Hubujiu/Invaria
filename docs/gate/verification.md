@@ -19,6 +19,8 @@
 
 ## 怎样核对一次拦截
 
+[只有规则变化的 PR](evidence/policy-effects.png)把订单和门店目录都移入库存中心。候选规则会少报 1 条诊断，门禁仍保留原越权写入。点击该条提示能定位到第 9 行。[手机视图](evidence/policy-effects-mobile.png)也逐项列出原归属和新归属。
+
 在离线包里打开 `Invaria-16.html`，先看包含 13 类库存的仓库，再切换到 Go → Rust → C++ → C。正常场景中，订单通过公开入口 `Reserve` 扣减库存。切到绕写 PR 后，选中违规项可以定位到 `src/orders/checkout.go` 第 11 行第 2 列。切到未知操作，取元素地址位于第 11 行第 8 列。修复场景保留先前诊断和差异，方便复核。
 
 [Go 调用链](evidence/cgo-abi.png) · [Go 的 PR 证据](evidence/cgo-pr.png) · [C# 与 Python 共用动态库](evidence/hybrid-path.png) · [绕过入口](evidence/hybrid-pr.png) · [移动端](evidence/path-mobile.png) · [Agent 导航](evidence/showcase-route.png) · [只取源码位置](evidence/showcase-locations.png)
@@ -47,7 +49,7 @@
 - [上一版本的主测试](evidence/checks.txt)中六组 53、5、13、54、53、329 项均通过，共 507 项，无跳过。[运行时测试](evidence/runtime-extended.txt)额外执行 67 项，包含真实编译链接的多语言动态库和负数绕检。[MCP](evidence/mcp.txt)通过八项官方 SDK 客户端测试。此前[历史回归](evidence/regression.txt)的 466 项包含部分主测试，不应相加。历史本地服务测试单独启用了回环接口。
 - 对历史 SQLite 读取器做了[两种 UID 的对照](evidence/wal-comparison.txt)。在映射为 root 的隔离环境里，读库改变 WAL 的 ctime，旧读取器拒绝继续。WAL 字节和主库签名均相同。0.4.0 当时用普通用户在独立网络命名空间中重跑 465 项全部通过。未放宽旧读取器保护。该历史组件不在编译器发行包内。
 - [运行环境](evidence/doctor.json)记录 18 项适配器探测和版本。[独立安装](evidence/install.txt)在新目录、空 npm 缓存中离线完成。安装后的 CLI 通过 15 个前端的全部 18 项工具探测，重放十六语 Git 仓库的违规 PR 与修复。两次退出码、标准输出与六份报告均和源码版逐字节一致。负向测试分别损坏临时安装中的宏模块和 SQLite C 头文件，`doctor` 报告摘要不符并退出 2。CLI 命令行和完整离线包的依赖范围见[安装说明](cli.md)。
-- Chromium 离线执行 116 组浏览器断言，覆盖全景、PR、源码行、解说过期、手机视口、跨页筛选和键盘操作。逐个渲染 220 个场景并比对内嵌模型的完整摘要。受环境对本地文件导航的限制，浏览器直接加载生成的 HTML 字节，未使用远程服务器，记录中没有外部请求或页面异常。[原始商店](evidence/browser.json) · [混合仓库](evidence/multi-browser.json) · [扩展](evidence/extended-browser.json) · [大图和长行](evidence/production-browser.json) · [分派、宏和框架](evidence/boundary-browser.json) · [合集](evidence/showcase-browser.json)
+- Chromium 离线执行 117 组浏览器断言，覆盖全景、PR、源码行、解说过期、手机视口、跨页筛选和键盘操作。逐个渲染 220 个场景并比对内嵌模型的完整摘要。受环境对本地文件导航的限制，浏览器直接加载生成的 HTML 字节，未使用远程服务器，记录中没有外部请求或页面异常。[原始商店](evidence/browser.json) · [混合仓库](evidence/multi-browser.json) · [扩展](evidence/extended-browser.json) · [大图和长行](evidence/production-browser.json) · [分派、宏和框架](evidence/boundary-browser.json) · [合集](evidence/showcase-browser.json)
 - [三笔补充 PR](boundaries.md#重放三笔补充-pr)单独验证宏内分派、外部查询和通过反射选择的方法，共 12 对离线命令，已计入总数。桌面端和手机端核对源码跳转、候选位置和已确认的读取。[重放记录](evidence/focused.txt)
 - 商店基线的六段业务解说均可用。直接改动后，订单、支付、库存、台账四段过期，隐藏旧内容。门店和商品目录两段继续显示。PR 随附的解说无法替换受信说明。记录见 [notes](evidence/report.json) 和[源码定位截图](evidence/source.png)。
 
@@ -83,7 +85,7 @@
 
 ## MCP 调用成本
 
-用[官方 SDK 客户端实测](../../integrations/mcp/measure.mjs)同一目标。默认 12 个工具的清单和服务说明分别为 1,870 和 53 Token，`--compact` 单工具分别为 188 和 21。表中“精简首次”按已知实体和入口计入工具清单、服务说明、请求对象及带源码的返回文本。其余三列响应只计客户端收到的 `content[0].text`。基准为路径加源码。均按单个字段或序列化对象分词，不计 SDK 传输封装、客户端提示词、用户问题或后续询问。[逐项原始数据](evidence/mcp-tokens.json)
+用[官方 SDK 客户端实测](../../integrations/mcp/measure.mjs)同一目标。默认 12 个工具的清单和服务说明分别为 1,878 和 53 Token，`--compact` 单工具分别为 188 和 21。表中“精简首次”按已知实体和入口计入工具清单、服务说明、请求对象及带源码的返回文本。其余三列响应只计客户端收到的 `content[0].text`。基准为路径加源码。均按单个字段或序列化对象分词，不计 SDK 传输封装、客户端提示词、用户问题或后续询问。[逐项原始数据](evidence/mcp-tokens.json)
 
 | 项目 | 全读 | 默认 JSON 响应 | 精简响应 | 精简仅位置 | 精简首次 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -99,7 +101,7 @@
 | SQLAlchemy 与 Kysely | 488 | 237 | 136 | 79 | 363 |
 | 四语言共享账本 | 761 | 269 | 143 | 95 | 370 |
 
-多套构建的工具描述还包含可选配置枚举。这个例子中默认工具清单为 2,027 Token，精简清单为 201，服务说明长度不变。指定 `fast` 的请求多 4 Token。切换配置后，返回片段指向相应的 Rust 宏定义。计量记录对十份输入模型分别登记 SHA-256，发行前会重新比对。
+多套构建的工具描述还包含可选配置枚举。这个例子中默认工具清单为 2,035 Token，精简清单为 201，服务说明长度不变。指定 `fast` 的请求多 4 Token。切换配置后，返回片段指向相应的 Rust 宏定义。计量记录对十份输入模型分别登记 SHA-256，发行前会重新比对。
 
 在小样本上，首次引入工具的总成本可能超过一次性全读。多次复用工具清单时，单次查询的主要成本是请求和返回文本。未知实体可先列出实体和入口，这会另用一次请求。协议测试还核对了跨页的 13 个实体、调用者选择、仅位置模式、过期拒绝与两种规则审批状态。
 

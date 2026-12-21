@@ -4,6 +4,7 @@ import { reviewExtractor, extract } from './facts.mjs'
 import { config, hash, analysisFile } from './snapshot.mjs'
 import { seal } from './verdict.mjs'
 import { affectedFiles } from './graph.mjs'
+import { policyDiff } from './policy-diff.mjs'
 export { verdict } from './verdict.mjs'
 
 function patch(file, before = '', after = '') {
@@ -43,10 +44,10 @@ export function review(base, head, { incremental = true, onGroup } = {}) {
       proposedHash:head.analysis===undefined?null:hash(head.analysis),
       ...patch(analysisFile,base.analysis,head.analysis)}
     // A candidate analysis is informative only. It cannot downgrade the trusted verdict.
-    let candidateFacts=trustedFacts
+    let candidateFacts=trustedFacts,proposal
     try {
       if(analysisChanged) candidateFacts=facts(head.sources,head.analysis,base.sourceRoots)
-      const proposal=compile(head, candidateFacts)
+      proposal=compile(head, candidateFacts)
       policy.candidate = proposal.diagnostics
       if(proposal.contracts)policy.contracts=proposal.contracts
       if(proposal.contracts&&proposal.variants)
@@ -55,6 +56,7 @@ export function review(base, head, { incremental = true, onGroup } = {}) {
       policy.error = e.message
       policy.errorFile = analysisChanged && candidateFacts===trustedFacts ? analysisFile : config
     }
+    policy.effects=policyDiff(base,head,model,proposal,policy)
   }
   const files = [...new Set([...Object.keys(base.sources), ...Object.keys(head.sources)])].sort()
   const patches = files.filter(file => base.sources[file] !== head.sources[file])

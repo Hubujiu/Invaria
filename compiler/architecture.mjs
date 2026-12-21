@@ -23,7 +23,7 @@ function requireValue(test, message) {
   if (!test) throw Error(config + ' — ' + message)
 }
 
-function policyOf(text, sourceRoots) {
+export function policyOf(text, sourceRoots=['src']) {
   requireValue(text, 'missing policy')
   const policy = strictJSON(text)
   requireValue(record(policy) && Object.keys(policy).every(k=>policyFields.includes(k)) && record(policy.modules) &&

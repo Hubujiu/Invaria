@@ -37,10 +37,15 @@ sample=node_modules/invaria/examples/polyglot/typescript
 "$bin" pr --root /project --base "$BASE" --head "$MERGE" --out build/review
 "$bin" find stock --model build/review/model.json
 "$bin" impact stock --depth 4 --model build/review/model.json
+"$bin" changes --policy --limit 5 --model build/review/model.json
 "$bin" findings --model build/review/model.json
 ```
 
 PR 使用基线规范判定，另行报告候选规范差异。退出码 0 通过，1 违规或无法确定，2 工具或输入错误，3 待独立审批。即使路由能返回代码，退出码仍反映整份快照的门禁状态。用 `--help` 查看完整命令。
+
+### 审阅规则变更
+
+`changes --policy` 根据同一批候选源码，列出基线与提案之间的目录归属、写入所有者、公开入口、直接依赖权限、构建、签名、验证条件及受保护测试变动。先看 `counts.widened`，再用 `examples` 中的诊断编号调用 `explain`。`baselineOnly` 只表示该编号没有在提案中出现，原违规仍按基线裁定。只修改空白也要求独立审批。只指定 `--variant` 不会缩小规则对照范围。
 
 ## 可选工具
 

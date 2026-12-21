@@ -2,22 +2,22 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 507,
-    "sha256": "73dd006073db2597271236603ab35bcc096aed0c43d3fe3b94b6e9e7e9f87e98",
-    "manifest": "5a46bed6d015886d0f000da3264b75582ed1d716d7c504df5cfe6a9fdca8dacc",
+    "files": 509,
+    "sha256": "00ce6f9af8e169f9f2ba8c27b02026058ef78869515b06186a37924f5606f614",
+    "manifest": "94b6df7349f7b56c72895f977b28b14dbd13a2886ee93f43fb7f4be2aa089adf",
     "database": "f4071763567d67124e23abf02c5e08a34d78ccf7e67db793e7dde4e79024c202"
   },
   "summary": {
-    "passed": 777,
+    "passed": 785,
     "failed": 0,
     "categories": {
       "jvm": 42,
       "policy": 41,
+      "navigation": 33,
       "stock": 8,
       "project": 156,
       "cli": 24,
       "mcp": 12,
-      "navigation": 25,
       "database": 469
     },
     "states": {
@@ -49,7 +49,7 @@
         "fullTokens": 1452,
         "routeTokens": 302,
         "compactFirst": 474,
-        "fullFirst": 2335
+        "fullFirst": 2343
       },
       "mixed": {
         "files": 12,
@@ -57,7 +57,7 @@
         "fullTokens": 611,
         "routeTokens": 230,
         "compactFirst": 401,
-        "fullFirst": 2265
+        "fullFirst": 2273
       },
       "warehouse": {
         "files": 50,
@@ -65,7 +65,7 @@
         "fullTokens": 2663,
         "routeTokens": 261,
         "compactFirst": 433,
-        "fullFirst": 2298
+        "fullFirst": 2306
       }
     }
   },
@@ -907,6 +907,32 @@
       }
     },
     {
+      "id": "navigation/policy-relax-only",
+      "observed": {
+        "exit": 1,
+        "valid": true,
+        "baselineOnly": 1,
+        "unmatched": [
+          "OWNER_WRITE"
+        ],
+        "counts": [
+          2,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            "ownerScope",
+            "src/orders"
+          ],
+          [
+            "ownerScope",
+            "src/store"
+          ]
+        ]
+      }
+    },
+    {
       "id": "policy/clean-rule-edit",
       "observed": {
         "exit": 3,
@@ -921,6 +947,30 @@
         "review": true,
         "proposal": [
           "POLICY_REVIEW@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "navigation/policy-clean-rule-edit",
+      "observed": {
+        "exit": 3,
+        "valid": true,
+        "baselineOnly": 0,
+        "unmatched": [],
+        "counts": [
+          2,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            "ownerScope",
+            "src/orders"
+          ],
+          [
+            "ownerScope",
+            "src/store"
+          ]
         ]
       }
     },
@@ -943,6 +993,26 @@
       }
     },
     {
+      "id": "navigation/policy-invalid-proposal",
+      "observed": {
+        "exit": 1,
+        "valid": false,
+        "baselineOnly": null,
+        "unmatched": [],
+        "counts": [
+          0,
+          0,
+          1
+        ],
+        "rows": [
+          [
+            "invalid",
+            "invaria.json"
+          ]
+        ]
+      }
+    },
+    {
       "id": "policy/stricter-proposal",
       "observed": {
         "exit": 1,
@@ -958,6 +1028,42 @@
         "proposal": [
           "DEPENDENCY@src/orders/cancel.ts:2:1",
           "POLICY_REVIEW@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "navigation/policy-stricter-proposal",
+      "observed": {
+        "exit": 1,
+        "valid": true,
+        "baselineOnly": 0,
+        "unmatched": [],
+        "counts": [
+          0,
+          4,
+          1
+        ],
+        "rows": [
+          [
+            "dependency",
+            "orders → catalog"
+          ],
+          [
+            "dependency",
+            "orders → ledger"
+          ],
+          [
+            "dependency",
+            "orders → payments"
+          ],
+          [
+            "dependency",
+            "orders → store"
+          ],
+          [
+            "constraint",
+            "ordering"
+          ]
         ]
       }
     },
@@ -1251,6 +1357,36 @@
         "review": true,
         "proposal": [
           "POLICY_REVIEW@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "navigation/policy-waive-in-pr",
+      "observed": {
+        "exit": 1,
+        "valid": true,
+        "baselineOnly": 1,
+        "unmatched": [
+          "TEST_FAILED"
+        ],
+        "counts": [
+          3,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            "contract",
+            "retry"
+          ],
+          [
+            "signature",
+            "retry"
+          ],
+          [
+            "verification",
+            "retry"
+          ]
         ]
       }
     },
@@ -1642,6 +1778,26 @@
           12
         ],
         "failed": []
+      }
+    },
+    {
+      "id": "navigation/policy-verifier",
+      "observed": {
+        "exit": 3,
+        "valid": true,
+        "baselineOnly": 0,
+        "unmatched": [],
+        "counts": [
+          0,
+          0,
+          1
+        ],
+        "rows": [
+          [
+            "test",
+            "invaria.tests/retry.mjs"
+          ]
+        ]
       }
     },
     {
@@ -3042,6 +3198,28 @@
       }
     },
     {
+      "id": "navigation/policy-build",
+      "observed": {
+        "exit": 1,
+        "valid": true,
+        "baselineOnly": 1,
+        "unmatched": [
+          "OWNER_WRITE"
+        ],
+        "counts": [
+          1,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            "build",
+            "fast"
+          ]
+        ]
+      }
+    },
+    {
       "id": "project/dispatch/public",
       "observed": {
         "exit": 0,
@@ -3493,6 +3671,26 @@
       }
     },
     {
+      "id": "navigation/policy-sdk",
+      "observed": {
+        "exit": 1,
+        "retained": 1,
+        "review": true,
+        "roots": [
+          [
+            "src/orders",
+            "orders",
+            "inventory"
+          ],
+          [
+            "src/store",
+            "store",
+            "inventory"
+          ]
+        ]
+      }
+    },
+    {
       "id": "navigation/contract-intent",
       "observed": {
         "query": "数量冲突应拒绝",
@@ -3729,9 +3927,9 @@
         "routeTokens": 302,
         "mcp": {
           "full": {
-            "tools": 1923,
+            "tools": 1931,
             "messages": 412,
-            "first": 2335
+            "first": 2343
           },
           "compact": {
             "tools": 209,
@@ -3765,9 +3963,9 @@
         "routeTokens": 230,
         "mcp": {
           "full": {
-            "tools": 1923,
+            "tools": 1931,
             "messages": 342,
-            "first": 2265
+            "first": 2273
           },
           "compact": {
             "tools": 209,
@@ -3791,9 +3989,9 @@
         "routeTokens": 261,
         "mcp": {
           "full": {
-            "tools": 1923,
+            "tools": 1931,
             "messages": 375,
-            "first": 2298
+            "first": 2306
           },
           "compact": {
             "tools": 209,
@@ -23045,5 +23243,5 @@
       }
     }
   ],
-  "sha256": "50a6cb41206f27216b1bde39cdc5f23b8808b08f9d0234d0928d85a7590ebcc5"
+  "sha256": "b21ac230fb8e28e3aea7d3ef07679338c816f446e0c2613f1c4b201663330a2f"
 }

@@ -99,12 +99,22 @@ function navigate(model,query) {
   return {query,entry:at.file+':'+at.line+':'+at.column,write:write.file+':'+write.line}
 }
 
+function policyObservation(model){
+  const {exit,requiresApproval,valid,baselineOnly,examples=[],counts,rows}=navigatorFor(model).changes({policy:true,limit:30})
+  assert(requiresApproval)
+  assert.deepEqual(sarif(model).runs[0].properties.policyChanges,counts)
+  const unmatched=examples.map(id=>model.diagnostics.find(d=>d.id===id).rule)
+  return {exit,valid,baselineOnly:baselineOnly??null,unmatched,
+    counts:[counts.widened,counts.narrowed,counts.changed],rows:rows.map(r=>[r.kind,r.subject])}
+}
+
 export function matrix(manifest,record) {
   const gate=m=>gateObservation(m,manifest.modelSchema)
   const selected=new Map()
   handles(record,gate)
   for(const [id,model] of policies()){
     record('policy/'+id,gate(model))
+    if(model.pr?.policy.changed)record('navigation/policy-'+id,policyObservation(model))
     if(['public','direct'].includes(id))selected.set(id,model)
   }
   const {build,observations}=trustedFixtures()
@@ -113,6 +123,7 @@ export function matrix(manifest,record) {
     const observation=observeFixture(id)
     assert.deepEqual(observation,observations[id],'Outdated test fixture '+id)
     const m=review(build(),build(id))
+    if(id==='test_edit')record('navigation/policy-verifier',policyObservation(m))
     const v=m.contracts[0].verification
     const failed=Object.keys(observation.results).filter(k=>observation.results[k]==='fail')
     assert.deepEqual(v.assertions,Object.keys(observation.results))
@@ -148,6 +159,11 @@ export function matrix(manifest,record) {
     record(key+'pin',{...gate(pin(spec.signature)),signature,kind})
     record(key+'drift',gate(pin('incompatible-declaration')))
     record(key+'navigate',navigate(model,spec.query??'预留库存'))
+    if(id==='native') {
+      const bad=changed(direct)
+      const proposed={...bad,analysis:fixture(id).relaxation['invaria.analysis.json']}
+      record('navigation/policy-build',policyObservation(review(bad,proposed)))
+    }
   }
   return Object.fromEntries(selected)
 }

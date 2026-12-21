@@ -20,6 +20,8 @@ node cli.mjs route bulk ReserveBulk --model model.json
 
 `refs` 保留每个使用位置。上例会查到 Python 的 `checkout.py:11:12` 和 C# 的 `terminal.cs:12:16` 都调用同一 Rust 导出。反向从 C# 文件出发只返回后一处。`node cli.mjs refs stock --kind write --module catalog --variant fast --model native-pr.json` 可查看宏 `DEBIT` 在第 6 行的写入、宏定义和诊断 ID。默认构建没有这次写入，但整份 PR 仍退出 1。
 
+审阅规则时可用 `node cli.mjs changes --policy --model contracts-test_edit.json`。它应显示一份受保护测试的摘要变化，返回待审批状态 3。若 `baselineOnly` 大于零，`examples` 提供最多 8 个仅在基线判定中命中的诊断编号，可继续查询 `explain`。当前构建的文件影响仍由 `changes` 单独返回。
+
 调用方很多时，`node cli.mjs findings --group-callbacks --model native-unknown.json` 会按实际回调声明汇总。`sites` 是原始位置数，`total` 是汇总后条数。选取含 `contract` 的一行，将它的 `id` 传给 `findings --related ID`，即可逐页找出同组所有调用。`explain ID` 列出单个现场的证据。所有查询仍返回整个模型的门禁状态，因此这个未知样例退出 1。
 
 | 项目 | 正常 | 违规 PR |

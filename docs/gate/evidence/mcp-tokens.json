@@ -11,12 +11,12 @@
         "route": {
           "request": 19,
           "response": 245,
-          "firstKnownRequest": 2187
+          "firstKnownRequest": 2195
         },
         "locations": {
           "request": 24,
           "response": 166,
-          "firstKnownRequest": 2113
+          "firstKnownRequest": 2121
         }
       },
       "compact": {
@@ -41,12 +41,12 @@
         "route": {
           "request": 18,
           "response": 280,
-          "firstKnownRequest": 2221
+          "firstKnownRequest": 2229
         },
         "locations": {
           "request": 23,
           "response": 151,
-          "firstKnownRequest": 2097
+          "firstKnownRequest": 2105
         }
       },
       "compact": {
@@ -72,12 +72,12 @@
         "route": {
           "request": 26,
           "response": 316,
-          "firstKnownRequest": 2265
+          "firstKnownRequest": 2273
         },
         "locations": {
           "request": 31,
           "response": 228,
-          "firstKnownRequest": 2182
+          "firstKnownRequest": 2190
         }
       },
       "compact": {
@@ -102,12 +102,12 @@
         "route": {
           "request": 18,
           "response": 313,
-          "firstKnownRequest": 2254
+          "firstKnownRequest": 2262
         },
         "locations": {
           "request": 23,
           "response": 218,
-          "firstKnownRequest": 2164
+          "firstKnownRequest": 2172
         }
       },
       "compact": {
@@ -132,12 +132,12 @@
         "route": {
           "request": 18,
           "response": 257,
-          "firstKnownRequest": 2198
+          "firstKnownRequest": 2206
         },
         "locations": {
           "request": 23,
           "response": 152,
-          "firstKnownRequest": 2098
+          "firstKnownRequest": 2106
         }
       },
       "compact": {
@@ -162,12 +162,12 @@
         "route": {
           "request": 18,
           "response": 196,
-          "firstKnownRequest": 2137
+          "firstKnownRequest": 2145
         },
         "locations": {
           "request": 23,
           "response": 140,
-          "firstKnownRequest": 2086
+          "firstKnownRequest": 2094
         }
       },
       "compact": {
@@ -192,15 +192,15 @@
         "route": {
           "request": 18,
           "response": 471,
-          "firstKnownRequest": 2569
+          "firstKnownRequest": 2577
         },
         "locations": {
           "request": 23,
           "response": 365,
-          "firstKnownRequest": 2468
+          "firstKnownRequest": 2476
         },
         "catalog": {
-          "tools": 2027,
+          "tools": 2035,
           "instructions": 53
         },
         "variants": {
@@ -208,24 +208,24 @@
             "route": {
               "request": 22,
               "response": 471,
-              "firstKnownRequest": 2573
+              "firstKnownRequest": 2581
             },
             "locations": {
               "request": 27,
               "response": 365,
-              "firstKnownRequest": 2472
+              "firstKnownRequest": 2480
             }
           },
           "fast": {
             "route": {
               "request": 22,
               "response": 471,
-              "firstKnownRequest": 2573
+              "firstKnownRequest": 2581
             },
             "locations": {
               "request": 27,
               "response": 365,
-              "firstKnownRequest": 2472
+              "firstKnownRequest": 2480
             }
           }
         }
@@ -282,12 +282,12 @@
         "route": {
           "request": 18,
           "response": 294,
-          "firstKnownRequest": 2235
+          "firstKnownRequest": 2243
         },
         "locations": {
           "request": 23,
           "response": 202,
-          "firstKnownRequest": 2148
+          "firstKnownRequest": 2156
         }
       },
       "compact": {
@@ -312,12 +312,12 @@
         "route": {
           "request": 18,
           "response": 237,
-          "firstKnownRequest": 2178
+          "firstKnownRequest": 2186
         },
         "locations": {
           "request": 23,
           "response": 161,
-          "firstKnownRequest": 2107
+          "firstKnownRequest": 2115
         }
       },
       "compact": {
@@ -342,12 +342,12 @@
         "route": {
           "request": 18,
           "response": 269,
-          "firstKnownRequest": 2210
+          "firstKnownRequest": 2218
         },
         "locations": {
           "request": 23,
           "response": 206,
-          "firstKnownRequest": 2152
+          "firstKnownRequest": 2160
         }
       },
       "compact": {
@@ -365,7 +365,7 @@
     }
   },
   "default": {
-    "tools": 1870,
+    "tools": 1878,
     "instructions": 53
   },
   "compact": {

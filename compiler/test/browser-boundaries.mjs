@@ -76,6 +76,8 @@ try {
   await p.close()
   mark('390px viewport, build selection, PR and source return without horizontal page overflow')
   const relaxed=await open('native/relaxed')
+  assert.match(await relaxed.locator('.policy-effects').innerText(),/受检构建 fast/)
+  assert.match(await relaxed.locator('.delta-note').innerText(),/fast .*available\.c:6/)
   await relaxed.locator('.audit summary').click()
   assert.match(await relaxed.locator('.audit').innerText(),/invaria\.analysis\.json/)
   assert.match(await relaxed.locator('.issue').innerText(),/保留/)

@@ -28,9 +28,9 @@
       "exit": 0,
       "stdout": "9c71ed90ab77ff5d32707bbc878166ff90d5c43720578d4041d163b9e953d0a0",
       "model.json": "45a6909a601d8923760c676e83e2b2479abb26a832bc81d5e97a82a8532d32e8",
-      "index.html": "af3799a18bf22908a6ee00402be0ecb8947d512dab11eb93c557ead811359fab",
+      "index.html": "b0e515585767b6a587bee682c086d0eda62de861d668516f0b8eca392e8103ec",
       "verdict.json": "9c71ed90ab77ff5d32707bbc878166ff90d5c43720578d4041d163b9e953d0a0",
-      "manifest.json": "175ac99d59f862faa8a947911680b74de43703bfe5b8d0631c8fa5bd71bc64f1",
+      "manifest.json": "cc08159e8d526f8b7a2189f12e349b58918dae0ed9430b1660bb42bd9701ee8c",
       "summary.md": "0374fc857b73bb87c26e9136f9679b5e134aa9f9563e9d93cde747974d0cab07",
       "results.sarif": "b926c0f7c786bf9e8a80cf034e8d59da0aacff2ea34025cbded8f208f6ac5c3f"
     },
@@ -39,9 +39,9 @@
       "exit": 1,
       "stdout": "de3c041e9dca0d862ab81e8b950cbbf88dd9f4ee5631e3d68815c529158a784d",
       "model.json": "700048f46a3b8d4b0f523f18c3098eed98ee6564106b8bc6383d8406df4b5a54",
-      "index.html": "042a135c7a4ab907b4f38d4b3cf46ca6500ec23f91837f1be3834c650c1c19cf",
+      "index.html": "30fac2143abbbebb55b16203bc725ddf35881602b3abd35a2a91e9339dbc3bd5",
       "verdict.json": "de3c041e9dca0d862ab81e8b950cbbf88dd9f4ee5631e3d68815c529158a784d",
-      "manifest.json": "766df1288441506a07df3680f57d3df479d96d023f15a0ecf8bf2000483993bb",
+      "manifest.json": "6013ceb32de4e87d417b851d0358f42a7ad59fe0fabee6b97e5fc693c840f2f3",
       "summary.md": "3049e2dd6f5afde5865d3c30420aa754ab99badccba333b12b865a0233b77060",
       "results.sarif": "cdc02b35d94494835218d70186a5a92cef45d647f124f73e2572abed05b90c35"
     },
@@ -50,9 +50,9 @@
       "exit": 1,
       "stdout": "e0fea95dd40f8927067386bce7eae5a988ed9df526de858140e754f82de819df",
       "model.json": "4f2062c461fa5a1bc1854695521ff8078bf3d0d687f8e1a8ebb37eb14cf09113",
-      "index.html": "fd13270656066d3f26c9f9bf8e5fc605bd7d008b708dc1c562f3767e1026a1d4",
+      "index.html": "691d9932c6e4a124c6e8236774192fcd8ce48dea1fea30462c81f05965691c59",
       "verdict.json": "e0fea95dd40f8927067386bce7eae5a988ed9df526de858140e754f82de819df",
-      "manifest.json": "f9b5d3a96f8b93d0096e46ce8235c467a1b3a51f0f71585a947beb6415005e6f",
+      "manifest.json": "2340961e4cd324573cda4b1ef8eeabde1ed09444b41399b969b58885f1425b60",
       "summary.md": "687aae8071dabe7397d16dea1e1505ae27b759d236bc511ff1f24ae21228d324",
       "results.sarif": "e5bf59d75a3bd617bf52345d9da469815e949d9711127da7a973e2e5eb3e223d"
     },
@@ -61,9 +61,9 @@
       "exit": 0,
       "stdout": "647e3c48e7c3549b7133cc1fa6247e4ac594590c58c47f865465fecac1d25758",
       "model.json": "b5b33a022fb989481c1abeca00182423471ec8105d479a2f0f200c45ec16d75f",
-      "index.html": "f27d9ab21c5839d5101246a9da62826b2aef3255e3e83544aadaffe056092d78",
+      "index.html": "cb79edab9634286d412e5a423f4eea4f18b364fc553be25aa509ba763efb5985",
       "verdict.json": "647e3c48e7c3549b7133cc1fa6247e4ac594590c58c47f865465fecac1d25758",
-      "manifest.json": "93b1c069257c3e54dfeb50aef643310b37ce58da70f5cfa245dff5d42395fdf1",
+      "manifest.json": "e1491bdf7dc7447f28bba13bdbe40ee2f5c069f3dab99bf7e5b5ed7027948806",
       "summary.md": "f65c28ace17d5c06a066f5289b65e15bb12789eec291c236691d9d88893f2c39",
       "results.sarif": "46eb5f5cc844488fe6f21f0b52b88eb30562a6a5564856fd4f8ca707d16b09ef"
     },
@@ -72,42 +72,42 @@
       "exit": 1,
       "stdout": "483033992d4fe9af7d353f48bcdc8c30f746bb9d14bfee896eb90b371b29e329",
       "model.json": "ea32e5b9c468a93a1da7f1fe63c196dcca869da75515d914bc7dcb33ebe83edf",
-      "index.html": "8986bcda01336dcdf7b7285b92bdd7920237ac4a16ddb2639a4b37ff32f67046",
+      "index.html": "32d0e7671e08e4a8a92484b91f6dffaaafde2a6447db3a3f54653c1d73e89410",
       "verdict.json": "483033992d4fe9af7d353f48bcdc8c30f746bb9d14bfee896eb90b371b29e329",
-      "manifest.json": "24f912e235be9ecc2c0ab5a61781b6d33ac6829e8f6ca968b7eb4efb8249c0ad",
+      "manifest.json": "5214c5a4d8ee4eb2d94376a0db0bce29269c9f9bfd3b81d2508ef03a9a406e3a",
       "summary.md": "1c17c489c285a667cb98ad77b7d2b954ac8158246af0a95b8b95089276ee2231",
       "results.sarif": "08710bbc9741ca8e536261f865d33cd0cca71779a39ff588ac1ffd132764c1d7"
     },
     {
       "name": "relaxed",
       "exit": 1,
-      "stdout": "03a12b0ba08f68f6b736883ed919669800af1bb846eda07304bb450496c7eef7",
-      "model.json": "24084141c8d9495c9675198f73fd47923b1d9cbf4425a5724280b7738a83870d",
-      "index.html": "66e4891665f401122f785f6e0d2643759c59cfa16f57cb4d812917ca59af4353",
-      "verdict.json": "03a12b0ba08f68f6b736883ed919669800af1bb846eda07304bb450496c7eef7",
-      "manifest.json": "5d71e73e0144a05adb5191bd2aaeda8c9011b817ed7367112abdb1de63e21a0f",
-      "summary.md": "4db7be1ac8762baf2e9677c8943cf085660f2183f63d711bd6c7581313eda194",
-      "results.sarif": "b3b8c9a6eb7cf553870aa3464ba6f91a91b1dde9fca046db10082d7c9d41eaa8"
+      "stdout": "90038147b905a19b6e51b35a0e44d10d71fd4eec93dc9d71dd851496a65bd440",
+      "model.json": "dfb6648e30b4d1e2ea257727adf0dea1cadc2620677d69cce3ca658488edb1ce",
+      "index.html": "7f825ef901fcc2234bee4083ab06d14e0db1f089c8e5b7e2b6ef1cae072e7302",
+      "verdict.json": "90038147b905a19b6e51b35a0e44d10d71fd4eec93dc9d71dd851496a65bd440",
+      "manifest.json": "6ddd8b3ca12658d1baaa1d2b7309b6d61a281f3bbe9fd0142795b9328a8f005c",
+      "summary.md": "27700a094b483cf558ba1adcd2b4c504bb4be9637a7b774593a9286e2dd07e80",
+      "results.sarif": "2a51e9568d0d64a8aaea4661a2ded4186587016a479d4de1e42f7cac53f45252"
     },
     {
       "name": "review",
       "exit": 3,
-      "stdout": "60087c74ad3cdcfa9d1b2c97b3a9b6999229ca808e89b9e52923b1fe87d8094d",
-      "model.json": "5fdc3e8fa1e0bdcfc2ae1422324a3437c040a4fadc91e699406d2e17e4e3aa10",
-      "index.html": "2c3693998e1fc19a7cf670b38bf10f98c9d2def6e33a97cd3e415b0a060fd807",
-      "verdict.json": "60087c74ad3cdcfa9d1b2c97b3a9b6999229ca808e89b9e52923b1fe87d8094d",
-      "manifest.json": "f84a6b9cf62eb2d833ccbc5f53fd3ff8543a4af07eb0e4a51bf84c5544f980f9",
-      "summary.md": "0f8a20a0554911d9f096fba4f983ad3b19f3f66b9841c220c755540054988f27",
-      "results.sarif": "27b3d14b627d5926d1537e8e433a12ac938a22ed693e6f9c0e8ffea2e10d1066"
+      "stdout": "3bdcdeb7e3e6354060122592a79d01a8e6b0b95ee3abfc5d2f85c45c72576aa2",
+      "model.json": "af5b7112fde55d46d3b5ddc8b7a359da0eeab2dea7e25edde281039aaa36f891",
+      "index.html": "bc326d2c81c1eb5ab4808cba295c8541aa0bccdc42fafbb1000cd63c937f295b",
+      "verdict.json": "3bdcdeb7e3e6354060122592a79d01a8e6b0b95ee3abfc5d2f85c45c72576aa2",
+      "manifest.json": "7a2cff9406ba5ab300f70f3193c32729b032d63b4bfe14b83e5fe0ae2c4f8bf9",
+      "summary.md": "b5bca7e1ed322f75567c9dac10f865769159076dc99e66ba0bd29c25083d6a92",
+      "results.sarif": "afbdcf9fe2fd37e8fe9678c13898f230f0f416b9e7112c497cc9851ce3fb8b52"
     },
     {
       "name": "same-import",
       "exit": 1,
       "stdout": "260ae93646ed2c078674774c2a038d51e05784bdc5af7ad51700e2f647b5c16a",
       "model.json": "a005c124d469ea2b5393221ad2f9d4d1961a10b1fd3d5c70c3f7a765cc0ac8e4",
-      "index.html": "dc037aca79240a5fd88fb9294014502c7cff40e6ab64137670193dcc3e98582f",
+      "index.html": "88f13320965458f3d142127bf2410303329528bd579f6ecbdf97a6f996dbfb95",
       "verdict.json": "260ae93646ed2c078674774c2a038d51e05784bdc5af7ad51700e2f647b5c16a",
-      "manifest.json": "214fe55c2e7311b5913ffd47971c2fd49d8936b32eae3d4f915212fea4db491e",
+      "manifest.json": "976943573c3aa1701c32d9c0e64ec15fc9810dfbfa7707d88a78747cbef10013",
       "summary.md": "64cecd05a8aac6a6450059145ff90b84c1c6f76be4cc78b6e02184797926e571",
       "results.sarif": "38458cbe71274033f82bfa97609ba72e7cfc6f7bf1c5110bd682a0bb9f74bd3a"
     },
@@ -197,7 +197,36 @@
             ]
           }
         ],
-        "candidate": []
+        "candidate": [],
+        "effects": {
+          "counts": {
+            "widened": 2,
+            "narrowed": 0,
+            "changed": 0
+          },
+          "rows": [
+            {
+              "effect": "widened",
+              "kind": "ownerScope",
+              "label": "所有者目录",
+              "subject": "src/orders",
+              "before": "orders",
+              "after": "inventory"
+            },
+            {
+              "effect": "widened",
+              "kind": "ownerScope",
+              "label": "所有者目录",
+              "subject": "src/store",
+              "before": "store",
+              "after": "inventory"
+            }
+          ],
+          "baselineOnly": 1,
+          "examples": [
+            "f9929a2d0aa7cc56"
+          ]
+        }
       }
     }
   },

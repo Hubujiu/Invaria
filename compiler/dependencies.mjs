@@ -86,13 +86,23 @@ export function moduleLinks(facts,home,symbols) {
 const witness=({from,to,first,via})=>({file:first.file,line:first.line,column:first.column,from,to,via})
 export const describeLink=pair=>({...witness(pair),sites:pair.sites,kinds:[...pair.kinds].sort(compare)})
 
-export function enforceBoundaries(policy,{facts,home,symbols,report,link}) {
-  const {dependencies,layers,acyclic}=policy
-  if(!dependencies && !layers && !acyclic)return
+// Both the gate and PR review use the same conjunction of declared limits.
+// Evaluating a hypothetical pair here never inserts an edge into the graph.
+export function dependencyLimits({dependencies,layers}) {
   const rules=Object.entries(dependencies??{}).map(([id,d])=>({
     id,from:new Set(d.from),only:!!d.only,targets:new Set(d.only??d.deny)
   }))
   const level=new Map(layers?.flatMap((row,i)=>row.map(id=>[id,i])))
+  const upward=(from,to)=>level.get(from)>level.get(to)
+  const denied=(from,to,r)=>r.from.has(from)&&r.only!==r.targets.has(to)
+  const allowed=(from,to)=>!upward(from,to)&&!rules.some(r=>denied(from,to,r))
+  return {rules,upward,denied,allowed}
+}
+
+export function enforceBoundaries(policy,{facts,home,symbols,report,link}) {
+  const {dependencies,layers,acyclic}=policy
+  if(!dependencies && !layers && !acyclic)return
+  const {rules,upward,denied}=dependencyLimits(policy)
   const observed=moduleLinks(facts,home,symbols)
   function breach(rule,pair,text,extra={}) {
     const d=report(rule,pair.first,text,undefined,'violation')
@@ -101,9 +111,9 @@ export function enforceBoundaries(policy,{facts,home,symbols,report,link}) {
   }
   for(const pair of observed) {
     const {from,to}=pair
-    for(const rule of rules)if(rule.from.has(from) && rule.only!==rule.targets.has(to))
+    for(const rule of rules)if(denied(from,to,rule))
       breach('DEPENDENCY',pair,'依赖规则 '+rule.id+' 禁止 '+from+' 直接依赖 '+to,{rule:rule.id})
-    if(layers && level.get(from)>level.get(to))
+    if(upward(from,to))
       breach('LAYER',pair,from+' 不能反向依赖上层模块 '+to)
   }
   if(acyclic)for(const {path,members} of cycles(observed)) {

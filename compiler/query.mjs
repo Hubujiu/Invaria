@@ -134,9 +134,16 @@ export function navigatorFor(model,{textIndex}={}) {
       ...(tests.length?{tests}:{}),...(possible||candidates.length?{possibleSites:candidates.length,possible}:{}),
       ...page(possible?candidates:rows,{offset,limit})}
   }
-  function changes({offset,limit}={}) {
+  function changes({offset,limit,policy=false}={}) {
     const impact=model.pr?.impact?.find(i=>i.variant===model.variant)
     if(!impact)throw Error('Use a PR model compiled with change analysis')
+    const proposal=model.pr.policy
+    const effects=proposal.effects
+    if(policy) {
+      if(proposal.changed&&!effects)throw Error('Recompile the PR to compare policy declarations')
+      const {rows,...summary}=effects??{rows:[],counts:{widened:0,narrowed:0,changed:0}}
+      return {...stamp,scope:'policy',valid:!proposal.error,...summary,...page(rows,{offset,limit})}
+    }
     const {before,after}=impact
     const list=new Map()
     for(const {file,distance} of before.rows)list.set(file,{file,before:distance})
@@ -144,7 +151,9 @@ export function navigatorFor(model,{textIndex}={}) {
     const rows=[...list.values()].map(r=>({...r,change:r.before===0?r.after===0?'modified':'removed':
       r.after===0?'added':'dependent'}))
     const entities=new Set([...before.entities,...after.entities])
-    return {...stamp,entities:[...entities],modules:[...new Set([...before.modules,...after.modules])],
+    return {...stamp,...(effects&&{policy:{counts:effects.counts,baselineOnly:effects.baselineOnly,
+      ...(effects.pairsOmitted&&{pairsOmitted:true})}}),
+      entities:[...entities],modules:[...new Set([...before.modules,...after.modules])],
       tests:testHints(model,entities),required:(model.contracts??[]).filter(c=>c.verification &&
         c.verification.state!=='passed').map(c=>c.id),...page(rows,{offset,limit})}
   }

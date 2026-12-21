@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { encode } from 'gpt-tokenizer/encoding/o200k_base'
 import { exercise } from '../../integrations/mcp/evaluate.mjs'
 import { root } from './inputs.mjs'
-import { repository, catalog, readWrite } from '../test/fixture.mjs'
+import { repository, catalog, checkout, direct, readWrite, relax } from '../test/fixture.mjs'
 import { api, base } from './stock/cases.mjs'
 import { sameMembers } from './oracle.mjs'
 import { hash } from '../snapshot.mjs'
@@ -119,5 +119,22 @@ export async function interfaces(manifest,record,work) {
     assert.match(next.text,/BLOCKED/)
     record('navigation/compact-route',{exit:1,catalog:tokens(catalog),instructions:tokens(instructions),
       calls:tokens(search.request)+tokens(next.request),responses:tokens(search.text)+tokens(next.text)})
+  })
+  const blocked=commit('retained',{[checkout]:direct,[catalog]:base.sources[catalog]})
+  const edit=commit('proposal',{'invaria.json':relax(base.policy)})
+  const proposal=path.join(work,'policy-review')
+  const reviewed=cli('pr',['--base',blocked,'--head',edit,'--out',proposal],1)
+  const pathToModel=path.join(proposal,'model.json')
+  const pinProposal=hash(fs.readFileSync(pathToModel))
+  const first=cli('changes',['--policy','--limit','1','--model',pathToModel,'--sha256',pinProposal],1)
+  assert.equal(first.next,1)
+  assert.deepEqual(first.examples,reviewed.pr.retained)
+  await exercise({file:pathToModel,pin:pinProposal},false,async({call})=>{
+    const page=async offset=>JSON.parse((await call('changes',{policy:true,limit:1,offset})).text)
+    assert.deepEqual(await page(0),first)
+    const second=await page(first.next)
+    assert.equal(second.next,undefined)
+    record('navigation/policy-sdk',{exit:second.exit,retained:second.baselineOnly,review:second.requiresApproval,
+      roots:[...first.rows,...second.rows].map(r=>[r.subject,r.before,r.after])})
   })
 }

@@ -229,6 +229,7 @@ function policyChanges(change) {
   for(const item of change.tests??[])sections.push(diff(item))
   return `<div class="pad"><h3>${icon('lock')} 规则变更须单独审批</h3>
     <p>当前门禁沿用基线规则。候选规则${change.error?'无效，'+esc(change.error):'下有 '+change.candidate.length+' 条诊断'}。</p>
+    ${policyEffects(change.effects)}
     <details ${allIssues.length?'':'open'}><summary>查看规则差异</summary>${sections.join('')}</details></div>`
 }
 function reviewPanel() {
@@ -325,7 +326,7 @@ function draw() {
 }
 function action(el) {
   const [cmd,a,b,c] = el.dataset.act.split(':')
-  if (['patchPage','fixedPage','issuePage'].includes(cmd)) { reviewPage(cmd,+a); return }
+  if (['patchPage','fixedPage','issuePage','policyPage'].includes(cmd)) { reviewPage(cmd,+a); return }
   if (cmd==='modules' || cmd==='listPage') { directory(+a||0); return }
   if (cmd==='neighbors') { changeNeighbors(+a);return }
   if (['source','path','edge','search','back','jump','skipped'].includes(cmd)) { navigate(cmd,+a,+b,+c); return }

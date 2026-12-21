@@ -25,7 +25,7 @@ const tools={
     {entity:pathLike,entry:pathLike.optional(),caller:pathLike.optional(),includeSource:z.boolean().optional()}],
   impact:['Upstream callers of an entity, file or symbol. possible=true lists unresolved alternatives only.',
     {target:pathLike,depth:z.number().int().min(1).max(12).optional(),possible:z.boolean().optional(),...paging}],
-  changes:['PR file impact in base and head, entities and tests.',paging],
+  changes:['PR impact and tests. policy=true compares rules across all builds.',{policy:z.boolean().optional(),...paging}],
   deps:['Direct module dependencies including imports.',{module:pathLike.optional(),...paging}],
   trace:['Shortest confirmed path from a function ID to a symbol ID or entity.',
     {start:pathLike,end:pathLike,depth:z.number().int().min(1).max(64).optional(),...paging}],
