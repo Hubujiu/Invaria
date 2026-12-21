@@ -3,12 +3,17 @@
 from syntax import field, text
 
 
+def ident(node):
+    # Raw and plain spellings occupy the same lexical namespace.
+    return text(node).removeprefix('r#')
+
+
 def parts(n):
     if not n:
         return ()
     if n.type in ('scoped_identifier', 'scoped_type_identifier'):
         return parts(field(n, 'path')) + parts(field(n, 'name'))
-    return (text(n).removeprefix('r#'),)
+    return (ident(n),)
 
 
 def uses(n, prefix=()):
@@ -19,7 +24,7 @@ def uses(n, prefix=()):
             if 'comment' not in child.type:
                 yield from uses(child, prefix)
     elif n.type == 'use_as_clause':
-        yield prefix + parts(field(n, 'path')), text(field(n, 'alias'))
+        yield prefix + parts(field(n, 'path')), ident(field(n, 'alias'))
     elif n.type == 'use_wildcard':
         yield prefix + parts(n.named_children[0] if n.named_child_count else None), '*'
     else:
@@ -33,11 +38,15 @@ def external_names(root, crate):
     aliases, blocked = {crate: ()}, set()
     items = []
     for node in walk(root):
+        # Simple block-local aliases are resolved in Rusqlite.path. They
+        # cannot suppress the imported driver in unrelated functions.
+        if node.type == 'type_item' and node.parent.type == 'block' and not field(node, 'type_parameters'):
+            continue
         if node.type in ('struct_item', 'type_item', 'mod_item', 'enum_item', 'trait_item', 'type_parameter'):
-            blocked.add(text(field(node, 'name')))
+            blocked.add(ident(field(node, 'name')))
         elif node.type == 'extern_crate_declaration':
-            name = text(field(node, 'name'))
-            key = text(field(node, 'alias')) or name
+            name = ident(field(node, 'name'))
+            key = ident(field(node, 'alias')) or name
             if name == crate and node.parent == root:
                 aliases[key] = ()
             else:
@@ -79,7 +88,7 @@ def param_macros(aliases):
 def driver_imports(roots):
     from syntax import walk
     files = {file: root for file, root in roots.items() if b'rusqlite' in root.text}
-    if any(n.type == 'mod_item' and text(field(n, 'name')) == 'rusqlite'
+    if any(n.type == 'mod_item' and ident(field(n, 'name')) == 'rusqlite'
            for root in files.values() for n in walk(root)):
         return {}
     return {f: external_names(root, 'rusqlite') for f, root in files.items()}

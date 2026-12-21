@@ -2,7 +2,7 @@
 from syntax import field, first, text, walk, comment, header
 from rust_macros import executable_arguments, macro_shadows, review_attribute, standard_macro
 from rust_dispatch import Methods
-from rust_names import driver_imports, param_macros, parts, uses
+from rust_names import driver_imports, ident as identifier, param_macros, parts, uses
 from rust_sql import Rusqlite
 from sql_hints import rust_argument
 
@@ -184,7 +184,7 @@ def locate(path, context, imports, imported=False):
     return path if imported else context + path
 
 
-def analyze(g, roots, profile, loc, macro_imports):
+def analyze(g, roots, profile, loc, macro_imports, maps=None):
     modules = {f: rust_module(f) for f in roots}
     drivers = driver_imports(roots)
     defs, owners, aliases = {}, {}, []
@@ -291,10 +291,11 @@ def analyze(g, roots, profile, loc, macro_imports):
             break
         aliases = pending
     for file, root in roots.items():
-        inspect(g, file, root, modules[file], defs, owners, loc, methods, macro_imports.get(file, {}), drivers.get(file))
+        inspect(g, file, root, modules[file], defs, owners, loc, methods, macro_imports.get(file, {}),
+                drivers.get(file), (maps or {}).get(file))
 
 
-def inspect(g, file, root, mod, defs, owners, loc, methods, macro_imports, driver):
+def inspect(g, file, root, mod, defs, owners, loc, methods, macro_imports, driver, expansion):
     imports, locals_at = {}, {}
     pending_functions = {}
     names = {path[-1] for path in defs}
@@ -333,14 +334,20 @@ def inspect(g, file, root, mod, defs, owners, loc, methods, macro_imports, drive
             bound = payload(pattern) if field(n, 'alternative') else None
             if bound or (pattern and pattern.type == 'identifier'):
                 name = bound or pattern
-                locals_at.setdefault(text(name), []).append([n.end_byte, scope(n).end_byte, name, None])
+                locals_at.setdefault(identifier(name), []).append([n.end_byte, scope(n).end_byte, name, None])
             elif pattern:
+                # Even an unsupported destructuring pattern hides an older
+                # binding. Never reuse that binding as e.g. a safe SELECT.
                 for k in walk(pattern):
-                    if k.type == 'identifier' and (text(k) in names or text(k) in imports):
-                        g.problem(site, 'Unsupported Rust pattern ' + text(k))
+                    if k.type not in ('identifier', 'shorthand_field_identifier') or k == field(k.parent, 'type'):
+                        continue
+                    key = identifier(k)
+                    locals_at.setdefault(key, []).append([n.end_byte, scope(n).end_byte, k, None])
+                    if key in names or key in imports:
+                        g.problem(site, 'Unsupported Rust pattern ' + key)
         if n.type == 'function_item' and field(n, 'parameters'):
             for arg in field(n, 'parameters').named_children:
-                name = text(field(arg, 'pattern'))
+                name = identifier(field(arg, 'pattern'))
                 locals_at.setdefault(name, []).append([n.start_byte, n.end_byte, arg, None])
         if n.type in ('for_expression', 'closure_expression', 'let_condition', 'match_arm'):
             # A loop or closure parameter shadows a prior storage alias only
@@ -355,15 +362,24 @@ def inspect(g, file, root, mod, defs, owners, loc, methods, macro_imports, drive
             if body:
                 for pat in filter(None, patterns):
                     for ident in walk(pat):
-                        if ident.type == 'identifier' and ident != field(ident.parent, 'type'):
-                            locals_at.setdefault(text(ident), []).append([body.start_byte, body.end_byte, ident, None])
+                        if ident.type in ('identifier','shorthand_field_identifier') and ident != field(ident.parent, 'type'):
+                            locals_at.setdefault(identifier(ident), []).append([body.start_byte, body.end_byte, ident, None])
 
     bindings = {row[2]:row for rows in locals_at.values() for row in rows}
 
     def local_at(key,n):
-        return next((r for r in reversed(locals_at.get(key, ())) if r[0] <= n.start_byte < r[1]), None)
+        key = key.removeprefix('r#')
+        for row in reversed(locals_at.get(key, ())):
+            if row[0] <= n.start_byte < row[1]:
+                # A collision with a project declaration must still reach
+                # the conservative hygiene check in visit().
+                if (expansion and key not in names and key not in imports and
+                        expansion.binding_context(n.start_byte) != expansion.binding_context(row[2].start_byte)):
+                    continue
+                return row
 
-    sql = Rusqlite(root, driver, local_at, lambda n: loc(file, n.start_byte, n.end_byte)) if driver else None
+    sql = Rusqlite(root, driver, local_at, lambda n: loc(file, n.start_byte, n.end_byte),
+                   macro_shadows(root)) if driver else None
 
     def visit(n, caller, context):
         if n.type == 'macro_invocation' and text(field(n, 'macro')) == 'stringify':

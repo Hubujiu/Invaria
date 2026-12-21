@@ -163,7 +163,7 @@ Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod chil
 - **Node.js SQLTagStore** 通过 `node:sqlite` 的 `DatabaseSync.createTagStore()` 绑定客户端。模板插值按参数检查，SQLGlot 核对语句和占位符。`run`、`get`、`all` 均按实际 SQL 判定。`iterate` 延迟到消费时执行。在同一代码块连续调用 `next()`，仅在第一次取值计入。展开和 `for…of` 也能定位到消费点。条件分支、多处消费与迭代器逃逸须复核。支持局部别名和所有候选都立即执行的动态选择。
 - **JDBC** 依赖 javac 的 SDK 符号，跟踪 `DriverManager.getConnection("jdbc:sqlite:warehouse.db")`、局部别名和资源声明、普通或预编译语句。只在可核实的执行点记录操作。预编译、设置参数或添加批次本身不算执行。支持同一作用域顺序添加、清空和执行批次，识别绑定到单次调用的局部方法引用。条件批次、循环添加、动态文本和来源不明的句柄仍需复核。
 - **Go database/sql** 依据 `go/types` 识别 `sql.Open("sqlite3", "warehouse.db")`、局部双返回值、事务、独占连接和预编译语句。跟踪 `Exec`、`Query`、`QueryRow` 及其 Context 版本。局部绑定的方法值、未改写的别名和有唯一赋值证据的接口变量可以定位到执行点。直接执行的批语句逐条解析，预编译语句只接受单条。分析器为 `github.com/mattn/go-sqlite3` 的空白导入提供无成员声明。自定义注册、运行时选择驱动、无法证明来源的句柄和其他数据库身份需要复核。
-- **Rust rusqlite** 跟踪显式导入、连接、事务、嵌套保存点、缓存语句、方法别名和单次调用的局部闭包。`params!` 和 `named_params!` 中的嵌套调用通过宏引擎解析。`query`、`query_map`、`raw_query` 生成的游标延迟到 `next`、`collect` 或循环消费时才执行。多行链式调用跳到执行方法，证据保留预编译行。文件名、SQL、接收者无法确定或游标外传时，需要复核。静态分析不加载 Cargo、构建脚本和过程宏。
+- **Rust rusqlite** 跟踪显式导入、连接、事务、嵌套保存点、缓存语句、方法别名和单次调用的局部闭包。解析 `r#` 标识符、泛型实参、元组和切片解构，区分展开宏中的局部名称及调用方传入的变量。对重新赋值和可变借用检查执行时的语句与句柄，未知来源保留复核。`params!` 和 `named_params!` 中的嵌套调用通过宏引擎解析。`query`、`query_map`、`raw_query` 生成的游标延迟到 `next`、`collect` 或循环消费时才执行。多行链式调用跳到执行方法，证据保留预编译行。文件名、SQL、接收者无法确定或游标外传时，需要复核。静态分析不加载 Cargo、构建脚本和过程宏。
 - **C / C++ SQLite** 经 libclang 绑定随工具分发的 SQLite 3.55.0 头文件声明，支持受限的 `sqlite3_exec`、`prepare_v2/v3` 和 `step`，核对句柄、语句长度及局部别名。仅准备或绑定参数不生成写入。头文件与可信运行测试使用同一份锁定源码。运行测试记录执行轨迹、更新通知和最终库存。
 - **Django 5.2.20** 的查询集经过常量反射也能分类。实跑中同一条件调用对正数仅计数，遇到负数会先删除记录，即使业务入口随后拒绝请求。`delete` 在默认 Manager 上不可用，无法当作已确认的查询集写入。
 
@@ -179,11 +179,11 @@ Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod chil
 | [JDBC](evidence/jdbc-runtime.json) | 34 | 27 | 20 | 7 | 7 | 0 |
 | [Go database/sql](evidence/gosql-runtime.json) | 29 | 25 | 19 | 6 | 4 | 0 |
 | [C](evidence/c-sql-runtime.json) | 24 | 20 | 15 | 5 | 4 | 0 |
-| [Rust rusqlite](evidence/rusqlite-runtime.json) | 73 | 56 | 43 | 13 | 17 | 0 |
+| [Rust rusqlite](evidence/rusqlite-runtime.json) | 115 | 93 | 68 | 25 | 22 | 0 |
 | [C++](evidence/cpp-sql-runtime.json) | 24 | 20 | 15 | 5 | 4 | 0 |
-| 合计 | 499 | 394 | 247 | 147 | 102 | 3 |
+| 合计 | 541 | 431 | 272 | 159 | 107 | 3 |
 
-[同组对照](../../compiler/eval/database-baseline.json)保留 0.5.0 的 320 个案例。SQL、行事件和最终库存保持一致。原来 255 次写入中精确定位从 138 次增加到 150 次，另有 105 次保守拦截。变化来自 JDBC 3 例、Go 2 例、Node 标签 3 例、Kysely 2 例、SQLAlchemy 异步接口与 aiosqlite 各 1 例。表中还包括 179 个新案例，其中 51 个来自独立的 Knex 客户端组，73 个来自 Rust。
+[同组对照](../../compiler/eval/database-baseline.json)保留 0.5.0 的 320 个案例。SQL、行事件和最终库存保持一致。原来 255 次写入中精确定位从 138 次增加到 150 次，另有 105 次保守拦截。变化来自 JDBC 3 例、Go 2 例、Node 标签 3 例、Kysely 2 例、SQLAlchemy 异步接口与 aiosqlite 各 1 例。表中还包括 221 个新案例，其中 51 个来自独立的 Knex 客户端组，115 个来自 Rust。
 
 上述结果来自维护的 [Python](../../compiler/test/sqlalchemy-cases.mjs)、[异步 Python](../../compiler/test/async-sqlalchemy-cases.mjs)、[TypeScript](../../compiler/test/kysely-cases.mjs)、[aiosqlite](../../compiler/test/aiosqlite-cases.mjs)、[Node 标签模板](../../compiler/test/tag-cases.mjs)、[Knex](../../compiler/test/builder-cases.mjs)、[Java](../../compiler/test/jdbc-cases.mjs)、[Go](../../compiler/test/gosql-cases.mjs)、[Rust](../../compiler/test/rusqlite-cases.mjs) 和 [C / C++](../../compiler/test/native-sql-cases.mjs) 用例。测试对照 SQLite 语句、更新通知和最终余额。执行后回滚、更新未匹配任何行，仍属于写入尝试。无条件删除可能不触发逐行通知，因此 JDBC 测试还会核实数据行是否消失，保留原始通知。不能据此估算任意仓库的准确率。
 
@@ -191,7 +191,9 @@ Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod chil
 
 [Rust 运行测试](../../compiler/test/rusqlite-runtime.mjs)读取 Java 调用库存入口扣减后的 9 件。每个样例重置为 12 件，用独立进程执行同一份受信源码。SQLite 语句跟踪记录尝试，更新钩子记录受影响的行，Node 用另一份 SQLite 实现核对最终余额。`no_step`、`no_rows`、`rollback` 都剩 12 件，依次代表未执行、已更新但未命中和已命中但回滚。最后两种触发所有权规则。[Git 快照测试](../../compiler/test/rusqlite.mjs)同时核对写入行、SARIF、修复、动态 SQL 和仅改归属的审批状态。
 
-[同源对照](evidence/rusqlite-delta.json)把当前 73 个样例的字节原样放进 `examples/boundaries/jdbc`，用前一阶段 [1774c97](https://github.com/Hubujiu/Invaria/commit/1774c97) 的分析器独立编译。两版使用同一套工具链、源文件和执行观测。旧版 56 次写入里有 41 次要求复核、15 次未报警，另有 13 个非写入样例被阻断。现在 43 次定位到写入点、13 次要求复核。17 个非写入样例均通过。这些样例是维护者针对已知边界编写的，结果只描述这组对照。
+[同源对照](evidence/rusqlite-delta.json)把最初 73 个样例的字节原样放进 `examples/boundaries/jdbc`，用前一阶段 [1774c97](https://github.com/Hubujiu/Invaria/commit/1774c97) 的分析器独立编译。两版使用同一套工具链、源文件和执行观测。旧版 56 次写入里有 41 次要求复核、15 次未报警，另有 13 个非写入样例被阻断。当时 43 次定位到写入点、13 次要求复核。17 个非写入样例均通过。这些样例是维护者针对已知边界编写的，结果只描述这组对照。
+
+[115 个同源样例复测](evidence/rusqlite-flow-delta.json)追加了 42 例。对同一套源码和 SQLite 观测，[ad9058a](https://github.com/Hubujiu/Invaria/commit/ad9058a) 在 93 次写入尝试中精确定位 43 次、要求复核 32 次，漏掉 18 次。另有 4 次非写入误拦。改进后精确定位 68 次，其余 25 次均阻断复核，22 个非写入全部放行。原 73 例的 SQL、行通知与终值保持一致。`changed_text` 和 `changed_statement` 从复核细化成已确认写入。动态 SQL、条件替换、多次调用的闭包及不透明借用仍可能无法确定。
 
 [标签模板实验](../../compiler/test/tag-runtime.mjs)为每个用例创建独立数据库，用行触发器记录变更，并分别读取执行连接和另一条连接。`step` 和 `late` 只取 `UPDATE … RETURNING` 的第一项，执行连接已经看到 9 件，另一条连接仍读到 12 件。`pending` 只创建迭代器，库存保持 12。由外部传入的 `$executeRaw`、`$queryRaw`、`sql` 标签到运行测试时才绑定到 Node SQLite 客户端。分析器只报告涉及库存表的证据，不能据此推断实际使用了 Prisma 或其他特定驱动。
 

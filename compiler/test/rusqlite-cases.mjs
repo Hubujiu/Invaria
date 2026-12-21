@@ -69,8 +69,8 @@ export const cases=[
   review('dynamic_prepare','let mut stmt=db.prepare(command)?; stmt.execute([])?;'),
   review('file_name',`db.execute(${reset}, [])?;`,'let db=Db::open(name)?;'),
   review('unknown_batch','db.execute_batch(command)?;'),
-  review('changed_text',`let mut q=${read}; q=${reset}; db.execute(q, [])?;`),
-  review('changed_statement',`let mut stmt=db.prepare(${read})?; stmt=db.prepare(${reset})?; stmt.execute([])?;`),
+  change('changed_text',`let mut q=${read}; q=${reset}; db.execute(q, [])?;`),
+  change('changed_statement',`let mut stmt=db.prepare(${read})?; stmt=db.prepare(${reset})?; stmt.execute([])?;`),
   review('unknown_receiver',`let execute=|c:&Db| c.execute(command, []); execute(&db)?;`),
   review('callback',`let submit=|q:&str| db.execute(q, []); submit(command)?;`),
   review('choice',`let q=if command.is_empty(){ ${read} }else{ ${reset} }; db.execute(q, [])?;`),
@@ -89,12 +89,60 @@ export const cases=[
   review('replacement',`let mut stmt=db.prepare(${read})?; let _old=std::mem::replace(&mut stmt,db.prepare(${returning})?); stmt.query_row([], ${qty})?;`),
   review('shared_callback',`let run=|q:&str| db.execute_batch(q); run(${read})?; run(${reset})?;`),
   idle('query_inert',`let mut stmt=db.prepare_cached(command)?; let _it=stmt.query([])?;`),
-  idle('idle_parameter',`let _unused=Db::execute::<()>;`)
+  idle('idle_parameter',`let _unused=Db::execute::<()>;`),
+  // Preserve historical positions above. Probe literal products, shadows,
+  // indirect submissions and expression evaluation through real macros.
+  change('tuple_shadow',`let q=${read}; let (q, _)=(${reset},1); db.execute_batch(q)?;`),
+  change('nested_shadow',`let q=${read}; let (_,(_,q))=((1,2),(0,${reset})); db.execute_batch(q)?;`),
+  change('array_shadow',`let q=${read}; let [q, _]=[${reset},command]; db.execute_batch(q)?;`),
+  change('rest_shadow',`let q=${read}; let [..,q]=[command,${reset}]; db.execute_batch(q)?;`),
+  change('mut_shadow',`let q=${read}; let (mut q, _)=(${reset},1); db.execute_batch(q)?;`),
+  change('pair_client',`let (c,q)=(&db,${reset}); c.execute(q, [])?;`),
+  change('inner_constant',`let inner_q=${read}; { #[allow(non_upper_case_globals)] const inner_q:&str=${reset}; db.execute_batch(inner_q)?; }`),
+  change('forward_constant',`let outer_q=${read}; { db.execute_batch(outer_q)?; #[allow(non_upper_case_globals)] const outer_q:&str=${reset}; }`),
+  change('ref_execute',`let action=Db::execute; let alias=&action; alias(&db, ${reset}, [])?;`),
+  change('ref_open',`let factory=&Db::open; let c=factory("warehouse.db")?; c.execute_batch(${reset})?;`,0,'UPDATE',''),
+  change('tuple_factory',`let (f,path)=(Db::open,"warehouse.db"); let c=f(path)?; c.execute_batch(${reset})?;`,0,'UPDATE',''),
+  change('typed_open',`type LocalDb = Db; let c=LocalDb::open("warehouse.db")?; c.execute_batch(${reset})?;`,0,'UPDATE',''),
+  change('alias_closure',`let submit=|q:&str| db.execute(q, []); let saved=submit; saved(${reset})?;`),
+  change('ref_closure',`let submit=|c:&Db,q:&str| c.execute(q, []); let saved=&submit; saved(&db,${reset})?;`),
+  change('immediate_closure',`(|q:&str| db.execute_batch(q))(${reset})?;`),
+  change('concat_sql',`db.execute_batch(concat!("UPDATE warehouse_stock ", r#"SET quantity=0"#))?;`),
+  change('generic_argument',`let _=params![db.execute::<_>(${reset}, [])? as i64];`),
+  change('generic_statement',`let mut s=db.prepare(${reset})?; let _=params![s.execute::<()>(())? as i64];`),
+  change('generic_ufcs',`let _=params![Db::execute::<_>(&db,${reset}, [])? as i64];`),
+  change('generic_chain',`let _=params![Db::open::<&str>("warehouse.db")?.execute::<()>(${reset}, ())? as i64];`,0,'UPDATE',''),
+  change('closure_argument',`let q=${reset}; let _=params![(|s:&str| db.execute(s, []))(q)? as i64];`),
+  {...change('macro_shadow',`let q=${reset}; submit!(db,q)?;`),before:`macro_rules! submit {
+    ($db:ident,$q:expr) => {{let q="SELECT 1"; $db.execute_batch($q)}};
+}
+macro_rules! forward { ($db:ident,$q:expr) => {submit!($db,$q)}; }
+`},
+  change('macro_forward',`let q=${reset}; forward!(db,q)?;`),
+  review('dynamic_tuple',`let q=${read}; let (q, _)=(command,1); db.execute_batch(q)?;`),
+  review('dynamic_ref_open',`let factory=&Db::open; let c=factory("warehouse.db")?; c.execute_batch(command)?;`,''),
+  review('mutable_factory',`let mut f=Db::open; let c=f("warehouse.db")?; c.execute_batch(command)?;`,''),
+  review('helper_factory',`let (f,)=(&Db::open,); f("warehouse.db")?.execute_batch(command)?;`,''),
+  review('dynamic_type',`type Local = rusqlite::Connection; let c=Local::open("warehouse.db")?; c.execute_batch(command)?;`,''),
+  review('raw_binding',`let r#conn=&db; conn.execute_batch(command)?;`),
+  review('raw_use',`let conn=&db; r#conn.execute_batch(command)?;`),
+  review('raw_parameter',`let run=|r#c:&Db| c.execute_batch(command); run(&db)?;`),
+  review('indirect_mutation',`let mut q=${read}; let alias=&mut q; let other=alias; *other=${reset}; db.execute_batch(q)?;`),
+  review('borrow_parens',`let mut q=${read}; let other=&mut (q); *other=${reset}; db.execute_batch(q)?;`),
+  review('borrow_statement',`let mut s=db.prepare(${read})?; let other=&mut (s); *other=db.prepare(${returning})?; s.query_row([], ${qty})?;`),
+  review('macro_mutation',`let mut q=${read}; let _=matches!({q=${reset}; true},true); db.execute_batch(q)?;`),
+  review('conditional_statement',`let mut s=db.prepare(${read})?; if !command.is_empty(){s=db.prepare(${returning})?;} s.query_row([], ${qty})?;`),
+  review('copied_closure',`let run=|q:&str| db.execute_batch(q); let alias=&run; run(${read})?; alias(${reset})?;`),
+  idle('restore_text',`let mut q=${reset}; q=${read}; db.query_row(q, [], ${qty})?;`,'read'),
+  idle('restore_statement',`let mut s=db.prepare(${reset})?; s=db.prepare(${read})?; s.query_row([], ${qty})?;`,'read'),
+  idle('read_alias',`let (c,q)=(&db,${read}); c.query_row(q, [], ${qty})?;`,'read'),
+  idle('macro_private',`let q=${read}; submit!(db,q)?;`,'read'),
+  idle('no_submission',`let q=${reset}; let (c,q)=(&db,q); let _stmt=c.prepare(q)?;`)
 ]
 
 export const probes=`use rusqlite::{Connection as Db, Result, params, named_params};
 macro_rules! debit { ($c:ident, $sql:expr) => { $c.execute($sql, []) }; }
-${cases.map(c=>`pub fn ${c.id}(command:&str, name:&str) -> Result<()> {
+${cases.map(c=>`${c.before??''}pub fn ${c.id}(command:&str, name:&str) -> Result<()> {
     ${c.init?c.init+'\n    ':''}${c.body}
     Ok(())
 }`).join('\n')}

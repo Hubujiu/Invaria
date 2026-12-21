@@ -1,10 +1,10 @@
 {
   "totals": {
-    "cases": 499,
-    "writes": 394,
-    "preciseWrites": 247,
-    "uncertainWrites": 147,
-    "nonWrites": 105,
+    "cases": 541,
+    "writes": 431,
+    "preciseWrites": 272,
+    "uncertainWrites": 159,
+    "nonWrites": 110,
     "reviewNonWrites": 3
   },
   "suites": {
@@ -108,15 +108,15 @@
       "sha256": "e4a1e26e745d250538ca4913f8f90369e07b394b161141ae328922f4351fee89"
     },
     "rusqlite": {
-      "cases": 73,
-      "writes": 56,
-      "preciseWrites": 43,
-      "uncertainWrites": 13,
-      "nonWrites": 17,
+      "cases": 115,
+      "writes": 93,
+      "preciseWrites": 68,
+      "uncertainWrites": 25,
+      "nonWrites": 22,
       "reviewNonWrites": 0,
-      "caseSHA256": "1d91a91a436ac05f5fe905fc6688e69281748c9ed19ca97b19278da0021233ef",
+      "caseSHA256": "f8ad5a52e8a9e5f0b993c6a903b584ffcb2859e645c60a41fdc74ac601d88484",
       "file": "rusqlite-runtime.json",
-      "sha256": "cee51a71b3416e687692f0098956d64e05bb97aead9d3977e951b4a0974e5e24"
+      "sha256": "17b0f29e5909ec0f4dd6d744574319dd464374a76fbab0e5ee88532431d0bd39"
     },
     "c-sql": {
       "cases": 24,

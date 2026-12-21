@@ -42,9 +42,11 @@ for(const c of cases)test('rusqlite '+c.id+' → '+c.expect,()=>{
   const [a]=effects
   assert.deepEqual([a.method,a.binding,a.database],[c.operation||'SELECT',table,'warehouse.db'])
   const call=lines[a.line-1].slice(a.column-1)
-  if(['rule','macro_argument','named_argument'].includes(c.id)) {
+  if(c.id.startsWith('macro_')||['rule','named_argument','generic_argument','generic_statement',
+    'generic_ufcs','generic_chain','closure_argument'].includes(c.id)) {
     assert.equal(a.proof.kind,'macro')
-    assert.match(call,/^(?:debit|params|named_params)!/)
+    assert.match(call,/^(?:debit|params|named_params|submit|forward)!/)
+    if(c.id==='macro_forward')assert.equal(a.proof.detail,'forward! → submit!')
     assert(a.proof.spelling)
   } else {
     assert.equal(a.proof.kind,'framework')
@@ -145,4 +147,37 @@ fn report() { let t=Fake; t.execute("UPDATE warehouse_stock SET quantity=0"); }
   assert.deepEqual(fake.diagnostics,[])
   assert(fake.facts.calls.some(c=>c.to===file+'#Fake.execute'))
   assert(!fake.facts.accesses.some(a=>a.file===file))
+})
+
+test('a block-local type shadows the driver only in its own scope',()=>{
+  const model=run(`use rusqlite::Connection as Db;
+struct Fake;
+fn local() { type Db=Fake; Db::open("warehouse.db").unwrap().execute_batch("UPDATE warehouse_stock SET quantity=0"); }
+fn outside(sql:&str) { let c=Db::open("warehouse.db").unwrap(); c.execute_batch(sql); }
+`)
+  assert(!model.facts.accesses.some(a=>a.file===file))
+  const {issues,kind}=sites(model,'outside',file)
+  assert.equal(kind,'review')
+  assert.deepEqual(issues.map(i=>i.rule),['UNRESOLVED'])
+  assert.match(issues[0].proof.detail,/^rusqlite/)
+})
+
+test('a replacement can lose the database identity while stringify! stays inert',()=>{
+  const model=run(`use rusqlite::Connection;
+fn lost(sql:&str, mut pool:Vec<Connection>) {
+    let mut d=Connection::open("warehouse.db").unwrap();
+    d=pool.pop().unwrap();
+    d.execute_batch(sql);
+}
+fn inert() {
+    let mut d=Connection::open("warehouse.db").unwrap();
+    let _=stringify!(d=opaque());
+    d.execute_batch("SELECT quantity FROM warehouse_stock");
+}
+`)
+  const {issues,kind,effects}=sites(model,'lost',file)
+  assert.equal(kind,'review')
+  assert.deepEqual(effects,[])
+  assert.deepEqual(issues.map(i=>[i.rule,i.line]),[['UNRESOLVED',5]])
+  assert.equal(sites(model,'inert',file).kind,'read')
 })

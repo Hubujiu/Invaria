@@ -1,4 +1,6 @@
-> invaria-demo@0.5.0 test:rust:targets
+rustc 1.85.1 (4eb161250 2025-03-15)
+
+> invaria-demo@0.6.0 test:rust:targets
 > node compiler/test/rust-targets.mjs
 
 warning: MIPS-I support is experimental

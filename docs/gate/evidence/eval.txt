@@ -6,12 +6,12 @@
   "release": "0.6.0",
   "inputs": {
     "files": 513,
-    "sha256": "59001e3c114b452abe3c7f962575a52487ec6ff44786ca2a7e170cfb63b8d9dd",
+    "sha256": "6c7924633ec96dee80c3cccd97beadd10237330da98cdcbd50371b978e66ac6b",
     "manifest": "800802da3cc834e56359719d688b1a1a2c980e19cc85279628c30d40925a6ae1",
-    "database": "a2f99643e8acaf3072c5c9e799e4603002deb02e921a376595a8dbabce7203c7"
+    "database": "af87a792c46243739eef3bffc8b4ca37e5e4be0979500c5962945ab0eeb506c2"
   },
-  "sha256": "989d8bc3aefeda1cc1187e41ed20de685aed95f530495b53f9f46411e3619b1c",
-  "passed": 850,
+  "sha256": "21e93d23364aa0c0ce6690885f8eaa8db068e68902aa02c075cd78e33233cacd",
+  "passed": 892,
   "failed": 0,
   "categories": {
     "jvm": 76,
@@ -21,7 +21,7 @@
     "project": 156,
     "cli": 24,
     "mcp": 12,
-    "database": 499
+    "database": 541
   },
   "states": {
     "pass": 59,

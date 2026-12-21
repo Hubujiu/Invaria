@@ -48,7 +48,8 @@ def executable_arguments(node):
             before = children[i - 1].type
             if before == '!' and i > 1 and children[i - 2].type == 'identifier':
                 return True
-            if before in ('identifier', 'token_tree') and children[i].text.startswith((b'(', b'[')):
+            # A turbofish ends in > or >>, as in stmt.execute::<()>(()).
+            if before in ('identifier', 'token_tree', '>', '>>') and children[i].text.startswith((b'(', b'[')):
                 return True
     return False
 
@@ -156,7 +157,13 @@ class SourceMap:
                 index = max(0, bisect_right(e.offsets, pos) - 1)
                 return e, e.source[index]
             pos -= e.delta
-        return None, (self.file, pos, 1)
+        return None, (self.file, pos, 1, None)
+
+    def binding_context(self, pos):
+        # A substitution keeps the caller's lexical context, including
+        # through nested invocations. A local from the template is private
+        # to this expansion. This marker never leaves the analysis process.
+        return self.lookup(pos)[1][3]
 
     def invocation_key(self, pos):
         # Tree-sitter byte offsets move after a neighbouring expansion.
@@ -165,7 +172,7 @@ class SourceMap:
         return self.file, outer.call if outer else None, token
 
     def loc(self, start, end=None):
-        item, (spelling, raw, occurrence) = self.lookup(start)
+        item, (spelling, raw, occurrence, _) = self.lookup(start)
         if item:
             site = self.graph.loc(self.file, item.call, item.stop)
             site['proof'] = dict(
@@ -176,7 +183,7 @@ class SourceMap:
             return site
         last = None
         if end is not None and end > start:
-            other, (_, offset, _) = self.lookup(end - 1)
+            other, (_, offset, _, _) = self.lookup(end - 1)
             last = other.stop if other else offset + 1
         return self.graph.loc(self.file, raw, last)
 
@@ -190,7 +197,8 @@ class SourceMap:
             out.extend(body[cursor : node.start_byte])
             begin = len(out)
             cursor = node.end_byte
-            outer, (_, raw, _) = self.lookup(node.start_byte)
+            outer, (_, raw, _, _) = self.lookup(node.start_byte)
+            private = len(self.layers), node.start_byte
             origin = outer.origin if outer and not outer.builtin else definition.origin
             call = outer.call if outer else raw
             stop = outer.stop if outer else node.end_byte - (node.start_byte - raw)
@@ -205,6 +213,7 @@ class SourceMap:
                 end, kind, local = map(int, block.split(','))
                 if end <= offset or end > len(stream):
                     raise ValueError('Invalid rust-analyzer token extent')
+                context = private
                 if kind == 0 and definition.builtin:
                     # No physical source exists for the grouping punctuation.
                     spelling, physical = self.file, call
@@ -212,7 +221,7 @@ class SourceMap:
                     spelling = definition.origin['file']
                     physical = definition.start + local
                 else:
-                    _, (spelling, physical, _) = self.lookup(args.start_byte + local)
+                    _, (spelling, physical, _, context) = self.lookup(args.start_byte + local)
                 if physical > len(self.graph.sources[spelling]):
                     raise ValueError('Rust macro source offset out of bounds')
                 token = stream[offset:end]
@@ -220,7 +229,7 @@ class SourceMap:
                     token = b'crate'
                 occurrences[call, spelling, physical] += 1
                 indices.append(len(out))
-                source.append((spelling, physical, occurrences[call, spelling, physical]))
+                source.append((spelling, physical, occurrences[call, spelling, physical], context))
                 out.extend(token + b' ')
                 offset = end
             if offset != len(stream):
@@ -468,7 +477,7 @@ def expand(g, roots, parser):
             for n in walk(roots[file]):
                 if n.type != 'macro_invocation' or sm.invocation_key(n.start_byte) in unmatched:
                     continue
-                outer, (spelling, pos, _) = sm.lookup(n.start_byte)
+                outer, (spelling, pos, _, _) = sm.lookup(n.start_byte)
                 exported = exported_name(n) if exports and file in members else None
                 name = 'crate::' + exported if exported else text(field(n, 'macro'))
                 if not exported and field(n, 'macro').type == 'identifier':
@@ -612,4 +621,4 @@ def expand(g, roots, parser):
             return maps[file].loc(start, end)
         return g.loc(file, start, end)
 
-    return loc, imports
+    return loc, imports, maps
