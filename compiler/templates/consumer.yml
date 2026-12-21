@@ -1,0 +1,123 @@
+# Copy to .github/workflows/invaria.yml in the application repository.
+# See docs/gate/consumer.md for mandatory trusted variables, rules and approval settings.
+name: Invaria
+on:
+  pull_request:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TOOL_REPOSITORY: ${{ vars.INVARIA_TOOL_REPOSITORY }}
+      TOOL_SHA: ${{ vars.INVARIA_TOOL_SHA }}
+    outputs:
+      review: ${{ steps.gate.outputs.review }}
+    steps:
+      - name: Require an independent tool repository and an immutable revision
+        id: pin
+        run: |
+          [[ "$TOOL_REPOSITORY" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]]
+          [[ "${TOOL_REPOSITORY,,}" != "${GITHUB_REPOSITORY,,}" ]]
+          [[ "$TOOL_SHA" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ${{ env.TOOL_REPOSITORY }}
+          ref: ${{ env.TOOL_SHA }}
+          path: tool
+          persist-credentials: false
+      - name: Verify the checked-out tool before installing dependencies
+        id: verify
+        working-directory: tool
+        run: |
+          test "$(git rev-parse HEAD)" = "$TOOL_SHA"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Install analyzers only in the pinned tool checkout
+        working-directory: tool
+        run: |
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          /usr/bin/python3 -I compiler/setup.py
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          path: app
+          persist-credentials: false
+      - name: Fetch only Git objects for the proposed merge
+        id: fetch
+        working-directory: app
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          CHANGE: ${{ github.event.pull_request.head.sha }}
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$READ_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          export header="AUTHORIZATION: basic $auth"
+          git --config-env="http.$GITHUB_SERVER_URL/.extraheader=header" fetch \
+            --no-tags --no-recurse-submodules origin "refs/pull/$NUMBER/merge"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$GITHUB_SHA^1")" = "$BASE"
+          test "$(git rev-parse "$GITHUB_SHA^2")" = "$CHANGE"
+      - name: Enforce the base policy without running application code
+        id: gate
+        working-directory: app
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          INVARIA_SOURCES: src
+        run: |
+          export INVARIA_JAVA="$JAVA_HOME_21_X64/bin/java"
+          export INVARIA_PYTHON=/usr/bin/python3
+          export INVARIA_GO="$(command -v go)"
+          bash "$GITHUB_WORKSPACE/tool/compiler/gate.sh" . "$BASE" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: invaria-review
+          path: |
+            app/output/review/**/summary.md
+            app/output/review/**/results.sarif
+            app/output/review/**/manifest.json
+            app/output/review/trusted-changes.txt
+            app/output/review/scope-changes.txt
+          retention-days: 7
+
+  policy:
+    needs: check
+    if: needs.check.outputs.review == 'true'
+    runs-on: ubuntu-24.04
+    environment: invaria-policy
+    steps:
+      - name: Require the separately protected environment
+        id: approve
+        env:
+          REVIEW_ENABLED: ${{ vars.INVARIA_POLICY_REVIEW_ENABLED }}
+        run: |
+          test "$REVIEW_ENABLED" = true
+
+  required:
+    runs-on: ubuntu-24.04
+    needs: [check, policy]
+    if: always()
+    steps:
+      - name: Require a successful gate and any requested approval
+        id: final
+        env:
+          GATE: ${{ needs.check.result }}
+          REVIEW: ${{ needs.check.outputs.review }}
+          POLICY: ${{ needs.policy.result }}
+        run: |
+          test "$GATE" = success
+          case "$REVIEW:$POLICY" in
+            false:skipped|true:success) exit 0 ;;
+            *) exit 1 ;;
+          esac

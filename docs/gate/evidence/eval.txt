@@ -5,12 +5,12 @@
   "mode": "check",
   "release": "0.6.0",
   "inputs": {
-    "files": 574,
-    "sha256": "5c3e4ead058c31ca4a732d48f3668600e638e8e4caa0dcf24dec7ba97b0d3971",
+    "files": 576,
+    "sha256": "574a204b0ed1a1a05576ae3f4be509ad77d496bc212790ca7bb89c001190a3bf",
     "manifest": "5982f6369fa31523c70cb64115a128a9eb7a1b9f0ba0f932ef070908664fab7c",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "ae87c10d800c6e6276977fec3e48075a557b6eff849af208d32e527ec674abd6",
+  "sha256": "9f198e010863c6c72b6d007f8b0ec42c469f3ad19257d49f4c1e1ad1819ecba5",
   "passed": 1368,
   "failed": 0,
   "categories": {

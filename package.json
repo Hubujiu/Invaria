@@ -39,6 +39,7 @@
     "test:holdouts": "python3 -I compiler/test/holdouts.py",
     "test:rust:targets": "node compiler/test/rust-targets.mjs",
     "test:bundles": "node compiler/test/bundles.mjs",
+    "test:consumer": "python3 -I compiler/test/consumer-workflow.py",
     "test:workflow": "bash compiler/test/workflow.sh",
     "test:references": "node compiler/test/ael/compare.mjs && node compiler/test/ael/market.mjs && node compiler/test/ael/compare-native.mjs",
     "test:extended": "node --test compiler/test/extended.mjs compiler/test/interop.mjs compiler/test/upstream.mjs compiler/test/ci-extended.mjs",

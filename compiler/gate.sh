@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Trusted checkout only. Usage: gate.sh ROOT BASE MERGE [ADDITIONAL_ROOT ...]
 set -euo pipefail
+# Keep Git and reports rooted in the target checkout. Load the compiler only
+# from the trusted installation, even if the target has its own compiler/.
+compiler=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 export GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 test "$#" -ge 3
 base="$2"
@@ -40,7 +43,7 @@ if [[ -s output/review/trusted-changes.txt ]]; then
   echo 'Trusted gate inputs changed. Independent review required.' >&2
   review=true
 fi
-node compiler/scope.mjs "$base" "$merge" "${projects[@]}" >output/review/scope-changes.txt || exit 2
+node "$compiler/scope.mjs" "$base" "$merge" "${projects[@]}" >output/review/scope-changes.txt || exit 2
 if [[ -s output/review/scope-changes.txt ]]; then
   echo 'Changed code or build inputs outside selected source directories. Independent review required.' >&2
   review=true
@@ -55,12 +58,12 @@ for i in "${!projects[@]}"; do
   if [[ "${#projects[@]}" -gt 1 ]]; then out="$out/$i-$(basename -- "$root")"; fi
   mkdir -p "$out"
   rc=0
-  node compiler/cli.mjs pr --root "$root" --base "$base" --head "$merge" \
+  node "$compiler/cli.mjs" pr --root "$root" --base "$base" --head "$merge" \
     --sources "${INVARIA_SOURCES:-src}" \
     --prefix "$root" --out "$out" >/dev/null || rc=$?
   if [[ "$rc" =~ ^(0|1|3)$ ]]; then
     verified=0
-    node compiler/cli.mjs verify "$out" >/dev/null || verified=$?
+    node "$compiler/cli.mjs" verify "$out" >/dev/null || verified=$?
     if [[ "$verified" != "$rc" ]]; then echo 'Report verification failed.' >&2; exit 2; fi
     if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then cat "$out/summary.md" >>"$GITHUB_STEP_SUMMARY"; fi
   fi

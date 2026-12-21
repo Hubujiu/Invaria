@@ -225,6 +225,7 @@ NODE
   npm run test:holdouts -- --measure
   cmp output/holdout-native/callback-cost.json docs/gate/evidence/callback-cost.json
   npm run test:workflow
+  npm run test:consumer
   npm run test:bundles
   npm run verify:all
   cmp output/focused/replay.json docs/gate/evidence/focused-replay.json
