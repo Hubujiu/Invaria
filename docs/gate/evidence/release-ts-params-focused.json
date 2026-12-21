@@ -1,7 +1,7 @@
 {
   "version": "0.6.0",
   "archiveSHA256": "8946cf420c2ae10dadb4f4e48c66d92d50bc2fdd05dcac4135825c45aadccad4",
-  "sealSHA256": "ca70255a840433cd928056b5907e850f87a8d74f7e158ba66f576ea6f33dd7cd",
+  "sealSHA256": "c54c78163c5ffd17cda1bd61f37bd336f0c248c7c790805651892cdee063a99e",
   "rowsSHA256": "b00dc32188a11741708ddb135add944f39ff0f1320ef1fd538e432da2ff3b51e",
   "offline": true,
   "emptyInitialCache": true,

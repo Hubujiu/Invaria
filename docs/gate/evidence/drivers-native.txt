@@ -6,7 +6,7 @@ PASS Knex 3.3.0 better-sqlite3 12.6.2 SQLite 3.51.2 driver statements + row trig
   "nonWrites": 14
 }
 PASS Drizzle supplemental execution cases 15
-PASS Drizzle 0.45.4 better-sqlite3 12.6.2 SQLite 3.51.2 independent observer 3.54.1 statement steps and committed row triggers {
+PASS Drizzle 0.45.4 better-sqlite3 12.6.2 SQLite 3.51.2 independent observer 3.51.2 statement steps and committed row triggers {
   "cases": 69,
   "writes": 52,
   "preciseWrites": 41,

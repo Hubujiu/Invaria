@@ -152,6 +152,7 @@ export function verifyEvidence(data,native=false){
   assert.equal(data.lockSHA256,hash(lock))
   assert.equal(data.drizzle,JSON.parse(lock).packages['node_modules/'+mod].version)
   assert.equal(data.driver,native?'better-sqlite3 12.6.2':'node:sqlite')
+  assert.equal(data.observer,data.sqlite,'Drizzle observer engine mismatch')
   assert.equal(data.records.length,cases.length)
   const first=sql=>sql.trim().split(/[\s;]/)[0].toUpperCase()
   for(const [i,r] of data.records.entries()){

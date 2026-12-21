@@ -3,7 +3,7 @@
   "drizzle": "0.45.4",
   "driver": "better-sqlite3 12.6.2",
   "sqlite": "3.51.2",
-  "observer": "3.54.1",
+  "observer": "3.51.2",
   "lockSHA256": "e1994e030a76bd5cc4880d0b412fa748b36a3ebbe886973f79165538f2c7664c",
   "records": [
     {

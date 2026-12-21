@@ -1,6 +1,6 @@
-Created Invaria-review.html 7ef56c7a138044c374e6c56d6e31d9aa491f24a06c5561b3a65074f72c3a2502 12390891 bytes
-Verified Invaria-review.html 7ef56c7a138044c374e6c56d6e31d9aa491f24a06c5561b3a65074f72c3a2502 12390891 bytes
-✔ review archive is reproducible, create-only, and rejects stale evidence (3812.451911ms)
+Created Invaria-review.html d134be38c054fdd1f534069212c844c3d1db7a276103bba8c9cb7d15f8a85a8f 12390887 bytes
+Verified Invaria-review.html d134be38c054fdd1f534069212c844c3d1db7a276103bba8c9cb7d15f8a85a8f 12390887 bytes
+✔ review archive is reproducible, create-only, and rejects stale evidence (10593.483772ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 1
@@ -8,7 +8,7 @@ Verified Invaria-review.html 7ef56c7a138044c374e6c56d6e31d9aa491f24a06c5561b3a65
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 3902.111724
+ℹ duration_ms 10757.253618
 PASS Six cases, verdicts, revisions, PR diff and source, history and reload
 PASS Project picker, Agent route and source in a nested map
 PASS Live evaluation counts and TypeScript to JavaScript evidence

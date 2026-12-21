@@ -141,7 +141,8 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 
 - [25 组运行时验证](evidence/language-runtime.txt)执行 92 个程序变体，覆盖动态调用、配置切换、反射及回调。
 - [逐组重放](evidence/database-live.txt)核对了 13 套独立运行记录。数据库保守误报出现在无法确认实现的注入客户端，分别只编译查询、未消费惰性查询及运行时才选中读取方法。直接初始化的 Knex 客户端另有 [51 项原生驱动复核](evidence/knex-native.json)。[Knex 和 Drizzle 的原生驱动记录](evidence/drivers-native.txt)单独复核，不重复计入总数。还验证了 7 条异步业务路径和[16 种语言的外部调用重放](evidence/client-replay.json)，其中两条还在[单独的外部客户端测试](evidence/opaque-runtime.json)中访问同一个 SQLite 文件。
-- [补充事务实验](evidence/sqlite-process.json)让两种 SQLite 驱动在两个进程中访问同一文件。默认日志与 WAL 各两轮，每套合计 288 笔请求。两套详细重放都得到 152 笔成功、136 笔库存不足，8 个库余量均为 0。逐行事件、回滚、锁冲突、双端与重开后的完整性均通过。早期探索在同一进程混载两套 SQLite 时出现过 `disk I/O error`，根因未确认。分进程实验不覆盖该情形，结果未重复计入 618 例。
+- [补充事务实验](evidence/sqlite-process.json)让两种 SQLite 驱动在两个进程中访问同一文件。默认日志与 WAL 各两轮，每套合计 288 笔请求。两套详细重放都得到 152 笔成功、136 笔库存不足，8 个库余量均为 0。逐行事件、回滚、锁冲突、双端与重开后的完整性均通过。早期探索在同一进程混载两套 SQLite 时出现过 `disk I/O error`，根因未确认。这组分进程实验不覆盖混载。
+- [同进程对照](evidence/sqlite-drivers.json)另跑两轮，每轮新建 20 个临时库。8 组取锁中，同驱动 4 组均阻止第二个写者，两套 SQLite 混用的 4 组均未阻止。12 组回滚日志实验中，混合驱动重叠更新的 4 组都在 A 提交前丢失了回滚日志，A 提交时报 [5898](https://www.sqlite.org/rescode.html#ioerr_delete_noent)。其中 B 已回滚且 A 报错时库存仍从 3 变到 2。早期事件只留下通用错误文本，无法确认是同一错误码。两类补充实验均未计入 618 例。见[部署建议](production.md#sqlite-连接与写锁)。
 - Django 和共享 SQLite 的两组真实事务各并发 8 个工作线程、32 个请求，库存 12，成功 12 次，余量 0。负数绕行、直接置零与未知操作分开记录。[Django](evidence/django-runtime.txt) · [SQLite](evidence/sqlite-runtime.txt)
 - [Saleor](evidence/saleor.json)三个固定版本的源文件产生 15 条库存写事实，测试逐点核对其中六处数据库操作。部分依赖缺失和动态行为留下 162 项未解析。[原生代码](evidence/native-holdouts.json)中，zlib 的 28 个文件识别出 348 次调用、7 条跨 ABI 调用和 10 处函数地址引用，加入受审 Linux 参数后仍有 57 项未解析。未在这些上游项目宣称全部合规或存在违规。
 - AEL 和 Codebase Memory 的版本、命令、原始结果和限制见[真实对照](comparison.md)。主要实测集中于库存所有权，其他架构约束、通用语言完备性和任意动态分派均不在本次结论内。

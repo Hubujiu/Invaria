@@ -5,7 +5,7 @@
     "in-memory HTTPS",
     "opaque"
   ],
-  "sha256": "7ef56c7a138044c374e6c56d6e31d9aa491f24a06c5561b3a65074f72c3a2502",
+  "sha256": "d134be38c054fdd1f534069212c844c3d1db7a276103bba8c9cb7d15f8a85a8f",
   "checks": [
     "Six cases, verdicts, revisions, PR diff and source, history and reload",
     "Project picker, Agent route and source in a nested map",
@@ -53,7 +53,7 @@
     "eval": {
       "name": "Invaria-eval.html",
       "bytes": 2820363,
-      "sha256": "2a4376c44a3ccdd427029ff43e46247a1a47cabd92156885344f83bda7130f5d"
+      "sha256": "a5a858e68b286a848463afdc1787ec711fd4563741e4e7e1bbcee25ea34dd221"
     }
   },
   "errors": []

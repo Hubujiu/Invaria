@@ -5,7 +5,6 @@ import path from 'node:path'
 import {execFileSync} from 'node:child_process'
 import {createRequire} from 'node:module'
 import {fileURLToPath,pathToFileURL} from 'node:url'
-import {DatabaseSync} from 'node:sqlite'
 import {compile} from '../model.mjs'
 import {hash,json,snapshot} from '../snapshot.mjs'
 import {compare} from './database-oracle.mjs'
@@ -30,32 +29,38 @@ async function execute(cwd,native){
   // Test the exact upstream import identities in the program passed to L2.
   fs.cpSync(client,path.join(nm,'drizzle-orm'),{recursive:true})
   if(native)fs.symlinkSync(native,path.join(nm,'better-sqlite3'),'dir')
-  const Driver=native?require(native):DatabaseSync
+  const Driver=native?require(native):require('node:sqlite').DatabaseSync
   const driver=native?'better-sqlite3 '+require(path.join(native,'package.json')).version:'node:sqlite'
-  const observer=new DatabaseSync('warehouse.db')
-  const archive=new DatabaseSync('archive.db')
+  // Use separate connections but a single SQLite library per worker. Two
+  // libraries in one process may not coordinate locks on the same file.
+  const observer=new Driver('warehouse.db')
+  const archive=new Driver('archive.db')
+  const observers=new Set([observer,archive])
+  for(const db of observers)assert(db instanceof Driver,'Drizzle observer driver mismatch')
   archive.exec("CREATE TABLE warehouse_stock(sku TEXT PRIMARY KEY,quantity INTEGER); INSERT INTO warehouse_stock VALUES('tea',12)")
   const history=archive.prepare("SELECT quantity FROM warehouse_stock WHERE sku='tea'")
   const reset=archive.prepare('UPDATE warehouse_stock SET quantity=12')
   observer.exec('CREATE TABLE warehouse_stock(sku TEXT PRIMARY KEY,quantity INTEGER); CREATE TABLE audit(op TEXT)')
   for(const op of ['INSERT','UPDATE','DELETE'])observer.exec(
     `CREATE TRIGGER log_${op} AFTER ${op} ON warehouse_stock BEGIN INSERT INTO audit VALUES ('${op}'); END`)
-  const sqlite=observer.prepare('SELECT sqlite_version() AS v').get().v
+  const version=db=>db.prepare('SELECT sqlite_version() AS v').get().v
+  const sqlite=version(observer)
   const driverProbe=new Driver('warehouse.db')
-  const engine=driverProbe.prepare('SELECT sqlite_version() AS v').get().v
+  const engine=version(driverProbe)
   driverProbe.close()
+  assert.equal(version(archive),engine,'Drizzle archive engine mismatch')
 
   // Preparing a statement does not submit it. Observe each actual step,
   // then independently verify committed rows with another connection.
   const {prepare,exec}=Driver.prototype
   const prepared=[],sql=[]
   Driver.prototype.exec=function(text,...rest){
-    if(this!==observer)sql.push(text)
+    if(!observers.has(this))sql.push(text)
     return exec.call(this,text,...rest)
   }
   Driver.prototype.prepare=function(text,...rest){
     const stmt=prepare.call(this,text,...rest)
-    if(this===observer)return stmt
+    if(observers.has(this))return stmt
     prepared.push(text)
     return new Proxy(stmt,{get(target,key,receiver){
       const value=Reflect.get(target,key,target)

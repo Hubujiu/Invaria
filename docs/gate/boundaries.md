@@ -238,7 +238,7 @@ Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod chil
 
 [额外 15 例](../../compiler/eval/drizzle-audit-runtime.json)及其[原生驱动实测](evidence/drizzle-audit-native.json)按语句计量，单独列入评测。共 20 次库存更新，19 次提交，1 次回滚。17 次能定位到执行点，3 次因客户端重赋值、传参或反射接收者不一致而复核。另有两次改动归档库的同名表。两者均提示多库复核，库存库未产生越权写入结论。[逐次对照](evidence/drizzle-delta.json)保留早期适配器将另一库误记为库存的那次误报。该表的 `before` 包含这次误报。
 
-从源码检出后先安装[固定的测试依赖](../../compiler/test/drizzle/package-lock.json)，也可使用已装好依赖的完整离线包。第二条命令为内置驱动。最后一条为可选的原生驱动复验，需要本机与当前 Node ABI 匹配的可信安装，目录必须为绝对路径。两次验证按顺序分别启动进程，避免在同一进程混用不同 SQLite 引擎操作相同文件。
+从源码检出后先安装[固定的测试依赖](../../compiler/test/drizzle/package-lock.json)，也可使用已装好依赖的完整离线包。第二条命令为内置驱动。最后一条为可选的原生驱动复验，需要本机与当前 Node ABI 匹配的可信安装，目录必须为绝对路径。两次验证分别启动进程。同一进程内的写入、触发器观察和归档库复核使用同一份 SQLite 实现、不同连接，并校验版本。旧版原生测试在同一进程里用两种实现先后读写。切换后两份原生报告只有观察端版本从 3.54.1 变为 3.51.2。混用时的写锁问题见[同进程对照](evidence/sqlite-drivers.json)和[部署建议](production.md#sqlite-连接与写锁)。
 
 ```sh
 npm ci --prefix compiler/test/drizzle --ignore-scripts --no-audit
