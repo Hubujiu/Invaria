@@ -8,13 +8,13 @@ import { summarize } from '../eval/database-observations.mjs'
 
 const begin='<!-- invaria:eval -->',end='<!-- /invaria:eval -->'
 const wrap=lines=>[begin,'',...lines,'',end].join('\n')
-const names={'probe-python':'Python 绑定与反射','probe-csharp':'C# 委托与反射',
+const names={'probe-program':'多语言程序对照','probe-python':'Python 绑定与反射','probe-csharp':'C# 委托与反射',
   'probe-typescript':'TypeScript 动态调用','probe-javascript':'JavaScript 动态调用',policy:'架构规则',stock:'库存契约',navigation:'导航',cli:'CLI 命令',mcp:'MCP 工具',database:'数据库',
   jvm:'JVM 反射','go-method':'Go 接口与反射',native:'C++ 生命周期','drizzle-audit':'Drizzle 多次执行与多库'}
 const clients={sqlalchemy:'SQLAlchemy','async-sqlalchemy':'SQLAlchemy 与 aiosqlite',kysely:'Kysely',tag:'Node 标签模板与注入客户端',
   drizzle:'Drizzle SQLite',aiosqlite:'直接使用 aiosqlite',knex:'直接初始化的 Knex',builder:'注入的 Knex 客户端',jdbc:'JDBC',gosql:'Go database/sql',
   rusqlite:'Rust rusqlite','c-sql':'C','cpp-sql':'C++'}
-const views={python:'Python 模式匹配',csharp:'C# 委托与反射',typescript:'TypeScript 动态调用',
+const views={program:'C 回调地址与运行时选择',python:'Python 模式匹配',csharp:'C# 委托与反射',typescript:'TypeScript 动态调用',
   javascript:'JavaScript 动态调用',eval:'测评总览',jvm:'JVM 反射',go:'Go 接口与反射',cpp:'C++ 生命周期',database:'数据库',drizzle:'Drizzle 重复执行'}
 // Labels are optional. New suites and screenshots must appear automatically.
 function label(labels,id){

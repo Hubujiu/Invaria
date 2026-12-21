@@ -1,21 +1,24 @@
-
 #!/usr/bin/env bash
 # Run in a fresh network namespace on Linux, against a trusted release directory.
-# Usage: unshare -Ucn bash compiler/test/distribution.sh output [--full]
+# Usage: unshare -Ucn bash compiler/test/distribution.sh output [--full|--full-runtime]
 set -euo pipefail
-[[ $# -le 2 && ( $# -lt 2 || $2 == --full ) ]] || exit 2
+[[ $# -le 2 && ( $# -lt 2 || $2 == --full || $2 == --full-runtime ) ]] || exit 2
 release=$(cd "${1:-output}" && pwd -P)
 if [[ -z "${INVARIA_GO:-}" && -x .invaria/go/bin/go ]]; then
   export INVARIA_GO="$(pwd -P)/.invaria/go/bin/go"
 fi
 # Report missing replay tools before unpacking archives or running slow checks.
-if [[ ${2:-} == --full ]]; then
+if [[ -n ${2:-} ]]; then
   missing=()
-  for cmd in cc c++ nm rustc cargo mcs mono; do
+  required=(cc c++ nm rustc cargo mcs mono)
+  if [[ $2 == --full-runtime ]]; then
+    required+=(php ruby kotlinc kotlin scalac scala swiftc lua dart)
+  fi
+  for cmd in "${required[@]}"; do
     command -v "$cmd" >/dev/null || missing+=("$cmd")
   done
   if (( ${#missing[@]} )); then
-    printf 'Missing --full runtime tools: %s\n' "${missing[*]}" >&2
+    printf 'Missing %s runtime tools: %s\n' "$2" "${missing[*]}" >&2
     exit 2
   fi
 fi
@@ -170,7 +173,7 @@ npm run test:showcase
 npm run test:mcp
 npm run test:mcp:tokens
 cmp output/prod/mcp-tokens.json docs/gate/evidence/mcp-tokens.json
-if [[ ${2:-} == --full ]]; then
+if [[ -n ${2:-} ]]; then
   python3 -I - <<'PY'
 import sys
 from pathlib import Path
@@ -197,11 +200,30 @@ PY
   npm run test:orm
   python3 -I compiler/test/native-sql-header.py
   python3 -I compiler/test/git_history.py
-  npm run test:lifetimes
-  npm run test:ownership
-  npm run test:python:dispatch
-  npm run test:csharp
-  npm run test:ts:dispatch
+  if [[ $2 == --full-runtime ]]; then
+    # Run only the trusted edition. Rebuild all fixed programs and compare
+    # individual observations and source locations, allowing new tool versions.
+    npm run test:runtime
+    npm run test:runtime:boundaries
+    npm run test:runtime:clients
+    node --input-type=module <<'NODE'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+for(const [name,key] of [['language-runtime','cases'],['client-replay','rows']]){
+  const read=dir=>JSON.parse(fs.readFileSync(dir+'/'+name+'.json','utf8'))
+  const replay=read('output/boundary')
+  const reviewed=read('docs/gate/evidence')
+  assert.deepEqual(replay[key],reviewed[key],name)
+  console.log('PASS',name,replay[key].length,'runtime observations and source evidence')
+}
+NODE
+  else
+    npm run test:lifetimes
+    npm run test:ownership
+    npm run test:python:dispatch
+    npm run test:csharp
+    npm run test:ts:dispatch
+  fi
   npm run test:rusqlite
   npm run test:db:reports -- --live
   # Change a single observation while leaving all aggregate counts intact.

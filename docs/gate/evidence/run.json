@@ -21,9 +21,9 @@
     "verificationSubjects": 21
   },
   "mcpSamplePins": 10,
-  "evalCases": 1368,
-  "evalSha256": "ddbdaba0b0a234dfe4b4476a4c7e49397c11ec95760a47cb71fc6c7980c64e55",
-  "evalPageSha256": "c043da8f2f5c7e7b830f2f4b2e40b13e71d5a2adc871b8c2f328a592bbaed9eb",
+  "evalCases": 1460,
+  "evalSha256": "6029450336906d36f9600ed8aff703e10a45e79616d76280e02bc32250de57dc",
+  "evalPageSha256": "01202d6cc41f8e5d43b9bbb1e0673eb893d007763563a24948be14028e560b1d",
   "renderedViews": 220,
   "statuses": {
     "pass": 68,

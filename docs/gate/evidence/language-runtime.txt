@@ -1,5 +1,5 @@
-> invaria-demo@0.5.0 test:runtime:boundaries
-> node --test compiler/test/runtime-boundaries.mjs
+> invaria-demo@0.6.0 test:runtime:boundaries
+> node --test compiler/test/runtime-boundaries.mjs && node compiler/test/build-contracts.mjs && npm run test:lifetimes && npm run test:ownership && npm run test:python:dispatch && npm run test:csharp && npm run test:ts:dispatch
 
 good-native [ 'FAST=0 left=9', 'FAST=1 left=9' ]
 bad-native [ 'FAST=0 left=9', 'FAST=1 left=8' ]
@@ -177,31 +177,31 @@ private-cpp-unguarded {
   afterNegative: 11,
   candidates: []
 }
-✔ actual Rust trait object → expanded Rust macro → C++ vtable → linked C writes in both configurations (19375.466597ms)
-✔ rustc executes a repeated nested export from two different modules in the same crate (14715.231804ms)
-✔ Rust module macros create the inspected API, including private calls and repeated generated functions (2784.136078ms)
-✔ rustc dispatches a boxed trait object to macro-generated impls (5527.623802ms)
-✔ rustc dispatches a boxed trait object to generated receivers (3844.133071ms)
-✔ C designators select the real handler despite reversed source order and macro slot names (1248.031823ms)
-✔ JVM dispatches a reflected call, a reflected field write and a runtime-selected non-public architectural entry (11781.639972ms)
-✔ CPython executes ordinary method dispatch, exact getattr, and unresolved runtime selection (872.526386ms)
-✔ Node executes a concrete TypeScript interface method and exact or runtime Map reflection (1356.061551ms)
-✔ Go SDK invokes the interface and the selected method or map effect through reflect.Value (6387.747759ms)
-✔ csharp reflective API vs private helper on a negative quantity (1468.871785ms)
-✔ ruby reflective API vs private helper on a negative quantity (237.968267ms)
-✔ php reflective API vs private helper on a negative quantity (399.081706ms)
-✔ JVM constructor injection, Object.getClass and prepacked reflection agree with the gate (12523.472157ms)
-✔ typed JVM handles use the actual descriptor across a private interface dispatcher (10652.760491ms)
-✔ kotlin indirect call, private target and real two-way selection (26432.962062ms)
-✔ scala indirect call, private target and real two-way selection (17443.412585ms)
-✔ swift indirect call, private target and real two-way selection (2962.890199ms)
-✔ dart indirect call, private target and real two-way selection (1297.450116ms)
-✔ lua indirect call, private target and real two-way selection (287.208714ms)
-✔ Lua exports are shared, even when the caller holds a separate require binding (105.378892ms)
-✔ typescript factory choices match direct and reflected execution (738.301872ms)
-✔ go factory choices match direct and reflected execution (1920.804776ms)
-✔ TypeScript erased function types allow an injected caller to substitute the private entry (496.935351ms)
-✔ C++ dispatch through variadic token pasting preserves base references and slices base values (3879.143088ms)
+✔ actual Rust trait object → expanded Rust macro → C++ vtable → linked C writes in both configurations (7913.78833ms)
+✔ rustc executes a repeated nested export from two different modules in the same crate (6661.133484ms)
+✔ Rust module macros create the inspected API, including private calls and repeated generated functions (2169.748094ms)
+✔ rustc dispatches a boxed trait object to macro-generated impls (3307.833648ms)
+✔ rustc dispatches a boxed trait object to generated receivers (2738.235412ms)
+✔ C designators select the real handler despite reversed source order and macro slot names (1424.016243ms)
+✔ JVM dispatches a reflected call, a reflected field write and a runtime-selected non-public architectural entry (8255.736687ms)
+✔ CPython executes ordinary method dispatch, exact getattr, and unresolved runtime selection (1068.401356ms)
+✔ Node executes a concrete TypeScript interface method and exact or runtime Map reflection (1498.208073ms)
+✔ Go SDK invokes the interface and the selected method or map effect through reflect.Value (3722.51599ms)
+✔ csharp reflective API vs private helper on a negative quantity (1282.513821ms)
+✔ ruby reflective API vs private helper on a negative quantity (203.296935ms)
+✔ php reflective API vs private helper on a negative quantity (195.895779ms)
+✔ JVM constructor injection, Object.getClass and prepacked reflection agree with the gate (5942.638369ms)
+✔ typed JVM handles use the actual descriptor across a private interface dispatcher (6275.45674ms)
+✔ kotlin indirect call, private target and real two-way selection (15382.020735ms)
+✔ scala indirect call, private target and real two-way selection (11249.094358ms)
+✔ swift indirect call, private target and real two-way selection (2639.570651ms)
+✔ dart indirect call, private target and real two-way selection (1151.035915ms)
+✔ lua indirect call, private target and real two-way selection (386.28244ms)
+✔ Lua exports are shared, even when the caller holds a separate require binding (116.508607ms)
+✔ typescript factory choices match direct and reflected execution (798.032033ms)
+✔ go factory choices match direct and reflected execution (1296.781927ms)
+✔ TypeScript erased function types allow an injected caller to substitute the private entry (497.478202ms)
+✔ C++ dispatch through variadic token pasting preserves base references and slices base values (1940.995703ms)
 ℹ tests 25
 ℹ suites 0
 ℹ pass 25
@@ -209,25 +209,159 @@ private-cpp-unguarded {
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 149300.762289
+ℹ duration_ms 88480.275674
+PASS C/C++ Reserve good default 12 → 9 passed
+PASS C/C++ Reserve good fast 12 → 9 passed
+PASS C/C++ Reserve changed default 12 → 9 passed
+PASS C/C++ Reserve changed fast 12 → 8 failed
 
-> invaria-demo@0.5.0 test:runtime:clients
-> node compiler/test/opaque-runtime.mjs
+> invaria-demo@0.6.0 test:lifetimes
+> node compiler/test/lifetime-runtime.mjs
 
-PASS src/catalog/gateway.ts:2 UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea' UNRESOLVED → 9
-PASS src/catalog/gateway.py:2 DELETE FROM warehouse_stock UNRESOLVED → null
-PASS src/catalog/view.php:1 UPDATE warehouse_stock SET quantity=0 UNRESOLVED → 0
-PASS src/catalog/view.rb:2 DELETE FROM warehouse_stock UNRESOLVED → null
-PASS src/catalog/View.cs:1 DELETE FROM warehouse_stock UNRESOLVED → null
-PASS src/catalog/view.lua:1 DELETE FROM warehouse_stock UNRESOLVED → null
-PASS src/catalog/View.kt:1 DELETE FROM warehouse_stock UNRESOLVED → null
-PASS src/catalog/View.swift:1 DELETE FROM warehouse_stock UNRESOLVED → null
-PASS src/catalog/View.scala:1 DELETE FROM warehouse_stock UNRESOLVED → null
-PASS src/catalog/view.dart:1 DELETE FROM warehouse_stock UNRESOLVED → null
-PASS src/catalog/adapter.js:2 BEGIN;DELETE FROM warehouse_stock;COMMIT; UNRESOLVED → null
-PASS src/catalog/Unbound.java:6 DELETE FROM warehouse_stock UNRESOLVED → null
-PASS src/catalog/unbound.go:5 DELETE FROM warehouse_stock UNRESOLVED → null
-PASS src/catalog/adapter.c:2 BEGIN;DELETE FROM warehouse_stock;COMMIT; UNRESOLVED → null
-PASS src/catalog/adapter.cpp:3 DELETE FROM warehouse_stock UNRESOLVED → null
-PASS src/catalog/unbound.rs:3 DELETE FROM "warehouse_stock" UNRESOLVED → null
-PASS 16 languages, 16 observed arguments, 16 SQLite mutations, 16 review obligations
+ownerConstructor 12 1 9 0 9 clear
+ownerDestructor 12 1 9 0 9 clear
+constructorPhase 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:3:28
+privateConstructor 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:12
+outOfLine 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:12
+overload 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:12
+convertingConstructor 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:17
+templateConstructor 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:15
+templateDestructor 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:15
+macroGuard 12 1 9 0 9 clear
+macroBypass 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:6:5
+localDestructor 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:12
+temporaryDestructor 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:11
+extendedTemporary 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:27
+deleteObject 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:34
+deleteVirtual 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:51
+deleteDefaulted 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:51
+deleteKnown 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:57
+placementStorage 12 1 9 0 9 clear
+unevaluated 12 1 9 0 9 clear
+defaultMember 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:12
+omittedMember 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:13
+explicitMember 12 1 9 0 9 clear
+implicitBase 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:11
+nestedCleanup 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:9
+arrayEmbedded 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:26
+arrayZero 12 1 9 0 9 clear
+arrayMacro 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:5:5
+arrayDefault 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:27
+memberArray 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:19
+typeOnly 12 1 9 0 9 clear
+optionalSlot 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:27
+vectorEmplace 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:36
+tupleSlot 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:24
+uniqueOwner 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:29
+sharedFactory 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:12
+customDeleter 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:37
+emptyOwners 12 1 9 0 9 clear
+defaultArgument 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:12
+constexprOff 12 1 9 0 9 clear
+constexprLive 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:36
+unevaluatedPrvalues 12 1 9 0 9 clear
+contextOff 12 0 12 0 12 clear
+contextOn 12 1 9 0 9 clear
+lambdaPublic 12 1 9 0 9 clear
+lambdaPrivate 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:24
+lambdaCopy 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:26
+lambdaReference 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:26
+lambdaMutable 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:43
+lambdaDormant 12 1 9 0 9 clear
+lambdaSize 12 1 9 0 9 clear
+lambdaCapture 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:21
+lambdaNested 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:36
+lambdaMacro 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:12
+lambdaInt 12 1 9 0 9 clear
+lambdaLong 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:6:23
+lambdaDependent 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:59
+lambdaAlgorithm 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:5:59
+lambdaInlineAlgorithm 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:5:89
+lambdaEmptyRange 12 1 9 0 9 clear
+lambdaUnknownRange 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:5:149
+lambdaPublicAlgorithm 12 1 9 0 9 clear
+lambdaErased 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:5:117
+lambdaInlineErased 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:5:35
+lambdaInvoke 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:5:59
+lambdaApply 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:5:59
+lambdaPublicInvoke 12 1 9 0 9 clear
+lambdaPublicApply 12 1 9 0 9 clear
+constexprInitOff 12 1 9 0 9 clear
+constexprInitOn 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:64
+constexprSingle 12 1 9 0 9 clear
+constexprSetup 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:25
+lambdaObjectCopy 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:49
+lambdaObjectMove 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:49
+lambdaMoveFallback 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:49
+lambdaNestedCopy 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:53
+lambdaWrapperCopy 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:45
+lambdaArrayCopy 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:49
+lambdaCaptureCopy 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:25
+lambdaImplicitCopy 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:25
+lambdaInitCopy 12 1 14 1 16 PRIVATE_ENTRY@src/orders/checkout.cpp:4:28
+lambdaInitMove 12 1 14 1 16 PRIVATE_ENTRY@src/orders/checkout.cpp:4:28
+lambdaInitCtor 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:15
+lambdaMacroCtor 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:12
+lambdaMacroCopy 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:25
+lambdaRefCopy 12 1 9 0 9 clear
+lambdaInitRef 12 1 9 0 9 clear
+lambdaPtrCopy 12 1 9 0 9 clear
+lambdaScalarCopy 12 1 9 0 9 clear
+lambdaNoCopy 12 1 9 0 9 clear
+lambdaDiscardedCopy 12 1 9 0 9 clear
+lambdaUnevaluatedCopy 12 1 9 0 9 clear
+lambdaDefaultCopy 12 1 9 0 9 clear
+lambdaMoveOnly 12 1 9 0 9 clear
+PASS 94 C++ lifecycle programs and static witnesses
+
+> invaria-demo@0.6.0 test:ownership
+> node compiler/test/native-l1-runtime.mjs
+
+clean default [ 12, 9, 9, 1, -1, 9 ] []
+clean fast [ 12, 9, 9, 1, -1, 9 ] []
+bad default [ 12, 9, 9, 1, -1, 9 ] []
+bad fast [ 12, 9, 9, 9, -1, 9 ] [ 'PRIVATE_ENTRY' ]
+allowed default [ 12, 9, 9, 1, -1, 9 ] []
+allowed fast [ 12, 9, 9, 9, -1, 9 ] []
+privateWriter default [ 12, 9, 9, 1, -1, 9 ] []
+privateWriter fast [ 12, 9, 9, 1, -1, 7 ] [ 'PRIVATE_ENTRY', 'UNCERTAIN' ]
+cycle default [ 12, 9, 9, 1, -1, 9 ] []
+cycle fast [ 12, 9, 9, 9, -1, 9 ] [ 'CYCLE', 'DEPENDENCY', 'LAYER', 'DEPENDENCY' ]
+scoped default [ 12, 9, 9, -1, 0, 9 ] []
+scoped fast [ 12, 9, 9, -1, 0, 9 ] []
+wrongScope default [ 12, 9, 9, -1, 0, 9 ] []
+wrongScope fast [ 12, 9, 9, -1, 3, 9 ] [ 'ENTRY_SCOPE' ]
+nonOwner default [ 12, 9, 9, -1, -1, 9 ] []
+nonOwner fast [ 12, 9, 8, -1, -1, 8 ] [ 'OWNER_WRITE' ]
+PASS 16 compiled binaries
+
+> invaria-demo@0.6.0 test:python:dispatch
+> node compiler/test/python-dispatch-runtime.mjs
+
+PASS 20 Python programs with two commands and two requests each
+
+> invaria-demo@0.6.0 test:csharp
+> node compiler/test/csharp-runtime.mjs --check
+
+PASS 60 C# probes, 240 invocations, Mono C# compiler version 6.12.0.199
+
+> invaria-demo@0.6.0 test:ts:dispatch
+> node --test --test-concurrency=1 compiler/test/ts-dispatch.mjs
+
+✔ reviewed TypeScript and checked JavaScript modules reproduce the measured stock for every probe (2102.208033ms)
+✔ the offline eval pins each call, including bound closure origins and both sides of a compound assignment (957.677062ms)
+✔ replacing a method or descriptor invalidates the target even with destructured intrinsics (95.687758ms)
+✔ ordinary fields and a local Reflect lookalike do not invoke project accessors (89.177203ms)
+✔ erasure does not hide project methods behind optional calls or repeated destructured handles (100.428755ms)
+✔ returning the mutable Map from a bound setter retains the escape warning and the write (116.570216ms)
+✔ PRs surface the implicit setter at the assignment, and replacing it with the entry fixes the same issue (267.778761ms)
+✔ a changed receiver makes an unchanged destructuring assignment a new PR violation (246.571658ms)
+✔ nested defaults respect a shadowed undefined and never turn an ordinary literal into a pattern (130.576389ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4622.664126

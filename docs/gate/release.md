@@ -69,6 +69,16 @@ unshare -Ucn bash compiler/test/distribution.sh output --full
 
 `release.py` 使用空 npm 缓存，仅从已核对的本地归档安装。它会拒绝不匹配的模型、报告、地图或浏览器校验结果。仅构建 CLI 时，在工具仓根目录运行 `npm run pack:cli`，再用 `npm run test:install` 安装复验。安装包位于 `output/invaria-0.6.0.tgz`。执行 `(cd output && sha256sum -c invaria-0.6.0.tgz.sha256)` 核对摘要，再按[独立安装说明](cli.md)操作。CLI 单独构建在缺少本地归档时可沿用已填充的 npm 缓存。`INVARIA_ASSETS` 可让安装测试在干净目录中附加原生和 SQLite 检查。
 
+### 从发行包重放所有语言
+
+只在可信的发行副本执行下列验收。`--full-runtime` 包含 `--full` 的检查，另运行 `test:runtime`、`test:runtime:boundaries` 和 `test:runtime:clients`。它会从发行包里的固定源码重新编译，逐个比对 92 个程序的运行结果与诊断位置，以及 16 个不同语言客户端发出的参数和独立 SQLite 重放。精简包与静态门禁无需这些运行环境。
+
+```sh
+unshare -Ucn bash compiler/test/distribution.sh output --full-runtime
+```
+
+在 `--full` 的依赖之外，另备 `php`、`ruby`、`kotlinc`、`kotlin`、`scalac`、`scala`、`swiftc`、`lua` 和 `dart`。脚本在解包前列出缺失命令并以 2 退出。只运行 `test:runtime:boundaries` 也要准备这些语言的命令、JDK、Go 和上文列出的原生工具。
+
 有全套分析工具和依赖归档时，运行 `unshare -Ucn npm run test:install -- --full`。它从空 npm 缓存安装实际发布包，用安装目录里的 `invaria doctor` 执行全部探测，克隆十六语仓库的 Git 包后，核对绕写与修复的退出码、标准输出及每份报告的 SHA-256。依赖 `docs/gate/evidence/` 的已审摘要与该版本一致。
 
 ## Git 样例的复现

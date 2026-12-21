@@ -19,6 +19,8 @@
 
 [跨模块回调表](production.md#回调地址也受入口约束)验证只读私有方法、写入方法与公开入口。16 个二进制和 4 笔 Git 对比单独计量。
 
+[多语言程序实测](evidence/language-runtime.json)覆盖 92 个固定程序。32 个通过，34 个确认违规，26 个只要求复核。[C 回调表](evidence/eval-program.png)同时有明确的私有地址违规和未决分派，只计为一个违规程序。运行时读槽位剩 9 件，写槽位剩 11 件。另一个 [Java 方法句柄](evidence/language-runtime.txt)因签名不匹配没有执行，保留 12 件。静态门禁继续要求复核。
+
 [C++ 生命周期与闭包](cpp-lifetimes.md)对 94 个程序分别编译和实跑。32 个正常放行，32 个确认调用私有入口，30 个阻断待复核。[22 个捕获、复制与移动案例](evidence/cpp-copy-delta.json)中 13 个触发隐式写入。[28 个闭包及常量分支对照](evidence/cpp-lambda-delta.json)覆盖了旧版 7 个漏放与 6 个误拦。[查看析构时的库存变化](evidence/eval-cpp.png)
 
 [TypeScript、JavaScript 成对执行](ts-dispatch.md)在 82 对样本中，112 项确认调用未授权入口或直接改写，30 项需复核，22 项正常通过。[其中 24 对对象解构样本](evidence/ts-patterns-comparison.json)覆盖了旧版 26 次漏放与 2 次误拦。每对共用业务预期，分别编译并核对源码证据。

@@ -65,11 +65,10 @@ footer{padding:24px 0 32px;font-size:12px}
 header>div,main{width:calc(100% - 36px)}
 .cards{grid-template-columns:1fr 1fr}
 .panels{grid-template-columns:1fr}
-summary{grid-template-columns:minmax(0,1fr) 68px 20px;gap:4px 7px}
-summary>span:first-child{display:none}
+summary{grid-template-columns:132px minmax(0,1fr) 68px 20px;gap:4px 7px}
 .toolbar{flex-wrap:wrap}
-summary .synopsis{grid-column:1/-1;white-space:normal}
-summary i{grid-column:3;grid-row:1}
+summary .synopsis{grid-column:2/-1;white-space:normal}
+summary i{grid-column:4;grid-row:1}
 }
 @media(max-width:640px){
 header>div{height:55px;gap:6px}
@@ -90,7 +89,10 @@ article,.cards article{padding:15px 13px;border-radius:10px}
 .toolbar h2{width:100%;margin-bottom:5px}
 .toolbar input{flex:1;min-width:70px;width:0}
 button,input,select{padding:6px 7px;font-size:12px}
-summary b{overflow-wrap:anywhere}
+summary{grid-template-columns:minmax(0,1fr) 68px 20px}
+summary b{grid-row:2;grid-column:1/-1}
+summary .synopsis{grid-column:1/-1}
+summary i{grid-column:3}
 }
 
 #results{scroll-margin-top:16px}

@@ -278,6 +278,10 @@ node compiler/test/knex-runtime.mjs --native /absolute/path/to/node_modules/bett
 
 [其他语言实跑记录](evidence/language-runtime.json)中，快速版原生程序的绕写使库存从预期的 9 变成 8。Java、C#、Ruby 和 PHP 的负数请求经公开入口保留 9 件，通过未公开的 `Hold` 会使库存升到 11 件。公开可见的语言成员仍可能是架构上未授权的入口。
 
+[同一个 C 回调表](evidence/eval-program.png)中，第 7 行第 22 列取了私有函数 `Hold` 的地址，这一行为已经越权。第 10 行第 48 列在执行时才选择槽位。分析器保留不确定的写入效果和分派目标，未把两条路径都当成已执行的写入。测试用相同的负数请求分别选中读、写槽位，实际保留 9 件和 11 件。
+
+从前一版的 92 个实跑案例升级时，原断言把这个 C 案例限制为只能报告未知，首次重跑因此失败。核对两条真实路径后，改为逐项检查新增的 `PRIVATE_ENTRY` 和保留的 `UNCERTAIN`、`UNRESOLVED`。同一批样例中，Java 方法句柄的未决位置从四处收敛到 `Checkout.java:10:29`。全部程序的运行观测与旧记录相同。
+
 ## 重放三笔补充 PR
 
 在完成安装的 Linux 上运行 `unshare -Ucn npm run test:focused`。打开 `output/focused/{cpp,knex,reflect}/pr` 下各自的 `index.html`。脚本对正常提交、问题 PR、Agent 的 `explain` 与修复 PR 分别执行两次，比较退出码、标准输出和六份报告字节。退出码为 0、1、1、0。`explain` 能读出诊断，同时保留门禁退出码。引入问题时旧解说隐藏，恢复源码后原解说重新生效。三组结果单列，未计入 29 项目的合集。

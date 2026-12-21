@@ -88,6 +88,11 @@ try {
     await go.scrollIntoViewIfNeeded()
     await focused('eval-go.png')
     await page.locator('button').click()
+    await page.locator('input').fill('assignmentNamed')
+    await count(2)
+    const labels=page.locator('details[data-section]:visible > summary > span:first-child:visible')
+    assert.deepEqual((await labels.allTextContents()).sort(),['JavaScript 动态调用','TypeScript 动态调用'])
+    await page.locator('button').click()
     await page.locator('select').selectOption('probe-typescript')
     await count(result.summary.categories['probe-typescript'])
     await page.locator('nav a[href="#case/probe-typescript/reflectSetter"]').click()
@@ -143,6 +148,25 @@ try {
     assert.match(copy,/需复核.*改写库存.*12 → 14 → 16.*每次请求后，库存都增加了 2 件.*UNRESOLVED@src\/orders\/checkout\.cpp:4:49/s)
     assert.doesNotMatch(copy,/扣减库存|违规拦截/)
     assert.deepEqual(await opened.locator('mark').allTextContents(),['f','Worker'])
+    await page.locator('button').click()
+    await page.locator('select').selectOption('probe-program')
+    await count(result.summary.categories['probe-program'])
+    await page.locator('nav a[href="#case/probe-program/unknown-c-designators"]').click()
+    await count(1)
+    assert.match(await opened.innerText(),/违规拦截.*私有函数.*读取槽位的最终库存\s+9.*写入槽位的最终库存\s+11.*PRIVATE_ENTRY@src\/orders\/checkout\.c:7:22.*UNRESOLVED@src\/orders\/checkout\.c:10:48/s)
+    assert.deepEqual(await opened.locator('mark').allTextContents(),['Hold','table'])
+    await focused('eval-program.png')
+    for(const [id,expected] of [
+      ['unknown-java',/正数请求后\s+9.*负数请求后 · Reserve\s+9.*负数请求后 · Hold\s+11/s],
+      ['unknown-method-handle',/需复核.*类型不匹配，未执行.*剩余库存\s+12/s],
+      ['bad-native',/构建 FAST=0\s+剩余 9 件.*构建 FAST=1\s+剩余 8 件/s]
+    ]){
+      await page.goto(url+'#case/probe-program/'+id)
+      const detail=page.locator('details[open][id="case/probe-program/'+id+'"]')
+      await detail.waitFor({state:'visible'})
+      await count(1)
+      assert.match(await detail.innerText(),expected)
+    }
     await page.locator('button').click()
     await page.locator('select').selectOption('drizzle-audit')
     await count(result.summary.categories['drizzle-audit'])

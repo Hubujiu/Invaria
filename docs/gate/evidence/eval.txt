@@ -5,13 +5,13 @@
   "mode": "check",
   "release": "0.6.0",
   "inputs": {
-    "files": 576,
-    "sha256": "f6fa619c4067bcbf806b7c4f31104f25059a7ebd1616498ce6653a6150fbedc2",
-    "manifest": "5982f6369fa31523c70cb64115a128a9eb7a1b9f0ba0f932ef070908664fab7c",
+    "files": 579,
+    "sha256": "9ccf0f885f4da343d4ac3a4e5b67f92de6361067253fe7dffa7374e0262f7b4e",
+    "manifest": "bbe413c3d532d9f2f2a03e5b3d0a030deb449b6a468a71d7e958ec0fb9c9963a",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "ddbdaba0b0a234dfe4b4476a4c7e49397c11ec95760a47cb71fc6c7980c64e55",
-  "passed": 1368,
+  "sha256": "6029450336906d36f9600ed8aff703e10a45e79616d76280e02bc32250de57dc",
+  "passed": 1460,
   "failed": 0,
   "categories": {
     "jvm": 76,
@@ -22,6 +22,7 @@
     "probe-csharp": 60,
     "probe-typescript": 82,
     "probe-javascript": 82,
+    "probe-program": 92,
     "policy": 45,
     "navigation": 38,
     "stock": 8,
@@ -31,9 +32,9 @@
     "database": 618
   },
   "states": {
-    "pass": 98,
-    "violation": 103,
-    "unknown": 91,
+    "pass": 130,
+    "violation": 137,
+    "unknown": 117,
     "review": 2,
     "proposalBlocked": 3
   },

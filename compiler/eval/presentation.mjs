@@ -8,6 +8,7 @@ import { dispatchFixture } from '../test/ts-dispatch-cases.mjs'
 import { csharpFixture,client as csClient } from '../test/csharp-cases.mjs'
 import { pythonFixture,client as pythonClient } from '../test/python-dispatch-cases.mjs'
 import { cases as capturedCopies } from '../test/lambda-copy-cases.mjs'
+import { boundaryPrograms } from '../test/boundary-programs.mjs'
 import { lifetimeSource } from './lifetimes.mjs'
 import { handleFixture, client } from '../test/handle-cases.mjs'
 import { direct, uncertain, checkout as orderFile } from '../test/fixture.mjs'
@@ -36,6 +37,7 @@ export function markdown({summary:s,database:d,inputs,release,sha256,rows}) {
     'Python 的 '+s.categories['probe-python']+' 个程序分别接收两种指令，核对名称捕获、异常和闭包作用域。','',
     'C# 的 '+s.categories['probe-csharp']+' 个方法分别传入指向两个入口的方法和委托，核对余额、异常、候选及方法位置。','',
     'TypeScript 与 JavaScript 共 '+(s.categories['probe-typescript']+s.categories['probe-javascript'])+' 个程序，逐对核对真实余额和各自的定位。','',
+    '另有 '+s.categories['probe-program']+' 个多语言固定程序。核对源码、静态门禁、构建、调用位置与独立执行结果。','',
     '## 从业务短语到写入行',
     '',
     '| 仓库 | 文件数变化 | 全读 Token | 发现与路由 | 节省 | MCP 精简首轮 | MCP 完整首轮 |',
@@ -52,7 +54,7 @@ export function markdown({summary:s,database:d,inputs,release,sha256,rows}) {
     '另有 '+s.categories['drizzle-audit']+' 个重复提交与多库实验，分别校验两库余额、预编译数、实际执行次数和提交行变更。它们单独计量。',''
   ].join('\n')
 }
-const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约','probe-typescript':'TypeScript 动态调用','probe-javascript':'JavaScript 动态调用','probe-csharp':'C# 委托与反射','probe-python':'Python 绑定与反射',native:'C++ 生命周期',jvm:'JVM 反射','go-method':'Go 接口与反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库','drizzle-audit':'Drizzle 重复执行与多库'}
+const sections={'probe-program':'多语言程序对照',project:'语言与框架',policy:'架构规则',stock:'库存契约','probe-typescript':'TypeScript 动态调用','probe-javascript':'JavaScript 动态调用','probe-csharp':'C# 委托与反射','probe-python':'Python 绑定与反射',native:'C++ 生命周期',jvm:'JVM 反射','go-method':'Go 接口与反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库','drizzle-audit':'Drizzle 重复执行与多库'}
 const scenarios={public:'公开入口',direct:'越权写入',unknown:'不确定访问',pin:'签名匹配',drift:'签名漂移',navigate:'业务寻址'}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const {sources,cases}=handleFixture()
@@ -187,6 +189,46 @@ function pythonDetail(id,o){
     small(verdicts.join('　'))+(o.candidates.length?small('可能目标　'+o.candidates.join('　')):''))
   return {why,status,summary:'库存 '+balances(o.runtime)+'　 /　'+balances(o.alternate),body:test+evidence}
 }
+let programs
+// The same measured case may include both a confirmed private reference and
+// an unresolved indirect call. Keep each witness and both runtime outcomes.
+function programDetail(id,o){
+  programs??=boundaryPrograms()
+  const {sources}=programs.get(id).input
+  const locations=[...o.fail,...o.unknown].map(site)
+  const names=[...new Set(locations.map(s=>s.file))]
+  if(!names.length)names.push(Object.keys(sources).find(f=>f.startsWith('src/orders/')))
+  const code=names.map(file=>{
+    const text=sources[file].trimEnd()
+    return source(file,text,1,text.split('\n').length,locations.filter(s=>s.file===file))
+  }).join('')
+  const [actual]=o.runtime
+  const labels={left:'剩余库存',afterPositive:'正数请求后',afterNegative:'负数请求后',
+    readSlot:'读取槽位的最终库存',writeSlot:'写入槽位的最终库存',incompatibleKey:'键类型不兼容',
+    action:'实际操作',negativeAccepted:'接受负数请求',method:'选中方法',entry:'选中入口',
+    cast:'目标类型',outcome:'调用结果',choice:'运行时选择',replaced:'替换的方法',
+    candidates:'候选目标',publicValue:'公开路径余额',privateValue:'内部路径余额'}
+  const value=v=>typeof v==='boolean'?(v?'是':'否'):Array.isArray(v)?v.join('、')||'无':v
+  const measured=Object.entries(actual).map(([key,v])=>{
+    const label=labels[key]??key
+    // A runtime-selected Java method has a separate balance for each target.
+    if(v&&typeof v==='object'&&!Array.isArray(v))
+      return Object.entries(v).map(([target,n])=>fact(label+' · '+target,value(n))).join('')
+    const build=Array.isArray(actual)&&/^(FAST=[01]) left=(-?\d+)$/.exec(v)
+    if(build)return fact('构建 '+build[1],'剩余 '+build[2]+' 件')
+    const call=key==='outcome'&&/^(ran|mismatch) (-?\d+)$/.exec(v)
+    if(call)return fact(label,call[1]==='ran'?'调用成功':'类型不匹配，未执行')+fact('剩余库存',call[2])
+    return fact(label,value(v))
+  }).join('')
+  const why=o.fail.length&&o.unknown.length?'订单保存了私有函数的地址，运行时选中的处理函数仍需复核。':
+    o.fail.some(s=>s.startsWith('OWNER_WRITE@'))?'发现所有者之外的代码直接改写库存。':
+    o.fail.length?'发现未授权的库存入口。':o.unknown.length?'调用或写入目标仍需复核。':
+    '此程序未触发库存门禁。'
+  const status=o.fail.length?'违规拦截':o.unknown.length?'需复核':'未见违规'
+  const details=measured+[...o.fail,...o.unknown].map(small).join('')
+  return {why,status,body:panel('程序实测',details)+panel('对应源码',code)}
+}
+
 function lifetimeDetail(id,o){
   const {input:{sources},client,worker,flag}=lifetimeSource(id)
   const at=[...o.fail,...o.unknown,...o.trace.map(([kind,,p])=>kind+'@'+p),
@@ -342,6 +384,7 @@ function row(record,index) {
     if(['go-method','jvm','probe-csharp'].includes(section))detail=dispatchDetail(sample,o,section)
     else if(Object.hasOwn(scripts,section))detail=scriptDetail(sample,o,section)
     else if(section==='probe-python')detail=pythonDetail(sample,o)
+    else if(section==='probe-program')detail=programDetail(sample,o)
     else if(section==='native')detail=lifetimeDetail(sample,o)
     else if(section==='drizzle-audit')detail=submissionDetail(sample,o)
     else if(pair)detail=gateDetail(gate.split('/')[1],pair,o)
@@ -469,7 +512,7 @@ ${cost}
 <optgroup label="数据库判定"><option value="precise">写入精确拦截</option><option value="db-review">数据库复核</option><option value="write-review">写入需复核</option><option value="false-block">非写入仍拦截</option><option value="clean">非写入放行</option></optgroup>
 <optgroup label="数据库客户端">${clientOptions(rows,esc)}</optgroup></select>
 <input type="search" aria-label="查找证据" placeholder="查规则、语言或文件路径"><button>重置</button></div>
-<nav aria-label="典型场景"><span>典型场景</span>${pin('policy/relax-only','只放宽规则')}${pin('stock/retry','订单重复扣减')}${pin('database/rusqlite/rollback','事务回滚')}${pin('database/tag/late','延迟写入')}${pin('jvm/openReceiver','动态分派')}${pin('probe-typescript/reflectSetter','TS 与 JS')}${pin('probe-csharp/BoundChoice','C# 委托')}${pin('probe-python/member','Python 模式匹配')}${pin('native/localDestructor','C++ 析构')}${pin('go-method/ReflectedConditional','Go 接口反射')}${pin('drizzle-audit/twiceAwait','同一查询执行两次')}</nav>
+<nav aria-label="典型场景"><span>典型场景</span>${pin('policy/relax-only','只放宽规则')}${pin('stock/retry','订单重复扣减')}${pin('database/rusqlite/rollback','事务回滚')}${pin('database/tag/late','延迟写入')}${pin('probe-program/unknown-c-designators','C 回调表')}${pin('jvm/openReceiver','动态分派')}${pin('probe-typescript/reflectSetter','TS 与 JS')}${pin('probe-csharp/BoundChoice','C# 委托')}${pin('probe-python/member','Python 模式匹配')}${pin('native/localDestructor','C++ 析构')}${pin('go-method/ReflectedConditional','Go 接口反射')}${pin('drizzle-audit/twiceAwait','同一查询执行两次')}</nav>
 <div id="breakdown" hidden>${Object.entries({precise:'明确越权','write-review':'写入需复核','false-block':'保守误报',clean:'非写入放行'}).map(([key,label])=>`<span>${label} <b data-count="${key}"></b></span>`).join('')}</div>
 ${rows.map(record=>row(record,index)).join('')}<p hidden id="empty">未找到匹配项，试试重置筛选。</p></article>
 <footer>受测文件 ${inputs.files} 项 · 摘要 ${esc(inputs.sha256)}<br>测评结果 SHA-256 ${esc(sha256)}</footer></main>
