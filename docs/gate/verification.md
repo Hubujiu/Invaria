@@ -17,6 +17,8 @@
 
 [JVM 方法句柄](boundaries.md#java-方法与字段句柄)的 76 个方法与上面的 Java 历史分开计量。额外对同一段代码注入两种接收者，[查看 11 件和 9 件的差异](evidence/eval-jvm.png)。`npm run eval:check` 会从同一份 Java 源码重新分析并验证 79 组真实执行。
 
+[C++ 生命周期](cpp-lifetimes.md)对 44 个程序分别编译和实跑。13 个正常放行，13 个确认调用私有入口，18 个阻断待复核。[查看析构时的库存变化](evidence/eval-cpp.png)
+
 [Go 接口方法](boundaries.md#go-方法表达式和反射)用两个接收者重放 38 个独立方法。静态不确定时保留多种可能和实际执行结果。[查看反射位置](evidence/eval-go.png)
 
 Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSpot 分层编译。只有虚拟机明确拒绝该选项才使用普通启动参数重试。解析器错误、超时、输出损坏仍然报告失败。运行 `python3 -I compiler/test/java-startup.py` 在相同输入上比较两组启动选项，同时检查两份事实逐字节一致。测试包括 1,000 个额外订单调用方，计时不影响判定。
@@ -119,9 +121,9 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 
 ## 外部样本和实际执行
 
-- [25 组运行时验证](evidence/language-runtime.txt)执行 92 个程序变体，覆盖动态调用、配置切换、反射及回调。[十三组数据库测试](boundaries.md#数据库框架实测)共 618 例。370 个有库存写入尝试的场景中 228 个精确定位，142 个要求复核。99 个未写库存的场景中 96 个通过。三个保守误报都出现在无法确认实现的注入客户端，分别只编译查询、未消费惰性查询及运行时才选中读取方法。直接初始化的 Knex 客户端另有 [51 项原生驱动复核](evidence/knex-native.json)。还验证了 7 条异步业务路径和[16 种语言的外部调用重放](evidence/client-replay.json)，其中两条还在[单独的外部客户端测试](evidence/opaque-runtime.json)中访问同一个 SQLite 文件。
+- [25 组运行时验证](evidence/language-runtime.txt)执行 92 个程序变体，覆盖动态调用、配置切换、反射及回调。[十三组数据库测试](boundaries.md#数据库框架实测)共 618 例。488 个有库存写入尝试的场景中 316 个精确定位，172 个要求复核。130 个未写库存的场景中 127 个通过。三个保守误报都出现在无法确认实现的注入客户端，分别只编译查询、未消费惰性查询及运行时才选中读取方法。直接初始化的 Knex 客户端另有 [51 项原生驱动复核](evidence/knex-native.json)。还验证了 7 条异步业务路径和[16 种语言的外部调用重放](evidence/client-replay.json)，其中两条还在[单独的外部客户端测试](evidence/opaque-runtime.json)中访问同一个 SQLite 文件。
 - Django 和共享 SQLite 的两组真实事务各并发 8 个工作线程、32 个请求，库存 12，成功 12 次，余量 0。负数绕行、直接置零与未知操作分开记录。[Django](evidence/django-runtime.txt) · [SQLite](evidence/sqlite-runtime.txt)
-- [Saleor](evidence/saleor.json)三个固定版本的源文件产生 15 条库存写事实，测试逐点核对其中六处数据库操作。部分依赖缺失和动态行为留下 162 项未解析。[原生代码](evidence/native-holdouts.json)中，zlib 的 28 个文件识别出 341 次调用、7 条跨 ABI 调用和 10 处函数地址引用，加入受审 Linux 参数后仍有 57 项未解析。未在这些上游项目宣称全部合规或存在违规。
+- [Saleor](evidence/saleor.json)三个固定版本的源文件产生 15 条库存写事实，测试逐点核对其中六处数据库操作。部分依赖缺失和动态行为留下 162 项未解析。[原生代码](evidence/native-holdouts.json)中，zlib 的 28 个文件识别出 348 次调用、7 条跨 ABI 调用和 10 处函数地址引用，加入受审 Linux 参数后仍有 57 项未解析。未在这些上游项目宣称全部合规或存在违规。
 - AEL 和 Codebase Memory 的版本、命令、原始结果和限制见[真实对照](comparison.md)。主要实测集中于库存所有权，其他架构约束、通用语言完备性和任意动态分派均不在本次结论内。
 
 ## 复验命令

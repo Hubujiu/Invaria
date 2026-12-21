@@ -2,18 +2,19 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 530,
-    "sha256": "ff2cb9536b0a0d2d5448e0e03c418341eb8fb8599b573133071932596f61318d",
-    "manifest": "854dafdd04bf31054430be90960db5efaa9e202233b45c2c61862faea20fd74c",
+    "files": 538,
+    "sha256": "68c8ddca28b0038803da9a26b89f92238c0ec3f908c391b4c0d35a850f6bfd0d",
+    "manifest": "5d588dc9939179402cd0c17dc47704dbe6cd46db967ea7e8fae98a44f4eb7dbb",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
   "summary": {
-    "passed": 1026,
+    "passed": 1070,
     "failed": 0,
     "categories": {
       "jvm": 76,
       "go-method": 38,
       "drizzle-audit": 15,
+      "native": 44,
       "policy": 43,
       "navigation": 36,
       "stock": 8,
@@ -23,9 +24,9 @@
       "database": 618
     },
     "states": {
-      "pass": 59,
-      "violation": 68,
-      "unknown": 49,
+      "pass": 72,
+      "violation": 81,
+      "unknown": 67,
       "review": 2,
       "proposalBlocked": 3
     },
@@ -3017,6 +3018,1473 @@
             21,
             11
           ]
+        ]
+      }
+    },
+    {
+      "id": "native/ownerConstructor",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [
+          [
+            "call",
+            "src/inventory/api.cpp#Reserve",
+            "src/orders/checkout.cpp:4:12"
+          ],
+          [
+            "constructor",
+            "src/inventory/worker.hpp#Worker::Worker",
+            "src/inventory/api.cpp:8:50"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:5:32"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:13:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Worker::Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "fc1436be244e0e0068dc2b80db68fdfd01e51f01e1e6e2b83350c4cbff7a4638",
+        "runtime": [
+          12,
+          1,
+          9,
+          0,
+          9
+        ]
+      }
+    },
+    {
+      "id": "native/ownerDestructor",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [
+          [
+            "call",
+            "src/inventory/api.cpp#Reserve",
+            "src/orders/checkout.cpp:4:12"
+          ],
+          [
+            "destructor",
+            "src/inventory/worker.hpp#Worker::~Worker",
+            "src/inventory/api.cpp:8:57"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:5:16"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:13:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "6f43b7ebe967e86b18a8a3241c9750b46461619a9309d337543a09f9524461d1",
+        "runtime": [
+          12,
+          1,
+          9,
+          0,
+          9
+        ]
+      }
+    },
+    {
+      "id": "native/constructorPhase",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:3:28"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "constructor",
+            "src/orders/checkout.cpp#Child::Child",
+            "src/orders/checkout.cpp:7:11"
+          ],
+          [
+            "constructor",
+            "src/inventory/worker.hpp#Worker::Worker",
+            "src/orders/checkout.cpp:3:28"
+          ],
+          [
+            "virtual-exact",
+            "src/inventory/worker.hpp#commit",
+            "src/inventory/worker.hpp:4:31"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:5:43"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Child::Child",
+            "src/orders/checkout.cpp:3:5"
+          ],
+          [
+            "Worker::Worker",
+            "src/inventory/worker.hpp:4:5"
+          ]
+        ],
+        "sourceSHA256": "f55533d8609ebdddd5fe605da244502f7f5965bd1836265bd66db8b57b089b74",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/privateConstructor",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:4:12"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "constructor",
+            "src/inventory/worker.hpp#Worker::Worker",
+            "src/orders/checkout.cpp:4:12"
+          ],
+          [
+            "virtual-exact",
+            "src/inventory/worker.hpp#commit",
+            "src/inventory/worker.hpp:4:31"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:5:43"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Worker::Worker",
+            "src/inventory/worker.hpp:4:5"
+          ]
+        ],
+        "sourceSHA256": "b6c476945d3262cddebbdcf979aa79e41af8a793aba6de4631a592d908605de5",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/outOfLine",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:4:12"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "constructor",
+            "src/inventory/worker.cpp#Worker::Worker",
+            "src/orders/checkout.cpp:4:12"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.cpp:2:35"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Worker::Worker",
+            "src/inventory/worker.hpp:3:17"
+          ]
+        ],
+        "sourceSHA256": "aa91748a4145cce14acfb2549986d6fcd98d1b0cb27114220b141c87598d7394",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/overload",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:4:12"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "constructor",
+            "src/inventory/worker.hpp#Worker::Worker@52",
+            "src/orders/checkout.cpp:4:12"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:4:30"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Worker::Worker",
+            "src/inventory/worker.hpp:4:5"
+          ]
+        ],
+        "sourceSHA256": "2db9c9f2d9fdd40a37866c394e840de120a1a366b00cd0711c9c34825a72c915",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/convertingConstructor",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:4:17"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "constructor",
+            "src/inventory/worker.hpp#Worker::Worker",
+            "src/orders/checkout.cpp:4:17"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:3:34"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Worker::Worker",
+            "src/inventory/worker.hpp:3:17"
+          ]
+        ],
+        "sourceSHA256": "c1a28678f3fea150459134b3e64ee6ae24393163cb5643d7056ca9ab71690907",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/templateConstructor",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:4:15"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "constructor",
+            "src/inventory/worker.hpp#Worker<1>::Worker",
+            "src/orders/checkout.cpp:4:15"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:3:63"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Worker<1>::Worker",
+            "src/inventory/worker.hpp:3:38"
+          ]
+        ],
+        "sourceSHA256": "56abe083be9c62c075bcfdbe83718a9d7b88c7e9d4b031b60181bb295a37a2bc",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/templateDestructor",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:15"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::~Worker<I>",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "b34bdd638e3637b3ae8784edf4427e946de23a73c2479882571f98a4aa37d672",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/macroGuard",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [
+          [
+            "call",
+            "src/inventory/api.cpp#Reserve",
+            "src/orders/checkout.cpp:9:12"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/api.cpp:7:50"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [],
+        "sourceSHA256": "68f26b0da4d582ac77358f3505d13481953099c9748e0e3766f4c8663ad17a3c",
+        "flag": 0,
+        "runtime": [
+          12,
+          1,
+          9,
+          0,
+          9
+        ]
+      }
+    },
+    {
+      "id": "native/macroBypass",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:6:5"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "constructor",
+            "src/inventory/worker.hpp#Worker::Worker",
+            "src/orders/checkout.cpp:6:5"
+          ],
+          [
+            "virtual-exact",
+            "src/inventory/worker.hpp#commit",
+            "src/inventory/worker.hpp:4:31"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:5:43"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "APPLY",
+            "src/orders/checkout.cpp:3:9"
+          ]
+        ],
+        "sourceSHA256": "68f26b0da4d582ac77358f3505d13481953099c9748e0e3766f4c8663ad17a3c",
+        "flag": 1,
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/localDestructor",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:4:12"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "destructor",
+            "src/inventory/worker.hpp#Worker::~Worker",
+            "src/orders/checkout.cpp:4:12"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:5:16"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "da3cbda5f13ff1d3e26f36a73ec14ac09aa718a2b151e12d009cb5596eda6c64",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/temporaryDestructor",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:4:11"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "destructor",
+            "src/inventory/worker.hpp#Worker::~Worker",
+            "src/orders/checkout.cpp:4:11"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:5:16"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "0836dfbc05aa2d1ca1210229b7724c349f4878b1ddad5f50968edde78aabdddd",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/extendedTemporary",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:4:27"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "destructor",
+            "src/inventory/worker.hpp#Worker::~Worker",
+            "src/orders/checkout.cpp:4:27"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:5:16"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "680a8e8182f80aa1e85b543553abf80f269b82b0a2f2ba105811276d312d6057",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/deleteObject",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:4:34"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "delete",
+            "src/inventory/worker.hpp#Worker::~Worker",
+            "src/orders/checkout.cpp:4:34"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:5:16"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "3c6ae2a069b10c34e354040398471cdbfdbdea94ee7eaca6209e0db0f0aa16a1",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/deleteVirtual",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:51"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:3:38"
+          ]
+        ],
+        "sourceSHA256": "c53c6e6ecdb6cab2d8042142b265f161b0fe9e44ad6915098f4ffe2727c467df",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/deleteDefaulted",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:51"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:3:38"
+          ]
+        ],
+        "sourceSHA256": "c7c0222da0f911003bb44ea4464e06782879a6f2be240e1bd88e6464a5046190",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/deleteKnown",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:4:57"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "delete",
+            "src/inventory/worker.hpp#Writer::~Writer",
+            "src/orders/checkout.cpp:4:57"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:5:26"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Writer::~Writer",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "73d1fbf412ba364cb639bbf9e24d1f2d2b617c8b88eb38eb3a3707e8f710cbf0",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/placementStorage",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [
+          [
+            "call",
+            "src/inventory/api.cpp#Reserve",
+            "src/orders/checkout.cpp:4:93"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/api.cpp:7:50"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [],
+        "sourceSHA256": "5b5281e37727c84c41884b39d98fb6f16e113d003d64b6dba7adfa61bb92bb00",
+        "runtime": [
+          12,
+          1,
+          9,
+          0,
+          9
+        ]
+      }
+    },
+    {
+      "id": "native/unevaluated",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [
+          [
+            "call",
+            "src/inventory/api.cpp#Reserve",
+            "src/orders/checkout.cpp:4:76"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/api.cpp:7:50"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [],
+        "sourceSHA256": "1a44495a189b0547a21c4a45acef750dfa986a454ebe0ca1ba61a201a6c4bbaa",
+        "runtime": [
+          12,
+          1,
+          9,
+          0,
+          9
+        ]
+      }
+    },
+    {
+      "id": "native/defaultMember",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:12"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "ok",
+            "src/inventory/worker.hpp:3:22"
+          ]
+        ],
+        "sourceSHA256": "167103d6929cefd123d5a229ca188b1606bfc06ea9fc925401c4583534f6f273",
+        "runtime": [
+          12,
+          1,
+          14,
+          1,
+          16
+        ]
+      }
+    },
+    {
+      "id": "native/omittedMember",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:13"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "ok",
+            "src/inventory/worker.hpp:3:22"
+          ]
+        ],
+        "sourceSHA256": "580add903ac0ef1dd21237a125d4702fd34443376e5159b1f8f7809d24eeb91b",
+        "runtime": [
+          12,
+          1,
+          14,
+          1,
+          16
+        ]
+      }
+    },
+    {
+      "id": "native/explicitMember",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [
+          [
+            "call",
+            "src/inventory/api.cpp#Reserve",
+            "src/orders/checkout.cpp:4:36"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/api.cpp:7:50"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [],
+        "sourceSHA256": "f32f89c9683021a54cd32abd5cac079c83e48751574f7e25bef3af8ea579818f",
+        "runtime": [
+          12,
+          1,
+          9,
+          0,
+          9
+        ]
+      }
+    },
+    {
+      "id": "native/implicitBase",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:11"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::Worker",
+            "src/inventory/worker.hpp:3:17"
+          ]
+        ],
+        "sourceSHA256": "8d70fdbd2b32569c7576555ab0e13579efb203fd876ab1dcecc9d1846a6bdf3f",
+        "runtime": [
+          12,
+          1,
+          14,
+          1,
+          16
+        ]
+      }
+    },
+    {
+      "id": "native/nestedCleanup",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:9"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "23beabb6b1f4135fbc49b92c1b1d55ca8c5a11378e14acf347424d5bf28f6467",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/arrayEmbedded",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:26"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "3d3a621831a854bb26cb739bfd0c1c200fdd3f494c62f6d20df215d0b9c9a54b",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/arrayZero",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [
+          [
+            "call",
+            "src/inventory/api.cpp#Reserve",
+            "src/orders/checkout.cpp:4:47"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/api.cpp:7:50"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [],
+        "sourceSHA256": "b772de608f5e86ab78cd5915951189aae0fc17f8f24655c0e7c7402c7b8579e2",
+        "runtime": [
+          12,
+          1,
+          9,
+          0,
+          9
+        ]
+      }
+    },
+    {
+      "id": "native/arrayMacro",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:5:5"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "APPLY",
+            "src/orders/checkout.cpp:3:9"
+          ]
+        ],
+        "sourceSHA256": "e1dca0ac2b169a26e6593738241fb3e72dbe6ea341e45a3276e120f78c105a4c",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/arrayDefault",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:27"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "ok",
+            "src/inventory/worker.hpp:3:22"
+          ]
+        ],
+        "sourceSHA256": "2a2e4cf124ff7608ea06907fc049272465b6ff9f7bb232b5fd378e3e15349103",
+        "runtime": [
+          12,
+          1,
+          14,
+          1,
+          16
+        ]
+      }
+    },
+    {
+      "id": "native/memberArray",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:19"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "2668b1c5eb5ec04a4d1a58681596b56162e2f8fed6c4f40a29427b21a822d4db",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/typeOnly",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [
+          [
+            "call",
+            "src/inventory/api.cpp#Reserve",
+            "src/orders/checkout.cpp:4:38"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/api.cpp:7:50"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [],
+        "sourceSHA256": "480e9a403b342effb6b27af30780fdb768f4f11b56edcc909be847710153c0dd",
+        "runtime": [
+          12,
+          1,
+          9,
+          0,
+          9
+        ]
+      }
+    },
+    {
+      "id": "native/optionalSlot",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:27"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "dd9a5ff8772e7cab47579232757eb4aeea508aed727ede39b29e2230ec7221e0",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/vectorEmplace",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:36"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "d137ce630afa84163aa2bc57978f97d558a53b2e6547b00b350670c7498fd702",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/tupleSlot",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:24"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "4f8469ae67e2cc87c7df95bbbb9fd097327c651db4a891b2543091092175b104",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/uniqueOwner",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:29"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "00ba05479294ce5e089a2c317eab769c80e78efdb0824bac8206b58627ce84ce",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/sharedFactory",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:12"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "90f0e8055cd15a6ae8695e2dd01764b07da3e50a9c13ab1bd7c2171d4384d713",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/customDeleter",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:37"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Release",
+            "src/inventory/worker.hpp:4:8"
+          ]
+        ],
+        "sourceSHA256": "f1a7ddf4db3821818c044c8fc114312dcd820a0a8a32e8765f9d80fec7ba3877",
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/emptyOwners",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [
+          [
+            "call",
+            "src/inventory/api.cpp#Reserve",
+            "src/orders/checkout.cpp:6:113"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/api.cpp:7:50"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [],
+        "sourceSHA256": "7a86561cbda885295e871684ab9ab35a52bad365adcffa5d3053285e743ac647",
+        "runtime": [
+          12,
+          1,
+          9,
+          0,
+          9
+        ]
+      }
+    },
+    {
+      "id": "native/defaultArgument",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.cpp:4:12"
+        ],
+        "trace": [],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "21b912a0f1630d19f4b0c138db2c705c2915366587980368453f97390d23e733",
+        "runtime": [
+          12,
+          1,
+          14,
+          1,
+          16
+        ]
+      }
+    },
+    {
+      "id": "native/constexprOff",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [
+          [
+            "call",
+            "src/inventory/api.cpp#Reserve",
+            "src/orders/checkout.cpp:4:77"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/api.cpp:7:50"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [],
+        "sourceSHA256": "e93128afc3266c8cd7c14d8365ec7246dc6cd68dc396808ebfe8b7425b429d64",
+        "flag": 0,
+        "runtime": [
+          12,
+          1,
+          9,
+          0,
+          9
+        ]
+      }
+    },
+    {
+      "id": "native/constexprLive",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.cpp:4:36"
+        ],
+        "unknown": [],
+        "trace": [
+          [
+            "destructor",
+            "src/inventory/worker.hpp#Worker::~Worker",
+            "src/orders/checkout.cpp:4:36"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/worker.hpp:5:16"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Worker::~Worker",
+            "src/inventory/worker.hpp:5:5"
+          ]
+        ],
+        "sourceSHA256": "e93128afc3266c8cd7c14d8365ec7246dc6cd68dc396808ebfe8b7425b429d64",
+        "flag": 1,
+        "runtime": [
+          12,
+          1,
+          9,
+          1,
+          11
+        ]
+      }
+    },
+    {
+      "id": "native/unevaluatedPrvalues",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [
+          [
+            "call",
+            "src/inventory/api.cpp#Reserve",
+            "src/orders/checkout.cpp:4:120"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/api.cpp:7:50"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [],
+        "sourceSHA256": "97857772a5b6fd5e6cb132f108e3379aee5c876970980747f89e17d2858aefba",
+        "runtime": [
+          12,
+          1,
+          9,
+          0,
+          9
+        ]
+      }
+    },
+    {
+      "id": "native/contextOff",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [],
+        "proof": [],
+        "sourceSHA256": "5b1b8cfb587ecca75e8e5efd3c82cb4cd017df1798a4345e64463c5119af17a2",
+        "runtime": [
+          12,
+          0,
+          12,
+          0,
+          12
+        ]
+      }
+    },
+    {
+      "id": "native/contextOn",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "trace": [
+          [
+            "destructor",
+            "src/orders/guard.hpp#Task::~Task@84@src/orders/checkout.cpp",
+            "src/orders/checkout.cpp:3:37"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Reserve",
+            "src/orders/guard.hpp:6:5"
+          ],
+          [
+            "call",
+            "src/inventory/api.cpp#Hold",
+            "src/inventory/api.cpp:7:50"
+          ],
+          [
+            "write",
+            "src/ledger/data.cpp#Stock",
+            "src/inventory/api.cpp:12:17"
+          ]
+        ],
+        "proof": [
+          [
+            "Task::~Task",
+            "src/orders/guard.hpp:4:28"
+          ]
+        ],
+        "sourceSHA256": "b53f91ce85555222d191a4ddf6c3bcf96cd4d8d276b30bbcd5ab21fe99ea4f00",
+        "runtime": [
+          12,
+          1,
+          9,
+          0,
+          9
         ]
       }
     },
@@ -32270,5 +33738,5 @@
       }
     }
   ],
-  "sha256": "5a7e9dac5102c1567668e696abe1f4976300c156b112476f9855e909e28717e2"
+  "sha256": "2718e2cf01d3f8dd6a635379b5b45f2dcb0af1c69baf33e17c04da01d2b9295a"
 }

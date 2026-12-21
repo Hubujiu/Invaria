@@ -79,6 +79,12 @@ def inspect(case, name, files, profile=None):
         if case == 'adler32':
             assert result.returncode == 0 and len(g['calls']) == 3
         elif name == 'zlib':
+            stream = 'src/contrib/iostream3/zfstream.'
+            constructors = [c for c in g['calls'] if c.get('resolution') == 'constructor']
+            assert sorted((c['file'], c['line'], c['column'], c['to']) for c in constructors) == [
+                *((stream+'cc', line, 23, stream+'cc#gzfilebuf::gzfilebuf')
+                  for line in (375, 381, 390, 430, 436, 445)),
+                (stream+'h', 464, 10, stream+'h#gzomanip2<int, int>::gzomanip2')]
             assert [(c['line'], c['to']) for c in verified] == [
                 (46,'src/gzwrite.c#gzsetparams'), (67,'src/gzlib.c#gzopen'),
                 (95,'src/gzlib.c#gzdopen'), (117,'src/gzclose.c#gzclose'),

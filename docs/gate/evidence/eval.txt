@@ -5,18 +5,19 @@
   "mode": "check",
   "release": "0.6.0",
   "inputs": {
-    "files": 530,
-    "sha256": "ff2cb9536b0a0d2d5448e0e03c418341eb8fb8599b573133071932596f61318d",
-    "manifest": "854dafdd04bf31054430be90960db5efaa9e202233b45c2c61862faea20fd74c",
+    "files": 538,
+    "sha256": "68c8ddca28b0038803da9a26b89f92238c0ec3f908c391b4c0d35a850f6bfd0d",
+    "manifest": "5d588dc9939179402cd0c17dc47704dbe6cd46db967ea7e8fae98a44f4eb7dbb",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "5a7e9dac5102c1567668e696abe1f4976300c156b112476f9855e909e28717e2",
-  "passed": 1026,
+  "sha256": "2718e2cf01d3f8dd6a635379b5b45f2dcb0af1c69baf33e17c04da01d2b9295a",
+  "passed": 1070,
   "failed": 0,
   "categories": {
     "jvm": 76,
     "go-method": 38,
     "drizzle-audit": 15,
+    "native": 44,
     "policy": 43,
     "navigation": 36,
     "stock": 8,
@@ -26,9 +27,9 @@
     "database": 618
   },
   "states": {
-    "pass": 59,
-    "violation": 68,
-    "unknown": 49,
+    "pass": 72,
+    "violation": 81,
+    "unknown": 67,
     "review": 2,
     "proposalBlocked": 3
   },

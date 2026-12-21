@@ -10,6 +10,7 @@ from pathlib import Path
 import tempfile
 
 import clang.cindex as c
+import clang_lifetime
 import clang_sql
 
 from graph import Graph
@@ -28,7 +29,7 @@ binary, unary = operator_reader("Binary"), operator_reader("Unary")
 calling_convention = c.conf.lib.clang_getFunctionTypeCallingConv
 calling_convention.argtypes, calling_convention.restype = [c.Type], c_uint
 K = c.CursorKind
-functions = {K.FUNCTION_DECL, K.CXX_METHOD}
+functions = {K.FUNCTION_DECL, K.CXX_METHOD} | clang_lifetime.special
 at_file_scope = {K.TRANSLATION_UNIT, K.NAMESPACE, K.LINKAGE_SPEC, K.CLASS_DECL, K.STRUCT_DECL}
 arrays = {'CONSTANTARRAY', 'INCOMPLETEARRAY', 'VARIABLEARRAY'}
 refs = {'LVALUEREFERENCE', 'RVALUEREFERENCE', 'POINTER'}
@@ -112,8 +113,10 @@ def c_linkage(n, cpp):
 
 
 def identity(n):
-    # Clang USRs alone can collide for file-local symbols with equal basenames.
-    return (file_of(n.location) if n.linkage == c.LinkageKind.INTERNAL else '', n.get_usr())
+    # An internal definition in a header belongs to its including translation
+    # unit. Its USR and source coordinates can coincide across different builds.
+    local = n.translation_unit.spelling.removeprefix(root) if n.linkage == c.LinkageKind.INTERNAL else ''
+    return local, n.get_usr()
 
 
 def units(g, *, detailed=True):
@@ -161,6 +164,8 @@ def units(g, *, detailed=True):
 
 
 def definition(node):
+    if node.kind in clang_lifetime.special:
+        return node.is_definition() and not node.is_default_method()
     if node.kind in functions:
         return node.is_definition()
     if node.kind != K.VAR_DECL or node.semantic_parent.kind not in at_file_scope:
@@ -333,6 +338,8 @@ class Native:
     @classmethod
     def capture(cls, n, cpp):
         t = n.type.get_canonical()
+        if n.kind in clang_lifetime.special:
+            return cls(identity(n), cpp, clang_lifetime.name(n), t.spelling, t.kind.name, None, False, None)
         item = t.element_type.spelling if t.kind.name in arrays else None
         abi = dict(abi="C", name=n.spelling, signature=shape(n.type)) if c_linkage(n, cpp) else None
         return cls(identity(n), cpp, n.spelling, t.spelling, t.kind.name, item,
@@ -401,7 +408,7 @@ def extract(profile, files):
             kind = 'function' if n.kind in functions else 'state'
             pos = annotate(macros, g, site(g, n, True), n)
             defs[key] = (Native.capture(n, cpp), pos, n.location.offset, kind, n.brief_comment)
-            names[file, n.spelling].add(key)
+            names[file, defs[key][0].name].add(key)
 
     def resolve(ref, where):
         if ref.key in conflicts:
@@ -427,11 +434,24 @@ def extract(profile, files):
             return
         if sessions and n.kind==K.VAR_DECL:
             sessions.alias(n)
+        if cpp and n.kind in clang_lifetime.watch:
+            for decl, resolution, problem in lifetime.inspect(n, path):
+                where = annotate(macros, g, site(g, n), n)
+                detail = clang_lifetime.name(decl) if decl.kind in clang_lifetime.special else decl.spelling
+                origin = site(g, decl if lifetime.project(decl) else n)
+                where.setdefault('proof',dict(kind='dispatch',detail=detail[:2048] or 'lifetime',origin=origin))
+                if problem:
+                    g.problem(where, problem)
+                else:
+                    lifetime.schedule(decl)
+                    emit(where, caller, Native.capture(decl, cpp), 'call', provenance=resolution)
         if n.kind in relevant and file_of(n.location) in files:
             where = annotate(macros, g, site(g, n, n.kind == K.CALL_EXPR), n)
             if n.kind in functions and n.is_definition():
                 caller = identity(n)
                 aliases = {}
+                if cpp and n.kind in clang_lifetime.special:
+                    lifetime.direct.add(n.get_usr())
             if n.kind == K.CALL_EXPR:
                 decl = n.referenced
                 indirect = indirect_operand(n,unary) if not decl or decl.kind==K.FIELD_DECL else None
@@ -457,6 +477,8 @@ def extract(profile, files):
                     sessions.call(n,decl,where,caller)
                 elif decl and (library(decl) or builtin_varargs(decl, n)):
                     pass
+                elif cpp and decl and decl.kind in clang_lifetime.special:
+                    pass  # already handled by the lifetime pass
                 elif cpp and decl and decl.kind == K.CXX_METHOD and dynamic(n):
                     targets = virtual_targets(n, decl, binary, unary, path)
                     if len(targets) == 1:
@@ -469,7 +491,7 @@ def extract(profile, files):
                         candidates(where,decl,cpp,targets,"Unresolved C++ virtual dispatch " + decl.spelling)
                 elif decl and decl.kind in functions:
                     emit(where, caller, Native.capture(decl, cpp), 'call', provenance='const-pointer' if pointer else None)
-                elif not decl or decl.kind not in (K.CONSTRUCTOR, K.DESTRUCTOR):
+                else:
                     if info:=clang_sql.opaque(n,decl):
                         sql_actions.append((where,caller,dict(unbound=True,hint=info)))
                     if decl and decl.kind in (K.FIELD_DECL,K.PARM_DECL,K.VAR_DECL):
@@ -516,11 +538,13 @@ def extract(profile, files):
                         g.problem(where, "Indirect function reference " + decl.spelling)
             if n.kind in (K.ASM_STMT, K.MS_ASM_STMT):
                 g.problem(where, "Inline assembly is not modeled")
-        for i, child in enumerate(n.get_children()):
+        children = lifetime.branches(n) if cpp and n.kind == K.IF_STMT else enumerate(n.get_children())
+        for i, child in children:
             visit(child, cpp, path + [(child, i)], caller, aliases)
 
     def process(tu, cpp):
-        nonlocal macros,sessions
+        nonlocal macros,sessions,lifetime
+        lifetime = clang_lifetime.Lifetimes(files,binary,unary) if cpp else None
         if any(h.include and h.include.name==clang_sql.API for h in tu.get_includes()):
             sessions=clang_sql.Sessions(binary,unary)
             if '/sqlite3-' not in g.data['engine']:
@@ -531,6 +555,12 @@ def extract(profile, files):
         collect(roots, cpp)
         for i, node in enumerate(roots):
             visit(node, cpp, [(tu.cursor, 0), (node, i)], None, {})
+        while lifetime and lifetime.instances:
+            key, instance = lifetime.instances.popitem()
+            if key in lifetime.direct:
+                continue
+            collect([instance], cpp)
+            visit(instance, cpp, [(tu.cursor, 0), (instance, 0)], None, {})
         if sessions:
             for where,owner,action in sessions.finish():
                 if where.get('proof',{}).get('kind')=='macro':
@@ -540,8 +570,10 @@ def extract(profile, files):
                         where=dict(where,proof=dict(where['proof'],occurrence=occurrences[key]))
                 sql_actions.append((where,owner,action))
             sessions=None
+        lifetime=None
 
     macros = {}
+    lifetime = None
     sessions = None
     occurrences = defaultdict(int)
     for tu, cpp in units(g):
@@ -555,6 +587,8 @@ def extract(profile, files):
             continue
         overload = len(names[pos['file'], decl.name]) > 1
         ident = decl.name + '@' + str(offset) if overload else decl.name
+        if overload and key[0] and key[0] != pos['file']:
+            ident += '@' + key[0]
         target = g.symbol(pos, decl.name, kind, decl.external and not overload, doc, ident,
                           signature=decl.spelling, typed=True)
         if target:

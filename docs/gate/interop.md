@@ -65,7 +65,7 @@ L1 只处理逻辑名称、所有权、入口和事实。`src/*` 可显式接收
 | Python | CPython AST 与仓库已有的作用域、模块索引。字典、导入改名、静态转导出、下标、常见方法、部分常量反射与局部实例、明确的 Django、sqlite3、aiosqlite 和 SQLAlchemy 绑定。区分同步、异步执行、协程传递和未启动即关闭。[嵌套可变值](../../compiler/adapters/python_payloads.py) 经 `get`、`values`、浅复制等借出时保守判定。[ctypes 前端](../../compiler/adapters/ctypes_facts.py)识别显式声明的函数及外部数组、标量 |
 | Java | JavacTask 与 Trees，禁用注解处理。公开静态入口、静态 Map 与别名，泛型与密封层级的分派、方法引用、私有构造器注入、部分反射及 JDBC 的 SQLite 操作。Go 和 Java 均不运行目标构建 |
 | Go | go/parser 与 go/types，虚拟包和 SDK 标准库。包级 map、局部别名、下标、delete、clear。方法接收者、接口实现、返回接口的有限工厂、受限反射、`database/sql` 的 SQLite 操作与显式 cgo 声明。禁用构建和模块下载 |
-| C、C++ | [libclang AST 与 USR](../../compiler/adapters/extra/clang_facts.py)，以 C23、C++17、Linux x86-64 解析翻译单元。全局状态、数组、指针及引用别名、常见标准容器、原子操作。`std::map` 的非 const `operator[]` 可能插入，按写处理。测试包含可追溯的预处理宏、虚调用、只读回调表、解引用的字段、SQLite C API 的执行点、`#line` 和同名局部遮蔽、`i[Stock]` 和 `vector.data()`。数据的条件引用保持未知。对[条件虚调用](boundaries.md#c-如何选择实际方法)，若每个分支都可解析，能合并相同实现或给出候选位置 |
+| C、C++ | [libclang AST 与 USR](../../compiler/adapters/extra/clang_facts.py)，以 C23、C++17、Linux x86-64 解析翻译单元。[构造、析构与隐式清理](cpp-lifetimes.md)区分可证目标和待复核路径。全局状态、数组、指针及引用别名、常见标准容器、原子操作。`std::map` 的非 const `operator[]` 可能插入，按写处理。测试包含可追溯的预处理宏、虚调用、只读回调表、解引用的字段、SQLite C API 的执行点、`#line` 和同名局部遮蔽、`i[Stock]` 和 `vector.data()`。数据的条件引用保持未知。对[条件虚调用](boundaries.md#c-如何选择实际方法)，若每个分支都可解析，能合并相同实现或给出候选位置 |
 | Rust | [Tree-sitter Rust](../../compiler/adapters/extra/rust.py)，源码模块、use 树、显式转导出、不可变借用、静态数组和原子操作。可追踪 `get().unwrap()` 及部分 Mutex guard。外部声明可在独立模块中，经 `use` 改名后调用。[rust-analyzer 声明宏](boundaries.md)保留展开位置。可选择特性集和声明的目标平台，识别显式 trait 实现和由宏生成的普通函数、无字段结构体和受限 `impl`，可跟踪局部 `Box<dyn Trait>` 的条件分派。处理 `link_name`、`no_mangle`、`export_name` 和显式外部声明。没有运行 rustc、Cargo、过程宏或构建脚本来分析 PR |
 | C#、Kotlin、Scala | 语法树与显式命名空间、P/Invoke 外部声明、包、对象、静态成员、导入和局部绑定。数组索引、更新、局部引用和部分容器方法。测试含 C# 常量反射、括号左值、Kotlin 和 Scala 函数值的单次调用、别名与 Scala 的括号索引 |
 | Swift、Dart | Swift 静态属性、限定调用和数组更新，Dart 相对导入、命名空间别名、列表更新。两者均跟踪受限的局部函数引用。Swift 类型不明的值拷贝或引用会保守阻断 |
@@ -188,8 +188,8 @@ node compiler/cli.mjs pr --root output/warehouse-history --base good --head bad 
 | 样本 | 文件 / 行 | 静态调用 | C ABI 调用 | 未解析项 | 退出码 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [zlib 1.3.1](https://github.com/madler/zlib/tree/v1.3.1) Adler-32 子集 | 4 / 2,899 | 3 | 0 | 0 | 0 |
-| 同版 zlib 库与 contrib/iostream3 封装 | 28 / 23,677 | 341 | 7 | 67 | 1 |
-| 同样本，使用完整的受审 Linux 参数 | 28 / 23,677 | 341 | 7 | 57 | 1 |
+| 同版 zlib 库与 contrib/iostream3 封装 | 28 / 23,677 | 348 | 7 | 67 | 1 |
+| 同样本，使用完整的受审 Linux 参数 | 28 / 23,677 | 348 | 7 | 57 | 1 |
 | [Tree-sitter JSON 0.24.8](https://github.com/tree-sitter/tree-sitter-json/tree/v0.24.8) 生成解析器与 Rust 绑定 | 3 / 1,376 | 0 | 0 | 27 | 1 |
 | 同样本，Rust 显式 `test=false` | 3 / 1,376 | 0 | 0 | 26 | 1 |
 | [Tree-sitter C 0.23.4](https://github.com/tree-sitter/tree-sitter-c/tree/v0.23.4) 生成解析器与 Rust 绑定 | 3 / 119,938 | 34 | 0 | 290 | 1 |

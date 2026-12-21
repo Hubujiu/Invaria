@@ -106,6 +106,15 @@ function assertRows(manifest,rows) {
     assert(observed && typeof observed==='object' && !Array.isArray(observed) && Object.keys(observed).length,id+' missing observations')
     const spec=expected.get(id)
     if(spec)assert.deepEqual(observed,spec,'Mismatched evidence for '+id)
+    if(id.startsWith('native/')){
+      const {fail,unknown,exit,trace,runtime}=observed
+      assert.equal(exit,fail.length||unknown.length?1:0,id+' gate')
+      assert.equal(runtime.length,5,id+' two requests')
+      assert.equal(runtime[0],12,id+' opening stock')
+      if(!exit)assert(runtime[2]<=12 && runtime[4]===runtime[2] && runtime[3]===0,id+' negative request bypassed validation')
+      if(unknown.length)assert.equal(trace.length,0,id+' uncertain lifetime must not invent a writer')
+      if(fail.length)assert.equal(trace.at(-1)?.[0],'write',id+' missing path to stock')
+    }
     if(id.startsWith('jvm/'))assertDispatch(id,observed)
     if(id.startsWith('database/')){
       assert.deepEqual(row.runtime,manifest.runtime[id],'Mismatched execution for '+id)

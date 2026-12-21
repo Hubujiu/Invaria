@@ -60,11 +60,11 @@
     ],
     "lines": 23677,
     "engine": "libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76",
-    "factsSha256": "9f47a07900d2f7ecd82603a116d9c986ef7849e1ebc8bb82f7f94f82a813137a",
+    "factsSha256": "9ec4ffb2ebff8b90d1aeaef1250c7c13ff7a16644df3f629cae2f6f597aacc28",
     "rustCfgSkipped": [],
     "exit": 1,
-    "symbols": 199,
-    "calls": 341,
+    "symbols": 209,
+    "calls": 348,
     "profile": null,
     "references": [
       {
@@ -402,11 +402,11 @@
     ],
     "lines": 23677,
     "engine": "libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76@profile-9c9351ee6653387f",
-    "factsSha256": "64c5e8c5ac2f8f88c789026994498b395ade2c3b1615867b22168c4bd6635c7b",
+    "factsSha256": "ba994c122fd76ab8b98cccd5ef188eed5b4003ba2ef2c6d3c81ef3b096539bbc",
     "rustCfgSkipped": [],
     "exit": 1,
-    "symbols": 199,
-    "calls": 341,
+    "symbols": 209,
+    "calls": 348,
     "profile": {
       "clang": {
         "defines": {

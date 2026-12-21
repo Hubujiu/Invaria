@@ -1,0 +1,60 @@
+> invaria-demo@0.6.0 test:lifetimes
+> node compiler/test/lifetime-runtime.mjs
+
+ownerConstructor 12 1 9 0 9 clear
+ownerDestructor 12 1 9 0 9 clear
+constructorPhase 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:3:28
+privateConstructor 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:12
+outOfLine 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:12
+overload 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:12
+convertingConstructor 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:17
+templateConstructor 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:15
+templateDestructor 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:15
+macroGuard 12 1 9 0 9 clear
+macroBypass 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:6:5
+localDestructor 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:12
+temporaryDestructor 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:11
+extendedTemporary 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:27
+deleteObject 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:34
+deleteVirtual 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:51
+deleteDefaulted 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:51
+deleteKnown 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:57
+placementStorage 12 1 9 0 9 clear
+unevaluated 12 1 9 0 9 clear
+defaultMember 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:12
+omittedMember 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:13
+explicitMember 12 1 9 0 9 clear
+implicitBase 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:11
+nestedCleanup 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:9
+arrayEmbedded 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:26
+arrayZero 12 1 9 0 9 clear
+arrayMacro 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:5:5
+arrayDefault 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:27
+memberArray 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:19
+typeOnly 12 1 9 0 9 clear
+optionalSlot 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:27
+vectorEmplace 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:36
+tupleSlot 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:24
+uniqueOwner 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:29
+sharedFactory 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:12
+customDeleter 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:4:37
+emptyOwners 12 1 9 0 9 clear
+defaultArgument 12 1 14 1 16 UNRESOLVED@src/orders/checkout.cpp:4:12
+constexprOff 12 1 9 0 9 clear
+constexprLive 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:36
+unevaluatedPrvalues 12 1 9 0 9 clear
+contextOff 12 0 12 0 12 clear
+contextOn 12 1 9 0 9 clear
+PASS 44 C++ lifecycle programs and static witnesses
+
+> invaria-demo@0.6.0 test:holdouts
+> python3 -I compiler/test/holdouts.py --measure
+
+PASS callback grouping and complete expansion {"full":{"pages":37,"cliTokens":20168,"jsonTokens":12925,"count":289},"grouped":{"pages":1,"cliTokens":466,"jsonTokens":294,"count":4}}
+adler32 4 files 2899 lines 3 calls 0 ABI links 0 addresses 0 unresolved, exit 0
+zlib 28 files 23677 lines 348 calls 7 ABI links 10 addresses 67 unresolved, exit 1
+zlib-linux 28 files 23677 lines 348 calls 7 ABI links 10 addresses 57 unresolved, exit 1
+tree-sitter-json 3 files 1376 lines 0 calls 0 ABI links 1 addresses 27 unresolved, exit 1
+tree-sitter-json-release 3 files 1376 lines 0 calls 0 ABI links 1 addresses 26 unresolved, exit 1
+tree-sitter-c 3 files 119938 lines 34 calls 0 ABI links 2 addresses 290 unresolved, exit 1
+tree-sitter-c-release 3 files 119938 lines 34 calls 0 ABI links 2 addresses 289 unresolved, exit 1

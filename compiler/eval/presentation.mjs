@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { cases as repeated, separate } from '../test/drizzle-audit.mjs'
 import { specimen, file as drizzleFile } from '../test/drizzle-cases.mjs'
 import { goMethodFixture, client as goClient } from '../test/go-method-cases.mjs'
+import { lifetimeSource } from './lifetimes.mjs'
 import { handleFixture, client } from '../test/handle-cases.mjs'
 import { databaseTable, clientOptions, databaseView, classification } from './database-view.mjs'
 const style=fs.readFileSync(new URL('./style.css',import.meta.url),'utf8')
@@ -23,6 +24,7 @@ export function markdown({summary:s,database:d,inputs,release,sha256,rows}) {
     'JVM 的 '+s.categories.jvm+' 个方法共执行 '+s.jvm.runs+' 组请求。'+s.jvm.clear+' 个方法未发现违规，'+s.jvm.private+' 个调用未公开入口，'+s.jvm.writes+' 个直接写入，'+s.jvm.unresolved+' 个需复核。每组都从 12 件开始，依次预留 3 和 −2 件。',
     '',
     'Go 的 '+s.categories['go-method']+' 个探针分别注入两个接收者。未决候选、执行异常和确定调用按方法核对。','',
+    'C++ 的 '+s.categories.native+' 个生命周期程序核对构建条件、正常与负数两次请求后的库存、调用位置和隐式清理路径。','',
     '## 从业务短语到写入行',
     '',
     '| 仓库 | 文件数变化 | 全读 Token | 发现与路由 | 节省 | MCP 精简首轮 | MCP 完整首轮 |',
@@ -39,7 +41,7 @@ export function markdown({summary:s,database:d,inputs,release,sha256,rows}) {
     '另有 '+s.categories['drizzle-audit']+' 个重复提交与多库实验，分别校验两库余额、预编译数、实际执行次数和提交行变更。它们单独计量。',''
   ].join('\n')
 }
-const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约',jvm:'JVM 反射','go-method':'Go 接口与反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库','drizzle-audit':'Drizzle 重复执行与多库'}
+const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约',native:'C++ 生命周期',jvm:'JVM 反射','go-method':'Go 接口与反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库','drizzle-audit':'Drizzle 重复执行与多库'}
 const scenarios={public:'公开入口',direct:'越权写入',unknown:'不确定访问',pin:'签名匹配',drift:'签名漂移',navigate:'业务寻址'}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const {sources,cases}=handleFixture()
@@ -52,6 +54,15 @@ function handleDetail(id,o,go){
   return `<p>依次预留 3 和 −2 件，库存变化为 <b>${esc(balance(o.runtime))}</b>。
     ${o.alternate?'换用另一接收者后为 <b>'+esc(balance(o.alternate))+'</b>。':''}</p>
     <code>${go?goClient:client}</code><pre>${esc(code)}</pre>`
+}
+function lifetimeDetail(id,o){
+  const {input:{sources},client,worker,flag}=lifetimeSource(id)
+  const snippet=file=>`<code>${esc(file)}</code><pre>${esc(sources[file].trimEnd().split('\n').map((s,i)=>(i+1)+'  '+s).join('\n'))}</pre>`
+  const [before,,one,,two]=o.runtime
+  const why=o.unknown.length?'无法确认隐式调用的具体目标，先复核。':o.fail.length?
+    '订单通过对象的构造或清理调用了库存内部方法。':o.trace.length?'路径经过库存公开入口。':'当前构建中没有找到写入路径。'
+  return `<p>依次预留 3 和 −2 件，库存变化为 <b>${before} → ${one} → ${two}</b>。${why}
+    ${flag===undefined?'':'构建参数 BYPASS='+flag+'。'}</p>${snippet(client)}${snippet(worker)}`
 }
 function submissionDetail(id,o){
   const [stock,archive,prepared,submitted,committed]=o.runtime
@@ -67,7 +78,7 @@ function row(record) {
   const go=section==='go-method',dispatch=go||section==='jvm'
   const bucket=section==='database'?classification(o,runtime):''
   const multi=section==='drizzle-audit'
-  const status=multi?(o.gate.some(g=>g[0]==='OWNER_WRITE')?'写入拦截':'需复核'):dispatch?(o.gate.length?(o.gate[0].startsWith('UNRESOLVED')?'需复核':'违规'):'无违规'):
+  const status=section==='native'&&o.unknown.length?'需复核':multi?(o.gate.some(g=>g[0]==='OWNER_WRITE')?'写入拦截':'需复核'):dispatch?(o.gate.length?(o.gate[0].startsWith('UNRESOLVED')?'需复核':'违规'):'无违规'):
     ({review:bucket==='false-block'?'保守误报':'需复核',read:'读取',write:'写入拦截',none:'无写入'})[o.classification]??
     (o.exit===undefined?'已验证':['放行','拦截','输入拒绝','独立审批'][o.exit])
   const evidence=[...o.fail??[],...o.unknown??[],...o.proposal??[]]
@@ -77,7 +88,7 @@ function row(record) {
     evidence[0]??o.gate?.[0]?.toString()??o.sites?.[0]?.toString()??(o.entry?o.entry+' → '+o.write:o.signature??o.query??o.tool??o.command??
       (adapters?'入口可达 · '+adapters.join(' / '):'查看详情'))
   const detail=JSON.stringify({...o,...(adapters?{adapters}:{})},null,2)
-  const proof=bucket?databaseView(record,esc):`${dispatch?handleDetail(sample,o,go):multi?submissionDetail(sample,o):''}<pre>${esc(detail)}</pre>`
+  const proof=bucket?databaseView(record,esc):`${section==='native'?lifetimeDetail(sample,o):dispatch?handleDetail(sample,o,go):multi?submissionDetail(sample,o):''}<pre>${esc(detail)}</pre>`
   return `<details id="case/${esc(id)}" data-section="${esc(section)}" data-client="${bucket?'client-'+esc(sample):''}" data-bucket="${bucket}" data-review="${o.classification==='review'?'db-review':o.unknown?.length?'unknown':o.review?'approval':''}"><summary>
     <span>${sections[section]}</span><b>${esc(sample)}${scenario?' · '+esc(section==='project'?scenarios[scenario]:scenario):''}</b>
     <span class="result c${o.classification==='review'||multi||dispatch&&o.gate.length?1:o.exit}">${status}</span><code>${esc(explanation)}</code><i aria-hidden="true">＋</i></summary>
@@ -185,7 +196,7 @@ ${cost}
 <optgroup label="数据库判定"><option value="precise">写入精确拦截</option><option value="db-review">数据库复核</option><option value="write-review">写入需复核</option><option value="false-block">非写入仍拦截</option><option value="clean">非写入放行</option></optgroup>
 <optgroup label="数据库客户端">${clientOptions(rows,esc)}</optgroup></select>
 <input type="search" aria-label="查找证据" placeholder="查规则、语言或文件路径"><button>重置</button></div>
-<p>展开查看源码、运行结果与判定。试试 <a href="#case/database/rusqlite/rollback">事务回滚</a>、<a href="#case/database/tag/late">延迟写入</a> 或 <a href="#case/jvm/openReceiver">动态分派</a>、<a href="#case/go-method/ReflectedConditional">Go 接口反射</a>、<a href="#case/drizzle-audit/twiceAwait">两次等待同一查询</a>。</p>
+<p>展开查看源码、运行结果与判定。试试 <a href="#case/native/localDestructor">C++ 析构</a>、<a href="#case/database/rusqlite/rollback">事务回滚</a>、<a href="#case/database/tag/late">延迟写入</a> 或 <a href="#case/jvm/openReceiver">动态分派</a>、<a href="#case/go-method/ReflectedConditional">Go 接口反射</a>、<a href="#case/drizzle-audit/twiceAwait">两次等待同一查询</a>。</p>
 <div id="breakdown" hidden>${Object.entries({precise:'明确越权','write-review':'写入需复核','false-block':'保守误报',clean:'非写入放行'}).map(([key,label])=>`<span>${label} <b data-count="${key}"></b></span>`).join('')}</div>
 ${rows.map(row).join('')}<p hidden id="empty">未找到匹配项，试试重置筛选。</p></article>
 <footer>受测文件 ${inputs.files} 项 · 摘要 ${esc(inputs.sha256)}<br>测评结果 SHA-256 ${esc(sha256)}</footer></main>

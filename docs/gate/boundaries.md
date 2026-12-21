@@ -42,6 +42,8 @@ node compiler/cli.mjs explain "$id" --model "$m"
 
 [只读阅读器](reader.md)可直接使用 `dispatch-unknown.json`。`explain` 的 `proof.candidates` 包含可复核的声明位置。L1 只对精确匹配的跨模块所有者函数附加 `surface`，`entry` 为公开入口，`private` 为未公开。将 `Hold` 与 `Reserve` 同时声明为公开仍无法证明运行时目标。候选不生成调用边，也不能为公开入口补足一条写入路径。
 
+[C++ 生命周期](cpp-lifetimes.md)还会追踪离开函数时的析构、默认成员、基类和容器清理，包含真实余额与两份翻译单元的对照。
+
 ## 多种构建配置
 
 `invaria.analysis.json` 为可选的受保护构建信息。下例与[实际样例](../../examples/boundaries/native/invaria.analysis.json)一致。

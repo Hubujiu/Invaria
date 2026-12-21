@@ -171,6 +171,17 @@ def exact_objects(obj, binary, unary):
         if n.kind == K.CALL_EXPR and n.referenced and n.referenced.kind == K.CONSTRUCTOR:
             objects.append(n.referenced.semantic_parent)
             continue
+        if n.kind == K.CXX_NEW_EXPR:
+            # Ordinary single-object new. The new-expression's own result
+            # type precedes the implicit upcast. Exclude placement and array
+            # allocations with extra expression operands.
+            typ = n.type.get_canonical()
+            kids = [x for x in n.get_children() if x.kind.is_expression()]
+            if (typ.kind != c.TypeKind.POINTER or typ.get_pointee().kind != c.TypeKind.RECORD or
+                    len(kids) != 1 or kids[0].kind not in (K.CALL_EXPR, K.INIT_LIST_EXPR)):
+                return []
+            objects.append(typ.get_pointee().get_declaration().get_definition())
+            continue
         if n.kind in (K.PAREN_EXPR, K.UNEXPOSED_EXPR, K.CXX_STATIC_CAST_EXPR):
             values = [ch for ch in n.get_children() if ch.kind.is_expression()]
             if n.kind == K.CXX_STATIC_CAST_EXPR:

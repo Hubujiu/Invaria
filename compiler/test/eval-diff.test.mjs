@@ -194,3 +194,13 @@ test('retained builder preparation, execution and committed effects are compared
   assert.deepEqual(compareEvaluations(base,other).regressions.map(r=>r.reason).sort(),
     ['language-evidence-changed','runtime-replaced','runtime-replaced'])
 })
+
+test('implicit C++ calls, build flags, source and measured effects remain inseparable',()=>{
+  const other=copy()
+  other.get('native/localDestructor').observed.trace.pop()
+  other.get('native/macroGuard').observed.flag=1
+  other.get('native/contextOff').observed.runtime[2]--
+  other.get('native/arrayZero').observed.sourceSHA256='0'.repeat(64)
+  assert.deepEqual(compareEvaluations(base,other).regressions.map(r=>r.reason).sort(),
+    ['language-evidence-changed','language-evidence-changed','runtime-replaced','source-replaced'])
+})
