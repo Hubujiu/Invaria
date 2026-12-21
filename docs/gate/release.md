@@ -26,25 +26,26 @@ node compiler/cli.mjs doctor
 | [SQLAlchemy 与 aiosqlite](../../compiler/test/sqlalchemy.lock) | 4 个轮子包，仅供可信数据库运行测试 |
 | [Xerial SQLite JDBC](../../compiler/test/jdbc.lock) | 2 个 Debian 包，测试时提取 JAR 和 JNI，无需系统安装 |
 | [go-sqlite3](../../compiler/test/gosql.lock) | 1 个锁定的 Go 模块源码包，用来核验 C API 头文件并为可信的 Go、C 和 C++ 用例构建 SQLite |
+| [rusqlite](../../compiler/test/rusqlite/Cargo.lock) | 14 个源码包逐一按 Cargo.lock 核对 SHA-256。仅供可信测试在空 Cargo 缓存中使用 SQLite 3.53.2 |
 | [Linux 头文件](../../compiler/adapters/headers.lock) | 4 个 Debian 包，仅提取文件，不运行安装脚本 |
 | [上游样本](../../compiler/test/holdouts.lock) | 3 个固定版本的上游源码归档，不执行上游构建 |
 | [项目锁](../../package-lock.json)和 [MCP 锁](../../integrations/mcp/package-lock.json) | 4 个生产包与 118 个构建、验证和 MCP 归档，按 SHA-512 去重，禁止安装钩子 |
 
-Rust 声明宏的 WASM 引擎随工具提供。[固定工具链、源码及重建步骤](boundaries.md#复现工具与运行测试)独立于上面的 151 个归档。`test:install -- --full` 会分别损坏临时安装中的模块和 SQLite 头文件，确认 `doctor` 以工具错误拒绝。
+Rust 声明宏的 WASM 引擎随工具提供。[固定工具链、源码及重建步骤](boundaries.md#复现工具与运行测试)独立于上面的 165 个归档。`test:install -- --full` 会分别损坏临时安装中的模块和 SQLite 头文件，确认 `doctor` 以工具错误拒绝。
 
 ## 核验数据库证据
 
 `test:orm` 中的 SQLTagStore 实验需要提供 `DatabaseSync.createTagStore` 的 Node.js 版本。验证机和 CI 使用 24.22.3。CLI 做静态检查时不启动 SQLite。
 
-`npm run test:db:reports` 逐行核对[十一组数据库记录](evidence/database-reports.json)与当前用例，检查编号、实际 SQL 或操作、余额、静态分类、门禁结论与定位，再从原始行重新计数。完整打包和 `test:reports` 会自动核对归档。这个核验不启动数据库。使用与记录相同的运行环境，可以重新生成数据并逐字节比较。
+`npm run test:db:reports` 逐行核对[十二组数据库记录](evidence/database-reports.json)与当前用例，检查编号、实际 SQL 或操作、余额、静态分类、门禁结论与定位，再从原始行重新计数。完整打包和 `test:reports` 会自动核对归档。这个核验不启动数据库。使用与记录相同的运行环境，可以重新生成数据并逐字节比较。
 
 ```sh
 unshare -Ucn npm run test:orm
-unshare -Ucn npm run test:jdbc
+unshare -Ucn npm run test:rusqlite
 unshare -Ucn npm run test:db:reports -- --live
 ```
 
-只有修改受信用例或工具并审阅了实际行为后，才由维护者执行 `npm run test:db:reports -- --record` 来替换这十一份报告与摘要。该命令仍逐条核对预期操作和结果。在临时解压目录中，`distribution.sh --full` 还会保持计数不变，单独篡改一条余额并确认审核拒绝。
+只有修改受信用例或工具并审阅了实际行为后，才由维护者执行 `npm run test:db:reports -- --record` 来替换这十二份报告与摘要。该命令仍逐条核对预期操作和结果。在临时解压目录中，`distribution.sh --full` 还会保持计数不变，单独篡改一条余额并确认审核拒绝。
 
 ## 从源码生成发行物
 
@@ -71,7 +72,7 @@ unshare -Ucn bash compiler/test/distribution.sh output --full
 
 从可信的工具副本运行 `bash compiler/test/distribution.sh 发行目录`。先经独立渠道确认清单摘要或签名，再使用脚本。脚本会核对发行清单，解压两个 ZIP 到临时目录，核对包内 `SHA256SUMS`，清空 HOME 和缓存，禁用网络依赖。它使用禁用工具搜索路径的 Node 运行精简包，核对十一个项目的正常路由与违规 PR，以及四份未知模型的解释，还验证 6 份契约模型、索引与审批状态。精简包共 32 份模型。随后核验本地 MCP、安装包与 HTML。还会复测两种 MCP 模式的实际输入输出长度，逐字节核对计量记录。用 `unshare -Ucn` 或同等隔离机制从操作系统层断网。
 
-`--full` 需要系统的 `libsqlite3.so.0`、GCC、G++、C 开发头文件和 `unzip`，用于 JDBC、Go、C 与 C++ 的真实运行测试。`--full` 额外在解压的目录中完成离线分析器安装、依赖核验、上游扫描与回调分组重放、合并演练、Git 复验、浏览器渲染、10,000 个文件的容量测试、报告审计和二次发行。脚本最后比较独立 HTML、CLI、完整 ZIP 和精简 ZIP 的四个 SHA-256。两份 ZIP 中的 `SHA256SUMS` 与同包内的摘要用于发现损坏，不能证明来源可信。
+`--full` 需要系统的 `libsqlite3.so.0`、GCC、G++、C 开发头文件、`unzip`、rustc 和 Cargo 1.85.1，供 JDBC、Go、Rust、C 与 C++ 的真实运行测试使用。`--full` 额外在解压的目录中完成离线分析器安装、依赖核验、上游扫描与回调分组重放、合并演练、Git 复验、浏览器渲染、10,000 个文件的容量测试、报告审计和二次发行。脚本最后比较独立 HTML、CLI、完整 ZIP 和精简 ZIP 的四个 SHA-256。两份 ZIP 中的 `SHA256SUMS` 与同包内的摘要用于发现损坏，不能证明来源可信。
 
 审计时用当前代码重新计算 220 个场景的地图、摘要、SARIF 和判定，并重建合集进行逐字节核对。负向测试会在临时副本末尾多写一个换行，确认旧合集会被拒绝。发行时另外比对 55 份导航文本和 7 份新增查询结果与相应 CLI 实测输出的摘要，用完整快照复核十六语仓库的 52 个文件。记录工具按清单选择截图与样例，避免把其他输出混进发行物。
 

@@ -1,5 +1,5 @@
-> invaria-demo@0.5.0 test:orm
-> node compiler/test/sqlalchemy-runtime.mjs && node compiler/test/tag-runtime.mjs && node compiler/test/builder-runtime.mjs
+> invaria-demo@0.6.0 test:orm
+> node compiler/test/sqlalchemy-runtime.mjs && node compiler/test/tag-runtime.mjs && node compiler/test/builder-runtime.mjs && node compiler/test/knex-runtime.mjs
 
 PASS SQLAlchemy 2.0.59 SQLite 3.53.1 {
   "cases": 45,
@@ -32,18 +32,18 @@ PASS direct aiosqlite 0.22.1 SQLite 3.53.1 {
   "nonWrites": 6
 }
 PASS Kysely 0.28.21 node:sqlite 3.54.1 {
-  "cases": 20,
-  "writes": 15,
-  "preciseWrites": 10,
+  "cases": 25,
+  "writes": 19,
+  "preciseWrites": 14,
   "uncertainWrites": 5,
-  "nonWrites": 5,
+  "nonWrites": 6,
   "review": 5
 }
 PASS node:sqlite tag store, actual row triggers and injected tags {
-  "cases": 23,
-  "writes": 18,
-  "preciseWrites": 10,
-  "uncertainWrites": 8,
+  "cases": 28,
+  "writes": 23,
+  "preciseWrites": 16,
+  "uncertainWrites": 7,
   "nonWrites": 5
 }
 PASS injected Knex 3.3.0 node:sqlite 3.54.1 row triggers {
@@ -54,8 +54,15 @@ PASS injected Knex 3.3.0 node:sqlite 3.54.1 row triggers {
   "nonWrites": 16,
   "reviewNonWrites": 3
 }
+PASS Knex 3.3.0 node:sqlite via synchronous statement bridge SQLite 3.54.1 driver statements + row triggers {
+  "cases": 51,
+  "writes": 37,
+  "preciseWrites": 24,
+  "uncertainWrites": 13,
+  "nonWrites": 14
+}
 
-> invaria-demo@0.5.0 test:db:reports
+> invaria-demo@0.6.0 test:db:reports
 > node compiler/test/database-reports.mjs --live
 
-PASS database evidence --live {"cases":320,"writes":255,"preciseWrites":138,"uncertainWrites":117,"nonWrites":65,"reviewNonWrites":3}
+PASS database evidence --live {"cases":469,"writes":370,"preciseWrites":228,"uncertainWrites":142,"nonWrites":99,"reviewNonWrites":3}

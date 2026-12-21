@@ -1,8 +1,9 @@
 """Rust source modules, explicit use trees, static storage, and C ABI declarations."""
 from syntax import field, first, text, walk, comment, header
-from rust_macros import macro_shadows, review_attribute, standard_macro
+from rust_macros import executable_arguments, macro_shadows, review_attribute, standard_macro
 from rust_dispatch import Methods
-from rust_names import parts, uses
+from rust_names import driver_imports, param_macros, parts, uses
+from rust_sql import Rusqlite
 from sql_hints import rust_argument
 
 reads = {'load', 'len', 'is_empty', 'contains', 'contains_key', 'capacity', 'is_none', 'is_some'}
@@ -185,11 +186,13 @@ def locate(path, context, imports, imported=False):
 
 def analyze(g, roots, profile, loc, macro_imports):
     modules = {f: rust_module(f) for f in roots}
+    drivers = driver_imports(roots)
     defs, owners, aliases = {}, {}, []
     methods = Methods()
     for file, root in roots.items():
         mod = modules[file]
         shadows = macro_shadows(root)
+        params = param_macros(drivers.get(file, {}))
         for n in walk(root):
             methods.binding(n)
             where = loc(file, n.start_byte, n.end_byte)
@@ -197,7 +200,9 @@ def analyze(g, roots, profile, loc, macro_imports):
                 if reason := review_attribute(n):
                     g.problem(where,reason)
             if n.type == 'macro_invocation' and (not standard_macro(n) or text(field(n,'macro')) in shadows):
-                g.problem(where, "Rust expansion is not modeled: "+text(field(n,'macro'))+"!")
+                name = text(field(n, 'macro'))
+                if name not in params or executable_arguments(n):
+                    g.problem(where, "Rust expansion is not modeled: "+name+"!")
             if n.type == 'macro_definition':
                 g.problem(where, 'Rust macro bodies require expansion')
             if n.type == 'mod_item' and 'path' in attributes(n):
@@ -286,10 +291,10 @@ def analyze(g, roots, profile, loc, macro_imports):
             break
         aliases = pending
     for file, root in roots.items():
-        inspect(g, file, root, modules[file], defs, owners, loc, methods, macro_imports.get(file, {}))
+        inspect(g, file, root, modules[file], defs, owners, loc, methods, macro_imports.get(file, {}), drivers.get(file))
 
 
-def inspect(g, file, root, mod, defs, owners, loc, methods, macro_imports):
+def inspect(g, file, root, mod, defs, owners, loc, methods, macro_imports, driver):
     imports, locals_at = {}, {}
     pending_functions = {}
     names = {path[-1] for path in defs}
@@ -358,6 +363,8 @@ def inspect(g, file, root, mod, defs, owners, loc, methods, macro_imports):
     def local_at(key,n):
         return next((r for r in reversed(locals_at.get(key, ())) if r[0] <= n.start_byte < r[1]), None)
 
+    sql = Rusqlite(root, driver, local_at, lambda n: loc(file, n.start_byte, n.end_byte)) if driver else None
+
     def visit(n, caller, context):
         if n.type == 'macro_invocation' and text(field(n, 'macro')) == 'stringify':
             return
@@ -368,9 +375,10 @@ def inspect(g, file, root, mod, defs, owners, loc, methods, macro_imports):
             caller = owners.get((file, n))
         if n.type == 'mod_item':
             context = context + (text(field(n, 'name')),)
+        client = sql and sql.inspect(g, n, caller)
         if n.type == 'call_expression':
             here=loc(file,n.start_byte,n.end_byte)
-            bound=methods.names and methods.inspect(g,n,here,caller,context,imports,local_at,locate)
+            bound=client or (methods.names and methods.inspect(g,n,here,caller,context,imports,local_at,locate))
             if not bound and (arg:=rust_argument(n,local_at)):
                 g.data.setdefault('queries',[])
                 g.add('queries',here,**{'from':caller or file+'#<module>'},unbound=True,hint=arg)
@@ -397,6 +405,9 @@ def inspect(g, file, root, mod, defs, owners, loc, methods, macro_imports):
             if not target and key in methods.types:
                 return
         if not target:
+            if (len(path) > 1 and first_name in ('std', 'alloc', 'core') and
+                    first_name not in imports and (first_name,) not in prefixes):
+                return  # std::mem::replace is not a bare project function named replace
             if first_name in ('crate', 'super', 'self') or path[-1] in names or first_name in imports:
                 g.problem(site, 'Unresolved Rust reference ' + '::'.join(path))
             return

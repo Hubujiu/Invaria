@@ -1,19 +1,42 @@
-> invaria-demo@0.5.0 test:jdbc
-> node compiler/test/jdbc-runtime.mjs
+> invaria-demo@0.6.0 test:rusqlite
+> node compiler/test/jdbc-runtime.mjs --rust
 
 PASS JDBC 3.46.1.3 SQLite 3.46.1 row events including rollback {
-  "cases": 25,
-  "writes": 20,
-  "preciseWrites": 13,
+  "cases": 34,
+  "writes": 27,
+  "preciseWrites": 20,
   "uncertainWrites": 7,
-  "nonWrites": 5
+  "nonWrites": 7
 }
 PASS SQLAlchemy seed → reflected Java reservation → Kysely storefront 12 → 9
 PASS bypass and both runtime choices, 12 successful reservations in 32 concurrent attempts, no overdraft
+   Compiling find-msvc-tools v0.1.18
+   Compiling shlex v2.0.1
+   Compiling cc v1.15.0
+   Compiling vcpkg v0.2.15
+   Compiling pkg-config v0.3.34
+   Compiling foldhash v0.2.0
+   Compiling hashbrown v0.17.2
+   Compiling hashlink v0.12.3
+   Compiling libsqlite3-sys v0.38.2
+   Compiling bitflags v2.13.2
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling smallvec v1.16.7
+   Compiling fallible-iterator v0.3.0
+   Compiling rusqlite v0.40.2
+   Compiling invaria-rust-sample v0.6.0 (<trusted jdbc fixture>)
+    Finished `dev` profile [unoptimized] target(s) in 13.24s
+PASS rusqlite 0.40.2 SQLite 3.53.2 rustc 1.85.1 (4eb161250 2025-03-15) (built from a source tarball) cargo 1.85.1 (d73d2caf9 2024-12-31) receives Java balance 9 and cross-checks every result with node:sqlite {
+  "cases": 73,
+  "writes": 56,
+  "preciseWrites": 43,
+  "uncertainWrites": 13,
+  "nonWrites": 17
+}
 PASS database/sql v1.14.55 SQLite 3.55.0 receives Java balance 9 {
-  "cases": 23,
-  "writes": 19,
-  "preciseWrites": 13,
+  "cases": 29,
+  "writes": 25,
+  "preciseWrites": 19,
   "uncertainWrites": 6,
   "nonWrites": 4
 }

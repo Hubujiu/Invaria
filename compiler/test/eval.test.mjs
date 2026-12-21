@@ -67,6 +67,8 @@ test('recomputing a checksum cannot bless a missed rule, wrong column, duplicate
     ['project/java/unknown',o=>{o.exit=0;o.unknown=[]}],
     ['database/jdbc/statementBatch',o=>{o.classification='review'}],
     ['database/tag/multiple',o=>{o.sites[0][3]++}],
+    ['database/rusqlite/next',o=>{o.sites[0][2]--}],
+    ['database/rusqlite/no_step',o=>{o.classification='write'}],
     ['navigation/stale-guide',o=>{o.after=1}],
     ['navigation/fts-unicode',o=>{o.rows[0][2]--}],
     ['navigation/fts-rename',o=>{o.counts.removed=0}],

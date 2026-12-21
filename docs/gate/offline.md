@@ -49,13 +49,13 @@ npm run test:workflow
 npm run test:holdouts
 npm run test:django
 npm run test:orm
-npm run test:jdbc
+npm run test:rusqlite
 npm run test:db:reports -- --live
 npm run verify:all
 npm run test:reports
 ```
 
-`test:bundles` 会独立重算报告摘要，要求分析器、SDK 和 Node 版本与[记录](evidence/doctor.json)一致。`verify:all` 从受审样例重建结果。`test:jdbc` 的真实驱动测试需 `libsqlite3.so.0`、GCC、G++、C 开发头文件和 `unzip`。`test:runtime`、`test:runtime:boundaries` 和 `test:runtime:clients` 还需本机的 Rust、C/C++、Mono 等编译器与运行时。仅对可信样例执行运行测试，正式 PR 检查不加载候选项目为程序。正式编译、PR、导航和复验不需要大模型服务。对照 AEL 和 Codebase Memory 须另备官方二进制。
+`test:bundles` 会独立重算报告摘要，要求分析器、SDK 和 Node 版本与[记录](evidence/doctor.json)一致。`verify:all` 从受审样例重建结果。`test:jdbc` 的真实驱动测试需 `libsqlite3.so.0`、GCC、G++、C 开发头文件和 `unzip`。`test:rusqlite` 包含 `test:jdbc`，还需 rustc 和 Cargo 1.85.1。可通过 `INVARIA_RUSTC` 和 `INVARIA_CARGO` 指向已安装的工具链。正式分析 Rust 只需随工具分发的解析器和宏引擎。`test:runtime`、`test:runtime:boundaries` 和 `test:runtime:clients` 还需本机的 Rust、C/C++、Mono 等编译器与运行时。仅对可信样例执行运行测试，正式 PR 检查不加载候选项目为程序。正式编译、PR、导航和复验不需要大模型服务。对照 AEL 和 Codebase Memory 须另备官方二进制。
 
 ## 延伸阅读
 

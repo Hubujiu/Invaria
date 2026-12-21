@@ -5,13 +5,13 @@
   "mode": "check",
   "release": "0.6.0",
   "inputs": {
-    "files": 496,
-    "sha256": "6593bd20f3f25c0cff867da0423e958d2de89636bd7a4885ec803f9a2c152814",
-    "manifest": "8d82ec6f31159f01778fd71f3e896d6ae78c2a06b1296a1fa28009f246a87d47",
-    "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
+    "files": 504,
+    "sha256": "b785b36882c7f2dff83061623cffe1cd0027376dfe3633afcadd02dce1f4d0c7",
+    "manifest": "f4b4dd1ea1ead76ffd38a167fe424d56f2dae4d8a54e7f048a29609e326939c6",
+    "database": "f4071763567d67124e23abf02c5e08a34d78ccf7e67db793e7dde4e79024c202"
   },
-  "sha256": "e9a63d8bb3e222d7327ccc2f706b88ffc72bca0a7169153532cce1b55ebb6578",
-  "passed": 698,
+  "sha256": "08ea67eda0fdeef2ef984182284882fc19d9983366de53aa6b239b61f6ad13a7",
+  "passed": 771,
   "failed": 0,
   "categories": {
     "jvm": 42,
@@ -21,7 +21,7 @@
     "cli": 23,
     "mcp": 11,
     "navigation": 21,
-    "database": 396
+    "database": 469
   },
   "states": {
     "pass": 59,

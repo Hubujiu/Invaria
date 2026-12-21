@@ -13,6 +13,7 @@ import * as knex from '../test/knex-cases.mjs'
 import * as aio from '../test/aiosqlite-cases.mjs'
 import * as jdbc from '../test/jdbc-cases.mjs'
 import * as go from '../test/gosql-cases.mjs'
+import * as rust from '../test/rusqlite-cases.mjs'
 import { nativeSources,nativeSQL } from '../test/native-sql-cases.mjs'
 import { injected } from '../test/opaque-clients.mjs'
 
@@ -65,8 +66,10 @@ export function database(record) {
   shared('builder',builder)
   shared('knex',knex)
   shared('aiosqlite',aio)
-  const mixed=reader(fixture('jdbc').input)({...injected,...nativeSources,[jdbc.file]:jdbc.probes,[go.file]:go.probes})
+  const mixed=reader(fixture('jdbc').input)({...injected,...nativeSources,
+    [jdbc.file]:jdbc.probes,[go.file]:go.probes,[rust.file]:rust.probes})
   shared('jdbc',jdbc,mixed)
   shared('gosql',go,mixed)
+  shared('rusqlite',rust,mixed)
   for(const s of nativeSQL)shared(s.ext+'-sql',s,mixed)
 }

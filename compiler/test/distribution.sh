@@ -177,7 +177,7 @@ PY
   npm run test:django
   npm run test:orm
   python3 -I compiler/test/native-sql-header.py
-  npm run test:jdbc
+  npm run test:rusqlite
   npm run test:db:reports -- --live
   # Change a single observation while leaving all aggregate counts intact.
   # The evidence verifier must reject it before checking the next release.

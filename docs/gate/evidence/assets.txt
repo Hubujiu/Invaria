@@ -3,6 +3,7 @@ django 3 pinned archives
 sqlalchemy 4 pinned archives
 jdbc 2 pinned archives
 gosql 1 pinned archives
+rusqlite 14 pinned archives
 headers 4 pinned archives
 holdouts 3 pinned archives
 npm 4 pinned archives

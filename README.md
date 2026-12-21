@@ -57,8 +57,8 @@ node compiler/cli.mjs pr --root output/sqlite-history --base bad --head fixed --
 - `npm run verify:all` 从空索引执行合规、绕写、修复、未知、私有入口与规则审批场景并验证浏览器渲染。
 - `npm run test:reports` 检查地图、摘要和诊断是否与当前工具和模型一致。`npm run test:capacity` 实测 10,000 个文件的上限及超限退出。
 - `npm run test:bundles` 使用[留存的 Git 历史](docs/gate/evidence/run.json)独立复算。`npm run test:workflow` 只用可信基线演练合并。
-- `npm run verify:boundaries` 专门检查动态绑定与数据库边界。`npm run test:runtime:boundaries` 编译并运行可信样例。`npm run test:runtime:clients` 复核 16 种语言交给外部客户端的参数。`npm run test:orm`、`npm run test:jdbc` 核对异步与同步接口、Go 及 C / C++ 的实际数据库操作。
-- `npm run test:focused` 重放三笔独立 PR，检查 [C++ 虚调用与嵌套宏](docs/gate/evidence/cpp-review.png)、[注入式 Knex 查询](docs/gate/evidence/knex-review.png)和[反射选择读写](docs/gate/evidence/reflect-review.png)。在 `output/focused/{cpp,knex,reflect}/pr` 打开对应的 `index.html`。执行完 `test:orm` 与 `test:jdbc` 后，可以用 `npm run test:db:reports -- --live` 核实运行记录。
+- `npm run verify:boundaries` 专门检查动态绑定与数据库边界。`npm run test:runtime:boundaries` 编译并运行可信样例。`npm run test:runtime:clients` 复核 16 种语言交给外部客户端的参数。`npm run test:orm` 与 `npm run test:rusqlite` 复验真实数据库。后者包含 `test:jdbc`，还会用 Rust 驱动和 Node 独立复核[执行轨迹与库存变化](docs/gate/evidence/rusqlite-runtime.json)。
+- `npm run test:focused` 重放三笔独立 PR，检查 [C++ 虚调用与嵌套宏](docs/gate/evidence/cpp-review.png)、[注入式 Knex 查询](docs/gate/evidence/knex-review.png)和[反射选择读写](docs/gate/evidence/reflect-review.png)。在 `output/focused/{cpp,knex,reflect}/pr` 打开对应的 `index.html`。执行完 `test:orm` 与 `test:rusqlite` 后，可以用 `npm run test:db:reports -- --live` 核实运行记录。
 - `npm run test:runtime` 编译执行可信正反例。`npm run test:sqlite`、`npm run test:django` 和 `npm run test:mcp` 分别验证数据库行为和只读协议。依赖见[部署说明](docs/gate/production.md)。
 - [导航示例](docs/gate/reader.md)列出精简包的使用方法。用 `find` 找入口，`route` 指向写入行，`changes` 查看受影响的测试，`contracts` 核实各构建回执。大量开放回调可用 `findings --group-callbacks` 汇总，再用 `findings --related ID` 逐条展开。只需写入路径时用 MCP 的 [`--compact` 模式](docs/gate/production.md#仅需写入路径的-agent)，[实测](docs/gate/verification.md#mcp-调用成本)包含第一次查询的工具成本。正式启用 CI 前请先固定工作流、强制独立审批并检查真实项目覆盖范围。
 

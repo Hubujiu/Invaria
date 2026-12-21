@@ -14,6 +14,7 @@ import subprocess
 import sys
 import sysconfig
 import tempfile
+import tomllib
 from urllib.request import urlopen
 
 root = Path(__file__).resolve().parents[1]
@@ -74,6 +75,25 @@ def pinned(file, approved):
         raise ValueError('Unverified archive ' + str(file))
 
 
+def crates(lock):
+    """Only the trusted fixture's registry dependencies. No Cargo config or resolution."""
+    expected = {}
+    for package in tomllib.loads(lock.read_text())['package']:
+        name, version = package['name'], package['version']
+        if name == 'invaria-rust-sample' and 'source' not in package:
+            continue
+        if (package['source'] != 'registry+https://github.com/rust-lang/crates.io-index' or
+                not re.fullmatch(r'[a-zA-Z0-9_-]+', name) or
+                not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version) or
+                not re.fullmatch(r'[0-9a-f]{64}', package['checksum'])):
+            raise ValueError('Unexpected crate ' + name)
+        file = f'{name}-{version}.crate'
+        if file in expected:
+            raise ValueError('Duplicate crate ' + name)
+        expected[file] = (name, package['checksum'])
+    return expected
+
+
 def inputs(folder, lock, fetch=False):
     if fetch and not folder.exists():
         with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
@@ -81,6 +101,12 @@ def inputs(folder, lock, fetch=False):
                 subprocess.run([sys.executable,'-I','-m','pip','download','--disable-pip-version-check',
                                 '--only-binary=:all:','--no-deps','--require-hashes','-r',str(lock),'--dest',tmp],
                                check=True,timeout=600)
+            elif folder.name == 'rusqlite':
+                for file, (name, checksum) in crates(lock).items():
+                    target = Path(tmp, file)
+                    with urlopen(f'https://static.crates.io/crates/{name}/{file}', timeout=90) as response:
+                        target.write_bytes(response.read(8 * 1024 * 1024))
+                    pinned(target, {checksum})
             elif folder.name in ('headers', 'jdbc', 'gosql'):
                 hosts = ['https://proxy.golang.org/'] if folder.name == 'gosql' else [
                     'https://deb.debian.org/debian/', 'https://snapshot.debian.org/archive/debian/20261122T000000Z/']
@@ -117,6 +143,9 @@ def inputs_as(name, folder, lock):
             expected[req] = hashes(line)
         def identity(f):
             return '-'.join(f.name.lower().split('-')[:2]) if f.suffix=='.whl' else None
+    elif name == 'rusqlite':
+        expected = {file:{checksum} for file, (_, checksum) in crates(lock).items()}
+        identity = lambda f: f.name
     elif name in ('headers', 'jdbc', 'gosql'):
         expected = {Path(line.split()[1]).name: hashes(line) for line in body.splitlines()}
         identity = lambda f: f.name
@@ -135,7 +164,7 @@ def sources():
     return {name:root/lock for name,lock in [
         ('wheels','compiler/adapters/analysis.lock'), ('django','compiler/test/django.lock'),
         ('sqlalchemy','compiler/test/sqlalchemy.lock'), ('jdbc','compiler/test/jdbc.lock'),
-        ('gosql','compiler/test/gosql.lock'),
+        ('gosql','compiler/test/gosql.lock'), ('rusqlite','compiler/test/rusqlite/Cargo.lock'),
         ('headers','compiler/adapters/headers.lock'), ('holdouts','compiler/test/holdouts.lock')]}
 
 

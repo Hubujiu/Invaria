@@ -48,7 +48,7 @@ node compiler/cli.mjs pr --root output/interop-history --base bad --head fixed -
 | `npm run test:workflow` | 从新的本地 Git 仓库演练 28 个项目的两次合并。源码检出时需已填充的 npm 缓存，完整离线包可从本地归档填充空缓存。Python 资产使用本地 vendor 或已安装的 .invaria |
 | `npm run test:bundles` | 从证据目录独立克隆 34 份 Git 历史，比较 81 组退出码和产物摘要。需使用相同工具版本 |
 | `npm run verify:boundaries` | 从空索引检查反射与动态调用、配置与宏、跨框架绕写，验证原始行号、候选声明和构建切换 |
-| `npm run test:runtime:boundaries`、`npm run test:runtime:clients`、`npm run test:orm` 和 `npm run test:jdbc` | 用真实运行时及 SQLite 复核受审样例。工具与限制见[分派、宏、反射和 ORM](boundaries.md) |
+| `npm run test:runtime:boundaries`、`npm run test:runtime:clients`、`npm run test:orm` 和 `npm run test:rusqlite` | 用真实运行时及 SQLite 复核受审样例。工具与限制见[分派、宏、反射和 ORM](boundaries.md) |
 | `npm run test:holdouts` | 只读已锁定的外部源码切片。源码检出后可先用 `npm run test:holdouts -- --fetch` 下载并验证摘要。离线包自带三份上游归档。加 `-- --measure` 可[测量回调汇总](evidence/callback-cost.json)，需要开发依赖中的分词器 |
 | `npm run test:references` | 可选的参考工具实验，需 AEL 0.3.0 和 Codebase Memory 0.13.0，详见[对照说明](comparison.md) |
 
@@ -69,7 +69,7 @@ L1 只处理逻辑名称、所有权、入口和事实。`src/*` 可显式接收
 | C#、Kotlin、Scala | 语法树与显式命名空间、P/Invoke 外部声明、包、对象、静态成员、导入和局部绑定。数组索引、更新、局部引用和部分容器方法。测试含 C# 常量反射、括号左值、Kotlin 和 Scala 函数值的单次调用、别名与 Scala 的括号索引 |
 | Swift、Dart | Swift 静态属性、限定调用和数组更新，Dart 相对导入、命名空间别名、列表更新。两者均跟踪受限的局部函数引用。Swift 类型不明的值拷贝或引用会保守阻断 |
 | PHP、Ruby、Lua | PHP 静态字段、引用别名与类名大小写规则，受限 `call_user_func`，Ruby 模块常量、方法、插值和受限 `public_send`，Lua 显式 require、本地模块表、常量选择和索引更新。共享表被替换或外传时原有选择需要复核。动态分派无法可靠确认时会产生未知诊断 |
-| SQL（SQLite） | SQLGlot 表声明、读写与语句批次，连接 Python sqlite3、aiosqlite、SQLAlchemy、Node.js DatabaseSync 和 SQLTagStore、Kysely、JDBC、Go database/sql 和 C / C++ SQLite。16 种语言均有[未知客户端参数对照](evidence/client-replay.json) |
+| SQL（SQLite） | SQLGlot 表声明、读写与语句批次，连接 Python sqlite3、aiosqlite、SQLAlchemy、Node.js DatabaseSync 和 SQLTagStore、Kysely、JDBC、Go database/sql、Rust rusqlite 和 C / C++ SQLite。16 种语言均有[未知客户端参数对照](evidence/client-replay.json) |
 
 [注册表](evidence/languages.json)中有 15 个前端，ECMAScript 和 Clang 分别覆盖两种语言。C、C++、Java、Go、TS、JS 有编译器语义支持。Python、Rust 及其余八种语言依靠 AST 或 CST 的源码绑定。[共享声明索引](../../compiler/adapters/extra/declarations.py)和[访问分类](../../compiler/adapters/extra/profiles.py)处理已覆盖的语法形态。它们无法替代完整的类型检查和别名分析。样例通过不能证明其他项目零漏报或零误报。
 

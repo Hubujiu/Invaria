@@ -14,6 +14,7 @@ import * as knex from './knex-cases.mjs'
 import * as aio from './aiosqlite-cases.mjs'
 import * as jdbc from './jdbc-cases.mjs'
 import * as go from './gosql-cases.mjs'
+import * as rust from './rusqlite-cases.mjs'
 import {nativeSQL} from './native-sql-cases.mjs'
 
 const suites=[
@@ -25,6 +26,7 @@ const suites=[
   ['knex',knex.cases,knex.probes],
   ['aiosqlite',aio.cases,[aio.probes,aio.actual]],
   ['jdbc',jdbc.cases,jdbc.probes],['gosql',go.cases,go.probes],
+  ['rusqlite',rust.cases,rust.probes],
   ...nativeSQL.map(s=>[s.ext+'-sql',s.cases,s.probes])
 ]
 const metrics=()=>({cases:0,writes:0,preciseWrites:0,uncertainWrites:0,nonWrites:0,reviewNonWrites:0})
@@ -91,6 +93,22 @@ for(const [name,cases,source] of suites){
   const summary=check(data,cases)
   if(name==='knex'||name==='builder')
     assert.equal(data.knex,JSON.parse(fs.readFileSync(path.join(root,'package.json'))).devDependencies.knex)
+  if(name==='rusqlite'){
+    assert.equal(data.lockSHA256,hash(fs.readFileSync(path.join(root,'compiler/test/rusqlite/Cargo.lock'))))
+    assert.equal(data.driver,'0.40.2')
+    assert.equal(data.sqlite,'3.53.2')
+    assert.equal(data.fromJDBC,9)
+    for(const r of data.records){
+      const verbs=r.sql.map(s=>s.trim().split(/\s+/)[0].toUpperCase())
+      assert.deepEqual(verbs.filter(v=>['UPDATE','INSERT','DELETE'].includes(v)),r.operation?[r.operation]:[],r.id)
+      assert.equal(r.hook,r.id==='no_rows'?'':r.operation,r.id)
+      if(r.classification==='write')assert.equal(r.sites[0][1],r.operation,r.id)
+      if(r.classification==='read')assert(verbs.includes('SELECT'),r.id)
+      if(['rollback','implicit_rollback'].includes(r.id))assert.deepEqual(verbs,['BEGIN','UPDATE','ROLLBACK'])
+      if(['query_inert','no_step','no_map_step','raw_no_step','cached_only','drop_rows'].includes(r.id))
+        assert.deepEqual(verbs,[],r.id)
+    }
+  }
   if(name==='knex')for(const r of data.records) {
     const statements=r.sql.map(s=>s.trim().split(/[\s;]/)[0].toUpperCase())
     const tx=['inTransaction','transactionRead','transactionReturn','transactionIdle'].includes(r.id)

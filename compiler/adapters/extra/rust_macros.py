@@ -11,7 +11,7 @@ import subprocess
 from syntax import field, first, text, walk
 from rust_cfg import select
 from rust_items import ITEMS, at_module, generated_items, local_types
-from rust_names import uses
+from rust_names import driver_imports, param_macros, uses
 
 HERE = Path(__file__).resolve().parent / 'mbe'
 # Only standard macros which do not introduce project bindings. Their actual
@@ -33,6 +33,8 @@ BUILTINS = dict.fromkeys(
 )
 BUILTINS['dbg'] = '($v:expr $(,)?) => { $v }; ' + ARGUMENTS
 BUILTINS['vec'] = '($v:expr; $n:expr) => { ($v, $n) }; ' + ARGUMENTS
+PARAMS = {'params': ARGUMENTS,
+          'named_params': '($($k:literal : $v:expr),+ $(,)?) => { ($($v,)*) };'}
 
 
 def executable_arguments(node):
@@ -420,14 +422,19 @@ def expand(g, roots, parser):
             bodies[file] = bytes(data)
             roots[file] = parser.parse(bodies[file]).root_node
     scopes = {}
-    shadows = {}
+    shadows, builtins = {}, {}
+    drivers = driver_imports(roots)
     for file, root in roots.items():
         shadows[file] = macro_shadows(root)
+        # rusqlite binds values after evaluating every argument. Use the
+        # same expression matcher so nested effects retain physical spans.
+        params = param_macros(drivers.get(file, {}))
+        builtins[file] = {**BUILTINS, **{k: PARAMS[v] for k, v in params.items()}}
         for n in walk(root):
             if n.type != 'macro_invocation':
                 continue
             name = text(field(n, 'macro'))
-            if name in BUILTINS and executable_arguments(n):
+            if name in builtins[file] and executable_arguments(n):
                 if file not in maps:
                     maps[file] = SourceMap(g, file)
                     definitions[file] = {}
@@ -480,7 +487,7 @@ def expand(g, roots, parser):
                 if (
                     not decl
                     and not exported
-                    and name in BUILTINS
+                    and name in builtins[file]
                     and name not in shadows[file]
                     and executable_arguments(n)
                     and inside_function(n)
@@ -489,7 +496,7 @@ def expand(g, roots, parser):
                     # The grouping wrapper is attributed to the outer call.
                     # Its captured arguments retain original byte addresses.
                     decl = Definition(
-                        BUILTINS[name], 0, {k: site[k] for k in ('file', 'line', 'column', 'end')}, 0, True
+                        builtins[file][name], 0, {k: site[k] for k in ('file', 'line', 'column', 'end')}, 0, True
                     )
                 if not decl:
                     continue

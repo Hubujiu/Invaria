@@ -13,6 +13,8 @@ import {compilerDriver} from './drivers.mjs'
 import {injected} from './opaque-clients.mjs'
 import * as go from './gosql-cases.mjs'
 import {verifyGoSQL} from './gosql-runtime.mjs'
+import * as rust from './rusqlite-cases.mjs'
+import {verifyRusqlite} from './rusqlite-runtime.mjs'
 import {nativeSources} from './native-sql-cases.mjs'
 import {verifyNativeSQL} from './native-sql-runtime.mjs'
 import {hash,json} from '../snapshot.mjs'
@@ -44,7 +46,9 @@ try {
   run(python,['-I','-m','pip','--isolated','--disable-pip-version-check','install','--no-index',
     '--no-compile','--no-cache-dir','--find-links',assets('sqlalchemy'),'--target',path.join(cwd,'deps'),
     '--require-hashes','--only-binary=:all:','--no-deps','-r',path.join(root,'compiler/test/sqlalchemy.lock')])
-  const sources={...input.sources,...injected,...nativeSources,[file]:probes,[go.file]:go.probes}
+  const withRust=process.argv.includes('--rust')
+  const sources={...input.sources,...injected,...nativeSources,[file]:probes,[go.file]:go.probes,
+    ...(withRust?{[rust.file]:rust.probes}:{})}
   const model=compile({...input,sources})
   const variants={
     'src/catalog/Bypass.java':bad.replace('class Report','class Bypass'),
@@ -102,6 +106,7 @@ print(sqlalchemy.__version__)`])
   console.log('PASS JDBC',driver,'SQLite',sqlite,'row events including rollback',json(summary).trim())
   console.log('PASS SQLAlchemy seed → reflected Java reservation → Kysely storefront',fromPython,'→',storefront[0].quantity)
   console.log('PASS bypass and both runtime choices, 12 successful reservations in 32 concurrent attempts, no overdraft')
+  if(withRust)verifyRusqlite({cwd,assets,run,save,dir,model,python})
   const sqliteSource=verifyGoSQL({cwd,assets,run,save,dir,model})
   verifyNativeSQL({driver:sqliteSource,run,save,model,dir})
   const evidence=Object.keys(injected).map(file=>{

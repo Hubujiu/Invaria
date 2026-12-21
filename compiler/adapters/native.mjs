@@ -73,7 +73,7 @@ export const additional = Object.entries({
   id, extensions,
   languages: ({clang:['C','C++'],csharp:['C#'],php:['PHP']})[id],
   resolver: id === 'clang' ? 'libclang AST + USR' : 'Tree-sitter CST + source bindings' +
-    (id === 'csharp' ? ' + explicit P/Invoke' : id === 'rust' ? ' + rust-analyzer macro_rules' : ''),
+    (id === 'csharp' ? ' + explicit P/Invoke' : id === 'rust' ? ' + rust-analyzer macro_rules + rusqlite' : ''),
   extract: (sources,options) => invoke('INVARIA_PYTHON','python3',
     ['-I','-S','-B','-X','utf8','extra/adapter.py',id], JSON.stringify(sources),
     {...(options ? {INVARIA_PROFILE:JSON.stringify(options)} : {}),...(id==='rust'?{INVARIA_NODE:process.execPath}:{})})

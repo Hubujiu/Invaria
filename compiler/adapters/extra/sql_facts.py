@@ -1,5 +1,6 @@
 """Static SQLite syntax. Never connect, prepare, load extensions, or execute source SQL."""
 import logging
+import re
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import SqlglotError
@@ -14,10 +15,30 @@ class Unsupported(ValueError):
     pass
 
 
-def parse(sql):
+def positional_parameters(sql):
+    # SQLite ?NNN is one bind slot. SQLGlot tokenizes it as '?' followed
+    # by a number. Mask the index without changing offsets, comments or
+    # literals. Never mask a template's own unverified parameter slots.
+    if not re.search(r'\?[0-9]', sql):
+        return sql
+    tokens = sqlglot.tokenize(sql, read='sqlite')
+    chars = list(sql)
+    for mark, number in zip(tokens, tokens[1:]):
+        if (mark.token_type.name == 'PLACEHOLDER' and mark.text == '?' and
+                number.token_type.name == 'NUMBER' and number.start == mark.end + 1):
+            if (not re.fullmatch('[0-9]{1,5}', number.text) or
+                    not 1 <= int(number.text) <= 32766):
+                raise Unsupported('Unsupported SQLite bind index')
+            chars[number.start:number.end + 1] = ' ' * len(number.text)
+    return ''.join(chars)
+
+
+def parse(sql, *, numbered=False):
     if not sql.strip() or len(sql) > LIMIT:
         raise Unsupported('Empty or oversized SQL statement')
     try:
+        if numbered:
+            sql = positional_parameters(sql)
         statements = [s for s in sqlglot.parse(sql, read='sqlite')
                       if s is not None and not isinstance(s,exp.Semicolon)]
     except (SqlglotError, RecursionError, ValueError, OverflowError) as e:
@@ -92,7 +113,7 @@ def queries(batch):
     rows = []
     for request in batch:
         try:
-            statements = parse(request['sql'])
+            statements = parse(request['sql'], numbered='templateParameters' not in request)
             if request.get('referencesOnly'):
                 # This is an opaque client. Even a syntactically definite DML
                 # statement cannot establish its connection or execution.

@@ -2,13 +2,13 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 496,
-    "sha256": "6593bd20f3f25c0cff867da0423e958d2de89636bd7a4885ec803f9a2c152814",
-    "manifest": "8d82ec6f31159f01778fd71f3e896d6ae78c2a06b1296a1fa28009f246a87d47",
-    "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
+    "files": 504,
+    "sha256": "b785b36882c7f2dff83061623cffe1cd0027376dfe3633afcadd02dce1f4d0c7",
+    "manifest": "f4b4dd1ea1ead76ffd38a167fe424d56f2dae4d8a54e7f048a29609e326939c6",
+    "database": "f4071763567d67124e23abf02c5e08a34d78ccf7e67db793e7dde4e79024c202"
   },
   "summary": {
-    "passed": 698,
+    "passed": 771,
     "failed": 0,
     "categories": {
       "jvm": 42,
@@ -18,7 +18,7 @@
       "cli": 23,
       "mcp": 11,
       "navigation": 21,
-      "database": 396
+      "database": 469
     },
     "states": {
       "pass": 59,
@@ -70,11 +70,11 @@
     }
   },
   "database": {
-    "cases": 396,
-    "writes": 314,
-    "preciseWrites": 185,
-    "uncertainWrites": 129,
-    "nonWrites": 82,
+    "cases": 469,
+    "writes": 370,
+    "preciseWrites": 228,
+    "uncertainWrites": 142,
+    "nonWrites": 99,
     "reviewNonWrites": 3,
     "cohort": {
       "release": "0.5.0",
@@ -96,7 +96,7 @@
         "tag/escape",
         "tag/multiple"
       ],
-      "added": 76
+      "added": 149
     }
   },
   "rows": [
@@ -9507,6 +9507,1282 @@
       }
     },
     {
+      "id": "database/rusqlite/available",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            5,
+            5
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/read_prepared",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            10,
+            87
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/read_next",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            15,
+            117
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/read_mapped",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            20,
+            101
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/read_tx",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            25,
+            31
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/scalar",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/opened",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/prepare_only",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/cached_only",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/no_step",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/no_map_step",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/raw_no_step",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/drop_rows",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/bind_only",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/idle_tx",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/direct",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            80,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            80,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/replace",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            85,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            85,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/erase",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            90,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            90,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/parameters",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            95,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            95,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/named",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            100,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            100,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/nested_parameter",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            105,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            105,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/raw",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            110,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            110,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/escaped",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            115,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            115,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/aliased",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            120,
+            103
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            120,
+            103
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/constant",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            125,
+            79
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            125,
+            79
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/batch",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            130,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            130,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/prepared",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            135,
+            86
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            135,
+            86
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/cached",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            140,
+            95
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            140,
+            95
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/reborrow",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            145,
+            107
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            145,
+            107
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/raw_bind",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            150,
+            153
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            150,
+            153
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/insert_statement",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            155,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            155,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/tx",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            160,
+            31
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            160,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/rollback",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            165,
+            31
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            165,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/implicit_rollback",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            170,
+            31
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            170,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/savepoint",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            175,
+            58
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            175,
+            58
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/tx_prepared",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            180,
+            121
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            180,
+            121
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/returning",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            185,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            185,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/exists",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            190,
+            107
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            190,
+            107
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/next",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            195,
+            137
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            195,
+            137
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/raw_step",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            200,
+            138
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            200,
+            138
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/next_mapped",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            205,
+            185
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            205,
+            185
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/mapped_collect",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            210,
+            114
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            210,
+            114
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/for_rows",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            215,
+            107
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            215,
+            107
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/open_flags",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            220,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            220,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/qualified",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            224,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            224,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/unwrapped",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            229,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            229,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/method",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            234,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            234,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/rule",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            239,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            239,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/dynamic",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            244,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/dynamic_prepare",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            249,
+            40
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/file_name",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            254,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/unknown_batch",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            259,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/changed_text",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            264,
+            130
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/changed_statement",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            269,
+            162
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/unknown_receiver",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            274,
+            25
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/callback",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            279,
+            25
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/choice",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            284,
+            155
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/formatted",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            289,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/no_rows",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            294,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            294,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/indirect",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            299,
+            44
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            299,
+            44
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/generic_fn",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            304,
+            34
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            304,
+            34
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/injected",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            309,
+            21
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            309,
+            21
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/query_closure",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            314,
+            22
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            314,
+            22
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/bind_closure",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            319,
+            29
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            319,
+            29
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/macro_argument",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            324,
+            30
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            324,
+            30
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/named_argument",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            329,
+            31
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            329,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/await_step",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            334,
+            157
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            334,
+            157
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/literal_index",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            339,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            339,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/aliased_mutation",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            344,
+            109
+          ],
+          [
+            "UNRESOLVED",
+            344,
+            115
+          ],
+          [
+            "UNRESOLVED",
+            344,
+            204
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/replacement",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            349,
+            119
+          ],
+          [
+            "UNRESOLVED",
+            349,
+            124
+          ],
+          [
+            "UNRESOLVED",
+            349,
+            214
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/shared_callback",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            354,
+            22
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/rusqlite/query_inert",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/rusqlite/idle_parameter",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
       "id": "database/c-sql/c_select",
       "observed": {
         "classification": "read",
@@ -10419,5 +11695,5 @@
       }
     }
   ],
-  "sha256": "e9a63d8bb3e222d7327ccc2f706b88ffc72bca0a7169153532cce1b55ebb6578"
+  "sha256": "08ea67eda0fdeef2ef984182284882fc19d9983366de53aa6b239b61f6ad13a7"
 }
