@@ -5,7 +5,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import { readModel, release, selectVariant } from '../../compiler/verdict.mjs'
-import { snapshot } from '../../compiler/snapshot.mjs'
+import { limits, snapshot } from '../../compiler/snapshot.mjs'
 import { navigatorFor } from '../../compiler/query.mjs'
 import { route } from '../../compiler/route.mjs'
 
@@ -15,7 +15,8 @@ const tools={
   find:['Find by name, documentation or business phrase. No query lists protected entities.',
     {query:z.string().max(256).optional(),module:pathLike.optional(),...paging}],
   search:['Literal text, one hit per line. Set includeSource=false for positions only.',
-    {query:z.string().min(1).max(256),module:pathLike.optional(),includeSource:z.boolean().optional(),...paging}],
+    {query:z.string().min(1).max(256),module:pathLike.optional(),includeSource:z.boolean().optional(),...paging,
+      offset:z.number().int().min(0).max(limits.bytes).optional()}],
   route:['Get owner, allowed entry and shortest write evidence. Select an exact caller file or symbol from impact. Set includeSource=false for locations only.',
     {entity:pathLike,entry:pathLike.optional(),caller:pathLike.optional(),includeSource:z.boolean().optional()}],
   impact:['Upstream callers of an entity, file or symbol. possible=true lists unresolved alternatives only.',

@@ -1,6 +1,7 @@
 import { excerpt, indexModel, routeData } from './route.mjs'
 import { verdict } from './verdict.mjs'
 import { literal, term } from './search.mjs'
+import { limits } from './snapshot.mjs'
 import { moduleDependencies, possibleCalls, coverageRows, tracePath, testHints } from './graph.mjs'
 
 function integer(value,fallback,min,max) {
@@ -92,7 +93,7 @@ export function navigatorFor(model,{textIndex}={}) {
     return {...stamp,...page(rows,{offset,limit})}
   }
   function search({query,limit,offset,module,includeSource=true}) {
-    return {...stamp,...literal(model,files,textIndex,{query,first:integer(offset,0,0,1000000),
+    return {...stamp,...literal(model,files,textIndex,{query,first:integer(offset,0,0,limits.bytes),
       count:integer(limit,8,1,30),module,includeSource})}
   }
   function impact({target,depth,limit,offset,possible=false}) {

@@ -98,6 +98,29 @@
     "formatting":{"pr":[0,0,0],"files":["src/inventory/index.ts"]},
     "test_edit":{"pr":[0,0,0],"files":[],"proposal":["POLICY_REVIEW@invaria.tests/retry.mjs:1:1"]}
   },
-  "navigation": ["documentation","contract-intent","zero-hits","stale-guide","ambiguous","fts-diff","fts-update","fts-stale","fts-corrupt","compact-discovery","compact-route","mixed","warehouse","graph","graph-possible","graph-delete","graph-new"],
+  "navigation": {
+    "contract-intent":{"query":"数量冲突应拒绝","target":"src/inventory/index.ts#reserve","verifier":"invaria.tests/retry.mjs"},
+    "zero-hits":{"query":"积分折抵规则","total":0},
+    "stale-guide":{"query":"取消时凭预占记录退回","before":1,"after":0},
+    "ambiguous":{"query":"Reserve","entries":["src/inventory/web.js#Reserve","src/packing/supply.go#Reserve"]},
+    "fts-diff":{"queries":28,"hit":["src/inventory/index.ts",4,10]},
+    "fts-update":{"initial":{"files":12,"reused":0,"indexed":12,"removed":0},"repeat":{"files":12,"reused":12,"indexed":0,"removed":0},"changed":{"files":12,"reused":11,"indexed":1,"removed":0}},
+    "fts-stale":{"rejected":true},
+    "fts-corrupt":{"rejected":true},
+    "bounded-memory":{"bytes":12582912,"column":12582908},
+    "large-page":{"total":1000017,"offset":1000004,"last":1000017},
+    "fts-rename":{"counts":{"files":13,"indexed":1,"reused":12,"removed":1},"prior":"src/catalog/old.ts","current":"src/catalog/new.ts"},
+    "fts-unicode":{"rows":[["src/catalog/new.ts",1,23],["src/catalog/new.ts",3,4]],"total":2},
+    "compact-discovery":{"query":"同一订单重试","first":"src/inventory/index.ts#reserve","exit":1},
+    "graph":{"changed":"src/inventory/receipts.ts","reachable":5,"affected":[{"contract":"retry","test":"invaria.tests/retry.mjs","state":"failed"}],"confirmed":3},
+    "graph-possible":{"certain":4,"possible":1,"targets":["src/inventory/Api.java#Hold","src/inventory/Api.java#Reserve"]},
+    "graph-delete":{"file":"src/catalog/promo.ts","change":"removed","entities":["stock"]},
+    "graph-new":{"file":"src/catalog/promo.ts","change":"added","entities":["stock"]}
+  },
+  "measurements": {
+    "documentation":{"name":"market","query":"同一订单重试","entity":"stock","id":"src/inventory/index.ts#reserve","files":12,"routeFiles":3,"fullTokens":1452},
+    "mixed":{"name":"mixed","query":"预留纸箱","entity":"boxes","id":"src/packing/supply.go#Reserve","files":12,"routeFiles":2,"fullTokens":611},
+    "warehouse":{"name":"warehouse","query":"预留批发商品","entity":"bulk","id":"src/inventory/api.cpp#ReserveBulk","files":50,"routeFiles":3,"fullTokens":2663}
+  },
   "budget": {"market":0.25,"mixed":0.42,"warehouse":0.10}
 }

@@ -70,12 +70,15 @@ test('pin-only reader locates two clients, selects one path and returns bounded 
 })
 test('reader refuses incorrect callers, traversal, excessive reads, flags and out of range requests',t=>{
   const {run}=reader(t)
+  const deep=run('search','Reserve','--offset','1000001')
+  assert.equal(deep.status,0)
+  assert.deepEqual(JSON.parse(deep.stdout).rows,[])
   for(const args of [
     ['route','stock','--caller',py],['route','stock','Reserve','--caller','stock'],
     ['find','--caller',py],['impact','stock','--depth','13'],['impact','missing'],['read','/etc/hosts','1'],
     ['read','src/../compiler/cli.mjs','1'],['read',terminal,'0x2'],['read',terminal,'0'],['read',terminal,'4000'],
     ['read',terminal,'1','--lines','13'],['read',terminal,'1','--column','0'],['find','--limit','10000'],
-    ['find','--offset','1000001'],['findings','typo']]){
+    ['find','--offset','1000001'],['search','Reserve','--offset','67108865'],['findings','typo']]){
     const result=run(...args)
     assert.equal(result.status,2,args.join(' '))
     assert.equal(result.stdout,'')

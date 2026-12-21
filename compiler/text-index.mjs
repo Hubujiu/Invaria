@@ -4,12 +4,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { hash, json, strictJSON } from './snapshot.mjs'
 import { fold } from './search.mjs'
 
 const schema='invaria.trigrams/1'
 const manifest='invaria-index.json'
+const lease='.invaria-writer'
+const scratch='.invaria-draft'
 const digest=/^[a-f0-9]{64}$/
 function directory(value,create) {
   const dir=path.resolve(value)
@@ -22,7 +24,8 @@ function directory(value,create) {
 }
 function regular(file,max) {
   const stat=fs.lstatSync(file)
-  if(!stat.isFile() || stat.nlink!==1 || stat.size>max)throw Error('Invalid local index file')
+  if(!stat.isFile() || stat.nlink!==1 || stat.size>max ||
+    (process.getuid && stat.uid!==process.getuid()))throw Error('Invalid local index file')
 }
 function checksum(file) {
   regular(file,512*1024*1024)
@@ -36,39 +39,88 @@ function checksum(file) {
     }
   } finally {fs.closeSync(fd)}
 }
-function metadata(dir) {
-  const file=path.join(dir,manifest)
+function metadata(dir,file=path.join(dir,manifest)) {
   regular(file,4096)
   const meta=strictJSON(fs.readFileSync(file,'utf8'),manifest)
   if(meta?.schema!==schema || typeof meta.model!=='string' || !digest.test(meta.model) ||
     typeof meta.sha256!=='string' || !digest.test(meta.sha256))
     throw Error('Invalid index. Rebuild in a fresh private directory.')
   const database=path.join(dir,meta.sha256+'.sqlite')
+  // A sealed generation is a closed SQLite file. WAL pages or a hot
+  // journal would be additional, unhashed inputs to the reader.
+  if(['-wal','-shm','-journal'].some(s=>fs.existsSync(database+s)))
+    throw Error('Unexpected SQLite sidecar in local text index')
   if(checksum(database)!==meta.sha256)throw Error('Corrupted local text index')
   return {database,model:meta.model}
 }
 function connect(file,readOnly) {
   const db=new DatabaseSync(file,{allowExtension:false,readOnly})
-  db.exec('PRAGMA trusted_schema=OFF; PRAGMA temp_store=MEMORY')
-  if(readOnly)db.exec('PRAGMA query_only=ON')
-  return db
+  try {
+    db.exec('PRAGMA trusted_schema=OFF; PRAGMA temp_store=MEMORY')
+    if(readOnly)db.exec('PRAGMA query_only=ON')
+    return db
+  } catch(e) {db.close();throw e}
 }
 function identity(model) {
   if(model.schema!==2 || !digest.test(model.integrity))throw Error('Indexing requires a verified v2 model')
   return model.integrity
 }
 
+// A process kill must not leave a directory lock forever. SQLite manages
+// the OS lease on an empty file, independently of readers of published data.
+function writer(dir) {
+  const lock=path.join(dir,lease)
+  const names=fs.readdirSync(dir)
+  if(!names.includes(lease)) {
+    if(names.length&&!names.includes(manifest))
+      throw Error('Expected an empty directory or a previous Invaria index')
+    if(names.includes(scratch))throw Error('Unexpected index staging directory')
+    try {fs.closeSync(fs.openSync(lock,'wx',0o600))}
+    catch(e) {if(e.code!=='EEXIST')throw e}
+  }
+  regular(lock,0)
+  const guard=connect(lock,false)
+  try {
+    guard.exec('PRAGMA journal_mode=MEMORY; BEGIN EXCLUSIVE')
+    return guard
+  } catch(e) {
+    guard.close()
+    if(e.errcode===5)throw Error('Another process is building this text index')
+    throw e
+  }
+}
+function recover(dir,work,before) {
+  if(!fs.existsSync(work))return
+  directory(work,false)
+  const names=fs.readdirSync(work)
+  for(const name of names) {
+    if(!['draft','draft-journal',manifest].includes(name))throw Error('Unexpected index staging file')
+    regular(path.join(work,name),512*1024*1024)
+  }
+  // A crash after installing the new database but before the manifest
+  // leaves a complete, checksummed draft. Only remove that exact file.
+  if(names.includes(manifest)&&!names.includes('draft')) {
+    const pending=metadata(dir,path.join(work,manifest))
+    if(before?.database!==pending.database)fs.unlinkSync(pending.database)
+  }
+  for(const name of names)fs.unlinkSync(path.join(work,name))
+  fs.rmdirSync(work)
+}
+
 export function updateIndex(model,value) {
   const id=identity(model),dir=directory(value,true)
-  const lock=path.join(dir,'.building')
-  fs.mkdirSync(lock,{mode:0o700})
-  const stage=path.join(lock,randomUUID()+'.sqlite')
+  const guard=writer(dir)
+  const work=path.join(dir,scratch),stage=path.join(work,'draft')
+  let started=false
   try {
     const before=fs.existsSync(path.join(dir,manifest))?metadata(dir):undefined
-    if(!before && fs.readdirSync(dir).some(f=>f!=='.building'))
+    recover(dir,work,before)
+    if(!before && fs.readdirSync(dir).some(f=>f!==lease))
       throw Error('Expected an empty directory or a previous Invaria index')
     const files=Object.keys(model.sources).sort()
     if(before?.model===id)return {files:files.length,reused:files.length,indexed:0,removed:0}
+    fs.mkdirSync(work,{mode:0o700})
+    started=true
     if(before)fs.copyFileSync(before.database,stage,fs.constants.COPYFILE_EXCL)
     const db=connect(stage,false)
     const counts={files:files.length,reused:0,indexed:0,removed:0}
@@ -102,24 +154,34 @@ export function updateIndex(model,value) {
     } finally { db.close() }
     const sha256=checksum(stage)
     const database=path.join(dir,sha256+'.sqlite')
-    const description=path.join(lock,manifest)
+    const description=path.join(work,manifest)
     fs.writeFileSync(description,json({schema,model:id,sha256}),{mode:0o600,flag:'wx'})
     if(database!==before?.database) {
       fs.chmodSync(stage,0o600)
-      fs.linkSync(stage,database)
-      fs.unlinkSync(stage)
+      if(fs.existsSync(database)) {
+        if(checksum(database)!==sha256)throw Error('Corrupted existing text index generation')
+      }else fs.renameSync(stage,database)
     }
-    fs.renameSync(description,path.join(dir,manifest))
+    try {fs.renameSync(description,path.join(dir,manifest))}
+    catch(e) {
+      if(!fs.existsSync(stage))fs.unlinkSync(database)
+      throw e
+    }
     if(before && database!==before.database)fs.unlinkSync(before.database)
     return counts
-  } finally { fs.rmSync(lock,{recursive:true,force:true}) }
+  } finally {
+    try {if(started)fs.rmSync(work,{recursive:true,force:true})}
+    finally {guard.close()}
+  }
 }
 
 export function openIndex(model,value) {
   const meta=metadata(directory(value,false))
   if(meta.model!==identity(model))throw Error('Stale text index. Run invaria index on the current model.')
   const db=connect(meta.database,true)
-  const lookup=db.prepare('SELECT files.name FROM trigrams JOIN files ON files.id=trigrams.rowid WHERE trigrams MATCH ?')
+  let lookup
+  try {lookup=db.prepare('SELECT files.name FROM trigrams JOIN files ON files.id=trigrams.rowid WHERE trigrams MATCH ?')}
+  catch(e) {db.close();throw e}
   return {
     candidates(needle) {
       const chars=[...needle]

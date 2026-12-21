@@ -63,8 +63,9 @@ export function expectations(manifest) {
     ...gate(spec),quantities:spec.quantities??[12,9,9,12],failed:spec.failed??[]
   })
   for(const [group,ids] of Object.entries({cli:manifest.capabilities.commands,
-    mcp:manifest.capabilities.mcpTools,navigation:manifest.navigation}))
+    mcp:manifest.capabilities.mcpTools,navigation:['compact-route',...Object.keys(manifest.measurements)]}))
     for(const key of ids)expect(group+'/'+key,null)
+  for(const [id,spec] of Object.entries(manifest.navigation))expect('navigation/'+id,spec)
   for(const [key,data] of Object.entries(manifest.observations))expect(key,data)
   return cases
 }
@@ -117,16 +118,26 @@ function metrics(manifest,rows) {
     }
   }
   const cost={}
-  for(const [name,ratio] of Object.entries(manifest.budget)) {
-    const found=rows.find(r=>r.id==='navigation/'+name || r.id==='navigation/documentation' && name==='market')
-    const {fullTokens,routeTokens,files,routeFiles}=found.observed
-    assert([fullTokens,routeTokens,files,routeFiles].every(n=>Number.isSafeInteger(n) && n>0),'Bad navigation measurement '+name)
+  const positive=n=>Number.isSafeInteger(n)&&n>0
+  const compactRoute=rows.find(r=>r.id==='navigation/compact-route').observed
+  assert.equal(compactRoute.exit,1)
+  assert(['catalog','instructions','calls','responses'].every(key=>positive(compactRoute[key])),'Missing compact metrics')
+  sameMembers('measured navigation cases',Object.values(manifest.measurements).map(x=>x.name),Object.keys(manifest.budget))
+  for(const [id,{name,...corpus}] of Object.entries(manifest.measurements)) {
+    const ratio=manifest.budget[name]
+    const found=rows.find(r=>r.id==='navigation/'+id)
+    const {mcp,lookup,follow,routeTokens,...actual}=found.observed
+    assert.deepEqual(actual,corpus,'Mismatched navigation corpus for '+name)
+    const {fullTokens,files,routeFiles}=actual
+    assert([fullTokens,routeTokens,files,routeFiles,lookup,follow].every(positive),'Bad navigation measurement '+name)
     assert(routeTokens/fullTokens<=ratio && routeFiles<files,'Navigation budget exceeded for '+name)
-    const {compact,full}=found.observed.mcp
+    assert.equal(routeTokens,lookup+follow,'Inconsistent navigation cost for '+name)
+    const {compact,full}=mcp
     for(const channel of [compact,full]) {
       assert.equal(channel.first,channel.tools+channel.messages)
-      assert(channel.messages>0 && channel.tools>0)
+      assert(positive(channel.messages)&&positive(channel.tools))
     }
+    assert.equal(compact.tools,compactRoute.catalog+compactRoute.instructions,'Mismatched compact tool cost')
     assert(compact.first<fullTokens && compact.first<full.first,'Compact SDK budget exceeded for '+name)
     cost[name]={files,routeFiles,fullTokens,routeTokens,compactFirst:compact.first,fullFirst:full.first}
   }

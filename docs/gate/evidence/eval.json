@@ -2,13 +2,13 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 484,
-    "sha256": "0a22a660a6da47821c2750b9711d0ce6ad35c4665de5fe7d36bcefbf62ba5fd7",
-    "manifest": "56b84377e86a0534a9fe4009cd3933334f43a06862a9c1fbd18428a06b538b1a",
+    "files": 486,
+    "sha256": "4cfe132ceae2cf41e9914adb99721bb0dd25db90526fdd860d1e3a5e78a0e2c0",
+    "manifest": "d76aeb31d7d4a5460cec8a69d82ee6f3d22f908286c5dcbd238adc57f8eb1d1a",
     "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
   },
   "summary": {
-    "passed": 642,
+    "passed": 646,
     "failed": 0,
     "categories": {
       "policy": 31,
@@ -16,7 +16,7 @@
       "project": 156,
       "cli": 23,
       "mcp": 11,
-      "navigation": 17,
+      "navigation": 21,
       "database": 396
     },
     "states": {
@@ -2584,6 +2584,52 @@
       "id": "navigation/fts-corrupt",
       "observed": {
         "rejected": true
+      }
+    },
+    {
+      "id": "navigation/bounded-memory",
+      "observed": {
+        "bytes": 12582912,
+        "column": 12582908
+      }
+    },
+    {
+      "id": "navigation/large-page",
+      "observed": {
+        "total": 1000017,
+        "offset": 1000004,
+        "last": 1000017
+      }
+    },
+    {
+      "id": "navigation/fts-unicode",
+      "observed": {
+        "rows": [
+          [
+            "src/catalog/new.ts",
+            1,
+            23
+          ],
+          [
+            "src/catalog/new.ts",
+            3,
+            4
+          ]
+        ],
+        "total": 2
+      }
+    },
+    {
+      "id": "navigation/fts-rename",
+      "observed": {
+        "counts": {
+          "files": 13,
+          "reused": 12,
+          "indexed": 1,
+          "removed": 1
+        },
+        "prior": "src/catalog/old.ts",
+        "current": "src/catalog/new.ts"
       }
     },
     {
@@ -9412,5 +9458,5 @@
       }
     }
   ],
-  "sha256": "00fa058a905e2288ec03bb7f249349891a40ca0566b1e34b9fd8bc781abf3de8"
+  "sha256": "d8cbcab0a53f5db66d6bba2e92ec251e104c8e9024b0fac4bdb56d0ba26e3633"
 }

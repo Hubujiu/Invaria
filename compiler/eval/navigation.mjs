@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
 import { navigatorFor } from '../query.mjs'
 import { route } from '../route.mjs'
 import { compile } from '../model.mjs'
@@ -78,6 +79,37 @@ function indexControls(record,dir,good,edited) {
   record('navigation/fts-corrupt',{rejected:true})
 }
 
+function readerControls(record,work) {
+  const result=JSON.parse(execFileSync(process.execPath,['--max-old-space-size=96','compiler/test/search-memory.mjs'],
+    {cwd:root,timeout:30000,encoding:'utf8'}))
+  record('navigation/bounded-memory',result.dense)
+  record('navigation/large-page',result.paging)
+  const dir=path.join(work,'incremental')
+  const old='src/catalog/old.ts',file='src/catalog/new.ts'
+  const body="export const title='🛒盘点条目'\r\n// 北区一号库\r\n// 盘点条目\n"
+  const version=f=>compile({...base,sources:{...base.sources,[f]:body}})
+  const a=version(old),b=version(file)
+  assert.equal(a.diagnostics.length+b.diagnostics.length,0)
+  updateIndex(a,dir)
+  const previous=openIndex(a,dir)
+  try {
+    const counts=updateIndex(b,dir)
+    const current=openIndex(b,dir)
+    try {
+      const nav=navigatorFor(b,{textIndex:current}),slow=navigatorFor(b)
+      const q={module:'catalog',query:'盘点条目',limit:1,includeSource:false}
+      const first=nav.search(q),last=nav.search({...q,offset:first.next})
+      assert.deepEqual(first,slow.search(q))
+      assert.deepEqual(last,slow.search({...q,offset:first.next}))
+      assert.equal(last.next,undefined)
+      const rows=[...first.rows,...last.rows].map(h=>[h.file,h.line,h.column])
+      record('navigation/fts-unicode',{rows,total:first.total})
+      const pinned=navigatorFor(a,{textIndex:previous}).search(q)
+      record('navigation/fts-rename',{counts,prior:pinned.rows[0].file,current:first.rows[0].file})
+    }finally{current.close()}
+  }finally{previous.close()}
+}
+
 function graphControls(models,record) {
   const nav=navigatorFor(models.helper)
   const change=nav.changes()
@@ -129,6 +161,7 @@ export async function navigation(models,record,work) {
   assert.equal(navigatorFor(changed).find({query:phrase}).total,0)
   record('navigation/stale-guide',{query:phrase,before:1,after:0})
   indexControls(record,path.join(work,'fts'),models.public,changed)
+  readerControls(record,work)
   graphControls(models,record)
   record('navigation/documentation',await measure(models.public,query,'stock',target,work))
   const mixed=compile(snapshot(path.join(root,'examples/polyglot/mixed')))

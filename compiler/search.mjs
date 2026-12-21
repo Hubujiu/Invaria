@@ -3,7 +3,15 @@ import { excerpt } from './route.mjs'
 // ASCII folding preserves original UTF-16 offsets. All other code points
 // (including Chinese, accents and astral characters) are matched literally.
 export function fold(s) {
-  return /[^\x00-\x7f]/.test(s)?s.replace(/[A-Z]+/g,t=>t.toLowerCase()):s.toLowerCase()
+  if(!/[A-Z]/.test(s))return s
+  if(!/[^\x00-\x7f]/.test(s))return s.toLowerCase()
+  // replace(callback) retains one object per match. An alternating 12 MiB
+  // source can contain millions. Work in one bounded UTF-16 buffer instead.
+  const data=Buffer.from(s,'utf16le')
+  for(let i=0;i<data.length;i+=2) {
+    if(!data[i+1] && data[i]>=65 && data[i]<=90)data[i]+=32
+  }
+  return data.toString('utf16le')
 }
 export function term(q) {
   if(typeof q!=='string' || !q.trim() || q.length>256 || !q.isWellFormed() || /[\0\r\n]/.test(q))

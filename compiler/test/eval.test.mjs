@@ -61,6 +61,10 @@ test('recomputing a checksum cannot bless a missed rule, wrong column, duplicate
     ['project/java/unknown',o=>{o.exit=0;o.unknown=[]}],
     ['database/jdbc/statementBatch',o=>{o.classification='review'}],
     ['database/tag/multiple',o=>{o.sites[0][3]++}],
+    ['navigation/stale-guide',o=>{o.after=1}],
+    ['navigation/fts-unicode',o=>{o.rows[0][2]--}],
+    ['navigation/fts-rename',o=>{o.counts.removed=0}],
+    ['navigation/graph-possible',o=>{o.certain++}],
     ['project/python/public',o=>{o.exit=1;o.unknown=['UNCERTAIN@src/orders/checkout.py:1:1']}]
   ]){
     const copy=structuredClone(rows)
@@ -84,4 +88,9 @@ test('same-size aggregate tampering and edited SDK observations invalidate the a
   const overspend=structuredClone(report.rows)
   overspend.find(r=>r.id==='navigation/warehouse').observed.routeTokens=100000
   assert.throws(()=>receipt(manifest,inputs,overspend,database),/budget exceeded/)
+  for(const [field,message] of [['fullTokens',/corpus/],['lookup',/Inconsistent navigation cost/]]) {
+    const fabricated=structuredClone(report.rows)
+    fabricated.find(r=>r.id==='navigation/warehouse').observed[field]++
+    assert.throws(()=>receipt(manifest,inputs,fabricated,database),message)
+  }
 })
