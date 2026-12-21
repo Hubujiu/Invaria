@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { sameMembers } from './oracle.mjs'
 import { createHash } from 'node:crypto'
 import { cases as repeated, separate, source as drizzleSource } from '../test/drizzle-audit.mjs'
 import { specimen, file as drizzleFile } from '../test/drizzle-cases.mjs'
@@ -354,6 +355,7 @@ function controls(){
 
 export function dashboard(report) {
   const {summary:s,database:d,inputs,release,sha256,rows}=report,p=s.projects
+  sameMembers('dashboard groups',Object.keys(sections),Object.keys(s.categories))
   const cost=Object.entries(s.cost).map(([k,c])=>`<div class="line">
     <div><b>${titles[k]}</b><small>${c.files} → ${c.routeFiles} 个文件</small></div>
     <div class="cost"><div>${c.routeTokens.toLocaleString('en-US')} / ${c.fullTokens.toLocaleString('en-US')} Token</div>

@@ -11,6 +11,7 @@ import { policyFields } from '../architecture.mjs'
 import { adapters } from '../facts.mjs'
 import { ruleIds } from '../report.mjs'
 import { capabilityCheck, sameMembers, validateReceipt } from './oracle.mjs'
+import { readProbes } from './probes.mjs'
 import { databaseCases } from './database-observations.mjs'
 
 export const root=fileURLToPath(new URL('../../',import.meta.url))
@@ -131,6 +132,7 @@ export function context(rev) {
   assert.match(manifest.release,/^\d+\.\d+\.\d+$/,'Expected a versioned evaluation')
   const versions=packages(source)
   for(const [key,value] of Object.entries(versions))assert.equal(value,manifest.release,'Version drift in '+key)
+  manifest.languageProbes=readProbes(manifest.languageProbes??{},source)
   const stock=Object.keys(config(source,'compiler/eval/stock/receipts.json').observations)
   const projects=checkFixtures(source.names,manifest,stock)
   if(!rev) {

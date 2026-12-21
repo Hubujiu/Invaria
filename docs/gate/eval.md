@@ -68,6 +68,12 @@ CI 将差异写入 `eval-diff.json`。可用[负对照](../../compiler/test/eval
 - 本项目的 PR 使用受信基线执行 `eval:diff -- --candidate <完整合并提交号>`。它从 Git 对象读取合并树，核对两边的回执与输入，再逐例检查退化。随后在基线运行 `eval:check`。内容摘要能发现陈旧和传输损坏，无法证明候选作者确实执行过测评。测试、工具和归档的变更必须由独立审阅者确认，并在可信环境复跑候选版本。接入业务仓库时只需执行架构门禁。
 - [负对照测试](../../compiler/test/eval.test.mjs)模拟同总数的内容篡改、错位行列、重复及缺漏样例、版本漂移、改写业务结果、遗漏未决诊断、错误构建和超预算。
 
+## 接入新的语言实测
+
+为新语言选择 `probe-` 开头的小写标识。`compiler/eval/manifest.json` 的 `languageProbes` 保存案例名和人工审阅的静态预期。`compiler/eval/runtime/<标识>.json` 以相同的案例名保存独立实跑的 `sourceSHA256`、`runtime`，有第二个接收者时再给 `alternate`。既有 Go、C++ 与 Drizzle 案例沿用各自的记录格式。
+
+受信测试单独执行固定程序，正向与拒绝路径都要保留。正式 PR 对比从 Git 树读取普通数据文件。文件多出或缺少、案例对不上、测量字段被静态预期覆盖、源码摘要错误和空运行值都会阻断同步。生成看板时还会核对分组集合，防止新增评测无法在页面中筛选。[读取逻辑](../../compiler/eval/probes.mjs)和[测试](../../compiler/test/eval-probes.test.mjs)可直接复验。
+
 ## 用 Git 数据复核门禁
 
 运行 `node --test compiler/test/eval-git.test.mjs compiler/test/eval-diff.test.mjs`。测试在临时 Git 对象库构造基线和候选树，改写 PR 文件集合、签名和反射目标，按新数据重新计算摘要，验证对照命令仍会阻断。还会分别移除 Java 调用方和库存重试样例。测试不会检出或运行候选代码。

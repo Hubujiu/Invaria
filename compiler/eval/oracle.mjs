@@ -1,6 +1,7 @@
 // Shared by the cheap freshness check and the executable benchmark. This
 // module does not load a candidate adapter, fixture or generated baseline.
 import assert from 'node:assert/strict'
+import { isProbe } from './probes.mjs'
 import { hash } from '../snapshot.mjs'
 
 export function sameMembers(title,a,b) {
@@ -68,7 +69,7 @@ export function expectations(manifest) {
     for(const key of ids)expect(group+'/'+key,null)
   for(const [id,spec] of Object.entries(manifest.navigation))expect('navigation/'+id,spec)
   for(const [suite,probes] of Object.entries(manifest.languageProbes??{})) {
-    assert(['native','go-method','drizzle-audit'].includes(suite),'Unknown runtime suite '+suite)
+    assert(isProbe(suite),'Unknown runtime suite '+suite)
     assert(Object.keys(probes).length,'Empty runtime suite '+suite)
     for(const [key,probe] of Object.entries(probes)) {
       assert.match(key,/^[\w-]+$/)
