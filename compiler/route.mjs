@@ -63,6 +63,16 @@ function offsets(model,file,text) {
   return index.get(file)
 }
 
+const windowStart=(begin,stop,column)=>Math.max(begin,Math.min(stop-200,begin+column-61))
+function showsToken(model,site,token) {
+  if(site.source===undefined || site.file!==token.file || token.line<site.line ||
+     token.line>Math.min(site.end,site.line+11))return false
+  const {begin,stop}=offsets(model,token.file,model.sources[token.file]).span(token.line)
+  const start=windowStart(begin,stop,token.line===site.line?site.column:0)
+  const at=begin+token.column-1
+  return at>=start && at<start+200
+}
+
 export function excerpt(model, file, line, end=line, column=1) {
   if (!Object.hasOwn(model.sources,file) || !Number.isSafeInteger(line) || line<1 ||
       !Number.isSafeInteger(end) || end<line) throw Error('Unknown source or invalid line')
@@ -72,7 +82,7 @@ export function excerpt(model, file, line, end=line, column=1) {
   const snippet=[]
   for(let i=line;i<=Math.min(end,line+11,count);i++){
     const {begin,stop}=span(i)
-    const start=Math.max(begin,Math.min(stop-200,begin+(i===line?column:0)-61))
+    const start=windowStart(begin,stop,i===line?column:0)
     const visible=text.slice(start,Math.min(stop,start+200)).replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g,'')
     snippet.push((start>begin?'…':'')+visible+(start+200<stop?'…':''))
   }
@@ -84,9 +94,32 @@ function shortPath(start, calls) {
   return (names.length>10?[...names.slice(0,4),'…',...names.slice(-4)]:names).join(' → ')
 }
 
-export function externalCalls(model, owner, target) {
+function* externalSites(model,owner,target) {
   const {files,incoming}=indexModel(model)
-  return (incoming.get(target)??[]).filter(c=>!c.kind && files.get(c.file)!==owner)
+  for(const c of incoming.get(target)??[])if(!c.kind && files.get(c.file)!==owner)yield c
+}
+export function externalCalls(model, owner, target) {
+  return [...externalSites(model,owner,target)]
+}
+
+// Keep only the most recent entry per build. The source selector needs the
+// first matching call per file, never all occurrences in large generated files.
+const selections=new WeakMap()
+function selectedCall(model,owner,target,requested) {
+  let state=selections.get(model)
+  if(!state || state.owner!==owner || state.target!==target) {
+    state={owner,target,count:0,files:new Map()}
+    for(const c of externalSites(model,owner,target)){
+      state.count++
+      state.first??=c
+      if(!state.files.has(c.file))state.files.set(c.file,c)
+    }
+    selections.set(model,state)
+  }
+  const {files,edges}=indexModel(model)
+  const caller=requested===undefined?state.first:state.files.get(requested)??
+    edges.get(requested)?.find(c=>c.to===target && files.get(c.file)!==owner)
+  return {caller,count:state.count}
 }
 
 export function routeData(model, id, operation, includeSource=true, requestedCaller) {
@@ -124,8 +157,7 @@ export function routeData(model, id, operation, includeSource=true, requestedCal
       else hit.source=excerpt(model,file,line,end,column)
       const token=site.proof?.spelling
       if(macro && token && label.startsWith('WRITE') && Object.hasOwn(model.sources,token.file) &&
-         ![...result.sites,hit].some(s=>s.source!==undefined&&s.file===token.file&&
-            s.line<=token.line&&token.line<=Math.min(s.end,s.line+11)))
+         ![...result.sites,hit].some(s=>showsToken(model,s,token)))
         hit.tokenSource=excerpt(model,token.file,token.line,token.line,token.column)
     }
     result.sites.push(hit)
@@ -140,12 +172,10 @@ export function routeData(model, id, operation, includeSource=true, requestedCal
   const target = e.targets[e.entries.indexOf(matching[0])]
   const entry = symbols.get(target)
   if (!entry) throw Error('Broken entry: ' + operation)
-  const sites = externalCalls(model,e.owner,target)
-  const caller = requestedCaller===undefined ? sites[0] :
-    sites.find(c=>c.from===requestedCaller || c.file===requestedCaller)
+  const {caller,count}=selectedCall(model,e.owner,target,requestedCaller)
   if (!caller && requestedCaller!==undefined)
     throw Error('No matching external caller. Use impact on the entry to find its callers.')
-  if(sites.length>1) result.externalSites=sites.length
+  if(count>1) result.externalSites=count
   if(caller) show(caller,'CALL',caller.end)
   show(entry,'ENTRY',entry.end)
   const trace=pathToWrite(model,e,target)
@@ -176,12 +206,13 @@ export function route(model,id,operation,caller,includeSource=true) {
     const spelling=proof?.spelling
     const contract=proof?.contract
     const options=proof?.candidates
+    const sameLine=spelling && spelling.file===file && spelling.line===line && spelling.column!==column
     const showToken=spelling && (spelling.file!==file && spelling.file!==origin?.file ||
       tokenSource!==undefined || !includeSource && label.startsWith('WRITE') &&
-        (spelling.file!==file || spelling.line!==line))
+        (spelling.file!==file || spelling.line!==line || sameLine))
     const why=(variant?' ['+variant+']':'')+(proof?' ['+proof.kind+' '+
       proof.detail.slice(0,128).replace(/[\p{Cc}\p{Cf}]/gu,' ')+(origin?' '+origin.file+':'+origin.line:'')+
-      (showToken?' token '+spelling.file+':'+spelling.line:'')+
+      (showToken?' token '+spelling.file+':'+spelling.line+(sameLine?':'+spelling.column:''):'')+
       (proof.occurrence>1?' #'+proof.occurrence:'')+
       (contract?' callback '+contract.file+':'+contract.line:'')+
       (options?' possible '+options.map(c=>(c.surface?c.surface+' ':'')+c.file+':'+c.line).join(' | '):'')+']':'')

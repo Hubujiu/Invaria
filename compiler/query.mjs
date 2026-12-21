@@ -123,12 +123,13 @@ export function navigatorFor(model,{textIndex}={}) {
         if(pending.has(site.from)) continue
         if(distance===max) {depthLimited=true;continue}
         pending.set(site.from,distance+1)
-        rows.push({distance:distance+1,kind:site.kind??'call',from:site.from,to:id,
+        if(!possible)rows.push({distance:distance+1,kind:site.kind??'call',from:site.from,to:id,
           line:site.line,column:site.column,via:site.via,library:site.library,resolution:site.resolution,database:site.database,
           ...(site.proof?{proof:site.proof}:{})})
       }
     }
-    const candidates=possibleCalls(model,pending)
+    const {rows:candidates,depthLimited:more}=possibleCalls(model,pending,max)
+    if(possible&&more)depthLimited=true
     const tests=testHints(model,identified)
     return {...stamp,target,entities:[...identified],depth:max,depthLimited,
       ...(tests.length?{tests}:{}),...(possible||candidates.length?{possibleSites:candidates.length,possible}:{}),

@@ -2,18 +2,18 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 509,
-    "sha256": "00ce6f9af8e169f9f2ba8c27b02026058ef78869515b06186a37924f5606f614",
-    "manifest": "94b6df7349f7b56c72895f977b28b14dbd13a2886ee93f43fb7f4be2aa089adf",
+    "files": 511,
+    "sha256": "95a3ebd7cec67c56ae985e16359f5df14696b13ef4a9d65adf168ce557a1d08e",
+    "manifest": "cefae54291d20f98ad4623047778cb46e396cdd2bbb9315429c44e3f19f464d9",
     "database": "f4071763567d67124e23abf02c5e08a34d78ccf7e67db793e7dde4e79024c202"
   },
   "summary": {
-    "passed": 785,
+    "passed": 786,
     "failed": 0,
     "categories": {
       "jvm": 42,
       "policy": 41,
-      "navigation": 33,
+      "navigation": 34,
       "stock": 8,
       "project": 156,
       "cli": 24,
@@ -3865,6 +3865,28 @@
           0
         ],
         "possible": 1
+      }
+    },
+    {
+      "id": "navigation/ref-pages",
+      "observed": {
+        "files": 164,
+        "callers": 161,
+        "sites": 20001,
+        "pages": 667,
+        "jumps": 12,
+        "first": [
+          "src/orders/batch000.ts",
+          3
+        ],
+        "last": [
+          "src/orders/checkout.ts",
+          4
+        ],
+        "fullTokens": 143878,
+        "firstTokens": 102,
+        "routeFiles": 2,
+        "locationTokens": 85
       }
     },
     {
@@ -23243,5 +23265,5 @@
       }
     }
   ],
-  "sha256": "b21ac230fb8e28e3aea7d3ef07679338c816f446e0c2613f1c4b201663330a2f"
+  "sha256": "5c35a722e0905fafe15a8da0b059d59fc8577cba262fd9cd61b296ebd42ad6fd"
 }

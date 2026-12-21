@@ -13,6 +13,7 @@ import { root } from './inputs.mjs'
 import { api, base, helper, verifier } from './stock/cases.mjs'
 import { tokens } from './interfaces.mjs'
 import { warehouse } from '../test/warehouse.mjs'
+import { navigationScale } from '../test/navigation-scale.mjs'
 import { checkout, direct, uncertain } from '../test/fixture.mjs'
 
 const target=api+'#reserve'
@@ -196,6 +197,7 @@ export async function navigation(models,record,work) {
   indexControls(record,path.join(work,'fts'),models.public,changed)
   readerControls(record,work)
   referenceControls(models,record)
+  record('navigation/ref-pages',navigationScale())
   graphControls(models,record)
   record('navigation/documentation',await measure(models.public,query,'stock',target,work))
   const mixed=compile(snapshot(path.join(root,'examples/polyglot/mixed')))

@@ -213,3 +213,64 @@ ${Array.from({length:count},(_,i)=>'    RUN(ops,'+i+');').join('\n')}
   assert.equal(run('findings','--related',expanded[0].id,'--group-callbacks').status,2)
   assert.deepEqual(query().rows,flat.rows)
 })
+
+test('trace preserves the database and ABI identity supplied by the cross-language linker',t=>{
+  const {ok}=reader(t)
+  const start=terminal+'#Place'
+  const pathToLedger=JSON.parse(ok('trace',start,'stock'))
+  assert.deepEqual(pathToLedger.rows.map(s=>s.kind),['call','call','call','write'])
+  assert.deepEqual(pathToLedger.rows.slice(0,3).map(s=>s.via.abi),['C','C','C'])
+  assert.equal(pathToLedger.rows[0].resolution,'pinvoke')
+  assert.equal(pathToLedger.rows[0].library,'libwarehouse.so')
+  assert.equal(pathToLedger.rows.at(-1).method,'-=')
+  const sqlite=compile(snapshot(path.join(root,'examples/polyglot/sqlite')))
+  const db=reader(t,sqlite)
+  const result=JSON.parse(db.ok('trace','src/inventory/api.py#Reserve','stock'))
+  const write=result.rows.at(-1)
+  assert.deepEqual([write.to,write.method,write.database,write.resolution],
+    ['src/ledger/stock.sql#Stock','UPDATE','warehouse.db','sqlite'])
+})
+
+test('the depth bound includes the last potential reflection hop without creating a confirmed edge',async()=>{
+  const {fixture}=await import('./boundary-cases.mjs')
+  const {input,file,unknown}=fixture('dispatch')
+  const nav=navigatorFor(compile({...input,sources:{...input.sources,[file]:unknown}}))
+  const targets=['src/inventory/Api.java#Hold','src/inventory/Api.java#Reserve']
+  for(const [depth,count] of [[1,0],[2,1],[3,1],[4,2]]){
+    const result=nav.impact({target:'stock',depth,possible:true})
+    assert.equal(result.exit,1)
+    assert.equal(result.total,count?1:0)
+    assert.equal(result.depthLimited,depth<4)
+    assert.deepEqual(result.rows[0]?.targets??[],targets.slice(0,count))
+    assert(nav.impact({target:'stock',depth}).rows.every(s=>!s.from.startsWith(file+'#')))
+  }
+  for(const target of targets)assert.equal(nav.refs({target,kind:'call',module:'orders'}).total,0)
+})
+
+test('a real repeated macro keeps both write IDs and a long invocation cannot hide the operation',async()=>{
+  const {generatedAPI}=await import('./rust-crate.mjs')
+  const bad=compile(generatedAPI('bad'))
+  const nav=navigatorFor(bad)
+  const args={target:'stock',kind:'write',module:'orders',limit:1}
+  const first=nav.refs(args)
+  assert.equal(first.total,2)
+  const [a,b]=first.rows.concat(nav.refs({...args,offset:first.next}).rows)
+  assert.deepEqual([a.file,a.line,a.column],[b.file,b.line,b.column])
+  assert.deepEqual([a.proof.occurrence??1,b.proof.occurrence],[1,2])
+  for(const row of [a,b]){
+    const issue=bad.diagnostics.find(d=>d.proof.occurrence===row.proof.occurrence)
+    assert.deepEqual(row.findings,[issue.id])
+  }
+  const source=generatedAPI(),file='src/inventory/mod.rs'
+  source.sources[file]=source.sources[file].replaceAll('\n',' ').replace('inventory_api!(', ' '.repeat(350)+'inventory_api!(')
+  const generated=compile(source)
+  assert.deepEqual(generated.diagnostics,[])
+  const api=navigatorFor(generated)
+  const route=api.route({entity:'stock',entry:'Reserve'})
+  const write=route.sites.at(-1)
+  assert.equal(write.proof.spelling.line,write.line)
+  assert(write.column-write.proof.spelling.column>200)
+  assert.match(write.tokenSource,/compare_exchange/)
+  const brief=api.route({entity:'stock',entry:'Reserve',includeSource:false})
+  assert(brief.sites.every(s=>!('source' in s||'tokenSource' in s)))
+})

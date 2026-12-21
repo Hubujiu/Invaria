@@ -8,13 +8,16 @@ const current=(model,d)=>!d.variant || d.variant===model.variant
 
 // These three lists are ordered by physical location by the fact compiler.
 // Merge their cursors so a high-fanout query holds only its requested page.
-function* references(facts,kind) {
+const stride=128
+const refPages=new WeakMap()
+const occurrence=s=>s.proof?.occurrence??1
+const order=(a,b)=>compare(a.file,b.file)||a.line-b.line||a.column-b.column||occurrence(a)-occurrence(b)
+function* references(facts,kind,checkpoint) {
   const lists=[]
   if(!kind || kind==='call')lists.push({sites:facts.calls,index:0,as:'call'})
   if(!kind || kind==='reference')lists.push({sites:facts.references??[],index:0,as:'reference'})
   if(!kind || !['call','reference'].includes(kind))lists.push({sites:facts.accesses,index:0})
-  const order=(a,b)=>compare(a.file,b.file)||a.line-b.line||a.column-b.column||
-    (a.proof?.occurrence??1)-(b.proof?.occurrence??1)
+  if(checkpoint)for(const [i,group] of lists.entries())group.index=checkpoint[i]
   while(true){
     let source,site
     for(const group of lists) {
@@ -22,9 +25,9 @@ function* references(facts,kind) {
       if(row && (!site || order(row,site)<0)){ source=group; site=row }
     }
     if(!site)return
-    source.index++
     const type=source.as??site.kind
-    if(!kind||type===kind)yield [type,site]
+    if(!kind||type===kind)yield [type,site,lists]
+    source.index++
   }
 }
 
@@ -41,33 +44,63 @@ export function referenceSites(model,{target,direction='in',kind,module,offset,l
     throw Error('Use kind call, reference, write, read or unknown')
   if(module!==undefined && !model.modules.some(m=>m.id===module))throw Error('Unknown module')
   const inbound=direction==='in', anchor=entity?.binding??target
+  // Keep cursors every 128 matching sites for the most recent query only.
+  // A pinned reader can jump to an arbitrary page without rescanning all
+  // facts or retaining a second graph. Different builds use separate models.
+  const key=JSON.stringify([target,direction,kind,module])
+  const previous=refPages.get(model)
+  const cached=previous?.key===key
+  const checkpoints=cached?previous.checkpoints:[]
+  const block=Math.floor(offset/stride)
   const rows=[]
-  let total=0
-  for(const [type,site] of references(model.facts,kind)) {
+  let matched=cached?block*stride:0
+  if(!cached || offset<previous.total)for(const [type,site,lists] of references(model.facts,kind,checkpoints[block])) {
     const to=site.to??site.binding
     if(file?(inbound?symbols.get(to)?.file:site.file)!==target:(inbound?to:site.from)!==anchor)continue
     const peer=files.get(inbound?site.file:symbols.get(to)?.file)
     if(module!==undefined && peer!==module)continue
-    if(total++<offset || rows.length===limit)continue
+    if(!cached && matched%stride===0)checkpoints.push(lists.map(g=>g.index))
+    if(matched++<offset || rows.length===limit)continue
     const {from,file:src,line,column,method,resolution,context,via,library,database,proof}=site
     rows.push({kind:type,from,to,file:src,line,column,peer,method,context,resolution,via,library,database,
       ...(proof ? {proof}:{})})
+    if(cached && (rows.length===limit || matched===previous.total))break
   }
+  const total=cached?previous.total:matched
+  if(!cached)refPages.set(model,{key,checkpoints,total})
   // A diagnostic can refer to a call, access, or an enclosing declaration.
   // Report co-located findings only. Never infer an extra edge from one.
-  const key=s=>s.file+'#'+s.line+'.'+s.column+'.'+(s.proof?.occurrence??1)
-  const positions=new Map(rows.map(r=>[key(r),{ids:[],count:0}]))
-  if(rows.length)for(const d of model.diagnostics)if(current(model,d)){
-    const match=positions.get(key(d))
-    if(match && ++match.count<=8)match.ids.push(d.id)
-  }
-  for(const row of rows){
-    const {ids,count}=positions.get(key(row))
-    if(ids.length)row.findings=ids
-    if(count>ids.length)row.findingCount=count
-  }
+  if(rows.length && model.diagnostics.length)addFindings(model,rows)
   return {target,direction,...(entity?{binding:entity.binding,owner:entity.owner}:{}),
     total,offset,next:offset+limit<total?offset+limit:undefined,rows}
+}
+
+// A high-fanout violation can have as many diagnostics as references.
+// Sort just their integer offsets, stably preserving ties and the model.
+const byPosition=new WeakMap()
+function addFindings(model,rows) {
+  const diagnostics=model.diagnostics
+  let positions=byPosition.get(diagnostics)
+  if(!positions){
+    positions=new Uint32Array(diagnostics.length)
+    for(let i=0;i<positions.length;i++)positions[i]=i
+    positions.sort((a,b)=>order(diagnostics[a],diagnostics[b]))
+    byPosition.set(diagnostics,positions)
+  }
+  for(const row of rows) {
+    let low=0,high=positions.length,count=0
+    while(low<high) {
+      const mid=(low+high)>>>1
+      if(order(diagnostics[positions[mid]],row)<0)low=mid+1
+      else high=mid
+    }
+    for(let i=low;i<positions.length;i++) {
+      const d=diagnostics[positions[i]]
+      if(order(d,row))break
+      if(current(model,d) && ++count<=8)(row.findings??=[]).push(d.id)
+    }
+    if(count>8)row.findingCount=count
+  }
 }
 
 export function moduleDependencies(model,module) {
@@ -86,14 +119,21 @@ export function moduleDependencies(model,module) {
     .map(d=>({...d,findings:findings.get(d.from+':'+d.to)}))
 }
 
-export function possibleCalls(model,visited) {
+export function possibleCalls(model,visited,max=Infinity) {
   const rows=[]
+  let depthLimited=false
   for(const d of model.diagnostics)if(current(model,d) && d.status==='unknown' && d.proof?.candidates) {
-    const candidates=d.proof.candidates.filter(c=>c.target && visited.has(c.target))
+    // A potential call is itself one step beyond its confirmed target.
+    const candidates=d.proof.candidates.filter(c=>{
+      if(!c.target || !visited.has(c.target))return false
+      if(visited.get(c.target)<max)return true
+      depthLimited=true
+      return false
+    })
     if(candidates.length)rows.push({id:d.id,file:d.file,line:d.line,column:d.column,
       kind:'possible',targets:candidates.map(c=>c.target)})
   }
-  return rows
+  return {rows,depthLimited}
 }
 
 export function testHints(model,entities) {
@@ -105,15 +145,16 @@ export function testHints(model,entities) {
 // Traverse only resolved calls and the terminal access. A reference is not an
 // invocation. Prefer an actual mutation over a read in the same function.
 export function tracePath(model,start,end,max) {
-  const {symbols,edges}=indexModel(model)
+  const {symbols,edges,incoming}=indexModel(model)
   const goal=symbols.has(end)?end:model.entities.find(e=>e.id===end)?.binding
   if(symbols.get(start)?.kind!=='function' || !symbols.has(goal))
     throw Error('Use an exact function ID and a target symbol ID or entity')
   const pending=new Map([[start,{depth:0}]])
   let limited=false
   const terminal=new Map()
-  for(const kind of ['write','read'])for(const site of model.facts.accesses)
-    if(site.kind===kind && site.binding===goal && !terminal.has(site.from))terminal.set(site.from,site)
+  // The reverse index orders writes before reads for the same binding.
+  if(symbols.get(goal).kind==='state')for(const site of incoming.get(goal)??[])
+    if((site.kind==='write'||site.kind==='read') && !terminal.has(site.from))terminal.set(site.from,site)
   for(const [id,row] of pending) {
     if(pending.has(goal))break
     const visit=(to,site)=>{
@@ -128,7 +169,7 @@ export function tracePath(model,start,end,max) {
   if(pending.has(goal))for(let id=goal;id!==start;) {
     const {site:s,depth}=pending.get(id)
     rows.push({distance:depth,from:s.from,to:id,kind:s.kind??'call',file:s.file,line:s.line,column:s.column,
-      via:s.via,resolution:s.resolution,proof:s.proof})
+      via:s.via,resolution:s.resolution,proof:s.proof,method:s.method,database:s.database,library:s.library})
     id=s.from
   }
   return {start,end,found:pending.has(goal),depthLimited:limited && !pending.has(goal),rows:rows.reverse()}

@@ -83,6 +83,12 @@
 
 [换行压力测试](../../compiler/test/lines.mjs)单独测量语言无关的事实位置校验和导航。12 MiB 源码包含 12,582,908 行，只在最后一行声明符号。源码和事实摘要相同。默认参数下，采用稀疏索引前后 Node 进程峰值分别为 [500,844 KiB](evidence/rss-lines-before.json) 和 [65,976 KiB](evidence/rss-lines-after.json)。[限制 V8 老生代为 96 MiB](evidence/rss-lines-96.json)也能正确返回末行并拒绝越界定位。该实验使用模拟适配器隔离测量公共层，语言解析和生成地图另需内存。
 
+### 大量引用的分页与 Token
+
+在同一份[生成式 TypeScript 仓库](../../compiler/test/navigation-scale.mjs)中，164 个文件全读用 143,878 Token，指定调用者后的纯位置路径指向 2 个文件、85 Token，单条引用回复 JSON 为 102 Token。两种回复各解决一个问题，均未计请求、工具清单或后续读源码成本。运行 `node compiler/test/navigation-scale.mjs` 可以复测。
+
+同一 Node 24.22.3 进程预热后，每次完整读取 20,001 个引用，逐项检查 667 页。[旧查询实现](evidence/navigation-base.json)取自 [ad9058a](https://github.com/Hubujiu/Invaria/commit/ad9058a)，三轮耗时 2,585、2,407、4,630 毫秒。[稀疏分页](evidence/navigation-new.json)为 44、76、23 毫秒。两组在共享主机并行负载下分别测量，只作观察。[六份模型的交叉验证](evidence/navigation-parity.json)覆盖七个构建视图，7,152 次引用查询和 14 次路由与旧版一致。238 次全文检索和 238 次查找均与无索引时一致。42 次追踪在去掉新增的数据库、动态库和方法标识后，与原路径一致。
+
 ## MCP 调用成本
 
 用[官方 SDK 客户端实测](../../integrations/mcp/measure.mjs)同一目标。默认 12 个工具的清单和服务说明分别为 1,878 和 53 Token，`--compact` 单工具分别为 188 和 21。表中“精简首次”按已知实体和入口计入工具清单、服务说明、请求对象及带源码的返回文本。其余三列响应只计客户端收到的 `content[0].text`。基准为路径加源码。均按单个字段或序列化对象分词，不计 SDK 传输封装、客户端提示词、用户问题或后续询问。[逐项原始数据](evidence/mcp-tokens.json)

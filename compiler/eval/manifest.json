@@ -167,6 +167,7 @@
     "fts-unicode":{"rows":[["src/catalog/new.ts",1,23],["src/catalog/new.ts",3,4]],"total":2},
     "compact-discovery":{"query":"同一订单重试","first":"src/inventory/index.ts#reserve","exit":1},
     "graph":{"changed":"src/inventory/receipts.ts","reachable":5,"affected":[{"contract":"retry","test":"invaria.tests/retry.mjs","state":"failed"}],"confirmed":3},
+    "ref-pages":{"files":164,"callers":161,"sites":20001,"pages":667,"jumps":12,"first":["src/orders/batch000.ts",3],"last":["src/orders/checkout.ts",4],"fullTokens":143878,"firstTokens":102,"routeFiles":2,"locationTokens":85},
     "graph-possible":{"certain":4,"possible":1,"targets":["src/inventory/Api.java#Hold","src/inventory/Api.java#Reserve"]},
     "graph-refs":{"total":2,"sites":[["read",7,16,0],["write",9,17,1]],"reverse":2,"exit":1},
     "graph-address":{"context":"callback","sites":[["reference",8,33,0]],"calls":0},
