@@ -179,7 +179,8 @@ export function navigatorFor(model,{textIndex}={}) {
       file:errorFile??'invaria.json',line:1,column:1,message:error,status:'unknown'}})
   }
   function findings({entity,limit,offset,groupCallbacks=false,related}={}) {
-    if(entity && !model.entities.some(e=>e.id===entity)) throw Error('Unknown entity')
+    if(entity && !model.entities.some(e=>e.id===entity) &&
+      !model.pr?.policy.candidate?.some(d=>d.entity===entity)) throw Error('Unknown entity')
     if(groupCallbacks && related!==undefined)throw Error('Use groupCallbacks or related separately')
     const retained = new Set(gate.pr?.retained)
     const state=d=>!model.pr?undefined:retained.has(d.id)?'retained':'added'

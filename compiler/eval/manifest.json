@@ -94,6 +94,8 @@
     "copied-build": {"unknown":["TEST_REQUIRED@src/inventory/api.cpp:14:11#fast"],"builds":[["default","passed",["pass","pass"]],["fast","required","invalid-proof"]]},
     "altered-measurement": {"unknown":["TEST_REQUIRED@src/inventory/api.cpp:14:11#fast"],"builds":[["default","passed",["pass","pass"]],["fast","required","invalid-proof"]]},
     "stripped-measurement": {"unknown":["TEST_REQUIRED@src/inventory/api.cpp:14:11#fast"],"builds":[["default","passed",["pass","pass"]],["fast","required","invalid-proof"]]},
+    "moved-write": {"fail":["OWNER_WRITE@src/catalog/available.c:9:5"],"pr":[0,1,0],"files":[],"proposal":["OWNER_WRITE@src/catalog/available.c:6:5","POLICY_REVIEW@invaria.analysis.json:1:1"]},
+    "lost-build-path": {"pr":[0,0,0],"files":[],"proposal":["LOST_WRITE_PATH@src/inventory/api.cpp:14:11","POLICY_REVIEW@invaria.analysis.json:1:1"]},
     "fast-debit": {"fail":["TEST_FAILED@src/inventory/api.cpp:14:11#fast"],"pr":[1,0,0],"files":["src/inventory/hold.c"],"builds":[["default","passed",["pass","pass"]],["fast","failed",["pass","fail"]]]},
     "fast-repair": {"pr":[0,0,1],"files":["src/inventory/hold.c"],"builds":[["default","passed",["pass","pass"]],["fast","passed",["pass","pass"]]]},
     "waive-in-pr": {"fail":["TEST_FAILED@src/inventory/index.ts:5:1"],"pr":[1,0,0],"files":["src/inventory/index.ts"],"proposal":["POLICY_REVIEW@invaria.json:1:1"]}
@@ -213,6 +215,8 @@
     "policy-stricter-proposal":{"exit":1,"valid":true,"baselineOnly":0,"unmatched":[],"counts":[0,4,1],"rows":[["dependency","orders → catalog"],["dependency","orders → ledger"],["dependency","orders → payments"],["dependency","orders → store"],["constraint","ordering"]]},
     "policy-waive-in-pr":{"exit":1,"valid":true,"baselineOnly":1,"unmatched":["TEST_FAILED"],"counts":[3,0,0],"rows":[["contract","retry"],["signature","retry"],["verification","retry"]]},
     "policy-verifier":{"exit":3,"valid":true,"baselineOnly":0,"unmatched":[],"counts":[0,0,1],"rows":[["test","invaria.tests/retry.mjs"]]},
+    "policy-moved-write":{"exit":1,"valid":true,"baselineOnly":1,"unmatched":["OWNER_WRITE"],"counts":[0,0,1],"rows":[["analysis","default / clang / defines"]]},
+    "policy-lost-build-path":{"exit":1,"valid":true,"baselineOnly":0,"unmatched":[],"counts":[0,0,1],"rows":[["analysis","default / clang / defines"]]},
     "policy-build":{"exit":1,"valid":true,"baselineOnly":1,"unmatched":["OWNER_WRITE"],"counts":[1,0,0],"rows":[["build","fast"]]},
     "policy-sdk":{"exit":1,"retained":1,"review":true,"roots":[["src/orders","orders","inventory"],["src/store","store","inventory"]]},
     "graph-delete":{"file":"src/catalog/promo.ts","change":"removed","entities":["stock"]},

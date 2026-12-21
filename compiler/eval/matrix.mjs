@@ -15,6 +15,7 @@ import { policies } from './policies.mjs'
 import { trustedFixtures, observeFixture, sourcePatches } from './stock/cases.mjs'
 import { sameMembers } from './oracle.mjs'
 import { handles } from './handles.mjs'
+import { buildChanges } from '../test/policy-builds.mjs'
 
 function location(d) {
   return d.rule+'@'+d.file+':'+d.line+':'+d.column+(d.variant?'#'+d.variant:'')
@@ -112,6 +113,11 @@ export function matrix(manifest,record) {
   const gate=m=>gateObservation(m,manifest.modelSchema)
   const selected=new Map()
   handles(record,gate)
+  for(const [name,samples] of Object.entries(buildChanges)){
+    const m=review(...samples())
+    record('policy/'+name,gate(m))
+    record('navigation/policy-'+name,policyObservation(m))
+  }
   for(const [id,model] of policies()){
     record('policy/'+id,gate(model))
     if(model.pr?.policy.changed)record('navigation/policy-'+id,policyObservation(model))

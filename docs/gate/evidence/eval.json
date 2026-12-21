@@ -2,18 +2,18 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 513,
-    "sha256": "6c7924633ec96dee80c3cccd97beadd10237330da98cdcbd50371b978e66ac6b",
-    "manifest": "800802da3cc834e56359719d688b1a1a2c980e19cc85279628c30d40925a6ae1",
+    "files": 515,
+    "sha256": "0780a3a2259b0a9ed34eb846d9e62aa87580264ef65a30a9497d2fa1d83a6e46",
+    "manifest": "c8096cf81212539bd77655b0af0e5edab09088c8ff2a7080395f4fd96bdf228c",
     "database": "af87a792c46243739eef3bffc8b4ca37e5e4be0979500c5962945ab0eeb506c2"
   },
   "summary": {
-    "passed": 892,
+    "passed": 896,
     "failed": 0,
     "categories": {
       "jvm": 76,
-      "policy": 41,
-      "navigation": 34,
+      "policy": 43,
+      "navigation": 36,
       "stock": 8,
       "project": 156,
       "cli": 24,
@@ -22,10 +22,10 @@
     },
     "states": {
       "pass": 59,
-      "violation": 67,
+      "violation": 68,
       "unknown": 49,
       "review": 2,
-      "proposalBlocked": 2
+      "proposalBlocked": 3
     },
     "projects": {
       "direct": 26,
@@ -1417,6 +1417,88 @@
           12,
           "NoSuchMethodException",
           12
+        ]
+      }
+    },
+    {
+      "id": "policy/moved-write",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/catalog/available.c:9:5"
+        ],
+        "unknown": [],
+        "pr": [
+          0,
+          1,
+          0
+        ],
+        "files": [],
+        "review": true,
+        "proposal": [
+          "OWNER_WRITE@src/catalog/available.c:6:5",
+          "POLICY_REVIEW@invaria.analysis.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "navigation/policy-moved-write",
+      "observed": {
+        "exit": 1,
+        "valid": true,
+        "baselineOnly": 1,
+        "unmatched": [
+          "OWNER_WRITE"
+        ],
+        "counts": [
+          0,
+          0,
+          1
+        ],
+        "rows": [
+          [
+            "analysis",
+            "default / clang / defines"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "policy/lost-build-path",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [],
+        "pr": [
+          0,
+          0,
+          0
+        ],
+        "files": [],
+        "review": true,
+        "proposal": [
+          "LOST_WRITE_PATH@src/inventory/api.cpp:14:11",
+          "POLICY_REVIEW@invaria.analysis.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "navigation/policy-lost-build-path",
+      "observed": {
+        "exit": 1,
+        "valid": true,
+        "baselineOnly": 0,
+        "unmatched": [],
+        "counts": [
+          0,
+          0,
+          1
+        ],
+        "rows": [
+          [
+            "analysis",
+            "default / clang / defines"
+          ]
         ]
       }
     },
@@ -27005,5 +27087,5 @@
       }
     }
   ],
-  "sha256": "21e93d23364aa0c0ce6690885f8eaa8db068e68902aa02c075cd78e33233cacd"
+  "sha256": "d10cf95e25446e221d3f922c9e1bdc399a128dc2329de43d391e9e3d681a2f12"
 }

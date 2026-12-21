@@ -1,0 +1,247 @@
+{
+  "count": 116,
+  "queries": 20,
+  "report": [
+    {
+      "label": "bounded",
+      "exit": 3,
+      "checks": [
+        {
+          "method": "changes",
+          "opts": {
+            "policy": true
+          },
+          "total": 256,
+          "calls": 20,
+          "omitted": 57,
+          "baselineOnly": 0,
+          "requiresApproval": true,
+          "signature": "fd4b74d16c77"
+        },
+        {
+          "method": "changes",
+          "opts": {},
+          "total": 0,
+          "calls": 4,
+          "requiresApproval": true,
+          "signature": "37517e5f3dc6"
+        },
+        {
+          "method": "refs",
+          "opts": {
+            "target": "stock",
+            "kind": "write"
+          },
+          "total": 2,
+          "calls": 6,
+          "requiresApproval": true,
+          "signature": "c63a4507f0a3"
+        },
+        {
+          "method": "trace",
+          "opts": {
+            "start": "src/orders/checkout.ts#checkout",
+            "end": "stock"
+          },
+          "total": 3,
+          "calls": 6,
+          "requiresApproval": true,
+          "signature": "fbc4e231a66b"
+        },
+        {
+          "method": "impact",
+          "opts": {
+            "target": "stock"
+          },
+          "total": 11,
+          "calls": 8,
+          "requiresApproval": true,
+          "signature": "bc4f2571ca98"
+        },
+        {
+          "method": "impact",
+          "opts": {
+            "target": "stock",
+            "possible": true
+          },
+          "total": 0,
+          "calls": 4,
+          "requiresApproval": true,
+          "signature": "37517e5f3dc6"
+        }
+      ]
+    },
+    {
+      "label": "audit",
+      "exit": 1,
+      "checks": [
+        {
+          "method": "changes",
+          "opts": {
+            "policy": true
+          },
+          "total": 1,
+          "calls": 4,
+          "baselineOnly": 0,
+          "requiresApproval": true,
+          "signature": "cca10d38dcea"
+        },
+        {
+          "method": "findings",
+          "opts": {
+            "entity": "audit"
+          },
+          "total": 1,
+          "calls": 4,
+          "requiresApproval": true,
+          "signature": "8f65e760103c"
+        },
+        {
+          "method": "explain",
+          "opts": {
+            "id": "6daa14fa63a18fda"
+          },
+          "total": 1,
+          "calls": 4,
+          "requiresApproval": true,
+          "signature": "1602c69cbab7"
+        }
+      ]
+    },
+    {
+      "label": "variant",
+      "exit": 1,
+      "checks": [
+        {
+          "method": "changes",
+          "opts": {
+            "policy": true,
+            "variant": "fast"
+          },
+          "total": 2,
+          "calls": 6,
+          "baselineOnly": 2,
+          "requiresApproval": true,
+          "signature": "db430f07c53c"
+        },
+        {
+          "method": "changes",
+          "opts": {
+            "policy": true,
+            "variant": "default"
+          },
+          "total": 2,
+          "calls": 6,
+          "baselineOnly": 2,
+          "requiresApproval": true,
+          "signature": "db430f07c53c"
+        },
+        {
+          "method": "refs",
+          "opts": {
+            "target": "stock",
+            "kind": "write",
+            "module": "catalog",
+            "variant": "fast"
+          },
+          "total": 1,
+          "calls": 4,
+          "requiresApproval": true,
+          "signature": "005c953bf13b"
+        },
+        {
+          "method": "refs",
+          "opts": {
+            "target": "stock",
+            "kind": "write",
+            "module": "catalog",
+            "variant": "default"
+          },
+          "total": 1,
+          "calls": 4,
+          "requiresApproval": true,
+          "signature": "18725afff3d8"
+        },
+        {
+          "method": "findings",
+          "opts": {
+            "entity": "stock",
+            "variant": "fast"
+          },
+          "total": 3,
+          "calls": 6,
+          "requiresApproval": true,
+          "signature": "4e7b13f7dce4"
+        },
+        {
+          "method": "explain",
+          "opts": {
+            "id": "cbc5cfaa4829398a",
+            "variant": "default"
+          },
+          "total": 1,
+          "calls": 4,
+          "requiresApproval": true,
+          "signature": "85802b62f862"
+        },
+        {
+          "method": "impact",
+          "opts": {
+            "target": "stock",
+            "variant": "fast"
+          },
+          "total": 5,
+          "calls": 8,
+          "requiresApproval": true,
+          "signature": "29a94a1e33c4"
+        },
+        {
+          "method": "trace",
+          "opts": {
+            "start": "src/inventory/api.cpp#Reserve",
+            "end": "stock",
+            "variant": "fast"
+          },
+          "total": 3,
+          "calls": 6,
+          "requiresApproval": true,
+          "signature": "67d35ec4da8d"
+        }
+      ]
+    },
+    {
+      "label": "invalid",
+      "exit": 1,
+      "checks": [
+        {
+          "method": "changes",
+          "opts": {
+            "policy": true
+          },
+          "total": 1,
+          "calls": 4,
+          "requiresApproval": true,
+          "signature": "799a4fd97cbe"
+        },
+        {
+          "method": "findings",
+          "opts": {},
+          "total": 1,
+          "calls": 4,
+          "requiresApproval": true,
+          "signature": "a8b11aabf104"
+        },
+        {
+          "method": "explain",
+          "opts": {
+            "id": "policy-error"
+          },
+          "total": 1,
+          "calls": 4,
+          "requiresApproval": true,
+          "signature": "1602c69cbab7"
+        }
+      ]
+    }
+  ]
+}

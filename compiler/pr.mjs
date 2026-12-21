@@ -1,5 +1,6 @@
 import { structuredPatch } from 'diff'
 import { compile } from './model.mjs'
+import { policyOf } from './architecture.mjs'
 import { reviewExtractor, extract } from './facts.mjs'
 import { config, hash, analysisFile } from './snapshot.mjs'
 import { seal } from './verdict.mjs'
@@ -15,6 +16,52 @@ function patch(file, before = '', after = '') {
     structuredPatch(file,file,before,after,'','',{context:3,maxEditLength:2000})
   return changes ? {hunks:changes.hunks} :
     {hunks:[],omitted:true,beforeHash:hash(before),afterHash:hash(after)}
+}
+
+// A proposal can reorder or replace public entries. Preserve the trusted
+// history for the same named entry and build only, never by array position.
+function proposalHistory(prior,base,head) {
+  if(base.policy===head.policy)return prior
+  const before=policyOf(base.policy,base.sourceRoots).entities
+  const after=policyOf(head.policy,head.sourceRoots).entities
+  function view({variant,entities}) {
+    const history=[]
+    for(const {id,paths} of entities)if(Object.hasOwn(after,id)) {
+      const byEntry=new Map(before[id].public.map((ref,i)=>[ref,paths[i]]))
+      history.push({id,paths:after[id].public.map(ref=>byEntry.get(ref))})
+    }
+    return {variant,entities:history}
+  }
+  return {...view(prior),variants:prior.variants?.map(view)}
+}
+
+// Cross-revision fingerprints deliberately ignore physical positions. Both
+// views here share HEAD, so a build switch can move a finding to another
+// branch or renumber identical occurrences. Match exact evidence one-to-one.
+function proposalFindings(trusted,proposed) {
+  if(!trusted.length || !proposed.length)return proposed
+  function evidence({id,variant='default',...site}) {
+    // labelAlternatives derives visibility and wording from the policy.
+    // Editing those labels does not resolve an existing dynamic call.
+    if(site.proof?.candidates) {
+      const candidates=site.proof.candidates.map(({owner,surface,target,...location})=>location)
+      site.proof={...site.proof,candidates}
+      delete site.message
+    }
+    return hash(JSON.stringify([variant,site]))
+  }
+  const known=new Set(),sites=new Map()
+  for(let i=trusted.length-1;i>=0;i--){
+    const d=trusted[i],key=evidence(d)
+    known.add(d.id)
+    if(!sites.has(key))sites.set(key,[])
+    sites.get(key).push(d.id)
+  }
+  return proposed.map(d=>{
+    const shared=sites.get(evidence(d))?.pop()
+    const id=shared??(known.has(d.id)?hash('proposal#'+d.id).slice(0,16):d.id)
+    return id===d.id?d:{...d,id}
+  })
 }
 
 export function review(base, head, { incremental = true, onGroup } = {}) {
@@ -44,11 +91,11 @@ export function review(base, head, { incremental = true, onGroup } = {}) {
       proposedHash:head.analysis===undefined?null:hash(head.analysis),
       ...patch(analysisFile,base.analysis,head.analysis)}
     // A candidate analysis is informative only. It cannot downgrade the trusted verdict.
-    let candidateFacts=trustedFacts,proposal
+    let candidateFacts=trustedFacts
     try {
       if(analysisChanged) candidateFacts=facts(head.sources,head.analysis,base.sourceRoots)
-      proposal=compile(head, candidateFacts)
-      policy.candidate = proposal.diagnostics
+      const proposal=compile(head,candidateFacts,proposalHistory(prior,base,head))
+      policy.candidate=proposalFindings(model.diagnostics,proposal.diagnostics)
       if(proposal.contracts)policy.contracts=proposal.contracts
       if(proposal.contracts&&proposal.variants)
         policy.contractVariants=proposal.variants.map(({variant,contracts})=>({variant,contracts}))
@@ -56,7 +103,7 @@ export function review(base, head, { incremental = true, onGroup } = {}) {
       policy.error = e.message
       policy.errorFile = analysisChanged && candidateFacts===trustedFacts ? analysisFile : config
     }
-    policy.effects=policyDiff(base,head,model,proposal,policy)
+    policy.effects=policyDiff(base,head,model,policy.candidate&&{diagnostics:policy.candidate},policy)
   }
   const files = [...new Set([...Object.keys(base.sources), ...Object.keys(head.sources)])].sort()
   const patches = files.filter(file => base.sources[file] !== head.sources[file])

@@ -23,6 +23,8 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 
 [只有规则变化的 PR](evidence/policy-effects.png)把订单和门店目录都移入库存中心。候选规则会少报 1 条诊断，门禁仍保留原越权写入。点击该条提示能定位到第 9 行。[手机视图](evidence/policy-effects-mobile.png)也逐项列出原归属和新归属。
 
+[规则对照分页](evidence/policy-pagination.json)对四个 PR 模型执行 20 组查询，每轮在 CLI 和真实 MCP 客户端各调用 116 次，按页对齐结果、退出码和审批位。包括构建切换、候选无效、候选专属实体和越界回跳。313 项变更中保留 256 项，明确显示省略 57 项。重复两轮的记录逐字节一致。
+
 在离线包里打开 `Invaria-16.html`，先看包含 13 类库存的仓库，再切换到 Go → Rust → C++ → C。正常场景中，订单通过公开入口 `Reserve` 扣减库存。切到绕写 PR 后，选中违规项可以定位到 `src/orders/checkout.go` 第 11 行第 2 列。切到未知操作，取元素地址位于第 11 行第 8 列。修复场景保留先前诊断和差异，方便复核。
 
 [Go 调用链](evidence/cgo-abi.png) · [Go 的 PR 证据](evidence/cgo-pr.png) · [C# 与 Python 共用动态库](evidence/hybrid-path.png) · [绕过入口](evidence/hybrid-pr.png) · [移动端](evidence/path-mobile.png) · [Agent 导航](evidence/showcase-route.png) · [只取源码位置](evidence/showcase-locations.png)
