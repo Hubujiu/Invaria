@@ -67,8 +67,9 @@ header>div,main{width:calc(100% - 36px)}
 .panels{grid-template-columns:1fr}
 summary{grid-template-columns:132px minmax(0,1fr) 68px 20px;gap:4px 7px}
 .toolbar{flex-wrap:wrap}
+.toolbar input{flex:1;min-width:70px}
 summary .synopsis{grid-column:2/-1;white-space:normal}
-summary i{grid-column:4;grid-row:1}
+summary i{grid-column:4;grid-row:1;line-height:20px}
 }
 @media(max-width:640px){
 header>div{height:55px;gap:6px}
@@ -85,9 +86,9 @@ article,.cards article{padding:15px 13px;border-radius:10px}
 .line{grid-template-columns:1.1fr 1.55fr 49px;gap:6px}
 .line strong{font-size:13px}
 .line b,.line small,.cost{font-size:12px}
-.toolbar{flex-wrap:wrap;gap:7px}
+.toolbar{gap:7px}
 .toolbar h2{width:100%;margin-bottom:5px}
-.toolbar input{flex:1;min-width:70px;width:0}
+.toolbar select{width:100%}
 button,input,select{padding:6px 7px;font-size:12px}
 summary{grid-template-columns:minmax(0,1fr) 68px 20px}
 summary b{grid-row:2;grid-column:1/-1}
@@ -148,7 +149,6 @@ details[data-section][open]>summary{background:#f6f8ff}
 .src-line{grid-template-columns:2.8em minmax(0,1fr)}
 .lineno{padding-right:7px}
 #breakdown{gap:4px 12px;font-size:12px}
-#results select{width:44%}
 #results nav{gap:4px;margin:10px 0 12px}
 #results nav a{padding:3px 6px}
 #results nav span{display:none}

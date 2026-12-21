@@ -32,3 +32,26 @@ test('missing, duplicate and substituted observations and unregistered evidence 
         {observed:{}}].map(patch=>({rebind:{...run,...patch}}))])
     assert.throws(()=>readProbes(observations,source(JSON.stringify(record))))
 })
+
+test('new program evidence needs a consistent verdict, source locations and measured results',()=>{
+  const name='probe-program',path='compiler/eval/runtime/'+name+'.json'
+  const fail=['OWNER_WRITE@src/orders/checkout.rs:8:5#fast']
+  const unknown=['UNRESOLVED@src/orders/checkout.rs:7:11#default']
+  const check=(row,runtime=[{left:0}])=>readProbes({[name]:{sample:row}},{
+    names:[path],get:()=>Buffer.from(JSON.stringify({sample:{sourceSHA256,runtime}}))
+  })
+  const row={exit:1,fail,unknown}
+  check(row)
+  check({exit:0,fail:[],unknown:[]})
+  check({...row,fail:[]})
+  check({...row,unknown:[],fail:[...fail,...fail]}) // repeated macro operations
+  for(const bad of [{exit:0},{exit:1,fail:[],unknown:[]},{...row,exit:0},{...row,fail:'bad'}])
+    assert.throws(()=>check(bad),/diagnostic lists|gate exit/)
+  for(const site of ['../x:1:1','src/x:0:1','src/x:2:0','src/x:1:9007199254740992','src/x:1:1#'])
+    assert.throws(()=>check({...row,fail:['OWNER_WRITE@'+site]}),/diagnostic coordinates/)
+  assert.throws(()=>check({...row,fail:unknown}),/review expected/)
+  assert.throws(()=>check({...row,unknown:fail}),/violation expected/)
+  assert.throws(()=>check({...row,fail:['NO_RULE@src/x:1:1']}),/diagnostic rule/)
+  for(const empty of [null,{},[],''])
+    assert.throws(()=>check(row,[empty]),/empty execution result/)
+})
