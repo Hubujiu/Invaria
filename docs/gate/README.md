@@ -4,7 +4,7 @@
 
 库存中心决定能否预占。商品目录可以查余额，订单不能直接改余额。先在地图上选“订单中心 → 库存中心”，点 `checkout → reserve`，再沿源码下方的 `reserve → hold → stock.set` 查证。打开 PR 对照，点红色连线或诊断可定位到越权写入的具体行。按 `/` 查模块、文件或符号，按 Esc 关闭详情。调用点很多时，在路径或连线的详情里输入文件名、`文件:行号` 或调用者名称，按回车打开首个结果。
 
-[安装独立 CLI](cli.md) · [生产接入与 MCP](production.md) · [最新验收记录](verification.md) · [精简阅读器](reader.md) · [构建发行包](release.md)
+[安装独立 CLI](cli.md) · [业务仓 CI](consumer.md) · [生产接入与 MCP](production.md) · [最新验收记录](verification.md) · [精简阅读器](reader.md) · [构建发行包](release.md)
 
 [版本同步评测](eval.md) · [入口契约与业务验证](contracts.md)
 
@@ -106,10 +106,10 @@ node compiler/cli.mjs draft --root examples/market > proposal.json
 | 2 | 用法、输入、基线或工具错误 |
 | 3 | 源码检查通过，规则变化仍需独立审批 |
 
-[工作流](../../.github/workflows/invaria.yml) 使用只读权限和锁定版本。签出目标分支提交，获取 GitHub 合并对象并核对父提交。只执行可信版本的工具，PR 版本只作 Git blob 读取。对比双方都采用目标分支规则，已有违规也阻断。规则删除、放宽、收紧或仅格式变化都标记复核，候选规则不能改写旧判定。`pr` 退出 3 时转交独立审批作业。即使规则未改，[门禁脚本](../../compiler/gate.sh) 发现编译器、工作流、CODEOWNERS、锁文件或可信依赖资产变更也要求审批，拒绝提交本地 `.invaria` 缓存。已有阻断项优先失败，普通作者没有命令行放行开关。
+业务仓使用[独立门禁模板](../../compiler/templates/consumer.yml)，按[接入说明](consumer.md)指定受信工具仓和完整提交号。[工具仓的维护工作流](../../.github/workflows/invaria.yml)还会核对 28 个示例根和版本测评记录。直接替换示例路径会使测评指纹过期。两套工作流都签出目标分支基线，获取 GitHub 合并对象并核对父提交。只执行受信工具，PR 版本只作 Git blob 读取。对比双方都采用目标分支规则，已有违规也阻断。规则删除、放宽、收紧或仅格式变化都标记复核，候选规则不能改写旧判定。`pr` 退出 3 时转交独立审批作业。即使规则未改，[门禁脚本](../../compiler/gate.sh) 发现编译器、工作流、CODEOWNERS、锁文件或可信依赖资产变更也要求审批，拒绝提交本地 `.invaria` 缓存。已有阻断项优先失败，普通作者没有命令行放行开关。
 
 部署时需要仓库管理员完成这些外部控制。本地运行不会更改 GitHub 设置。
 
-1. 先将工具、工作流和审核过的初始规则放入可信目标分支。工作流当前检查 `examples/market` 与 `examples/polyglot/` 的 23 个项目及 `examples/boundaries/` 的 4 个项目，共 28 个分析根。部署到其他仓库时改为 `bash compiler/gate.sh 项目目录 "$BASE" "$GITHUB_SHA"`，更多项目目录可追加到命令末尾。只选择被检查项目需要的可信运行时。仓库规则要求分支最新并强制 `Invaria / required` 通过。优先使用组织规则集固定可信工作流。
+1. 先将审核过的初始规则纳入业务仓目标分支，再接入业务模板。需要检查多个项目时，按[多项目示例](consumer.md#配置一次)在受保护的模板中固定各个目录。仓库规则要求分支最新并强制 `Invaria / required` 通过。优先使用组织规则集固定可信工作流。
 2. 配置 CODEOWNERS 和强制 Code Owner 审查，保护 `invaria.json`、`guide.json`、`invaria.analysis.json`、`.github/`、编译器、适配器、复用的 `skills/invaria-flow/scripts/`、锁文件及其依赖资产，撤销新提交前的旧批准。禁止 PR 作者修改检查脚本或审核流程自行通过。
 3. 为 `invaria-policy` Environment 指定独立审核人、禁止自审并限制绕过。完成后只在该环境开启变量 `INVARIA_POLICY_REVIEW_ENABLED=true`。未配置时规则审批作业默认失败。配置若无法强制外部审批，应保持关闭。只允许可信管理员管理这些设置。
