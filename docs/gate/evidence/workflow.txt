@@ -3,39 +3,47 @@
 
 Seeded an empty npm cache from local production archives
 
-added 4 packages in 2s
+added 4 packages in 1s
 
 > invaria-demo@0.6.0 eval:sync
-> node compiler/eval/run.mjs --sync --candidate d3bb941ad88c3050be302ba0f588ac42045ef334
+> node compiler/eval/run.mjs --sync --candidate 64e4962804aa563d1c56751d15ea2b5f7ac352d9
 
 {
   "mode": "sync",
   "release": "0.6.0",
   "inputs": {
-    "files": 509,
-    "sha256": "00ce6f9af8e169f9f2ba8c27b02026058ef78869515b06186a37924f5606f614",
-    "manifest": "94b6df7349f7b56c72895f977b28b14dbd13a2886ee93f43fb7f4be2aa089adf",
-    "database": "f4071763567d67124e23abf02c5e08a34d78ccf7e67db793e7dde4e79024c202"
+    "files": 581,
+    "sha256": "1a57b292454f1ac310dbb60e8e3e5e648a9f14b88054cc929222922363e42606",
+    "manifest": "d88d7d13b707abbca4d0d55121a345248ccb4f721ffd922a3ce6e81712368440",
+    "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "b21ac230fb8e28e3aea7d3ef07679338c816f446e0c2613f1c4b201663330a2f",
-  "passed": 785,
+  "sha256": "ca70255a840433cd928056b5907e850f87a8d74f7e158ba66f576ea6f33dd7cd",
+  "passed": 1520,
   "failed": 0,
   "categories": {
-    "jvm": 42,
-    "policy": 41,
-    "navigation": 33,
+    "jvm": 76,
+    "go-method": 38,
+    "drizzle-audit": 15,
+    "native": 94,
+    "probe-python": 20,
+    "probe-csharp": 60,
+    "probe-typescript": 112,
+    "probe-javascript": 112,
+    "probe-program": 92,
+    "policy": 45,
+    "navigation": 38,
     "stock": 8,
     "project": 156,
     "cli": 24,
     "mcp": 12,
-    "database": 469
+    "database": 618
   },
   "states": {
-    "pass": 59,
-    "violation": 67,
-    "unknown": 49,
+    "pass": 130,
+    "violation": 137,
+    "unknown": 117,
     "review": 2,
-    "proposalBlocked": 2
+    "proposalBlocked": 3
   },
   "projects": {
     "direct": 26,
@@ -46,11 +54,11 @@ added 4 packages in 2s
     "top1": 26
   },
   "jvm": {
-    "runs": 43,
-    "clear": 6,
-    "private": 15,
-    "writes": 3,
-    "unresolved": 18
+    "runs": 79,
+    "clear": 8,
+    "private": 31,
+    "writes": 5,
+    "unresolved": 32
   },
   "cost": {
     "market": {
@@ -82,30 +90,38 @@ added 4 packages in 2s
     "mode": "merge-tree",
     "release": "0.6.0",
     "inputs": {
-      "files": 509,
-      "sha256": "00ce6f9af8e169f9f2ba8c27b02026058ef78869515b06186a37924f5606f614",
-      "manifest": "94b6df7349f7b56c72895f977b28b14dbd13a2886ee93f43fb7f4be2aa089adf",
-      "database": "f4071763567d67124e23abf02c5e08a34d78ccf7e67db793e7dde4e79024c202"
+      "files": 581,
+      "sha256": "1a57b292454f1ac310dbb60e8e3e5e648a9f14b88054cc929222922363e42606",
+      "manifest": "d88d7d13b707abbca4d0d55121a345248ccb4f721ffd922a3ce6e81712368440",
+      "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
     },
-    "sha256": "b21ac230fb8e28e3aea7d3ef07679338c816f446e0c2613f1c4b201663330a2f",
-    "passed": 785,
+    "sha256": "ca70255a840433cd928056b5907e850f87a8d74f7e158ba66f576ea6f33dd7cd",
+    "passed": 1520,
     "failed": 0,
     "categories": {
-      "jvm": 42,
-      "policy": 41,
-      "navigation": 33,
+      "jvm": 76,
+      "go-method": 38,
+      "drizzle-audit": 15,
+      "native": 94,
+      "probe-python": 20,
+      "probe-csharp": 60,
+      "probe-typescript": 112,
+      "probe-javascript": 112,
+      "probe-program": 92,
+      "policy": 45,
+      "navigation": 38,
       "stock": 8,
       "project": 156,
       "cli": 24,
       "mcp": 12,
-      "database": 469
+      "database": 618
     },
     "states": {
-      "pass": 59,
-      "violation": 67,
-      "unknown": 49,
+      "pass": 130,
+      "violation": 137,
+      "unknown": 117,
       "review": 2,
-      "proposalBlocked": 2
+      "proposalBlocked": 3
     },
     "projects": {
       "direct": 26,
@@ -116,11 +132,11 @@ added 4 packages in 2s
       "top1": 26
     },
     "jvm": {
-      "runs": 43,
-      "clear": 6,
-      "private": 15,
-      "writes": 3,
-      "unresolved": 18
+      "runs": 79,
+      "clear": 8,
+      "private": 31,
+      "writes": 5,
+      "unresolved": 32
     },
     "cost": {
       "market": {

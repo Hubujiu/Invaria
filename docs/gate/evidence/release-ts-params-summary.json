@@ -1,6 +1,6 @@
 {
   "archiveSHA256": "8946cf420c2ae10dadb4f4e48c66d92d50bc2fdd05dcac4135825c45aadccad4",
-  "sealSHA256": "b195467d7773df263358a5d5c9679f2f4409fd8ae05fa77c5a16f0c5a54e02dd",
+  "sealSHA256": "ca70255a840433cd928056b5907e850f87a8d74f7e158ba66f576ea6f33dd7cd",
   "offlineColdInstalls": 2,
   "matchingReportManifests": 32,
   "completeRun": {"check":68,"pr":68,"verify":136,"badPinRejected":2},
@@ -8,5 +8,5 @@
   "matrixColumns": ["checkExit","prExit","added","retained","fixed","requiresApproval"],
   "perLanguage": {"plain":[0,0,0,0,0,false],"bypass":[1,1,1,0,0,false],"choice":[1,1,1,0,0,false],"rest":[1,1,2,0,0,false],"repair":[0,0,0,0,1,false],"relaxBlocked":[0,1,0,1,0,true],"relaxClean":[0,3,0,0,0,true],"full":[1,1,25,0,0,false]},
   "runnerSHA256": "f81d0ac64d0b2fc6ae3fdc576da10e38004e58d20eef413b371f093ceeafd37f",
-  "rawReportSHA256": "9662ff0defeb1b67cc2267a9123df81ab83f78415f7e243c7c152a45fc1054a1"
+  "rawReportSHA256": "012b131babab2231657e4e99fa46af4787ba5fdb5dbbad1fff55b1092b333b26"
 }

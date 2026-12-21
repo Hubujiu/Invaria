@@ -1,7 +1,7 @@
 {
   "browser": "156.0.8078.79",
   "offline": true,
-  "sha256": "261cda819ed27f747025f1b1a9f773ab0b9afe751fcfb7b02843da91e5577e3a",
+  "sha256": "2a4376c44a3ccdd427029ff43e46247a1a47cabd92156885344f83bda7130f5d",
   "checks": [
     {
       "viewport": {
@@ -48,6 +48,12 @@
       "lateCursor": true,
       "inactiveCursor": true,
       "falseBlocks": true
+    },
+    {
+      "sandboxed": true,
+      "fragmentLinks": true,
+      "reset": true,
+      "filter": true
     }
   ],
   "errors": []

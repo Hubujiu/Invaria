@@ -20,11 +20,11 @@
     "cases": 1368
   },
   "candidate": {
-    "evaluationTree": "ce05a3418e0b4adf8c109643d730cde3f2394bbd",
+    "evaluationTree": "b702b1deefd2c03c50521946189c44f86ce32f68",
     "files": 581,
     "release": "0.6.0",
-    "inputs": "0a85771f68466e2390a28246e24316a09d6674da68f659b29eb9cc1f46285e20",
-    "receipt": "b195467d7773df263358a5d5c9679f2f4409fd8ae05fa77c5a16f0c5a54e02dd",
+    "inputs": "1a57b292454f1ac310dbb60e8e3e5e648a9f14b88054cc929222922363e42606",
+    "receipt": "ca70255a840433cd928056b5907e850f87a8d74f7e158ba66f576ea6f33dd7cd",
     "cases": 1520
   },
   "comparison": {

@@ -434,7 +434,7 @@ function controls(){
   }
   function update(){
     if(location.hash.startsWith('#case/') || location.hash.startsWith('#group/'))
-      history.replaceState(null,'','#results')
+      history.replaceState(null,'',new URL('#results',location.href))
     filter()
   }
   function follow(){
@@ -455,9 +455,17 @@ function controls(){
   window.addEventListener('hashchange',follow)
   document.addEventListener('click',event=>{
     const a=event.target.closest('a[href^="#"]')
-    if(a && a.hash===location.hash && /^#(?:case|group)\//.test(a.hash)){
+    if(!a || event.defaultPrevented)return
+    const hash=a.getAttribute('href')
+    if(hash===location.hash && /^#(?:case|group)\//.test(hash)){
       event.preventDefault()
       follow()
+    }else if(location.protocol==='about:' || location.protocol==='blob:'){
+      // srcdoc resolves a relative link against the parent. A blob may also
+      // have an opaque origin. Navigate only the dashboard's own fragment.
+      event.preventDefault()
+      if(hash===location.hash)document.getElementById(hash.slice(1))?.scrollIntoView()
+      else location.hash=hash
     }
   })
   search.addEventListener('input',update)

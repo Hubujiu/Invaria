@@ -9,7 +9,7 @@
 | `npm run eval` | 重新提取源码，检查规则，运行固定样例和真实 CLI、MCP 客户端，测量导航成本 | 否 |
 | `npm run eval:check` | 重新执行上述测评，逐项核对 [归档结果](evidence/eval.json) 并要求规范化后的文件字节一致 | 否 |
 | `npm run eval:audit` | 在本地复核已生成的 JSON、摘要和交互页与当前源码及受审记录完全一致，不覆盖输出 | 否 |
-| `npm run test:map:eval` | 用离线 Chromium 检查桌面和手机的筛选、PR 证据、数据库执行行、单例链接、刷新和重置 | 否 |
+| `npm run test:map:eval` | 用离线 Chromium 检查桌面和手机的筛选、PR 证据、数据库执行行、单例链接、刷新和重置，并验证无域名沙箱中跳转不会离开看板 | 否 |
 | `npm run eval:docs` | 按实测行复核文档中的分类、数据库分项和桌面及手机截图清单 | 否 |
 | `npm run eval:record` | 全部符合人工预期后才替换受审结果，不能修改预期 | 是 |
 
