@@ -83,7 +83,7 @@ node compiler/cli.mjs explain "$id" --model "$m"
 
 | 场景 | 可以确认 | 仍然复核 |
 | --- | --- | --- |
-| Java | javac 绑定泛型接口、继承覆盖、稳定的构造与别名。可跟踪直接初始化或经构造器赋值的私有 final 字段，核对私有辅助方法和构造器的实参。所有候选共享一个实际实现时可合并。支持闭合的 sealed 层级、单次使用的静态或已绑定方法引用、精确的反射签名、字段读取和 `MethodHandle.invokeExact` 的部分静态或虚调用 | non-sealed 子树、接收者被重新赋值、方法引用外传、改变可访问性、参数数量或类型不符 |
+| Java | javac 绑定泛型接口、继承覆盖、稳定的构造与别名。可跟踪直接初始化或经构造器赋值的私有 final 字段，核对私有辅助方法和构造器的实参。所有候选共享一个实际实现时可合并。支持闭合的 sealed 层级、单次使用的静态或已绑定方法引用、精确的反射签名、方法句柄、静态字段句柄和部分虚调用 | non-sealed 子树、接收者被重新赋值、方法引用外传、改变可访问性、参数数量或类型不符 |
 | TypeScript / JavaScript | TypeChecker 与源码中的实际构造、不可变函数别名、常量键、冻结调用表、条件工厂、`Reflect.get/apply` 和 Map 方法 | 仅有类型断言或函数签名、原型被替换、动态键、不可跟踪的接收者或调用表逃逸 |
 | Go | `go/types` 的接口实现、方法集、稳定的接口转换、所有返回值可验证的有限工厂、SDK `reflect.Value` 的单次使用别名、常量方法名、字面量实参列表和 Map 操作 | 接口实参没有构造来源，反射参数、目标或句柄用途不清，Map 键值类型不兼容 |
 | Python | 作用域内未被覆盖的 `getattr/setattr`，局部常量及简单拼接，普通实例、`self`、不可变别名和查询链。可定位协程的 `await` 和生成器迭代，条件式模块选择可附候选位置 | 魔术方法、装饰器改变绑定、继承、猴子补丁、实例或方法外传、用户输入的方法名、未知调度器 |
@@ -106,7 +106,21 @@ TypeScript 跟踪条件表达式中的构造及受限的工厂，最多访问 64
 
 Java 的私有构造器和私有辅助方法只跟踪最多 16 个直接调用点。委托构造器也要核对。新建对象的 `getClass()`、一次使用的 `Class<?>[]` 与 `Object[]` 可以提供反射证据。运行中改写数组、把构造器作为函数值传出，或从公开构造器接收未知实现，均不能按唯一目标放行。[JVM 实跑](evidence/language-runtime.json)中，`good-java-injection` 连续处理 3 和 −2 的请求后余额为 9，`private-java-injection` 经内部入口后为 11。`unknown-java-injection` 在反射前把数量加一，先余 8 再余 9。
 
-Java 的签名多态调用会比较 `MethodType`、参数和接收者的静态类型，以及调用位置的实际返回类型。只识别项目中公开类型的 `lookup()/publicLookup()`、`findStatic/findVirtual` 和单次使用的 `invokeExact`。真实 JVM 对公开入口的负数请求保留 9 件，改成内部方法后库存为 11 件，仅把返回类型改成 `Boolean` 时抛出 `WrongMethodTypeException`，写入前仍为 12 件。编译器对第三种情况要求复核。反射适配器、运行时生成类和未检查的调用者不在保证内。Go 的反射 Map 也核对参数类型。实跑中错误类型的键会在更新前触发 panic。Go 闭包捕获、可变参数列表、反复使用的句柄仍需复核。
+### Java 方法与字段句柄
+
+[受信样例](../../compiler/test/handle-cases.mjs)按同一文件中的 42 个方法取证。[JVM 执行程序](../../compiler/test/handle-runtime.mjs)先保存这些源码，校验供静态分析使用的快照，再以 `-proc:none` 编译、执行样例。对每种注入方式，库存重置到 12 件，依次申请预留 3 件和 −2 件。共实跑 43 组请求。
+
+- 正常调用余 9 件。用 `bindTo` 绑定 `Worker` 后改调内部方法，余 11 件。调用 `Guard.apply` 时余额是 9，但这个方法没有被声明为公开入口，依然要报 `PRIVATE_ENTRY`。
+- `Checkout.java` 第 99 行的同一条指令接收外部对象，传入 `Worker` 和 `Guard` 时分别余 11 和 9。证据不足时保留复核，只有能穷尽候选时才显示方法清单。[看板实测](evidence/eval-jvm.png)
+- `findStaticGetter` 和 `findStaticVarHandle` 可以取出同一个库存对象。按 `get`、`getAcquire`、`getOpaque`、`getVolatile` 跟踪字段和别名。第 66 行的 `containsKey` 是读取，第 76 行的 `put` 和第 81 行的 `clear` 分别是改写和清空。
+
+javac 提供实际调用描述符。前端核对公开顶层类型的 `lookup()/publicLookup()`、`findStatic/findVirtual`、`unreflect`、`MethodType` 及接收者。可跟踪单次使用链中的 `bindTo`、`insertArguments`、`asType`，最多八步。`invokeExact` 必须匹配实际描述符。`invoke` 支持可证实的类型适配，包括基本类型拓宽、装箱和引用拓宽。`invokeWithArguments` 支持直接参数、新建且未被改写的数组与 `List.of`。无效签名、无法证明安全的窄化、可变容器和运行时生成类仍须复核。句柄传出时，其获取与未确定的调用分别保留诊断。
+
+[逐项测评](eval.md)复核 6 个未发现违规、15 个调用私有入口、3 个直接写入及 18 个待复核方法，逐个核对行列、查找位置、候选可见性、异常名、返回值和余额。这些方法共用一份受审测试程序，按方法记录证据。正式门禁只分析源码。
+
+### 其他语言的反射和宏
+
+Go 的反射 Map 也核对参数类型。实跑中错误类型的键会在更新前触发 panic。Go 闭包捕获、可变参数列表、反复使用的句柄仍需复核。
 
 Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod child;` 关系。可展开 `#[macro_export]`、`crate::name!`、文件级 `use crate::{name as alias, ...}` 及受限的 `local_inner_macros`。宏本身的标识符与传入的语法片段保留各自的物理来源。对含嵌套调用的 `dbg!`、`vec!`、`assert!` 和若干输出宏，用 rust-analyzer 解析其中的表达式，检查可能执行的操作。`stringify!` 内的文本不执行。多层宏保留最外层调用和最内层可追溯的拼写。展开限八层、256 次、2 MiB 处理预算。失败的调用保留原文和复核项，其他能展开的调用仍提供证据。`rustc` 实跑时，`split!(sku,qty)` 只走预留，余 9 件。`split!((sku,qty))` 选择另一个匹配臂，额外扣两次，余 7 件。
 

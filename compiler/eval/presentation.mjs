@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
+import { handleFixture, client } from '../test/handle-cases.mjs'
 const style=fs.readFileSync(new URL('./style.css',import.meta.url),'utf8')
 const pct=(a,b)=>(100*(1-a/b)).toFixed(1)+'%'
 const titles={market:'商店',mixed:'五语言仓库',warehouse:'十六语言仓库'}
@@ -15,6 +16,7 @@ export function markdown({summary:s,database:d,inputs,release,sha256}) {
     '',
     p.pass+' 个正常项目放行，'+p.direct+' 处直接写入精确定位，'+p.unknown+' 个不确定场景进入复核。中文短语首位命中 '+p.top1+' 次。',
     '入口签名中 '+p.typed+' 项来自类型系统，'+p.syntax+' 项来自语法声明。样例只说明选定场景的表现。',
+    'JVM 的 '+s.categories.jvm+' 个方法共执行 '+s.jvm.runs+' 组请求。'+s.jvm.clear+' 个方法未发现违规，'+s.jvm.private+' 个调用未公开入口，'+s.jvm.writes+' 个直接写入，'+s.jvm.unresolved+' 个需复核。每组都从 12 件开始，依次预留 3 和 −2 件。',
     '',
     '## 从业务短语到写入行',
     '',
@@ -30,12 +32,24 @@ export function markdown({summary:s,database:d,inputs,release,sha256}) {
     '同组对比保留 '+d.cohort.cases+' 个旧样例，原有 '+d.cohort.writes+' 次写入中精确定位从 '+d.cohort.before+' 次变为 '+d.cohort.after+' 次。新增 '+d.cohort.added+' 个样例。',''
   ].join('\n')
 }
-const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库'}
+const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约',jvm:'JVM 反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库'}
 const scenarios={public:'公开入口',direct:'越权写入',unknown:'不确定访问',pin:'签名匹配',drift:'签名漂移',navigate:'业务寻址'}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const {sources,cases}=handleFixture()
+const checkout=sources[client].split('\n')
+function handleDetail(id,o){
+  const {start,end}=cases.find(c=>c.id===id)
+  const code=checkout.slice(start-1,end).map((text,i)=>(start+i)+'  '+text).join('\n')
+  const balance=([,one,,two])=>'12 → '+(one??'无记录')+' → '+(two??'无记录')
+  return `<p>依次预留 3 和 −2 件，库存变化为 <b>${esc(balance(o.runtime))}</b>。
+    ${o.alternate?'换用另一接收者后为 <b>'+esc(balance(o.alternate))+'</b>。':''}</p>
+    <code>${client}</code><pre>${esc(code)}</pre>`
+}
 function row({id,observed:o,adapters}) {
   const [section,sample,scenario]=id.split('/')
-  const status=({review:'需复核',read:'读取',write:'写入拦截',none:'无表访问'})[o.classification]??
+  const jvm=section==='jvm'
+  const status=jvm?(o.gate.length?(o.gate[0].startsWith('UNRESOLVED')?'需复核':'违规'):'无违规'):
+    ({review:'需复核',read:'读取',write:'写入拦截',none:'无表访问'})[o.classification]??
     (o.exit===undefined?'已验证':['放行','拦截','输入拒绝','独立审批'][o.exit])
   const evidence=[...o.fail??[],...o.unknown??[],...o.proposal??[]]
   const explanation=evidence[0]??o.gate?.[0]?.toString()??o.sites?.[0]?.toString()??(o.entry?o.entry+' → '+o.write:o.signature??o.query??o.tool??o.command??
@@ -43,8 +57,8 @@ function row({id,observed:o,adapters}) {
   const detail=JSON.stringify({...o,...(adapters?{adapters}:{})},null,2)
   return `<details data-section="${section}" data-review="${o.classification==='review'?'db-review':o.unknown?.length?'unknown':o.review?'approval':''}"><summary>
     <span>${sections[section]}</span><b>${esc(sample)}${scenario?' · '+esc(section==='project'?scenarios[scenario]:scenario):''}</b>
-    <span class="result c${o.classification==='review'?1:o.exit}">${status}</span><code>${esc(explanation)}</code><i aria-hidden="true">＋</i></summary>
-    <div class="detail"><b>${esc(id)}</b><pre>${esc(detail)}</pre></div></details>`
+    <span class="result c${o.classification==='review'||jvm&&o.gate.length?1:o.exit}">${status}</span><code>${esc(explanation)}</code><i aria-hidden="true">＋</i></summary>
+    <div class="detail"><b>${esc(id)}</b>${jvm?handleDetail(sample,o):''}<pre>${esc(detail)}</pre></div></details>`
 }
 function controls(){
   const all=[...document.querySelectorAll('details[data-section]')]
@@ -107,7 +121,7 @@ ${cost}
 <article id="results"><div class="toolbar"><h2>逐项证据 <output aria-live="polite"></output></h2>
 <select aria-label="分类"><option value="">全部分类</option>${options}<option value="unknown">架构证据不足</option><option value="db-review">数据库复核</option><option value="approval">涉及审批</option></select>
 <input type="search" aria-label="查找证据" placeholder="查规则、语言或文件路径"><button>重置</button></div>
-<p>下表显示实测门禁决定。展开一行可核对诊断位置、PR 变化或导航证据。</p>
+<p>展开一行查看门禁、PR 或导航证据。JVM 反射按方法核对源码和库存变化，共 ${s.jvm.runs} 组实测。</p>
 ${rows.map(row).join('')}<p hidden id="empty">未找到匹配项，试试重置筛选。</p></article>
 <footer>受测文件 ${inputs.files} 项 · 摘要 ${esc(inputs.sha256)}<br>测评结果 SHA-256 ${esc(sha256)}</footer></main>
 <script>${script}</script></body></html>\n`

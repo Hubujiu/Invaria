@@ -2,15 +2,16 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 492,
-    "sha256": "10e92ba732c80da4b8ae9d46c6798c61df6d3bda7c5e2f2b6da19e1d07e1d368",
-    "manifest": "9a676ebd8582c3137c5c1efea2c734b6a5dbdbaeff7fc5df587cb72f053bb361",
+    "files": 496,
+    "sha256": "6593bd20f3f25c0cff867da0423e958d2de89636bd7a4885ec803f9a2c152814",
+    "manifest": "8d82ec6f31159f01778fd71f3e896d6ae78c2a06b1296a1fa28009f246a87d47",
     "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
   },
   "summary": {
-    "passed": 656,
+    "passed": 698,
     "failed": 0,
     "categories": {
+      "jvm": 42,
       "policy": 41,
       "stock": 8,
       "project": 156,
@@ -33,6 +34,13 @@
       "typed": 10,
       "syntax": 16,
       "top1": 26
+    },
+    "jvm": {
+      "runs": 43,
+      "clear": 6,
+      "private": 15,
+      "writes": 3,
+      "unresolved": 18
     },
     "cost": {
       "market": {
@@ -92,6 +100,726 @@
     }
   },
   "rows": [
+    {
+      "id": "jvm/exact",
+      "observed": {
+        "sites": [
+          "Api#Reserve@9:25"
+        ],
+        "gate": [],
+        "lookup": 8,
+        "runtime": [
+          "true",
+          9,
+          "false",
+          9
+        ]
+      }
+    },
+    {
+      "id": "jvm/flexible",
+      "observed": {
+        "sites": [
+          "Api#Reserve@13:25"
+        ],
+        "gate": [],
+        "lookup": 12,
+        "runtime": [
+          "true",
+          9,
+          "false",
+          9
+        ]
+      }
+    },
+    {
+      "id": "jvm/boxedResult",
+      "observed": {
+        "sites": [
+          "Api#Hold@17:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@17:25"
+        ],
+        "lookup": 16,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/ignoredResult",
+      "observed": {
+        "sites": [
+          "Api#Hold@21:9"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@21:9"
+        ],
+        "lookup": 20,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/boundVirtual",
+      "observed": {
+        "sites": [
+          "Worker#apply@27:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@27:25"
+        ],
+        "lookup": 24,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/overridden",
+      "observed": {
+        "sites": [
+          "Guard#apply@32:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@32:25"
+        ],
+        "lookup": 30,
+        "runtime": [
+          "true",
+          9,
+          "false",
+          9
+        ]
+      }
+    },
+    {
+      "id": "jvm/twoBindings",
+      "observed": {
+        "sites": [
+          "Worker#apply@37:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@37:25"
+        ],
+        "lookup": 35,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/staticBinding",
+      "observed": {
+        "sites": [
+          "Api#Reserve@41:25"
+        ],
+        "gate": [],
+        "lookup": 40,
+        "runtime": [
+          "true",
+          9,
+          "false",
+          9
+        ]
+      }
+    },
+    {
+      "id": "jvm/insertMiddle",
+      "observed": {
+        "sites": [
+          "Api#Hold@46:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@46:25"
+        ],
+        "lookup": 44,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/insertReceiver",
+      "observed": {
+        "sites": [
+          "Guard#apply@51:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@51:25"
+        ],
+        "lookup": 49,
+        "runtime": [
+          "true",
+          9,
+          "false",
+          9
+        ]
+      }
+    },
+    {
+      "id": "jvm/asType",
+      "observed": {
+        "sites": [
+          "Api#Reserve@56:33"
+        ],
+        "gate": [],
+        "lookup": 54,
+        "runtime": [
+          "true",
+          9,
+          "false",
+          9
+        ]
+      }
+    },
+    {
+      "id": "jvm/unreflect",
+      "observed": {
+        "sites": [
+          "Api#Hold@61:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@61:25"
+        ],
+        "lookup": 60,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/staticRead",
+      "observed": {
+        "sites": [
+          "read.containsKey@66:16"
+        ],
+        "gate": [],
+        "runtime": [
+          "true",
+          12,
+          "true",
+          12
+        ]
+      }
+    },
+    {
+      "id": "jvm/staticWrite",
+      "observed": {
+        "sites": [
+          "write.put@71:9",
+          "read.get@71:23"
+        ],
+        "gate": [
+          "OWNER_WRITE@71:9"
+        ],
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/variableWrite",
+      "observed": {
+        "sites": [
+          "write.put@76:9",
+          "read.get@76:23"
+        ],
+        "gate": [
+          "OWNER_WRITE@76:9"
+        ],
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/aliasWrite",
+      "observed": {
+        "sites": [
+          "write.clear@81:26"
+        ],
+        "gate": [
+          "OWNER_WRITE@81:26"
+        ],
+        "runtime": [
+          "true",
+          null,
+          "true",
+          null
+        ]
+      }
+    },
+    {
+      "id": "jvm/finiteName",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@85:25"
+        ],
+        "lookup": 84,
+        "candidates": [
+          "Api#Hold:private",
+          "Api#Reserve:entry"
+        ],
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/finiteReceiver",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@90:25"
+        ],
+        "lookup": 88,
+        "candidates": [
+          "Guard#apply:private",
+          "Worker#apply:private"
+        ],
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/sharedReceiver",
+      "observed": {
+        "sites": [
+          "Worker#apply@95:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@95:25"
+        ],
+        "lookup": 93,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/openReceiver",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@99:25"
+        ],
+        "lookup": 98,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ],
+        "alternate": [
+          "true",
+          9,
+          "false",
+          9
+        ]
+      }
+    },
+    {
+      "id": "jvm/dynamicName",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@103:25"
+        ],
+        "lookup": 102,
+        "runtime": [
+          "true",
+          9,
+          "false",
+          9
+        ]
+      }
+    },
+    {
+      "id": "jvm/wrongResult",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@107:25"
+        ],
+        "lookup": 106,
+        "runtime": [
+          "WrongMethodTypeException",
+          12,
+          "WrongMethodTypeException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "jvm/narrowing",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@111:25"
+        ],
+        "lookup": 110,
+        "runtime": [
+          "WrongMethodTypeException",
+          12,
+          "WrongMethodTypeException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "jvm/badBinding",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@115:25"
+        ],
+        "lookup": 114,
+        "runtime": [
+          "ClassCastException",
+          12,
+          "ClassCastException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "jvm/primitiveBinding",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@119:25"
+        ],
+        "lookup": 118,
+        "runtime": [
+          "IllegalArgumentException",
+          12,
+          "IllegalArgumentException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "jvm/wideToNarrow",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@124:25"
+        ],
+        "lookup": 122,
+        "runtime": [
+          "WrongMethodTypeException",
+          12,
+          "WrongMethodTypeException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "jvm/badIndex",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@129:25"
+        ],
+        "lookup": 127,
+        "runtime": [
+          "IllegalArgumentException",
+          12,
+          "IllegalArgumentException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "jvm/escaped",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@132:15",
+          "UNRESOLVED@134:25"
+        ],
+        "runtime": [
+          "true",
+          9,
+          "false",
+          9
+        ]
+      }
+    },
+    {
+      "id": "jvm/downcast",
+      "observed": {
+        "sites": [
+          "Api#Hold@138:41"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@138:41"
+        ],
+        "lookup": 137,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/wrongField",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@142:31"
+        ],
+        "lookup": 141,
+        "runtime": [
+          "NoSuchFieldException",
+          12,
+          "NoSuchFieldException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "jvm/missingField",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@146:27"
+        ],
+        "lookup": 145,
+        "runtime": [
+          "NoSuchFieldException",
+          12,
+          "NoSuchFieldException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "jvm/arrayDescriptor",
+      "observed": {
+        "sites": [
+          "Api#Hold@151:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@151:25"
+        ],
+        "lookup": 150,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/arrayChanged",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@157:25"
+        ],
+        "lookup": 156,
+        "runtime": [
+          "NoSuchMethodException",
+          12,
+          "NoSuchMethodException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "jvm/insertPacked",
+      "observed": {
+        "sites": [
+          "Api#Reserve@163:25"
+        ],
+        "gate": [],
+        "lookup": 160,
+        "runtime": [
+          "true",
+          9,
+          "false",
+          9
+        ]
+      }
+    },
+    {
+      "id": "jvm/withArguments",
+      "observed": {
+        "sites": [
+          "Api#Hold@167:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@167:25"
+        ],
+        "lookup": 166,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/invokePacked",
+      "observed": {
+        "sites": [
+          "Worker#apply@172:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@172:25"
+        ],
+        "lookup": 170,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/invokeAltered",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@178:25"
+        ],
+        "lookup": 175,
+        "runtime": [
+          "true",
+          9,
+          "false",
+          9
+        ]
+      }
+    },
+    {
+      "id": "jvm/listOverload",
+      "observed": {
+        "sites": [
+          "Api#Hold@182:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@182:25"
+        ],
+        "lookup": 181,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/listVariable",
+      "observed": {
+        "sites": [
+          "Worker#apply@187:25"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@187:25"
+        ],
+        "lookup": 185,
+        "runtime": [
+          "true",
+          9,
+          "true",
+          11
+        ]
+      }
+    },
+    {
+      "id": "jvm/listMutable",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@193:25"
+        ],
+        "lookup": 190,
+        "runtime": [
+          "true",
+          9,
+          "false",
+          9
+        ]
+      }
+    },
+    {
+      "id": "jvm/exactWide",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@197:41"
+        ],
+        "lookup": 196,
+        "runtime": [
+          "WrongMethodTypeException",
+          12,
+          "WrongMethodTypeException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "jvm/reassignedKey",
+      "observed": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@202:25"
+        ],
+        "lookup": 200,
+        "runtime": [
+          "ClassCastException",
+          12,
+          "ClassCastException",
+          12
+        ]
+      }
+    },
     {
       "id": "policy/public",
       "observed": {
@@ -9691,5 +10419,5 @@
       }
     }
   ],
-  "sha256": "407b0bd281e16b9694fd55e18386721c15d167a44a4c7ed18ba0d148a7179d9a"
+  "sha256": "e9a63d8bb3e222d7327ccc2f706b88ffc72bca0a7169153532cce1b55ebb6578"
 }

@@ -15,6 +15,8 @@
 
 [条件构建与宏](evidence/native-pr.png)的违规只在 `fast` 出现。`default` 的库存为 9，`fast` 为 8。仅删去 `fast` 的 PR [仍被拦截](evidence/native-policy.png)。[跨框架写入](evidence/orm-pr.png)由 Kysely 执行，目标与 SQLAlchemy 声明的库存表相同。[四语言共享账本](evidence/jdbc-pr.png)中，Java 报表第 12 行执行的写入在第 10 行准备。详见[复现步骤、支持范围与限制](boundaries.md)。
 
+[JVM 方法句柄](boundaries.md#java-方法与字段句柄)的 42 个方法与上面的 Java 历史分开计量。额外对同一段代码注入两种接收者，[查看 11 件和 9 件的差异](evidence/eval-jvm.png)。`npm run eval:check` 会从同一份 Java 源码重新分析并验证 43 组真实执行。
+
 ## 怎样核对一次拦截
 
 在离线包里打开 `Invaria-16.html`，先看包含 13 类库存的仓库，再切换到 Go → Rust → C++ → C。正常场景中，订单通过公开入口 `Reserve` 扣减库存。切到绕写 PR 后，选中违规项可以定位到 `src/orders/checkout.go` 第 11 行第 2 列。切到未知操作，取元素地址位于第 11 行第 8 列。修复场景保留先前诊断和差异，方便复核。

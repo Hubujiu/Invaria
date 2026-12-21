@@ -14,6 +14,7 @@ import { fixture, projects } from '../test/boundary-cases.mjs'
 import { policies } from './policies.mjs'
 import { trustedFixtures, observeFixture, sourcePatches } from './stock/cases.mjs'
 import { sameMembers } from './oracle.mjs'
+import { handles } from './handles.mjs'
 
 function location(d) {
   return d.rule+'@'+d.file+':'+d.line+':'+d.column+(d.variant?'#'+d.variant:'')
@@ -101,6 +102,7 @@ function navigate(model,query) {
 export function matrix(manifest,record) {
   const gate=m=>gateObservation(m,manifest.modelSchema)
   const selected=new Map()
+  handles(record,gate)
   for(const [id,model] of policies()){
     record('policy/'+id,gate(model))
     if(['public','direct'].includes(id))selected.set(id,model)

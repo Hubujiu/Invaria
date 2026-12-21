@@ -28,6 +28,9 @@ class JavaAdapter extends TreePathScanner<Void, String> {
     static final Map<Tree,Map<String,Object>> pending = new LinkedHashMap<>();
     static final Map<Element,Map<String,Object>> sites = new HashMap<>();
     static final Set<Tree> proved = Collections.newSetFromMap(new IdentityHashMap<>());
+    // Supporting lookup expressions can belong to one unresolved call.
+    // Keep them distinct from resolutions that actually proved a target.
+    static final Set<Tree> attached = Collections.newSetFromMap(new IdentityHashMap<>());
     static final Map<Element,Map<String,Object>> origins = new HashMap<>();
     static final Set<String> ids = new HashSet<>();
     static final Set<String> reads = Set.of("get", "getOrDefault", "size", "isEmpty", "containsKey", "containsValue");
@@ -346,15 +349,19 @@ class JavaAdapter extends TreePathScanner<Void, String> {
     // with a single flow to this use. An Object cast passes the array as one
     // argument, so check the original expression's attributed type first.
     List<? extends ExpressionTree> reflectiveArguments(MethodInvocationTree n) {
+        return reflectiveArguments(n,1);
+    }
+    List<? extends ExpressionTree> reflectiveArguments(MethodInvocationTree n,int first) {
         var args=n.getArguments();
-        if(args.size()!=2) return args.subList(1,args.size());
-        var arg=args.get(1);
+        if(args.size()<first || args.size()-first>32) return null;
+        if(args.size()!=first+1) return args.subList(first,args.size());
+        var arg=args.get(first);
         var original=trees.getTypeMirror(new TreePath(getCurrentPath(),arg));
         if(original==null || original.getKind()==TypeKind.ERROR || original.getKind()==TypeKind.NULL)
             return null;
-        if(!(original instanceof ArrayType)) return args.subList(1,args.size());
-        if(!(of(n) instanceof ExecutableElement e) || !e.isVarArgs() || e.getParameters().size()!=2 ||
-           !task.getTypes().isAssignable(original,e.getParameters().get(1).asType()) ||
+        if(!(original instanceof ArrayType)) return args.subList(first,args.size());
+        if(!(of(n) instanceof ExecutableElement e) || !e.isVarArgs() || e.getParameters().size()!=first+1 ||
+           !task.getTypes().isAssignable(original,e.getParameters().get(first).asType()) ||
            !(singleUse(arg) instanceof NewArrayTree array) || array.getInitializers()==null ||
            array.getInitializers().size()>32) return null;
         return array.getInitializers();
@@ -476,61 +483,316 @@ class JavaAdapter extends TreePathScanner<Void, String> {
         }
     }
     Element reflectedField(MethodInvocationTree call) {
-        if(!builtin(call,"java.lang.reflect.Field","get") || call.getArguments().size()!=1 ||
-            call.getArguments().get(0).getKind()!=Tree.Kind.NULL_LITERAL) return null;
-        return lookup(receiver(call),false);
+        if(builtin(call,"java.lang.reflect.Field","get") && call.getArguments().size()==1 &&
+           call.getArguments().get(0).getKind()==Tree.Kind.NULL_LITERAL)
+            return lookup(receiver(call),false);
+        if(!call.getArguments().isEmpty()) return null;
+        boolean exact=isHandle(call,"invokeExact");
+        boolean variable=variableRead(call);
+        if(!variable && !exact && !isHandle(call,"invoke")) return null;
+        var steps=new ArrayList<Tree>();
+        if(!(singleUse(receiver(call)) instanceof MethodInvocationTree find) ||
+           !builtin(find,"java.lang.invoke.MethodHandles.Lookup",variable?"findStaticVarHandle":"findStaticGetter") ||
+           !publicLookup(find,steps) || find.getArguments().size()!=3) return null;
+        var args=find.getArguments();
+        if(!(literalType(singleUse(args.get(0))) instanceof DeclaredType cls) ||
+           !(cls.asElement() instanceof TypeElement type) || trees.getPath(type)==null ||
+           !type.getModifiers().contains(Modifier.PUBLIC) || type.getNestingKind()!=NestingKind.TOP_LEVEL) return null;
+        var name=constant(singleUse(args.get(1)),0);
+        var descriptor=literalType(singleUse(args.get(2)));
+        if(name==null || descriptor==null || !converts(descriptor,typed(call),exact)) return null;
+        for(var field:type.getEnclosedElements()) {
+            if(!state.containsKey(field) || !field.getSimpleName().contentEquals(name) ||
+               !field.getModifiers().containsAll(Set.of(Modifier.PUBLIC,Modifier.STATIC)) ||
+               !sameDescriptor(field.asType(),descriptor)) continue;
+            proved.addAll(steps);
+            proved.add(find);
+            return field;
+        }
+        return null;
     }
-    // invokeExact is signature-polymorphic. javac supplies the descriptor
-    // at this call site, including its contextual result type. A cast to
-    // Object, automatic boxing or a dropped result changes that descriptor.
+    // JVM method handles are signature-polymorphic. Compare the javac call
+    // descriptor at the terminal, including the contextual return type.
+    // Do not model downcasts, nullable unboxing, arbitrary combinators or
+    // varargs collectors as if they could establish a concrete target.
+    TypeMirror typed(Tree node) {
+        return trees.getTypeMirror(new TreePath(getCurrentPath(),node));
+    }
     boolean sameDescriptor(TypeMirror actual,TypeMirror expected) {
         if(actual==null || expected==null || actual.getKind()==TypeKind.ERROR ||
            actual.getKind()==TypeKind.NULL || expected.getKind()==TypeKind.ERROR) return false;
         var types=task.getTypes();
         return types.isSameType(types.erasure(actual),types.erasure(expected));
     }
-    void exactHandle(MethodInvocationTree call,String from) {
-        if(!(singleUse(receiver(call)) instanceof MethodInvocationTree find) ||
-           find.getArguments().size()!=3) return;
-        boolean stat=builtin(find,"java.lang.invoke.MethodHandles.Lookup","findStatic");
-        if(!stat && !builtin(find,"java.lang.invoke.MethodHandles.Lookup","findVirtual")) return;
+    boolean converts(TypeMirror from,TypeMirror to,boolean exact) {
+        if(sameDescriptor(from,to)) return true;
+        if(exact || from==null || to==null || from.getKind()==TypeKind.ERROR ||
+           from.getKind()==TypeKind.NULL || to.getKind()==TypeKind.ERROR) return false;
+        if(to.getKind()==TypeKind.VOID) return true;
+        if(from.getKind()==TypeKind.VOID) return false;
+        var types=task.getTypes();
+        if(to.getKind().isPrimitive()) return from.getKind().isPrimitive() && types.isSubtype(from,to);
+        if(from instanceof PrimitiveType primitive) from=types.boxedClass(primitive).asType();
+        return types.isSubtype(types.erasure(from),types.erasure(to));
+    }
+    boolean accepts(ExpressionTree expr,TypeMirror expected,boolean exact) {
+        // invokeExact has a fixed descriptor, even for Object variables
+        // initialized from a narrower reference. For invoke, retain evidence
+        // across widening reference assignments but never undo numeric casts.
+        for(int i=0;i<16;i++) {
+            var actual=typed(expr);
+            if(converts(actual,expected,exact)) return true;
+            if(exact || !(actual instanceof DeclaredType)) return false;
+            Element symbol=of(expr);
+            var init=initializers.get(symbol);
+            if(init==null || rebound.contains(symbol) || !(typed(init) instanceof DeclaredType narrowed) ||
+               !converts(narrowed,actual,false)) return false;
+            expr=init;
+        }
+        return false;
+    }
+    List<? extends ExpressionTree> handleArguments(MethodInvocationTree call) {
+        if(!isHandle(call,"invokeWithArguments")) return call.getArguments();
+        if(!(of(call) instanceof ExecutableElement method)) return null;
+        if(method.isVarArgs()) return reflectiveArguments(call,0);
+        // The other overload unpacks a List. Only a fresh immutable JDK
+        // list proves both its length and the order of its elements.
+        if(call.getArguments().size()!=1 ||
+           !(singleUse(call.getArguments().get(0)) instanceof MethodInvocationTree list) ||
+           !builtin(list,"java.util.List","of") || !(of(list) instanceof ExecutableElement factory)) return null;
+        return factory.isVarArgs()?reflectiveArguments(list,0):list.getArguments();
+    }
+    record Descriptor(TypeMirror result,List<TypeMirror> parameters) {}
+    Descriptor descriptor(ExpressionTree expr,List<Tree> steps) {
+        if(!(singleUse(expr) instanceof MethodInvocationTree type) ||
+           !builtin(type,"java.lang.invoke.MethodType","methodType")) return null;
+        var args=type.getArguments();
+        if(args.isEmpty() || args.size()>33) return null;
+        var result=literalType(singleUse(args.get(0)));
+        if(result==null || result.getKind()==TypeKind.ERROR) return null;
+        var parameters=new ArrayList<TypeMirror>();
+        for(int i=1;i<args.size();i++) {
+            var arg=singleUse(args.get(i));
+            // The JDK has both methodType(R, Class<?>[]) and the overload
+            // methodType(R, P0, Class<?>...). Expand only a fresh array.
+            if(i==args.size()-1 && i<=2 && typed(args.get(i)) instanceof ArrayType &&
+               arg instanceof NewArrayTree array && array.getInitializers()!=null) {
+                if(parameters.size()+array.getInitializers().size()>32) return null;
+                for(var item:array.getInitializers()) {
+                    var p=literalType(singleUse(item));
+                    if(p==null || p.getKind()==TypeKind.VOID || p.getKind()==TypeKind.ERROR) return null;
+                    parameters.add(p);
+                }
+            } else {
+                var p=literalType(arg);
+                if(p==null || p.getKind()==TypeKind.VOID || p.getKind()==TypeKind.ERROR) return null;
+                parameters.add(p);
+            }
+        }
+        steps.add(type);
+        return new Descriptor(result,parameters);
+    }
+    boolean publicLookup(MethodInvocationTree find,List<Tree> steps) {
         if(!(singleUse(receiver(find)) instanceof MethodInvocationTree factory) ||
            !factory.getArguments().isEmpty() ||
            !(builtin(factory,"java.lang.invoke.MethodHandles","lookup") ||
-             builtin(factory,"java.lang.invoke.MethodHandles","publicLookup"))) return;
-        var parts=find.getArguments();
-        if(!(literalType(singleUse(parts.get(0))) instanceof DeclaredType cls) ||
-           !(cls.asElement() instanceof TypeElement type) || trees.getPath(type)==null ||
-           !type.getModifiers().contains(Modifier.PUBLIC) || type.getNestingKind()!=NestingKind.TOP_LEVEL ||
-           !(singleUse(parts.get(2)) instanceof MethodInvocationTree signature) ||
-           !builtin(signature,"java.lang.invoke.MethodType","methodType")) return;
-        var desc=signature.getArguments();
-        var args=call.getArguments();
-        int offset=stat?0:1;
-        if(desc.isEmpty() || desc.size()>33 || desc.size()-1+offset!=args.size() ||
-           (!stat && !sameDescriptor(trees.getTypeMirror(new TreePath(getCurrentPath(),args.get(0))),cls))) return;
-        String name=constant(parts.get(1),0);
-        if(name==null) return;
+             builtin(factory,"java.lang.invoke.MethodHandles","publicLookup"))) return false;
+        steps.add(factory);
+        return true;
+    }
+    ExecutableElement handleMember(TypeElement type,String name,boolean stat,Descriptor signature) {
         ExecutableElement selected=null;
         outer: for(var element:type.getEnclosedElements()) {
             if(!(element instanceof ExecutableElement member) || member.getKind()!=ElementKind.METHOD ||
                !member.getSimpleName().contentEquals(name) || !member.getModifiers().contains(Modifier.PUBLIC) ||
-               member.getModifiers().contains(Modifier.STATIC)!=stat || member.getParameters().size()!=desc.size()-1 ||
-               !sameDescriptor(literalType(desc.get(0)),member.getReturnType()) ||
-               !sameDescriptor(trees.getTypeMirror(getCurrentPath()),member.getReturnType())) continue;
-            for(int i=0;i<member.getParameters().size();i++) {
-                var formal=member.getParameters().get(i).asType();
-                var actual=trees.getTypeMirror(new TreePath(getCurrentPath(),args.get(i+offset)));
-                if(!sameDescriptor(literalType(desc.get(i+1)),formal) || !sameDescriptor(actual,formal))
+               member.getModifiers().contains(Modifier.STATIC)!=stat ||
+               member.getParameters().size()!=signature.parameters().size() ||
+               !sameDescriptor(signature.result(),member.getReturnType())) continue;
+            for(int i=0;i<member.getParameters().size();i++)
+                if(!sameDescriptor(signature.parameters().get(i),member.getParameters().get(i).asType()))
                     continue outer;
-            }
-            if(selected!=null) return;
+            if(selected!=null || member.isVarArgs()) return null;
             selected=member;
         }
-        if(selected==null) return;
-        if(!stat) selected=dispatch(selected,args.get(0));
-        if(!procedures.containsKey(selected)) return;
-        proved.addAll(List.of(call,find,signature,factory));
+        return selected;
+    }
+    boolean isHandle(MethodInvocationTree call,String name) {
+        return builtin(call,"java.lang.invoke.MethodHandle",name);
+    }
+    boolean variableRead(MethodInvocationTree call) {
+        return of(call) instanceof ExecutableElement e &&
+            e.getEnclosingElement().toString().equals("java.lang.invoke.VarHandle") &&
+            Set.of("get","getAcquire","getOpaque","getVolatile").contains(e.getSimpleName().toString());
+    }
+    boolean handleInvocation(MethodInvocationTree n) {
+        return isHandle(n,"invokeExact") || isHandle(n,"invoke") || isHandle(n,"invokeWithArguments");
+    }
+    void attachType(ExpressionTree expr) {
+        if(singleUse(expr) instanceof MethodInvocationTree type &&
+           builtin(type,"java.lang.invoke.MethodType","methodType")) attached.add(type);
+    }
+    boolean isLookup(MethodInvocationTree find) {
+        return of(find) instanceof ExecutableElement member &&
+            member.getEnclosingElement().toString().equals("java.lang.invoke.MethodHandles.Lookup") &&
+            Set.of("findStatic","findVirtual","findStaticGetter","findStaticVarHandle","unreflect")
+                .contains(member.getSimpleName().toString());
+    }
+    void attachLookup(MethodInvocationTree find) {
+        var steps=new ArrayList<Tree>();
+        if(!isLookup(find) || !publicLookup(find,steps)) return;
+        // Even when the returned handle escapes, retain one finding for
+        // its acquisition rather than repeating its factory and descriptor.
+        attached.addAll(steps);
+        if(find.getArguments().size()==3) attachType(find.getArguments().get(2));
+    }
+    // Attribute single-use, non-invoking setup calls to the failing terminal.
+    // An escaped handle, unknown combinator or second use breaks the chain.
+    // Calls inside arguments are still visited and checked independently.
+    void attachSetup(MethodInvocationTree call,HandlePath path) {
+        if(proved.contains(call) || pending.get(call).containsKey("proof")) return;
+        var find=path.find();
+        var chain=path.adapters();
+        if(!isLookup(find)) return;
+        var proof=row(new LinkedHashMap<>(),"kind","reflection",
+            "detail",of(call).getEnclosingElement().getSimpleName()+"."+of(call).getSimpleName(),
+            "origin",at(find));
+        pending.get(call).put("proof",proof);
+        attached.add(find);
+        attached.addAll(chain);
+        for(var step:chain)
+            if(isHandle(step,"asType")) attachType(step.getArguments().get(0));
+    }
+    record ResolvedHandle(DeclaredType owner,boolean stat,Descriptor signature,Set<ExecutableElement> methods) {}
+    ResolvedHandle resolveHandle(MethodInvocationTree find,List<Tree> steps) {
+        var parts=find.getArguments();
+        var methods=new LinkedHashSet<ExecutableElement>();
+        boolean stat=builtin(find,"java.lang.invoke.MethodHandles.Lookup","findStatic");
+        DeclaredType cls;
+        Descriptor signature;
+        if(builtin(find,"java.lang.invoke.MethodHandles.Lookup","unreflect")) {
+            if(parts.size()!=1 || !(lookup(parts.get(0),true,null,false) instanceof ExecutableElement method) ||
+               method.isVarArgs() || !(method.getEnclosingElement() instanceof TypeElement owner) ||
+               owner.getNestingKind()!=NestingKind.TOP_LEVEL || !(owner.asType() instanceof DeclaredType declared)) return null;
+            stat=method.getModifiers().contains(Modifier.STATIC);
+            cls=declared;
+            methods.add(method);
+            signature=new Descriptor(method.getReturnType(),method.getParameters().stream().map(Element::asType).toList());
+        } else {
+            if(parts.size()!=3 || (!stat && !builtin(find,"java.lang.invoke.MethodHandles.Lookup","findVirtual")) ||
+               !(literalType(singleUse(parts.get(0))) instanceof DeclaredType declared) ||
+               !(declared.asElement() instanceof TypeElement type) || trees.getPath(type)==null ||
+               !type.getModifiers().contains(Modifier.PUBLIC) || type.getNestingKind()!=NestingKind.TOP_LEVEL) return null;
+            cls=declared;
+            signature=descriptor(parts.get(2),steps);
+            if(signature==null) return null;
+            var name=singleUse(parts.get(1));
+            if(name==null) return null;
+            var choices=name instanceof ConditionalExpressionTree branch?
+                List.of(branch.getTrueExpression(),branch.getFalseExpression()):List.of(name);
+            for(var choice:choices) {
+                String key=constant(choice,0);
+                if(key==null) return null;
+                var selected=handleMember(type,key,stat,signature);
+                if(selected==null) return null;
+                methods.add(selected);
+            }
+        }
+        return new ResolvedHandle(cls,stat,signature,methods);
+    }
+    record Invocation(ExpressionTree target) {}
+    Invocation adaptHandle(MethodInvocationTree call,ResolvedHandle resolved,
+                           List<MethodInvocationTree> adapters,List<Tree> steps) {
+        boolean stat=resolved.stat();
+        var signature=resolved.signature();
+        var parameters=new ArrayList<>(signature.parameters());
+        TypeMirror result=signature.result();
+        ExpressionTree target=null;
+        if(!stat) parameters.add(0,resolved.owner());
+        Collections.reverse(adapters);
+        for(var step:adapters) {
+            var args=step.getArguments();
+            if(isHandle(step,"asType")) {
+                if(args.size()!=1) return null;
+                var next=descriptor(args.get(0),steps);
+                if(next==null || next.parameters().size()!=parameters.size() ||
+                   !converts(result,next.result(),false)) return null;
+                for(int i=0;i<parameters.size();i++)
+                    if(!converts(next.parameters().get(i),parameters.get(i),false)) return null;
+                result=next.result();
+                parameters=new ArrayList<>(next.parameters());
+                continue;
+            }
+            int pos=0;
+            List<? extends ExpressionTree> values=args;
+            if(isHandle(step,"bindTo")) {
+                if(args.size()!=1 || parameters.isEmpty() || parameters.get(0).getKind().isPrimitive()) return null;
+            } else {
+                if(args.size()<3 || !(singleUse(args.get(1)) instanceof LiteralTree literal) ||
+                   !(literal.getValue() instanceof Integer index) || index<0) return null;
+                pos=index;
+                values=reflectiveArguments(step,2);
+            }
+            if(values==null || values.isEmpty() || pos>parameters.size() || values.size()>parameters.size()-pos) return null;
+            if(!stat && target==null && pos==0) target=values.get(0);
+            for(var value:values)
+                if(!accepts(value,parameters.remove(pos),false)) return null;
+        }
+        var args=handleArguments(call);
+        if(args==null) return null;
+        boolean exact=isHandle(call,"invokeExact");
+        if(parameters.size()!=args.size() || !converts(result,trees.getTypeMirror(getCurrentPath()),exact)) return null;
+        for(int i=0;i<args.size();i++)
+            if(!accepts(args.get(i),parameters.get(i),exact)) return null;
+        if(!stat && target==null) target=args.get(0);
+        return new Invocation(target);
+    }
+    // Follow one single-use chain for both successful and uncertain calls.
+    record HandlePath(MethodInvocationTree find,List<MethodInvocationTree> adapters,List<Tree> steps) {}
+    HandlePath handlePath(MethodInvocationTree call) {
+        var steps=new ArrayList<Tree>();
+        var adapters=new ArrayList<MethodInvocationTree>();
+        var head=singleUse(receiver(call));
+        while(head instanceof MethodInvocationTree step) {
+            boolean insert=builtin(step,"java.lang.invoke.MethodHandles","insertArguments");
+            if(!insert && !isHandle(step,"bindTo") && !isHandle(step,"asType")) break;
+            if(adapters.size()>=8 || step.getArguments().isEmpty()) return null;
+            adapters.add(step);
+            head=singleUse(insert?step.getArguments().get(0):receiver(step));
+        }
+        if(!(head instanceof MethodInvocationTree find) || !publicLookup(find,steps)) return null;
+        return new HandlePath(find,adapters,steps);
+    }
+    void handleCall(MethodInvocationTree call,String from,HandlePath path) {
+        var find=path.find();
+        var steps=path.steps();
+        var adapters=path.adapters();
+        var resolved=resolveHandle(find,steps);
+        if(resolved==null) return;
+        var site=adaptHandle(call,resolved,adapters,steps);
+        if(site==null) return;
+        var choices=new TreeMap<String,ExecutableElement>();
+        for(var method:resolved.methods()) {
+            var concrete=resolved.stat()?method:dispatch(method,site.target());
+            if(procedures.containsKey(concrete)) choices.put(procedures.get(concrete),concrete);
+            else if(concrete==null && !resolved.stat()) {
+                var possible=alternatives(method,site.target());
+                if(possible.isEmpty()) return;
+                for(var m:possible) choices.put(procedures.get(m),m);
+            } else return;
+        }
+        if(choices.isEmpty() || choices.size()>16) return;
+        if(builtin(find,"java.lang.invoke.MethodHandles.Lookup","unreflect")) lookup(find.getArguments().get(0),true);
+        proved.addAll(steps);
+        proved.addAll(adapters);
+        proved.add(find);
+        if(choices.size()>1) {
+            var proof=alternativesProof("reflection","MethodHandle."+of(call).getSimpleName(),List.copyOf(choices.values()));
+            proof.put("origin",at(find));
+            pending.get(call).put("proof",proof);
+            return;
+        }
+        var selected=choices.firstEntry().getValue();
+        proved.add(call);
         var proof=evidence("reflection",selected);
         proof.put("origin",at(find));
         emit(call,from,selected,proof);
@@ -827,8 +1089,8 @@ class JavaAdapter extends TreePathScanner<Void, String> {
             if(owner.startsWith("java.lang.reflect.") || owner.startsWith("java.lang.invoke.") ||
                 owner.equals("java.lang.Class")) {
                 pending.put(n,at(n,"message","Reflective access requires review"));
-                if(builtin(n,"java.lang.invoke.MethodHandle","invokeExact")) exactHandle(n,from);
-                else if(builtin(n,"java.lang.reflect.Method","invoke") && !n.getArguments().isEmpty()) {
+                if(owner.equals("java.lang.invoke.MethodHandles.Lookup")) attachLookup(n);
+                if(builtin(n,"java.lang.reflect.Method","invoke") && !n.getArguments().isEmpty()) {
                     if(lookup(receiver(n),true) instanceof ExecutableElement method) {
                         var actual=reflectedTarget(method,n);
                         if(procedures.containsKey(actual)) {
@@ -841,6 +1103,12 @@ class JavaAdapter extends TreePathScanner<Void, String> {
                     if(field!=null) {
                         access(n,from,state.get(field),evidence("reflection",field));
                         proved.add(n);
+                    } else if(handleInvocation(n) || variableRead(n)) {
+                        var path=handlePath(n);
+                        if(path!=null) {
+                            if(handleInvocation(n)) handleCall(n,from,path);
+                            attachSetup(n,path);
+                        }
                     }
                 }
             }
@@ -955,7 +1223,9 @@ class JavaAdapter extends TreePathScanner<Void, String> {
                 if(!proved.contains(ref))a.jdbc.uncertain(ref,from,"indirect method reference");
             });
         }
-        pending.forEach((node,diagnostic)->{ if(!proved.contains(node)) problems.add(diagnostic); });
+        pending.forEach((node,diagnostic)->{
+            if(!proved.contains(node) && !attached.contains(node)) problems.add(diagnostic);
+        });
         System.out.println(json(row(new LinkedHashMap<>(),"engine","javac@"+System.getProperty("java.version"),
             "files",units.keySet(),"symbols",symbols,"imports",imports,"exports",exports,"calls",calls,"accesses",accesses,
             "queries",queries,"problems",problems)));

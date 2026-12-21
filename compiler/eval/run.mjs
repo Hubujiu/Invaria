@@ -46,7 +46,7 @@ async function evaluate() {
     return describe(report,'audit')
   }
   fs.mkdirSync(out,{recursive:true})
-  for(const name of ['result.json','summary.md','index.html','failure.json','browser.json','eval.png','eval-mobile.png'])
+  for(const name of ['result.json','summary.md','index.html','failure.json','browser.json','eval.png','eval-mobile.png','eval-jvm.png'])
     fs.rmSync(path.join(out,name),{force:true})
   const work=fs.mkdtempSync(path.join(os.tmpdir(),'invaria-eval-'))
   const rows=[]

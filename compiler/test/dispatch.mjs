@@ -581,7 +581,7 @@ test('unknown handle names, invocation type mismatch, adaptation, escape and unp
     ['"Reserve"','boolean','long','(boolean)','(long)qty','invokeExact'],
     ['"Reserve"','boolean','int','(Boolean)','qty','invokeExact'],
     ['"Reserve"','boolean','int','(boolean)','Integer.valueOf(qty)','invokeExact'],
-    ['"Reserve"','boolean','int','(boolean)','qty','invoke'],
+    ['"Reserve"','boolean','int','(boolean)','(long)qty','invoke'],
   ]
   const m=handleClient(attempts.map(([name,result,parameter,cast,qty,method],i)=>
     `    var h${i}=MethodHandles.lookup().findStatic(Api.class,${name},MethodType.methodType(${result}.class,String.class,${parameter}.class));
@@ -595,7 +595,10 @@ test('unknown handle names, invocation type mismatch, adaptation, escape and unp
     return (boolean)open.invokeExact(candidate,"tea",1);`,impl)
   assert.deepEqual(customerCalls(m),[])
   assert(m.diagnostics.every(d=>d.rule==='UNRESOLVED'))
-  assert.deepEqual([...new Set(m.diagnostics.map(d=>d.line))],[6,7,8,9,10,11,12,13,14,15,16,17,18,20,23,24])
+  assert.deepEqual([...new Set(m.diagnostics.map(d=>d.line))],[7,9,11,13,15,17,18,20,24])
+  assert.deepEqual(m.diagnostics.filter(d=>d.proof?.origin).map(d=>[d.line,d.proof.origin.line]),
+    [[7,6],[9,8],[11,10],[13,12],[15,14],[17,16],[24,23]])
+  assert.equal(m.diagnostics.filter(d=>d.line===18).length,1,'Escaped handle retains one separate lookup')
 })
 
 test('Go reflection follows single-use handles and literal argument slices to the actual terminal only',()=>{

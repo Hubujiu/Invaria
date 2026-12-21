@@ -18,6 +18,8 @@ test('reviewed evaluation has the exact current package versions, surfaces, inpu
   assert.equal(report.summary.projects.unknown,observed.projects.length)
   assert.equal(report.summary.categories.cli,observed.commands.length)
   assert.equal(report.summary.categories.database,database.cases)
+  assert.equal(report.summary.categories.jvm,Object.keys(manifest.jvm).length)
+  assert(report.summary.jvm.runs>report.summary.categories.jvm)
   assert.equal(database.cohort.cases+database.cohort.added,database.cases)
   assert(database.cohort.after>=database.cohort.before)
   assert.equal(report.summary.categories.mcp,c.mcpTools.length)
@@ -57,6 +59,10 @@ test('recomputing a checksum cannot bless a missed rule, wrong column, duplicate
     ['policy/direct',o=>{o.fail[0]=o.fail[0].replace(':17',':18')}],
     ['policy/relax-only',o=>{o.pr=[1,0,0]}],
     ['stock/retry',o=>{o.quantities[2]=9}],
+    ['jvm/finiteName',o=>{o.candidates[0]='Api#Hold:entry'}],
+    ['jvm/variableWrite',o=>{o.gate=[]}],
+    ['jvm/openReceiver',o=>{o.alternate[3]=11}],
+    ['jvm/exactWide',o=>{o.runtime[0]='true'}],
     ['project/native/direct',o=>{o.fail[0]=o.fail[0].replace('#fast','#default')}],
     ['project/java/unknown',o=>{o.exit=0;o.unknown=[]}],
     ['database/jdbc/statementBatch',o=>{o.classification='review'}],

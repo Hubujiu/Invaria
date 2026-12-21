@@ -59,6 +59,7 @@ export function expectations(manifest) {
   for(const [key,spec] of Object.entries(manifest.projects))
     for(const [name,value] of Object.entries(projectCases(key,spec)))expect('project/'+key+'/'+name,value)
   for(const [key,spec] of Object.entries(manifest.policies))expect('policy/'+key,gate(spec))
+  for(const [key,spec] of Object.entries(manifest.jvm))expect('jvm/'+key,spec)
   for(const [key,spec] of Object.entries(manifest.stock))expect('stock/'+key,{
     ...gate(spec),quantities:spec.quantities??[12,9,9,12],failed:spec.failed??[]
   })
@@ -101,9 +102,21 @@ function assertRows(manifest,rows) {
 function metrics(manifest,rows) {
   const categories={},states={pass:0,violation:0,unknown:0,review:0,proposalBlocked:0}
   const projects={direct:0,pass:0,unknown:0,typed:0,syntax:0,top1:0}
+  const jvm={runs:0,clear:0,private:0,writes:0,unresolved:0}
   for(const {id,observed:o} of rows) {
     const [group,,scenario]=id.split('/')
     categories[group]=(categories[group]??0)+1
+    if(group==='jvm'){
+      jvm.runs+=o.alternate?2:1
+      const kind=o.gate[0]?.split('@')[0]
+      if(!kind)jvm.clear++
+      else if(kind==='PRIVATE_ENTRY')jvm.private++
+      else if(kind==='OWNER_WRITE')jvm.writes++
+      else {
+        assert.equal(kind,'UNRESOLVED',id)
+        jvm.unresolved++
+      }
+    }
     if(o.fail) {
       const k=o.fail.length?'violation':o.unknown.length?'unknown':
         o.exit===1?'proposalBlocked':o.exit===3?'review':'pass'
@@ -141,7 +154,7 @@ function metrics(manifest,rows) {
     assert(compact.first<fullTokens && compact.first<full.first,'Compact SDK budget exceeded for '+name)
     cost[name]={files,routeFiles,fullTokens,routeTokens,compactFirst:compact.first,fullFirst:full.first}
   }
-  return {passed:rows.length,failed:0,categories,states,projects,cost}
+  return {passed:rows.length,failed:0,categories,states,projects,jvm,cost}
 }
 
 export function receipt(manifest,inputs,rows,database) {

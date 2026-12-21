@@ -5,15 +5,16 @@
   "mode": "check",
   "release": "0.6.0",
   "inputs": {
-    "files": 492,
-    "sha256": "10e92ba732c80da4b8ae9d46c6798c61df6d3bda7c5e2f2b6da19e1d07e1d368",
-    "manifest": "9a676ebd8582c3137c5c1efea2c734b6a5dbdbaeff7fc5df587cb72f053bb361",
+    "files": 496,
+    "sha256": "6593bd20f3f25c0cff867da0423e958d2de89636bd7a4885ec803f9a2c152814",
+    "manifest": "8d82ec6f31159f01778fd71f3e896d6ae78c2a06b1296a1fa28009f246a87d47",
     "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
   },
-  "sha256": "407b0bd281e16b9694fd55e18386721c15d167a44a4c7ed18ba0d148a7179d9a",
-  "passed": 656,
+  "sha256": "e9a63d8bb3e222d7327ccc2f706b88ffc72bca0a7169153532cce1b55ebb6578",
+  "passed": 698,
   "failed": 0,
   "categories": {
+    "jvm": 42,
     "policy": 41,
     "stock": 8,
     "project": 156,
@@ -36,6 +37,13 @@
     "typed": 10,
     "syntax": 16,
     "top1": 26
+  },
+  "jvm": {
+    "runs": 43,
+    "clear": 6,
+    "private": 15,
+    "writes": 3,
+    "unresolved": 18
   },
   "cost": {
     "market": {

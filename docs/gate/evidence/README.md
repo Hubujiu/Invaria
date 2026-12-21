@@ -11,7 +11,7 @@
 | 版本同步评测 | [评测结果](eval.json) · [评测日志](eval.txt) |
 | 独立复现 | [安装](install.txt) · [工具链](doctor.json) · [适配器](languages.json) · [合并演练](workflow.txt) · [Git 重放](bundle-replay.txt) · [MCP](mcp.txt) · [仓库历史回归](regression.txt) |
 | 运行与外部样本 | [编译链接](runtime-extended.txt) · [Django](django-runtime.txt) · [SQLite](sqlite-runtime.txt) · [Saleor](saleor.json) · [原生源码](native-holdouts.json) |
-| 浏览器实测 | [原始商店](browser.json) · [混合](multi-browser.json) · [扩展](extended-browser.json) · [压力和交互](production-browser.json) · [合集](showcase-browser.json) · [测评筛选](eval-browser.json) · [移动端测评](eval-mobile.png) |
+| 浏览器实测 | [原始商店](browser.json) · [混合](multi-browser.json) · [扩展](extended-browser.json) · [压力和交互](production-browser.json) · [合集](showcase-browser.json) · [测评筛选](eval-browser.json) · [移动端测评](eval-mobile.png) · [JVM 对照](eval-jvm.png) |
 | 路由和规模 | [仓库导航](warehouse-bulk.txt) · [跨语言导航](hybrid-navigation.json) · [MCP 计量](mcp-tokens.json) · [增量与全量](benchmark.json) · [合成大图](scale.json) · [10,000 个文件](capacity.json) |
 | 多构建、分派与反射 | [场景](boundary-report.json) · [浏览器](boundary-browser.json) · [真实程序](language-runtime.json) · [运行日志](language-runtime.txt) · [宏模块重建](wasm-rebuild.txt) · [平台明细](rust-platforms.json) · [对照日志](rust-platforms.txt) |
 | 补充 PR | [调用记录](focused-replay.json) · [浏览器检查](focused-browser.json) · [C++ 虚调用](cpp-review.png) · [Knex 注入](knex-review.png) · [反射选方法](reflect-review.png) · [读与删](focused-reflect-runtime.json) · [运行日志](focused.txt) |
