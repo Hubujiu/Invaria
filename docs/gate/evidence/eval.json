@@ -2,16 +2,17 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 516,
-    "sha256": "086c67f1bfc08d62e1a7ef4c06673094f5a6077c8a9b7f7b9ea4f37d3e124638",
-    "manifest": "c8096cf81212539bd77655b0af0e5edab09088c8ff2a7080395f4fd96bdf228c",
+    "files": 519,
+    "sha256": "6253dd7eeb0c3d47e8f967a570955f1442b85b8909ff5a2c3c3c5a66059f20ae",
+    "manifest": "2ec10326e355fc6888855ce57f42b7acf8f319896ff7260ac6ef16600db6740d",
     "database": "af87a792c46243739eef3bffc8b4ca37e5e4be0979500c5962945ab0eeb506c2"
   },
   "summary": {
-    "passed": 896,
+    "passed": 934,
     "failed": 0,
     "categories": {
       "jvm": 76,
+      "go-method": 38,
       "policy": 43,
       "navigation": 36,
       "stock": 8,
@@ -1416,6 +1417,1077 @@
           "NoSuchMethodException",
           12,
           "NoSuchMethodException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "go-method/Direct",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 10,
+        "end": 13,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "dispatch",
+        "detail": "orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Guard.Take@12:10"
+        ],
+        "gate": [],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "go-method/Bypass",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 14,
+        "end": 17,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "dispatch",
+        "detail": "orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Writer.Take@16:10"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@16:10"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/Alias",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 18,
+        "end": 23,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "dispatch",
+        "detail": "orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Writer.Take@22:10"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@22:10"
+        ],
+        "lookup": "20:9",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/Promoted",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 24,
+        "end": 27,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "dispatch",
+        "detail": "orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Guard.Take@26:10"
+        ],
+        "gate": [],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "go-method/Conditional",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 28,
+        "end": 31,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "dispatch",
+        "detail": "orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@30:10"
+        ],
+        "candidates": [
+          "src/inventory/api.go#Guard.Take@5:1:entry",
+          "src/inventory/api.go#Writer.Take@6:1:private"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/Bound",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 32,
+        "end": 35,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Guard.Take@34:10"
+        ],
+        "gate": [],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "go-method/BoundPrivate",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 36,
+        "end": 39,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Writer.Take@38:10"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@38:10"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/BoundAlias",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 40,
+        "end": 45,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Guard.Take@44:10"
+        ],
+        "gate": [],
+        "lookup": "42:11",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "go-method/BoundConditional",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 46,
+        "end": 49,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@48:10"
+        ],
+        "candidates": [
+          "src/inventory/api.go#Guard.Take@5:1:entry",
+          "src/inventory/api.go#Writer.Take@6:1:private"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/Reflected",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 50,
+        "end": 53,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Guard.Take@52:10"
+        ],
+        "gate": [],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "go-method/ReflectedPrivate",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 54,
+        "end": 57,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Writer.Take@56:10"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@56:10"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/ReflectedAlias",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 58,
+        "end": 65,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Writer.Take@64:10"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@64:10"
+        ],
+        "lookup": "61:11",
+        "spelling": "60:9",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/ReflectedConditional",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 66,
+        "end": 69,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@68:10"
+        ],
+        "candidates": [
+          "src/inventory/api.go#Guard.Take@5:1:entry",
+          "src/inventory/api.go#Writer.Take@6:1:private"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/ReflectedPromoted",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 70,
+        "end": 73,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Guard.Take@72:10"
+        ],
+        "gate": [],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "go-method/ConcreteArgument",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 74,
+        "end": 76,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Guard.Take@75:10"
+        ],
+        "gate": [],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "go-method/Injected",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 77,
+        "end": 80,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "dispatch",
+        "detail": "orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@79:10"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/InjectedBound",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 81,
+        "end": 84,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@83:10"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/InjectedReflected",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 85,
+        "end": 88,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@87:10"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/Reassigned",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 89,
+        "end": 93,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "dispatch",
+        "detail": "orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@92:10"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/AddressTaken",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 94,
+        "end": 99,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@98:10"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/WrongReceiver",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 100,
+        "end": 102,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@101:10"
+        ],
+        "runtime": [
+          "panic",
+          12,
+          "panic",
+          12
+        ],
+        "alternate": [
+          "panic",
+          12,
+          "panic",
+          12
+        ]
+      }
+    },
+    {
+      "id": "go-method/MissingArgument",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 103,
+        "end": 106,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@105:10",
+          "UNRESOLVED@105:48"
+        ],
+        "runtime": [
+          "panic",
+          12,
+          "panic",
+          12
+        ],
+        "alternate": [
+          "panic",
+          12,
+          "panic",
+          12
+        ]
+      }
+    },
+    {
+      "id": "go-method/WrongArgument",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 107,
+        "end": 110,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@109:10"
+        ],
+        "runtime": [
+          "panic",
+          12,
+          "panic",
+          12
+        ],
+        "alternate": [
+          "panic",
+          12,
+          "panic",
+          12
+        ]
+      }
+    },
+    {
+      "id": "go-method/MutatedList",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 111,
+        "end": 116,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@113:21",
+          "UNRESOLVED@114:23",
+          "UNRESOLVED@115:10"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/Captured",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 117,
+        "end": 121,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "dispatch",
+        "detail": "(orders.Port).Take · unverified method expression",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@119:9"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/Escaped",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 122,
+        "end": 127,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "dispatch",
+        "detail": "(orders.Port).Take · unverified method expression",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@124:9"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/MissingContract",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 128,
+        "end": 131,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Audited.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@130:10"
+        ],
+        "runtime": [
+          "panic",
+          12,
+          "panic",
+          12
+        ],
+        "alternate": [
+          "panic",
+          12,
+          "panic",
+          12
+        ]
+      }
+    },
+    {
+      "id": "go-method/MissingPointer",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 132,
+        "end": 134,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@133:10"
+        ],
+        "runtime": [
+          "panic",
+          12,
+          "panic",
+          12
+        ],
+        "alternate": [
+          "panic",
+          12,
+          "panic",
+          12
+        ]
+      }
+    },
+    {
+      "id": "go-method/BoundLocal",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 135,
+        "end": 139,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [
+          "src/inventory/api.go#Guard.Take@138:10"
+        ],
+        "gate": [],
+        "spelling": "137:7",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "go-method/BoundMixedAlias",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 140,
+        "end": 144,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@143:10"
+        ],
+        "spelling": "142:7",
+        "candidates": [
+          "src/inventory/api.go#Guard.Take@5:1:entry",
+          "src/inventory/api.go#Writer.Take@6:1:private"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/AliasedConditional",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 145,
+        "end": 149,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "dispatch",
+        "detail": "orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@148:10"
+        ],
+        "lookup": "147:7",
+        "candidates": [
+          "src/inventory/api.go#Guard.Take@5:1:entry",
+          "src/inventory/api.go#Writer.Take@6:1:private"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/BatchGuard",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 150,
+        "end": 153,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Batch",
+        "sites": [
+          "src/inventory/api.go#Guard.Batch@152:10"
+        ],
+        "gate": [],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "go-method/BatchExtra",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 154,
+        "end": 157,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Batch",
+        "sites": [
+          "src/inventory/api.go#Writer.Batch@156:10"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@156:10"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/BatchSlice",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 158,
+        "end": 161,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.CallSlice · orders.Port.Batch",
+        "sites": [
+          "src/inventory/api.go#Guard.Batch@160:10"
+        ],
+        "gate": [],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "go-method/BatchSliceBypass",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 162,
+        "end": 165,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.CallSlice · orders.Port.Batch",
+        "sites": [
+          "src/inventory/api.go#Writer.Batch@164:10"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@164:10"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "go-method/SliceOnFixed",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 166,
+        "end": 169,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.CallSlice · orders.Port.Take",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@168:10"
+        ],
+        "runtime": [
+          "panic",
+          12,
+          "panic",
+          12
+        ],
+        "alternate": [
+          "panic",
+          12,
+          "panic",
+          12
+        ]
+      }
+    },
+    {
+      "id": "go-method/BadBatchSlice",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 170,
+        "end": 173,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.CallSlice · orders.Port.Batch",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@172:10",
+          "UNRESOLVED@172:64"
+        ],
+        "runtime": [
+          "panic",
+          12,
+          "panic",
+          12
+        ],
+        "alternate": [
+          "panic",
+          12,
+          "panic",
+          12
+        ]
+      }
+    },
+    {
+      "id": "go-method/BadBatchExtra",
+      "observed": {
+        "file": "src/orders/methods.go",
+        "start": 174,
+        "end": 177,
+        "sourceSHA256": "5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd",
+        "kind": "reflection",
+        "detail": "reflect.Value.Call · orders.Port.Batch",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@176:10"
+        ],
+        "runtime": [
+          "panic",
+          12,
+          "panic",
+          12
+        ],
+        "alternate": [
+          "panic",
+          12,
+          "panic",
           12
         ]
       }
@@ -27087,5 +28159,5 @@
       }
     }
   ],
-  "sha256": "0c1c7c5a940792fcf16cb63d2c8c85979ba3006ce0a9c31ce7538d6cac4f7dc0"
+  "sha256": "30bdf200d99fac108cb8575066a1f045254153aa8b73eb482487458ff47cc42e"
 }

@@ -48,7 +48,7 @@
     "verify:extended": "npm run test:extended && npm run accept:extended && npm run accept:warehouse && npm run test:map:extended",
     "showcase": "node compiler/test/showcase.mjs",
     "test:showcase": "node compiler/test/check-showcase.mjs",
-    "test:boundaries": "node --test --test-concurrency=3 compiler/test/dispatch.mjs compiler/test/handles.mjs compiler/test/macros.mjs compiler/test/rust-macros.mjs compiler/test/sqlalchemy.mjs compiler/test/kysely.mjs compiler/test/knex.mjs compiler/test/python-reflection.mjs compiler/test/reflection.mjs compiler/test/jdbc.mjs compiler/test/rusqlite.mjs compiler/test/unbound-sql.mjs compiler/test/callable.mjs",
+    "test:boundaries": "node --test --test-concurrency=3 compiler/test/dispatch.mjs compiler/test/handles.mjs compiler/test/go-methods.mjs compiler/test/macros.mjs compiler/test/rust-macros.mjs compiler/test/sqlalchemy.mjs compiler/test/kysely.mjs compiler/test/knex.mjs compiler/test/python-reflection.mjs compiler/test/reflection.mjs compiler/test/jdbc.mjs compiler/test/rusqlite.mjs compiler/test/unbound-sql.mjs compiler/test/callable.mjs",
     "accept:boundaries": "node compiler/test/accept-boundaries.mjs",
     "test:map:boundaries": "node compiler/test/browser-boundaries.mjs",
     "test:focused": "node compiler/test/focused.mjs",

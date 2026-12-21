@@ -15,6 +15,7 @@ import { policies } from './policies.mjs'
 import { trustedFixtures, observeFixture, sourcePatches } from './stock/cases.mjs'
 import { sameMembers } from './oracle.mjs'
 import { handles } from './handles.mjs'
+import { goMethods } from '../test/go-method-runtime.mjs'
 import { buildChanges } from '../test/policy-builds.mjs'
 
 function location(d) {
@@ -113,6 +114,7 @@ export function matrix(manifest,record) {
   const gate=m=>gateObservation(m,manifest.modelSchema)
   const selected=new Map()
   handles(record,gate)
+  goMethods(record,gate)
   for(const [name,samples] of Object.entries(buildChanges)){
     const m=review(...samples())
     record('policy/'+name,gate(m))

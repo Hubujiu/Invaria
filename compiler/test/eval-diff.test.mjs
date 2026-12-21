@@ -176,3 +176,12 @@ test('moving an entire method, excerpt and its marks does not change what was de
   assert.deepEqual(delta.regressions,[])
   assert.equal(delta.changed.length,3)
 })
+
+test('changing a method probe cannot drop a receiver or promote candidates to certain calls',()=>{
+  const other=copy()
+  other.get('go-method/ReflectedConditional').observed.gate=[]
+  other.get('go-method/Direct').observed.alternate[1]++
+  other.get('go-method/Bound').observed.sourceSHA256='0'.repeat(64)
+  assert.deepEqual(compareEvaluations(base,other).regressions.map(r=>r.reason).sort(),
+    ['language-evidence-changed','runtime-replaced','source-replaced'])
+})

@@ -5,16 +5,17 @@
   "mode": "check",
   "release": "0.6.0",
   "inputs": {
-    "files": 516,
-    "sha256": "086c67f1bfc08d62e1a7ef4c06673094f5a6077c8a9b7f7b9ea4f37d3e124638",
-    "manifest": "c8096cf81212539bd77655b0af0e5edab09088c8ff2a7080395f4fd96bdf228c",
+    "files": 519,
+    "sha256": "6253dd7eeb0c3d47e8f967a570955f1442b85b8909ff5a2c3c3c5a66059f20ae",
+    "manifest": "2ec10326e355fc6888855ce57f42b7acf8f319896ff7260ac6ef16600db6740d",
     "database": "af87a792c46243739eef3bffc8b4ca37e5e4be0979500c5962945ab0eeb506c2"
   },
-  "sha256": "0c1c7c5a940792fcf16cb63d2c8c85979ba3006ce0a9c31ce7538d6cac4f7dc0",
-  "passed": 896,
+  "sha256": "30bdf200d99fac108cb8575066a1f045254153aa8b73eb482487458ff47cc42e",
+  "passed": 934,
   "failed": 0,
   "categories": {
     "jvm": 76,
+    "go-method": 38,
     "policy": 43,
     "navigation": 36,
     "stock": 8,

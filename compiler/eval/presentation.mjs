@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
+import { goMethodFixture, client as goClient } from '../test/go-method-cases.mjs'
 import { handleFixture, client } from '../test/handle-cases.mjs'
 import { databaseTable, clientOptions, databaseView, classification } from './database-view.mjs'
 const style=fs.readFileSync(new URL('./style.css',import.meta.url),'utf8')
@@ -19,6 +20,7 @@ export function markdown({summary:s,database:d,inputs,release,sha256,rows}) {
     '入口签名中 '+p.typed+' 项来自类型系统，'+p.syntax+' 项来自语法声明。样例只说明选定场景的表现。',
     'JVM 的 '+s.categories.jvm+' 个方法共执行 '+s.jvm.runs+' 组请求。'+s.jvm.clear+' 个方法未发现违规，'+s.jvm.private+' 个调用未公开入口，'+s.jvm.writes+' 个直接写入，'+s.jvm.unresolved+' 个需复核。每组都从 12 件开始，依次预留 3 和 −2 件。',
     '',
+    'Go 的 '+s.categories['go-method']+' 个探针分别注入两个接收者。未决候选、执行异常和确定调用按方法核对。','',
     '## 从业务短语到写入行',
     '',
     '| 仓库 | 文件数变化 | 全读 Token | 发现与路由 | 节省 | MCP 精简首轮 | MCP 完整首轮 |',
@@ -34,25 +36,26 @@ export function markdown({summary:s,database:d,inputs,release,sha256,rows}) {
     ...databaseTable(rows),''
   ].join('\n')
 }
-const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约',jvm:'JVM 反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库'}
+const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约',jvm:'JVM 反射','go-method':'Go 接口与反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库'}
 const scenarios={public:'公开入口',direct:'越权写入',unknown:'不确定访问',pin:'签名匹配',drift:'签名漂移',navigate:'业务寻址'}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const {sources,cases}=handleFixture()
 const checkout=sources[client].split('\n')
-function handleDetail(id,o){
-  const {start,end}=cases.find(c=>c.id===id)
-  const code=checkout.slice(start-1,end).map((text,i)=>(start+i)+'  '+text).join('\n')
+const goCheckout=goMethodFixture().sources[goClient].split('\n')
+function handleDetail(id,o,go){
+  const {start,end}=go?o:cases.find(c=>c.id===id)
+  const code=(go?goCheckout:checkout).slice(start-1,end).map((text,i)=>(start+i)+'  '+text).join('\n')
   const balance=([,one,,two])=>'12 → '+(one??'无记录')+' → '+(two??'无记录')
   return `<p>依次预留 3 和 −2 件，库存变化为 <b>${esc(balance(o.runtime))}</b>。
     ${o.alternate?'换用另一接收者后为 <b>'+esc(balance(o.alternate))+'</b>。':''}</p>
-    <code>${client}</code><pre>${esc(code)}</pre>`
+    <code>${go?goClient:client}</code><pre>${esc(code)}</pre>`
 }
 function row(record) {
   const {id,observed:o,adapters,runtime}=record
   const [section,sample,scenario]=id.split('/')
-  const jvm=section==='jvm'
+  const go=section==='go-method',dispatch=go||section==='jvm'
   const bucket=section==='database'?classification(o,runtime):''
-  const status=jvm?(o.gate.length?(o.gate[0].startsWith('UNRESOLVED')?'需复核':'违规'):'无违规'):
+  const status=dispatch?(o.gate.length?(o.gate[0].startsWith('UNRESOLVED')?'需复核':'违规'):'无违规'):
     ({review:bucket==='false-block'?'保守误报':'需复核',read:'读取',write:'写入拦截',none:'无写入'})[o.classification]??
     (o.exit===undefined?'已验证':['放行','拦截','输入拒绝','独立审批'][o.exit])
   const evidence=[...o.fail??[],...o.unknown??[],...o.proposal??[]]
@@ -62,10 +65,10 @@ function row(record) {
     evidence[0]??o.gate?.[0]?.toString()??o.sites?.[0]?.toString()??(o.entry?o.entry+' → '+o.write:o.signature??o.query??o.tool??o.command??
       (adapters?'入口可达 · '+adapters.join(' / '):'查看详情'))
   const detail=JSON.stringify({...o,...(adapters?{adapters}:{})},null,2)
-  const proof=bucket?databaseView(record,esc):`${jvm?handleDetail(sample,o):''}<pre>${esc(detail)}</pre>`
+  const proof=bucket?databaseView(record,esc):`${dispatch?handleDetail(sample,o,go):''}<pre>${esc(detail)}</pre>`
   return `<details id="case/${esc(id)}" data-section="${esc(section)}" data-client="${bucket?'client-'+esc(sample):''}" data-bucket="${bucket}" data-review="${o.classification==='review'?'db-review':o.unknown?.length?'unknown':o.review?'approval':''}"><summary>
     <span>${sections[section]}</span><b>${esc(sample)}${scenario?' · '+esc(section==='project'?scenarios[scenario]:scenario):''}</b>
-    <span class="result c${o.classification==='review'||jvm&&o.gate.length?1:o.exit}">${status}</span><code>${esc(explanation)}</code><i aria-hidden="true">＋</i></summary>
+    <span class="result c${o.classification==='review'||dispatch&&o.gate.length?1:o.exit}">${status}</span><code>${esc(explanation)}</code><i aria-hidden="true">＋</i></summary>
     <div class="detail"><b>${esc(id)}</b>${proof}</div></details>`
 }
 function controls(){
@@ -170,7 +173,7 @@ ${cost}
 <optgroup label="数据库判定"><option value="precise">写入精确拦截</option><option value="db-review">数据库复核</option><option value="write-review">写入需复核</option><option value="false-block">非写入仍拦截</option><option value="clean">非写入放行</option></optgroup>
 <optgroup label="数据库客户端">${clientOptions(rows,esc)}</optgroup></select>
 <input type="search" aria-label="查找证据" placeholder="查规则、语言或文件路径"><button>重置</button></div>
-<p>展开查看源码、运行结果与判定。试试 <a href="#case/database/rusqlite/rollback">事务回滚</a>、<a href="#case/database/tag/late">延迟写入</a> 或 <a href="#case/jvm/openReceiver">动态分派</a>。</p>
+<p>展开查看源码、运行结果与判定。试试 <a href="#case/database/rusqlite/rollback">事务回滚</a>、<a href="#case/database/tag/late">延迟写入</a> 或 <a href="#case/jvm/openReceiver">动态分派</a>、<a href="#case/go-method/ReflectedConditional">Go 接口反射</a>。</p>
 <div id="breakdown" hidden>${Object.entries({precise:'明确越权','write-review':'写入需复核','false-block':'保守误报',clean:'非写入放行'}).map(([key,label])=>`<span>${label} <b data-count="${key}"></b></span>`).join('')}</div>
 ${rows.map(row).join('')}<p hidden id="empty">未找到匹配项，试试重置筛选。</p></article>
 <footer>受测文件 ${inputs.files} 项 · 摘要 ${esc(inputs.sha256)}<br>测评结果 SHA-256 ${esc(sha256)}</footer></main>

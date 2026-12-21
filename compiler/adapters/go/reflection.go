@@ -76,16 +76,32 @@ func (h handles) origin(x ast.Expr) ast.Expr {
 	return x
 }
 
-func (h handles) argument(value ast.Expr, expected types.Type) bool {
+func (h handles) valueOf(value ast.Expr) (ast.Expr, *ast.Ident) {
 	wrapped, ok := h.origin(value).(*ast.CallExpr)
 	if !ok || len(wrapped.Args) != 1 {
+		return nil, nil
+	}
+	name := ast.Unparen(wrapped.Fun)
+	if s, ok := name.(*ast.SelectorExpr); ok {
+		name = s.Sel
+	}
+	id, ok := name.(*ast.Ident)
+	if !ok || id.Name != "ValueOf" {
+		return nil, nil
+	}
+	fn, ok := h.info.Uses[id].(*types.Func)
+	if !ok || !sdkReflect(fn) {
+		return nil, nil
+	}
+	return wrapped.Args[0], id
+}
+
+func (h handles) argument(value ast.Expr, expected types.Type) bool {
+	arg, _ := h.valueOf(value)
+	if arg == nil {
 		return false
 	}
-	obj := h.object(wrapped.Fun)
-	if !sdkReflect(obj) || obj.Name() != "ValueOf" {
-		return false
-	}
-	t := h.info.TypeOf(wrapped.Args[0])
+	t := h.info.TypeOf(arg)
 	if t == nil || t == types.Typ[types.UntypedNil] || t == types.Typ[types.Invalid] {
 		return false
 	}
@@ -132,24 +148,58 @@ func (h handles) mapOperation(op *ast.CallExpr, name string, typ types.Type) str
 
 // A reflection call can panic before invoking its nominal destination. Only
 // accept a literal positional list with verified, assignable ValueOf arguments.
-func (h handles) compatible(call *ast.CallExpr, sig *types.Signature) bool {
-	if sig == nil || sig.Variadic() || len(call.Args) != 1 {
-		return false
+// For an unbound interface method the first ValueOf wraps the receiver.
+// Check its concrete method set separately, even when the variable has
+// interface type. Never treat other interface arguments as concrete values.
+// Call accepts zero or more variadic elements. CallSlice instead requires
+// the trailing slice itself, of exactly the assignable Go slice type.
+func (h handles) compatible(call *ast.CallExpr, sig *types.Signature, unbound, packed bool) (ast.Expr, []*ast.Ident, bool) {
+	if sig == nil || len(call.Args) != 1 || packed && !sig.Variadic() {
+		return nil, nil, false
+	}
+	required := sig.Params().Len()
+	var elem types.Type
+	if sig.Variadic() && !packed {
+		required--
+		slice, ok := sig.Params().At(required).Type().Underlying().(*types.Slice)
+		if !ok {
+			return nil, nil, false
+		}
+		elem = slice.Elem()
 	}
 	arg := h.origin(call.Args[0])
 	if h.info.Types[arg].IsNil() {
-		return sig.Params().Len() == 0
+		return nil, nil, !unbound && required == 0
 	}
 	list, ok := arg.(*ast.CompositeLit)
-	if !ok || len(list.Elts) != sig.Params().Len() {
-		return false
+	if !ok || len(list.Elts) < required || elem == nil && len(list.Elts) != required {
+		return nil, nil, false
 	}
+	var recv ast.Expr
+	var accepted []*ast.Ident
 	for i, v := range list.Elts {
-		if !h.argument(v, sig.Params().At(i).Type()) {
-			return false
+		if i == 0 && unbound {
+			value, id := h.valueOf(v)
+			if id == nil {
+				return nil, nil, false
+			}
+			recv = value
+			accepted = append(accepted, id)
+			continue
+		}
+		expected := elem
+		if i < required {
+			expected = sig.Params().At(i).Type()
+		}
+		if !h.argument(v, expected) {
+			return nil, nil, false
+		}
+		if packed && i == required-1 {
+			_, id := h.valueOf(v)
+			accepted = append(accepted, id)
 		}
 	}
-	return true
+	return recv, accepted, !unbound || recv != nil
 }
 
 func scalarGetter(typ types.Type, name string) bool {
@@ -174,9 +224,8 @@ func scalarGetter(typ types.Type, name string) bool {
 	return false
 }
 
-func (d dispatch) reflection(file *ast.File, parents map[ast.Node]ast.Node, transparent map[ast.Node]bool) {
+func (d dispatch) reflection(file *ast.File, parents map[ast.Node]ast.Node, transparent map[ast.Node]bool, h handles) {
 	g := d.g
-	h := d.handles(parents)
 	accepted := map[*ast.Ident]bool{}
 	step := func(call *ast.CallExpr) (*ast.CallExpr, *ast.Ident) {
 		var expr ast.Expr = call
@@ -205,19 +254,11 @@ func (d dispatch) reflection(file *ast.File, parents map[ast.Node]ast.Node, tran
 		if !ok || len(call.Args) != 1 {
 			return true
 		}
-		fn, ok := g.object(call.Fun).(*types.Func)
-		if !ok || !sdkReflect(fn) || fn.Name() != "ValueOf" {
+		value, id := h.valueOf(call)
+		if id == nil {
 			return true
 		}
-		name := ast.Unparen(call.Fun)
-		if s, ok := name.(*ast.SelectorExpr); ok {
-			name = s.Sel
-		}
-		id, ok := name.(*ast.Ident)
-		if !ok {
-			return true
-		}
-		input := ast.Unparen(call.Args[0])
+		input := ast.Unparen(value)
 		typ := g.info.TypeOf(input)
 		if typ == nil {
 			return true
@@ -245,10 +286,12 @@ func (d dispatch) reflection(file *ast.File, parents map[ast.Node]ast.Node, tran
 			}
 			return true
 		}
-		detail := "reflect.Value.Call"
+		detail := "reflect.Value." + method.Name
 		var choices row
+		member, selection := h.interfaceSelector(input)
 		sig, _ := typ.Underlying().(*types.Signature)
 		if method.Name == "MethodByName" && len(op.Args) == 1 {
+			selection = nil
 			key := g.info.Types[op.Args[0]].Value
 			if key == nil || key.Kind() != constant.String {
 				return true
@@ -269,29 +312,63 @@ func (d dispatch) reflection(file *ast.File, parents map[ast.Node]ast.Node, tran
 			target = functions[concrete.Origin()]
 			sig, _ = concrete.Type().(*types.Signature)
 			next, last := step(op)
-			if next == nil || last.Name != "Call" || target == "" {
+			if next == nil || (last.Name != "Call" && last.Name != "CallSlice") || target == "" {
 				return true
 			}
 			accepted[method] = true
 			detail = "reflect.Value.MethodByName · " + concrete.FullName()
 			op, method = next, last
 		}
-		if method.Name == "Call" && target != "" && h.compatible(op, sig) {
-			proof := row{"kind": "reflection", "detail": detail}
+		if (method.Name == "Call" || method.Name == "CallSlice") && (target != "" || selection != nil) {
+			unbound := selection != nil && selection.Kind() == types.MethodExpr
+			recv, checked, compatible := h.compatible(op, sig, unbound, method.Name == "CallSlice")
+			for _, arg := range checked {
+				accepted[arg] = true
+			}
+			if selection != nil {
+				detail += " · " + types.TypeString(selection.Recv(), nil) + "." + selection.Obj().Name()
+				if !unbound {
+					recv = member.X
+				}
+				options := d.implementations(selection, recv)
+				transparent[member] = true
+				// A private method value is still a reference even if the
+				// reflection invocation would panic before entering it.
+				if !compatible && !unbound && len(options) == 1 && d.proof[obj] == nil {
+					dependencyWithProof(member, functions[options[0].Origin()], row{"kind": "reflection", "detail": detail})
+				}
+				if !compatible || len(options) == 0 {
+					target = ""
+				} else if len(options) > 1 {
+					choices = alternatives(options, "reflection", detail)
+				} else {
+					target = functions[options[0].Origin()]
+				}
+			} else if !compatible {
+				return true
+			}
+			proof := choices
+			if proof == nil {
+				proof = row{"kind": "reflection", "detail": detail}
+			}
 			if op.Pos() != call.Pos() {
 				proof["origin"] = at(call)
 			}
+			if selection != nil && member != input {
+				proof["spelling"] = at(member)
+			}
 			if choices != nil {
-				if op.Pos() != call.Pos() {
-					choices["origin"] = at(call)
-				}
-				problems = append(problems, at(op, "message", "Dynamic reflective Go method selection", "proof", choices))
+				problems = append(problems, at(op, "message", "Dynamic reflective Go method selection", "proof", proof))
+			} else if target == "" {
+				problems = append(problems, at(op, "message", "Unverified Go reflective receiver or arguments: "+detail, "proof", proof))
 			} else {
-				dependencyWithProof(op, target, proof)
+				if selection == nil || d.proof[obj] == nil {
+					dependencyWithProof(op, target, proof)
+				}
 				calls = append(calls, at(op, "from", g.caller(op, parents), "to", target, "proof", proof))
 			}
 			accepted[id], accepted[method], transparent[input] = true, true, true
-			if item, ok := parents[op].(*ast.IndexExpr); ok && item.X == op {
+			if item, ok := parents[op].(*ast.IndexExpr); sig != nil && ok && item.X == op {
 				key := g.info.Types[item.Index].Value
 				s, ok := parents[item].(*ast.SelectorExpr)
 				if ok && key != nil && key.Kind() == constant.Int && sdkReflect(g.info.Uses[s.Sel]) {

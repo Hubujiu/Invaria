@@ -306,7 +306,9 @@ func (g *group) analyze(file *ast.File) {
 			transparent[ast.Unparen(a.rhs)] = true
 		}
 	}
-	d.reflection(file, parents, transparent)
+	h := d.handles(parents)
+	d.methodExpressions(h, parents, transparent)
+	d.reflection(file, parents, transparent, h)
 	sqlMethods := d.database(file, parents, reassigned)
 	for id, obj := range g.info.Uses {
 		if coord(id.Pos()).Filename != coord(file.Pos()).Filename {
@@ -315,7 +317,7 @@ func (g *group) analyze(file *ast.File) {
 		var site ast.Expr = id
 		proof := d.proof[obj]
 		if sel, ok := parents[id].(*ast.SelectorExpr); ok && sel.Sel == id {
-			if invalidC[sel] || sqlMethods[sel] {
+			if invalidC[sel] || sqlMethods[sel] || transparent[sel] {
 				continue
 			}
 			site = sel

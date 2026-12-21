@@ -158,7 +158,7 @@ func (d dispatch) method(sel *ast.SelectorExpr) (types.Object, row) {
 		return fn.Origin(), nil
 	}
 	if selection.Kind() != types.MethodVal {
-		return nil, nil
+		return nil, row{"kind": "dispatch", "detail": fn.FullName() + " · unverified method expression"}
 	}
 	options := d.methods(sel.X, contract, fn.Pkg(), fn.Name())
 	if len(options) == 0 {
@@ -169,6 +169,63 @@ func (d dispatch) method(sel *ast.SelectorExpr) (types.Object, row) {
 	}
 	actual := options[0].Origin()
 	return actual, row{"kind": "dispatch", "detail": actual.FullName()}
+}
+
+// A bound method captures a receiver when selected. An interface method
+// expression (Port.Take) has no receiver until invoked. Only follow single-use
+// local aliases in the same function and require the full selected interface,
+// including any embedded methods, not just a method of the right spelling.
+func (h handles) interfaceSelector(x ast.Expr) (*ast.SelectorExpr, *types.Selection) {
+	sel, ok := h.origin(x).(*ast.SelectorExpr)
+	if !ok {
+		return nil, nil
+	}
+	s := h.info.Selections[sel]
+	if s == nil || s.Kind() == types.FieldVal {
+		return nil, nil
+	}
+	if _, ok := s.Recv().Underlying().(*types.Interface); !ok {
+		return nil, nil
+	}
+	return sel, s
+}
+
+func (d dispatch) implementations(s *types.Selection, receiver ast.Expr) []*types.Func {
+	contract, ok := s.Recv().Underlying().(*types.Interface)
+	if !ok || receiver == nil {
+		return nil
+	}
+	return d.methods(receiver, contract, s.Obj().Pkg(), s.Obj().Name())
+}
+
+func (d dispatch) methodExpressions(h handles, parents map[ast.Node]ast.Node, transparent map[ast.Node]bool) {
+	for n := range parents {
+		call, ok := n.(*ast.CallExpr)
+		if !ok || len(call.Args) == 0 {
+			continue
+		}
+		sel, selection := h.interfaceSelector(call.Fun)
+		if selection == nil || selection.Kind() != types.MethodExpr {
+			continue
+		}
+		transparent[sel] = true
+		options := d.implementations(selection, call.Args[0])
+		detail := types.TypeString(selection.Recv(), nil) + "." + selection.Obj().Name()
+		proof := row{"kind": "dispatch", "detail": detail}
+		if len(options) > 1 {
+			proof = alternatives(options, "dispatch", detail)
+		}
+		if call.Pos() != sel.Pos() {
+			proof["origin"] = at(sel)
+		}
+		if len(options) != 1 {
+			problems = append(problems, at(call, "message", "Dynamic Go method expression "+detail, "proof", proof))
+			continue
+		}
+		target := functions[options[0].Origin()]
+		dependencyWithProof(call, target, proof)
+		calls = append(calls, at(call, "from", d.g.caller(call, parents), "to", target, "proof", proof))
+	}
 }
 
 func annotate(site, proof row) row {

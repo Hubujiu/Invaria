@@ -106,7 +106,7 @@ for folder,name,shots in [
         ('boundary','boundary-browser','native-map native-path native-pr native-mobile native-policy dispatch-path dispatch-pr dispatch-options orm-path orm-pr jdbc-path jdbc-pr'),
         ('focused','focused-browser','cpp-review knex-review reflect-review'),
         ('contracts','contracts-browser','contract-map contract-mobile contract-order_read contract-signature contract-retry contract-helper contract-pending contract-relaxed contract-fast'),
-        ('eval','eval-browser','eval eval-mobile eval-jvm eval-database eval-database-mobile'),
+        ('eval','eval-browser','eval eval-mobile eval-jvm eval-go eval-database eval-database-mobile'),
         ('','showcase-browser','showcase showcase-route showcase-pr showcase-mobile showcase-locations')]:
     path=out/folder
     log=path/('browser.json' if folder else 'showcase-browser.json')

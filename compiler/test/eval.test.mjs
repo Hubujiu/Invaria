@@ -61,6 +61,8 @@ test('recomputing a checksum cannot bless a missed rule, wrong column, duplicate
     ['policy/direct',o=>{o.fail[0]=o.fail[0].replace(':17',':18')}],
     ['policy/relax-only',o=>{o.pr=[1,0,0]}],
     ['stock/retry',o=>{o.quantities[2]=9}],
+    ['go-method/ReflectedConditional',o=>{o.candidates.pop()}],
+    ['go-method/Direct',o=>{o.runtime[1]++}],
     ['jvm/finiteName',o=>{o.candidates[0]='Api#Hold:entry'}],
     ['jvm/variableWrite',o=>{o.gate=[]}],
     ['jvm/openReceiver',o=>{o.alternate[3]=11}],

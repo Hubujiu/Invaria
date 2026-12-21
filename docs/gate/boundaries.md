@@ -106,6 +106,14 @@ TypeScript 跟踪条件表达式中的构造及受限的工厂，最多访问 64
 
 Java 的私有构造器和私有辅助方法只跟踪最多 16 个直接调用点。委托构造器也要核对。新建对象的 `getClass()`、一次使用的 `Class<?>[]` 与 `Object[]` 可以提供反射证据。运行中改写数组、把构造器作为函数值传出，或从公开构造器接收未知实现，均不能按唯一目标放行。[JVM 实跑](evidence/language-runtime.json)中，`good-java-injection` 连续处理 3 和 −2 的请求后余额为 9，`private-java-injection` 经内部入口后为 11。`unknown-java-injection` 在反射前把数量加一，先余 8 再余 9。
 
+### Go 方法表达式和反射
+
+`Port.Take(p, k, n)` 的第一个参数确定接口接收者。适配器以 `go/types` 核验方法集、嵌入接口和指针接收者，跟踪单次使用的稳定方法别名和 `reflect.ValueOf(p.Take)`、`reflect.ValueOf(Port.Take)`。遇到 `Call` 和 `CallSlice` 时区分逐项传参和传入完整切片，核对实参类型。开放接收者、可变的反射参数列表、句柄逃逸与无法验证的参数继续复核。
+
+[受信 Go 程序](../../compiler/test/go-method-runtime.mjs)对每个探针用两个接收者分别执行。预留 3 件后库存 9，再输入 −2 件，公开检查保持 9 件，改走内部方法会多出两件。[看板示例](evidence/eval-go.png)的第 68 行两种结果都可能发生，模型只列候选。8 种错误调用实际触发 `panic`，库存保持 12。
+
+[同源对照](evidence/go-delta.json)中 38 例用 Go 1.26.12 执行。相对于 [ad9058a](https://github.com/Hubujiu/Invaria/commit/ad9058a)，确定的目标从 1 个增至 17 个，其中 10 个公开、7 个私有。合法公开调用的误拦从 9 个降至 0。仍有 21 个方法要求复核，其中 5 个列出有限候选。执行 `node --test compiler/test/go-methods.mjs` 可复测。
+
 ### Java 方法与字段句柄
 
 [受信样例](../../compiler/test/handle-cases.mjs)按同一文件中的 76 个方法取证。[JVM 执行程序](../../compiler/test/handle-runtime.mjs)先保存这些源码，校验供静态分析使用的快照，再以 `-proc:none` 编译、执行样例。对每种注入方式，库存重置到 12 件，依次申请预留 3 件和 −2 件。共实跑 79 组请求。

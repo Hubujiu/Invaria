@@ -50,6 +50,17 @@ try {
     await sample.scrollIntoViewIfNeeded()
     if(!mobile)await page.screenshot({path:path.join(out,'eval-jvm.png')})
     await page.locator('button').click()
+    await page.locator('select').selectOption('go-method')
+    await count(result.summary.categories['go-method'])
+    await page.locator('input').fill('go-method/ReflectedConditional')
+    await count(1)
+    await page.locator('details:visible summary').click()
+    const go=page.locator('details:visible .detail')
+    assert.match(await go.innerText(),/12 → 9 → 9.+12 → 9 → 11/s)
+    assert.match(await go.innerText(),/68\s+return r\.ValueOf\(Port\.Take\).*UNRESOLVED@68:10/s)
+    await go.scrollIntoViewIfNeeded()
+    if(!mobile)await page.screenshot({path:path.join(out,'eval-go.png')})
+    await page.locator('button').click()
     await page.locator('select').selectOption('unknown')
     await count(result.summary.states.unknown)
     await page.locator('select').selectOption('db-review')
@@ -100,7 +111,7 @@ try {
     assert(await page.locator('#empty').isVisible())
     await page.locator('button').click()
     await count(result.rows.length)
-    checks.push({viewport,filters:true,reset:true,policyEvidence:true,jvmBalances:true,
+    checks.push({viewport,filters:true,reset:true,policyEvidence:true,jvmBalances:true,goBalances:true,
       databaseSnippets:ids.length,sharedCase:true,rollback:true,lateCursor:true,inactiveCursor:true,falseBlocks:true})
     await page.close()
   }
