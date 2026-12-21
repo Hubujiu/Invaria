@@ -26,7 +26,10 @@ try {
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
     await page.goto(url)
     const count=async n=>{
-      assert.equal(await page.locator('details[data-section]:visible').count(),n)
+          // Fragment navigation delivers hashchange in a later task. Wait for
+          // the new filter result before independently counting visible rows.
+          await page.waitForFunction(text=>document.querySelector('output').textContent===text,n+' / '+result.rows.length)
+          assert.equal(await page.locator('details[data-section]:visible').count(),n)
       assert.equal(await page.locator('output').innerText(),n+' / '+result.rows.length)
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     }

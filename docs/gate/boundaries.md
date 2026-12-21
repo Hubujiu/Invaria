@@ -178,24 +178,28 @@ Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod chil
 - **C / C++ SQLite** 经 libclang 绑定随工具分发的 SQLite 3.55.0 头文件声明，支持受限的 `sqlite3_exec`、`prepare_v2/v3` 和 `step`，核对句柄、语句长度及局部别名。仅准备或绑定参数不生成写入。头文件与可信运行测试使用同一份锁定源码。运行测试记录执行轨迹、更新通知和最终库存。
 - **Django 5.2.20** 的查询集经过常量反射也能分类。实跑中同一条件调用对正数仅计数，遇到负数会先删除记录，即使业务入口随后拒绝请求。`delete` 在默认 Manager 上不可用，无法当作已确认的查询集写入。
 
+<!-- invaria:eval -->
+
 | 数据库运行记录 | 场景 | 库存写入尝试 | 定位到写入点 | 写入且要求复核 | 无写入且通过 | 未写库存仍须复核 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [SQLAlchemy](evidence/sqlalchemy-runtime.json) | 45 | 35 | 30 | 5 | 10 | 0 |
 | [SQLAlchemy 与 aiosqlite](evidence/async-sqlalchemy-runtime.json) | 43 | 35 | 27 | 8 | 8 | 0 |
 | [Kysely](evidence/kysely-runtime.json) | 25 | 19 | 14 | 5 | 6 | 0 |
-| [直接使用 aiosqlite](evidence/aiosqlite-runtime.json) | 43 | 33 | 24 | 9 | 10 | 0 |
 | [Node 标签模板与注入客户端](evidence/tag-runtime.json) | 28 | 23 | 16 | 7 | 5 | 0 |
-| [Drizzle SQLite](evidence/drizzle-runtime.json) | 69 | 52 | 41 | 11 | 17 | 0 |
-| [直接初始化的 Knex](evidence/knex-runtime.json) | 51 | 37 | 24 | 13 | 14 | 0 |
 | [注入的 Knex 客户端](evidence/builder-runtime.json) | 80 | 64 | 0 | 64 | 13 | 3 |
+| [直接初始化的 Knex](evidence/knex-runtime.json) | 51 | 37 | 24 | 13 | 14 | 0 |
+| [Drizzle SQLite](evidence/drizzle-runtime.json) | 69 | 52 | 41 | 11 | 17 | 0 |
+| [直接使用 aiosqlite](evidence/aiosqlite-runtime.json) | 43 | 33 | 24 | 9 | 10 | 0 |
 | [JDBC](evidence/jdbc-runtime.json) | 34 | 27 | 20 | 7 | 7 | 0 |
 | [Go database/sql](evidence/gosql-runtime.json) | 29 | 25 | 19 | 6 | 4 | 0 |
-| [C](evidence/c-sql-runtime.json) | 24 | 20 | 15 | 5 | 4 | 0 |
 | [Rust rusqlite](evidence/rusqlite-runtime.json) | 123 | 98 | 71 | 27 | 25 | 0 |
+| [C](evidence/c-sql-runtime.json) | 24 | 20 | 15 | 5 | 4 | 0 |
 | [C++](evidence/cpp-sql-runtime.json) | 24 | 20 | 15 | 5 | 4 | 0 |
 | 合计 | 618 | 488 | 316 | 172 | 127 | 3 |
 
-[同组对照](../../compiler/eval/database-baseline.json)保留 0.5.0 的 320 个案例。SQL、行事件和最终库存保持一致。原来 255 次写入中精确定位从 138 次增加到 150 次，另有 105 次保守拦截。变化来自 JDBC 3 例、Go 2 例、Node 标签 3 例、Kysely 2 例、SQLAlchemy 异步接口与 aiosqlite 各 1 例。表中还包括 298 个新案例，其中 51 个来自独立的 Knex 客户端组，123 个来自 Rust。
+<!-- /invaria:eval -->
+
+[同组对照](../../compiler/eval/database-baseline.json)保留 0.5.0 的 320 个案例。SQL、行事件和最终库存保持一致。原来 255 次写入中精确定位从 138 次增加到 150 次，另有 105 次保守拦截。变化来自 JDBC 3 例、Go 2 例、Node 标签 3 例、Kysely 2 例、SQLAlchemy 异步接口与 aiosqlite 各 1 例。新案例按上表的客户端分组列出。
 
 上述结果来自维护的 [Python](../../compiler/test/sqlalchemy-cases.mjs)、[异步 Python](../../compiler/test/async-sqlalchemy-cases.mjs)、[TypeScript](../../compiler/test/kysely-cases.mjs)、[aiosqlite](../../compiler/test/aiosqlite-cases.mjs)、[Node 标签模板](../../compiler/test/tag-cases.mjs)、[Knex](../../compiler/test/builder-cases.mjs)、[Drizzle](../../compiler/test/drizzle-cases.mjs)、[Java](../../compiler/test/jdbc-cases.mjs)、[Go](../../compiler/test/gosql-cases.mjs)、[Rust](../../compiler/test/rusqlite-cases.mjs) 和 [C / C++](../../compiler/test/native-sql-cases.mjs) 用例。测试对照 SQLite 语句、更新通知和最终余额。执行后回滚、更新未匹配任何行，仍属于写入尝试。无条件删除可能不触发逐行通知，因此 JDBC 测试还会核实数据行是否消失，保留原始通知。不能据此估算任意仓库的准确率。
 

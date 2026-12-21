@@ -1,0 +1,29 @@
+[
+  {
+    "label": "base",
+    "release": "0.6.0",
+    "passed": 896,
+    "suites": 8,
+    "database": 541,
+    "screenshots": 5,
+    "mobile": 2
+  },
+  {
+    "label": "go-drizzle",
+    "release": "0.6.0",
+    "passed": 1026,
+    "suites": 10,
+    "database": 618,
+    "screenshots": 7,
+    "mobile": 2
+  },
+  {
+    "label": "cpp",
+    "release": "0.6.0",
+    "passed": 1070,
+    "suites": 11,
+    "database": 618,
+    "screenshots": 8,
+    "mobile": 2
+  }
+]

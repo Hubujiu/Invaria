@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from release import (ROOT,digest,REPORT_FILES,PACKAGE,HISTORIES,outputs,verified_routes,
@@ -135,6 +136,7 @@ audit=dict(compiler=PACKAGE['version'],repositories=len(matrix),isolatedCliPairs
            showcaseSha256=html,additionalReports=extra,verifiedReportFiles=6*(sum(totals.values())+extra),
            sarifValidated=sum(totals.values())+extra if schema else 0,sarifSchemaSha256=schema)
 if options.reviewed:
+    subprocess.run(['node','compiler/test/eval-docs.mjs'],cwd=ROOT,check=True,timeout=30)
     stored=read(dest/'run.json')
     for key,value in dict(**audit,projects=matrix).items():
         if key in ('sarifValidated','sarifSchemaSha256') and not schema:

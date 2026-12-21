@@ -10,6 +10,7 @@
 | `npm run eval:check` | 重新执行上述测评，逐项核对 [归档结果](evidence/eval.json) 并要求规范化后的文件字节一致 | 否 |
 | `npm run eval:audit` | 在本地复核已生成的 JSON、摘要和交互页与当前源码及受审记录完全一致，不覆盖输出 | 否 |
 | `npm run test:map:eval` | 用离线 Chromium 检查桌面和手机的筛选、PR 证据、数据库执行行、单例链接、刷新和重置 | 否 |
+| `npm run eval:docs` | 按实测行复核文档中的分类、数据库分项和桌面及手机截图清单 | 否 |
 | `npm run eval:record` | 全部符合人工预期后才替换受审结果，不能修改预期 | 是 |
 
 ## 运行
@@ -24,9 +25,12 @@ npm run eval:sync
 npm run eval:check
 npm run test:map:eval
 npm run eval:audit
+npm run eval:docs
 ```
 
 成功后打开 `output/eval/index.html`，或读取同目录的 `summary.md` 和 `result.json`。失败返回非零并写入 `failure.json`，不会把上轮成功结果当成本轮结果。
+
+`npm run test:reports -- --reviewed` 和完整离线打包都会运行这项检查。[同版本三次对照](evidence/eval-doc-versions.json)记录了 896、1026、1070 项三个历史阶段。文档检查只比较 `<!-- invaria:eval -->` 和 `<!-- /invaria:eval -->` 之间的内容，保留历史版本的对照数据。新增测评组或截图后，在受信环境重新生成报告和截图。运行 `node compiler/test/eval-docs.mjs --patch > output/eval-docs.patch` 查看差异。核对后可用 `git apply output/eval-docs.patch` 更新标记区块，归档仍需单独审阅。
 
 ## 核对一次写入
 
@@ -84,7 +88,28 @@ CI 将差异写入 `eval-diff.json`。可用[负对照](../../compiler/test/eval
 
 ## 怎样读结果
 
-0.6.0 的主测评覆盖 26 个项目各 6 项、43 个规则场景、8 个真实库存行为变体、24 个 CLI 命令、12 个 MCP 工具、36 个导航场景、76 个 JVM 反射方法、38 个 Go 方法、44 个 C++ 生命周期程序、15 个 Drizzle 多次执行与多库实验和 618 个数据库案例。共 1070 项。规则案例中，预期为拦截的改动必须在指定文件和行列触发指定规则。通过数不是放行数。
+<!-- invaria:eval -->
+
+0.6.0 共核对 1070 项测评结果。
+
+| 测评组 | 项数 |
+| --- | ---: |
+| JVM 反射 | 76 |
+| Go 接口与反射 | 38 |
+| Drizzle 多次执行与多库 | 15 |
+| C++ 生命周期 | 44 |
+| 架构规则 | 43 |
+| 导航 | 36 |
+| 库存契约 | 8 |
+| 语言与框架（26 个项目） | 156 |
+| CLI 命令 | 24 |
+| MCP 工具 | 12 |
+| 数据库 | 618 |
+| 合计 | 1070 |
+
+<!-- /invaria:eval -->
+
+规则案例中，预期为拦截的改动必须在指定文件和行列触发指定规则。通过数不是放行数。
 
 - **精度**按同一场景同时核对门禁、SARIF、基线和候选。不能用不确定代替明确违规。多构建不能把一个构建的证据归给另一个构建。变更前已经越权的场景只放宽规则，必须保留原诊断且源码补丁为空。
 - **行为验证**仅运行仓库中写死的受信库存样例，和预先签发的观测逐条比对。另验证构建间复制回执、改写数字、删掉数值、移除受信约束和格式损坏的拒绝路径。原生构建的实际扣库另由受信运行测试执行。签名密钥不随仓库分发。详见[入口契约](contracts.md)。

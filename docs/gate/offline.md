@@ -1,5 +1,11 @@
 # Invaria 0.6.0 离线包
 
+<!-- invaria:eval -->
+
+Invaria 0.6.0 的 1070 项测评结果符合预期。正确拦截违规和要求复核也计入通过。
+
+<!-- /invaria:eval -->
+
 打开 `Invaria-16.html`，在顶部选择项目和状态。示例集包含 34 个 Git 项目、220 份地图和对应的 Agent 导航。使用支持 DecompressionStream 的现代浏览器。也可直接打开每个场景独立的 `reports/项目/场景/index.html`，无需启动服务。
 
 - [库存契约](contracts.md)的正常预留 `reports/contracts/good/index.html`、重复扣减 `reports/contracts/retry/index.html` 和单独审批 `reports/contracts/test_edit/index.html`

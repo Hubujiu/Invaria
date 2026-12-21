@@ -88,6 +88,7 @@
     "eval": "node compiler/eval/run.mjs",
     "eval:check": "node compiler/eval/run.mjs --check",
     "eval:audit": "node compiler/eval/run.mjs --audit",
+    "eval:docs": "node compiler/test/eval-docs.mjs",
     "eval:sync": "node compiler/eval/run.mjs --sync",
     "eval:diff": "node compiler/eval/run.mjs --diff",
     "eval:record": "node compiler/eval/run.mjs --record",
