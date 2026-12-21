@@ -133,10 +133,16 @@ function dispatchDetail(sample,o,section){
     }).join(''))
   return {why,status,summary:'库存 '+balances,body:test+evidence}
 }
-const scripts={'probe-typescript':dispatchFixture('ts'),'probe-javascript':dispatchFixture('js')}
+function scriptSources(ext){
+  return new Map([false,true].map(patterns=>{
+    const fixture=dispatchFixture(ext,patterns)
+    return [fixture.sourceSHA256,fixture]
+  }))
+}
+const scripts={'probe-typescript':scriptSources('ts'),'probe-javascript':scriptSources('js')}
 function scriptDetail(id,o,section){
   const {file,start,end,runtime,sites,gate}=o
-  const {input,api}=scripts[section]
+  const {input,api}=scripts[section].get(o.sourceSHA256)
   const signals=gate.length?gate.map(site):sites.map(row=>site('site@'+row[2]))
   const targets=sites.flatMap(row=>row[5]?[site('origin@'+row[5])]:[])
   const violations=signals.filter(s=>['OWNER_WRITE','PRIVATE_ENTRY'].includes(s.name))
@@ -147,7 +153,7 @@ function scriptDetail(id,o,section){
     violations.length?signals.some(s=>s.name==='OWNER_WRITE')?notes.OWNER_WRITE:
       sites.some(row=>row[4]?.includes('set units'))?'给对象赋值触发了库存内部的写入方法。':
       sites.some(row=>row[4]?.includes('get charged'))?'读取属性时触发了会扣减库存的内部方法。':notes.PRIVATE_ENTRY:
-    reading?'本次操作只读取库存。':'订单通过库存公开入口提交请求。'
+    reading?'本次操作只读取库存。':!sites.length?'普通字段没有触发库存访问器。':'订单通过库存公开入口提交请求。'
   const sibling=section==='probe-typescript'?'probe-javascript':'probe-typescript'
   const amounts=quantities([12,...runtime])
   const test=panel('库存实测',small('从 12 件开始，依次传入 3 和 −2。')+

@@ -2,25 +2,27 @@
 // call. The TypeChecker supplies the declarations, a concrete construction
 // or a closed literal supplies the actual receiver.
 export function propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,outer,literal,
-  declarations,api,stableValue,constructions,consumed,replaced,possible}){
+  declarations,api,stableValue,constructions,consumed,replaced,possible,modified}){
   const keys=new Set()
   for(const d of declarations.keys())if(ts.isAccessor(d))
     keys.add(d.name.text??(ts.isComputedPropertyName(d.name)&&literal(d.name.expression)))
   if(!keys.size)return ()=>{}
-  const candidates=(n,name)=>{
-    const type=checker.getTypeAtLocation(n)
+  const candidates=(type,name)=>{
     const properties=name?[type.getProperty(name)]:type.getProperties()
     return properties.flatMap(p=>p?.declarations?.filter(d=>ts.isAccessor(d)&&declarations.has(d))??[])
+  }
+  function consume(site){
+    consumed.add(site)
+    if(ts.isBindingElement(site)&&site.propertyName)consumed.add(site.propertyName)
   }
   function effect(site,receiver,name,ops,via,extra){
     if(name&&!keys.has(name))return
     const value=stableValue(receiver)
     const literal=value&&ts.isObjectLiteralExpression(value)
     const choices=literal?[value]:[...constructions(receiver)??[]]
-    const declarationsByReceiver=choices.map(n=>candidates(n,name))
+    const declarationsByReceiver=choices.map(n=>candidates(checker.getTypeAtLocation(n),name))
     if(!declarationsByReceiver.some(ds=>ds.length)&&!possible(receiver,name,ts.isAccessor))return
-    consumed.add(site)
-    if(ts.isBindingElement(site)&&site.propertyName)consumed.add(site.propertyName)
+    consume(site)
     const uncertain=()=>problem(site,'Dynamic property access requires a concrete accessor')
     if(!choices.length||!name||extra||replaced.has(name)||replaced.has('*')||
         literal&&value.properties.some(p=>ts.isSpreadAssignment(p)||p.name.text==='__proto__'||
@@ -37,15 +39,75 @@ export function propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,
     }
     return result
   }
+  // Assignment patterns share syntax with ordinary object literals. Only
+  // variable bindings and the actual left side of '=' can start a pattern.
+  // Process parent before child so nested defaults cannot start a new one.
+  const patterns=new Map()
+  const keyOf=n=>{
+    const key=n.propertyName??n.name
+    return key&&(ts.isComputedPropertyName(key)?literal(key.expression):key.text)
+  }
+  function nested(site,{receiver,type},name){
+    const fallback=ts.getInitializerOfBindingOrAssignmentElement(site)
+    const obj=receiver&&stableValue(receiver)
+    const parent=type??(receiver&&checker.getTypeAtLocation(receiver))
+    const field=name&&parent?.getProperty(name)
+    const child=field&&checker.getTypeOfSymbolAtLocation(field,site)
+    if(name&&obj&&ts.isObjectLiteralExpression(obj)&&
+        obj.properties.every(p=>!ts.isSpreadAssignment(p)&&!ts.isComputedPropertyName(p.name)&&p.name.text!=='__proto__')){
+      const source=obj.properties.findLast(p=>p.name.text===name)
+      const item=source&&(ts.isPropertyAssignment(source)?source.initializer:
+        ts.isShorthandPropertyAssignment(source)?source.name:undefined)
+      if(item&&!modified(checker.getTypeAtLocation(obj).getProperty(name))&&!replaced.has(name)&&!replaced.has('*')){
+        const value=unwrap(item)
+        const key=ts.isIdentifier(value)&&checker.getSymbolAtLocation(value)
+        if(fallback&&(ts.isVoidExpression(value)||key&&checker.isUndefinedSymbol(key)))return {receiver:unwrap(fallback)}
+        const known=stableValue(value)
+        if(!fallback||constructions(value)?.size||known&&ts.isObjectLiteralExpression(known))return {receiver:value}
+      }
+      return {type:child,item,fallback}
+    }
+    return {type:child,fallback}
+  }
+  function pattern(site,source){
+    const rest=ts.getRestIndicatorOfBindingOrAssignmentElement(site)
+    const name=rest?undefined:keyOf(site)
+    const target=ts.getTargetOfBindingOrAssignmentElement(site)
+    if(target&&ts.isObjectBindingOrAssignmentPattern(target))
+      patterns.set(target,nested(site,source,name))
+    const {receiver,type,item,fallback}=source
+    if(!receiver){
+      const types=type?.isUnionOrIntersection()?type.types:type?[type]:[]
+      if(types.some(t=>candidates(t,name).length)||[item,fallback].some(n=>n&&possible(n,name,ts.isAccessor))){
+        consume(site)
+        problem(site,'Nested destructuring requires a concrete accessor')
+      }
+      return
+    }
+    if(rest){
+      // Rest copies enumerable own properties only. Class accessors on the
+      // prototype are not read, and prior keys are excluded from the copy.
+      if(constructions(receiver)?.size&&!replaced.size){consume(site);return}
+      const obj=stableValue(receiver)
+      const prior=ts.getElementsOfBindingOrAssignmentPattern(site.parent).slice(0,-1).map(keyOf)
+      if(obj&&ts.isObjectLiteralExpression(obj)&&prior.every(Boolean)&&
+          obj.properties.every(p=>!ts.isSpreadAssignment(p)&&!ts.isComputedPropertyName(p.name))){
+        const getters=obj.properties.filter(ts.isGetAccessorDeclaration)
+        if(getters.length)consume(site)
+        return getters.filter(g=>!prior.includes(g.name.text))
+          .flatMap(g=>effect(site,receiver,g.name.text,['get'])??[])
+      }
+    }
+    return effect(site,receiver,name,['get'])
+  }
   return function implicit(n){
     if(consumed.has(n))return
-    if(ts.isBindingElement(n)&&ts.isObjectBindingPattern(n.parent)&&ts.isVariableDeclaration(n.parent.parent)){
-      const receiver=n.parent.parent.initializer
-      if(!receiver)return
-      const key=n.propertyName??n.name
-      const name=n.dotDotDotToken?undefined:ts.isComputedPropertyName(key)?literal(key.expression):key.text
-      return effect(n,unwrap(receiver),name,['get'])
-    }
+    if(ts.isVariableDeclaration(n)&&n.initializer&&ts.isObjectBindingPattern(n.name))
+      patterns.set(n.name,{receiver:unwrap(n.initializer)})
+    if(ts.isDestructuringAssignment(n)&&ts.isObjectLiteralExpression(n.left)&&!patterns.has(n.left))
+      patterns.set(n.left,{receiver:unwrap(n.right)})
+    if(ts.isObjectBindingOrAssignmentElement(n)&&patterns.has(n.parent))
+      return pattern(n,patterns.get(n.parent))
     if(ts.isSpreadAssignment(n)){
       const value=stableValue(n.expression)
       if(value&&ts.isObjectLiteralExpression(value))return effect(n,unwrap(n.expression),null,['get'])

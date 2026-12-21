@@ -67,6 +67,8 @@ test('recomputing a checksum cannot bless a missed rule, wrong column, duplicate
     ['database/drizzle/rollback',o=>{o.sites=[]}],
     ['probe-typescript/readModifyWrite',o=>{o.sites.pop()}],
     ['probe-javascript/reflectSetter',o=>{o.runtime[0]++}],
+    ['probe-typescript/assignmentNamed',o=>{o.sites.pop()}],
+    ['probe-javascript/nestedAssignment',o=>{o.gate=[]}],
     ['probe-csharp/BoundChoice',o=>{o.candidates.pop()}],
     ['probe-csharp/InjectedMethod',o=>{o.alternate[3]--}],
     ['probe-python/member',o=>{o.alternate[3]--}],

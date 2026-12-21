@@ -101,6 +101,13 @@ try {
       if(lang==='typescript')await opened.locator('a[href="#case/probe-javascript/reflectSetter"]').click()
     }
     await page.locator('button').click()
+    await page.goto(url+'#case/probe-typescript/assignmentNamed')
+    await count(1)
+    assert.match(await opened.innerText(),/12 → 11 → 10.*charged:fee.*get charged/s)
+    await opened.locator('a[href="#case/probe-javascript/assignmentNamed"]').click()
+    await page.locator('details[open][id="case/probe-javascript/assignmentNamed"]').waitFor({state:'visible'})
+    assert.match(await opened.innerText(),/12 → 11 → 10.*charged:fee.*get charged/s)
+    await page.locator('button').click()
     await page.locator('select').selectOption('probe-csharp')
     await count(result.summary.categories['probe-csharp'])
     await page.locator('nav a[href="#case/probe-csharp/BoundChoice"]').click()

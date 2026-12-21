@@ -17,10 +17,12 @@ export function tsDispatch(record){
   assert.equal(actual.typescript,ts.version)
   assert.match(actual.node,/^v[0-9]+\.[0-9]+\.[0-9]+$/)
   assert.deepEqual(actual.ts.balances,actual.js.balances)
-  for(const [ext,group] of [['ts','probe-typescript'],['js','probe-javascript']]){
-    const {input,file,api,ledger,probes,sourceSHA256}=dispatchFixture(ext)
-    const {balances}=actual[ext]
-    assert.equal(sourceSHA256,actual[ext].sourceSHA256,group+' runtime sources changed')
+  assert.deepEqual(actual.tsPatterns.balances,actual.jsPatterns.balances)
+  for(const patterns of [false,true])for(const [ext,group] of [['ts','probe-typescript'],['js','probe-javascript']]){
+    const {input,file,api,ledger,probes,sourceSHA256}=dispatchFixture(ext,patterns)
+    const observation=actual[patterns?ext+'Patterns':ext]
+    const {balances}=observation
+    assert.equal(sourceSHA256,observation.sourceSHA256,group+' runtime sources changed')
     assert.deepEqual(Object.keys(balances).sort(),probes.map(c=>c.name).sort())
     const model=compile(input)
     const symbols=new Map(model.facts.symbols.map(s=>[s.id,s]))
@@ -50,6 +52,8 @@ export function tsDispatch(record){
       if(expect==='review'){
         assert(issues.length&&issues.every(d=>d.status==='unknown'),id)
         assert.equal(sites.length,0,id)
+      }else if(expect==='plain'){
+        assert.deepEqual([...sites,...issues],[],id)
       }else if(expect==='public'){
         assert.deepEqual(calls.map(c=>c.to),[api+'#Reserve'],id)
         assert.deepEqual([...issues,...accesses],[],id)
@@ -60,7 +64,7 @@ export function tsDispatch(record){
         assert.deepEqual(issues.map(d=>[d.rule,at(d)]),write?[['OWNER_WRITE',at(accesses[0])]]:[],id)
         assert.equal(calls.length,0,id)
       }else{
-        const ops=expect==='compound'?['get units','set units']:[expect]
+        const ops=expect==='compound'?['get units','set units']:expect==='rest'?['get charged','get units']:[expect]
         assert.equal(accesses.length,0,id)
         assert.deepEqual(calls.map(operation),ops,id)
         assert.deepEqual(issues.map(d=>[d.rule,at(d)]),calls.map(c=>['PRIVATE_ENTRY',at(c)]),id)

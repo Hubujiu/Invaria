@@ -508,7 +508,7 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
     }
   }
   const implicit=propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,outer,literal,
-    declarations,api,stableValue,constructions,consumed,replaced,possible})
+    declarations,api,stableValue,constructions,consumed,replaced,possible,modified})
   const mapCalls=bindInvocations(ts,files,{walk,at,problem,symbol,checker,program,unwrap,member,methodName,
     isConst,target,declarations,entities,consumed,reflective,forwarded,reflected,api,modified,
     unsafeNames,constructions,stableValue,runtimeFunction,resolveMember})

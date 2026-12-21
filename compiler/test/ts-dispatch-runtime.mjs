@@ -11,8 +11,8 @@ import {json} from '../snapshot.mjs'
 
 const expected={guard:[9,9],debit:[9,11],assign:[3,-2],charge:[11,10],add:[15,13],read:[12,12],
   maybe:[11,11],twice:[6,10],some:[3,3]}
-function observe(ext){
-  const {input,sourceSHA256,probes}=dispatchFixture(ext)
+function observe(ext,patterns=false){
+  const {input,sourceSHA256,probes}=dispatchFixture(ext,patterns)
   const cwd=fs.mkdtempSync(path.join(os.tmpdir(),'invaria-ts-dispatch-'))
   try{
     const files=Object.entries(input.sources).map(([name,code])=>{
@@ -48,6 +48,8 @@ process.stdout.write(JSON.stringify(balances))`)
 }
 
 assert.equal(process.argv.length,2)
-const results={typescript:ts.version,node:process.version,ts:observe('ts'),js:observe('js')}
+const results={typescript:ts.version,node:process.version,ts:observe('ts'),js:observe('js'),
+  tsPatterns:observe('ts',true),jsPatterns:observe('js',true)}
 assert.deepEqual(results.ts.balances,results.js.balances)
+assert.deepEqual(results.tsPatterns.balances,results.jsPatterns.balances)
 process.stdout.write(json(results))

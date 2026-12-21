@@ -474,5 +474,207 @@
         11
       ]
     }
+  },
+  "tsPatterns": {
+    "sourceSHA256": "cf433ea4d49d6359b9838fe98ee8750a6d250d5604ea4be9f6a2adbdc65b43df",
+    "balances": {
+      "assignmentDefault": [
+        11,
+        10
+      ],
+      "assignmentNamed": [
+        11,
+        10
+      ],
+      "assignmentShort": [
+        11,
+        10
+      ],
+      "bindingDefault": [
+        11,
+        10
+      ],
+      "computedAssignment": [
+        11,
+        10
+      ],
+      "dynamicName": [
+        11,
+        11
+      ],
+      "erasedAssignment": [
+        11,
+        10
+      ],
+      "nestedAssignment": [
+        11,
+        10
+      ],
+      "nestedBinding": [
+        11,
+        10
+      ],
+      "nestedChoice": [
+        11,
+        11
+      ],
+      "nestedDefault": [
+        11,
+        10
+      ],
+      "nestedFallback": [
+        11,
+        10
+      ],
+      "nestedShorthand": [
+        11,
+        10
+      ],
+      "ordinaryDefault": [
+        12,
+        12
+      ],
+      "ordinaryLiteral": [
+        12,
+        12
+      ],
+      "plainAssignment": [
+        12,
+        12
+      ],
+      "plainBinding": [
+        12,
+        12
+      ],
+      "restAssignment": [
+        11,
+        10
+      ],
+      "restBinding": [
+        11,
+        10
+      ],
+      "restClass": [
+        12,
+        12
+      ],
+      "restClassAssignment": [
+        12,
+        12
+      ],
+      "restExcluded": [
+        11,
+        10
+      ],
+      "shortDefault": [
+        11,
+        10
+      ],
+      "writeTarget": [
+        3,
+        -2
+      ]
+    }
+  },
+  "jsPatterns": {
+    "sourceSHA256": "b8dc9902b7e4cf226c6d16f17bb5e37b0e0c9fd8d0ae4b3f57581cf43351c293",
+    "balances": {
+      "assignmentDefault": [
+        11,
+        10
+      ],
+      "assignmentNamed": [
+        11,
+        10
+      ],
+      "assignmentShort": [
+        11,
+        10
+      ],
+      "bindingDefault": [
+        11,
+        10
+      ],
+      "computedAssignment": [
+        11,
+        10
+      ],
+      "dynamicName": [
+        11,
+        11
+      ],
+      "erasedAssignment": [
+        11,
+        10
+      ],
+      "nestedAssignment": [
+        11,
+        10
+      ],
+      "nestedBinding": [
+        11,
+        10
+      ],
+      "nestedChoice": [
+        11,
+        11
+      ],
+      "nestedDefault": [
+        11,
+        10
+      ],
+      "nestedFallback": [
+        11,
+        10
+      ],
+      "nestedShorthand": [
+        11,
+        10
+      ],
+      "ordinaryDefault": [
+        12,
+        12
+      ],
+      "ordinaryLiteral": [
+        12,
+        12
+      ],
+      "plainAssignment": [
+        12,
+        12
+      ],
+      "plainBinding": [
+        12,
+        12
+      ],
+      "restAssignment": [
+        11,
+        10
+      ],
+      "restBinding": [
+        11,
+        10
+      ],
+      "restClass": [
+        12,
+        12
+      ],
+      "restClassAssignment": [
+        12,
+        12
+      ],
+      "restExcluded": [
+        11,
+        10
+      ],
+      "shortDefault": [
+        11,
+        10
+      ],
+      "writeTarget": [
+        3,
+        -2
+      ]
+    }
   }
 }

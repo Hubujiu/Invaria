@@ -6,12 +6,12 @@
   "release": "0.6.0",
   "inputs": {
     "files": 572,
-    "sha256": "0071394ceae9efd6e7f9db731e0bd7409bbfa5b1a1d1531f8c0ec3bfaef280f5",
-    "manifest": "73a026cd47ea97bd055a51de430cdb949d5d0072fc163d5e01d5447b5db7b1e6",
+    "sha256": "af77c513db8183f8841b7ec4f90443aaed15d6a813978c9d73788ea4234f9c84",
+    "manifest": "7e0461a75b67ce7a51833a6f5e3193a1b42328fc35ac2a9e4ba72813decd2f9b",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "a818206e73892cff00e053dc8bc3eeb4659e1d3eb0528641b6817f81603d0c0d",
-  "passed": 1298,
+  "sha256": "37fb7abc8ae857d9958c1d49c5ee644893df0542799ff6f956248e2ea14ef9ad",
+  "passed": 1346,
   "failed": 0,
   "categories": {
     "jvm": 76,
@@ -20,8 +20,8 @@
     "native": 72,
     "probe-python": 20,
     "probe-csharp": 60,
-    "probe-typescript": 58,
-    "probe-javascript": 58,
+    "probe-typescript": 82,
+    "probe-javascript": 82,
     "policy": 45,
     "navigation": 38,
     "stock": 8,

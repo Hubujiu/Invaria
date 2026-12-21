@@ -2,7 +2,7 @@
 // Public factories return objects. Their operations are not public entries.
 import {hash,json} from '../snapshot.mjs'
 
-export function dispatchFixture(ext){
+export function dispatchFixture(ext,patterns=false){
   const ts=ext==='ts'
   const file='src/orders/checkout.'+ext,api='src/inventory/api.'+ext,ledger='src/ledger/data.'+ext
   const n=ts?'n:number':'n=3',value=ts?'n:number':'n'
@@ -30,7 +30,33 @@ export function Nested(){return {box:{take(${n}){debit(n)}}}}
 export function Locked(){return Object.freeze({take(${n}){debit(n)}})}
 `
   const p='const p=Open()',o='const p=Panel()'
-  const rows=[
+  const fee='let fee=0;',cart='const cart={writer:Open()}'
+  const rows=patterns?[
+    ['bindingDefault','get charged','charge',p,'const {charged:fee=7}=p'],
+    ['assignmentNamed','get charged','charge',p,fee,'({charged:fee}=p)'],
+    ['assignmentShort','get charged','charge',p,'let charged=0;','({charged}=p)'],
+    ['assignmentDefault','get charged','charge',p,fee,'({charged:fee=7}=p)'],
+    ['shortDefault','get charged','charge',o,'let charged=0;','({charged=0}=p)'],
+    ['computedAssignment','get charged','charge',o,'const key="charged"',fee,'({[key]:fee}=p)'],
+    ['erasedAssignment','get charged','charge','const p='+erase('Open()'),fee,'({charged:fee}=p)'],
+    ['nestedBinding','get charged','charge',cart,'const {writer:{charged:fee}}=cart'],
+    ['nestedAssignment','get charged','charge',cart,fee,'({writer:{charged:fee}}=cart)'],
+    ['nestedShorthand','get charged','charge','const writer=Open()','const cart={writer}',fee,'({writer:{charged:fee}}=cart)'],
+    ['nestedDefault','get charged','charge','const cart={writer:void 0}',fee,'({writer:{charged:fee}=Open()}=cart)'],
+    ['nestedChoice','review','maybe','const cart={writer:n>0?Open():{charged:0}}',fee,'({writer:{charged:fee}}=cart)'],
+    ['nestedFallback','review','charge','const cart={writer:n>0?Open():void 0}',fee,'({writer:{charged:fee}=Open()}=cart)'],
+    ['restBinding','rest','charge',o,'const {...rest}=p'],
+    ['restAssignment','rest','charge',o,'let rest={};','({...rest}=p)'],
+    ['restExcluded','rest','charge',o,'const {charged:fee,...tail}=p'],
+    ['restClass','plain','read',p,'const {...rest}=p'],
+    ['restClassAssignment','plain','read',p,'let rest={};','({...rest}=p)'],
+    ['plainAssignment','plain','read',fee,'({charged:fee}={charged:n})'],
+    ['plainBinding','plain','read','const {charged:fee=0}={charged:n}'],
+    ['ordinaryLiteral','plain','read',p,'const receipt={charged:p}','void receipt'],
+    ['ordinaryDefault','plain','read','const cart={writer:{charged:n}}','const {writer:{charged:fee}=Open()}=cart'],
+    ['writeTarget','set units','assign',p+';','({units:p.units}={units:n})'],
+    ['dynamicName','review','maybe',o,'const key=n>0?"charged":"units"',fee,'({[key]:fee}=p)']
+  ]:[
     ['entry','public','guard','Reserve(n)'],
     ['entryBind','public','guard','const f=Reserve.bind(null)','f(n)'],
     ['entryWrapped','public','guard','const f=Reserve.bind(null)','const run=()=>f(n)','run()'],
