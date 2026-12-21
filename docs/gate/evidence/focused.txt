@@ -1,19 +1,19 @@
-> invaria-demo@0.5.0 test:focused
+> invaria-demo@0.6.0 test:focused
 > node compiler/test/focused.mjs
 
-cpp good exit 0 identical 3fa7797ad006
-cpp pr exit 1 identical 65b43a2c8684
+cpp good exit 0 identical 5ad2c9939ee2
+cpp pr exit 1 identical dcdf27712113
 cpp explain exit 1 identical 70f52e792589
-cpp fixed exit 0 identical 24064f5212ed
-knex good exit 0 identical 282f64c69231
-knex pr exit 1 identical c26a5014f6e4
+cpp fixed exit 0 identical d95960f04226
+knex good exit 0 identical 730ebefe2149
+knex pr exit 1 identical c8d7454a4632
 knex explain exit 1 identical eb09bdc845c3
-knex fixed exit 0 identical 6ba08f0ed465
-reflect good exit 0 identical 265bae20e868
-reflect pr exit 1 identical ebda42f0a615
+knex fixed exit 0 identical fb91ad47dc3f
+reflect good exit 0 identical 60d82cd331b0
+reflect pr exit 1 identical dd60d2f504ff
 reflect explain exit 1 identical a5067789c28b
 PASS identical reflected function, select preserves 12, del deletes the row
-reflect fixed exit 0 identical dd3c3825d9dd
+reflect fixed exit 0 identical 35c7eb9f4513
 PASS cpp PR and source links on desktop and mobile
 PASS knex PR and source links on desktop and mobile
 PASS reflect PR and source links on desktop and mobile

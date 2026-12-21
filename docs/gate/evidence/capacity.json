@@ -2,35 +2,35 @@
   "sample": "synthetic TypeScript fan-in at snapshot file limit",
   "commands": {
     "check": {
-      "ms": 5203,
+      "ms": 5544,
       "exit": 0
     },
     "verify": {
-      "ms": 563,
+      "ms": 304,
       "exit": 0
     },
     "route": {
-      "ms": 418,
+      "ms": 284,
       "exit": 0
     },
     "impact": {
-      "ms": 440,
+      "ms": 260,
       "exit": 0
     },
     "pr": {
-      "ms": 6956,
+      "ms": 7862,
       "exit": 1
     },
     "verifyPr": {
-      "ms": 280,
+      "ms": 496,
       "exit": 1
     },
     "overLimitDisk": {
-      "ms": 231,
+      "ms": 217,
       "exit": 2
     },
     "overLimitGit": {
-      "ms": 187,
+      "ms": 179,
       "exit": 2
     }
   },
@@ -45,9 +45,9 @@
     "internalCalls": 1,
     "edges": 3
   },
-  "modelSha256": "c21157954f347e33e85cd2a47dbfc700410ca7a8a8557d41f7da82a2aa2dccfe",
-  "modelBytes": 12573317,
-  "mapBytes": 8704414,
+  "modelSha256": "03bd7ddd8074094d1f737bf1771a32340d9dbdd52cc30488c044f3854437de18",
+  "modelBytes": 13273259,
+  "mapBytes": 9211398,
   "upstreamSymbols": 9998,
   "diagnostic": {
     "id": "45f2b0595c8254fc",
@@ -59,7 +59,7 @@
     "column": 33,
     "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
   },
-  "maxCliRSSKiB": 616804,
+  "maxCliRSSKiB": 707084,
   "encoding": "o200k_base",
   "fullTokens": 329000,
   "routeTokens": 134,

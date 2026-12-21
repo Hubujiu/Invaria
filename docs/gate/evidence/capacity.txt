@@ -1,14 +1,14 @@
-> invaria-demo@0.5.0 test:capacity
+> invaria-demo@0.6.0 test:capacity
 > python3 -I compiler/test/capacity.py
 
-check {'ms': 5203, 'exit': 0}
-verify {'ms': 563, 'exit': 0}
-route {'ms': 418, 'exit': 0}
-impact {'ms': 440, 'exit': 0}
-pr {'ms': 6956, 'exit': 1}
-verifyPr {'ms': 280, 'exit': 1}
-overLimitDisk {'ms': 231, 'exit': 2}
-overLimitGit {'ms': 187, 'exit': 2}
+check {'ms': 5544, 'exit': 0}
+verify {'ms': 304, 'exit': 0}
+route {'ms': 284, 'exit': 0}
+impact {'ms': 260, 'exit': 0}
+pr {'ms': 7862, 'exit': 1}
+verifyPr {'ms': 496, 'exit': 1}
+overLimitDisk {'ms': 217, 'exit': 2}
+overLimitGit {'ms': 179, 'exit': 2}
 PASS all entry callers counted, eight routes on the first page
 PASS find the last caller without stepping through intervening pages
 PASS open the last generated caller by file and line
