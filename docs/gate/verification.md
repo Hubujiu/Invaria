@@ -33,7 +33,9 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 
 ## 怎样核对一次拦截
 
-源码仓完成主验收后，运行 `node scripts/review/build.mjs` 生成 `output/Invaria-review.html`。同一页提供六种门禁状态、项目地图、测评看板和[导航实测](evidence/review-stats.png)。[桌面](evidence/review-pr.png)和[手机](evidence/review-mobile.png)使用原始报告。额外的[浏览器复验](evidence/review.json)在内存提供的测试地址和无域名文档中执行，确认八份导出文件与原件完全一致。当前环境的 Chromium 管理策略不允许直接打开 `file://`，没有实测该协议。
+源码仓用 Node.js 24.22.3 完成主验收后，运行 `node scripts/review/build.mjs` 生成 `output/Invaria-review.html`。同一页提供六种门禁状态、项目地图、测评看板和[导航实测](evidence/review-stats.png)。[桌面](evidence/review-pr.png)和[手机](evidence/review-mobile.png)使用原始报告。额外的[浏览器复验](evidence/review.json)在内存提供的测试地址和无域名文档中执行，确认八份导出文件与原件完全一致。当前环境的 Chromium 管理策略不允许直接打开 `file://`，没有实测该协议。
+
+一次从 `9ade78a` 冷重建时，测评页的 `page.goto` 达到 5 秒超时，该轮未计为通过。评测页和地图现在给文档加载单独设置 30 秒上限，界面操作仍分别限时 5 秒和 4 秒。[断网延迟对照](evidence/navigation-budget.json)在内存中延迟 6 秒交付实际测评页，先复现旧上限失败，再核对新设置下的 1,520 条记录、回滚链接刷新后仅显示目标条目、重置结果和缺失按钮的超时。独立的 `setContent` 样例用延迟 5 秒的样式表验证地图测试的加载预算。这个对照没有测出历史延迟的根因。用 Git 源码仓里的 `scripts/releases/0.6.0/navigation-budget.mjs` 可重放。
 
 [只有规则变化的 PR](evidence/policy-effects.png)把订单和门店目录都移入库存中心。候选规则会少报 1 条诊断，门禁仍保留原越权写入。点击该条提示能定位到第 9 行。[手机视图](evidence/policy-effects-mobile.png)也逐项列出原归属和新归属。
 

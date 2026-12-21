@@ -20,7 +20,10 @@ assert.equal(market.versions.invaria,run.compiler)
 assert.equal(run.evalCases,evaluation.rows.length)
 assert.equal(run.evalSha256,evaluation.sha256)
 assert.deepEqual(data('output/eval/result.json'),evaluation)
-assert.deepEqual(data('output/accept/report.json'),report)
+const generated=data('output/accept/report.json')
+assert.equal(generated.node,report.node,
+  `Reviewed report requires Node.js ${report.node} for npm run verify:all. Found ${generated.node}.`)
+assert.deepEqual(generated,report,'Inventory acceptance report differs from reviewed evidence')
 assert.equal(evaluation.summary.failed,0)
 assert.equal(evaluation.summary.passed,run.evalCases)
 assert.equal(run.renderedViews,Object.values(run.statuses).reduce((sum,n)=>sum+n,0))
@@ -34,6 +37,35 @@ assert.equal(sourceHash,market.records[0].sourceHash)
 assert.equal(invaria.literal.file,'src/'+codebaseMemory.file)
 assert.equal(invaria.literal.line,codebaseMemory.lines[0])
 assert(invaria.route.at(-1)[0].startsWith('WRITE'))
+
+// The evaluation counts API arguments. Reconcile the separately measured
+// terminal transcripts with this exact model and its rendered route text.
+const terminal=data('scripts/releases/0.6.0/reader-tokens.json')
+const order='output/extended/warehouse/'
+assert.equal(terminal.modelSHA256,sha(read(order+'good/model.json')),'Stale terminal model')
+assert.equal(terminal.encoding,'o200k_base')
+const warehouse=evaluation.summary.cost.warehouse
+assert.equal(terminal.sourceTokens,warehouse.fullTokens)
+assert.equal(terminal.files,warehouse.files)
+const routes=data(order+'report.json').routes
+assert.deepEqual(terminal.tasks.map(t=>t.entity).sort(),Object.keys(routes).sort())
+const costs=terminal.tasks.map(({entity,find,follow,total})=>{
+  assert.match(entity,/^[a-z]+$/)
+  assert.equal(follow.stdout,read(order+entity+'.txt').toString(),'Stale terminal route')
+  assert.equal(follow.stdoutTokens,routes[entity].tokens)
+  assert.equal(find.exit,0)
+  assert.equal(follow.exit,0)
+  const parts=[find.commandTokens,find.stdoutTokens,follow.commandTokens,follow.stdoutTokens]
+  assert(parts.every(v=>Number.isSafeInteger(v)&&v>0))
+  assert.equal(total,parts.reduce((a,b)=>a+b),'Terminal token total changed')
+  return total
+}).sort((a,b)=>a-b)
+const {tasks,median,sum}=terminal.summary
+assert.equal(tasks,costs.length)
+assert.equal(median,costs[Math.floor(tasks/2)])
+assert.equal(sum,costs.reduce((a,b)=>a+b))
+const bulk=terminal.tasks.find(t=>t.entity==='bulk').total
+const cli={bulk,tasks,median,sum}
 
 // The six captions are specific to the reviewed market states. A moved
 // diagnostic or a changed approval decision must invalidate this narrative.
@@ -85,7 +117,7 @@ for(const [id,label,exit,state,text,rule,line] of cases){
 page('maps','output/Invaria-16.html',run.showcaseSha256,'16')
 page('eval','output/eval/index.html',run.evalPageSha256,'eval')
 
-const view={entries,release:run.compiler,cases:run.evalCases,repositories:run.repositories,
+const view={entries,cli,release:run.compiler,cases:run.evalCases,repositories:run.repositories,
   maps:run.renderedViews,counts:run.statuses,cost:evaluation.summary.cost,db:evaluation.database,
   versions:market.versions,comparisons:market.records.map(({id,ael,invaria})=>({id,ael,invaria})),
   discovery:market.discovery,notes:report.notes}
@@ -95,8 +127,8 @@ pins.add("'sha256-"+sha(script,'base64')+"'")
 const result=template.replace('__SCRIPTS__',[...pins].join(' '))
   .replace('__REVIEW__',()=>JSON.stringify(view).replaceAll('<','\\u003c'))
 const [target='output/Invaria-review.html',check,...extra]=process.argv.slice(2)
-assert(!extra.length && (!check||check==='--check'),'Use node scripts/review/build.mjs OUTPUT.html [--check]')
-assert.equal(path.basename(target),'Invaria-review.html')
+assert(!extra.length && (!check||check==='--check'),'Use node scripts/review/build.mjs [DIR/Invaria-review.html] [--check]')
+assert.equal(path.basename(target),'Invaria-review.html','Output path must end in Invaria-review.html')
 if(check)assert.equal(sha(fs.readFileSync(target)),sha(result),'Stale review page')
 else fs.writeFileSync(target,result,{flag:'wx'})
 console.log(check?'Verified':'Created',path.basename(target),sha(result),Buffer.byteLength(result),'bytes')

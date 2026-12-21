@@ -19,6 +19,9 @@ try {
   for(const mobile of [false,true]) {
     const viewport=mobile?{width:390,height:844}:{width:1360,height:1040}
     const page=await browser.newPage({viewport,offline:true,locale:'zh-CN'})
+    // A cold document load includes parsing the whole offline report.
+    // Keep actions on a short deadline, even on a busy CI worker.
+    page.setDefaultNavigationTimeout(30_000)
     page.setDefaultTimeout(5000)
     page.on('pageerror',e=>errors.push(e.message))
     page.on('request',r=>{if(r.resourceType()!=='document'||r.url().split('#')[0]!==url)errors.push(r.url())})

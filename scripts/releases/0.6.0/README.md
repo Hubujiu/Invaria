@@ -77,3 +77,13 @@ cat "$out/summary.json"
 - `sealedBalance` 来自[单独编译执行的余额记录](../../../docs/gate/ts-dispatch.md)。CLI 只分析所给源码。由本地清单计算的摘要用来核对一致性，跨信任域验证需要独立的可信摘要。
 
 另有[双进程 SQLite 事务实验](sqlite/README.md)，可选，需要可信的原生驱动。
+
+## 文档加载与操作超时
+
+在已安装依赖的可信 Git 源码仓完成 `npm run verify:all` 后，从仓库根目录运行以下命令。需要 Linux 用户和网络命名空间、Chromium 以及 Playwright。若只重建本实验的输入，可按[测评说明](../../../docs/gate/eval.md)运行 `npm run eval:check`。
+
+```sh
+unshare -Ucn --pid --fork --mount-proc node scripts/releases/0.6.0/navigation-budget.mjs
+```
+
+[实验](navigation-budget.mjs)核对已归档评测结果与页面摘要，读取两份浏览器测试的超时配置。用内存路由模拟慢加载，检查旧设置实测报错，新设置下首页和带片段刷新保留完整响应、库存余额和筛选数量。另用延迟的样式表测试 `setContent`，用不存在的按钮测试操作上限。测试期间仅有回环接口。[本次记录](../../../docs/gate/evidence/navigation-budget.json)中的耗时取决于主机负载，不参与评测结果摘要。

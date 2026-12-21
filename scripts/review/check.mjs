@@ -142,6 +142,9 @@ try{
     const c=evaluation.summary.cost[key]
     return ((1-c.routeTokens/c.fullTokens)*100).toFixed(1)+'%'
   }))
+  assert.match(await comparison.locator('#terminal').innerText(),/两条命令.*328 Token.*87\.7%.*13 个入口.*314.*4,065.*超过全读一次/)
+  assert.match(await comparison.locator('#database').innerText(),/618 例.*488 例尝试写库存，含回滚.*316 例.*172 例.*130 例.*3 例仍被拦下复核/)
+  pass('Terminal totals include both commands. Writes include rollback attempts')
   await fits()
   await shot('stats')
   for(const width of [390,320]){

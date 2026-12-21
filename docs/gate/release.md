@@ -89,9 +89,11 @@ Git 在并行选择增量压缩对象时，可能给相同提交和标签生成�
 
 ## 接收方复验
 
+默认复验也会解包、克隆随附的 Git 样例、离线安装 CLI 并实际打开地图。先在 Linux 上准备 Bash、Node.js 24.22.3、npm 11、CPython 3.12、Git、`sha256sum`、`unzip`、`cmp` 和 Chromium。浏览器默认使用 `/usr/bin/chromium`，可用 `CHROMIUM` 指定其他路径。只查看已生成的地图或用精简阅读器查询时，按[离线使用说明](offline.md)准备即可。
+
 从可信的工具副本运行 `bash compiler/test/distribution.sh 发行目录`。先经独立渠道确认清单摘要或签名，再使用脚本。脚本会核对发行清单，解压两个 ZIP 到临时目录，核对包内 `SHA256SUMS`，清空 HOME 和缓存，禁用网络依赖。它使用禁用工具搜索路径的 Node 运行精简包，核对十一个项目的正常路由与违规 PR，以及四份未知模型的解释，还验证 6 份契约模型、索引与审批状态。精简包共 32 份模型。随后核验本地 MCP、安装包与 HTML。还会复测两种 MCP 模式的实际输入输出长度，逐字节核对计量记录。用 `unshare -Ucn` 或同等隔离机制从操作系统层断网。
 
-`--full` 需要系统的 `libsqlite3.so.0`、GCC、G++、C 开发头文件、`unzip`、Rust 标准库、rustc 和 Cargo 1.85.1、`nm` 以及 Mono 的 `mcs` 和 `mono`。脚本会在解压前检查 `cc`、`c++`、`nm`、`rustc`、`cargo`、`mcs`、`mono` 是否可用。仅静态检查无需 Mono。`--full` 额外在解压的目录中完成离线分析器安装、依赖核验、上游扫描与回调分组重放、合并演练、Git 复验、浏览器渲染、10,000 个文件的容量测试、报告审计和二次发行。脚本最后比较独立 HTML、CLI、完整 ZIP 和精简 ZIP 的四个 SHA-256。两份 ZIP 中的 `SHA256SUMS` 与同包内的摘要用于发现损坏，不能证明来源可信。
+`--full` 另外需要[语言分析器的系统依赖](interop.md#运行与复验)、系统的 `libsqlite3.so.0`、GCC、G++、C 开发头文件、Rust 标准库、rustc 和 Cargo 1.85.1、`nm` 以及 Mono 的 `mcs` 和 `mono`。脚本会在解压前检查 `cc`、`c++`、`nm`、`rustc`、`cargo`、`mcs`、`mono` 是否可用。仅静态检查无需 Mono。`--full` 额外在解压的目录中完成离线分析器安装、依赖核验、上游扫描与回调分组重放、合并演练、Git 复验、浏览器渲染、10,000 个文件的容量测试、报告审计和二次发行。脚本最后比较独立 HTML、CLI、完整 ZIP 和精简 ZIP 的四个 SHA-256。两份 ZIP 中的 `SHA256SUMS` 与同包内的摘要用于发现损坏，不能证明来源可信。
 
 `npm run test:reports` 从本次生成的 Git 归档读取原始对象，与模型逐份对照。仅有完整离线包时，可在解压目录运行 `python3 -I compiler/test/git_history.py`，直接核对随包交付的 `reports/` 与受审的 `.bundle`。需要 Git 和 Python。该核验不执行被检项目，也不启动 Invaria 的源码分析器。它检查受信侧规则与测试、候选侧源码、逐行差异、事实坐标和每套构建对应的验证输入。签名有效性另由编译器核验。完成 `npm run verify:all` 后运行 `python3 -I compiler/test/git-history-test.py` 可在临时目录重放 8 个错误模型。
 

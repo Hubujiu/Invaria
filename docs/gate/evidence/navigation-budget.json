@@ -1,0 +1,66 @@
+{
+  "node": "v24.22.3",
+  "playwright": "1.60.0",
+  "chromium": "156.0.8078.79",
+  "devices": [
+    "lo"
+  ],
+  "budgetsMs": {
+    "evaluation": {
+      "action": 5000,
+      "document": 30000
+    },
+    "map": {
+      "action": 4000,
+      "document": 30000
+    }
+  },
+  "receipt": "0c7450fdf21ae3286a129ece59149640df9cd2ab54cb6f1c963eb55216307f4c",
+  "bytes": 2820363,
+  "sha256": "5c4367de0cef0051d6bf37778c37620781875bfb7a03ab60bb83e3acb1196fa1",
+  "unexpected": [],
+  "errors": [],
+  "old": {
+    "delayMs": [
+      6010
+    ],
+    "goto": {
+      "error": "page.goto: Timeout 5000ms exceeded.",
+      "elapsedMs": 5015
+    }
+  },
+  "new": {
+    "delayMs": [
+      6029,
+      6005
+    ],
+    "goto": {
+      "elapsedMs": 9576,
+      "sha256": "5c4367de0cef0051d6bf37778c37620781875bfb7a03ab60bb83e3acb1196fa1",
+      "fragment": "",
+      "total": 1520,
+      "visible": 1520
+    },
+    "reload": {
+      "elapsedMs": 7361,
+      "sha256": "5c4367de0cef0051d6bf37778c37620781875bfb7a03ab60bb83e3acb1196fa1",
+      "fragment": "#case/database/rusqlite/rollback",
+      "total": 1520,
+      "visible": 1,
+      "balance": "茶叶库存 12 → 12 件"
+    },
+    "reset": {
+      "total": 1520,
+      "visible": 1520
+    },
+    "missingButton": {
+      "error": "locator.click: Timeout 5000ms exceeded.",
+      "elapsedMs": 5002
+    }
+  },
+  "content": {
+    "elapsedMs": 5122,
+    "requests": 1,
+    "color": "rgb(12, 34, 56)"
+  }
+}

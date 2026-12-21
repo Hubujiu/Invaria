@@ -2,7 +2,7 @@
   "encoding": "o200k_base",
   "tokenizer": "3.4.0",
   "node": "v24.22.3",
-  "readerManifestSHA256": "2aa87a532412027f965ac8fd3b1992f1fe194e255b3bf8b561bc806f91b13d43",
+  "readerManifestSHA256": "d15291006ad310b9f2e87be80ed6cb664a1ab2ffe441387720d5e5c3c720aedf",
   "modelSHA256": "e8c8852f93bd3b4d4b23eed9dce0794ceb24358eb413e773b1300dccb24212ce",
   "output": "Each command with a single final LF and its raw stdout are encoded separately. No terminal prompt, tool schema, prior discussion or analysis cost.",
   "baseline": "All source paths and bodies in snapshot order, separated by LF. Repeated reads have no deduplication.",

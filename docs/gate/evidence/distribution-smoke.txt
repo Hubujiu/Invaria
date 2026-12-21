@@ -1,5 +1,5 @@
 > invaria-demo@0.6.0 test:distribution
-> bash compiler/test/distribution.sh output/v060-final
+> bash compiler/test/distribution.sh output/v060-stage58
 
 PASS archives, internal checksums, CLI and standalone HTML
 PASS warehouse reader, matching route, blocked PR and explanation
@@ -40,11 +40,11 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
   "release": "0.6.0",
   "inputs": {
     "files": 581,
-    "sha256": "bf0e87ab146e818be419b6b8d501db1b805eae186c336fc6f25f7c44ea7b2777",
+    "sha256": "63e07ec1a262889fee70c5d2ee8a766b23a479e26d31362dc877fced86f6d7aa",
     "manifest": "d88d7d13b707abbca4d0d55121a345248ccb4f721ffd922a3ce6e81712368440",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "c54c78163c5ffd17cda1bd61f37bd336f0c248c7c790805651892cdee063a99e",
+  "sha256": "0c7450fdf21ae3286a129ece59149640df9cd2ab54cb6f1c963eb55216307f4c",
   "passed": 1520,
   "failed": 0,
   "categories": {
@@ -123,11 +123,11 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
   "release": "0.6.0",
   "inputs": {
     "files": 581,
-    "sha256": "bf0e87ab146e818be419b6b8d501db1b805eae186c336fc6f25f7c44ea7b2777",
+    "sha256": "63e07ec1a262889fee70c5d2ee8a766b23a479e26d31362dc877fced86f6d7aa",
     "manifest": "d88d7d13b707abbca4d0d55121a345248ccb4f721ffd922a3ce6e81712368440",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "c54c78163c5ffd17cda1bd61f37bd336f0c248c7c790805651892cdee063a99e",
+  "sha256": "0c7450fdf21ae3286a129ece59149640df9cd2ab54cb6f1c963eb55216307f4c",
   "passed": 1520,
   "failed": 0,
   "categories": {
@@ -227,14 +227,14 @@ PASS no browser errors or external requests
 > invaria-mcp@0.6.0 test
 > node --test test.mjs
 
-✔ official MCP stdio transport discovers read-only tools, routes and traces four languages (431.788816ms)
-✔ MCP gate returns real blocked status, does not expose write APIs and rejects stale workspace queries (309.008739ms)
-✔ select one channel in the five-language hybrid without exposing the other channel source (1612.145594ms)
-✔ server refuses a wrong pin before starting the protocol (282.839913ms)
-✔ compact discovery and routes use one read-only schema and exactly the CLI text (480.627475ms)
-✔ compact mode keeps blocked diagnostics, refuses stale models, and cannot expose other tools (263.204278ms)
-✔ build-specific MCP navigation keeps aggregate status and exact macro origin, compact or full (609.534597ms)
-✔ callback groups retain both build obligations and every original diagnostic ID (397.848535ms)
+✔ official MCP stdio transport discovers read-only tools, routes and traces four languages (401.100898ms)
+✔ MCP gate returns real blocked status, does not expose write APIs and rejects stale workspace queries (248.93849ms)
+✔ select one channel in the five-language hybrid without exposing the other channel source (218.891199ms)
+✔ server refuses a wrong pin before starting the protocol (183.360889ms)
+✔ compact discovery and routes use one read-only schema and exactly the CLI text (1242.821915ms)
+✔ compact mode keeps blocked diagnostics, refuses stale models, and cannot expose other tools (263.944863ms)
+✔ build-specific MCP navigation keeps aggregate status and exact macro origin, compact or full (566.393377ms)
+✔ callback groups retain both build obligations and every original diagnostic ID (277.996998ms)
 ℹ tests 8
 ℹ suites 0
 ℹ pass 8
@@ -242,7 +242,7 @@ PASS no browser errors or external requests
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 4728.946012
+ℹ duration_ms 3632.721142
 
 > invaria-demo@0.6.0 test:mcp:tokens
 > node integrations/mcp/measure.mjs

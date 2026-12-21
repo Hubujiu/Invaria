@@ -1,6 +1,6 @@
 {
   "browser": "156.0.8078.79",
-  "sha256": "d134be38c054fdd1f534069212c844c3d1db7a276103bba8c9cb7d15f8a85a8f",
+  "sha256": "6b3d015d3f3a559668e60d558bb66dc7d0159a6a40b18d90341461eaebb1920c",
   "transport": "loopback HTTP",
   "browserRequests": 1,
   "externalRequests": 0,

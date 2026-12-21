@@ -5,11 +5,12 @@
     "in-memory HTTPS",
     "opaque"
   ],
-  "sha256": "d134be38c054fdd1f534069212c844c3d1db7a276103bba8c9cb7d15f8a85a8f",
+  "sha256": "6b3d015d3f3a559668e60d558bb66dc7d0159a6a40b18d90341461eaebb1920c",
   "checks": [
     "Six cases, verdicts, revisions, PR diff and source, history and reload",
     "Project picker, Agent route and source in a nested map",
     "Live evaluation counts and TypeScript to JavaScript evidence",
+    "Terminal totals include both commands. Writes include rollback attempts",
     "Comparison, 390px and 320px without horizontal overflow",
     "Opaque origin, nested links, dashboard reset and bridge PR",
     "Eight byte-identical downloads, no network or page errors"
@@ -53,7 +54,7 @@
     "eval": {
       "name": "Invaria-eval.html",
       "bytes": 2820363,
-      "sha256": "a5a858e68b286a848463afdc1787ec711fd4563741e4e7e1bbcee25ea34dd221"
+      "sha256": "5c4367de0cef0051d6bf37778c37620781875bfb7a03ab60bb83e3acb1196fa1"
     }
   },
   "errors": []

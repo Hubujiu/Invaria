@@ -3,21 +3,21 @@
 
 Seeded an empty npm cache from local production archives
 
-added 4 packages in 2s
+added 4 packages in 934ms
 
 > invaria-demo@0.6.0 eval:sync
-> node compiler/eval/run.mjs --sync --candidate d27e28b9ada93fd3553ae535d7df99bc2c89cb93
+> node compiler/eval/run.mjs --sync --candidate 31ed40987cce96cec3437d486cff9b603fd3139f
 
 {
   "mode": "sync",
   "release": "0.6.0",
   "inputs": {
     "files": 581,
-    "sha256": "bf0e87ab146e818be419b6b8d501db1b805eae186c336fc6f25f7c44ea7b2777",
+    "sha256": "63e07ec1a262889fee70c5d2ee8a766b23a479e26d31362dc877fced86f6d7aa",
     "manifest": "d88d7d13b707abbca4d0d55121a345248ccb4f721ffd922a3ce6e81712368440",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "c54c78163c5ffd17cda1bd61f37bd336f0c248c7c790805651892cdee063a99e",
+  "sha256": "0c7450fdf21ae3286a129ece59149640df9cd2ab54cb6f1c963eb55216307f4c",
   "passed": 1520,
   "failed": 0,
   "categories": {
@@ -91,11 +91,11 @@ added 4 packages in 2s
     "release": "0.6.0",
     "inputs": {
       "files": 581,
-      "sha256": "bf0e87ab146e818be419b6b8d501db1b805eae186c336fc6f25f7c44ea7b2777",
+      "sha256": "63e07ec1a262889fee70c5d2ee8a766b23a479e26d31362dc877fced86f6d7aa",
       "manifest": "d88d7d13b707abbca4d0d55121a345248ccb4f721ffd922a3ce6e81712368440",
       "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
     },
-    "sha256": "c54c78163c5ffd17cda1bd61f37bd336f0c248c7c790805651892cdee063a99e",
+    "sha256": "0c7450fdf21ae3286a129ece59149640df9cd2ab54cb6f1c963eb55216307f4c",
     "passed": 1520,
     "failed": 0,
     "categories": {

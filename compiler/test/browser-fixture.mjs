@@ -13,6 +13,9 @@ export async function offlineBrowser(out) {
     fullPage:await page.locator('dialog[open]').count()===0})
   async function open(name,width=1500,height=990) {
     const page = await browser.newPage({ viewport: { width,height },locale:'zh-CN',offline:true })
+    // A cold document load includes parsing the whole offline report.
+    // Keep actions on a short deadline, even on a busy CI worker.
+    page.setDefaultNavigationTimeout(30_000)
     page.setDefaultTimeout(4000)
     page.on('pageerror',e=>errors.push(e.message))
     page.on('request',req=>errors.push(req.url()))

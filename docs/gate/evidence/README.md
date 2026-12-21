@@ -13,7 +13,7 @@
 | 安装包的 60 个形参样本 | [两次安装对照](release-ts-params-summary.json) · [逐项检查](release-ts-params.json) · [精简重放](release-ts-params-focused.json) · 对应源码仓 `scripts/releases/0.6.0/` |
 | 运行与外部样本 | [编译链接](runtime-extended.txt) · [Django](django-runtime.txt) · [SQLite](sqlite-runtime.txt) · [Saleor](saleor.json) · [原生源码](native-holdouts.json) |
 | 独立离线验收入口 | [PR 违规](review-pr.png) · [本机 HTTP](loopback.json) · [批发写入路径](review-path.png) · [手机](review-mobile.png) · [成本与对照](review-stats.png) · [离线浏览器及导出摘要](review.json) · [生成及过期检查](review.txt) · 对应 Git 源码仓 `scripts/review/` |
-| 浏览器实测 | [原始商店](browser.json) · [规则影响](policy-effects.png) · [规则影响手机版](policy-effects-mobile.png) · [混合](multi-browser.json) · [扩展](extended-browser.json) · [压力和交互](production-browser.json) · [合集](showcase-browser.json) · [测评筛选](eval-browser.json) |
+| 浏览器实测 | [加载与操作超时](navigation-budget.json) · [原始商店](browser.json) · [规则影响](policy-effects.png) · [规则影响手机版](policy-effects-mobile.png) · [混合](multi-browser.json) · [扩展](extended-browser.json) · [压力和交互](production-browser.json) · [合集](showcase-browser.json) · [测评筛选](eval-browser.json) |
 | 路由和规模 | [仓库导航](warehouse-bulk.txt) · [跨语言导航](hybrid-navigation.json) · [MCP 计量](mcp-tokens.json) · [增量与全量](benchmark.json) · [合成大图](scale.json) · [10,000 个文件](capacity.json) |
 | 多构建、分派与反射 | [场景](boundary-report.json) · [浏览器](boundary-browser.json) · [真实程序](language-runtime.json) · [运行日志](language-runtime.txt) · [宏模块重建](wasm-rebuild.txt) · [平台明细](rust-platforms.json) · [对照日志](rust-platforms.txt) |
 | 补充 PR | [调用记录](focused-replay.json) · [浏览器检查](focused-browser.json) · [C++ 虚调用](cpp-review.png) · [Knex 注入](knex-review.png) · [反射选方法](reflect-review.png) · [读与删](focused-reflect-runtime.json) · [运行日志](focused.txt) |

@@ -107,13 +107,14 @@ article+article td:first-child{width:55%}
 <div class="grid">
 <article>
 <h2>定位一次库存写入，要读多少内容？</h2>
-<p>从业务查询开始，查找入口并读取写入路径。绿色表示导航消耗的 Token 占全读的比例。</p>
+<p>表中计入接口参数和结果。绿条表示导航所用 Token 占全读的比例。</p>
 <table><thead><tr><th>样本</th><th>全读</th><th>导航</th><th>节省</th></tr></thead><tbody id="cost"></tbody></table>
-<p id="overhead"></p>
+<p id="terminal"></p>
+<p class="foot" id="overhead"></p>
 <p class="foot" id="database"></p>
 </article>
 <article>
-<h2>同一商店的七次变更</h2>
+<h2>同一商店的七个版本</h2>
 <p id="versions"></p>
 <table><thead><tr><th>变更</th><th>AEL</th><th>Invaria</th></tr></thead><tbody id="changes"></tbody></table>
 <p id="search"></p>
@@ -170,9 +171,11 @@ function comparison(){
     add(add(row,'td'),'strong',((1-ratio)*100).toFixed(1)+'%')
   }
   const {warehouse,market}=view.cost
-  $('overhead').textContent='按 o200k_base 计，表中包含检索与路由。若加上 MCP 首次通信，十六语言样本精简模式用 '+num(warehouse.compactFirst)+' 个 Token，完整模式用 '+num(warehouse.fullFirst)+' 个。商店分别用 '+num(market.compactFirst)+' 和 '+num(market.fullFirst)+' 个。小仓库直接全读可能更省。'
+  const {bulk,tasks,median,sum}=view.cli
+  $('terminal').textContent='实际在终端查批发预留，计入两条命令和全部输出，共 '+num(bulk)+' Token，节省 '+((1-bulk/warehouse.fullTokens)*100).toFixed(1)+'%。逐一查完 '+num(tasks)+' 个入口，单次中位数 '+num(median)+'，总计 '+num(sum)+'，超过全读一次。'
+  $('overhead').textContent='按 o200k_base 计。计入 MCP 首次通信后，十六语言样本精简模式用 '+num(warehouse.compactFirst)+' 个 Token，完整模式用 '+num(warehouse.fullFirst)+' 个。商店分别用 '+num(market.compactFirst)+' 和 '+num(market.fullFirst)+' 个。小仓库直接全读可能更省。'
   const db=view.db
-  $('database').textContent='数据库实测共 '+db.cases+' 例。'+db.writes+' 例发生写入，精确识别 '+db.preciseWrites+' 例，另有 '+db.uncertainWrites+' 例需复核。'+db.nonWrites+' 例没有写入，其中 '+db.reviewNonWrites+' 例也触发了复核。'
+  $('database').textContent='数据库实测 '+db.cases+' 例。'+db.writes+' 例尝试写库存，含回滚。精确定位 '+db.preciseWrites+' 例，另有 '+db.uncertainWrites+' 例需复核。'+db.nonWrites+' 例未写库存，其中 '+db.reviewNonWrites+' 例仍被拦下复核。'
   $('versions').textContent='在同一批商店源码上运行 '+view.versions.ael.toUpperCase()+' 和 Invaria '+view.release+'，表内显示检查命令的实际结果。'
   const names={good:'原始版本',order_read:'订单直接读取台账',signature:'入口增加可选参数',catalog_write:'商品目录直接改库存',retry:'移除防止重复预留的检查',helper:'只改回执键',formatting:'只改签名排版'}
   for(const item of view.comparisons){

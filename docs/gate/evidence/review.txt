@@ -1,6 +1,6 @@
-Created Invaria-review.html d134be38c054fdd1f534069212c844c3d1db7a276103bba8c9cb7d15f8a85a8f 12390887 bytes
-Verified Invaria-review.html d134be38c054fdd1f534069212c844c3d1db7a276103bba8c9cb7d15f8a85a8f 12390887 bytes
-✔ review archive is reproducible, create-only, and rejects stale evidence (10593.483772ms)
+Created Invaria-review.html 6b3d015d3f3a559668e60d558bb66dc7d0159a6a40b18d90341461eaebb1920c 12391280 bytes
+Verified Invaria-review.html 6b3d015d3f3a559668e60d558bb66dc7d0159a6a40b18d90341461eaebb1920c 12391280 bytes
+✔ review archive is reproducible, create-only, and rejects stale evidence (5795.079668ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 1
@@ -8,10 +8,11 @@ Verified Invaria-review.html d134be38c054fdd1f534069212c844c3d1db7a276103bba8c9c
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 10757.253618
+ℹ duration_ms 5909.241589
 PASS Six cases, verdicts, revisions, PR diff and source, history and reload
 PASS Project picker, Agent route and source in a nested map
 PASS Live evaluation counts and TypeScript to JavaScript evidence
+PASS Terminal totals include both commands. Writes include rollback attempts
 PASS Comparison, 390px and 320px without horizontal overflow
 PASS Opaque origin, nested links, dashboard reset and bridge PR
 PASS Eight byte-identical downloads, no network or page errors

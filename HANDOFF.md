@@ -1,10 +1,18 @@
-# Invaria 开发交接 · 2026-12-17
+# Invaria 0.6.0 开发交接
 
-当前主线为 `main`。以 [项目全景](docs/panorama.md) 为上手入口，见 [验证记录](docs/panorama-validation.md)。本地服务根路径只收仓库和版本。扫描和标注分离，不能用旧图、预先指定的功能或评审材料决定全景。
+[源码分支](https://github.com/Hubujiu/Invaria/tree/codex/invaria-0.6.0)为 `codex/invaria-0.6.0`。本轮从 `main` 的 `ca3042b` 开始，后者是 0.3.0。接手时用 `npm pkg get version` 确认 `"0.6.0"`。部署请固定审过的完整提交号。
 
-`feat/static-atlas` 的 `30c366f` 已进入主线。`work` 的 `fcee276` 线性重放为 `8c9fed9`，保留两套测试、校验、构建与离线包。远端仅保留 `main`。
+- 先从[库存示例](README.md#用-typescript-快速验证)生成模型、门禁结果和地图。再看[语言适配器](docs/gate/adapters.md)和[业务仓门禁](docs/gate/consumer.md)。
+- 修改规则、代码分析或测评后，沿[版本同步评测](docs/gate/eval.md)检查覆盖和逐项差异。按[验收记录](docs/gate/verification.md)和[发行指南](docs/gate/release.md)复验，完整审阅页需要 Node.js 24.22.3。
+- [参考实测](docs/gate/comparison.md)与[能力边界](docs/gate/boundaries.md)列出适用范围、保守阻断及已知的静态分析限制。
 
 ## 历史版本的构建与复验
+
+### 2026-12-17 的工作台记录
+
+当时以 [项目全景](docs/panorama.md) 为入口，见[验证记录](docs/panorama-validation.md)。本地服务根路径只收仓库和版本。扫描和标注分离，不能用旧图、预先指定的功能或评审材料决定全景。
+
+`feat/static-atlas` 的 `30c366f` 已进入当时的主线。`work` 的 `fcee276` 线性重放为 `8c9fed9`，保留两套测试、校验、构建与离线包。
 
 以下为旧版交接记录，仅用于复现。若交互入口或版本说明与当前文档冲突，以本页顶部链接为准。
 
