@@ -196,7 +196,7 @@ function lifetimeDetail(id,o){
     return source(file,text,1,text.split('\n').length,at.filter(s=>s.file===file))
   }
   const [before,,one,,two]=o.runtime
-  const why=capturedCopies.includes(id)&&o.unknown.length?'对象复制或移动时可能扣减库存，编译器没有给出完整的隐式调用路径。':
+  const why=capturedCopies.includes(id)&&o.unknown.length?'复制或移动对象时可能改写库存。静态分析无法确认完整的调用路径。':
     capturedCopies.includes(id)&&o.fail.length?'创建闭包时，对象的构造函数已调用库存内部方法。':
     id.startsWith('lambda')&&o.unknown.length?'闭包的执行范围或实际调用目标还不确定，需复核。':
     o.unknown.length?'无法确认隐式调用的具体目标，需复核。':o.fail.length?
@@ -206,7 +206,8 @@ function lifetimeDetail(id,o){
   const status=o.unknown.length?'需复核':o.fail.length?'违规拦截':'未见违规'
   const balances=quantities([before,one,two])
   const test=panel('库存实测',small('两次请求分别预留 3 件、−2 件。')+fact('剩余件数',balances)+
-    (two>one?small('负数请求后，库存增加了 '+(two-one)+' 件。'):'')+
+    (two>one&&one-before===two-one?small('每次请求后，库存都增加了 '+(two-one)+' 件。'):
+      two>one?small('负数请求后，库存增加了 '+(two-one)+' 件。'):'')+
     (flag===undefined?'':fact('构建参数','BYPASS='+flag))+
     small([...o.fail,...o.unknown].join('　'))+
     (o.trace.length?small(o.trace.map(([,to])=>to.split('#').slice(1).join('#')).join(' → ')):''))
@@ -328,7 +329,8 @@ function row(record,index) {
   const [section,sample,scenario]=id.split('/')
   const bucket=section==='database'?classification(o,runtime):''
   const gate=sample==='policy-verifier'?'stock/test_edit':'policy/'+sample.slice(7)
-  const pair=section==='navigation'&&sample.startsWith('policy-')?index.get(gate):null
+  const policyQuery=section==='navigation'&&sample.startsWith('policy-')
+  const pair=policyQuery?index.get(gate):null
   let proof,summary,status
   if(bucket){
     const mark=record.snippet?.marks[0]
@@ -354,7 +356,11 @@ function row(record,index) {
   }
   const severity=['写入拦截','违规拦截','已拦截','规则无效'].includes(status)?'danger':
     ['需复核','保守误报','输入拒绝','拦截保留'].includes(status)?'review':status==='独立审批'?'approval':'clear'
-  return `<details id="case/${esc(id)}" data-section="${esc(section)}" data-client="${bucket?'client-'+esc(sample):''}" data-bucket="${bucket}" data-review="${o.classification==='review'?'db-review':o.unknown?.length?'unknown':o.review?'approval':''}"><summary>
+  // The gate, probe and navigation payloads encode uncertainty differently.
+  // Approval can coexist with either a blocked or an uncertain result.
+  const review=bucket?(o.classification==='review'?'db-review':''):status==='需复核'?'unknown':''
+  const approval=o.review||pair?.review||(policyQuery&&o.valid!==undefined)
+  return `<details id="case/${esc(id)}" data-section="${esc(section)}" data-client="${bucket?'client-'+esc(sample):''}" data-bucket="${bucket}" data-review="${review}"${approval?' data-approval="approval"':''}><summary>
     <span>${sections[section]}</span><b>${esc(sample)}${scenario?' · '+esc(section==='project'?scenarios[scenario]:scenario):''}</b>
     <span class="result ${severity}">${status}</span><span class="synopsis">${esc(summary)}</span><i aria-hidden="true">＋</i></summary>
     <div class="detail">${proof}</div></details>`
@@ -370,8 +376,8 @@ function controls(){
     let visible=0,db=0
     const counts={'precise':0,'write-review':0,'false-block':0,'clean':0}
     for(const [i,el] of all.entries()){
-      const {section,review,client,bucket}=el.dataset
-      const included=!group || [section,review,client,bucket].includes(group)
+      const {section,review,approval,client,bucket}=el.dataset
+      const included=!group || [section,review,approval,client,bucket].includes(group)
       el.hidden=target?target!==el:!(included && texts[i].includes(value))
       if(!el.hidden){
         visible++

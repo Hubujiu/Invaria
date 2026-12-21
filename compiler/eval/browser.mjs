@@ -137,6 +137,13 @@ try {
     assert.deepEqual(await native.locator('mark').allTextContents(),['x','~Worker','inventory::Hold'])
     await focused('eval-cpp.png')
     await page.locator('button').click()
+    await page.goto(url+'#case/native/lambdaObjectCopy')
+    await count(1)
+    const copy=await opened.innerText()
+    assert.match(copy,/需复核.*改写库存.*12 → 14 → 16.*每次请求后，库存都增加了 2 件.*UNRESOLVED@src\/orders\/checkout\.cpp:4:49/s)
+    assert.doesNotMatch(copy,/扣减库存|违规拦截/)
+    assert.deepEqual(await opened.locator('mark').allTextContents(),['f','Worker'])
+    await page.locator('button').click()
     await page.locator('select').selectOption('drizzle-audit')
     await count(result.summary.categories['drizzle-audit'])
     await page.locator('input').fill('drizzle-audit/twiceAwait')
@@ -168,10 +175,26 @@ try {
     await page.locator('details[data-section]:visible > summary').click()
     assert.match(await page.locator('details:visible .detail').innerText(),/已准备 1 条语句.*没有记录到执行的 SQL/s)
     await page.locator('button').click()
-    await page.locator('select').selectOption('unknown')
-    await count(result.summary.states.unknown)
-    await page.locator('select').selectOption('db-review')
-    await count(result.database.uncertainWrites+result.database.reviewNonWrites)
+    // Gate-only counts exclude probes and policy navigation. The dashboard
+    // filter includes every architecture row shown as needing review.
+    const review=await page.locator('details[data-section]:not([data-section="database"])').evaluateAll(
+      rows=>rows.filter(row=>row.querySelector('.result').textContent==='需复核').map(row=>row.id.slice(5)))
+    const gates=records.filter(r=>r.observed.unknown?.length&&!r.observed.fail?.length)
+    assert.equal(gates.length,result.summary.states.unknown)
+    assert(gates.every(r=>review.includes(r.id)))
+    for(const id of ['probe-typescript/nestedChoice','native/lambdaObjectCopy','navigation/policy-shared-lookup'])
+      assert(review.includes(id),id)
+    const filterRows=async (group,expected)=>{
+      await page.locator('select').selectOption(group)
+      await count(expected.length)
+      assert.deepEqual(await page.locator('details[data-section]:visible').evaluateAll(
+        rows=>rows.map(row=>row.id.slice(5))),expected)
+    }
+    await filterRows('unknown',review)
+    await filterRows('approval',records.filter(r=>r.observed.review||r.id.startsWith('navigation/policy-')).map(r=>r.id))
+    const dbReview=result.rows.filter(r=>r.observed.classification==='review').map(r=>r.id)
+    assert.equal(dbReview.length,result.database.uncertainWrites+result.database.reviewNonWrites)
+    await filterRows('db-review',dbReview)
     const client='client-rusqlite'
     await page.locator('select').selectOption(client)
     await count(result.rows.filter(r=>r.id.startsWith('database/rusqlite/')).length)
@@ -218,7 +241,7 @@ try {
     assert(await page.locator('#empty').isVisible())
     await page.locator('button').click()
     await count(result.rows.length)
-    checks.push({viewport,filters:true,reset:true,policyEvidence:true,rawRecords:records.length,unknownReview:true,jvmBalances:true,goBalances:true,repeatedUpdate:true,prepareOnly:true,
+    checks.push({viewport,filters:true,reset:true,policyEvidence:true,rawRecords:records.length,unknownReview:true,approvalFilter:true,captureCopy:true,jvmBalances:true,goBalances:true,repeatedUpdate:true,prepareOnly:true,
       databaseSnippets:ids.length,sharedCase:true,rollback:true,lateCursor:true,inactiveCursor:true,falseBlocks:true})
     await page.close()
   }
