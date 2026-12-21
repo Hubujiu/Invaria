@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
+import { configureReview, waitForReader, waitForMaps } from './navigation.mjs'
 import { serveReview } from './serve.mjs'
 
 const [file,out,...extra]=process.argv.slice(2)
@@ -20,7 +21,7 @@ try{
   assert(Buffer.from(await body.arrayBuffer()).equals(expected),'Served document differs from the release file')
   browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium'})
   const page=await browser.newPage({viewport:{width:1600,height:1200},locale:'zh-CN'})
-  page.setDefaultTimeout(15000)
+  configureReview(page)
   const requests=[],errors=[]
   page.context().on('request',r=>requests.push([r.method(),r.url()]))
   page.on('pageerror',e=>errors.push(e.message))
@@ -29,9 +30,10 @@ try{
   const response=await page.goto(url)
   assert.equal(response.status(),200)
   assert.equal(Number(response.headers()['content-length']),expected.length)
-  const view=page.frameLocator('#reader')
-  await view.locator('.status.pass').waitFor()
+  const good=await waitForReader(page,'cases/good')
+  await good.locator('.status.pass').waitFor()
   await page.locator('#steps a[href="#cases/pr"]').click()
+  const view=await waitForReader(page,'cases/pr')
   assert.match(await view.locator('.del').last().innerText(),/reserve\(/)
   assert.match(await view.locator('.hitline').innerText(),/stock\.set/)
   await view.locator('.loc').filter({hasText:'checkout.ts:9:17'}).click()
@@ -39,7 +41,7 @@ try{
   await page.keyboard.press('Escape')
 
   await page.locator('nav a[href="#maps"]').click()
-  const map=view.frameLocator('#map')
+  const {map}=await waitForMaps(page)
   await map.locator('.node[aria-label="订单中心"]').click()
   await map.locator('.rule select').selectOption({label:'bulk'})
   assert.equal(await map.locator('.terminal code').innerText(),'invaria route bulk ReserveBulk')
@@ -52,8 +54,9 @@ try{
   assert.match(await map.locator('.target').innerText(),/Bulk\[sku\] -= qty/)
 
   await page.locator('nav a[href="#eval"]').click()
-  await view.locator('nav a[href="#case/stock/retry"]').click()
-  const retry=view.locator('details[open][id="case/stock/retry"]')
+  const dashboard=await waitForReader(page,'eval')
+  await dashboard.locator('nav a[href="#case/stock/retry"]').click()
+  const retry=dashboard.locator('details[open][id="case/stock/retry"]')
   assert.match(await retry.innerText(),/库存行为测试失败.*12 → 9 → 6 → 9/s)
   assert.equal(page.url(),url+'#eval')
   await page.close()

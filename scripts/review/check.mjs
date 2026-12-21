@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
+import { configureReview, waitForReader, waitForMaps } from './navigation.mjs'
 
 const [file,...extra]=process.argv.slice(2)
 assert(file && !extra.length,'Use node scripts/review/check.mjs OUTPUT.html')
@@ -19,7 +20,7 @@ try{
   // Fulfil the top-level document locally, including a real reload at a fragment.
   const url='https://invaria.invalid/review'
   const page=await browser.newPage({viewport:{width:1360,height:980},locale:'zh-CN',offline:true})
-  page.setDefaultTimeout(15000)
+  configureReview(page)
   function monitor(tab,mainURL){
     tab.on('pageerror',e=>errors.push(e.message))
     tab.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
@@ -30,7 +31,7 @@ try{
   }
   monitor(page,url)
   await page.route(url,r=>r.fulfill({contentType:'text/html; charset=utf-8',body:html}))
-  const view=page.frameLocator('#reader')
+  let view
   const shot=name=>page.screenshot({path:path.join(out,'review-'+name+'.png')})
   const click=async id=>{
     const a=page.locator((id.includes('/')?'#steps':'nav')+' a[href="#'+id+'"]')
@@ -52,6 +53,7 @@ try{
   const scenario=async id=>{
     const dir='accept/'+id+'/',v=data('output/'+dir+'verdict.json')
     await page.locator('#steps a[href="#cases/'+id+'"][aria-current="page"]').waitFor()
+    view=await waitForReader(page,'cases/'+id)
     await view.locator('.status.'+v.status).waitFor()
     assert.equal(await view.locator('#data').evaluate(n=>JSON.parse(n.textContent).model.revision),v.revision)
     const result=await page.locator('#conclusion').innerText()
@@ -92,21 +94,21 @@ try{
   }
   pass('Six cases, verdicts, revisions, PR diff and source, history and reload')
   await click('maps')
-  const map=view.frameLocator('#map')
-  await map.locator('.status.pass').waitFor()
-  assert.equal(await view.locator('#project option').count(),run.repositories)
+  const {map,view:picker}=await waitForMaps(page)
+  assert.equal(await picker.locator('#project option').count(),run.repositories)
   await download('maps','Invaria-16.html')
-  await view.locator('#project').selectOption('bridge')
-  await view.locator('#download[download="Invaria-bridge-good.html"]').waitFor()
-  await view.locator('#route').click()
-  assert.match(await view.locator('#snippet').innerText(),/src\/inventory\/api\.cpp:6/)
-  await view.locator('#close').click()
-  await view.locator('#state').selectOption('pr')
+  await picker.locator('#project').selectOption('bridge')
+  await picker.locator('#download[download="Invaria-bridge-good.html"]').waitFor()
+  await picker.locator('#route').click()
+  assert.match(await picker.locator('#snippet').innerText(),/src\/inventory\/api\.cpp:6/)
+  await picker.locator('#close').click()
+  await picker.locator('#state').selectOption('pr')
   await map.locator('.loc').filter({hasText:'checkout.py:12:5'}).click()
   assert.match(await map.locator('.target').innerText(),/cache\[sku\] = 0/)
   pass('Project picker, Agent route and source in a nested map')
   await click('eval')
   const count=async n=>{
+    view=await waitForReader(page,'eval')
     await view.locator('output').filter({hasText:n+' / '+evaluation.rows.length}).waitFor()
     assert.equal(await view.locator('output').innerText(),n+' / '+evaluation.rows.length)
     assert.equal(await view.locator('details[data-section]:visible').count(),n)
@@ -156,8 +158,8 @@ try{
     await click('cases/pr')
     await scenario('pr')
     await click('maps')
-    await map.locator('.status.pass').waitFor()
-    await fits();await fits(view);await fits(map)
+    const mobile=await waitForMaps(page)
+    await fits();await fits(mobile.view);await fits(mobile.map)
     await click('eval')
     await count(evaluation.rows.length)
     await fits();await fits(view)
@@ -170,12 +172,12 @@ try{
   // An offline reader opened without a web origin must keep both the case
   // navigation and nested fragments local, including after a filter reset.
   const local=await browser.newPage({offline:true,locale:'zh-CN'})
-  local.setDefaultTimeout(15000)
+  configureReview(local)
   monitor(local)
   await local.setContent(html.toString('utf8'))
   assert.equal(await local.evaluate(()=>location.origin),'null')
   await local.locator('nav a[href="#eval"]').click()
-  const dashboard=local.frameLocator('#reader')
+  const dashboard=await waitForReader(local,'eval')
   await dashboard.locator('nav a[href="#case/probe-typescript/reflectSetter"]').click()
   const ts=dashboard.locator('details[open][id="case/probe-typescript/reflectSetter"]')
   await ts.locator('a[href="#case/probe-javascript/reflectSetter"]').click()
@@ -184,9 +186,11 @@ try{
   assert.equal(await dashboard.locator('output').innerText(),evaluation.rows.length+' / '+evaluation.rows.length)
   assert.equal(local.url(),'about:blank#eval')
   await local.locator('nav a[href="#maps"]').click()
-  await dashboard.locator('#project').selectOption('bridge')
-  await dashboard.locator('#state').selectOption('pr')
-  await dashboard.frameLocator('#map').locator('.loc').filter({hasText:'checkout.py:12:5'}).waitFor()
+  const {map:localMap,view:localPicker}=await waitForMaps(local)
+  await localPicker.locator('#project').selectOption('bridge')
+  await localPicker.locator('#download[download="Invaria-bridge-good.html"][href]').waitFor({state:'attached'})
+  await localPicker.locator('#state').selectOption('pr')
+  await localMap.locator('.loc').filter({hasText:'checkout.py:12:5'}).waitFor()
   assert.equal(local.url(),'about:blank#maps')
   await local.close()
   pass('Opaque origin, nested links, dashboard reset and bridge PR')

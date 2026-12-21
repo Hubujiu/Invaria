@@ -99,7 +99,7 @@ article+article td:first-child{width:55%}
 <div id="steps" role="group" aria-label="切换门禁场景"></div>
 <div id="conclusion" aria-live="polite"><b id="state"></b><span id="explain"></span><code id="point"></code></div>
 </section>
-<main id="viewport"><div id="loading" role="status">正在读取已核验的页面…</div><iframe id="reader" title="验收证据" hidden></iframe></main>
+<main id="viewport"><div id="loading" role="status">正在读取已核验的页面…</div></main>
 <section id="comparison" aria-label="实测对照" hidden>
 <h1>库存写入的检查结果和导航成本</h1>
 <p id="scope"></p>
@@ -191,6 +191,15 @@ function comparison(){
 comparison()
 
 // Separate the fragment histories of the shell, atlas and evaluation page.
+// Avoid the temporary array of millions of one-character elements created by
+// Uint8Array.from(atob(...), fn). The compatibility path allocates exactly once.
+function unpackBase64(body){
+  if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(body)
+  const text=atob(body)
+  const raw=new Uint8Array(text.length)
+  for(let i=0;i<text.length;i++)raw[i]=text.charCodeAt(i)
+  return raw
+}
 let request=0,activeURL
 async function show(){
   const seq=++request
@@ -204,14 +213,11 @@ async function show(){
   $('scenario').hidden=tab!=='cases'
   $('comparison').hidden=tab!=='stats'
   $('viewport').hidden=tab==='stats'
-  $('reader').hidden=$('save').hidden=true
+  $('reader')?.remove()
+  $('save').hidden=true
   $('save').removeAttribute('href')
   if(activeURL)URL.revokeObjectURL(activeURL)
-  const frame=document.createElement('iframe')
-  frame.id='reader'
-  frame.hidden=true
-  frame.title='验收证据'
-  $('reader').replaceWith(frame)
+  activeURL=undefined
   if(tab==='stats'){
     document.title='实测对照 · Invaria'
     return
@@ -223,21 +229,30 @@ async function show(){
     $('point').textContent=item.point
     $('point').hidden=!item.point
   }
+  const frame=document.createElement('iframe')
+  frame.id='reader'
+  frame.sandbox='allow-scripts allow-downloads'
   frame.title=item.label||(tab==='maps'?'全部地图':'测评看板')
   document.title=frame.title+' · Invaria'
   $('loading').hidden=false
   $('loading').textContent='正在读取已核验的页面…'
   try{
-    const raw=Uint8Array.from(atob(item.body),ch=>ch.charCodeAt(0))
+    const raw=unpackBase64(item.body)
     const bytes=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
     if(seq!==request)return
-    activeURL=URL.createObjectURL(new Blob([bytes],{type:'text/html;charset=utf-8'}))
-    frame.sandbox='allow-scripts allow-downloads'
+    // Connect one fully configured srcdoc. Never expose a temporary blank
+    // document as the new view or let a late load revive a previous selection.
+    frame.addEventListener('load',()=>{
+      if(seq!==request)return
+      frame.dataset.ready=key
+      $('loading').hidden=true
+    },{once:true})
     frame.srcdoc=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
+    $('viewport').append(frame)
+    activeURL=URL.createObjectURL(new Blob([bytes],{type:'text/html;charset=utf-8'}))
     $('save').href=activeURL
     $('save').download='Invaria-'+item.name+'.html'
-    $('loading').hidden=true
-    frame.hidden=$('save').hidden=false
+    $('save').hidden=false
   }catch{
     if(seq===request)$('loading').textContent='无法解压页面。请使用支持 DecompressionStream 的新版浏览器，并检查文件是否完整。'
   }
