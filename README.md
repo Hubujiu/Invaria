@@ -18,7 +18,7 @@ Invaria 0.6.0 的 1368 项测评结果符合预期。正确拦截违规和要求
 
 ## 用 TypeScript 快速验证
 
-需要 Node.js 24 和 Git。源码检出后在仓库根目录执行以下命令。独立安装见 [CLI 包](docs/gate/cli.md)。
+需要 Node.js 24 和 Git。源码检出后在仓库根目录执行以下命令。独立安装见 [CLI 包](docs/gate/cli.md)。如需业务仓 CI 模板、MCP 服务或本地验收脚本，请使用源码仓或完整离线包。
 
 ```sh
 npm ci --ignore-scripts --no-audit
@@ -31,7 +31,7 @@ node compiler/cli.mjs route stock reserve --model output/gate/model.json --root 
 
 ## 跑真实的跨语言路径
 
-在 Linux x86-64 上准备 CPython 3.12、pip 和 dpkg-deb。完整验收还需 Go SDK、JDK 21、Chromium 和 Linux 网络命名空间。首次安装需联网或使用[离线包](docs/gate/offline.md)。
+先在源码仓执行上面的 `npm ci`。在 Linux x86-64 上准备 CPython 3.12、pip 和 dpkg-deb。`demo:cgo` 需要 Go SDK，`demo:dispatch` 需要 JDK 21，`demo:jdbc` 两者都需要。完整验收另需 Chromium 和 Linux 网络命名空间。首次安装需联网或使用[离线包](docs/gate/offline.md)。
 
 ```sh
 python3 -I compiler/setup.py
@@ -69,7 +69,7 @@ npm run verify:all
 
 - `npm run verify:all` 从空索引执行合规、绕写、修复、未知、私有入口与规则审批场景并验证浏览器渲染。
 - `npm run test:reports` 检查地图、摘要和诊断是否与当前工具和模型一致。`npm run test:capacity` 实测 10,000 个文件的上限及超限退出。
-- `npm run test:bundles` 使用[留存的 Git 历史](docs/gate/evidence/run.json)独立复算。`npm run test:workflow` 只用可信基线演练合并。
+- `npm run test:bundles` 使用[留存的 Git 历史](docs/gate/evidence/run.json)独立复算。`npm run test:workflow` 演练工具仓合并。`npm run test:consumer` 演练[独立业务仓门禁](docs/gate/consumer.md)，覆盖 6 个双亲合并场景。
 - `npm run verify:boundaries` 专门检查动态绑定与数据库边界。`npm run test:runtime:boundaries` 编译并运行可信样例。`npm run test:runtime:clients` 复核 16 种语言交给外部客户端的参数。源码检出后先执行 `npm ci --prefix compiler/test/drizzle --ignore-scripts --no-audit`。`npm run test:orm` 与 `npm run test:rusqlite` 复验真实数据库。后者包含 `test:jdbc`，还会用 Rust 驱动和 Node 独立复核[执行轨迹与库存变化](docs/gate/evidence/rusqlite-runtime.json)。
 - `npm run test:focused` 重放三笔独立 PR，检查 [C++ 虚调用与嵌套宏](docs/gate/evidence/cpp-review.png)、[注入式 Knex 查询](docs/gate/evidence/knex-review.png)和[反射选择读写](docs/gate/evidence/reflect-review.png)。在 `output/focused/{cpp,knex,reflect}/pr` 打开对应的 `index.html`。执行完 `test:orm` 与 `test:rusqlite` 后，可以用 `npm run test:db:reports -- --live` 核实运行记录。
 - `npm run test:runtime` 编译执行可信正反例。`npm run test:sqlite`、`npm run test:django` 和 `npm run test:mcp` 分别验证数据库行为和只读协议。依赖见[部署说明](docs/gate/production.md)。

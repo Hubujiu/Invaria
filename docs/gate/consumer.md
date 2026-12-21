@@ -20,11 +20,12 @@ Git 检出和工具安装需要网络。模板使用 Ubuntu 24.04、Node.js 24.2
 
 ## 在启用合并限制前演练
 
-在干净的受信工具目录安装生产依赖后执行以下测试。测试创建临时工具仓、业务仓和本地合并引用，直接运行模板中的版本校验、Git 获取、门禁与结果判断脚本，不需要 GitHub 令牌。
+在受信工具仓根目录或解压后的 `Invaria/` 目录运行。需要 Node.js 24、npm、Git、Bash 和 Python 3。新检出的工具仓若只做这项演练，可先运行 `npm ci --omit=dev --ignore-scripts --no-audit`。离线包已经包含依赖，请直接运行测试，避免 `npm ci` 清除随包依赖。
+
+测试创建临时工具仓、业务仓和本地合并引用，执行模板中的版本校验、Git 获取、门禁与结果判断脚本，不需要 GitHub 令牌或额外分析器。
 
 ```sh
-npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-python3 -I compiler/test/consumer-workflow.py
+npm run test:consumer
 ```
 
 | 提案 | 编译结果 | 合并条件 |

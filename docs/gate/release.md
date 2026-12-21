@@ -67,7 +67,7 @@ unshare -Ucn bash compiler/test/distribution.sh output --full
 
 `npm run pack:cli` 与完整打包都会先执行测评同步校验。实现、工具版本或受审证据发生变化时必须先审阅和重测。完整版还会从测评结果重建摘要和交互页，并核对浏览器验证过的页面摘要。解压后的工具源目录必须具有相同的测评输入指纹。`test:reports -- --reviewed` 逐个比对归档和验收清单，不更新基线。
 
-`release.py` 使用空 npm 缓存，仅从已核对的本地归档安装。它会拒绝不匹配的模型、报告、地图或浏览器校验结果。只需团队私有安装包时，可运行 `npm run pack:cli` 和 `npm run test:install`。CLI 单独构建在缺少本地归档时可沿用已填充的 npm 缓存。`INVARIA_ASSETS` 可让安装测试在干净目录中附加原生和 SQLite 检查。
+`release.py` 使用空 npm 缓存，仅从已核对的本地归档安装。它会拒绝不匹配的模型、报告、地图或浏览器校验结果。仅构建 CLI 时，在工具仓根目录运行 `npm run pack:cli`，再用 `npm run test:install` 安装复验。安装包位于 `output/invaria-0.6.0.tgz`。执行 `(cd output && sha256sum -c invaria-0.6.0.tgz.sha256)` 核对摘要，再按[独立安装说明](cli.md)操作。CLI 单独构建在缺少本地归档时可沿用已填充的 npm 缓存。`INVARIA_ASSETS` 可让安装测试在干净目录中附加原生和 SQLite 检查。
 
 有全套分析工具和依赖归档时，运行 `unshare -Ucn npm run test:install -- --full`。它从空 npm 缓存安装实际发布包，用安装目录里的 `invaria doctor` 执行全部探测，克隆十六语仓库的 Git 包后，核对绕写与修复的退出码、标准输出及每份报告的 SHA-256。依赖 `docs/gate/evidence/` 的已审摘要与该版本一致。
 

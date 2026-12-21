@@ -21,7 +21,7 @@ Invaria 0.6.0 的 1368 项测评结果符合预期。正确拦截违规和要求
 
 ## 不安装分析器就能使用
 
-在解压后的 `Invaria` 目录使用 Node.js 24 和 npm。`SHA256SUMS` 校验包内文件，建议先通过独立渠道核对压缩包的 SHA-256。压缩包内已包含 npm 运行和测试依赖。
+在解压后的 `Invaria` 目录使用 Node.js 24 和 npm。`SHA256SUMS` 校验包内文件，建议先通过独立渠道核对压缩包的 SHA-256。压缩包内已包含 npm 运行和测试依赖。解压后直接运行以下命令，避免 `npm ci` 先清空随包依赖再尝试下载。
 
 ```sh
 sha256sum -c --quiet SHA256SUMS
@@ -34,7 +34,7 @@ npm run test:mcp
 npm run test:mcp:tokens
 ```
 
-若需将 CLI 安装在独立目录，请用同包内的 `invaria-0.6.0.tgz`，见[命令行安装说明](cli.md)。只读 MCP 的入口是 `integrations/mcp/server.mjs`。地图、模型和 PR 私有报告包含源码。
+若需将 CLI 安装在独立目录，请用同包内的 `invaria-0.6.0.tgz`，见[命令行安装说明](cli.md)。在此目录运行 `npm run test:consumer` 可独立演练[业务仓 CI](consumer.md)，另需 Git、Bash 和 Python 3。只读 MCP 的入口是 `integrations/mcp/server.mjs`。地图、模型和 PR 私有报告包含源码。
 
 ## 完整编译和复验
 

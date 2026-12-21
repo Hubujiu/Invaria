@@ -45,6 +45,8 @@
 
 ## 运行模式与失败处理
 
+以下示例在工具目录中检查 Go 调用原生代码的样例，需要 Go SDK 和锁定的分析器。从源码开始时，先运行 `npm ci --ignore-scripts --no-audit` 和 `python3 -I compiler/setup.py`。使用解压后的完整离线包时，直接运行 `python3 -I compiler/setup.py --offline`。
+
 ```sh
 node compiler/cli.mjs doctor --root examples/polyglot/cgo
 node compiler/cli.mjs check --root examples/polyglot/cgo --out output/example

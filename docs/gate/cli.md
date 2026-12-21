@@ -1,9 +1,14 @@
 # Invaria 命令行
 
-用于受信任的工具目录。需要 Node.js 24 或更新版本。私有安装包随附 TypeScript、Dagre、Graphlib 和 diff，安装过程无需执行脚本。请先从可信渠道核对安装包摘要。
+请准备 npm 和 Node.js 24 或更新版本。安装包随附 TypeScript、Dagre、Graphlib 和 diff。完整版在解压后的 `Invaria/` 根目录提供 `invaria-0.6.0.tgz`。从源码构建时，先在受信工具仓安装依赖，再用 `npm run pack:cli` 生成 `output/invaria-0.6.0.tgz`。请先从可信渠道核对安装包摘要。
+
+先进入安装包所在目录。下列命令创建临时工具目录，显式指定 npm 的安装位置，以免修改上层项目。长期使用时可把 `tools` 换成业务仓库外独立空目录的绝对路径。后续命令均在该工具目录运行。
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund ./invaria-0.6.0.tgz
+archive="$PWD/invaria-0.6.0.tgz"
+tools=$(mktemp -d)
+cd "$tools"
+npm install --prefix "$PWD" --no-save --offline --ignore-scripts --no-audit --no-fund "$archive"
 bin=./node_modules/.bin/invaria
 sample=node_modules/invaria/examples/polyglot/typescript
 "$bin" --version
@@ -17,13 +22,18 @@ sample=node_modules/invaria/examples/polyglot/typescript
 
 ## 接入自己的仓库
 
+把 `project` 换成业务仓库的绝对路径。下面两份 JSON 都写到工具目录，不会改动业务仓库。
+
 ```sh
+project=/path/to/project
 "$bin" languages
-"$bin" scan --root /project > facts.json
-"$bin" draft --root /project > proposal.json
+"$bin" scan --root "$project" > facts.json
+"$bin" draft --root "$project" > proposal.json
 ```
 
-复核事实覆盖、所有者、公开入口和目录边界，人工合并提案到项目根的 `invaria.json`。只声明模块、实体绑定和公开入口。默认覆盖 `src`，其他结构在受信调用中统一追加 `--sources app,lib` 等参数。未识别的扩展、符号歧义或配置错误会阻断。请使用明确的受保护源码目录，不要指向仓库中的构建产物。
+复核事实覆盖、所有者、公开入口和目录边界，人工合并提案到项目根的 `invaria.json`。实体名区分大小写。内置 TypeScript 样例的草稿会从绑定推断出 `Stock`。下面的规则将实体命名为 `stock`，查询时使用这个名字，绑定仍为 `ledger#Stock`。
+
+默认覆盖 `src`。如需检查 `app` 和 `lib`，在 `scan`、`draft`、`check` 和 `pr` 命令中统一追加 `--sources app,lib`。仅查询 `--model` 时省略此参数。需要与本地源码核对时，同时指定 `--root` 和 `--sources`。未识别的扩展、符号歧义或配置错误会阻断。请使用明确的受保护源码目录，不要指向仓库中的构建产物。
 
 ```json
 {
@@ -32,20 +42,22 @@ sample=node_modules/invaria/examples/polyglot/typescript
 }
 ```
 
+先用 `check` 检查工作区。下面的 `pr` 对比最近一笔本地提交与其第一父提交，需要 Git 历史和已纳入基线的 `invaria.json`。未提交的编辑只参与工作区检查。正式 CI 应比较受信基线和经核验的合并提交。
+
 ```sh
-"$bin" check --root /project --out build/check
-"$bin" pr --root /project --base "$BASE" --head "$MERGE" --out build/review
+"$bin" check --root "$project" --out build/check
+"$bin" pr --root "$project" --base HEAD~1 --head HEAD --out build/review
 "$bin" find stock --model build/review/model.json
 "$bin" impact stock --depth 4 --model build/review/model.json
 "$bin" changes --policy --limit 5 --model build/review/model.json
 "$bin" findings --model build/review/model.json
 ```
 
-PR 使用基线规范判定，另行报告候选规范差异。退出码 0 通过，1 违规或无法确定，2 工具或输入错误，3 待独立审批。即使路由能返回代码，退出码仍反映整份快照的门禁状态。用 `--help` 查看完整命令。
+PR 使用基线规范判定，另行报告候选规范差异。退出码 0 通过，1 违规或无法确定，2 工具或输入错误，3 待独立审批。查询也会保留原门禁退出码。检查被阻断或待审批的报告时请逐条运行，启用 `set -e` 的脚本会在首个非零退出码处停止。用 `--help` 查看完整命令。
 
 ### 审阅规则变更
 
-`changes --policy` 根据同一批候选源码，列出基线与提案之间的目录归属、写入所有者、公开入口、直接依赖权限、构建、签名、验证条件及受保护测试变动。先看 `counts.widened`，再用 `examples` 中的诊断编号调用 `explain`。`baselineOnly` 只表示该编号没有在提案中出现，原违规仍按基线裁定。只修改空白也要求独立审批。只指定 `--variant` 不会缩小规则对照范围。结果最多保留 256 项，截断时看 `omitted` 和 `pairsOmitted`。使用 `findings --entity` 可查看仅出现在候选规则中的实体诊断，候选规则无法授予该实体的导航权限。
+`changes --policy` 根据同一批候选源码，列出基线与提案之间的目录归属、写入所有者、公开入口、直接依赖权限、构建、签名、验证条件及受保护测试变动。先看 `counts.widened`，再用 `examples` 中的诊断编号调用 `explain`。`baselineOnly` 只表示该编号没有在提案中出现，原违规仍按基线裁定。只修改空白也要求独立审批。只指定 `--variant` 不会缩小规则对照范围。结果最多保留 256 项，截断时看 `omitted` 和 `pairsOmitted`。用 `findings stock --model build/review/model.json` 按实体筛选，也能查到仅在候选规则中出现的实体诊断。候选规则无法授予该实体的导航权限。
 
 ## 可选工具
 
@@ -55,7 +67,7 @@ PR 使用基线规范判定，另行报告候选规范差异。退出码 0 通�
 
 ## 构建配置和动态调用
 
-安装额外分析器后可以检查自带的双配置仓库。Rust 展开器使用随包的 `compiler/adapters/extra/mbe/engine.wasm`，许可证见同目录的 `THIRD-PARTY.txt`。正式分析无需 Cargo、Rust 编译器或应用依赖。
+安装额外分析器后可以检查自带的双配置仓库。下面的 `dispatch` 示例还需 JDK 21，`jdbc` 还需 JDK 21 和 Go SDK。Rust 展开器使用随包的 `compiler/adapters/extra/mbe/engine.wasm`，许可证见同目录的 `THIRD-PARTY.txt`。正式分析无需 Cargo、Rust 编译器或应用依赖。
 
 ```sh
 native=node_modules/invaria/examples/boundaries/native
