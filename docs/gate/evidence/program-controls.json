@@ -1,0 +1,228 @@
+{
+  "schema": 1,
+  "release": "0.6.0",
+  "tools": {
+    "node": "v24.22.3",
+    "git": "git version 2.56.1",
+    "thirdPartyImports": false
+  },
+  "commands": [
+    "node scripts/check-program-evidence.mjs 3ebbe69040f72117806b7d1da207924b5a580b25",
+    "node compiler/eval/run.mjs --sync --candidate BASE",
+    "node compiler/eval/run.mjs --diff --base BASE --candidate TREE"
+  ],
+  "base": {
+    "commit": "3ebbe69040f72117806b7d1da207924b5a580b25",
+    "files": 576,
+    "release": "0.6.0",
+    "inputs": "574a204b0ed1a1a05576ae3f4be509ad77d496bc212790ca7bb89c001190a3bf",
+    "receipt": "9f198e010863c6c72b6d007f8b0ec42c469f3ad19257d49f4c1e1ad1819ecba5",
+    "cases": 1368
+  },
+  "candidate": {
+    "evaluationTree": "ce05a3418e0b4adf8c109643d730cde3f2394bbd",
+    "files": 581,
+    "release": "0.6.0",
+    "inputs": "0a85771f68466e2390a28246e24316a09d6674da68f659b29eb9cc1f46285e20",
+    "receipt": "b195467d7773df263358a5d5c9679f2f4409fd8ae05fa77c5a16f0c5a54e02dd",
+    "cases": 1520
+  },
+  "comparison": {
+    "exit": 0,
+    "retainedIdentical": 1368,
+    "added": 152,
+    "byGroup": {
+      "probe-javascript": {
+        "cases": 30,
+        "byRuleSet": {
+          "PRIVATE_ENTRY": 19,
+          "UNRESOLVED": 5,
+          "clear": 6
+        }
+      },
+      "probe-program": {
+        "cases": 92,
+        "byRuleSet": {
+          "OWNER_WRITE": 16,
+          "clear": 32,
+          "PRIVATE_ENTRY": 17,
+          "PRIVATE_ENTRY+UNCERTAIN+UNRESOLVED": 1,
+          "UNRESOLVED": 21,
+          "UNCERTAIN+UNRESOLVED": 3,
+          "UNCERTAIN": 2
+        }
+      },
+      "probe-typescript": {
+        "cases": 30,
+        "byRuleSet": {
+          "PRIVATE_ENTRY": 19,
+          "UNRESOLVED": 5,
+          "clear": 6
+        }
+      }
+    },
+    "removed": 0,
+    "regressions": 0,
+    "improvements": 0,
+    "changed": 0,
+    "lostCapabilities": 0,
+    "addedIDsSHA256": "56e35559af5c5e8bf7f4984eba7fcd983b0128af3309bddfdc6a515baa1092ea"
+  },
+  "controls": {
+    "single": [
+      {
+        "exit": 1,
+        "id": "probe-program/unknown-c-designators",
+        "reason": "language-evidence-changed"
+      },
+      {
+        "exit": 1,
+        "id": "probe-program/bad-rust-exports",
+        "reason": "language-evidence-changed"
+      },
+      {
+        "exit": 1,
+        "id": "probe-program/bad-native",
+        "reason": "language-evidence-changed"
+      },
+      {
+        "exit": 1,
+        "id": "probe-program/private-method-handle",
+        "reason": "language-evidence-changed"
+      },
+      {
+        "exit": 1,
+        "id": "probe-program/good-native",
+        "reason": "runtime-replaced"
+      },
+      {
+        "exit": 1,
+        "id": "probe-program/good-python",
+        "reason": "source-replaced"
+      },
+      {
+        "exit": 1,
+        "id": "probe-program/unknown-typescript-factory-dispatch",
+        "reason": "runtime-replaced"
+      },
+      {
+        "exit": 1,
+        "id": "probe-javascript/paramRest",
+        "reason": "language-evidence-changed"
+      },
+      {
+        "exit": 1,
+        "id": "probe-typescript/paramRest",
+        "reason": "language-evidence-changed"
+      },
+      {
+        "exit": 1,
+        "id": "probe-javascript/paramMaybeDefault",
+        "reason": "language-evidence-changed"
+      },
+      {
+        "exit": 1,
+        "id": "probe-typescript/paramChoice",
+        "reason": "language-evidence-changed"
+      },
+      {
+        "exit": 1,
+        "id": "probe-typescript/paramOverride",
+        "reason": "runtime-replaced"
+      },
+      {
+        "exit": 1,
+        "id": "probe-javascript/paramMixed",
+        "reason": "runtime-replaced"
+      },
+      {
+        "exit": 1,
+        "id": "probe-typescript/paramRepeat",
+        "reason": "language-evidence-changed"
+      },
+      {
+        "exit": 2,
+        "id": "probe-program/bad-native",
+        "reason": "violation expected"
+      },
+      {
+        "exit": 2,
+        "id": "probe-program/unknown-method-handle",
+        "reason": "review expected"
+      },
+      {
+        "stage": "receipt rejected",
+        "id": "probe-program/bad-go",
+        "reason": "rule witnesses changed"
+      },
+      {
+        "stage": "receipt rejected",
+        "id": "probe-program/bad-java",
+        "reason": "probe-program/bad-java diagnostic coordinates"
+      },
+      {
+        "exit": 2,
+        "id": "probe-program/bad-typescript",
+        "reason": "diagnostic coordinates"
+      }
+    ],
+    "unchangedExit": 0,
+    "retained": {
+      "exit": 1,
+      "mutations": [
+        {
+          "id": "probe-program/bad-native",
+          "edit": "change build",
+          "reason": "language-evidence-changed"
+        },
+        {
+          "id": "probe-program/bad-rust-exports",
+          "edit": "drop repeated write",
+          "reason": "language-evidence-changed"
+        },
+        {
+          "id": "probe-program/good-native",
+          "edit": "reverse build outcomes",
+          "reason": "runtime-replaced"
+        },
+        {
+          "id": "probe-program/good-python",
+          "edit": "swap source digest",
+          "reason": "source-replaced"
+        },
+        {
+          "id": "probe-program/private-method-handle",
+          "edit": "shift column",
+          "reason": "language-evidence-changed"
+        },
+        {
+          "id": "probe-program/unknown-c-designators",
+          "edit": "remove private reference",
+          "reason": "language-evidence-changed"
+        }
+      ]
+    },
+    "removedCandidate": {
+      "exit": 1,
+      "id": "probe-program/unknown-typescript-factory-dispatch",
+      "unchanged": [
+        "UNRESOLVED@src/inventory/api.ts:6:10"
+      ],
+      "removed": "Alternative.debit",
+      "reason": "runtime-replaced"
+    },
+    "invalidAdditions": {
+      "exit": 2,
+      "individualCases": [
+        "contradictory verdict",
+        "invalid location",
+        "empty execution"
+      ]
+    }
+  },
+  "limits": [
+    "TREE is a temporary Git tree of evaluation inputs and required receipts. Rule sets count cases, including repeated diagnostics once.",
+    "Only the trusted checkout runs. Git reads validate archived evidence and do not execute candidate code or repeat live measurements.",
+    "The single controls use one edit per tree. Combined controls additionally exercise the first six changes together."
+  ]
+}

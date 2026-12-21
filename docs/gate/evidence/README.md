@@ -8,7 +8,7 @@
 | 编译、门禁与诊断 | [主日志](checks.txt) · [TypeScript 商店](report.json) · [五语](multi-report.json) · [五语混合](mixed-report.json) · [扩展](extended-report.json) · [十六语混合](warehouse-report.json) |
 | 参考项目实测 | [七组源码](market-comparison.json) · [AEL 严格检查](market-ael.txt) · [跨语言对照](reference-matrix.json) · [口径与取舍](../comparison.md) |
 | 行为验证 | [重试](contracts-report.json) · [分构建验证](contracts-native-report.json) · [原生 PR](contract-fast.png) · [重放](contracts.txt) · [浏览器](contracts-browser.json) |
-| 版本同步评测 | [评测结果](eval.json) · [评测日志](eval.txt) · [35 组 Git 数据变更](eval-mutations.json) · [双向引用上线前后](eval-diff-refs.json) |
+| 版本同步评测 | [评测结果](eval.json) · [评测日志](eval.txt) · [35 组 Git 数据变更](eval-mutations.json) · [逐项变更程序、位置与实测值](program-controls.json) · [双向引用上线前后](eval-diff-refs.json) |
 | 独立复现 | [安装](install.txt) · [工具链](doctor.json) · [适配器](languages.json) · [工具仓合并演练](workflow.txt) · [业务仓合并演练](consumer-workflow.txt) · [Git 重放](bundle-replay.txt) · [归档确定性](bundle-repeat.json) · [源码和 PR 负向测试](history-test.txt) · [MCP](mcp.txt) · [仓库历史回归](regression.txt) |
 | 运行与外部样本 | [编译链接](runtime-extended.txt) · [Django](django-runtime.txt) · [SQLite](sqlite-runtime.txt) · [Saleor](saleor.json) · [原生源码](native-holdouts.json) |
 | 浏览器实测 | [原始商店](browser.json) · [规则影响](policy-effects.png) · [规则影响手机版](policy-effects-mobile.png) · [混合](multi-browser.json) · [扩展](extended-browser.json) · [压力和交互](production-browser.json) · [合集](showcase-browser.json) · [测评筛选](eval-browser.json) |
