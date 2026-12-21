@@ -1,0 +1,348 @@
+{
+  "encoding": "o200k_base",
+  "tokenizer": "3.4.0",
+  "node": "v24.22.3",
+  "readerManifestSHA256": "7e097403a5a1f27b42e4def49e35d44b8b1bb9d3fa16229cf33b55a3d079ebcd",
+  "modelSHA256": "e8c8852f93bd3b4d4b23eed9dce0794ceb24358eb413e773b1300dccb24212ce",
+  "output": "Each command with a single final LF and its raw stdout are encoded separately. No terminal prompt, tool schema, prior discussion or analysis cost.",
+  "baseline": "All source paths and bodies in snapshot order, separated by LF. Repeated reads have no deduplication.",
+  "questions": "13 curated documentation phrases in the same warehouse. Expected entities are only used for validation. Each route uses the first actual search result.",
+  "scope": "One lookup and one route per independent task. Multiple tasks may be cheaper with a shared context.",
+  "files": 50,
+  "sourceTokens": 2663,
+  "summary": {
+    "tasks": 13,
+    "minimum": 283,
+    "median": 314,
+    "maximum": 334,
+    "sum": 4065
+  },
+  "tasks": [
+    {
+      "entity": "stock",
+      "query": "线上预留",
+      "entry": "src/inventory/web.js#Reserve",
+      "excerpts": [
+        "src/orders/checkout.ts",
+        "src/inventory/web.js"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 线上预留 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/inventory/web.js#Reserve\",\n      \"line\": 4,\n      \"module\": \"inventory\",\n      \"routes\": [\n        {\n          \"entity\": \"stock\",\n          \"entry\": \"src/inventory/web.js#Reserve\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 18,
+        "stdoutTokens": 139
+      },
+      "follow": {
+        "cmd": "node cli.mjs route stock src/inventory/web.js#Reserve --model model.json\n",
+        "stdout": "WRITE stock ONLY via inventory · src/inventory/web.js#Reserve\nNever mutate src/ledger/web.js#Stock outside inventory. Run invaria check after editing.\nCALL src/orders/checkout.ts:4\n  return Reserve(sku, quantity)\nENTRY src/inventory/web.js:4-6\nexport function Reserve(sku, quantity) {\n  return quantity > 0 && Hold(sku, quantity)\n}\nWRITE via Reserve → Hold src/inventory/web.js:11\n  Stock.set(sku, remaining - quantity)\n",
+        "exit": 0,
+        "commandTokens": 18,
+        "stdoutTokens": 108
+      },
+      "total": 283,
+      "savedPercent": 89.4
+    },
+    {
+      "entity": "quarantine",
+      "query": "退货待检",
+      "entry": "src/returns/intake.py#Receive",
+      "excerpts": [
+        "src/orders/returning.py",
+        "src/returns/intake.py"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 退货待检 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/returns/intake.py#Receive\",\n      \"line\": 4,\n      \"module\": \"returns\",\n      \"routes\": [\n        {\n          \"entity\": \"quarantine\",\n          \"entry\": \"src/returns/intake.py#Receive\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 142
+      },
+      "follow": {
+        "cmd": "node cli.mjs route quarantine src/returns/intake.py#Receive --model model.json\n",
+        "stdout": "WRITE quarantine ONLY via returns · src/returns/intake.py#Receive\nNever mutate src/ledger/quarantine.py#Returned outside returns. Run invaria check after editing.\nCALL src/orders/returning.py:5\n    return Receive(sku, quantity)\nENTRY src/returns/intake.py:4-9\ndef Receive(sku: str, quantity: int) -> bool:\n    \"\"\"退货待检\"\"\"\n    if quantity <= 0:\n        return False\n    _record(sku, quantity)\n    return True\nWRITE via Receive → _record src/returns/intake.py:13\n    Returned[sku] = Returned.get(sku, 0) + quantity\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 142
+      },
+      "total": 322,
+      "savedPercent": 87.9
+    },
+    {
+      "entity": "shelf",
+      "query": "门店销售",
+      "entry": "src/stores/Register.java#Sell",
+      "excerpts": [
+        "src/orders/Counter.java",
+        "src/stores/Register.java"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 门店销售 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/stores/Register.java#Sell\",\n      \"line\": 7,\n      \"module\": \"stores\",\n      \"routes\": [\n        {\n          \"entity\": \"shelf\",\n          \"entry\": \"src/stores/Register.java#Sell\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 17,
+        "stdoutTokens": 140
+      },
+      "follow": {
+        "cmd": "node cli.mjs route shelf src/stores/Register.java#Sell --model model.json\n",
+        "stdout": "WRITE shelf ONLY via stores · src/stores/Register.java#Sell\nNever mutate src/ledger/Display.java#Shelf outside stores. Run invaria check after editing.\nCALL src/orders/Counter.java:7\n        return Register.Sell(sku);\nENTRY src/stores/Register.java:7-12\n    public static boolean Sell(String sku) {\n        int left = Shelf.getOrDefault(sku, 0);\n        if (left < 1) return false;\n        deduct(sku, left);\n        return true;\n    }\nWRITE via Sell → deduct src/stores/Register.java:15\n        Shelf.put(sku, left - 1);\n",
+        "exit": 0,
+        "commandTokens": 18,
+        "stdoutTokens": 134
+      },
+      "total": 309,
+      "savedPercent": 88.4
+    },
+    {
+      "entity": "boxes",
+      "query": "预留纸箱",
+      "entry": "src/packing/supply.go#Reserve",
+      "excerpts": [
+        "src/orders/ship.go",
+        "src/packing/supply.go"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 预留纸箱 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/packing/supply.go#Reserve\",\n      \"line\": 6,\n      \"module\": \"packing\",\n      \"routes\": [\n        {\n          \"entity\": \"boxes\",\n          \"entry\": \"src/packing/supply.go#Reserve\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 141
+      },
+      "follow": {
+        "cmd": "node cli.mjs route boxes src/packing/supply.go#Reserve --model model.json\n",
+        "stdout": "WRITE boxes ONLY via packing · src/packing/supply.go#Reserve\nNever mutate src/ledger/packaging.go#Boxes outside packing. Run invaria check after editing.\nCALL src/orders/ship.go:6\n\treturn packing.Reserve(size)\nENTRY src/packing/supply.go:6-12\nfunc Reserve(size string) bool {\n\tif ledger.Boxes[size] <= 0 {\n\t\treturn false\n\t}\n\tHold(size)\n\treturn true\n}\nWRITE via Reserve → Hold src/packing/supply.go:15\n\tledger.Boxes[size]--\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 116
+      },
+      "total": 295,
+      "savedPercent": 88.9
+    },
+    {
+      "entity": "bulk",
+      "query": "预留批发商品",
+      "entry": "src/inventory/api.cpp#ReserveBulk",
+      "excerpts": [
+        "src/orders/checkout.rs",
+        "src/inventory/api.cpp",
+        "src/inventory/hold.c"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 预留批发商品 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/inventory/api.cpp#ReserveBulk\",\n      \"line\": 4,\n      \"module\": \"inventory\",\n      \"routes\": [\n        {\n          \"entity\": \"bulk\",\n          \"entry\": \"src/inventory/api.cpp#ReserveBulk\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 20,
+        "stdoutTokens": 141
+      },
+      "follow": {
+        "cmd": "node cli.mjs route bulk src/inventory/api.cpp#ReserveBulk --model model.json\n",
+        "stdout": "WRITE bulk ONLY via inventory · src/inventory/api.cpp#ReserveBulk\nNever mutate src/ledger/data.c#Bulk outside inventory. Run invaria check after editing.\nCALL src/orders/checkout.rs:8 [C ABI ReserveBulk i32(i32,i32)]\n    unsafe { reserve_native(sku, qty) != 0 }\nENTRY src/inventory/api.cpp:4-7\nextern \"C\" int ReserveBulk(int sku, int qty) {\n    if (sku < 0 || sku >= 2 || qty <= 0) return 0;\n    return Hold(sku, qty);\n}\nWRITE via ReserveBulk → Hold src/inventory/hold.c:6\n    Bulk[sku] -= qty;\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 148
+      },
+      "total": 328,
+      "savedPercent": 87.7
+    },
+    {
+      "entity": "parts",
+      "query": "预留维修配件",
+      "entry": "src/inventory/Inventory.cs#ReserveParts",
+      "excerpts": [
+        "src/orders/Orders.cs",
+        "src/inventory/Inventory.cs"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 预留维修配件 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/inventory/Inventory.cs#ReserveParts\",\n      \"line\": 4,\n      \"module\": \"inventory\",\n      \"routes\": [\n        {\n          \"entity\": \"parts\",\n          \"entry\": \"src/inventory/Inventory.cs#ReserveParts\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 20,
+        "stdoutTokens": 143
+      },
+      "follow": {
+        "cmd": "node cli.mjs route parts src/inventory/Inventory.cs#ReserveParts --model model.json\n",
+        "stdout": "WRITE parts ONLY via inventory · src/inventory/Inventory.cs#ReserveParts\nNever mutate src/ledger/Data.cs#Parts outside inventory. Run invaria check after editing.\nCALL src/orders/Orders.cs:4\n            return Inventory.ReserveParts(sku, qty);\nENTRY src/inventory/Inventory.cs:4-6\n        public static bool ReserveParts(int sku, int qty) {\n            return sku >= 0 && sku < 2 && qty > 0 && Hold(sku, qty);\n        }\nWRITE via ReserveParts → Hold src/inventory/Inventory.cs:10\n            Ledger.Parts[sku] -= qty;\n",
+        "exit": 0,
+        "commandTokens": 20,
+        "stdoutTokens": 131
+      },
+      "total": 314,
+      "savedPercent": 88.2
+    },
+    {
+      "entity": "drinks",
+      "query": "预留饮品",
+      "entry": "src/inventory/Inventory.kt#ReserveDrinks",
+      "excerpts": [
+        "src/orders/Checkout.kt",
+        "src/inventory/Inventory.kt"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 预留饮品 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/inventory/Inventory.kt#ReserveDrinks\",\n      \"line\": 6,\n      \"module\": \"inventory\",\n      \"routes\": [\n        {\n          \"entity\": \"drinks\",\n          \"entry\": \"src/inventory/Inventory.kt#ReserveDrinks\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 146
+      },
+      "follow": {
+        "cmd": "node cli.mjs route drinks src/inventory/Inventory.kt#ReserveDrinks --model model.json\n",
+        "stdout": "WRITE drinks ONLY via inventory · src/inventory/Inventory.kt#ReserveDrinks\nNever mutate src/ledger/Data.kt#Drinks outside inventory. Run invaria check after editing.\nCALL src/orders/Checkout.kt:6\n    return ReserveDrinks(sku, qty)\nENTRY src/inventory/Inventory.kt:6-8\nfun ReserveDrinks(sku: Int, qty: Int): Boolean {\n    return sku in 0..1 && qty > 0 && Hold(sku, qty)\n}\nWRITE via ReserveDrinks → Hold src/inventory/Inventory.kt:12\n    Drinks[sku] -= qty\n",
+        "exit": 0,
+        "commandTokens": 21,
+        "stdoutTokens": 129
+      },
+      "total": 315,
+      "savedPercent": 88.2
+    },
+    {
+      "entity": "seasonal",
+      "query": "预留应季商品",
+      "entry": "src/inventory/Inventory.scala#ReserveSeasonal",
+      "excerpts": [
+        "src/orders/Orders.scala",
+        "src/inventory/Inventory.scala"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 预留应季商品 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/inventory/Inventory.scala#ReserveSeasonal\",\n      \"line\": 5,\n      \"module\": \"inventory\",\n      \"routes\": [\n        {\n          \"entity\": \"seasonal\",\n          \"entry\": \"src/inventory/Inventory.scala#ReserveSeasonal\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 20,
+        "stdoutTokens": 146
+      },
+      "follow": {
+        "cmd": "node cli.mjs route seasonal src/inventory/Inventory.scala#ReserveSeasonal --model model.json\n",
+        "stdout": "WRITE seasonal ONLY via inventory · src/inventory/Inventory.scala#ReserveSeasonal\nNever mutate src/ledger/Ledger.scala#Seasonal outside inventory. Run invaria check after editing.\nCALL src/orders/Orders.scala:5\n    Inventory.ReserveSeasonal(sku, qty)\nENTRY src/inventory/Inventory.scala:5-7\n  def ReserveSeasonal(sku: Int, qty: Int): Boolean = {\n    sku >= 0 && sku < 2 && qty > 0 && Hold(sku, qty)\n  }\nWRITE via ReserveSeasonal → Hold src/inventory/Inventory.scala:11\n    Ledger.Seasonal(sku) -= qty\n",
+        "exit": 0,
+        "commandTokens": 21,
+        "stdoutTokens": 140
+      },
+      "total": 327,
+      "savedPercent": 87.7
+    },
+    {
+      "entity": "apparel",
+      "query": "预留服装",
+      "entry": "src/inventory/Inventory.swift#ReserveApparel",
+      "excerpts": [
+        "src/orders/Checkout.swift",
+        "src/inventory/Inventory.swift"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 预留服装 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/inventory/Inventory.swift#ReserveApparel\",\n      \"line\": 3,\n      \"module\": \"inventory\",\n      \"routes\": [\n        {\n          \"entity\": \"apparel\",\n          \"entry\": \"src/inventory/Inventory.swift#ReserveApparel\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 146
+      },
+      "follow": {
+        "cmd": "node cli.mjs route apparel src/inventory/Inventory.swift#ReserveApparel --model model.json\n",
+        "stdout": "WRITE apparel ONLY via inventory · src/inventory/Inventory.swift#ReserveApparel\nNever mutate src/ledger/Data.swift#Apparel outside inventory. Run invaria check after editing.\nCALL src/orders/Checkout.swift:2\n    return Inventory.ReserveApparel(sku, qty)\nENTRY src/inventory/Inventory.swift:3-5\n    static func ReserveApparel(_ sku: Int, _ qty: Int) -> Bool {\n        return sku >= 0 && sku < 2 && qty > 0 && Hold(sku, qty)\n    }\nWRITE via ReserveApparel → Hold src/inventory/Inventory.swift:9\n        Ledger.Apparel[sku] -= qty\n",
+        "exit": 0,
+        "commandTokens": 21,
+        "stdoutTokens": 141
+      },
+      "total": 327,
+      "savedPercent": 87.7
+    },
+    {
+      "entity": "gifts",
+      "query": "预留礼品",
+      "entry": "src/inventory/Inventory.php#ReserveGifts",
+      "excerpts": [
+        "src/orders/Checkout.php",
+        "src/inventory/Inventory.php"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 预留礼品 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/inventory/Inventory.php#ReserveGifts\",\n      \"line\": 7,\n      \"module\": \"inventory\",\n      \"routes\": [\n        {\n          \"entity\": \"gifts\",\n          \"entry\": \"src/inventory/Inventory.php#ReserveGifts\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 146
+      },
+      "follow": {
+        "cmd": "node cli.mjs route gifts src/inventory/Inventory.php#ReserveGifts --model model.json\n",
+        "stdout": "WRITE gifts ONLY via inventory · src/inventory/Inventory.php#ReserveGifts\nNever mutate src/ledger/Data.php#Gifts outside inventory. Run invaria check after editing.\nCALL src/orders/Checkout.php:6\n    return Inventory::ReserveGifts($sku, $qty);\nENTRY src/inventory/Inventory.php:7-9\n    public static function ReserveGifts(int $sku, int $qty): bool {\n        return $sku >= 0 && $sku < 2 && $qty > 0 && self::Hold($sku, $qty);\n    }\nWRITE via ReserveGifts → Hold src/inventory/Inventory.php:13\n        Ledger::$Gifts[$sku] -= $qty;\n",
+        "exit": 0,
+        "commandTokens": 21,
+        "stdoutTokens": 148
+      },
+      "total": 334,
+      "savedPercent": 87.5
+    },
+    {
+      "entity": "books",
+      "query": "预留图书",
+      "entry": "src/inventory/api.rb#ReserveBooks",
+      "excerpts": [
+        "src/orders/checkout.rb",
+        "src/inventory/api.rb"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 预留图书 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/inventory/api.rb#ReserveBooks\",\n      \"line\": 5,\n      \"module\": \"inventory\",\n      \"routes\": [\n        {\n          \"entity\": \"books\",\n          \"entry\": \"src/inventory/api.rb#ReserveBooks\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 141
+      },
+      "follow": {
+        "cmd": "node cli.mjs route books src/inventory/api.rb#ReserveBooks --model model.json\n",
+        "stdout": "WRITE books ONLY via inventory · src/inventory/api.rb#ReserveBooks\nNever mutate src/ledger/data.rb#Books outside inventory. Run invaria check after editing.\nCALL src/orders/checkout.rb:5\n    Inventory.ReserveBooks(sku, qty)\nENTRY src/inventory/api.rb:5-6\n  def self.ReserveBooks(sku, qty)\n    sku.between?(0, 1) && qty.positive? && self.Hold(sku, qty)\nWRITE via ReserveBooks → Hold src/inventory/api.rb:11\n    Ledger::Books[sku] -= qty\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 124
+      },
+      "total": 303,
+      "savedPercent": 88.6
+    },
+    {
+      "entity": "samples",
+      "query": "预留样品",
+      "entry": "src/inventory/api.lua#ReserveSamples",
+      "excerpts": [
+        "src/orders/checkout.lua",
+        "src/inventory/api.lua"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 预留样品 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/inventory/api.lua#ReserveSamples\",\n      \"line\": 5,\n      \"module\": \"inventory\",\n      \"routes\": [\n        {\n          \"entity\": \"samples\",\n          \"entry\": \"src/inventory/api.lua#ReserveSamples\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 141
+      },
+      "follow": {
+        "cmd": "node cli.mjs route samples src/inventory/api.lua#ReserveSamples --model model.json\n",
+        "stdout": "WRITE samples ONLY via inventory · src/inventory/api.lua#ReserveSamples\nNever mutate src/ledger/data.lua#Samples outside inventory. Run invaria check after editing.\nCALL src/orders/checkout.lua:5\n    return inventory.ReserveSamples(sku, qty)\nENTRY src/inventory/api.lua:5-6\nfunction M.ReserveSamples(sku, qty)\n    return qty > 0 and M.Hold(sku, qty)\nWRITE via ReserveSamples → Hold src/inventory/api.lua:12\n    ledger.Samples[sku] = available - qty\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 117
+      },
+      "total": 296,
+      "savedPercent": 88.9
+    },
+    {
+      "entity": "toys",
+      "query": "预留玩具",
+      "entry": "src/inventory/api.dart#ReserveToys",
+      "excerpts": [
+        "src/orders/checkout.dart",
+        "src/inventory/api.dart"
+      ],
+      "find": {
+        "cmd": "node cli.mjs find 预留玩具 --limit 1 --model model.json\n",
+        "stdout": "{\n  \"revision\": \"6ae63914bf09\",\n  \"status\": \"pass\",\n  \"exit\": 0,\n  \"requiresApproval\": false,\n  \"total\": 2,\n  \"offset\": 0,\n  \"next\": 1,\n  \"rows\": [\n    {\n      \"kind\": \"function\",\n      \"id\": \"src/inventory/api.dart#ReserveToys\",\n      \"line\": 4,\n      \"module\": \"inventory\",\n      \"routes\": [\n        {\n          \"entity\": \"toys\",\n          \"entry\": \"src/inventory/api.dart#ReserveToys\"\n        }\n      ],\n      \"reason\": \"documentation\"\n    }\n  ]\n}\n",
+        "exit": 0,
+        "commandTokens": 19,
+        "stdoutTokens": 144
+      },
+      "follow": {
+        "cmd": "node cli.mjs route toys src/inventory/api.dart#ReserveToys --model model.json\n",
+        "stdout": "WRITE toys ONLY via inventory · src/inventory/api.dart#ReserveToys\nNever mutate src/ledger/data.dart#Toys outside inventory. Run invaria check after editing.\nCALL src/orders/checkout.dart:4\n  return inventory.ReserveToys(sku, qty);\nENTRY src/inventory/api.dart:4-6\nbool ReserveToys(int sku, int qty) {\n  return sku >= 0 && sku < 2 && qty > 0 && Hold(sku, qty);\n}\nWRITE via ReserveToys → Hold src/inventory/api.dart:10\n  ledger.Toys[sku] -= qty;\n",
+        "exit": 0,
+        "commandTokens": 20,
+        "stdoutTokens": 129
+      },
+      "total": 312,
+      "savedPercent": 88.3
+    }
+  ]
+}

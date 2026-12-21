@@ -16,6 +16,8 @@ Invaria 0.6.0 的 1520 项测评结果符合预期。正确拦截违规和要求
 
 第一次查看时，可在上述验收完成后运行 `node scripts/review/build.mjs`，打开 `output/Invaria-review.html`。用同一个离线页面切换[库存绕写的 PR](docs/gate/evidence/review-pr.png)、全景地图、测评看板和[实测对照](docs/gate/evidence/review-stats.png)。[生成、导出和复验](scripts/review/README.md)
 
+[实测终端导航成本](scripts/releases/0.6.0/README.md)覆盖十六语言仓库的 13 个库存入口。从业务词开始查一次，计入两条命令和原始输出，中位数是 314 Token。批发预留路径从 Rust 进入 C++，最终在 C 扣减库存，共读 3 份源码片段，用 328 Token。逐一查询全部 13 条路径会超过直接读一次该仓库的 2,663 Token。
+
 ![五语言链路的写入路径与实际来源](docs/gate/evidence/hybrid-path.png)
 
 ## 用 TypeScript 快速验证
