@@ -6,7 +6,7 @@ import { hash, json, snapshot } from '../snapshot.mjs'
 import { draft } from '../architecture.mjs'
 import { repository, root } from './fixture.mjs'
 import { replay } from './replay.mjs'
-import { additional, variations } from './variations.mjs'
+import { additional, variations, variants } from './variations.mjs'
 
 const extended = process.argv.includes('--extended')
 const out = path.join(root, extended ? 'output/extended' : 'output/polyglot')
@@ -15,35 +15,6 @@ const languages = extended ? additional : ['typescript', 'javascript', 'python',
 const example = lang => path.join(root, 'examples/polyglot', lang)
 const policy = snapshot(example('typescript')).policy
 const report = { node: process.version, policyHash: hash(policy), encoding: 'o200k_base', languages: {} }
-
-// Insert a real, type-correct new operation into checkout. Each write uses a
-// local alias so the check must bind symbols, not look for a particular spelling.
-function variants(file, body) {
-  let src, write, unknown
-  if (/\.[jt]s$/.test(file)) {
-    src = "import { Stock as units } from '../ledger/data." + file.split('.').at(-1) + "'\n" + body
-    write = "const cache = units\n  cache.set(sku, 0)"
-    unknown = "const op = qty > 0 ? 'delete' : 'has'\n  units[op](sku)"
-  } else if (file.endsWith('.py')) {
-    src = 'from ledger.data import Stock as units\n' + body
-    write = 'cache = units\n    cache[sku] = 0'
-    unknown = 'getattr(units, sku)()'
-  } else if (file.endsWith('.java')) {
-    src = body
-    write = 'var cache = ledger.Data.Stock;\n        cache.put(sku, 0);'
-    unknown = 'ledger.Data.Stock.entrySet();'
-  } else {
-    src = body.replace('import "inventory"', 'import "inventory"\nimport "ledger"')
-    write = 'cache := ledger.Stock\n\tcache[sku] = 0'
-    unknown = 'forward(ledger.Stock)'
-  }
-  const insert = text => src.replace(/^([ \t]+)return /m, '$1' + text + '\n$1return ')
-  const direct = insert(write)
-  const uncertain = insert(unknown) + (file.endsWith('.go') ? '\nfunc forward(any) {}\n' : '')
-  const index = direct.indexOf('cache.', direct.indexOf('cache')+1)
-  const site = direct.slice(0,index === -1 ? direct.indexOf('cache[') : index).split('\n')
-  return { direct, uncertain, privateCall: body.replaceAll('Reserve','Hold'), line: site.length, column: site.at(-1).length+1 }
-}
 
 function run(lang, work) {
   const repo = path.join(work, 'repo')

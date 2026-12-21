@@ -25,7 +25,8 @@ dist="$work/Invaria"
 cd "$dist"
 sha256sum --quiet --check SHA256SUMS
 cmp "$release/Invaria-16.html" Invaria-16.html
-cmp "$release"/invaria-*.tgz ./invaria-*.tgz
+archive="invaria-$("$node_exe" -p 'require("./package.json").version').tgz"
+cmp "$release/$archive" "./$archive"
 grep -Fq '](docs/gate/boundaries.md#数据库框架实测)' README.md
 grep -Fxq '## 数据库框架实测' docs/gate/boundaries.md
 cd "$work/Invaria-16-reader"

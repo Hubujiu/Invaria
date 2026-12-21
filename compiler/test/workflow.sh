@@ -12,7 +12,10 @@ fi
 stage=$(mktemp -d)
 cleanup_invaria_rehearsal() { python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1])' "$stage"; }
 trap cleanup_invaria_rehearsal EXIT
-mkdir -p "$stage/repo"/{examples,vendor,skills/invaria-flow/scripts}
+mkdir -p "$stage/repo"/{examples,vendor,skills/invaria-flow/scripts,.github/workflows,integrations,docs/gate/evidence}
+cp .github/workflows/invaria.yml "$stage/repo/.github/workflows/"
+cp docs/gate/evidence/{eval.json,database-reports.json,*-runtime.json} "$stage/repo/docs/gate/evidence/"
+tar --exclude=node_modules -cf - integrations/mcp integrations/verifier | tar -C "$stage/repo" -xf -
 cp -R compiler package*.json .gitignore .gitattributes "$stage/repo"
 cp -R examples/{market,polyglot,boundaries} "$stage/repo/examples/"
 cp vendor/{icons.json,LUCIDE-LICENSE} "$stage/repo/vendor/"
@@ -33,6 +36,9 @@ if [[ -d "$assets/npm" ]]; then
 fi
 npm ci --ignore-scripts --offline --omit=dev --no-audit --no-fund
 test ! -e node_modules/playwright-core
+test ! -e integrations/mcp/node_modules
+npm run eval:sync -- --candidate "$base"
+echo 'PASS base receipts and merge-tree reader with production dependencies only'
 if [[ -d "$assets/wheels" ]]; then
   python3 -I compiler/setup.py --offline --assets "$assets" >"$stage/pip-install.log"
 else
@@ -79,6 +85,14 @@ JS
   git switch -q --detach "$base"
   test "$(git rev-parse "$merge^1")" = "$base"
   test "$(git rev-parse "$merge^2")" = "$change"
+  # The normal PR is a legal architecture edit but modifies a benchmark
+  # fixture. The self-hosted benchmark check must independently catch this.
+  if npm run eval:sync -- --candidate "$merge" >"$stage/freshness" 2>&1 ||
+      ! grep -q 'Stale eval inputs' "$stage/freshness"; then
+    cat "$stage/freshness" >&2
+    exit 1
+  fi
+  echo "PASS stale $scenario merge blocked without executing it"
   : > "$GITHUB_OUTPUT"
   rc=0
   bash compiler/gate.sh examples/market "$base" "$merge" \

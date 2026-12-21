@@ -1,6 +1,6 @@
 {
   "name": "invaria-demo",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "description": "Invaria · 源码架构门禁、交互地图和只读 Agent 导航",
@@ -58,7 +58,7 @@
     "test:orm": "node compiler/test/sqlalchemy-runtime.mjs && node compiler/test/tag-runtime.mjs && node compiler/test/builder-runtime.mjs",
     "test:db:reports": "node compiler/test/database-reports.mjs",
     "verify:boundaries": "npm run test:boundaries && npm run accept:boundaries && npm run test:map:boundaries",
-    "verify:all": "npm run verify && npm run verify:multi && npm run verify:extended && npm run test:production && npm run test:sqlite && npm run test:map:production && npm run verify:boundaries && npm run showcase && npm run test:showcase",
+    "verify:all": "npm run verify && npm run verify:multi && npm run verify:extended && npm run test:production && npm run test:sqlite && npm run test:map:production && npm run verify:boundaries && npm run showcase && npm run test:showcase && npm run test:focused && npm run demo:contracts && npm run test:map:contracts && npm run test:mcp && npm run eval:check && npm run test:map:eval",
     "doctor": "node compiler/cli.mjs doctor",
     "demo:hybrid": "node compiler/cli.mjs check --root examples/polyglot/hybrid --out output/hybrid",
     "demo:django": "node compiler/cli.mjs check --root examples/polyglot/django --out output/django",
@@ -81,7 +81,14 @@
     "demo:cgo": "node compiler/cli.mjs check --root examples/polyglot/cgo --out output/cgo",
     "test:reports": "python3 -I compiler/test/reports.py",
     "test:capacity": "python3 -I compiler/test/capacity.py",
-    "test:distribution": "bash compiler/test/distribution.sh"
+    "test:distribution": "bash compiler/test/distribution.sh",
+    "eval": "node compiler/eval/run.mjs",
+    "eval:check": "node compiler/eval/run.mjs --check",
+    "eval:sync": "node compiler/eval/run.mjs --sync",
+    "eval:record": "node compiler/eval/run.mjs --record",
+    "demo:contracts": "node compiler/eval/stock/demo.mjs",
+    "test:map:contracts": "node compiler/eval/stock/browser.mjs",
+    "test:map:eval": "node compiler/eval/browser.mjs"
   },
   "dependencies": {
     "@dagrejs/dagre": "2.0.4",

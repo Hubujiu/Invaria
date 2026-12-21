@@ -1,6 +1,10 @@
 import { compare, config, hash, safePart, strictJSON } from './snapshot.mjs'
 import { release, seal } from './verdict.mjs'
 import { writeIndex, witness } from './paths.mjs'
+import { validateBoundaries, enforceBoundaries } from './dependencies.mjs'
+import { validateContracts, enforceContracts } from './contracts.mjs'
+
+export const policyFields=['modules','entities','dependencies','layers','acyclic','contracts']
 
 const name = /^\p{L}[\p{L}\p{N}\p{M}_-]*$/u
 const symbolName = /^[\p{L}_$][\p{L}\p{N}\p{M}_$.]*$/u
@@ -22,7 +26,7 @@ function requireValue(test, message) {
 function policyOf(text, sourceRoots) {
   requireValue(text, 'missing policy')
   const policy = strictJSON(text)
-  requireValue(record(policy) && Object.keys(policy).length === 2 && record(policy.modules) &&
+  requireValue(record(policy) && Object.keys(policy).every(k=>policyFields.includes(k)) && record(policy.modules) &&
     record(policy.entities) && Object.keys(policy.entities).length, 'expected modules and at least one entity')
   const roots = []
   for (const [id, dirs] of Object.entries(policy.modules)) {
@@ -44,6 +48,9 @@ function policyOf(text, sourceRoots) {
       rule.public.every(p => typeof p === 'string' && (symbolName.test(p) || anchor(p))), 'invalid entity ' + id)
     seen.add(rule.binding)
   }
+  const checks={record,name,requireValue}
+  validateBoundaries(policy,checks)
+  validateContracts(policy,checks)
   return policy
 }
 
@@ -85,8 +92,8 @@ export function project(input, facts, baseline) {
     const prior=baseline?.variants?.find(v=>v.variant===id)
     const view=projectBuild(input,facts,prior)
     include(id,view)
-    const {modules,entities,edges,counts}=view
-    model.variants.push({variant:id,facts,modules,entities,edges,counts})
+    const {modules,entities,edges,counts,boundaries,contracts}=view
+    model.variants.push({variant:id,facts,modules,entities,edges,counts,boundaries,contracts})
   }
   // One reviewed explanation covers all declared builds. A cross-module
   // dependency introduced only in a secondary build must invalidate it too.
@@ -281,6 +288,7 @@ function projectBuild(input, facts, baseline) {
     }
     const rejected = new Set()
     for (const dep of facts.imports) {
+      if (dep.typeOnly) continue
       if (home.get(dep.target) !== owner || home.get(dep.file) === owner) continue
       for (const key of dep.names) {
         if (allowed.has(dep.target + '#' + key)) continue
@@ -303,6 +311,8 @@ function projectBuild(input, facts, baseline) {
       if (evidence) evidence.breach = true
     }
   }
+  const boundaries=enforceBoundaries(policy,{facts,home,symbols,report,link})
+  const contracts=enforceContracts(policy,{entities,symbols,input,report,policySite})
   labelAlternatives(diagnostics,facts,home,entities)
   diagnostics.sort((a, b) => compare(a.file, b.file) || a.line - b.line || a.column - b.column || compare(a.id, b.id))
   const edges = [...relations.values()].sort((a, b) => compare(a.from, b.from) || compare(a.to, b.to))
@@ -317,7 +327,7 @@ function projectBuild(input, facts, baseline) {
   return seal({ schema: 2, compiler:release, revision: input.revision, digest: input.digest, policyHash: hash(input.policy),
     ...(input.sourceRoots?{sourceRoots:input.sourceRoots}:{}),
     ...(input.analysis===undefined?{}:{analysisHash:hash(input.analysis)}),
-    sources, facts, modules, entities, edges, diagnostics,
+    sources, facts, modules, entities, edges, diagnostics,...(boundaries && {boundaries}),...contracts,
     counts: { files: home.size, calls: facts.calls.length, internalCalls, edges: edges.length } })
 }
 

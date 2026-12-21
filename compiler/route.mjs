@@ -103,6 +103,12 @@ export function routeData(model, id, operation, includeSource=true, requestedCal
     result.variants=model.checks.map(c=>c.id)
   }
   if(model.facts.skipped)result.skipped=model.facts.skipped.length
+  const requirements=model.contracts?.filter(c=>c.entity===id && (!operation ||
+    e.entries.some((key,i)=>(key===operation || key.endsWith('#'+operation)) && e.targets[i]===c.target)))
+  if(requirements?.length)result.contracts=requirements.map(c=>({
+    id:c.id,entry:c.entry,...(c.expected?{signature:c.signature===c.expected?'pinned':'drift'}:{}),
+    ...(c.verification?{test:c.verification.test,state:c.verification.state}:{})
+  }))
   function show(site,label,end=site.line){
     const {file,line,column,via,library,resolution,database}=site
     const hit={label,file,line,column,end,via,library,resolution,database}
@@ -159,6 +165,8 @@ export function route(model,id,operation,caller,includeSource=true) {
   const lines=['WRITE '+id+' ONLY via '+data.owner+' · '+data.allowed.join(' | '),
     'Never mutate '+data.binding+' outside '+data.owner+'. Run invaria check'+scope+' after editing.']
   if(data.requiresApproval) lines.push('POLICY REVIEW REQUIRED · base rules apply')
+  for(const c of data.contracts??[])lines.push('CONTRACT '+c.id+
+    (c.signature?' · signature '+c.signature:'')+(c.test?' · '+c.test+' '+c.state:''))
   if(data.variant)lines.push('BUILD '+data.variant+' · checked '+data.variants.join(', '))
   if(data.skipped)lines.push('INACTIVE · '+data.skipped+' conditional ranges in this build')
   if(data.blocked) lines.push('BLOCKED '+data.blocked+' · check diagnostics before editing')

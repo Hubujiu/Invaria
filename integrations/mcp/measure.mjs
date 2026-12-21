@@ -32,7 +32,7 @@ async function withClient({file,pin,model},compact,run){
   await client.connect(transport)
   try {
     const catalog=await client.listTools()
-    assert.equal(catalog.tools.length,compact?1:6)
+    assert.equal(catalog.tools.length,compact?1:11)
     const metadata={tools:tokens(catalog),instructions:tokens(client.getInstructions())}
     const key=compact?'compact':'default'
     // A matrix exposes the actual build names in its tool schema. Account

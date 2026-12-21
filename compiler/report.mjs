@@ -4,6 +4,13 @@ import { verdict } from './verdict.mjs'
 import { config, safePart } from './snapshot.mjs'
 
 const rules = {
+  DEPENDENCY: '模块之间存在未获授权的直接依赖。请使用允许的接口。',
+  LAYER: '下层模块依赖了上层模块。请调整依赖方向。',
+  CYCLE: '模块形成了循环依赖。请检查依赖路径。',
+  SIGNATURE: '公开入口的签名已偏离受信契约。请核对调用方和接口版本。',
+  SIGNATURE_UNKNOWN: '无法确认公开入口签名。请检查声明和解析覆盖。',
+  TEST_REQUIRED: '缺少匹配的受信业务验证记录。请在隔离环境重新运行受保护测试。',
+  TEST_FAILED: '受信测试记录含有失败的业务断言。请修复行为。',
   OWNER_WRITE: '库存写入必须经过所有者。请调用实体声明的公开入口。',
   UNCERTAIN: '无法判定受保护访问。请使用能被静态确认的调用或读写操作。',
   PRIVATE_ENTRY: '外部模块访问了所有者的私有接口。请改用公开入口。',
@@ -17,6 +24,7 @@ const rules = {
   POLICY_INVALID: '候选架构规则无效，不能合并。',
   POLICY_REVIEW: '规则已变更，须由独立审核人确认。'
 }
+export const ruleIds=Object.keys(rules)
 const statusLabel = { pass:'通过', blocked:'已拦截', review:'待独立审批' }
 const location = (site,prefix)=>({physicalLocation:{
   artifactLocation:{uri:prefix+site.file.split('/').map(encodeURIComponent).join('/')},
@@ -32,6 +40,8 @@ function findings(model) {
   const changed=[]
   if(policy.proposedHash!==policy.baseHash) changed.push(config)
   if(policy.analysis) changed.push(policy.analysis.file)
+  for(const test of policy.tests??[])changed.push(test.file)
+  if(policy.error && !changed.includes(policy.errorFile))changed.push(policy.errorFile)
   for(const file of changed) {
     const id=policy.error && policy.errorFile!==file ? 'POLICY_REVIEW' : rule
     rows.push({d:{file,line:1,column:1,rule:id,id:id+'-'+file},baseline:false})
@@ -61,8 +71,9 @@ export function sarif(model, dir) {
     const related=[d.proof?.origin,d.proof?.spelling,d.proof?.contract,...(d.proof?.candidates??[])].filter(Boolean)
     if(related.length)row.relatedLocations=related.map((site,i)=>({id:i+1,...location(site,prefix)}))
     if (model.pr) row.baselineState=retained.has(d.id)?'unchanged':'new'
-    if (d.trace?.length) row.codeFlows=[{threadFlows:[{
-      locations:d.trace.map((site,i)=>({location:location(site,prefix),executionOrder:i+1}))
+    const path=d.trace??d.dependency?.path
+    if (path?.length) row.codeFlows=[{threadFlows:[{
+      locations:path.map((site,i)=>({location:location(site,prefix),executionOrder:i+1}))
     }]}]
     return row
   })

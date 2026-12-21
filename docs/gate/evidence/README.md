@@ -6,6 +6,7 @@
 | 要核实的结论 | 本次材料 |
 | --- | --- |
 | 编译、门禁与诊断 | [主日志](checks.txt) · [TypeScript 商店](report.json) · [五语](multi-report.json) · [五语混合](mixed-report.json) · [扩展](extended-report.json) · [十六语混合](warehouse-report.json) |
+| 版本同步评测 | [评测结果](eval.json) · [评测日志](eval.txt) |
 | 独立复现 | [安装](install.txt) · [工具链](doctor.json) · [适配器](languages.json) · [合并演练](workflow.txt) · [Git 重放](bundle-replay.txt) · [MCP](mcp.txt) · [仓库历史回归](regression.txt) |
 | 运行与外部样本 | [编译链接](runtime-extended.txt) · [Django](django-runtime.txt) · [SQLite](sqlite-runtime.txt) · [Saleor](saleor.json) · [原生源码](native-holdouts.json) |
 | 浏览器实测 | [原始商店](browser.json) · [混合](multi-browser.json) · [扩展](extended-browser.json) · [压力和交互](production-browser.json) · [合集](showcase-browser.json) |

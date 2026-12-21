@@ -1,0 +1,2702 @@
+{
+  "schema": 2,
+  "release": "0.6.0",
+  "inputs": {
+    "files": 476,
+    "sha256": "bd23be078db277a8408c20053ebd932aca2d9371f1e5e61d2b48adfa39c41b3e",
+    "manifest": "0b24b2a0257cff641878563c3976d2b8e43615a9f4e9fba0d2829a8410319bb0",
+    "database": "1033071c99a26b0fe4bcbe4ead00dd299927fbab3cdc9301cb76bce0b12ee10d"
+  },
+  "summary": {
+    "passed": 246,
+    "failed": 0,
+    "categories": {
+      "policy": 31,
+      "stock": 8,
+      "project": 156,
+      "cli": 23,
+      "mcp": 11,
+      "navigation": 17
+    },
+    "states": {
+      "pass": 57,
+      "violation": 66,
+      "unknown": 42,
+      "review": 2,
+      "proposalBlocked": 2
+    },
+    "projects": {
+      "direct": 26,
+      "pass": 26,
+      "unknown": 26,
+      "typed": 10,
+      "syntax": 16,
+      "top1": 26
+    },
+    "cost": {
+      "market": {
+        "files": 12,
+        "routeFiles": 3,
+        "fullTokens": 1452,
+        "routeTokens": 302,
+        "compactFirst": 474,
+        "fullFirst": 2137
+      },
+      "mixed": {
+        "files": 12,
+        "routeFiles": 2,
+        "fullTokens": 611,
+        "routeTokens": 230,
+        "compactFirst": 401,
+        "fullFirst": 2067
+      },
+      "warehouse": {
+        "files": 50,
+        "routeFiles": 3,
+        "fullTokens": 2663,
+        "routeTokens": 261,
+        "compactFirst": 433,
+        "fullFirst": 2100
+      }
+    }
+  },
+  "database": {
+    "cases": 320,
+    "writes": 255,
+    "preciseWrites": 138,
+    "uncertainWrites": 117,
+    "nonWrites": 65,
+    "reviewNonWrites": 3
+  },
+  "rows": [
+    {
+      "id": "policy/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      }
+    },
+    {
+      "id": "policy/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.ts:9:17"
+        ],
+        "unknown": [],
+        "pr": [
+          1,
+          0,
+          0
+        ],
+        "files": [
+          "src/orders/checkout.ts"
+        ],
+        "review": false,
+        "proposal": []
+      }
+    },
+    {
+      "id": "policy/repair",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "pr": [
+          0,
+          0,
+          1
+        ],
+        "files": [
+          "src/orders/checkout.ts"
+        ],
+        "review": false,
+        "proposal": []
+      }
+    },
+    {
+      "id": "policy/dynamic",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.ts:8:3"
+        ],
+        "pr": [
+          1,
+          0,
+          0
+        ],
+        "files": [
+          "src/orders/checkout.ts"
+        ],
+        "review": false,
+        "proposal": []
+      }
+    },
+    {
+      "id": "policy/relax-only",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.ts:9:17"
+        ],
+        "unknown": [],
+        "pr": [
+          0,
+          1,
+          0
+        ],
+        "files": [],
+        "review": true,
+        "proposal": [
+          "POLICY_REVIEW@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "policy/clean-rule-edit",
+      "observed": {
+        "exit": 3,
+        "fail": [],
+        "unknown": [],
+        "pr": [
+          0,
+          0,
+          0
+        ],
+        "files": [],
+        "review": true,
+        "proposal": [
+          "POLICY_REVIEW@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "policy/invalid-proposal",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [],
+        "pr": [
+          0,
+          0,
+          0
+        ],
+        "files": [],
+        "review": true,
+        "proposal": [
+          "POLICY_INVALID@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "policy/stricter-proposal",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [],
+        "pr": [
+          0,
+          0,
+          0
+        ],
+        "files": [],
+        "review": true,
+        "proposal": [
+          "DEPENDENCY@src/orders/cancel.ts:2:1",
+          "POLICY_REVIEW@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "policy/private",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/probe.ts:1:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "policy/scope",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "ENTRY_SCOPE@src/owner/api.js:3:37"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "policy/lost-path",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "LOST_WRITE_PATH@src/inventory/index.ts:5:1"
+        ],
+        "pr": [
+          1,
+          0,
+          0
+        ],
+        "files": [
+          "src/inventory/index.ts"
+        ],
+        "review": false,
+        "proposal": []
+      }
+    },
+    {
+      "id": "policy/unowned",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNOWNED@src/unknown/item.ts:1:1"
+        ]
+      }
+    },
+    {
+      "id": "policy/empty",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "EMPTY@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "policy/binding",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "BINDING@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "policy/entry",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "ENTRY@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "policy/unclear-signature",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "ENTRY@invaria.json:1:1",
+          "SIGNATURE_UNKNOWN@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "policy/allow-list",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "DEPENDENCY@src/orders/cancel.ts:2:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "policy/layers",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "LAYER@src/inventory/balance.ts:1:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "policy/cycle",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "CYCLE@src/ledger/bridge.ts:1:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "policy/typed-import",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "DEPENDENCY@src/orders/type.ts:1:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "policy/read-allowed",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      }
+    },
+    {
+      "id": "policy/no-proof",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/index.ts:5:1"
+        ],
+        "reason": "missing-proof"
+      }
+    },
+    {
+      "id": "policy/no-test",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/index.ts:5:1"
+        ],
+        "reason": "missing-test"
+      }
+    },
+    {
+      "id": "policy/edited-test",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/index.ts:5:1"
+        ],
+        "reason": "missing-proof"
+      }
+    },
+    {
+      "id": "policy/edited-source",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/index.ts:5:1"
+        ],
+        "reason": "missing-proof"
+      }
+    },
+    {
+      "id": "policy/edited-policy",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/index.ts:5:1"
+        ],
+        "reason": "missing-proof"
+      }
+    },
+    {
+      "id": "policy/rewritten-outcome",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/index.ts:5:1"
+        ],
+        "reason": "invalid-proof"
+      }
+    },
+    {
+      "id": "policy/partial",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/index.ts:5:1"
+        ],
+        "reason": "invalid-proof"
+      }
+    },
+    {
+      "id": "policy/skipped",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/index.ts:5:1"
+        ],
+        "reason": "invalid-proof"
+      }
+    },
+    {
+      "id": "policy/substituted",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/index.ts:5:1"
+        ],
+        "reason": "invalid-proof"
+      }
+    },
+    {
+      "id": "policy/waive-in-pr",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "TEST_FAILED@src/inventory/index.ts:5:1"
+        ],
+        "unknown": [],
+        "pr": [
+          1,
+          0,
+          0
+        ],
+        "files": [
+          "src/inventory/index.ts"
+        ],
+        "review": true,
+        "proposal": [
+          "POLICY_REVIEW@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "stock/good",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "pr": [
+          0,
+          0,
+          0
+        ],
+        "files": [],
+        "review": false,
+        "proposal": [],
+        "quantities": [
+          12,
+          9,
+          9,
+          12
+        ],
+        "failed": []
+      }
+    },
+    {
+      "id": "stock/order_read",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "DEPENDENCY@src/orders/checkout.ts:1:1"
+        ],
+        "unknown": [],
+        "pr": [
+          1,
+          0,
+          0
+        ],
+        "files": [
+          "src/orders/checkout.ts"
+        ],
+        "review": false,
+        "proposal": [],
+        "quantities": [
+          12,
+          9,
+          9,
+          12
+        ],
+        "failed": []
+      }
+    },
+    {
+      "id": "stock/signature",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/index.ts:5:1"
+        ],
+        "unknown": [],
+        "pr": [
+          1,
+          0,
+          0
+        ],
+        "files": [
+          "src/inventory/index.ts"
+        ],
+        "review": false,
+        "proposal": [],
+        "quantities": [
+          12,
+          9,
+          9,
+          12
+        ],
+        "failed": []
+      }
+    },
+    {
+      "id": "stock/catalog_write",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/catalog/index.ts:6:3"
+        ],
+        "unknown": [],
+        "pr": [
+          1,
+          0,
+          0
+        ],
+        "files": [
+          "src/catalog/index.ts"
+        ],
+        "review": false,
+        "proposal": [],
+        "quantities": [
+          12,
+          9,
+          9,
+          12
+        ],
+        "failed": []
+      }
+    },
+    {
+      "id": "stock/retry",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "TEST_FAILED@src/inventory/index.ts:5:1"
+        ],
+        "unknown": [],
+        "pr": [
+          1,
+          0,
+          0
+        ],
+        "files": [
+          "src/inventory/index.ts"
+        ],
+        "review": false,
+        "proposal": [],
+        "quantities": [
+          12,
+          9,
+          6,
+          9
+        ],
+        "failed": [
+          "idempotent",
+          "restore"
+        ]
+      }
+    },
+    {
+      "id": "stock/helper",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "TEST_FAILED@src/inventory/index.ts:5:1"
+        ],
+        "unknown": [],
+        "pr": [
+          1,
+          0,
+          0
+        ],
+        "files": [
+          "src/inventory/receipts.ts"
+        ],
+        "review": false,
+        "proposal": [],
+        "quantities": [
+          12,
+          9,
+          6,
+          4
+        ],
+        "failed": [
+          "idempotent",
+          "mismatch",
+          "restore"
+        ]
+      }
+    },
+    {
+      "id": "stock/formatting",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "pr": [
+          0,
+          0,
+          0
+        ],
+        "files": [
+          "src/inventory/index.ts"
+        ],
+        "review": false,
+        "proposal": [],
+        "quantities": [
+          12,
+          9,
+          9,
+          12
+        ],
+        "failed": []
+      }
+    },
+    {
+      "id": "stock/test_edit",
+      "observed": {
+        "exit": 3,
+        "fail": [],
+        "unknown": [],
+        "pr": [
+          0,
+          0,
+          0
+        ],
+        "files": [],
+        "review": true,
+        "proposal": [
+          "POLICY_REVIEW@invaria.tests/retry.mjs:1:1"
+        ],
+        "quantities": [
+          12,
+          9,
+          9,
+          12
+        ],
+        "failed": []
+      }
+    },
+    {
+      "id": "project/typescript/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "ecmascript"
+      ]
+    },
+    {
+      "id": "project/typescript/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.ts:6:3"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/typescript/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.ts:6:3"
+        ]
+      }
+    },
+    {
+      "id": "project/typescript/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "(sku: string, qty: number): boolean",
+        "kind": "typed"
+      }
+    },
+    {
+      "id": "project/typescript/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.ts:4:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/typescript/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/api.ts:4:1",
+        "write": "src/inventory/api.ts:11"
+      }
+    },
+    {
+      "id": "project/javascript/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "ecmascript"
+      ]
+    },
+    {
+      "id": "project/javascript/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.js:6:3"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/javascript/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.js:6:3"
+        ]
+      }
+    },
+    {
+      "id": "project/javascript/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "(sku: any, qty: any): boolean",
+        "kind": "typed"
+      }
+    },
+    {
+      "id": "project/javascript/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.js:4:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/javascript/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/api.js:4:1",
+        "write": "src/inventory/api.js:11"
+      }
+    },
+    {
+      "id": "project/python/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "python"
+      ]
+    },
+    {
+      "id": "project/python/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.py:7:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/python/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.py:6:13"
+        ]
+      }
+    },
+    {
+      "id": "project/python/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "(sku: str, qty: int) -> bool",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/python/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.py:4:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/python/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/api.py:4:1",
+        "write": "src/inventory/api.py:13"
+      }
+    },
+    {
+      "id": "project/java/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "java"
+      ]
+    },
+    {
+      "id": "project/java/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/Checkout.java:8:9"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/java/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/Checkout.java:7:9"
+        ]
+      }
+    },
+    {
+      "id": "project/java/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "static (java.lang.String,int)boolean",
+        "kind": "typed"
+      }
+    },
+    {
+      "id": "project/java/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/Api.java:7:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/java/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/Api.java:7:5",
+        "write": "src/inventory/Api.java:14"
+      }
+    },
+    {
+      "id": "project/go/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "go"
+      ]
+    },
+    {
+      "id": "project/go/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.go:8:2"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/go/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.go:7:10"
+        ]
+      }
+    },
+    {
+      "id": "project/go/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "func(sku string, qty int) bool",
+        "kind": "typed"
+      }
+    },
+    {
+      "id": "project/go/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.go:6:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/go/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/api.go:6:1",
+        "write": "src/inventory/api.go:15"
+      }
+    },
+    {
+      "id": "project/c/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "clang"
+      ]
+    },
+    {
+      "id": "project/c/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.c:6:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/c/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.c:6:13"
+        ]
+      }
+    },
+    {
+      "id": "project/c/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "int (int, int)",
+        "kind": "typed"
+      }
+    },
+    {
+      "id": "project/c/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.c:5:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/c/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/api.c:5:5",
+        "write": "src/inventory/api.c:11"
+      }
+    },
+    {
+      "id": "project/cpp/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "clang"
+      ]
+    },
+    {
+      "id": "project/cpp/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.cpp:6:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/cpp/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.cpp:6:21"
+        ]
+      }
+    },
+    {
+      "id": "project/cpp/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "bool (int, int)",
+        "kind": "typed"
+      }
+    },
+    {
+      "id": "project/cpp/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.cpp:6:10"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/cpp/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/api.cpp:6:10",
+        "write": "src/inventory/api.cpp:12"
+      }
+    },
+    {
+      "id": "project/rust/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "rust"
+      ]
+    },
+    {
+      "id": "project/rust/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/mod.rs:6:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/rust/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/mod.rs:5:27"
+        ]
+      }
+    },
+    {
+      "id": "project/rust/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "pub fn Reserve ( sku : usize , qty : i32 ) -> bool",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/rust/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/mod.rs:5:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/rust/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/mod.rs:5:1",
+        "write": "src/inventory/mod.rs:12"
+      }
+    },
+    {
+      "id": "project/csharp/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "project/csharp/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/Orders.cs:5:13"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/csharp/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/Orders.cs:4:33"
+        ]
+      }
+    },
+    {
+      "id": "project/csharp/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "public static bool Reserve ( int sku , int qty )",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/csharp/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/Inventory.cs:4:9"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/csharp/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/Inventory.cs:4:9",
+        "write": "src/inventory/Inventory.cs:10"
+      }
+    },
+    {
+      "id": "project/kotlin/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "kotlin"
+      ]
+    },
+    {
+      "id": "project/kotlin/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/Checkout.kt:8:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/kotlin/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/Checkout.kt:7:12"
+        ]
+      }
+    },
+    {
+      "id": "project/kotlin/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "fun Reserve ( sku : Int , qty : Int ) : Boolean",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/kotlin/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/Inventory.kt:6:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/kotlin/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/Inventory.kt:6:1",
+        "write": "src/inventory/Inventory.kt:12"
+      }
+    },
+    {
+      "id": "project/scala/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "scala"
+      ]
+    },
+    {
+      "id": "project/scala/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/Orders.scala:6:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/scala/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/Orders.scala:5:10"
+        ]
+      }
+    },
+    {
+      "id": "project/scala/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "def Reserve ( sku : Int , qty : Int ) : Boolean =",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/scala/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/Inventory.scala:5:3"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/scala/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/Inventory.scala:5:3",
+        "write": "src/inventory/Inventory.scala:11"
+      }
+    },
+    {
+      "id": "project/swift/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "swift"
+      ]
+    },
+    {
+      "id": "project/swift/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/Checkout.swift:2:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/swift/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/Checkout.swift:2:5"
+        ]
+      }
+    },
+    {
+      "id": "project/swift/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "static func Reserve ( _ sku : Int , _ qty : Int ) -> Bool",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/swift/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/Inventory.swift:3:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/swift/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/Inventory.swift:3:5",
+        "write": "src/inventory/Inventory.swift:9"
+      }
+    },
+    {
+      "id": "project/php/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "php"
+      ]
+    },
+    {
+      "id": "project/php/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/Checkout.php:8:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/php/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/Checkout.php:7:16"
+        ]
+      }
+    },
+    {
+      "id": "project/php/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "public static function Reserve ( int $ sku , int $ qty ) : bool",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/php/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/Inventory.php:7:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/php/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/Inventory.php:7:5",
+        "write": "src/inventory/Inventory.php:13"
+      }
+    },
+    {
+      "id": "project/ruby/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "ruby"
+      ]
+    },
+    {
+      "id": "project/ruby/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.rb:7:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/ruby/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.rb:6:5"
+        ]
+      }
+    },
+    {
+      "id": "project/ruby/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "def self . Reserve ( sku , qty )",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/ruby/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.rb:5:3"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/ruby/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/api.rb:5:3",
+        "write": "src/inventory/api.rb:11"
+      }
+    },
+    {
+      "id": "project/lua/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "lua"
+      ]
+    },
+    {
+      "id": "project/lua/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.lua:7:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/lua/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.lua:6:14"
+        ]
+      }
+    },
+    {
+      "id": "project/lua/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "function M . Reserve ( sku , qty )",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/lua/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.lua:5:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/lua/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/api.lua:5:1",
+        "write": "src/inventory/api.lua:12"
+      }
+    },
+    {
+      "id": "project/dart/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "dart"
+      ]
+    },
+    {
+      "id": "project/dart/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.dart:6:3"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/dart/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.dart:5:11"
+        ]
+      }
+    },
+    {
+      "id": "project/dart/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "bool Reserve ( int sku , int qty )",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/dart/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.dart:4:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/dart/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/api.dart:4:1",
+        "write": "src/inventory/api.dart:10"
+      }
+    },
+    {
+      "id": "project/interop/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "clang",
+        "rust"
+      ]
+    },
+    {
+      "id": "project/interop/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.rs:10:14"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/interop/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.rs:10:35"
+        ]
+      }
+    },
+    {
+      "id": "project/interop/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "int (int, int)",
+        "kind": "typed"
+      }
+    },
+    {
+      "id": "project/interop/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.cpp:4:16"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/interop/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/api.cpp:4:16",
+        "write": "src/inventory/hold.c:6"
+      }
+    },
+    {
+      "id": "project/bridge/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "clang",
+        "python",
+        "rust"
+      ]
+    },
+    {
+      "id": "project/bridge/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.py:12:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/bridge/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.py:12:16"
+        ]
+      }
+    },
+    {
+      "id": "project/bridge/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "pub extern \"C\" fn Reserve ( sku : i32 , qty : i32 ) -> i32",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/bridge/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/mod.rs:7:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/bridge/navigate",
+      "observed": {
+        "query": "接受正数件",
+        "entry": "src/inventory/mod.rs:7:1",
+        "write": "src/inventory/hold.c:6"
+      }
+    },
+    {
+      "id": "project/django/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "python"
+      ]
+    },
+    {
+      "id": "project/django/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.py:8:11"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/django/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.py:7:13"
+        ]
+      }
+    },
+    {
+      "id": "project/django/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "(sku, qty)",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/django/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.py:5:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/django/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/api.py:5:1",
+        "write": "src/inventory/api.py:15"
+      }
+    },
+    {
+      "id": "project/hybrid/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "clang",
+        "csharp",
+        "python",
+        "rust"
+      ]
+    },
+    {
+      "id": "project/hybrid/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.py:12:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/hybrid/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.py:12:16"
+        ]
+      }
+    },
+    {
+      "id": "project/hybrid/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "pub extern \"C\" fn Reserve ( sku : i32 , qty : i32 ) -> i32",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/hybrid/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/mod.rs:7:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/hybrid/navigate",
+      "observed": {
+        "query": "接受正数件",
+        "entry": "src/inventory/mod.rs:7:1",
+        "write": "src/inventory/hold.c:6"
+      }
+    },
+    {
+      "id": "project/sqlite/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "ecmascript",
+        "python",
+        "sql"
+      ]
+    },
+    {
+      "id": "project/sqlite/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.py:10:13"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/sqlite/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.py:10:13"
+        ]
+      }
+    },
+    {
+      "id": "project/sqlite/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "(sku, qty)",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/sqlite/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.py:4:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/sqlite/navigate",
+      "observed": {
+        "query": "只允许预留",
+        "entry": "src/inventory/api.py:4:1",
+        "write": "src/inventory/api.py:13"
+      }
+    },
+    {
+      "id": "project/cgo/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "clang",
+        "go",
+        "rust"
+      ]
+    },
+    {
+      "id": "project/cgo/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.go:11:2"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/cgo/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.go:11:8"
+        ]
+      }
+    },
+    {
+      "id": "project/cgo/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "pub extern \"C\" fn Reserve ( sku : i32 , qty : i32 ) -> i32",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/cgo/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/mod.rs:7:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/cgo/navigate",
+      "observed": {
+        "query": "接受正数件",
+        "entry": "src/inventory/mod.rs:7:1",
+        "write": "src/inventory/hold.c:6"
+      }
+    },
+    {
+      "id": "project/native/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "clang",
+        "rust"
+      ]
+    },
+    {
+      "id": "project/native/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/catalog/available.c:6:5#fast"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/native/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/catalog/available.c:13:22#default",
+          "UNCERTAIN@src/catalog/available.c:13:22#fast",
+          "UNRESOLVED@src/catalog/available.c:13:12#default",
+          "UNRESOLVED@src/catalog/available.c:13:12#fast"
+        ]
+      }
+    },
+    {
+      "id": "project/native/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "int (int, int)",
+        "kind": "typed"
+      }
+    },
+    {
+      "id": "project/native/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.cpp:14:11#default",
+          "SIGNATURE@src/inventory/api.cpp:14:11#fast"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/native/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/api.cpp:14:11",
+        "write": "src/inventory/hold.c:6"
+      }
+    },
+    {
+      "id": "project/dispatch/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "java"
+      ]
+    },
+    {
+      "id": "project/dispatch/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/Checkout.java:8:9"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/dispatch/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/Checkout.java:9:26"
+        ]
+      }
+    },
+    {
+      "id": "project/dispatch/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "static (java.lang.String,int)boolean",
+        "kind": "typed"
+      }
+    },
+    {
+      "id": "project/dispatch/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/Api.java:7:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/dispatch/navigate",
+      "observed": {
+        "query": "预留库存",
+        "entry": "src/inventory/Api.java:7:5",
+        "write": "src/inventory/Api.java:15"
+      }
+    },
+    {
+      "id": "project/sqlalchemy/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "ecmascript",
+        "python"
+      ]
+    },
+    {
+      "id": "project/sqlalchemy/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/catalog/view.ts:26:36"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/sqlalchemy/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/catalog/view.ts:23:9"
+        ]
+      }
+    },
+    {
+      "id": "project/sqlalchemy/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "(sku: str, qty: int) -> bool",
+        "kind": "syntax"
+      }
+    },
+    {
+      "id": "project/sqlalchemy/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/api.py:5:1"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/sqlalchemy/navigate",
+      "observed": {
+        "query": "只有库存足够",
+        "entry": "src/inventory/api.py:5:1",
+        "write": "src/inventory/api.py:15"
+      }
+    },
+    {
+      "id": "project/jdbc/public",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": []
+      },
+      "adapters": [
+        "ecmascript",
+        "go",
+        "java",
+        "python"
+      ]
+    },
+    {
+      "id": "project/jdbc/direct",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/catalog/Report.java:12:17"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/jdbc/unknown",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/catalog/Report.java:12:17"
+        ]
+      }
+    },
+    {
+      "id": "project/jdbc/pin",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "signature": "static (java.lang.String,int)boolean throws java.sql.SQLException",
+        "kind": "typed"
+      }
+    },
+    {
+      "id": "project/jdbc/drift",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "SIGNATURE@src/inventory/Api.java:8:5"
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "id": "project/jdbc/navigate",
+      "observed": {
+        "query": "接受预留申请",
+        "entry": "src/inventory/Api.java:8:5",
+        "write": "src/inventory/Api.java:21"
+      }
+    },
+    {
+      "id": "cli/languages",
+      "observed": {
+        "command": "languages",
+        "exit": 0
+      }
+    },
+    {
+      "id": "cli/doctor",
+      "observed": {
+        "command": "doctor",
+        "exit": 0
+      }
+    },
+    {
+      "id": "cli/scan",
+      "observed": {
+        "command": "scan",
+        "exit": 0
+      }
+    },
+    {
+      "id": "cli/draft",
+      "observed": {
+        "command": "draft",
+        "exit": 0
+      }
+    },
+    {
+      "id": "cli/contracts",
+      "observed": {
+        "command": "contracts",
+        "exit": 0
+      }
+    },
+    {
+      "id": "cli/notes",
+      "observed": {
+        "command": "notes",
+        "exit": 0
+      }
+    },
+    {
+      "id": "cli/check",
+      "observed": {
+        "command": "check",
+        "exit": 0
+      }
+    },
+    {
+      "id": "cli/pr",
+      "observed": {
+        "command": "pr",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/verify",
+      "observed": {
+        "command": "verify",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/map",
+      "observed": {
+        "command": "map",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/index",
+      "observed": {
+        "command": "index",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/reference",
+      "observed": {
+        "command": "reference",
+        "exit": 2
+      }
+    },
+    {
+      "id": "cli/find",
+      "observed": {
+        "command": "find",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/search",
+      "observed": {
+        "command": "search",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/route",
+      "observed": {
+        "command": "route",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/deps",
+      "observed": {
+        "command": "deps",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/trace",
+      "observed": {
+        "command": "trace",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/changes",
+      "observed": {
+        "command": "changes",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/coverage",
+      "observed": {
+        "command": "coverage",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/impact",
+      "observed": {
+        "command": "impact",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/findings",
+      "observed": {
+        "command": "findings",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/explain",
+      "observed": {
+        "command": "explain",
+        "exit": 1
+      }
+    },
+    {
+      "id": "cli/read",
+      "observed": {
+        "command": "read",
+        "exit": 1
+      }
+    },
+    {
+      "id": "mcp/find",
+      "observed": {
+        "tool": "invaria_find",
+        "exit": 1
+      }
+    },
+    {
+      "id": "mcp/search",
+      "observed": {
+        "tool": "invaria_search",
+        "exit": 1
+      }
+    },
+    {
+      "id": "mcp/route",
+      "observed": {
+        "tool": "invaria_route",
+        "exit": 1
+      }
+    },
+    {
+      "id": "mcp/deps",
+      "observed": {
+        "tool": "invaria_deps",
+        "exit": 1
+      }
+    },
+    {
+      "id": "mcp/trace",
+      "observed": {
+        "tool": "invaria_trace",
+        "exit": 1
+      }
+    },
+    {
+      "id": "mcp/changes",
+      "observed": {
+        "tool": "invaria_changes",
+        "exit": 1
+      }
+    },
+    {
+      "id": "mcp/coverage",
+      "observed": {
+        "tool": "invaria_coverage",
+        "exit": 1
+      }
+    },
+    {
+      "id": "mcp/impact",
+      "observed": {
+        "tool": "invaria_impact",
+        "exit": 1
+      }
+    },
+    {
+      "id": "mcp/findings",
+      "observed": {
+        "tool": "invaria_findings",
+        "exit": 1
+      }
+    },
+    {
+      "id": "mcp/explain",
+      "observed": {
+        "tool": "invaria_explain",
+        "exit": 1
+      }
+    },
+    {
+      "id": "mcp/read",
+      "observed": {
+        "tool": "invaria_read",
+        "exit": 1
+      }
+    },
+    {
+      "id": "navigation/compact-discovery",
+      "observed": {
+        "query": "同一订单重试",
+        "first": "src/inventory/index.ts#reserve",
+        "exit": 1
+      }
+    },
+    {
+      "id": "navigation/compact-route",
+      "observed": {
+        "exit": 1,
+        "catalog": 188,
+        "instructions": 21,
+        "calls": 42,
+        "responses": 252
+      }
+    },
+    {
+      "id": "navigation/contract-intent",
+      "observed": {
+        "query": "数量冲突应拒绝",
+        "target": "src/inventory/index.ts#reserve",
+        "verifier": "invaria.tests/retry.mjs"
+      }
+    },
+    {
+      "id": "navigation/zero-hits",
+      "observed": {
+        "query": "积分折抵规则",
+        "total": 0
+      }
+    },
+    {
+      "id": "navigation/stale-guide",
+      "observed": {
+        "query": "取消时凭预占记录退回",
+        "before": 1,
+        "after": 0
+      }
+    },
+    {
+      "id": "navigation/fts-diff",
+      "observed": {
+        "queries": 28,
+        "hit": [
+          "src/inventory/index.ts",
+          4,
+          10
+        ]
+      }
+    },
+    {
+      "id": "navigation/fts-stale",
+      "observed": {
+        "rejected": true
+      }
+    },
+    {
+      "id": "navigation/fts-update",
+      "observed": {
+        "initial": {
+          "files": 12,
+          "reused": 0,
+          "indexed": 12,
+          "removed": 0
+        },
+        "repeat": {
+          "files": 12,
+          "reused": 12,
+          "indexed": 0,
+          "removed": 0
+        },
+        "changed": {
+          "files": 12,
+          "reused": 11,
+          "indexed": 1,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "id": "navigation/fts-corrupt",
+      "observed": {
+        "rejected": true
+      }
+    },
+    {
+      "id": "navigation/graph",
+      "observed": {
+        "changed": "src/inventory/receipts.ts",
+        "reachable": 5,
+        "affected": [
+          {
+            "contract": "retry",
+            "test": "invaria.tests/retry.mjs",
+            "state": "failed"
+          }
+        ],
+        "confirmed": 3
+      }
+    },
+    {
+      "id": "navigation/graph-possible",
+      "observed": {
+        "certain": 4,
+        "possible": 1,
+        "targets": [
+          "src/inventory/Api.java#Hold",
+          "src/inventory/Api.java#Reserve"
+        ]
+      }
+    },
+    {
+      "id": "navigation/graph-delete",
+      "observed": {
+        "file": "src/catalog/promo.ts",
+        "change": "removed",
+        "entities": [
+          "stock"
+        ]
+      }
+    },
+    {
+      "id": "navigation/graph-new",
+      "observed": {
+        "file": "src/catalog/promo.ts",
+        "change": "added",
+        "entities": [
+          "stock"
+        ]
+      }
+    },
+    {
+      "id": "navigation/documentation",
+      "observed": {
+        "query": "同一订单重试",
+        "entity": "stock",
+        "id": "src/inventory/index.ts#reserve",
+        "files": 12,
+        "routeFiles": 3,
+        "fullTokens": 1452,
+        "lookup": 98,
+        "follow": 204,
+        "routeTokens": 302,
+        "mcp": {
+          "full": {
+            "tools": 1725,
+            "messages": 412,
+            "first": 2137
+          },
+          "compact": {
+            "tools": 209,
+            "messages": 265,
+            "first": 474
+          }
+        }
+      }
+    },
+    {
+      "id": "navigation/ambiguous",
+      "observed": {
+        "query": "Reserve",
+        "entries": [
+          "src/inventory/web.js#Reserve",
+          "src/packing/supply.go#Reserve"
+        ]
+      }
+    },
+    {
+      "id": "navigation/mixed",
+      "observed": {
+        "query": "预留纸箱",
+        "entity": "boxes",
+        "id": "src/packing/supply.go#Reserve",
+        "files": 12,
+        "routeFiles": 2,
+        "fullTokens": 611,
+        "lookup": 98,
+        "follow": 132,
+        "routeTokens": 230,
+        "mcp": {
+          "full": {
+            "tools": 1725,
+            "messages": 342,
+            "first": 2067
+          },
+          "compact": {
+            "tools": 209,
+            "messages": 192,
+            "first": 401
+          }
+        }
+      }
+    },
+    {
+      "id": "navigation/warehouse",
+      "observed": {
+        "query": "预留批发商品",
+        "entity": "bulk",
+        "id": "src/inventory/api.cpp#ReserveBulk",
+        "files": 50,
+        "routeFiles": 3,
+        "fullTokens": 2663,
+        "lookup": 97,
+        "follow": 164,
+        "routeTokens": 261,
+        "mcp": {
+          "full": {
+            "tools": 1725,
+            "messages": 375,
+            "first": 2100
+          },
+          "compact": {
+            "tools": 209,
+            "messages": 224,
+            "first": 433
+          }
+        }
+      }
+    }
+  ],
+  "sha256": "98c2ef7b927acc811d807e14d6764fc03ca77eb59fdd50411f7c9ef92f6d5d58"
+}

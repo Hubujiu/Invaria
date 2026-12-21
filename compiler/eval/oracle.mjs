@@ -1,0 +1,148 @@
+// Shared by the cheap freshness check and the executable benchmark. This
+// module does not load a candidate adapter, fixture or generated baseline.
+import assert from 'node:assert/strict'
+import { hash } from '../snapshot.mjs'
+
+export function sameMembers(title,a,b) {
+  assert(Array.isArray(a) && Array.isArray(b),title+' must be lists')
+  for(const items of [a,b])assert.equal(new Set(items).size,items.length,title+' has duplicates')
+  assert.deepEqual([...a].sort(),[...b].sort(),title+' changed')
+}
+
+export function capabilityCheck(manifest,observed) {
+  const {release,capabilities}=manifest
+  assert.equal(manifest.schema,2,'Unknown evaluation schema')
+  assert.match(release,/^\d+\.\d+\.\d+$/)
+  for(const [key,value] of Object.entries(observed.versions))assert.equal(value,release,key+' release')
+  for(const k of ['commands','rules','policyFields'])sameMembers(k,observed[k],capabilities[k])
+  sameMembers('adapters',observed.adapters.map(a=>a.id),Object.keys(capabilities.adapters))
+  for(const {id,languages,extensions} of observed.adapters) {
+    const [l,e]=capabilities.adapters[id]
+    sameMembers(id+' languages',languages,l)
+    sameMembers(id+' extensions',extensions,e)
+  }
+  sameMembers('projects',observed.projects,Object.keys(manifest.projects))
+  sameMembers('stock fixtures',observed.stock,Object.keys(manifest.stock))
+}
+
+function gate({fail=[],unknown=[],proposal=[],pr,files,reason}) {
+  const review=proposal.length>0
+  const exit=fail.length || unknown.length || proposal.some(s=>!s.startsWith('POLICY_REVIEW@'))?1:review?3:0
+  return {exit,fail:[...fail].sort(),unknown:[...unknown].sort(),
+    ...(pr && {pr,files,review,proposal:[...proposal].sort()}),...(reason && {reason})}
+}
+
+function projectCases(key,spec) {
+  const file=spec.file.includes('/')?spec.file:'src/orders/'+spec.file
+  const entry='src/inventory/'+spec.entry
+  const builds=key==='native'?['#default','#fast']:['']
+  const unknown=builds.flatMap(build=>[
+    (spec.unresolved?'UNRESOLVED':'UNCERTAIN')+'@'+file+':'+spec.unknown+build,
+    ...(spec.escape?['UNCERTAIN@'+file+':'+spec.escape+build]:[])
+  ])
+  return {
+    public:gate({}),
+    direct:gate({fail:['OWNER_WRITE@'+file+':'+spec.direct]}),
+    unknown:gate({unknown}),
+    pin:{...gate({}),signature:spec.signature,kind:spec.typed?'typed':'syntax'},
+    drift:gate({fail:builds.map(build=>'SIGNATURE@'+entry+build)}),
+    navigate:{query:spec.query??'预留库存',entry,write:'src/inventory/'+spec.write}
+  }
+}
+
+export function expectations(manifest) {
+  const cases=new Map()
+  function expect(id,data) {
+    assert(!cases.has(id),'Duplicate expectation '+id)
+    cases.set(id,data)
+  }
+  for(const [key,spec] of Object.entries(manifest.projects))
+    for(const [name,value] of Object.entries(projectCases(key,spec)))expect('project/'+key+'/'+name,value)
+  for(const [key,spec] of Object.entries(manifest.policies))expect('policy/'+key,gate(spec))
+  for(const [key,spec] of Object.entries(manifest.stock))expect('stock/'+key,{
+    ...gate(spec),quantities:spec.quantities??[12,9,9,12],failed:spec.failed??[]
+  })
+  for(const [group,ids] of Object.entries({cli:manifest.capabilities.commands,
+    mcp:manifest.capabilities.mcpTools,navigation:manifest.navigation}))
+    for(const key of ids)expect(group+'/'+key,null)
+  return cases
+}
+
+function assertRows(manifest,rows) {
+  const expected=expectations(manifest)
+  sameMembers('evaluation scenarios',rows.map(r=>r.id),[...expected.keys()])
+  const rules=new Set(),adapters=new Set()
+  for(const row of rows){
+    const {id,observed}=row
+    assert(observed && typeof observed==='object' && !Array.isArray(observed) && Object.keys(observed).length,id+' missing observations')
+    const spec=expected.get(id)
+    if(spec)assert.deepEqual(observed,spec,'Mismatched evidence for '+id)
+    for(const k of ['fail','unknown','proposal'])for(const site of observed[k]??[])rules.add(site.split('@')[0])
+    if(id.startsWith('project/') && id.endsWith('/public')){
+      assert(row.adapters?.length,id+' missing adapters')
+      for(const a of row.adapters)adapters.add(a)
+    }
+    if(id.startsWith('cli/')){
+      assert.equal(observed.command,id.slice(4))
+      const ok=['languages','doctor','check','notes','scan','draft','contracts']
+      assert.equal(observed.exit,ok.includes(observed.command)?0:observed.command==='reference'?2:1,id+' exit')
+    }
+    if(id.startsWith('mcp/')){
+      assert.equal(observed.tool,'invaria_'+id.slice(4))
+      assert.equal(observed.exit,1,id+' must preserve the blocked verdict')
+    }
+  }
+  sameMembers('rule witnesses',[...rules],manifest.capabilities.rules)
+  sameMembers('adapter witnesses',[...adapters],Object.keys(manifest.capabilities.adapters))
+}
+
+function metrics(manifest,rows) {
+  const categories={},states={pass:0,violation:0,unknown:0,review:0,proposalBlocked:0}
+  const projects={direct:0,pass:0,unknown:0,typed:0,syntax:0,top1:0}
+  for(const {id,observed:o} of rows) {
+    const [group,,scenario]=id.split('/')
+    categories[group]=(categories[group]??0)+1
+    if(o.fail) {
+      const k=o.fail.length?'violation':o.unknown.length?'unknown':
+        o.exit===1?'proposalBlocked':o.exit===3?'review':'pass'
+      states[k]++
+    }
+    if(group==='project') {
+      if(scenario==='public' && o.exit===0)projects.pass++
+      if(scenario==='direct' && o.fail.some(s=>s.startsWith('OWNER_WRITE@')))projects.direct++
+      if(scenario==='unknown' && o.unknown.length)projects.unknown++
+      if(scenario==='pin')projects[o.kind]++
+      if(scenario==='navigate')projects.top1++
+    }
+  }
+  const cost={}
+  for(const [name,ratio] of Object.entries(manifest.budget)) {
+    const found=rows.find(r=>r.id==='navigation/'+name || r.id==='navigation/documentation' && name==='market')
+    const {fullTokens,routeTokens,files,routeFiles}=found.observed
+    assert([fullTokens,routeTokens,files,routeFiles].every(n=>Number.isSafeInteger(n) && n>0),'Bad navigation measurement '+name)
+    assert(routeTokens/fullTokens<=ratio && routeFiles<files,'Navigation budget exceeded for '+name)
+    const {compact,full}=found.observed.mcp
+    for(const channel of [compact,full]) {
+      assert.equal(channel.first,channel.tools+channel.messages)
+      assert(channel.messages>0 && channel.tools>0)
+    }
+    assert(compact.first<fullTokens && compact.first<full.first,'Compact SDK budget exceeded for '+name)
+    cost[name]={files,routeFiles,fullTokens,routeTokens,compactFirst:compact.first,fullFirst:full.first}
+  }
+  return {passed:rows.length,failed:0,categories,states,projects,cost}
+}
+
+export function receipt(manifest,inputs,rows,database) {
+  assertRows(manifest,rows)
+  const summary=metrics(manifest,rows)
+  const body={schema:manifest.schema,release:manifest.release,inputs,summary,database,rows}
+  return {...body,sha256:hash(JSON.stringify(body))}
+}
+
+export function validateReceipt(report,manifest,inputs,database) {
+  assert.equal(report.release,manifest.release,'Stale eval release')
+  assert.deepEqual(report.inputs,inputs,'Stale eval inputs. Re-evaluate the reviewed source and fixture set.')
+  const reconstructed=receipt(manifest,inputs,report.rows,database)
+  assert.deepEqual(report,reconstructed,'Corrupt evaluation receipt or summary')
+  return report
+}

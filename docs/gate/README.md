@@ -6,6 +6,8 @@
 
 [安装独立 CLI](cli.md) · [生产接入与 MCP](production.md) · [最新验收记录](verification.md) · [精简阅读器](reader.md) · [构建发行包](release.md)
 
+[版本同步评测](eval.md) · [入口契约与业务验证](contracts.md)
+
 ## 跑起来
 
 命令均从项目根目录执行。Node 24.22.3、Git。首次从锁文件安装依赖需要 npm 源或已填充的缓存。编译、检查、对比、导航和单文件地图均可离线运行。运行时不加载目标仓库的脚本、插件、模型服务或 Git 工作树中的构建结果。TypeScript 和 JavaScript 使用锁定的 npm 依赖，Python、Java 和 Go 分别调用 CPython、JDK 和 Go SDK。其余 11 种语言先在可信端执行 `python3 -I compiler/setup.py` 安装锁定的 Clang、Tree-sitter 和头文件，完整离线包加 `--offline`，见 [所需工具](interop.md#运行与复验)。

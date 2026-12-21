@@ -12,13 +12,22 @@ const help = `invaria <command> [--root DIR] [--head REV]
   doctor [--root DIR]        probe installed analyzers on trusted examples, optionally only those in DIR
   scan                       inspect neutral source facts, no policy required
   draft                      propose ownership for review on stdout only
+  contracts                  inspect public signatures and verification subjects
+  index --model FILE --index DIR  build a private literal-search index
   check [--out DIR]          compile and enforce invaria.json
   pr --base REV [--full]     compare under the base policy, flag edits, optionally disable reuse
   verify DIR [--sha256 HEX]  verify all reports (optionally pin the manifest) and return their exit code
   route ENTITY [ENTRY]       minimal context, optionally --model FILE or --caller FILE[#SYMBOL]
                              --locations omits snippets, --format json returns structured evidence
-  find [QUERY]               discover entities, files and symbols in --model FILE
+  find [QUERY]               find entries, notes, identifiers or literal text in --model FILE
+  search TEXT                literal source locations, optionally --locations to omit snippets
+                             both accept --module NAME and a private --index DIR
   impact TARGET              affected readers and callers, --depth 1..12, with --model FILE
+                             --possible shows only unresolved alternatives
+  changes                    file impact before and after a PR, with affected tests
+  trace START END            confirmed path from a function ID to a symbol or entity, --depth 1..64
+  deps [MODULE]              observed direct dependencies, including imports
+  coverage                   analysis coverage, unresolved evidence and inactive ranges
   findings [ENTITY]          locations of trusted and proposed findings in --model FILE
                              --group-callbacks summarizes repeated contracts, --related ID expands one
   explain FINDING_ID         page a diagnostic witness without copying source, with --model FILE
@@ -39,15 +48,25 @@ async function run() {
   }
   const { values: v, positionals: [cmd, ...args], tokens } = parseArgs({
     allowPositionals: true, tokens:true,
-    options: { ...Object.fromEntries(['root','head','base','out','model','sha256','format','prefix','limit','offset','lines','depth','column','caller','sources','variant'].map(k => [k, { type: 'string' }])),
+    options: { ...Object.fromEntries(['root','head','base','out','model','sha256','format','prefix','limit','offset','lines','depth','column','caller','sources','variant','index','module'].map(k => [k, { type: 'string' }])),
       locations:{type:'boolean'},'group-callbacks':{type:'boolean'},related:{type:'string'},
-      full:{type:'boolean'}, help: { type: 'boolean', short: 'h' } }
+      possible:{type:'boolean'},full:{type:'boolean'}, help: { type: 'boolean', short: 'h' } }
   })
   if (v.help) { process.stdout.write(help); return 0 }
   const seen = new Set()
   for (const token of tokens) if (token.kind==='option') {
     if (token.value === '' || seen.has(token.name)) throw Error('Empty or repeated --'+token.name)
     seen.add(token.name)
+  }
+  if (cmd==='index') {
+    if(args.length || !v.model || !v.index ||
+       [...seen].some(k=>!['model','sha256','index'].includes(k)))
+      throw Error('index --model FILE --index DIR [--sha256 HEX]')
+    const { updateIndex }=await import('./text-index.mjs')
+    const graph=readModel(v.model,v.sha256)
+    const {exit,status}=verdict(graph)
+    process.stdout.write(json({exit,status,...updateIndex(graph,v.index)}))
+    return exit
   }
   if (cmd === 'verify') {
     if (args.length!==1 || [...seen].some(key=>key!=='sha256')) throw Error('verify DIR [--sha256 HEX]')
@@ -65,15 +84,17 @@ async function run() {
     return result.exit
   }
   const report = ['check','pr','map'].includes(cmd)
-  const query = ['find','impact','findings','explain','read'].includes(cmd)
+  const query = ['find','search','impact','changes','trace','deps','coverage','findings','explain','read'].includes(cmd)
+  if((v.index || v.module) && !['find','search'].includes(cmd))throw Error('Use --index and --module with find or search')
   if(v.variant && !query && cmd!=='route')throw Error('--variant is only valid for navigation')
   if (!report && (v.out || v.prefix || v.format && cmd!=='route')) throw Error('Invalid output options')
   if (v.format && !['json','sarif','text'].includes(v.format)) throw Error('Invalid --format')
-  if (cmd==='route' && v.format==='sarif' || v.locations && cmd!=='route')
+  if (cmd==='route' && v.format==='sarif' || v.locations && !['route','search'].includes(cmd))
     throw Error('Use route [--format json] [--locations]')
-  if (((v.limit||v.offset) && !['find','impact','findings','explain'].includes(cmd)) ||
+  if (((v.limit||v.offset) && (!query || cmd==='read')) ||
       ((v['group-callbacks']||v.related) && cmd!=='findings') ||
-      (v.depth && cmd!=='impact') || (v.caller && (cmd!=='route'||args.length!==2)) ||
+      (v.depth && !['impact','trace'].includes(cmd)) || (v.possible && cmd!=='impact') ||
+      (v.caller && (cmd!=='route'||args.length!==2)) ||
       ((v.lines||v.column) && cmd!=='read')) throw Error('Invalid query options')
   if(cmd==='read' && !/^\d+$/.test(args[1])) throw Error('Expected a line number')
   for(const k of ['limit','offset','lines','depth','column']) if(v[k]!==undefined) {
@@ -87,7 +108,8 @@ async function run() {
     return 0
   }
   const [min,max]=new Map([['route',[1,2]],['reference',[2,2]],['read',[2,2]],
-    ['find',[0,1]],['findings',[0,1]],['explain',[1,1]],['impact',[1,1]]]).get(cmd)??[0,0]
+    ['find',[0,1]],['search',[1,1]],['trace',[2,2]],['deps',[0,1]],
+    ['findings',[0,1]],['explain',[1,1]],['impact',[1,1]]]).get(cmd)??[0,0]
   if(args.length<min || args.length>max) throw Error(help)
   if (v.base !== undefined && cmd !== 'pr') throw Error('--base is only valid for pr')
   if (v.sha256 !== undefined && !v.model) throw Error('--sha256 requires --model FILE')
@@ -99,7 +121,7 @@ async function run() {
   if (cmd === 'reference' && (!v.model || v.out)) throw Error('reference requires --model FILE, prints JSON to stdout')
   if (cmd === 'map' && !(v.model && v.out)) throw Error('map requires --model FILE --out DIR')
   if (cmd === 'pr' && !v.base) throw Error('pr requires --base REV')
-  if (!query && !['scan','draft','check','pr','notes','route','map','reference'].includes(cmd)) throw Error(help)
+  if (!query && !['scan','draft','check','pr','notes','contracts','route','map','reference'].includes(cmd)) throw Error(help)
   const root = path.resolve(v.root ?? '.')
   const input = v.model ? undefined : snapshot(root,v.head,v.sources)
   if (cmd === 'scan' || cmd === 'draft') {
@@ -134,20 +156,36 @@ async function run() {
       throw Error('Stale model: source, policy or commentary changed. Recompile before editing.')
     if(query) {
       const {navigatorFor}=await import('./query.mjs')
-      const q=navigatorFor(model)
+      let index
+      if(v.index) {
+        const {openIndex}=await import('./text-index.mjs')
+        index=openIndex(model,v.index)
+      }
+      const q=navigatorFor(model,{textIndex:index})
       const opts={limit:v.limit,offset:v.offset}
       const request={
-        find:{...opts,query:args[0]},findings:{...opts,entity:args[0],groupCallbacks:v['group-callbacks'],related:v.related},
+        find:{...opts,query:args[0],module:v.module},
+        search:{...opts,query:args[0],module:v.module,includeSource:!v.locations},
+        deps:{...opts,module:args[0]},changes:opts,coverage:opts,
+        trace:{...opts,start:args[0],end:args[1],depth:v.depth},
+        findings:{...opts,entity:args[0],groupCallbacks:v['group-callbacks'],related:v.related},
         explain:{...opts,id:args[0]},
-        impact:{...opts,target:args[0],depth:v.depth},read:{file:args[0],line:Number(args[1]),lines:v.lines,column:v.column}
+        impact:{...opts,target:args[0],depth:v.depth,possible:v.possible},read:{file:args[0],line:Number(args[1]),lines:v.lines,column:v.column}
       }
-      process.stdout.write(json(q[cmd](request[cmd])))
+      try { process.stdout.write(json(q[cmd](request[cmd]))) } finally { index?.close?.() }
     } else if (v.format==='json') process.stdout.write(json(routeData(model,args[0],args[1],!v.locations,v.caller)))
     else process.stdout.write(route(model,args[0],args[1],v.caller,!v.locations))
     return verdict(model).exit
   }
   if (cmd === 'notes') {
     process.stdout.write(json(model.modules.map(({ id, digest, note }) => ({ id, digest, state: note.state }))))
+    return verdict(model).exit
+  }
+  if (cmd==='contracts') {
+    const {contractManifest}=await import('./contracts.mjs')
+    const result=contractManifest(model)
+    if(model.variants)result.variants=model.variants.map(view=>({variant:view.variant,...contractManifest(view)}))
+    process.stdout.write(json(result))
     return verdict(model).exit
   }
   if (v.out) {

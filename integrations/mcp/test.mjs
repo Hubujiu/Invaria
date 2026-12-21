@@ -51,10 +51,11 @@ async function open(t,attack=false,source=bridge,compact=false) {
   return {client,query,call,repo,target}
 }
 
-test('official MCP stdio transport discovers six read-only tools, routes and traces four languages',async t=>{
+test('official MCP stdio transport discovers read-only tools, routes and traces four languages',async t=>{
   const {client,query,call,target}=await open(t)
   const {tools}=await client.listTools()
-  assert.deepEqual(tools.map(x=>x.name).sort(),['explain','find','findings','impact','read','route'].map(n=>'invaria_'+n))
+  assert.deepEqual(tools.map(x=>x.name).sort(),
+    ['changes','coverage','deps','explain','find','findings','impact','read','route','search','trace'].map(n=>'invaria_'+n))
   assert(tools.every(t=>t.annotations.readOnlyHint && !t.annotations.openWorldHint && !t.annotations.destructiveHint))
   const list=await query('find')
   assert.equal(list.rows[0].id,'stock')

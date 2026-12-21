@@ -164,6 +164,15 @@ function extract(sources, profile) {
       const id = pos.file + '#' + name + (top && nameNode ? '' : '@' + pos.line + '.' + pos.column)
       const doc = sym ? ts.displayPartsToString(sym.getDocumentationComment(checker)) : ''
       const decl = { id, name, ...pos, kind: variable ? 'value' : 'function', doc }
+      if (!variable && top && sym) {
+        const flags=ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.WriteTypeArgumentsOfSignature |
+          ts.TypeFormatFlags.UseFullyQualifiedType
+        const signatures=checker.getTypeOfSymbolAtLocation(sym,file).getCallSignatures()
+        if(signatures.length) {
+          decl.signature=signatures.map(s=>checker.signatureToString(s,file,flags)).join('\n')
+          decl.signatureKind='typed'
+        }
+      }
       if (variable && top && isConst(n) && ts.isNewExpression(unwrap(n.initializer))) {
         const init=unwrap(n.initializer)
         const ctor = symbol(init.expression)
@@ -323,11 +332,15 @@ function extract(sources, profile) {
           const clause = n.importClause ?? n.exportClause
           const named = clause?.namedBindings ?? clause
           const names = named?.elements?.filter(e => !e.isTypeOnly).map(e => (e.propertyName ?? e.name).text) ?? []
+          const typeOnly = clause?.isTypeOnly || n.isTypeOnly
+          const types = named?.elements?.filter(e => typeOnly || e.isTypeOnly).map(e => (e.propertyName ?? e.name).text) ?? []
+          if (typeOnly || types.length) imports.push({...at(n),target:mod.fileName,
+            names:types.length?types:['*'],typeOnly:true})
           if (named && ts.isNamespaceImport(named))
             names.push(...(nsUses.get(symbol(named.name)) ?? []))
           if (clause?.name) names.push('default')
           if (named?.elements?.length && !names.length) return // only type exports
-          if (!clause?.isTypeOnly && !n.isTypeOnly) imports.push({ ...at(n), target: mod.fileName,
+          if (!typeOnly) imports.push({ ...at(n), target: mod.fileName,
             names: names.length ? names : ['*'] })
         }
         return

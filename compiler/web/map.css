@@ -259,3 +259,17 @@ dialog .top .square,.terminal .square{flex:none}
 button.proof-link,.steps li>button.proof-link{display:flex;color:var(--blue);font-size:12px;text-align:left;padding:5px 0 0;overflow-wrap:anywhere;justify-content:flex-start}
 .steps li>button.proof-link{padding:0 0 8px 38px}
 @media(max-width:640px){.builds{gap:7px}.builds label{width:100%}.builds button{margin-left:0}}
+.contract,.reach{overflow-wrap:anywhere;min-width:0}
+.contract{padding:16px 20px;border-top:1px solid var(--line)}
+.rule .contract,.reach{margin-top:14px;padding:14px 16px;border:1px solid #e1e6ee;border-radius:12px;background:#f8fafc}
+.contract h3{display:flex;align-items:center;gap:8px}
+.contract h3 code{margin-left:auto}
+.contract small{display:block;color:#637387;margin:12px 0 4px;font-size:12px}
+.contract>code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.55}
+.contract .expected,.contract .observed{padding:6px 10px;border-radius:6px}
+.contract .expected{background:#ebf8f1;color:#106044}
+.contract .observed{background:#fff2ee;color:#963832}
+.result{display:flex;align-items:center;justify-content:space-between;font-weight:650;font-size:14px;color:#925600}
+.result span,.reach{font-size:13px}
+.result.passed{color:#097453}.result.failed{color:#b02d38}
+.reach p{margin-bottom:0}

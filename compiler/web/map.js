@@ -90,6 +90,7 @@ function buildBar() {
     ${facts.skipped?.length?`<button class="inline" data-act="skipped">条件编译跳过 ${facts.skipped.length} 个区间 ${icon('chevron-right',15)}</button>`:''}</div>`
 }
 const access = (a, name) => {
+  if (a.kind === 'dependency') return a.from+' → '+a.to+' · '+a.via
   const prefix = { write:'写入', read:'读取', unknown:'待判定' }[a.kind] || '引用'
   if (a.kind === 'import') return prefix + ' ' + a.names.join(', ')
   if (a.kind === 'reference') return (a.context==='callback'?'间接引用 ':'回调表 ')+a.container+' → '+sym(a.to)?.name
@@ -225,17 +226,21 @@ function policyChanges(change) {
   const sections=[]
   if(change.proposedHash!==change.baseHash) sections.push(diff({...change,file:'invaria.json'}))
   if(change.analysis)sections.push(diff(change.analysis))
+  for(const item of change.tests??[])sections.push(diff(item))
   return `<div class="pad"><h3>${icon('lock')} 规则变更须单独审批</h3>
     <p>当前门禁沿用基线规则。候选规则${change.error?'无效，'+esc(change.error):'下有 '+change.candidate.length+' 条诊断'}。</p>
     <details ${allIssues.length?'':'open'}><summary>查看规则差异</summary>${sections.join('')}</details></div>`
 }
 function reviewPanel() {
   const d = allIssues[activeIssue]
-  const patch = pr?.patches.find(p => p.file === d?.file) || (!d && pr?.patches[0])
+  const patch = pr?.patches.find(p => p.file === d?.file) || ((!d || d.contract) && pr?.patches[0])
   const entity = entities.find(e => e.id === d?.entity)
   const reason = d?.rule === 'OWNER_WRITE' && entity && !d.proposed
     ? `${fileOf(d.file)?title(fileOf(d.file).id):'未归属模块的代码'}直接修改了 ${esc(d.entity)}，绕过了${title(entity.owner)}的公开入口。` : esc(d?diagnosticText(d):'')
   const headline={OWNER_WRITE:'越权写入',PRIVATE_ENTRY:'访问了非公开入口',ENTRY_SCOPE:'入口写错了实体',
+    DEPENDENCY:'越过依赖边界',LAYER:'依赖方向颠倒',CYCLE:'模块相互依赖',
+    SIGNATURE:'公开入口已改变',SIGNATURE_UNKNOWN:'入口签名待确认',
+    TEST_REQUIRED:'业务行为待验证',TEST_FAILED:'业务测试未通过',
     LOST_WRITE_PATH:'写入路径已中断',UNOWNED:'文件尚未划分模块',
     UNRESOLVED:d?.proof?.candidates?'调用目标待确认':unboundClient(d?.proof)?'数据访问待核实':'静态证据不足'}
   return `<aside class="card inspector audit">
@@ -245,7 +250,9 @@ function reviewPanel() {
       ${d.proof?`<div class="why"><strong>${esc(why(d.proof))}</strong>${proofLinks(d.proof)}</div>`:''}</div>` :
       m.checks?'<div class="pad"><h2>此配置未发现违规</h2><p>门禁按所有配置的检查结果判断。选择下方诊断可切换到对应构建。</p></div>':
         `<div class="pad"><h2>基线检查通过</h2><p>未发现违反当前规则的源码。</p></div>`}
-    ${diff(patch,d?.line)}
+    ${d?.contract?contractCard((d.proposed?pr?.policy.contracts:m.contracts)?.find(c=>c.id===d.contract)):''}
+    ${d?.dependency?dependencyCard(d.dependency):''}
+    ${diff(patch,d?.file===patch?.file?d?.line:undefined)}
     ${d?.trace?.length?`<div class="pad"><h3>违规路径 <em>${d.trace.length} 步</em></h3>${steps(d.trace,'violation')}</div>`:''}
     ${entity ? `<div class="pad"><h3>${d.proposed?'基线':''}允许的入口</h3>${entity.targets.map((t,i)=>{
       const s=sym(t)
@@ -261,6 +268,7 @@ function evidence() {
   if (isReview()) {
     return `<section class="card pad"><h3>门禁结果${pr ? `<small>新增 ${pr.added.length}　保留 ${pr.retained.length}　修复 ${pr.fixed.length}</small>` : ''}</h3>
       ${diagnosticList()}${resolvedList()}
+      ${changeImpact()}
       ${pr?.policy.changed?'<p class="warning">规则变更待审批 · 以基线为准</p>':''}
       </section>`
   }
@@ -278,6 +286,7 @@ function evidence() {
     <p>只有<button class="inline" data-act="module:${uid(e.owner)}">${title(e.owner)}</button>可以写入 <code>${esc(e.id)}</code>。其他模块需调用 ${e.entries.map((k,i)=>`<button class="entry" aria-pressed="${i===entryIndex}" data-act="entry:${i}">${esc(k.split('#')[1])}()</button>`).join(' 或 ')}。</p>
     ${e.paths?.[entryIndex]?`<button class="path" data-act="path:${entities.indexOf(e)}:${entryIndex}">${icon('route',17)}
       查看写入路径 <span>${e.paths[entryIndex].calls.length+1} 步</span> ${icon('chevron-right',15)}</button>`:'<p class="warning">未确认此入口的完整写入路径，请复核。</p>'}
+    ${(m.contracts??[]).filter(c=>c.entity===e.id && c.target===entry?.id).map(contractCard).join('')}
     <div class="terminal">${icon('terminal')}<code>${esc(hint)}</code>${button('copy','copy','复制导航命令')}</div></section>`
 }
 function openEdge(index) {

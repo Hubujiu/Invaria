@@ -8,9 +8,11 @@ export const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0
 export const json = value => JSON.stringify(value, null, 2) + '\n'
 export const config = 'invaria.json'
 export const analysisFile = 'invaria.analysis.json'
+export const proofFile = 'invaria.proofs.json'
+export const testDir = 'invaria.tests'
 const MiB = 1024 * 1024
 export const limits = Object.freeze({files: 10000, file: 12*MiB, config: MiB, bytes:64*MiB, depth:80})
-const settings=[config,analysisFile,'guide.json']
+const settings=[config,analysisFile,'guide.json',proofFile]
 export const safePart=s=>/^[\p{L}\p{N}\p{M}_.-]+$/u.test(s) && !['.','..','.git'].includes(s.toLowerCase())
 
 // Source positions are one-based UTF-16 coordinates. Keep one checkpoint per
@@ -47,7 +49,7 @@ export function sourceDirectories(value='src') {
   for(const d of dirs) {
     if(typeof d!=='string'||!d || d.length>1024 || d.split('/').length>=limits.depth ||
         !d.split('/').every(safePart)|| d.startsWith('-') ||
-        [...settings,'.invaria','node_modules'].includes(d.split('/')[0]))
+        [...settings,testDir,'.invaria','node_modules'].includes(d.split('/')[0]))
       throw Error('Invalid source directory')
   }
   dirs.sort(compare)
@@ -67,10 +69,11 @@ function budget(dirs) {
       throw Error('Snapshot exceeds 10,000 files or 64 MiB. Split by analysis root.')
     if (file.split('/').length > limits.depth || file.length > 2048)
       throw Error('Snapshot path exceeds limits')
-    if (dirs.some(d=>file.startsWith(d+'/'))) {
+    if (file.startsWith(testDir+'/') || dirs.some(d=>file.startsWith(d+'/'))) {
       if (!file.split('/').every(safePart))
         throw Error('Unsupported snapshot path or encoding: ' + file)
-      if (size > limits.file) throw Error('Source file exceeds 12 MiB: ' + file)
+      if (size > (file.startsWith(testDir+'/') ? limits.config : limits.file))
+        throw Error((file.startsWith(testDir+'/')?'Verifier file exceeds 1 MiB: ':'Source file exceeds 12 MiB: ') + file)
     } else if (!settings.includes(file) || size > limits.config) {
       throw Error('Unexpected file or configuration exceeds 1 MiB: ' + file)
     }
@@ -92,7 +95,7 @@ function readTree(root, ref, dirs) {
   const reserve = budget(dirs)
   const revision = git(root, ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}']).toString().trim()
   // Read blobs directly, without a checkout, Git filters or PR-controlled build steps.
-  const tree = decode(git(root, ['ls-tree', '-rlz', revision, '--', ...dirs, ...settings]))
+  const tree = decode(git(root, ['ls-tree', '-rlz', revision, '--', ...dirs, testDir, ...settings]))
   const objects = tree.split('\0').filter(Boolean).map(row => {
     const [header, file] = row.split('\t')
     const [mode, type, oid, size] = header.split(/ +/)
@@ -176,6 +179,7 @@ function readDisk(root, dirs) {
     visit(dir,true)
   }
   for (const name of settings) visit(name)
+  if(fs.lstatSync(path.join(root,testDir), {throwIfNoEntry:false}))visit(testDir,true)
   return { entries }
 }
 
@@ -183,19 +187,21 @@ export function snapshot(root, ref, roots) {
   const dirs=sourceDirectories(roots)
   const { revision, entries } = ref ? readTree(root, ref, dirs) : readDisk(root,dirs)
   entries.sort(([a], [b]) => compare(a, b))
-  const sources = {}
+  const sources = {}, tests = {}
   for (const [file, text] of entries) {
     if (settings.includes(file)) continue
     if (text.includes('\0'))
       throw Error('Unsupported snapshot path or encoding: ' + file)
-    sources[file] = text
+    if(file.startsWith(testDir+'/')) tests[file]=text
+    else sources[file] = text
   }
   const names=Object.keys(sources)
   for(const dir of dirs)if(!names.some(f=>f.startsWith(dir+'/')))throw Error('No source in '+dir+'/')
   const files = Object.fromEntries(entries)
   const custom=dirs.length!==1 || dirs[0]!=='src'
   const digest=hash(JSON.stringify(custom?[dirs,entries]:entries))
-  return { revision,digest,...(custom?{sourceRoots:dirs}:{}),sources,policy:files[config],analysis:files[analysisFile],guide:files['guide.json'] }
+  return { revision,digest,...(custom?{sourceRoots:dirs}:{}),sources,policy:files[config],analysis:files[analysisFile],guide:files['guide.json'],
+    ...(Object.keys(tests).length?{tests}:{}), ...(files[proofFile]===undefined?{}:{proofs:files[proofFile]}) }
 }
 
 // JSON.parse validates syntax but keeps only the last occurrence of a key.

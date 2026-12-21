@@ -1,0 +1,65 @@
+> invaria-demo@0.6.0 eval:check
+> node compiler/eval/run.mjs --check
+
+{
+  "mode": "check",
+  "release": "0.6.0",
+  "inputs": {
+    "files": 476,
+    "sha256": "bd23be078db277a8408c20053ebd932aca2d9371f1e5e61d2b48adfa39c41b3e",
+    "manifest": "0b24b2a0257cff641878563c3976d2b8e43615a9f4e9fba0d2829a8410319bb0",
+    "database": "1033071c99a26b0fe4bcbe4ead00dd299927fbab3cdc9301cb76bce0b12ee10d"
+  },
+  "sha256": "98c2ef7b927acc811d807e14d6764fc03ca77eb59fdd50411f7c9ef92f6d5d58",
+  "passed": 246,
+  "failed": 0,
+  "categories": {
+    "policy": 31,
+    "stock": 8,
+    "project": 156,
+    "cli": 23,
+    "mcp": 11,
+    "navigation": 17
+  },
+  "states": {
+    "pass": 57,
+    "violation": 66,
+    "unknown": 42,
+    "review": 2,
+    "proposalBlocked": 2
+  },
+  "projects": {
+    "direct": 26,
+    "pass": 26,
+    "unknown": 26,
+    "typed": 10,
+    "syntax": 16,
+    "top1": 26
+  },
+  "cost": {
+    "market": {
+      "files": 12,
+      "routeFiles": 3,
+      "fullTokens": 1452,
+      "routeTokens": 302,
+      "compactFirst": 474,
+      "fullFirst": 2137
+    },
+    "mixed": {
+      "files": 12,
+      "routeFiles": 2,
+      "fullTokens": 611,
+      "routeTokens": 230,
+      "compactFirst": 401,
+      "fullFirst": 2067
+    },
+    "warehouse": {
+      "files": 50,
+      "routeFiles": 3,
+      "fullTokens": 2663,
+      "routeTokens": 261,
+      "compactFirst": 433,
+      "fullFirst": 2100
+    }
+  }
+}

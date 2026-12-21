@@ -71,6 +71,9 @@ function validate(front, input, graph) {
     check(typeof s.id === 'string' && s.id.startsWith(s.file + '#') && !symbols.has(s.id) &&
       s.id !== s.file + '#<module>' && typeof s.name === 'string' && s.name.length &&
       (s.doc === undefined || typeof s.doc === 'string') && ['function','state','value'].includes(s.kind) &&
+      ((s.signature===undefined && s.signatureKind===undefined) ||
+        (s.kind==='function' && ['typed','syntax'].includes(s.signatureKind) &&
+          typeof s.signature==='string' && s.signature.length>0)) &&
       Number.isInteger(s.end), 'invalid or duplicate symbol ' + s.id)
     symbols.set(s.id,s)
   }
@@ -79,7 +82,8 @@ function validate(front, input, graph) {
     check(locations.has(file) && name && extra === undefined && symbols.has(id), 'invalid export ' + key)
   }
   for (const dep of graph.imports)
-    check(locations.has(dep.target) && Array.isArray(dep.names) && dep.names.length &&
+    check(locations.has(dep.target) && (dep.typeOnly===undefined || dep.typeOnly===true) &&
+      Array.isArray(dep.names) && dep.names.length &&
       dep.names.every(k => typeof k === 'string' && k), 'invalid import')
   for (const x of [...graph.calls, ...graph.accesses, ...requests, ...(graph.references??[]),...(graph.queries??[]),...(graph.tables??[])])
     check(x.from === x.file + '#<module>' || (symbols.get(x.from)?.kind === 'function' &&

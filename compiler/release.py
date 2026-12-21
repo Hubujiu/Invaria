@@ -213,7 +213,7 @@ def reports(dest):
 def full(dest,assets,tarball):
     runtime(dest)
     copy_set(dest,['compiler','docs/gate','examples/market','.github/workflows/invaria.yml',
-                   '.gitattributes','.gitignore','integrations/mcp'])
+                   '.gitattributes','.gitignore','integrations/mcp','integrations/verifier'])
     p=PACKAGE.copy()
     keys=list(p['scripts'])
     p['scripts']={k:p['scripts'][k] for k in keys[keys.index('invaria'):]}
@@ -248,7 +248,7 @@ def full(dest,assets,tarball):
 
 
 def reader(dest,dist):
-    for f in ('cli','query','snapshot','route','verdict'):
+    for f in ('cli','query','search','text-index','graph','dependencies','snapshot','route','verdict'):
         put(ROOT/'compiler'/(f+'.mjs'),dest/(f+'.mjs'))
     for name in ('warehouse','interop','bridge','hybrid','django','sqlite','cgo','native','dispatch','sqlalchemy','jdbc'):
         for state in ('good','pr'):

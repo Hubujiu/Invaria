@@ -96,7 +96,17 @@ class JavaAdapter extends TreePathScanner<Void, String> {
         table.put(e,id);
         sites.put(e,at(n,"name",e.getEnclosingElement()+"."+name));
         String doc = trees.getDocComment(getCurrentPath());
-        symbols.add(at(n,"id",id,"name",name,"kind",kind,"doc",doc==null?"":doc.strip()));
+        var declaration=at(n,"id",id,"name",name,"kind",kind,"doc",doc==null?"":doc.strip());
+        if(e instanceof ExecutableElement method) {
+            String result = method.asType().toString();
+            if(method.isVarArgs()) result = "varargs " + result;
+            if(method.getModifiers().contains(Modifier.STATIC)) result = "static " + result;
+            if(!method.getThrownTypes().isEmpty()) result += " throws " +
+                method.getThrownTypes().stream().map(Object::toString).collect(Collectors.joining(","));
+            declaration.put("signature",result);
+            declaration.put("signatureKind","typed");
+        }
+        symbols.add(declaration);
         if(e.getModifiers().contains(Modifier.PUBLIC) &&
             e.getEnclosingElement().getModifiers().contains(Modifier.PUBLIC)) exports.put(id,id);
     }

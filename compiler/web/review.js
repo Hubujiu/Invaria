@@ -1,5 +1,36 @@
 // Keep totals and diagnostic indices global. Paginate only what is presented.
 const pageSize=20
+function contractCard(c) {
+  if(!c)return ''
+  const v=c.verification
+  const label={passed:'验证通过',failed:'验证失败',required:'等待受信验证'}
+  const reason={'missing-test':'找不到受保护测试','missing-proof':'当前版本缺少验证记录','invalid-proof':'验证记录无效'}
+  const changed=c.expected && c.expected!==c.signature
+  return `<div class="contract">
+    <h3>${icon('shield-check',17)} 入口契约 <code>${esc(c.entry)}</code></h3>
+    ${v?`<p>${esc(v.intent)}</p><div class="result ${esc(v.state)}">${label[v.state]||'待核实'}
+    ${v.results?'<span>'+v.results.filter(x=>x==='pass').length+' / '+v.assertions.length+' 项通过</span>':''}</div>
+    ${v.reason?'<p>'+esc(reason[v.reason]||v.reason)+'</p>':''}
+    ${v.results?.includes('fail')?`<p>未通过的断言　${v.assertions.filter((_,i)=>v.results[i]==='fail').map(esc).join('、')}</p>`:''}
+    <small>受保护测试</small><code>${esc(v.test)}</code>`:''}
+    ${changed?`<small>已批准的声明</small><code class="expected">${esc(c.expected)}</code>`:''}
+    ${c.expected?`<small>${changed?'本次声明':'已核对声明'}</small><code class="${changed?'observed':''}">${esc(c.signature||'无法确认')}</code>`:''}
+    </div>`
+}
+function dependencyCard(dep) {
+  return `<div class="pad"><h3>依赖证据</h3>${(dep.path??[dep]).map(p=>
+    sourceBtn(p,(mod(p.from)?.title||p.from)+' → '+(mod(p.to)?.title||p.to),p.file+':'+p.line+' · '+p.via)).join('')}</div>`
+}
+function changeImpact() {
+  const reach=pr?.impact?.find(i=>i.variant===m.variant)
+  if(!reach || !m.contracts?.length)return ''
+  const files=new Set([...reach.before.rows,...reach.after.rows].map(r=>r.file))
+  const ids=new Set([...reach.before.entities,...reach.after.entities])
+  const checks=m.contracts.filter(c=>ids.has(c.entity) && c.verification)
+  if(!files.size)return ''
+  return `<div class="reach"><strong>影响范围</strong>　${files.size} 个相关文件 · ${ids.size} 个实体
+    ${checks.map(c=>`<p>建议复测 <code>${esc(c.verification.test)}</code></p>`).join('')}</div>`
+}
 let patchPage=0, fixedPage=0, ruleFilter=filter||''
 function changeIssue(index) {
   activeIssue=index

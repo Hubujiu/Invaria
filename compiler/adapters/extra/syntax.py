@@ -26,6 +26,22 @@ def text(n):
     return n.text.decode() if n else ""
 
 
+def header(node, body):
+    """CST declaration tokens only. Keep literal spelling and omit trivia."""
+    if not body:
+        return None
+    stack, parts = [node], []
+    while stack:
+        n = stack.pop()
+        if n.start_byte >= body.start_byte or 'comment' in n.type:
+            continue
+        if n.child_count and not ('string' in n.type or n.type.endswith('_literal')):
+            stack.extend(reversed(n.children))
+        elif n.end_byte <= body.start_byte and n.end_byte > n.start_byte:
+            parts.append(text(n))
+    return ' '.join(parts)
+
+
 def comment(node):
     prev = node.prev_named_sibling
     # In Ruby the comment on the first method can be attached to the

@@ -24,6 +24,7 @@ test('CI runs trusted code against merge objects and never executes the proposed
     ['tool',{},0,'review=true'],
     ['reviewers',{'CODEOWNERS':'* @example\n'},0,'review=true'],
     ['guide',{'examples/market/guide.json':'{}\n'},0,'review=true'],
+    ['evidence',{'docs/gate/evidence/eval.json':'{}\n'},0,'review=true'],
     ['docs',{'examples/market/README.md':'Inventory docs\n','other/not-this-project.c':'// unrelated\n'},0,'review=false'],
     ['scope',{'examples/market/new/module.cjs':'throw Error("must never run")\n',
       'examples/market/Cargo.toml':'[package]\n','examples/market/odd\nfile.rs':'// new crate\n'},0,'review=true'],
@@ -32,7 +33,7 @@ test('CI runs trusted code against merge objects and never executes the proposed
   ]) {
     git('switch','-qc','pr-'+name,base)
     for(const file of Object.keys(change)) fs.mkdirSync(path.dirname(path.join(cwd,file)),{recursive:true})
-    const proposed = commit(name,['clean','reviewers','guide','scope','docs'].includes(name) ? change :
+    const proposed = commit(name,['clean','reviewers','guide','scope','docs','evidence'].includes(name) ? change :
       {...change,'compiler/cli.mjs':"import fs from 'node:fs'; fs.writeFileSync('executed','yes')"})
     git('switch','-q','--detach',base)
     git('merge','--no-ff','-qm','merge',proposed)
@@ -49,7 +50,7 @@ test('CI runs trusted code against merge objects and never executes the proposed
     const v = JSON.parse(fs.readFileSync(path.join(cwd,'output/review/verdict.json')))
     assert.equal(v.revision,merge)
     assert.equal(v.pr.policy.requiresApproval,name==='policy'||name==='attack')
-    const changed={clean:'',docs:'',scope:'',reviewers:'CODEOWNERS',guide:'examples/market/guide.json',tool:'compiler/cli.mjs',
+    const changed={clean:'',docs:'',scope:'',reviewers:'CODEOWNERS',guide:'examples/market/guide.json',tool:'compiler/cli.mjs',evidence:'docs/gate/evidence/eval.json',
       policy:'compiler/cli.mjs\nexamples/market/invaria.json',attack:'compiler/cli.mjs\nexamples/market/invaria.json'}
     assert.equal(fs.readFileSync(path.join(cwd,'output/review/trusted-changes.txt'),'utf8').trim(),changed[name])
     const note=fs.readFileSync(summary,'utf8')

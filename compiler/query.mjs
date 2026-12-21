@@ -1,5 +1,7 @@
 import { excerpt, indexModel, routeData } from './route.mjs'
 import { verdict } from './verdict.mjs'
+import { literal, term } from './search.mjs'
+import { moduleDependencies, possibleCalls, coverageRows, tracePath, testHints } from './graph.mjs'
 
 function integer(value,fallback,min,max) {
   if (value===undefined) return fallback
@@ -26,19 +28,23 @@ function callback(d) {
 
 // Shared by the CLI and the MCP transport. Methods are pure and closed over
 // a verified snapshot. A query never names a file on the host filesystem.
-export function navigatorFor(model) {
+export function navigatorFor(model,{textIndex}={}) {
   const {files,symbols,incoming} = indexModel(model)
   const gate=verdict(model)
   const revision=(model.revision||model.digest)?.slice(0,12)
   const stamp={revision,status:gate.status,exit:gate.exit,requiresApproval:!!model.pr?.policy.requiresApproval}
   if(model.checks)Object.assign(stamp,{variant:model.variant,variants:model.checks.map(c=>c.id)})
   const catalog=[]
-  function index(key,terms,row) {
-    catalog.push({key:key.toLowerCase(),terms:terms.join(' ').toLowerCase(),row})
+  function index(key,terms,row,doc) {
+    catalog.push({key:key.toLowerCase(),terms:terms.filter(Boolean).map(s=>s.toLowerCase()),row,doc:doc?.toLowerCase()})
   }
-  const affected=new Map(), bindings=new Map()
+  const affected=new Map(), bindings=new Map(), entries=new Map()
   for (const e of model.entities) {
     bindings.set(e.binding,e.id)
+    for(const [i,id] of e.targets.entries())if(id) {
+      if(!entries.has(id))entries.set(id,[])
+      entries.get(id).push({entity:e.id,entry:e.entries[i]})
+    }
     index(e.id,[e.owner,e.binding,...e.entries],{kind:'entity',id:e.id,owner:e.owner,binding:e.binding,entries:e.entries})
     for(const id of [e.binding,...e.targets]){
       if(!affected.has(id)) affected.set(id,[])
@@ -51,21 +57,45 @@ export function navigatorFor(model) {
     if(!affected.has(a.from)) affected.set(a.from,[])
     if(!affected.get(a.from).includes(id)) affected.get(a.from).push(id)
   }
-  for (const m of model.modules) index(m.id,[m.title],{kind:'module',id:m.id,files:m.files.length})
+  for (const m of model.modules) {
+    const note=m.note?.state==='current'?m.note:undefined
+    index(m.id,[note?.title],{kind:'module',id:m.id,files:m.files.length},note?.text)
+  }
   for (const f of Object.keys(model.sources)) index(f.split('/').at(-1),[f],{kind:'file',id:f,module:files.get(f)})
-  for (const s of symbols.values()) index(s.name,[s.id],{kind:s.kind,id:s.id,line:s.line,module:files.get(s.file)})
-  function find({query='',limit,offset}={}) {
-    const q=query.trim().toLowerCase()
-    const exact=[],prefix=[],other=[]
+  for (const s of symbols.values()) index(s.name,[s.id,s.signature],{kind:s.kind,id:s.id,line:s.line,
+    module:files.get(s.file),...(entries.has(s.id) && {routes:entries.get(s.id)})},s.doc)
+  for(const c of model.contracts??[])if(c.verification)index(c.id,[c.entry,c.verification.test],
+    {kind:'contract',id:c.id,target:c.target,test:c.verification.test,routes:entries.get(c.target),
+      module:files.get(symbols.get(c.target)?.file)},c.verification.intent)
+  function find({query='',limit,offset,module}={}) {
+    const value=query.trim(), q=value.toLowerCase()
+    if(query)term(query)
+    const exact=[],prefix=[],docs=[],references=[],other=[]
     for(const item of catalog) {
       if(!q && item.row.kind!=='entity') continue
+      if(module!==undefined && (item.row.module??item.row.owner??item.row.id)!==module)continue
       if(item.key===q || item.row.id.toLowerCase()===q) exact.push(item.row)
       else if(item.key.startsWith(q)) prefix.push(item.row)
-      else if(item.terms.includes(q)||item.key.includes(q)) other.push(item.row)
+      else if(item.doc?.includes(q)) {
+        const rows=item.row.routes?docs:other
+        rows.push({...item.row,reason:item.row.kind==='module'?'guide':item.row.kind==='contract'?'intent':'documentation'})
+      } else if(item.terms.some(t=>t.includes(q))||item.key.includes(q))references.push(item.row)
     }
-    return {...stamp,...page([...exact,...prefix,...other],{offset,limit})}
+    const rows=[...exact,...prefix,...docs,...references,...other]
+    if(q) {
+      const seen=new Set(rows.filter(r=>r.kind==='file').map(r=>r.id))
+      const hits=literal(model,files,textIndex,{query:value,module,first:0,count:Object.keys(model.sources).length,
+        onePerFile:true,includeSource:false})
+      for(const hit of hits.rows)if(!seen.has(hit.file))
+        rows.push({kind:'source',id:hit.file,...hit,reason:'literal'})
+    } else if(module!==undefined && !model.modules.some(m=>m.id===module))throw Error('Unknown module')
+    return {...stamp,...page(rows,{offset,limit})}
   }
-  function impact({target,depth,limit,offset}) {
+  function search({query,limit,offset,module,includeSource=true}) {
+    return {...stamp,...literal(model,files,textIndex,{query,first:integer(offset,0,0,1000000),
+      count:integer(limit,8,1,30),module,includeSource})}
+  }
+  function impact({target,depth,limit,offset,possible=false}) {
     const max=integer(depth,4,1,12)
     const pending=new Map(), identified=new Set()
     function addRoot(id) {pending.set(id,0)}
@@ -93,7 +123,36 @@ export function navigatorFor(model) {
           ...(site.proof?{proof:site.proof}:{})})
       }
     }
-    return {...stamp,target,entities:[...identified],depth:max,depthLimited,...page(rows,{offset,limit})}
+    const candidates=possibleCalls(model,pending)
+    const tests=testHints(model,identified)
+    return {...stamp,target,entities:[...identified],depth:max,depthLimited,
+      ...(tests.length?{tests}:{}),...(possible||candidates.length?{possibleSites:candidates.length,possible}:{}),
+      ...page(possible?candidates:rows,{offset,limit})}
+  }
+  function changes({offset,limit}={}) {
+    const impact=model.pr?.impact?.find(i=>i.variant===model.variant)
+    if(!impact)throw Error('Use a PR model compiled with change analysis')
+    const {before,after}=impact
+    const list=new Map()
+    for(const {file,distance} of before.rows)list.set(file,{file,before:distance})
+    for(const {file,distance} of after.rows)list.set(file,{...list.get(file),file,after:distance})
+    const rows=[...list.values()].map(r=>({...r,change:r.before===0?r.after===0?'modified':'removed':
+      r.after===0?'added':'dependent'}))
+    const entities=new Set([...before.entities,...after.entities])
+    return {...stamp,entities:[...entities],modules:[...new Set([...before.modules,...after.modules])],
+      tests:testHints(model,entities),required:(model.contracts??[]).filter(c=>c.verification &&
+        c.verification.state!=='passed').map(c=>c.id),...page(rows,{offset,limit})}
+  }
+  function deps({module,limit,offset}={}) {
+    return {...stamp,...page(moduleDependencies(model,module),{offset,limit})}
+  }
+  function coverage({offset,limit}={}) {
+    const {rows,...totals}=coverageRows(model)
+    return {...stamp,...totals,...page(rows,{offset,limit})}
+  }
+  function trace({start,end,depth,offset,limit}) {
+    const {rows,...data}=tracePath(model,start,end,integer(depth,12,1,64))
+    return {...stamp,...data,...page(rows,{offset,limit})}
   }
   const observations=new Map()
   for(const [origin,list] of [['trusted',model.diagnostics],['proposal',model.pr?.policy.candidate??[]]]) {
@@ -149,11 +208,15 @@ export function navigatorFor(model) {
     if(!row) throw Error('Unknown diagnostic ID. Use findings in this snapshot.')
     const {origin,d}=row
     const policy=model.entities.find(e=>e.id===d.entity)
-    const slice=page(d.trace?.length?d.trace:[d],{offset,limit})
+    const slice=page(d.trace?.length?d.trace:d.dependency?.path??[d],{offset,limit})
+    const contracts=d.variant && d.variant!==model.variant?
+      model.variants?.find(v=>v.variant===d.variant)?.contracts:model.contracts
+    const contract=d.contract && (origin==='proposal'?model.pr?.policy.contracts:contracts)?.find(c=>c.id===d.contract)
     return {...stamp,id,origin,rule:d.rule,entity:d.entity,classification:d.status,
       ...(d.variant?{findingVariant:d.variant}:{}),
       detail:d.message.slice(0,400).toWellFormed(),truncated:d.message.length>400||undefined,
-      trustedOwner:policy?.owner,allowed:policy?.entries,at:location(d),...slice,
+      trustedOwner:policy?.owner,allowed:policy?.entries,at:location(d),contract,
+      dependency:d.dependency?{from:d.dependency.from,to:d.dependency.to,rule:d.dependency.rule}:undefined,...slice,
       rows:slice.rows.map(s=>({...location(s),from:s.from,to:s.to,binding:s.binding,via:s.via,
         ...(s.proof?{proof:s.proof}:{}),
         ...(s.context?{kind:'reference'}:{})}))}
@@ -167,5 +230,5 @@ export function navigatorFor(model) {
     const source=excerpt(model,file,start,start+count-1,integer(column,1,1,20000000))
     return {...stamp,file,line:start,source}
   }
-  return {find,impact,findings,explain,route,read}
+  return {find,search,impact,changes,trace,deps,coverage,findings,explain,route,read}
 }

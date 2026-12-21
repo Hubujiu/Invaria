@@ -1,5 +1,5 @@
 """Rust source modules, explicit use trees, static storage, and C ABI declarations."""
-from syntax import field, first, text, walk, comment
+from syntax import field, first, text, walk, comment, header
 from rust_macros import macro_shadows, review_attribute, standard_macro
 from rust_dispatch import Methods
 from rust_names import parts, uses
@@ -259,7 +259,8 @@ def analyze(g, roots, profile, loc, macro_imports):
                         where = {**where, 'line': token['line'], 'column': token['column']}
             public = first(n, 'visibility_modifier') is not None
             canonical = '.'.join((*prefix, name))
-            target = g.symbol(where, canonical, kind, public, comment(n))
+            target = g.symbol(where, canonical, kind, public, comment(n),
+                              signature=header(n, field(n, 'body')) if kind == 'function' else None)
             if kind=='function':
                 methods.record(n,mod,name,target)
             if not target:

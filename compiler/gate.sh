@@ -32,9 +32,10 @@ if [[ -n "$(git ls-tree --name-only "$merge" -- .invaria)" ]]; then
 fi
 git diff --no-ext-diff --no-textconv --name-only --no-renames "$base" "$merge" -- \
   .github/workflows .github/actions .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS \
-  compiler integrations/mcp package.json package-lock.json .npmrc .gitattributes .gitignore .gitmodules vendor \
+  compiler integrations package.json package-lock.json .npmrc .gitattributes .gitignore .gitmodules vendor \
   skills/invaria-flow/scripts ':(glob)**/guide.json' ':(glob)**/invaria.json' \
-  ':(glob)**/invaria.analysis.json' >output/review/trusted-changes.txt
+  ':(glob)**/invaria.analysis.json' ':(glob)**/invaria.tests/**' docs/gate/evidence \
+  >output/review/trusted-changes.txt
 if [[ -s output/review/trusted-changes.txt ]]; then
   echo 'Trusted gate inputs changed. Independent review required.' >&2
   review=true

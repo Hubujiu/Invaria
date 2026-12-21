@@ -47,6 +47,14 @@ def at(src, node):
     return site
 
 
+def signature(node):
+    params = getattr(node, 'type_params', None)
+    generics = '[' + ', '.join(map(ast.unparse, params)) + ']' if params else ''
+    prefix = 'async ' if isinstance(node, ast.AsyncFunctionDef) else ''
+    result = ' -> ' + ast.unparse(node.returns) if node.returns else ''
+    return prefix + generics + '(' + ast.unparse(node.args) + ')' + result
+
+
 def problem(src, node, msg):
     graph['problems'].append(dict(**at(src, node), message=msg))
 
@@ -127,6 +135,7 @@ def declare(scope, owner=''):
             continue
         sid = key.replace('::', '#')
         graph['symbols'].append(dict(**at(scope.src, func), id=sid, kind='function',
+                                     signature=signature(func), signatureKind='syntax',
                                      name=name, doc=ast.get_docstring(func) or ''))
         if not scope.parent and not name.startswith('_'):
             graph['exports'][sid] = sid

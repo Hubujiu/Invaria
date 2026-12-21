@@ -1,0 +1,82 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { context, identity } from '../eval/inputs.mjs'
+import { receipt, validateReceipt, capabilityCheck, expectations } from '../eval/oracle.mjs'
+import { strictJSON } from '../snapshot.mjs'
+
+const active=context(), {manifest,inputs,database}=active
+const {capabilities:c}=manifest
+const observed={versions:{test:manifest.release},commands:c.commands,rules:c.rules,policyFields:c.policyFields,
+  projects:Object.keys(manifest.projects),stock:Object.keys(manifest.stock),
+  adapters:Object.entries(c.adapters).map(([id,[languages,extensions]])=>({id,languages,extensions}))}
+
+test('reviewed evaluation has the exact current package versions, surfaces, input tree and observations',()=>{
+  const report=active.verify()
+  assert.equal(report.rows.length,expectations(manifest).size)
+  assert.equal(report.summary.projects.top1,observed.projects.length)
+  assert.equal(report.summary.projects.direct,observed.projects.length)
+  assert.equal(report.summary.projects.unknown,observed.projects.length)
+  assert.equal(report.summary.categories.cli,observed.commands.length)
+  assert.equal(report.summary.categories.mcp,c.mcpTools.length)
+  assert(report.summary.cost.warehouse.compactFirst<report.summary.cost.warehouse.fullTokens)
+})
+
+test('sync detects new or removed commands, rules, projects, extensions, adapters and field names in either direction',()=>{
+  capabilityCheck(manifest,observed)
+  for(const key of ['commands','rules','projects','adapters','policyFields','stock']){
+    const list=observed[key]
+    for(const next of [list.slice(1),[...list,list[0]],[...list,key==='adapters'?{id:'new'}:'new']])
+      assert.throws(()=>capabilityCheck(manifest,{...observed,[key]:next}),/changed|duplicates/)
+  }
+  const changed=structuredClone(observed)
+  changed.adapters[0].extensions.push('.future')
+  assert.throws(()=>capabilityCheck(manifest,changed),/extensions changed/)
+  assert.throws(()=>capabilityCheck(manifest,{...observed,versions:{mcp:'0.0.0'}}),/mcp release/)
+  assert.throws(()=>strictJSON('{"id":"a","\\u0069d":"b"}','manifest'),/duplicate/)
+})
+
+test('one changed byte invalidates the evaluation, even with the same version, filenames and lengths',()=>{
+  const source={names:['a','b'],get:k=>Buffer.from(k)}
+  const a=identity(source),b=identity({...source,names:['b','a']})
+  assert.deepEqual(a,b)
+  assert.notEqual(a.sha256,identity({...source,get:k=>Buffer.from(k.toUpperCase())}).sha256)
+  const report=active.verify()
+  assert.throws(()=>validateReceipt(report,manifest,{...inputs,sha256:'0'.repeat(64)},database),/Stale eval inputs/)
+  assert.throws(()=>validateReceipt({...report,release:'1.1.1'},manifest,inputs,database),/Stale eval release/)
+})
+
+test('recomputing a checksum cannot bless a missed rule, wrong column, duplicate or removed case',()=>{
+  const {rows}=active.verify()
+  const reissue=data=>receipt(manifest,inputs,data,database)
+  assert.throws(()=>reissue(rows.slice(1)),/scenarios changed/)
+  assert.throws(()=>reissue([rows[1],...rows.slice(1)]),/duplicates/)
+  for(const [caseId,change] of [
+    ['policy/direct',o=>{o.fail[0]=o.fail[0].replace(':17',':18')}],
+    ['policy/relax-only',o=>{o.pr=[1,0,0]}],
+    ['stock/retry',o=>{o.quantities[2]=9}],
+    ['project/native/direct',o=>{o.fail[0]=o.fail[0].replace('#fast','#default')}],
+    ['project/java/unknown',o=>{o.exit=0;o.unknown=[]}],
+    ['project/python/public',o=>{o.exit=1;o.unknown=['UNCERTAIN@src/orders/checkout.py:1:1']}]
+  ]){
+    const copy=structuredClone(rows)
+    change(copy.find(r=>r.id===caseId).observed)
+    assert.throws(()=>reissue(copy),/Mismatched evidence/)
+  }
+})
+
+test('same-size aggregate tampering and edited SDK observations invalidate the archive',()=>{
+  const report=active.verify()
+  for(const change of [
+    r=>{r.summary.states.pass++;r.summary.states.unknown--},
+    r=>{r.rows.find(x=>x.id==='navigation/compact-route').observed.calls++},
+    r=>{r.database.preciseWrites++;r.database.uncertainWrites--},
+    r=>{r.sha256='f'.repeat(64)}
+  ]){
+    const altered=structuredClone(report)
+    change(altered)
+    assert.throws(()=>validateReceipt(altered,manifest,inputs,database),/Corrupt evaluation/)
+  }
+  const overspend=structuredClone(report.rows)
+  overspend.find(r=>r.id==='navigation/warehouse').observed.routeTokens=100000
+  assert.throws(()=>receipt(manifest,inputs,overspend,database),/budget exceeded/)
+})

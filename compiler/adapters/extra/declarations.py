@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import posixpath
 import pinvoke
 import lua_bindings
-from syntax import comment, field, first, text, walk
+from syntax import comment, field, first, text, walk, header
 
 # Qualifiers are syntax-level namespaces, not architectural modules.
 functions = {
@@ -138,7 +138,8 @@ class Unit:
         if self.lang == 'lua' and kind == 'function':
             export = text(field(field(n, 'name'), 'table')) == self.table if field(n, 'name') else False
         key = self.namespace + scope(n) + (name,)
-        target = self.g.symbol(self.site(container, body), name, kind, export, comment(container))
+        target = self.g.symbol(self.site(container, body), name, kind, export, comment(container),
+                               signature=header(n, body))
         if target:
             self.defs.append(Definition(n, key, target, body, kind))
             self.skip.add(identifier)

@@ -1,7 +1,7 @@
 {
   "name": "invaria-mcp",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "Read-only Invaria model server for local agents",
   "engines": { "node": ">=24" },

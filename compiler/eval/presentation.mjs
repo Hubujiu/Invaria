@@ -1,0 +1,112 @@
+import fs from 'node:fs'
+import { createHash } from 'node:crypto'
+const style=fs.readFileSync(new URL('./style.css',import.meta.url),'utf8')
+const pct=(a,b)=>(100*(1-a/b)).toFixed(1)+'%'
+const titles={market:'商店',mixed:'五语言仓库',warehouse:'十六语言仓库'}
+export function markdown({summary:s,database:d,inputs,release,sha256}) {
+  const p=s.projects
+  return [
+    '# Invaria '+release+' · 验收测评',
+    '',
+    '共 '+s.passed+' 项匹配预期。业务违规和证据不足都要正确拦截才能通过。',
+    '源文件集摘要为 `'+inputs.sha256+'`，结果摘要为 `'+sha256+'`。',
+    '',
+    '## 架构和源码',
+    '',
+    p.pass+' 个正常项目放行，'+p.direct+' 处直接写入精确定位，'+p.unknown+' 个不确定场景进入复核。中文短语首位命中 '+p.top1+' 次。',
+    '入口签名中 '+p.typed+' 项来自类型系统，'+p.syntax+' 项来自语法声明。样例只说明选定场景的表现。',
+    '',
+    '## 从业务短语到写入行',
+    '',
+    '| 仓库 | 文件数变化 | 全读 Token | 发现与路由 | 节省 | MCP 精简首轮 | MCP 完整首轮 |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...Object.entries(s.cost).map(([k,c])=>`| ${titles[k]} | ${c.files} → ${c.routeFiles} | ${c.fullTokens} | ${c.routeTokens} | ${pct(c.routeTokens,c.fullTokens)} | ${c.compactFirst} | ${c.fullFirst} |`),
+    '',
+    '使用 o200k_base。全读包含选定源码路径及内容。发现与路由包含查询参数、首位结果、路由参数与源码片段。MCP 首轮另计工具列表、说明、两次实际调用请求与返回文本。未调用模型。',
+    '',
+    '## 独立数据库观测',
+    '',
+    '本次核对归档中的 '+d.cases+' 条记录。'+d.writes+' 次写入尝试中 '+d.preciseWrites+' 次精确、'+d.uncertainWrites+' 次复核。'+d.nonWrites+' 个非写入样本有 '+d.reviewNonWrites+' 次保守拦截。实时重放另行执行。',''
+  ].join('\n')
+}
+const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约',navigation:'导航',cli:'CLI',mcp:'MCP'}
+const scenarios={public:'公开入口',direct:'越权写入',unknown:'不确定访问',pin:'签名匹配',drift:'签名漂移',navigate:'业务寻址'}
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function row({id,observed:o,adapters}) {
+  const [section,sample,scenario]=id.split('/')
+  const status=o.exit===undefined?'已验证':['放行','拦截','输入拒绝','独立审批'][o.exit]
+  const evidence=[...o.fail??[],...o.unknown??[],...o.proposal??[]]
+  const explanation=evidence[0]??(o.entry?o.entry+' → '+o.write:o.signature??o.query??o.tool??o.command??
+    (adapters?'入口可达 · '+adapters.join(' / '):'查看详情'))
+  const detail=JSON.stringify({...o,...(adapters?{adapters}:{})},null,2)
+  return `<details data-section="${section}" data-review="${o.unknown?.length?'unknown':o.review?'approval':''}"><summary>
+    <span>${sections[section]}</span><b>${esc(sample)}${scenario?' · '+scenarios[scenario]:''}</b>
+    <span class="result c${o.exit}">${status}</span><code>${esc(explanation)}</code><i aria-hidden="true">＋</i></summary>
+    <div class="detail"><b>${esc(id)}</b><pre>${esc(detail)}</pre></div></details>`
+}
+function controls(){
+  const all=[...document.querySelectorAll('details[data-section]')]
+  const search=document.querySelector('input'),select=document.querySelector('select')
+  const count=document.querySelector('output'),empty=document.querySelector('#empty')
+  function filter(){
+    const value=search.value.trim().toLowerCase(),group=select.value
+    let visible=0
+    for(const el of all){
+      const included=!group || el.dataset.section===group || el.dataset.review===group
+      el.hidden=!(included && el.textContent.toLowerCase().includes(value))
+      if(!el.hidden)visible++
+    }
+    count.textContent=visible+' / '+all.length
+    empty.hidden=visible>0
+  }
+  search.addEventListener('input',filter)
+  select.addEventListener('change',filter)
+  document.querySelector('button').addEventListener('click',()=>{
+    search.value=''
+    select.value=''
+    filter()
+    search.focus()
+  })
+  filter()
+}
+
+export function dashboard(report) {
+  const {summary:s,database:d,inputs,release,sha256,rows}=report,p=s.projects
+  const cost=Object.entries(s.cost).map(([k,c])=>`<div class="line">
+    <div><b>${titles[k]}</b><small>${c.files} → ${c.routeFiles} 个文件</small></div>
+    <div class="cost"><div>${c.routeTokens.toLocaleString('en-US')} / ${c.fullTokens.toLocaleString('en-US')} Token</div>
+      <div class="track"><div style="width:${c.routeTokens*100/c.fullTokens}%"></div></div></div>
+    <strong>−${pct(c.routeTokens,c.fullTokens)}</strong></div>`).join('')
+  const channels=Object.values(s.cost)
+  const script='('+controls.toString()+')()'
+  const options=Object.entries(sections).map(([k,label])=>`<option value="${k}">${label} · ${s.categories[k]}</option>`).join('')
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${createHash('sha256').update(script).digest('base64')}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Invaria ${esc(release)} · 验收测评</title><style>${style}</style></head><body>
+<header><div><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M2 8 15 1 28 8 15 15Z M2 15 6 13 15 18 24 13 28 15 15 22Z M2 22 6 20 15 25 24 20 28 22 15 29Z" fill="#4956fa"/></svg><b>Invaria</b><span>验收测评</span><code>v${esc(release)}</code><a href="#results">逐项核对 ↓</a></div></header>
+<main><section class="intro"><h1>库存写入必须经过库存所有者</h1><p>${s.passed} 项结果符合预期，覆盖 ${s.categories.cli} 个命令、${s.categories.mcp} 个 MCP 工具。样例中的违规和不确定访问都需要正确拦截。</p></section>
+<section class="cards">
+${[['正常项目',p.pass,'通过公开入口写入'],['直接写入',p.direct,'命中越权写入行列'],['静态证据不足',p.unknown,'已拦截，需人工复核'],['业务短语命中',p.top1,'首位命中入口与写入行']].map(([k,v,l])=>`<article><b>${k}</b><strong>${v} <em>/ ${p.pass}</em></strong><small>${l}</small></article>`).join('')}
+</section>
+<section class="panels"><article><h2>从业务短语找到源码</h2>
+<p>用 o200k_base 对比寻址和全量读取。寻址计入两次请求、首个匹配和源码片段。</p>
+${cost}
+<p>MCP 精简模式首次调用含工具说明，三组依次为 ${channels.map(c=>c.compactFirst).join('、')} Token。完整模式为 ${channels.map(c=>c.fullFirst).join('、')} Token。</p>
+</article><article><h2>数据库写入判定</h2>
+<p>单独核对 ${d.cases} 条归档观测。保守拦截与精确定位分开计数。</p>
+<div class="db"><strong>${d.preciseWrites}<em> / ${d.writes} 次写入精确定位</em></strong>
+<div class="track"><div style="width:${d.preciseWrites*100/d.writes}%"></div></div></div>
+<div class="legend">${d.uncertainWrites} 次写入需复核</div>
+<div class="stat"><span>非写入样本</span><b>${d.nonWrites} 次</b></div>
+<div class="stat"><span>其中保守拦截</span><b>${d.reviewNonWrites} 次</b></div>
+<p>仅反映这些样例的结果。签名核验与写入定位不能证明所有业务行为。</p>
+</article></section>
+<article id="results"><div class="toolbar"><h2>逐项证据 <output aria-live="polite"></output></h2>
+<select aria-label="分类"><option value="">全部分类</option>${options}<option value="unknown">证据不足</option><option value="approval">涉及审批</option></select>
+<input type="search" aria-label="查找证据" placeholder="查规则、语言或文件路径"><button>重置</button></div>
+<p>下表显示实测门禁决定。展开一行可核对诊断位置、PR 变化或导航证据。</p>
+${rows.map(row).join('')}<p hidden id="empty">未找到匹配项，试试重置筛选。</p></article>
+<footer>受测文件 ${inputs.files} 项 · 摘要 ${esc(inputs.sha256)}<br>测评结果 SHA-256 ${esc(sha256)}</footer></main>
+<script>${script}</script></body></html>\n`
+}

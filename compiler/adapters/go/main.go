@@ -156,7 +156,16 @@ func (g *group) declare(n ast.Node, name *ast.Ident, doc *ast.CommentGroup, kind
 	if obj.Exported() {
 		exports[id] = id
 	}
-	symbols = append(symbols, at(n, "id", id, "kind", kind, "name", label, "doc", strings.TrimSpace(doc.Text())))
+	declaration := at(n, "id", id, "kind", kind, "name", label, "doc", strings.TrimSpace(doc.Text()))
+	if fn, ok := obj.(*types.Func); ok {
+		s := types.TypeString(fn.Type(), nil)
+		if recv := fn.Type().(*types.Signature).Recv(); recv != nil {
+			s = types.TypeString(recv.Type(), nil) + "." + s
+		}
+		declaration["signature"] = s
+		declaration["signatureKind"] = "typed"
+	}
+	symbols = append(symbols, declaration)
 }
 func (g *group) collect(file *ast.File) {
 	for _, decl := range file.Decls {

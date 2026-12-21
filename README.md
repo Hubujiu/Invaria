@@ -4,6 +4,8 @@
 
 [运行指南](docs/gate/README.md) · [分派、宏、反射与数据库](docs/gate/boundaries.md) · [适配能力](docs/gate/interop.md) · [开发适配器](docs/gate/adapters.md) · [CI 与 MCP](docs/gate/production.md) · [验收记录](docs/gate/verification.md) · [AEL 与 Codebase Memory 实测](docs/gate/comparison.md) · [构建发行包](docs/gate/release.md)
 
+**0.6.0** 增加依赖约束、公开签名和[可核验的业务测试](docs/gate/contracts.md)。运行 `npm run demo:contracts` 后打开 `output/contracts/retry/index.html`，可以看到删除防重复扣库存逻辑后，库存为何从 12 减到 6。运行[版本同步测评](docs/gate/eval.md)可查看正常、越权和证据不足三类结果，以及实际 CLI 与 MCP 导航成本。
+
 打开完整版根目录的 `Invaria-16.html`，或在源码仓库完成 `npm run verify:all` 后打开 `output/Invaria-16.html`。可以切换 29 个 Git 项目、195 份场景地图，在业务说明、源码位置、PR 差异与 Agent 片段间下钻。
 
 ![五语言链路的写入路径与实际来源](docs/gate/evidence/hybrid-path.png)

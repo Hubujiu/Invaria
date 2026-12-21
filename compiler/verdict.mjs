@@ -1,7 +1,7 @@
 import { hash } from './snapshot.mjs'
 import fs from 'node:fs'
 
-export const release='0.5.0'
+export const release='0.6.0'
 
 // The embedded checksum detects broken transfers and accidental edits.
 // Authenticating a model from another trust domain requires a separate pin.
@@ -42,6 +42,7 @@ export function verdict(model) {
     engine: model.facts.engine, counts: model.counts,
     ...(model.checks?{variant:model.variant,checks:model.checks}:{}),
     ...(model.facts.skipped?{skipped:model.facts.skipped.length}:{}),
+    ...(model.contracts?{contracts:model.contracts}:{}),
     diagnostics, ...(pr && { pr: { base: pr.base, head: pr.head, added: pr.added.map(x => x.id),
       retained: pr.retained.map(x => x.id), fixed: pr.fixed, policy: pr.policy } }) }
 }

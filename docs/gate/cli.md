@@ -3,7 +3,7 @@
 用于受信任的工具目录。需要 Node.js 24 或更新版本。私有安装包随附 TypeScript、Dagre、Graphlib 和 diff，安装过程无需执行脚本。请先从可信渠道核对安装包摘要。
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund ./invaria-0.5.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund ./invaria-0.6.0.tgz
 bin=./node_modules/.bin/invaria
 sample=node_modules/invaria/examples/polyglot/typescript
 "$bin" --version
@@ -69,3 +69,29 @@ Rust 的 `target` 可显式声明平台，例如 `x86_64-unknown-linux-gnu`。�
 `findings --group-callbacks --model FILE` 汇总重复的开放回调。用响应中带 `contract` 的行的 `id` 查询 `findings --related ID --model FILE`，再用 `--offset` 和 `--limit` 翻页。配置、候选声明或 PR 状态不同的诊断分开列出，门禁判定保持不变。
 
 CI 应从可信基线加载工具，固定工具链，独立审批规则和工具变更，不运行候选分支的安装脚本、构建或测试。离线检查无需大模型或网络。
+
+## 用业务短语定位入口
+
+```sh
+model=build/invaria/model.json
+"$bin" find '预留库存' --limit 1 --model "$model"
+"$bin" search '预留库存' --locations --model "$model"
+"$bin" contracts --root "$sample"
+"$bin" deps inventory --model "$model"
+"$bin" trace 'src/inventory/api.ts#Reserve' stock --model "$model"
+"$bin" coverage --model "$model"
+```
+
+`find` 返回匹配的实体、符号、受信契约意图、有效解说和源码命中。入口行的 `routes` 可以直接传给 `route`。`search` 查找字面量，每个源代码行返回首个位置。两者支持 `--module`、`--limit` 和 `--offset`。字面量仅折叠 ASCII 大小写，列号从 1 开始，按 UTF-16 计数。
+
+`trace` 只遍历能确认的调用和末端状态访问。用 `impact stock --possible` 单查未决分派。`changes --model build/review/model.json` 读取 PR 变更前后的文件依赖，能找回已删除文件的调用者和受影响的验证测试。它采用保守的文件粒度，不能替代完整测试。
+
+可选的持久化字面索引仅供本机查询。将其保存在仓库外权限为 0700 的私有空目录，避免使用来自不可信分支的 SQLite 文件。模型变化时重新执行 `index`，它会复用未变的文件。查询会校验模型和数据库摘要，再对候选源文件逐行确认。短于三个字符的查询直接读模型。
+
+```sh
+cache=$(mktemp -d)
+"$bin" index --model "$model" --index "$cache"
+"$bin" search '预留库存' --model "$model" --index "$cache"
+```
+
+导航和建索引都保留原始门禁退出码。只读访问不会把违规 PR 变成通过。跨信任域传递时，另用独立渠道核对模型文件摘要。

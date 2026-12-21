@@ -46,6 +46,16 @@ jobs:
             examples/polyglot/{typescript,javascript,python,java,go,mixed} \
             examples/polyglot/{rust,c,cpp,csharp,kotlin,scala,swift,php,ruby,lua,dart,interop,bridge,django,hybrid,sqlite,cgo} \
             examples/boundaries/{native,dispatch,sqlalchemy,jdbc}
+      - name: Verify reviewed evaluation receipts on the base and merge tree
+        run: npm run eval:sync -- --candidate "$GITHUB_SHA"
+      - name: Replay only the trusted base benchmarks
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npm ci --prefix integrations/mcp --ignore-scripts --no-audit
+          export INVARIA_JAVA="$JAVA_HOME_21_X64/bin/java"
+          export INVARIA_PYTHON=/usr/bin/python3
+          export INVARIA_GO="$(command -v go)"
+          npm run eval:check
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:

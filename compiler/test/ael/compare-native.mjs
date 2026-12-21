@@ -97,8 +97,12 @@ try {
       }
     }
   }
+  assert.equal(comparisons.length,44)
+  assert.equal(new Set(comparisons.map(c=>c.project+'/'+c.scenario)).size,44)
+  assert.equal(comparisons.filter(c=>c.evidence).length,38)
+  fs.writeFileSync(path.join(tmp,'matrix.json'),json(comparisons))
+  fs.renameSync(path.join(tmp,'matrix.json'),path.join(out,'matrix.json'))
 } finally {
-  fs.writeFileSync(path.join(out,'matrix.json'),json(comparisons))
   fs.writeFileSync(path.join(out,'ael.txt'),log.join('\n\n')+'\n')
   fs.rmSync(tmp,{recursive:true,force:true})
 }

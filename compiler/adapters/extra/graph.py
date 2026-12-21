@@ -32,11 +32,13 @@ class Graph:
     def problem(self, site, message):
         self.add("problems", site, message=message)
 
-    def symbol(self, site, name, kind, export=True, doc="", ident=None, storage=None):
+    def symbol(self, site, name, kind, export=True, doc="", ident=None, storage=None, signature=None, typed=False):
         key = site["file"] + '#' + (ident or name)
         row = dict(**site, id=key, name=name, kind=kind, doc=doc or "")
         if storage:
             row['storage']=storage
+        if signature and kind == 'function':
+            row.update(signature=signature, signatureKind='typed' if typed else 'syntax')
         if key in self.ids and self.ids[key] != row:
             self.problem(site, "Ambiguous definition " + name)
             return None

@@ -555,7 +555,8 @@ def extract(profile, files):
             continue
         overload = len(names[pos['file'], decl.name]) > 1
         ident = decl.name + '@' + str(offset) if overload else decl.name
-        target = g.symbol(pos, decl.name, kind, decl.external and not overload, doc, ident)
+        target = g.symbol(pos, decl.name, kind, decl.external and not overload, doc, ident,
+                          signature=decl.spelling, typed=True)
         if target:
             symbols[key] = target
             if decl.abi:

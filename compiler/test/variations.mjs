@@ -88,3 +88,32 @@ export function variations(lang, original) {
   return { direct, uncertain, privateCall:original.replaceAll('Reserve','Hold'),
     line:prefix.length, column:prefix.at(-1).length+1 }
 }
+
+// Insert a real, type-correct new operation into checkout. Each write uses a
+// local alias so the check must bind symbols, not look for a particular spelling.
+export function variants(file, body) {
+  let src, write, unknown
+  if (/\.[jt]s$/.test(file)) {
+    src = "import { Stock as units } from '../ledger/data." + file.split('.').at(-1) + "'\n" + body
+    write = "const cache = units\n  cache.set(sku, 0)"
+    unknown = "const op = qty > 0 ? 'delete' : 'has'\n  units[op](sku)"
+  } else if (file.endsWith('.py')) {
+    src = 'from ledger.data import Stock as units\n' + body
+    write = 'cache = units\n    cache[sku] = 0'
+    unknown = 'getattr(units, sku)()'
+  } else if (file.endsWith('.java')) {
+    src = body
+    write = 'var cache = ledger.Data.Stock;\n        cache.put(sku, 0);'
+    unknown = 'ledger.Data.Stock.entrySet();'
+  } else {
+    src = body.replace('import "inventory"', 'import "inventory"\nimport "ledger"')
+    write = 'cache := ledger.Stock\n\tcache[sku] = 0'
+    unknown = 'forward(ledger.Stock)'
+  }
+  const insert = text => src.replace(/^([ \t]+)return /m, '$1' + text + '\n$1return ')
+  const direct = insert(write)
+  const uncertain = insert(unknown) + (file.endsWith('.go') ? '\nfunc forward(any) {}\n' : '')
+  const index = direct.indexOf('cache.', direct.indexOf('cache')+1)
+  const site = direct.slice(0,index === -1 ? direct.indexOf('cache[') : index).split('\n')
+  return { direct, uncertain, privateCall: body.replaceAll('Reserve','Hold'), line: site.length, column: site.at(-1).length+1 }
+}

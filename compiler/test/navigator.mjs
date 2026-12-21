@@ -17,7 +17,7 @@ const terminal='src/orders/terminal.cs',py='src/orders/checkout.py'
 function reader(t,m=model){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'invaria-reader-'))
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
-  for(const f of ['cli','query','snapshot','verdict','route'])fs.copyFileSync(
+  for(const f of ['cli','query','search','text-index','graph','dependencies','snapshot','verdict','route'])fs.copyFileSync(
     path.join(root,'compiler',f+'.mjs'),path.join(dir,f+'.mjs'))
   const text=json(m)
   fs.writeFileSync(path.join(dir,'model.json'),text)
