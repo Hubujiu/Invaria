@@ -1,10 +1,13 @@
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
-import { cases as repeated, separate } from '../test/drizzle-audit.mjs'
+import { cases as repeated, separate, source as drizzleSource } from '../test/drizzle-audit.mjs'
 import { specimen, file as drizzleFile } from '../test/drizzle-cases.mjs'
 import { goMethodFixture, client as goClient } from '../test/go-method-cases.mjs'
 import { lifetimeSource } from './lifetimes.mjs'
 import { handleFixture, client } from '../test/handle-cases.mjs'
+import { direct, uncertain, checkout as orderFile } from '../test/fixture.mjs'
+import { buildChanges } from '../test/policy-builds.mjs'
+import { base, sourcePatches } from './stock/cases.mjs'
 import { databaseTable, clientOptions, databaseView, classification } from './database-view.mjs'
 const style=fs.readFileSync(new URL('./style.css',import.meta.url),'utf8')
 const pct=(a,b)=>(100*(1-a/b)).toFixed(1)+'%'
@@ -45,60 +48,250 @@ const sections={project:'语言与框架',policy:'架构规则',stock:'库存契
 const scenarios={public:'公开入口',direct:'越权写入',unknown:'不确定访问',pin:'签名匹配',drift:'签名漂移',navigate:'业务寻址'}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const {sources,cases}=handleFixture()
-const checkout=sources[client].split('\n')
-const goCheckout=goMethodFixture().sources[goClient].split('\n')
-function handleDetail(id,o,go){
-  const {start,end}=go?o:cases.find(c=>c.id===id)
-  const code=(go?goCheckout:checkout).slice(start-1,end).map((text,i)=>(start+i)+'  '+text).join('\n')
-  const balance=([,one,,two])=>'12 → '+(one??'无记录')+' → '+(two??'无记录')
-  return `<p>依次预留 3 和 −2 件，库存变化为 <b>${esc(balance(o.runtime))}</b>。
-    ${o.alternate?'换用另一接收者后为 <b>'+esc(balance(o.alternate))+'</b>。':''}</p>
-    <code>${go?goClient:client}</code><pre>${esc(code)}</pre>`
+const goFixture=goMethodFixture()
+const drizzleGroups=[repeated,separate].map(group=>{
+  const text=drizzleSource(false,group)
+  const probes=group.map(c=>{
+    const body=specimen(c), start=text.slice(0,text.indexOf(body)).split('\n').length+1
+    return [c.id,{text,start,end:start+body.trim().split('\n').length-1}]
+  })
+  return new Map(probes)
+})
+const notes={
+  OWNER_WRITE:'绕过库存所有者，直接写入库存。',PRIVATE_ENTRY:'调用了库存所有者未公开的接口。',
+  ENTRY_SCOPE:'公开入口写入了未获授权的另一项数据。',UNCERTAIN:'无法确认这次访问是否会写入库存，需人工复核。',
+  UNRESOLVED:'无法确认调用目标，需人工复核。',LOST_WRITE_PATH:'原先能确认的写入路径已中断，需复核库存是否仍由指定入口更新。',
+  SIGNATURE:'公开入口的参数或返回值发生变化。',SIGNATURE_UNKNOWN:'无法确认公开入口的参数和返回值。',
+  BINDING:'无法将受保护的数据定位到唯一声明。',ENTRY:'无法找到唯一匹配的公开入口。',
+  UNOWNED:'新增源码没有归属模块。',EMPTY:'声明的模块没有对应源码。',DEPENDENCY:'模块访问了规则未授权的依赖。',
+  CYCLE:'模块形成了循环依赖。',LAYER:'依赖方向不符合规定的模块层级。',
+  TEST_REQUIRED:'缺少与本次变更匹配的可信测试记录。',TEST_FAILED:'库存行为测试失败，需修复后重试。',
+  POLICY_INVALID:'候选规则无效，无法完成对照。',POLICY_REVIEW:'规则或受保护测试发生变化，须由独立审核人确认。'
+}
+const pin=(id,title)=>`<a href="#case/${esc(id)}">${title}</a>`
+const small=text=>`<small>${esc(text)}</small>`
+const panel=(title,body)=>`<section><h3>${title}</h3>${body}</section>`
+const fact=(key,value)=>`<div class="measure"><span>${esc(key)}</span> <b>${esc(value)}</b></div>`
+const quantities=values=>values.map(n=>n??'无记录').join(' → ')
+
+// All source text comes from the same trusted fixtures as the observation.
+// Keep distinct columns on a single line, even for two awaits of one query.
+function source(file,text,start,end,sites){
+  const lines=text.split('\n').slice(start-1,end).map((line,i)=>{
+    const n=start+i,cols=new Set(sites.filter(s=>s.row===n).map(s=>s.col))
+    let code='',cursor=0
+    for(const col of [...cols].sort((a,b)=>a-b)){
+      const at=col-1
+      if(at<cursor || at>=line.length)continue
+      const token=line.slice(at).match(/^~?[\w$]+(?:(?:\.|::)[\w$]+)*!?/)?.[0]??Array.from(line.slice(at))[0]
+      code+=esc(line.slice(cursor,at))+'<mark>'+esc(token)+'</mark>'
+      cursor=at+token.length
+    }
+    return `<span class="src-line"><span class="lineno">${n}</span><span>${code}${esc(line.slice(cursor))}</span></span>`
+  })
+  return `<code class="filename">${esc(file)}</code><pre class="source">${lines.join('')}</pre>`
+}
+function site(value){
+  const [name,at]=value.split('@'),[,file,row,col]=at?.match(/^(?:(.*):)?(\d+):(\d+)/)??[]
+  return {name,file,row:Number(row),col:Number(col)}
+}
+function dispatchDetail(sample,o,go){
+  const {start,end}=go?o:cases.find(c=>c.id===sample)
+  const file=go?goClient:client,code=(go?goFixture.sources:sources)[file]
+  const calls=o.gate.length?o.gate:o.sites
+  const signals=calls.map(site),unknown=signals.some(s=>s.name==='UNRESOLVED')
+  const violation=signals.find(s=>['OWNER_WRITE','PRIVATE_ENTRY'].includes(s.name))
+  const read=signals.some(s=>s.name.startsWith('read.'))
+  const status=violation?'违规拦截':unknown?'需复核':'未见违规'
+  const changes=[o.runtime,o.alternate].filter(Boolean)
+  const extra=changes.find(a=>Number.isFinite(a[3])&&Number.isFinite(a[1])&&a[3]>a[1])
+  const error=changes.some(a=>a.some(v=>v==='panic'||String(v).endsWith('Exception')))
+  const why=violation?notes[violation.name]:unknown?
+    (error?'调用出现异常，无法确认有效的写入路径，需人工复核。':o.candidates?.length?
+      '运行时才会选择入口，可能调用未公开的方法，需人工复核。':'调用目标取决于运行时输入，需人工复核。'):
+    read?'只读库存，未发现越权写入。':'通过库存所有者公开的入口访问，未见违规。'
+  const run=a=>quantities([12,a[1],a[3]])
+  const balances=run(o.runtime)+(o.alternate?'　 /　'+run(o.alternate):'')
+  const test=panel('库存实测',small('每组从 12 件开始，依次请求预留 3 件、−2 件。')+
+    fact(o.alternate?(go?'传入 Guard':'传入 Worker'):'剩余件数',run(o.runtime))+
+    (o.alternate?fact(go?'传入 Writer':'传入 Guard',run(o.alternate)):'')+
+    (error?small('调用异常　'+o.runtime[0]):extra?
+      small('负数请求后，实测库存反增了 '+(extra[3]-extra[1])+' 件。'):''))
+  const evidence=panel('判定位置',source(file,code,start,end,signals)+
+    small(calls.join('　'))+(o.candidates??[]).map(c=>{
+      const [name]=c.split('@')
+      return small((c.endsWith(':entry')?'可能的公开入口　':'可能的内部方法　')+name.split('/').at(-1).split(':')[0])
+    }).join(''))
+  return {why,status,summary:'库存 '+balances,body:test+evidence}
 }
 function lifetimeDetail(id,o){
   const {input:{sources},client,worker,flag}=lifetimeSource(id)
-  const snippet=file=>`<code>${esc(file)}</code><pre>${esc(sources[file].trimEnd().split('\n').map((s,i)=>(i+1)+'  '+s).join('\n'))}</pre>`
+  const at=[...o.fail,...o.unknown,...o.trace.map(([kind,,p])=>kind+'@'+p),
+    ...o.proof.map(([,p])=>'definition@'+p)].map(site)
+  const snippet=file=>{
+    const text=sources[file].trimEnd()
+    return source(file,text,1,text.split('\n').length,at.filter(s=>s.file===file))
+  }
   const [before,,one,,two]=o.runtime
-  const why=o.unknown.length?'无法确认隐式调用的具体目标，先复核。':o.fail.length?
-    '订单通过对象的构造或清理调用了库存内部方法。':o.trace.length?'路径经过库存公开入口。':'当前构建中没有找到写入路径。'
-  return `<p>依次预留 3 和 −2 件，库存变化为 <b>${before} → ${one} → ${two}</b>。${why}
-    ${flag===undefined?'':'构建参数 BYPASS='+flag+'。'}</p>${snippet(client)}${snippet(worker)}`
+  const why=o.unknown.length?'无法确认隐式调用的具体目标，需复核。':o.fail.length?
+    (o.trace[0]?.[0]==='destructor'?'订单离开作用域时，析构函数调用了库存内部方法。':
+      '订单创建或清理对象时调用了库存内部方法。'):o.trace.length?'路径经过库存公开入口。':'当前构建中没有找到写入路径。'
+  const status=o.unknown.length?'需复核':o.fail.length?'违规拦截':'未见违规'
+  const balances=quantities([before,one,two])
+  const test=panel('库存实测',small('两次请求分别预留 3 件、−2 件。')+fact('剩余件数',balances)+
+    (two>one?small('负数请求后，库存增加了 '+(two-one)+' 件。'):'')+
+    (flag===undefined?'':fact('构建参数','BYPASS='+flag))+
+    small([...o.fail,...o.unknown].join('　'))+
+    (o.trace.length?small(o.trace.map(([,to])=>to.split('#').slice(1).join('#')).join(' → ')):''))
+  const evidence=panel('订单与生命周期',snippet(client)+snippet(worker))
+  return {why,status,summary:'库存 '+balances,body:test+evidence}
 }
 function submissionDetail(id,o){
   const [stock,archive,prepared,submitted,committed]=o.runtime
-  const statement=specimen([...repeated,...separate].find(c=>c.id===id))
-  return `<p>库存库 <b>12 → ${esc(stock)} 件</b>，归档库 <b>12 → ${esc(archive)} 件</b>。</p>
-    <p>准备 UPDATE ${esc(prepared)} 次，实际执行 ${esc(submitted)} 次，库存库提交 ${esc(committed)} 次行变更。
-    执行次数包含两个库。回滚前的操作仍要检查。</p>
-    <code>${esc(drizzleFile)}</code><pre>${esc(statement.trim())}</pre>`
+  const {text,start,end}=drizzleGroups.find(group=>group.has(id)).get(id)
+  const sites=o.gate.map(([name,row,col])=>({name,row,col}))
+  const breach=sites.some(s=>s.name==='OWNER_WRITE')
+  const why=!breach?(archive!==12?'归档库的余额改变了，库存库余额未变。':'运行时库存发生变化。')+'静态证据无法确认写入目标，需复核。':
+    id==='rolledBack'?'回滚恢复了库存，越权写入仍然发生过。':sites.some(s=>s.name==='UNRESOLVED')?
+      '已确认越权写入，另有数据库访问需复核。':submitted>1?
+        '同一次查询执行了多次更新，每次都绕过了库存所有者。':'绕过库存所有者，直接更新了库存库。'
+  const test=panel('两库实测',fact('库存库','12 → '+stock+' 件')+fact('归档库','12 → '+archive+' 件')+
+    small('两库共准备 '+prepared+' 次更新，实际执行 '+submitted+' 次。库存库提交了 '+committed+' 次行变更。'))
+  const at=[...new Set(sites.map(s=>s.row+':'+s.col))]
+  const evidence=panel('判定位置',source(drizzleFile,text,start,end,sites)+small('行列　'+at.join('　')))
+  return {why,status:breach?'写入拦截':'需复核',summary:'执行 '+submitted+' 次更新　库存 12 → '+stock+'　归档 12 → '+archive,body:test+evidence}
 }
-function row(record) {
+
+const gateLabels={
+  'relax-only':'订单模块直接改写库存。仅放宽规则不会消除原有违规。',
+  'clean-rule-edit':'源码检查通过，扩大库存所有者的范围仍须独立审批。',
+  'moved-write':'切换构建参数后，两个不同位置都能看到越权写入。',
+  'lost-build-path':'切换构建参数后，原先可确认的写入路径消失，需复核。',
+  'stricter-proposal':'收紧规则后，订单模块的一项依赖不再被允许。',
+  'waive-in-pr':'移除契约不能豁免已失败的库存测试。',
+  'read-allowed':'订单模块只读库存，未见越权写入。',repair:'改用公开入口后，原有越权写入已修复。',
+  'both-builds':'两种构建均通过了库存测试。','fast-repair':'修复后，两种构建均通过了库存测试。',
+  'fast-debit':'快速构建未通过库存测试，默认构建仍然通过。'
+}
+const stockFailures={initial:'首次扣减',idempotent:'重试防重扣',mismatch:'拒绝数量冲突',restore:'退还库存'}
+function gateSource(id,o,points) {
+  const {file,row}=points[0]??{}
+  if(!file?.startsWith('src/')||!row)return ''
+  let text
+  if(o.quantities)text=sourcePatches[id]?.[file]??base.sources[file]
+  else if(['relax-only','direct'].includes(id)&&file===orderFile)text=direct
+  else if(id==='dynamic'&&file===orderFile)text=uncertain
+  else if(Object.hasOwn(buildChanges,id))text=buildChanges[id]()[1].sources[file]
+  else if(['stricter-proposal','allow-list','layers'].includes(id))text=base.sources[file]
+  if(!text)return ''
+  const here=points.filter(p=>p.file===file)
+  return source(file,text,Math.max(1,Math.min(...here.map(p=>p.row))-1),Math.max(...here.map(p=>p.row))+1,here)
+}
+
+function gateDetail(id,o,delta) {
+  const old=[...o.fail,...o.unknown],next=o.proposal??[]
+  const points=[...old,...next].map(site),primary=points.find(p=>p.name!=='POLICY_REVIEW')??points[0]
+  const invalid=primary?.name==='POLICY_INVALID'
+  const review=!o.fail.length&&(o.unknown.length||primary?.name==='LOST_WRITE_PATH')
+  const status=invalid?'规则无效':review?'需复核':o.exit===1?'已拦截':o.review?'独立审批':'已放行'
+  const retryDrop=o.quantities?.[1]-o.quantities?.[2]
+  const why=o.failed?.includes('idempotent')&&retryDrop>0?
+    '库存行为测试失败。同一订单重试又扣了 '+retryDrop+' 件，释放后剩余 '+o.quantities.at(-1)+' 件。':
+    gateLabels[id]??notes[primary?.name]??(o.quantities?'库存契约核验通过。':'入口检查通过。')
+  let facts='',locations=''
+  if(o.quantities){
+    const failed=o.failed.map(k=>stockFailures[k]??k)
+    facts+=fact('剩余件数',quantities(o.quantities))+small('初始 → 首次预留 → 同单重试 → 冲突请求与释放后')+
+      small(failed.length?'未通过　'+failed.join('、'):'库存行为测试通过。')
+  }
+  if(o.pr){
+    const [added,kept,fixed]=o.pr
+    facts+=fact('基线诊断','新增 '+added+'　保留 '+kept+'　修复 '+fixed)
+  }
+  if(o.review){
+    facts+=small('规则或测试改动须独立审批。')
+    if(delta?.valid) {
+      const [wide,narrow,other]=delta.counts
+      facts+=fact('规则变化','放宽 '+wide+'　收紧 '+narrow+'　其他 '+other)
+      if(delta.baselineOnly)facts+=small('有 '+delta.baselineOnly+' 条基线诊断在候选结果中消失。')
+      facts+=small([...new Set(delta.rows.map(([,key])=>key))].join('、'))
+    }
+  }
+  for(const [build,state] of o.builds??[])facts+=fact('构建 '+build,({passed:'通过',failed:'未通过',required:'待补验证'})[state])
+  if(o.reason)facts+=small(({'missing-proof':'缺少证明','invalid-proof':'证明无效','missing-test':'缺少测试文件'})[o.reason]??o.reason)
+  if(o.signature)facts+=small((o.kind==='typed'?'类型系统':'语法声明')+'　'+o.signature)
+  if(old.length||next.length) {
+    locations+=gateSource(id,o,points)
+    if(old.length)locations+=small((o.pr?'基线　':'判定　')+old.join('　'))
+    if(next.length)locations+=small('候选　'+next.join('　'))
+  }
+  if(o.files?.length)locations+=small('源码变化　'+o.files.join('、'))
+  const summary=o.quantities?'库存 '+quantities(o.quantities):
+    primary?primary.file+' · '+primary.row+':'+primary.col:why
+  const body=(facts?panel(o.quantities?'契约实测':'检查结果',facts):'')+
+    (locations?panel('判定位置',locations):'')
+  return {why,status,summary,body}
+}
+
+function lookup(sample,o){
+  if(o.command||o.tool)return ['调用符合预期。','保留了输入模型的拦截结论，读取证据不会解除门禁。','输入被拒绝，符合预期。'][o.exit]
+  if(o.entry)return '用“'+o.query+'”找到入口 '+o.entry+'，写入位置为 '+o.write+'。'
+  if(o.routeFiles)return o.files+' 个文件中只需读取 '+o.routeFiles+' 个，'+(o.routeTokens??o.locationTokens)+' Token 即可定位。'
+  if(o.retained)return '仍保留 '+o.retained+' 条基线诊断，规则改动须独立审批。'
+  if(o.valid!==undefined)return '规则变更须独立审批，基线仍命中 '+o.baselineOnly+' 条候选中没有的诊断。'
+  if(o.rejected)return '已拒绝使用过期或损坏的索引。'
+  if(o.entries)return '找到 '+o.entries.length+' 个同名入口，需要先确认所属模块。'
+  if(o.possible!==undefined)return o.possible+' 处可能的调用单独列出，未计入确定调用。'
+  if(o.query)return o.after===0?'解说已过期，不再用于业务导航。':o.total===0?'未找到“'+o.query+'”的匹配结果。':
+    '业务短语“'+o.query+'”命中 '+(o.first??o.target)+'。'
+  if(o.change)return '源码'+(o.change==='removed'?'删除':'新增')+'后，仍可追溯受影响的实体。'
+  if(o.file||o.changed)return '通过受影响的调用链找到相关测试。'
+  if(o.hit||o.rows)return '查找结果已核对到具体文件、行和列。'
+  if(o.sites)return o.writes===0?'访问方式尚不确定，未计入写入。':o.calls===0?'记录了函数引用，未计入调用。':
+    '同一函数中的读写均已定位。'
+  if(o.repeat||o.prior)return '索引只重新处理发生变化的文件。'
+  if(o.responses)return '精简查询保留了门禁结果，返回消息共 '+o.responses+' Token。'
+  return '完整位置和计数已核对。'
+}
+function row(record,index) {
   const {id,observed:o,adapters,runtime}=record
   const [section,sample,scenario]=id.split('/')
-  const go=section==='go-method',dispatch=go||section==='jvm'
   const bucket=section==='database'?classification(o,runtime):''
-  const multi=section==='drizzle-audit'
-  const status=section==='native'&&o.unknown.length?'需复核':multi?(o.gate.some(g=>g[0]==='OWNER_WRITE')?'写入拦截':'需复核'):dispatch?(o.gate.length?(o.gate[0].startsWith('UNRESOLVED')?'需复核':'违规'):'无违规'):
-    ({review:bucket==='false-block'?'保守误报':'需复核',read:'读取',write:'写入拦截',none:'无写入'})[o.classification]??
-    (o.exit===undefined?'已验证':['放行','拦截','输入拒绝','独立审批'][o.exit])
-  const evidence=[...o.fail??[],...o.unknown??[],...o.proposal??[]]
-  const mark=record.snippet?.marks[0]
-  const explanation=multi?'UPDATE × '+o.runtime[3]+'　库存 12 → '+o.runtime[0]+'　归档 12 → '+o.runtime[1]:bucket?((mark?mark[0]+' · '+mark[1]+':'+mark[2]:(o.sites[0]?.[1]??'未发现写入'))+
-    '　库存 12 → '+(runtime.remaining??'无记录')):
-    evidence[0]??o.gate?.[0]?.toString()??o.sites?.[0]?.toString()??(o.entry?o.entry+' → '+o.write:o.signature??o.query??o.tool??o.command??
-      (adapters?'入口可达 · '+adapters.join(' / '):'查看详情'))
-  const detail=JSON.stringify({...o,...(adapters?{adapters}:{})},null,2)
-  const proof=bucket?databaseView(record,esc):`${section==='native'?lifetimeDetail(sample,o):dispatch?handleDetail(sample,o,go):multi?submissionDetail(sample,o):''}<pre>${esc(detail)}</pre>`
+  const gate=sample==='policy-verifier'?'stock/test_edit':'policy/'+sample.slice(7)
+  const pair=section==='navigation'&&sample.startsWith('policy-')?index.get(gate):null
+  let proof,summary,status
+  if(bucket){
+    const mark=record.snippet?.marks[0]
+    summary=(mark?mark[0]+' · '+mark[1]+':'+mark[2]:(o.sites[0]?.[1]??'未发现写入'))+'　库存 12 → '+(runtime.remaining??'无记录')
+    status=({review:bucket==='false-block'?'保守误报':'需复核',read:'读取',write:'写入拦截',none:'无写入'})[o.classification]
+    proof=databaseView(record,esc)
+  }else{
+    let detail
+    if(section==='go-method'||section==='jvm')detail=dispatchDetail(sample,o,section==='go-method')
+    else if(section==='native')detail=lifetimeDetail(sample,o)
+    else if(section==='drizzle-audit')detail=submissionDetail(sample,o)
+    else if(pair)detail=gateDetail(gate.split('/')[1],pair,o)
+    else if(o.fail)detail=gateDetail(section==='project'?'project/'+scenario:sample,o,index.get('navigation/policy-'+(sample==='test_edit'?'verifier':sample)))
+    else detail={why:lookup(sample,o),status:o.exit===1?'拦截保留':o.exit===2?'输入拒绝':'已验证'}
+    summary=detail.summary??detail.why
+    status=detail.status
+    const raw=JSON.stringify({...o,...(adapters?{adapters}:{})},null,2)
+    proof=`<div class="proof-title"><b>${esc(detail.why)}</b>${pin(id,'定位此例')}</div>
+      ${detail.body?'<div class="case-grid">'+detail.body+'</div>':''}
+      <details class="raw"><summary>原始证据 · JSON <code>${esc(id)}</code></summary><pre>${esc(raw)}</pre></details>`
+  }
+  const severity=['写入拦截','违规拦截','已拦截','规则无效'].includes(status)?'danger':
+    ['需复核','保守误报','输入拒绝','拦截保留'].includes(status)?'review':status==='独立审批'?'approval':'clear'
   return `<details id="case/${esc(id)}" data-section="${esc(section)}" data-client="${bucket?'client-'+esc(sample):''}" data-bucket="${bucket}" data-review="${o.classification==='review'?'db-review':o.unknown?.length?'unknown':o.review?'approval':''}"><summary>
     <span>${sections[section]}</span><b>${esc(sample)}${scenario?' · '+esc(section==='project'?scenarios[scenario]:scenario):''}</b>
-    <span class="result c${o.classification==='review'||multi||dispatch&&o.gate.length?1:o.exit}">${status}</span><code>${esc(explanation)}</code><i aria-hidden="true">＋</i></summary>
-    <div class="detail"><b>${esc(id)}</b>${proof}</div></details>`
+    <span class="result ${severity}">${status}</span><span class="synopsis">${esc(summary)}</span><i aria-hidden="true">＋</i></summary>
+    <div class="detail">${proof}</div></details>`
 }
 function controls(){
   const all=[...document.querySelectorAll('details[data-section]')]
   const search=document.querySelector('input'),select=document.querySelector('select')
   const count=document.querySelector('output'),empty=document.querySelector('#empty')
-  const texts=all.map(el=>el.textContent.toLowerCase())
+  const texts=all.map(el=>(el.id.slice(5)+' '+el.textContent).toLowerCase())
   const info=document.querySelector('#breakdown')
   function filter(target){
     const value=search.value.trim().toLowerCase(),group=select.value
@@ -151,7 +344,7 @@ function controls(){
   document.querySelector('button').addEventListener('click',()=>{
     search.value=''
     select.value=''
-    for(const el of all)el.open=false
+    for(const el of document.querySelectorAll('details[open]'))el.open=false
     update()
     search.focus()
   })
@@ -167,6 +360,7 @@ export function dashboard(report) {
       <div class="track"><div style="width:${c.routeTokens*100/c.fullTokens}%"></div></div></div>
     <strong>−${pct(c.routeTokens,c.fullTokens)}</strong></div>`).join('')
   const channels=Object.values(s.cost)
+  const index=new Map(rows.map(r=>[r.id,r.observed]))
   const script='('+controls.toString()+')()'
   const options=Object.entries(sections).map(([k,label])=>`<option value="${k}">${label} · ${s.categories[k]}</option>`).join('')
   return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
@@ -196,9 +390,9 @@ ${cost}
 <optgroup label="数据库判定"><option value="precise">写入精确拦截</option><option value="db-review">数据库复核</option><option value="write-review">写入需复核</option><option value="false-block">非写入仍拦截</option><option value="clean">非写入放行</option></optgroup>
 <optgroup label="数据库客户端">${clientOptions(rows,esc)}</optgroup></select>
 <input type="search" aria-label="查找证据" placeholder="查规则、语言或文件路径"><button>重置</button></div>
-<p>展开查看源码、运行结果与判定。试试 <a href="#case/native/localDestructor">C++ 析构</a>、<a href="#case/database/rusqlite/rollback">事务回滚</a>、<a href="#case/database/tag/late">延迟写入</a> 或 <a href="#case/jvm/openReceiver">动态分派</a>、<a href="#case/go-method/ReflectedConditional">Go 接口反射</a>、<a href="#case/drizzle-audit/twiceAwait">两次等待同一查询</a>。</p>
+<nav aria-label="典型场景"><span>典型场景</span>${pin('policy/relax-only','只放宽规则')}${pin('stock/retry','订单重复扣减')}${pin('database/rusqlite/rollback','事务回滚')}${pin('database/tag/late','延迟写入')}${pin('jvm/openReceiver','动态分派')}${pin('native/localDestructor','C++ 析构')}${pin('go-method/ReflectedConditional','Go 接口反射')}${pin('drizzle-audit/twiceAwait','同一查询执行两次')}</nav>
 <div id="breakdown" hidden>${Object.entries({precise:'明确越权','write-review':'写入需复核','false-block':'保守误报',clean:'非写入放行'}).map(([key,label])=>`<span>${label} <b data-count="${key}"></b></span>`).join('')}</div>
-${rows.map(row).join('')}<p hidden id="empty">未找到匹配项，试试重置筛选。</p></article>
+${rows.map(record=>row(record,index)).join('')}<p hidden id="empty">未找到匹配项，试试重置筛选。</p></article>
 <footer>受测文件 ${inputs.files} 项 · 摘要 ${esc(inputs.sha256)}<br>测评结果 SHA-256 ${esc(sha256)}</footer></main>
 <script>${script}</script></body></html>\n`
 }

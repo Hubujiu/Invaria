@@ -1,7 +1,7 @@
 {
   "browser": "156.0.8078.79",
   "offline": true,
-  "sha256": "d92e1786820b124409ba16d35162d309a98ee93d994d93a015db4a2efd7313ae",
+  "sha256": "b5cbdd4f481ba79514c04c8804363de01f8481ac6bcae6a6c86db85132b95e3f",
   "checks": [
     {
       "viewport": {
@@ -11,6 +11,8 @@
       "filters": true,
       "reset": true,
       "policyEvidence": true,
+      "rawRecords": 452,
+      "unknownReview": true,
       "jvmBalances": true,
       "goBalances": true,
       "repeatedUpdate": true,
@@ -30,6 +32,8 @@
       "filters": true,
       "reset": true,
       "policyEvidence": true,
+      "rawRecords": 452,
+      "unknownReview": true,
       "jvmBalances": true,
       "goBalances": true,
       "repeatedUpdate": true,

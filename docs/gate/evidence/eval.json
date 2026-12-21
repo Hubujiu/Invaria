@@ -3,7 +3,7 @@
   "release": "0.6.0",
   "inputs": {
     "files": 538,
-    "sha256": "68c8ddca28b0038803da9a26b89f92238c0ec3f908c391b4c0d35a850f6bfd0d",
+    "sha256": "45cbd1e87183a2e9431e873fb4d1c8cf52741c08e8c1f2612d3938cf5c1c77c7",
     "manifest": "5d588dc9939179402cd0c17dc47704dbe6cd46db967ea7e8fae98a44f4eb7dbb",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
@@ -33738,5 +33738,5 @@
       }
     }
   ],
-  "sha256": "2718e2cf01d3f8dd6a635379b5b45f2dcb0af1c69baf33e17c04da01d2b9295a"
+  "sha256": "98eec885e2f8fe41704f2cc8db649dd7fa6e48c97714202e6683c44affe21aa5"
 }
