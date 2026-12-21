@@ -70,7 +70,7 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 - 用安装后的 CLI 对 [60 个形参解构案例](evidence/release-ts-params-summary.json)实跑 68 次 `check`、68 次 `pr`、136 次带清单摘要的 `verify`。错误摘要两次均被拒绝，重新安装的 32 份重合清单逐字节相同。
 - [Git 对象核验](../../compiler/test/git_history.py)从 34 份归档还原 215 个带标签的源码快照，核对 220 个模型及其中 131 个 PR。对照了 1,390 份源码、5,089 个事实位置、167 个诊断与佐证位置和 57 个基线修复位置。按原文件逐段还原 107 个源码差异块、53 个策略差异块、2 个构建参数差异块和 1 个测试差异块。21 份验证输入中，18 份含可核对的观测，另 3 份缺失或无效。独立[负向测试](evidence/history-test.txt)逐项改坏 8 份模型，均被检出。
 - [独立复验](evidence/bundle-replay.txt)在 34 份新克隆中执行 81 次检查和 PR 比较，每次退出码、标准输出和六份产物逐字节一致。[工作流演练](evidence/workflow.txt)覆盖 28 个真实目录，另外六个仓库由测试动态生成或单独验证。基线对过期测评会拒绝放行。第二轮同时改动工具、规则和十处业务代码，十处绕写都被可信基线拦住。[独立业务仓演练](evidence/consumer-workflow.txt)覆盖 6 笔双亲合并，并检查未固定版本、合并父提交与审批结果。两个工作流均由 `actionlint` 做静态检查。GitHub 托管任务、分支规则和审批人需要部署方配置，未在远程仓库验证。
-- [主验收](evidence/checks.txt)包含 7 组 Node 测试，分别为 139、5、13、54、58、633、8 项，合计 910 项，无失败和跳过。[多语言运行时测试](evidence/runtime-extended.txt)另执行 67 项，包括编译链接的多语言动态库和负数请求。[MCP](evidence/mcp.txt)通过 8 项官方 SDK 客户端测试。[源码仓的完整回归](evidence/regression.txt)通过 552 项，历史本地服务测试只启用回环接口。各命令有重复测试，测评结果也单独计量，不能相加。
+- [主验收](evidence/checks.txt)包含 7 组 Node 测试，分别为 139、5、13、54、58、633、8 项，合计 910 项，无失败和跳过。[多语言运行时测试](evidence/runtime-extended.txt)另执行 67 项，包括编译链接的多语言动态库和负数请求。[MCP](evidence/mcp.txt)通过 8 项官方 SDK 客户端测试。[源码仓的完整回归](evidence/regression.txt)通过 572 项，历史本地服务测试只启用回环接口。各命令有重复测试，测评结果也单独计量，不能相加。
 - 对历史 SQLite 读取器做了[两种 UID 的对照](evidence/wal-comparison.txt)。在映射为 root 的隔离环境里，读库改变 WAL 的 ctime，旧读取器拒绝继续。WAL 字节和主库签名均相同。0.4.0 当时用普通用户在独立网络命名空间中重跑 465 项全部通过。未放宽旧读取器保护。该历史组件不在编译器发行包内。
 - [运行环境](evidence/doctor.json)记录 18 项适配器探测和版本。[独立安装](evidence/install.txt)在新目录、空 npm 缓存中离线完成。CLI 通过 [15 个前端](evidence/languages.json)的全部 18 项探测，重放十六语 Git 仓库的违规 PR 与修复。两次退出码、标准输出与六份报告均和源码版逐字节一致。负向测试分别损坏临时安装中的宏模块和 SQLite C 头文件，`doctor` 报告摘要不符并退出 2。CLI 命令行和完整离线包的依赖范围见[安装说明](cli.md)。[解压复验](evidence/distribution-smoke.txt)使用同一版 CLI 的预打包，核对离线阅读器、地图、MCP、测评过期检测与安装。最终交付的整包摘要在随附清单中单列。
 - Chromium 离线执行 118 组浏览器断言，覆盖全景、PR、源码行、解说过期、手机视口、跨页筛选和键盘操作。逐个渲染 220 个场景并比对内嵌模型的完整摘要。受环境对本地文件导航的限制，浏览器直接加载生成的 HTML 字节，未使用远程服务器，记录中没有外部请求或页面异常。[原始商店](evidence/browser.json) · [混合仓库](evidence/multi-browser.json) · [扩展](evidence/extended-browser.json) · [大图和长行](evidence/production-browser.json) · [分派、宏和框架](evidence/boundary-browser.json) · [合集](evidence/showcase-browser.json)
@@ -182,12 +182,18 @@ unshare -Ucn npm run benchmark
 
 `test:reports` 内置哈希、场景、图和结果一致性检查。要额外复验 SARIF，准备 `jsonschema` 与上述官方 schema，运行 `python3 -I compiler/test/reports.py --sarif-schema /path/to/sarif-schema-2.1.0.json`。`--record` 专供维护者在确认可信输出后刷新证据，会替换现有记录。[离线发行物](release.md)的复验从包含项目源码的工作目录执行 `unshare -Ucn bash compiler/test/distribution.sh /path/to/releases --full`，参数目录应包含校验清单和四件发行物。
 
+## 上线前的独立核对
+
+Git 源码仓的 `scripts/releases/0.6.0/cartons/` 含另一个从空目录创建的仓库。Python 工单经 Rust 的 `RequestCartons` 进入 C++ 换算箱数，再由 C 扣减库存。实际从 49 件发出 2 箱共 12 件。直接或借可写别名再多扣 1 件都剩 36 件。前者报告 `OWNER_WRITE`，后者在 `memoryview` 暴露绑定处报告 `UNCERTAIN`。源码、离线安装的 CLI、解压发行包各独立检查六个提交两次，分别比较退出码、输出和六份报告摘要。单独执行这个补充验收，不和固定测评相加。
+
+新增的 20 组 GitHub 配置检查回归已纳入 `npm test`。可以在可信 Git 源码仓运行 `node --test tests/github-*.test.mjs`。离线测试使用模拟的 GitHub CLI，验证规则集与经典保护字段差异、检查来源绑定、审批人、禁止自审、权限不足、分页和输出脱敏。它们不证明某个远端仓库已经启用保护。使用[只读命令与真实测试 PR](consumer.md)验证部署。
+
 ## 在新克隆和带历史样本的目录中重跑
 
 源码仓中的 `npm test` 同时覆盖编译器和历史工作台。它需要上文的编译器依赖，历史解析器另需安装了 `skills/invaria-flow/requirements-universal.txt` 的 CPython 3.12，将 `INVARIA_TEST_PYTHON` 和 `INVARIA_UNIVERSAL_PYTHON` 都指向该解释器，`INVARIA_GO` 指向 Go SDK 中的 `go`。本地服务测试用回环接口。完整离线发行包中同名的 `npm test` 只运行编译器核心测试。
 
-- [新克隆](evidence/regression-clean.txt)没有 Orbit Shop 工作目录、Saleor 历史和外部 HTTP 样本。552 项中 540 项通过，12 项因缺少外部样本跳过，零失败。锁与事务的行号、摘要检查复用随仓提供的两份 Saleor 源码归档，Orbit Shop 回归从本地 Git 包临时检出指定提交并核对指纹。
-- [完整样本](evidence/regression.txt)通过 552 项，零失败、零跳过。增加的 12 项中，6 项直接核对 Saleor 固定提交、历史差异和源位置，另 6 项对照外部 HTTP 源码。两轮均在只保留回环接口的网络隔离环境下执行。
+- [新克隆](evidence/regression-clean.txt)没有 Orbit Shop 工作目录、Saleor 历史和外部 HTTP 样本。572 项中 560 项通过，12 项因缺少外部样本跳过，零失败。锁与事务的行号、摘要检查复用随仓提供的两份 Saleor 源码归档，Orbit Shop 回归从本地 Git 包临时检出指定提交并核对指纹。
+- [完整样本](evidence/regression.txt)通过 572 项，零失败、零跳过。增加的 12 项中，6 项直接核对 Saleor 固定提交、历史差异和源位置，另 6 项对照外部 HTTP 源码。两轮均在只保留回环接口的网络隔离环境下执行。
 - 最初在 `e190af7` 从空目录运行时有四项失败。三项只读取了精简索引，另一项在加载时依赖本地 Orbit Shop 目录，导致该测试文件的三条用例只记为一次加载失败。修复后沿用原断言，错误版本、内容冲突和源码缺失仍会使测试失败。
 
-若要重跑全部 552 项，在可信工具仓根目录执行 `node scripts/restore-demo.mjs --saleor` 准备历史示例。首次准备 Saleor 会访问 GitHub，已有固定副本时脚本保留该目录。按 `model/interface-cases.json` 的版本、文件相对路径和摘要，在 `output/holdouts/` 或 `INVARIA_HTTP_COPIES` 指定的目录中放置 `mdn-library`、`node-cloud`、`go-cloud`、`go-wiki`、`go-outyet`、`fastapi` 六组源码共 22 份文件。无需安装或执行这些外部项目。准备好后再断网运行 `npm test`，同时核对 `fail` 和 `skipped`。复验现行库存编译器与地图使用 `npm run verify:all`，无需这些历史项目。
+若要重跑全部 572 项，在可信工具仓根目录执行 `node scripts/restore-demo.mjs --saleor` 准备历史示例。首次准备 Saleor 会访问 GitHub，已有固定副本时脚本保留该目录。按 `model/interface-cases.json` 的版本、文件相对路径和摘要，在 `output/holdouts/` 或 `INVARIA_HTTP_COPIES` 指定的目录中放置 `mdn-library`、`node-cloud`、`go-cloud`、`go-wiki`、`go-outyet`、`fastapi` 六组源码共 22 份文件。无需安装或执行这些外部项目。准备好后再断网运行 `npm test`，同时核对 `fail` 和 `skipped`。复验现行库存编译器与地图使用 `npm run verify:all`，无需这些历史项目。

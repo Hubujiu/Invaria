@@ -1,5 +1,5 @@
 > invaria-demo@0.6.0 test:distribution
-> bash compiler/test/distribution.sh output/v060-stage59
+> bash compiler/test/distribution.sh output/v060-stage61
 
 PASS archives, internal checksums, CLI and standalone HTML
 PASS warehouse reader, matching route, blocked PR and explanation
@@ -227,14 +227,14 @@ PASS no browser errors or external requests
 > invaria-mcp@0.6.0 test
 > node --test test.mjs
 
-✔ official MCP stdio transport discovers read-only tools, routes and traces four languages (370.677879ms)
-✔ MCP gate returns real blocked status, does not expose write APIs and rejects stale workspace queries (243.384703ms)
-✔ select one channel in the five-language hybrid without exposing the other channel source (210.990804ms)
-✔ server refuses a wrong pin before starting the protocol (188.87994ms)
-✔ compact discovery and routes use one read-only schema and exactly the CLI text (477.700916ms)
-✔ compact mode keeps blocked diagnostics, refuses stale models, and cannot expose other tools (890.076865ms)
-✔ build-specific MCP navigation keeps aggregate status and exact macro origin, compact or full (478.217179ms)
-✔ callback groups retain both build obligations and every original diagnostic ID (225.692585ms)
+✔ official MCP stdio transport discovers read-only tools, routes and traces four languages (372.274976ms)
+✔ MCP gate returns real blocked status, does not expose write APIs and rejects stale workspace queries (269.437277ms)
+✔ select one channel in the five-language hybrid without exposing the other channel source (224.047449ms)
+✔ server refuses a wrong pin before starting the protocol (173.850336ms)
+✔ compact discovery and routes use one read-only schema and exactly the CLI text (335.254945ms)
+✔ compact mode keeps blocked diagnostics, refuses stale models, and cannot expose other tools (235.747056ms)
+✔ build-specific MCP navigation keeps aggregate status and exact macro origin, compact or full (1342.018031ms)
+✔ callback groups retain both build obligations and every original diagnostic ID (260.158509ms)
 ℹ tests 8
 ℹ suites 0
 ℹ pass 8
@@ -242,7 +242,7 @@ PASS no browser errors or external requests
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 3313.980436
+ℹ duration_ms 3937.742042
 
 > invaria-demo@0.6.0 test:mcp:tokens
 > node integrations/mcp/measure.mjs

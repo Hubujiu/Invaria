@@ -12,8 +12,9 @@
 
 - 安装和执行分开。使用受信基线里的工具、锁文件、分析参数及依赖。标准分析不执行目标仓库的 Python 模块、安装脚本、go generate、cgo、Cargo、编译插件或应用。禁止将 PR 缓存作为分析器输入。按容器隔离不受信代码的解析，限 CPU、进程和内存，移除网络、密钥、宿主目录挂载和持久写权限。解析器本身也是需要更新的依赖。
 - 使用 [GitHub 工作流](../../.github/workflows/invaria.yml) 和 [gate.sh](../../compiler/gate.sh) 时，工作流定义必须由独立管理的规则集固定或由受保护的所有者强制审核。`pull_request` 事件的工作流文件也可能被提案修改。仅勾选一个同名的 required check 无法保证执行的是预期工具。
-- 在 GitHub Rulesets 中强制以最新目标分支为基线，并要求 `Invaria / required` 成功。保护工作流、CODEOWNERS、`compiler/`、`integrations/`、`docs/gate/evidence/`、锁文件、依赖资产、复用的 Python 辅助库及每个项目的 `invaria.json`、`invaria.analysis.json`、`guide.json` 和 `invaria.tests/`。要求独立 Code Owner 复核并使过期批准失效。
-- 设置 `invaria-policy` Environment，指定独立审批人并开启禁止自审、限制管理员绕过。验证生效后才设置该环境变量 `INVARIA_POLICY_REVIEW_ENABLED=true`。没有可信审批链就保持关闭。变量只是防误配置措施，无法验证管理员是否真的开启保护。
+- 在 GitHub Rulesets 中强制以最新目标分支为基线，并要求 `Invaria / required` 成功。按实际检查名与可信 App 绑定来源，并保证不同工作流的任务名唯一。保护工作流、CODEOWNERS、`compiler/`、`integrations/`、`docs/gate/evidence/`、锁文件、依赖资产、复用的 Python 辅助库及每个项目的 `invaria.json`、`invaria.analysis.json`、`guide.json` 和 `invaria.tests/`。要求独立 Code Owner 复核并使过期批准失效。
+- 设置 `invaria-policy` Environment，指定独立审批人并开启禁止自审、限制管理员绕过。验证生效后才设置该环境变量 `INVARIA_POLICY_REVIEW_ENABLED=true`。没有可信审批链就保持关闭。变量只是防误配置措施，无法验证管理员是否真的开启保护。GitHub 禁止自审约束部署发起人，仍要独立确认 PR 作者没有可用的自批渠道。
+- [接入核对](consumer.md#配置一次)给出上线前的只读检查命令。它在可信管理机上调用 GitHub API。不要将管理凭据传给 PR 检查，也不要拿检查结果替代独立审批。
 - 工具开发仓库的 CI 同时从基线执行 `eval:diff -- --candidate`，读取候选 Git 对象核对两份受审测评记录和[逐例变化](eval.md#跨版本测评对照)，且只执行基线的 `eval:check`。在新版本正式成为基线之前，应于独立受控环境复跑候选实现，检查评测用例、人工预期、测量结果和输入指纹。文件摘要一致只表明内容相符，不能证明提案者确实执行过测试。业务模板的项目列表应选用受信目录，在需要时设置 `INVARIA_SOURCES=app,packages`。不能从候选代码、标签或提交消息接收范围参数。脚本要求干净的受信检查目录及二父合并提交。工作流核对父提交、PR 编号、合并 SHA 和候选 SHA。脚本在本地再核对第一父提交及基线 HEAD。
 - [CI 范围检查](../../compiler/scope.mjs)单独审查已配置项目中移到分析目录之外或在外部新增、修改的源码、已知构建清单、脚本、可执行文件与符号链接。`scope-changes.txt` 非空会触发独立审批，防止把实现移出 `src/` 后直接放行。该检查属于 CI 工作流，单次 `check` 或 `pr` 仅覆盖指定源码目录。请在接入时核对项目列表、扩展名和构建清单，模板无法辨认任意自定义构建系统或其他项目中的代码。
 - 工作流的依赖安装和 Git fetch 需要网络。正式分析可放入预装依赖的无网容器，使用本地完整 Git 对象。禁止让编译进程访问 PR 写入的全局 Git 配置和插件。`--head` 直接读取 Git blob，不调用候选分支的过滤器或构建脚本。本地只演练了合并逻辑，没有在远端设置审批或运行 GitHub Actions。
