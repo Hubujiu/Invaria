@@ -7,6 +7,7 @@
 | `npm run eval:sync` | 对照包版本、命令、适配器、规范字段、规则、源码摘要、证据摘要、场景和各类覆盖情况。仅需生产依赖 | 否 |
 | `npm run eval` | 重新提取源码，检查规则，运行固定样例和真实 CLI、MCP 客户端，测量导航成本 | 否 |
 | `npm run eval:check` | 重新执行上述测评，逐项核对 [归档结果](evidence/eval.json) 并要求规范化后的文件字节一致 | 否 |
+| `npm run eval:audit` | 在本地复核已生成的 JSON、摘要和交互页与当前源码及受审记录完全一致，不覆盖输出 | 否 |
 | `npm run test:map:eval` | 用离线 Chromium 检查桌面和手机上的筛选、展开 PR 证据和重置 | 否 |
 | `npm run eval:record` | 全部符合人工预期后才替换受审结果，不能修改预期 | 是 |
 
@@ -21,6 +22,7 @@ npm run setup:analysis
 npm run eval:sync
 npm run eval:check
 npm run test:map:eval
+npm run eval:audit
 ```
 
 成功后打开 `output/eval/index.html`，或读取同目录的 `summary.md` 和 `result.json`。失败返回非零并写入 `failure.json`，不会把上轮成功结果当成本轮结果。

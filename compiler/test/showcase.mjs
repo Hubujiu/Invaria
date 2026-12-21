@@ -12,6 +12,7 @@ import { hash, json } from '../snapshot.mjs'
 import { verifyOutput } from '../publish.mjs'
 import { sarif, summary } from '../report.mjs'
 import { selectVariant } from '../verdict.mjs'
+import histories from './histories.json' with { type: 'json' }
 
 const out = path.join(root,'output')
 const audit=process.argv[2]==='--check'
@@ -24,7 +25,12 @@ function evidence(folder,name) {
 const first = evidence('polyglot','multi-report').languages
 const languages = {...first,...evidence('extended','extended-report').languages}
 const boundary=evidence('boundary','boundary-report').languages
-const projects = {warehouse:evidence('extended/warehouse','warehouse-report'),...boundary,hybrid:languages.hybrid,sqlite:languages.sqlite,django:languages.django,
+const extra=Object.fromEntries(Object.entries(histories).map(([id,h])=>{
+  const file=path.join(out,h.report)
+  const report=JSON.parse(fs.readFileSync(fs.existsSync(file)?file:path.join(root,'docs/gate/evidence',h.archive)))
+  return [id,h.key?report[h.key]:report]
+}))
+const projects = {warehouse:evidence('extended/warehouse','warehouse-report'),...extra,...boundary,hybrid:languages.hybrid,sqlite:languages.sqlite,django:languages.django,
   cgo:languages.cgo,bridge:languages.bridge,interop:languages.interop,
   mixed:evidence('polyglot/mixed','mixed-report'),market:evidence('accept','report'),...languages}
 const labels = {
@@ -48,12 +54,15 @@ let childPin
 let total = 0
 for(const [id,report] of Object.entries(projects)) {
   const states = []
-  const folder = boundary[id]?'boundary/'+id:id==='market'?'accept':(id==='mixed'||first[id])?
+  const history=histories[id]
+  const folder = history?history.folder:boundary[id]?'boundary/'+id:id==='market'?'accept':(id==='mixed'||first[id])?
     'polyglot/'+id:'extended/'+id
-  for(const [key,title] of Object.entries(scenarios)) {
-    const stamp = report.results.find(r=>r.name===key)
+  for(const [key,title] of Object.entries(history?.states??scenarios)) {
+    const name=(history?.prefix??'')+key
+    const stamp = report.results.find(r=>r.name===name)
+    if(history)assert(stamp?.['model.json'],id+' missing '+name)
     if(!stamp) continue
-    const recent = path.join(out,folder,key)
+    const recent = path.join(out,folder,name)
     const dir = fs.existsSync(path.join(recent,'model.json')) ? recent : path.join(root,'reports',id,key)
     const raw = fs.readFileSync(path.join(dir,'model.json'),'utf8')
     const model = JSON.parse(raw)
@@ -89,8 +98,9 @@ for(const [id,report] of Object.entries(projects)) {
     states.push({key,title,data:fast})
     total++
   }
-  assert(labels[id] && states.length >= 2,'Missing snapshots for '+id)
-  catalog.push({id,label:labels[id],states})
+  const label=history?.label??labels[id]
+  assert(label && states.length >= 2,'Missing snapshots for '+id)
+  catalog.push({id,label,states})
 }
 const template=fs.readFileSync(new URL('./showcase.html',import.meta.url),'utf8').replace(/\r\n?/g,'\n')
 const main=template.match(/<script>([\s\S]*?)<\/script>/)[1]

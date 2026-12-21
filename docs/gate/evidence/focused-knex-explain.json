@@ -1,0 +1,41 @@
+{
+  "revision": "41a54a3cf201",
+  "status": "blocked",
+  "exit": 1,
+  "requiresApproval": false,
+  "id": "18ce0bd80394efb8",
+  "origin": "trusted",
+  "rule": "UNRESOLVED",
+  "classification": "unknown",
+  "detail": "Unverified database client references SQLite table warehouse_stock (builder.delete)",
+  "at": {
+    "file": "src/catalog/tools.ts",
+    "line": 4,
+    "column": 6
+  },
+  "total": 1,
+  "offset": 0,
+  "rows": [
+    {
+      "file": "src/catalog/tools.ts",
+      "line": 4,
+      "column": 6,
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound builder.delete · warehouse_stock",
+        "spelling": {
+          "file": "src/catalog/tools.ts",
+          "line": 2,
+          "column": 12,
+          "end": 2
+        },
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 12,
+          "column": 1,
+          "end": 16
+        }
+      }
+    }
+  ]
+}

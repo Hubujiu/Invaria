@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { root } from './fixture.mjs'
 import { hash, json } from '../snapshot.mjs'
 import { route } from '../route.mjs'
+import histories from './histories.json' with { type: 'json' }
 
 const out=path.join(root,'output')
 const file=path.resolve(process.argv[2] ?? path.join(out,'Invaria-16.html'))
@@ -22,7 +23,7 @@ try{
   await page.setContent(fs.readFileSync(file,'utf8'))
   await view.locator('.node').first().waitFor()
   assert.equal(await view.locator('.node').count(),7)
-  assert.equal(await page.locator('#project option').count(),29)
+  assert.equal(await page.locator('#project option').count(),34)
   const inspector=await view.locator('.inspector').innerText()
   for(const label of ['预留批发商品','预留图书','预留样品','预留服装'])
     assert(inspector.includes(label),label)
@@ -104,6 +105,19 @@ try{
     await page.keyboard.press('Escape')
   }
   pass('offline sandbox selection tracks the exact build in the Agent route without dropping the aggregate finding')
+  await page.evaluate(()=>{location.hash='variants/fast'})
+  await page.waitForFunction(()=>document.getElementById('download').download==='Invaria-variants-fast.html')
+  await view.locator('.contract').filter({hasText:'预期 9，实际 8'}).waitFor()
+  await page.locator('#route').click()
+  await page.waitForFunction(()=>document.querySelector('#snippet').textContent.includes('BUILD fast'))
+  assert.match(await page.locator('#snippet').textContent(),/TEST_FAILED/)
+  await page.keyboard.press('Escape')
+  await view.locator('.builds select').selectOption('default')
+  await page.locator('#route').click()
+  await page.waitForFunction(()=>document.querySelector('#snippet').textContent.includes('BUILD default'))
+  assert.match(await page.locator('#snippet').textContent(),/TEST_FAILED/)
+  await page.keyboard.press('Escape')
+  pass('signed fast-only failure and measured quantity reach the offline map and Agent route')
   const options = await page.locator('#project option').evaluateAll(items=>items.map(el=>el.value))
   let total=0
   for (const project of options) {
@@ -115,20 +129,21 @@ try{
         await page.locator('#state').selectOption(key)
         await page.waitForFunction(name=>document.getElementById('download').download===name,'Invaria-'+project+'-'+key+'.html')
       }
-      const status=['good','fixed'].includes(key)?'pass':key==='review'?'review':'blocked'
+      const status=['good','fixed','formatting'].includes(key)?'pass':['review','test_edit'].includes(key)?'review':'blocked'
       await view.locator('.status.'+status).waitFor()
       const actual = await view.locator('#data').evaluate(el=>JSON.parse(el.textContent).model)
       const family=fs.existsSync(path.join(out,'boundary',project,'good'))?'boundary/'+project:
         project==='market'?'accept':fs.existsSync(path.join(out,'polyglot',project,'good'))?
         'polyglot/'+project:'extended/'+project
-      const recent=path.join(out,family,key,'model.json')
+      const history=histories[project]
+      const recent=path.join(out,history?.folder??family,(history?.prefix??'')+key,'model.json')
       const reference=fs.existsSync(recent)?recent:path.join(root,'reports',project,key,'model.json')
       assert.equal(hash(json(actual)),hash(fs.readFileSync(reference)),project+' '+key+' source, verdict and revision')
       total++
     }
   }
-  assert.equal(total,195)
-  pass('29 repositories and 195 rendered statuses and full model hashes')
+  assert.equal(total,220)
+  pass('34 repositories and 220 rendered statuses and full model hashes')
   assert.deepEqual(errors,[])
   pass('no browser errors or external requests')
   fs.writeFileSync(path.join(out,'showcase-browser.json'),json({

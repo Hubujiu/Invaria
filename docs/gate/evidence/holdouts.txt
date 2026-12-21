@@ -1,4 +1,4 @@
-> invaria-demo@0.5.0 test:holdouts
+> invaria-demo@0.6.0 test:holdouts
 > python3 -I compiler/test/holdouts.py --measure
 
 PASS callback grouping and complete expansion {"full":{"pages":37,"cliTokens":20168,"jsonTokens":12925,"count":289},"grouped":{"pages":1,"cliTokens":466,"jsonTokens":294,"count":4}}

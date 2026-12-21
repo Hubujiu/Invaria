@@ -1,7 +1,7 @@
 {
   "project": "examples/polyglot/c + tree-sitter-c release source subset",
   "digest": "7ba6de9e757ebad7ced8e7403b43688ae1929ee2cb559ad721d88c8ea1d2e077",
-  "modelSHA256": "cf9f13ea0cc9f396e215e5f1f682411b05f5e69c1999bbd31e22911fe77710d3",
+  "modelSHA256": "4822b5012ab8e59f64f52fe6b4b418d8a278b73d980c91ce24042e89f7d916b7",
   "encoding": "o200k_base",
   "pageSize": 8,
   "exit": 1,

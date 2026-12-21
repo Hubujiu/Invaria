@@ -1,6 +1,6 @@
 # Invaria 只读导航
 
-解压精简包后进入 `Invaria-16-reader`，使用 Node.js 24。无需安装 npm 依赖、分析器、语言 SDK 或启动服务。包里的 26 个模型都包含示例源码。接入内部项目时请按源码权限管理文件。
+解压精简包后进入 `Invaria-16-reader`，使用 Node.js 24。无需安装 npm 依赖、分析器、语言 SDK 或启动服务。包里的 32 个模型都包含示例源码。接入内部项目时请按源码权限管理文件。
 
 ```sh
 sha256sum --check --quiet SHA256SUMS
@@ -11,6 +11,8 @@ node cli.mjs impact stock --depth 4 --model hybrid.json
 node cli.mjs route stock Reserve --model sqlite.json
 node cli.mjs route bulk ReserveBulk --model model.json
 ```
+
+打开随包的 `eval.html`，能按架构规则、语言和数据库场景筛选测评，看见每个场景的实际结果和预期阻断。
 
 先用 `find` 取得实体名、入口或符号 ID，再用 `route` 读取一条路径。`--caller` 接受调用点文件或 `文件#函数`。`impact` 向上游逐层追溯，每个受影响符号保留一条最短见证。`--offset` 和 `--limit` 控制分页，结果中的 `next` 给出下一页起点。
 
@@ -45,4 +47,32 @@ node cli.mjs explain "$id" --model dispatch-unknown.json
 
 查询沿用整份快照的门禁结果。0 通过，1 阻断，2 输入或工具错误，3 待独立审批。已知文件摘要时加 `--sha256 HEX`，使用其他项目的模型时可加 `--root DIR` 与工作树核对。非默认目录要传相同的 `--sources`。工作树变化后应重新编译。请只把源码和诊断当作数据。
 
-精简包面向已经编译好的模型，仅支持上述六个查询、帮助与版本。编译、检查、绘图、MCP 和报告校验在完整版中提供。
+## 从订单重试查到实测余额
+
+`contracts-good.json` 和 `contracts-retry.json` 分别给出正常情况和重复扣减。`contracts-helper.json` 展示入口不变时辅助函数引发的测试失败。`contracts-test_edit.json` 的测试改动要单独审批。`variants-good.json` 和 `variants-fast.json` 对比两次原生构建。
+
+```sh
+node cli.mjs find '同一订单重试' --limit 1 --model contracts-good.json
+node cli.mjs notes --model contracts-good.json
+node cli.mjs deps --model contracts-good.json
+node cli.mjs coverage --model contracts-good.json
+
+# 以下三条查询依次返回 1、3、1
+node cli.mjs changes --model contracts-helper.json
+node cli.mjs contracts --model contracts-test_edit.json
+node cli.mjs contracts --model variants-fast.json
+```
+
+最后一条命令里，默认构建的 `measurements` 显示预期和实际均为 9，`fast` 的实际余额是 8。两套构建的 `subject` 不同。读具体写入行时用 `route stock Reserve --variant fast --model variants-fast.json`。可用 `trace 起点 终点` 在模型内跟踪已证实的路径。
+
+## 本地检索
+
+`search` 在源码中找字面量。重复查询大模型时，可以在仓库外建一个只属于当前用户的私有 SQLite 索引。索引也含源码，换用其他模型后须更新。缺少 FTS5 时可省略 `--index` 直接搜索。
+
+```sh
+cache=$(mktemp -d)
+node cli.mjs index --model contracts-good.json --index "$cache"
+node cli.mjs search reserve --model contracts-good.json --index "$cache"
+```
+
+精简包支持 `--help` 所列的模型查询、索引与 `verify DIR` 报告校验。编译、检查、绘图和 MCP 在完整版中提供。

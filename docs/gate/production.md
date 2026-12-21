@@ -6,9 +6,9 @@
 
 - 安装和执行分开。使用受信基线里的工具、锁文件、分析参数及依赖。标准分析不执行目标仓库的 Python 模块、安装脚本、go generate、cgo、Cargo、编译插件或应用。禁止将 PR 缓存作为分析器输入。按容器隔离不受信代码的解析，限 CPU、进程和内存，移除网络、密钥、宿主目录挂载和持久写权限。解析器本身也是需要更新的依赖。
 - 使用 [GitHub 工作流](../../.github/workflows/invaria.yml) 和 [gate.sh](../../compiler/gate.sh) 时，工作流定义必须由独立管理的规则集固定或由受保护的所有者强制审核。`pull_request` 事件的工作流文件也可能被提案修改。仅勾选一个同名的 required check 无法保证执行的是预期工具。
-- 在 GitHub Rulesets 中强制以最新目标分支为基线，并要求 `Invaria / required` 成功。保护工作流、CODEOWNERS、`compiler/`、`integrations/mcp/`、锁文件、依赖资产、复用的 Python 辅助库及每个项目的 `invaria.json`、`invaria.analysis.json` 和 `guide.json`。要求独立 Code Owner 复核并使过期批准失效。
+- 在 GitHub Rulesets 中强制以最新目标分支为基线，并要求 `Invaria / required` 成功。保护工作流、CODEOWNERS、`compiler/`、`integrations/`、`docs/gate/evidence/`、锁文件、依赖资产、复用的 Python 辅助库及每个项目的 `invaria.json`、`invaria.analysis.json`、`guide.json` 和 `invaria.tests/`。要求独立 Code Owner 复核并使过期批准失效。
 - 设置 `invaria-policy` Environment，指定独立审批人并开启禁止自审、限制管理员绕过。验证生效后才设置该环境变量 `INVARIA_POLICY_REVIEW_ENABLED=true`。没有可信审批链就保持关闭。变量只是防误配置措施，无法验证管理员是否真的开启保护。
-- 当前模板有 28 个示例分析根。真实仓库应将项目列表换成受信目录，在需要时设置 `INVARIA_SOURCES=app,packages`。不能从候选代码、标签或提交消息接收范围参数。脚本要求干净的受信检查目录及二父合并提交。工作流核对父提交、PR 编号、合并 SHA 和候选 SHA。脚本在本地再核对第一父提交及基线 HEAD。
+- 当前模板有 28 个示例分析根。工具开发仓库的 CI 同时从基线执行 `eval:sync -- --candidate`，读取候选 Git 对象核对受审测评记录，且只执行基线的 `eval:check`。在新版本正式成为基线之前，应于独立受控环境复跑候选实现，检查评测用例、人工预期、测量结果和输入指纹。文件摘要一致只表明内容相符，不能证明提案者确实执行过测试。真实仓库应将项目列表换成受信目录，在需要时设置 `INVARIA_SOURCES=app,packages`。不能从候选代码、标签或提交消息接收范围参数。脚本要求干净的受信检查目录及二父合并提交。工作流核对父提交、PR 编号、合并 SHA 和候选 SHA。脚本在本地再核对第一父提交及基线 HEAD。
 - [CI 范围检查](../../compiler/scope.mjs)单独审查已配置项目中移到分析目录之外或在外部新增、修改的源码、已知构建清单、脚本、可执行文件与符号链接。`scope-changes.txt` 非空会触发独立审批，防止把实现移出 `src/` 后直接放行。该检查属于 CI 工作流，单次 `check` 或 `pr` 仅覆盖指定源码目录。请在接入时核对项目列表、扩展名和构建清单，模板无法辨认任意自定义构建系统或其他项目中的代码。
 - 工作流的依赖安装和 Git fetch 需要网络。正式分析可放入预装依赖的无网容器，使用本地完整 Git 对象。禁止让编译进程访问 PR 写入的全局 Git 配置和插件。`--head` 直接读取 Git blob，不调用候选分支的过滤器或构建脚本。本地只演练了合并逻辑，没有在远端设置审批或运行 GitHub Actions。
 
@@ -96,17 +96,29 @@ node compiler/cli.mjs findings --group-callbacks --model "$model"
 }
 ```
 
-默认六个工具均为只读，名称为 `invaria_find`、`invaria_impact`、`invaria_route`、`invaria_findings`、`invaria_explain` 和 `invaria_read`。路由设置 `includeSource=false` 即可只取位置。模型有多个构建配置时，工具可选 `variant`。切换只影响查询范围，门禁仍汇总全体结果。分页上限 30 项，上游深度不超过 12，读取每次最多 12 行、每行最多 200 个 UTF-16 码元的正文，MCP 单次响应上限 32 KiB。输入只允许模型内已有源路径。源码和诊断来自仓库，需视为非可信数据，不能据其内容执行指令或放宽规则。
+默认注册 11 个只读工具，名称统一以 `invaria_` 开头。
+
+| 任务 | 工具 |
+| --- | --- |
+| 用业务解说、名称或源码字面量定位 | `find`、`search` |
+| 沿着允许的入口写入、跟踪已证实路径或查看局部源码 | `route`、`trace`、`read` |
+| 查模块依赖、上游影响或本次 PR 影响的测试 | `deps`、`impact`、`changes` |
+| 查分析范围、违规点和诊断依据 | `coverage`、`findings`、`explain` |
+
+可选 `--index 私有目录` 读取由同一模型提前建立的本地索引。服务不修改索引，快照过期时重新编译、更新索引并重启。`impact` 的 `possible=true` 只列出未确定候选，不会把候选当成已证实的调用。`trace` 最多 64 步。
+
+路由设置 `includeSource=false` 即可只取位置。模型有多个构建配置时，工具可选 `variant`。切换只影响查询范围，门禁仍汇总全体结果。分页上限 30 项，上游深度不超过 12，读取每次最多 12 行、每行最多 200 个 UTF-16 码元的正文，MCP 单次响应上限 32 KiB。输入只允许模型内已有源路径。源码和诊断来自仓库，需视为非可信数据，不能据其内容执行指令或放宽规则。
 
 在生成代码中遇到大量未决的间接调用时，先请求 `invaria_findings` 并设置 `groupCallbacks=true`。按回调声明、候选集合、构建、提案来源、PR 状态及诊断原因分组，确定违规逐项列出。`sites` 记录原始条数。传入 `related` 和含 `contract` 的诊断 ID 展开同一组。每页用 `next` 接续。展开和汇总是两种独立查询。响应仍包含全局拒绝或审批状态。
 
 ## 仅需写入路径的 Agent
 
-在上面的服务启动参数中追加 `--compact`。该模式只注册 `invaria_route`。使用同一份模型、摘要校验、工作区过期检查和响应上限。完整路径与 CLI 返回逐字节相同的纯文本，包括门禁和审批警告。需要影响面分析、逐行读取或结构化诊断时使用默认六工具模式。
+在上面的服务启动参数中追加 `--compact`。该模式只注册 `invaria_route`。使用同一份模型、摘要校验、工作区过期检查和响应上限。完整路径与 CLI 返回逐字节相同的纯文本，包括门禁和审批警告。需要影响面分析、逐行读取或结构化诊断时使用默认的 11 工具模式。
 
 | 传入参数 | 返回结果 |
 | --- | --- |
 | `{}` | 门禁状态、前 8 个实体、所有者和公开入口。有后续页时返回下一页偏移 |
+| `{"query":"同一订单重试"}` | 按业务语句发现候选入口，保留门禁状态和实体名 |
 | `{"offset":8}` | 下一批实体。偏移只用于发现实体 |
 | `{"entity":"stock","entry":"Reserve"}` | 写入约束、调用、入口和写入证据 |
 | `{"entity":"stock","entry":"Reserve","caller":"src/orders/terminal.cs","includeSource":false}` | 选择 C# 调用者，只取位置和约束，省略源码片段 |

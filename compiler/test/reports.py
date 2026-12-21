@@ -7,12 +7,18 @@ from pathlib import Path
 import shutil
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from release import ROOT,digest,REPORT_FILES,PACKAGE,verified_routes,verify_measurements,check_showcase,check_database_reports
+from release import (ROOT,digest,REPORT_FILES,PACKAGE,HISTORIES,outputs,verified_routes,
+                     verify_measurements,check_showcase,check_database_reports,check_evaluation)
+
+if not __debug__:
+    raise RuntimeError('Report checks require Python assertions')
 
 out=ROOT/'output'
 dest=ROOT/'docs/gate/evidence'
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--record',action='store_true')
+mode=parser.add_mutually_exclusive_group()
+mode.add_argument('--record',action='store_true')
+mode.add_argument('--reviewed',action='store_true',help='Require byte-identical reviewed archives and report inventory')
 parser.add_argument('--sarif-schema',type=Path,help='OASIS SARIF 2.1.0 schema, requires jsonschema')
 options=parser.parse_args()
 schema=None
@@ -53,7 +59,7 @@ def verify(folder, expected=None):
 records={}
 def add(path,name=None):
     target=name or path.name
-    if target in records or not path.is_file():
+    if (target in records and records[target]!=path) or not path.is_file() or path.is_symlink():
         raise ValueError(str(path))
     records[target]=path
 
@@ -62,31 +68,31 @@ totals=Counter()
 matrix={}
 good={}
 cli=0
-for folder,name in [('accept','report'),('polyglot','multi-report'),('polyglot/mixed','mixed-report'),
-                    ('extended','extended-report'),('extended/warehouse','warehouse-report'),('boundary','boundary-report')]:
-    base=out/folder
-    add(base/'report.json',name+'.json')
-    report=read(base/'report.json')
-    cases=report.get('languages',{('market' if folder=='accept' else base.name):report})
-    for key,r in cases.items():
-        assert r['isolated'],key
-        path=base/key if 'languages' in report else base
-        bundle=path/(key+'.bundle')
-        add(bundle)
-        cli+=len(r['results'])
-        statuses={}
-        for row in r['results']:
-            if 'model.json' not in row or row['name']=='map':
-                continue
-            statuses[row['name']]=verify(path/row['name'],row)
-            if row['name']=='good':
-                good[key]=row['model.json']
-        totals.update(statuses.values())
-        matrix[key]={'bundleSha256':digest(bundle),'statuses':statuses}
-        for txt in verified_routes(key,path,r):
-            if key in ('market','mixed','warehouse','hybrid','bridge','interop','sqlite','django','cgo','native','dispatch','sqlalchemy','jdbc'):
-                add(txt,('' if key=='market' else key+'-')+txt.name)
-assert (len(matrix),sum(totals.values()),cli)==(29,195,284),(len(matrix),totals,cli)
+for key,path,r,states in outputs(add):
+    assert key not in matrix and r['isolated'],key
+    bundle=path/HISTORIES.get(key,{}).get('bundle',key+'.bundle')
+    cli+=len(r['results'])
+    statuses={}
+    for row in r['results']:
+        if 'model.json' not in row or row['name']=='map':
+            continue
+        name=states.get(row['name'],row['name'])
+        assert name not in statuses,(key,name)
+        statuses[name]=verify(path/row['name'],row)
+        if name=='good':
+            good[key]=row['model.json']
+    totals.update(statuses.values())
+    matrix[key]={'bundleSha256':digest(bundle),'statuses':statuses}
+    for txt in verified_routes(key,path,r):
+        if key in HISTORIES:
+            add(txt,('contracts-' if not HISTORIES[key].get('key') else key+'-')+txt.name)
+        elif key in ('market','mixed','warehouse','hybrid','bridge','interop','sqlite','django','cgo','native','dispatch','sqlalchemy','jdbc'):
+            add(txt,('' if key=='market' else key+'-')+txt.name)
+assert (len(matrix),sum(totals.values()),cli)==(34,220,319),(len(matrix),totals,cli)
+add(out/'focused/reflect-runtime.json','focused-reflect-runtime.json')
+evaluation=check_evaluation()
+assert evaluation['release']==PACKAGE['version']
+assert digest(out/'eval/index.html')==read(out/'eval/browser.json')['sha256']
 views='hybrid hidden scope huge policy branches sqlite changeset corrected'.split()
 for folder in views:
     verify(out/'prod/views'/folder)
@@ -98,6 +104,9 @@ for folder,name,shots in [
         ('extended','extended-browser','interop-map interop-abi bridge-abi hybrid-abi cgo-abi bridge-pr cgo-pr interop-pr warehouse-map'),
         ('prod/views','production-browser','hybrid-path hybrid-pr scope path-mobile sqlite-write branches branches-mobile'),
         ('boundary','boundary-browser','native-map native-path native-pr native-mobile native-policy dispatch-path dispatch-pr dispatch-options orm-path orm-pr jdbc-path jdbc-pr'),
+        ('focused','focused-browser','cpp-review knex-review reflect-review'),
+        ('contracts','contracts-browser','contract-map contract-mobile contract-order_read contract-signature contract-retry contract-helper contract-pending contract-relaxed contract-fast'),
+        ('eval','eval-browser','eval eval-mobile'),
         ('','showcase-browser','showcase showcase-route showcase-pr showcase-mobile showcase-locations')]:
     path=out/folder
     log=path/('browser.json' if folder else 'showcase-browser.json')
@@ -120,10 +129,25 @@ samples=verify_measurements(measurement,good)
 if options.record:
     add(measurement)
 audit=dict(compiler=PACKAGE['version'],repositories=len(matrix),isolatedCliPairs=cli,
-           mcpSamplePins=samples,
+           mcpSamplePins=samples,evalCases=evaluation['passed'],evalSha256=evaluation['sha256'],
+           evalPageSha256=digest(out/'eval/index.html'),
            renderedViews=sum(totals.values()),statuses=dict(totals),browserChecks=browser_checks,
            showcaseSha256=html,additionalReports=extra,verifiedReportFiles=6*(sum(totals.values())+extra),
            sarifValidated=sum(totals.values())+extra if schema else 0,sarifSchemaSha256=schema)
+if options.reviewed:
+    stored=read(dest/'run.json')
+    for key,value in dict(**audit,projects=matrix).items():
+        if key in ('sarifValidated','sarifSchemaSha256') and not schema:
+            continue
+        if stored.get(key)!=value:
+            raise ValueError('Stale acceptance inventory '+key)
+    for name,f in records.items():
+        # Screenshots and browser versions depend on the machine. Check the
+        # actual page hashes and successful browser probes above instead.
+        if name.endswith(('.png','browser.json')):
+            continue
+        if digest(f)!=digest(dest/name):
+            raise ValueError('Stale record '+name)
 print(json.dumps(audit,indent=2))
 if options.record:
     dest.mkdir(parents=True,exist_ok=True)

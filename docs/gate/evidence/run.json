@@ -1,19 +1,22 @@
 {
-  "compiler": "0.5.0",
-  "repositories": 29,
-  "isolatedCliPairs": 284,
+  "compiler": "0.6.0",
+  "repositories": 34,
+  "isolatedCliPairs": 319,
   "mcpSamplePins": 10,
-  "renderedViews": 195,
+  "evalCases": 656,
+  "evalSha256": "407b0bd281e16b9694fd55e18386721c15d167a44a4c7ed18ba0d148a7179d9a",
+  "evalPageSha256": "83356bc2375ff305cfc37e94ac99a7bace2b9c9f6c7517dd58b4f0bf7fc0596d",
+  "renderedViews": 220,
   "statuses": {
-    "pass": 57,
-    "blocked": 111,
-    "review": 27
+    "pass": 68,
+    "blocked": 124,
+    "review": 28
   },
-  "browserChecks": 98,
-  "showcaseSha256": "a18b66621c1cbb4f830bd7dbeff731b5a9798377f822fabc965c29c6eb646cb7",
+  "browserChecks": 116,
+  "showcaseSha256": "c667d8609ce5cac1299b3117a671a385f3d3297cf5a537d484c054430df129fd",
   "additionalReports": 9,
-  "verifiedReportFiles": 1224,
-  "sarifValidated": 204,
+  "verifiedReportFiles": 1374,
+  "sarifValidated": 229,
   "sarifSchemaSha256": "c3b4bb2d6093897483348925aaa73af03b3e3f4bd4ca38cef26dcb4212a2682e",
   "projects": {
     "market": {
@@ -354,6 +357,56 @@
         "unknown": "blocked",
         "relaxed": "blocked",
         "review": "review"
+      }
+    },
+    "contracts": {
+      "bundleSha256": "7b20f3af051eec2b132a75d87a4a1ee543ce25d7610df1b7c1a938fba3b105f3",
+      "statuses": {
+        "good": "pass",
+        "order_read": "blocked",
+        "signature": "blocked",
+        "catalog_write": "blocked",
+        "retry": "blocked",
+        "helper": "blocked",
+        "formatting": "pass",
+        "test_edit": "review",
+        "pending": "blocked",
+        "relaxed": "blocked",
+        "fixed": "pass"
+      }
+    },
+    "variants": {
+      "bundleSha256": "d28aefa44e457ab3d11aee33bcb5586ee56772c99ef3091e8e126b7e4ab70268",
+      "statuses": {
+        "good": "pass",
+        "pending": "blocked",
+        "replay": "blocked",
+        "fast": "blocked",
+        "fixed": "pass"
+      }
+    },
+    "focused-cpp": {
+      "bundleSha256": "659828262b95a7747b95d7cf796ab41c80f7ca734c2a64a22d3be88270cf3273",
+      "statuses": {
+        "good": "pass",
+        "pr": "blocked",
+        "fixed": "pass"
+      }
+    },
+    "focused-knex": {
+      "bundleSha256": "f6e930de6ce061b4ff7bde1121a78bbe784c626993b77f0fe8c5faf52a215eca",
+      "statuses": {
+        "good": "pass",
+        "pr": "blocked",
+        "fixed": "pass"
+      }
+    },
+    "focused-reflect": {
+      "bundleSha256": "f533fcfac2de5085b96143262d1c75039999382bd09ebd9fc4e12467136e4964",
+      "statuses": {
+        "good": "pass",
+        "pr": "blocked",
+        "fixed": "pass"
       }
     }
   }

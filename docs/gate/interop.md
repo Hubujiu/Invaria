@@ -46,7 +46,7 @@ node compiler/cli.mjs pr --root output/interop-history --base bad --head fixed -
 | `npm run verify:extended` | 仅扩展检查、跨语言与 50 文件全仓回放及浏览器 |
 | `npm run test:runtime` | 单独编译运行受控正反例及同一棵 50 文件树的 13 条路径。需要 [记录中的语言工具链](evidence/runtime-extended.txt)，包括 cc、c++、nm、rustc、Mono、Kotlin、Scala、Swift、PHP、Ruby、Lua、Dart。此步骤不能用于不可信 PR |
 | `npm run test:workflow` | 从新的本地 Git 仓库演练 28 个项目的两次合并。源码检出时需已填充的 npm 缓存，完整离线包可从本地归档填充空缓存。Python 资产使用本地 vendor 或已安装的 .invaria |
-| `npm run test:bundles` | 从证据目录独立克隆 29 份 Git 历史，比较已有哈希。需使用相同工具版本 |
+| `npm run test:bundles` | 从证据目录独立克隆 34 份 Git 历史，比较 81 组退出码和产物摘要。需使用相同工具版本 |
 | `npm run verify:boundaries` | 从空索引检查反射与动态调用、配置与宏、跨框架绕写，验证原始行号、候选声明和构建切换 |
 | `npm run test:runtime:boundaries`、`npm run test:runtime:clients`、`npm run test:orm` 和 `npm run test:jdbc` | 用真实运行时及 SQLite 复核受审样例。工具与限制见[分派、宏、反射和 ORM](boundaries.md) |
 | `npm run test:holdouts` | 只读已锁定的外部源码切片。源码检出后可先用 `npm run test:holdouts -- --fetch` 下载并验证摘要。离线包自带三份上游归档。加 `-- --measure` 可[测量回调汇总](evidence/callback-cost.json)，需要开发依赖中的分词器 |

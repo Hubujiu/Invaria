@@ -1,9 +1,141 @@
-> invaria-demo@0.5.0 test:workflow
+> invaria-demo@0.6.0 test:workflow
 > bash compiler/test/workflow.sh
 
 Seeded an empty npm cache from local production archives
 
-added 4 packages in 963ms
+added 4 packages in 642ms
+
+> invaria-demo@0.6.0 eval:sync
+> node compiler/eval/run.mjs --sync --candidate f9809e02226a885906d830f7c602fd134ad57c89
+
+{
+  "mode": "sync",
+  "release": "0.6.0",
+  "inputs": {
+    "files": 492,
+    "sha256": "10e92ba732c80da4b8ae9d46c6798c61df6d3bda7c5e2f2b6da19e1d07e1d368",
+    "manifest": "9a676ebd8582c3137c5c1efea2c734b6a5dbdbaeff7fc5df587cb72f053bb361",
+    "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
+  },
+  "sha256": "407b0bd281e16b9694fd55e18386721c15d167a44a4c7ed18ba0d148a7179d9a",
+  "passed": 656,
+  "failed": 0,
+  "categories": {
+    "policy": 41,
+    "stock": 8,
+    "project": 156,
+    "cli": 23,
+    "mcp": 11,
+    "navigation": 21,
+    "database": 396
+  },
+  "states": {
+    "pass": 59,
+    "violation": 67,
+    "unknown": 49,
+    "review": 2,
+    "proposalBlocked": 2
+  },
+  "projects": {
+    "direct": 26,
+    "pass": 26,
+    "unknown": 26,
+    "typed": 10,
+    "syntax": 16,
+    "top1": 26
+  },
+  "cost": {
+    "market": {
+      "files": 12,
+      "routeFiles": 3,
+      "fullTokens": 1452,
+      "routeTokens": 302,
+      "compactFirst": 474,
+      "fullFirst": 2137
+    },
+    "mixed": {
+      "files": 12,
+      "routeFiles": 2,
+      "fullTokens": 611,
+      "routeTokens": 230,
+      "compactFirst": 401,
+      "fullFirst": 2067
+    },
+    "warehouse": {
+      "files": 50,
+      "routeFiles": 3,
+      "fullTokens": 2663,
+      "routeTokens": 261,
+      "compactFirst": 433,
+      "fullFirst": 2100
+    }
+  },
+  "candidate": {
+    "mode": "merge-tree",
+    "release": "0.6.0",
+    "inputs": {
+      "files": 492,
+      "sha256": "10e92ba732c80da4b8ae9d46c6798c61df6d3bda7c5e2f2b6da19e1d07e1d368",
+      "manifest": "9a676ebd8582c3137c5c1efea2c734b6a5dbdbaeff7fc5df587cb72f053bb361",
+      "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
+    },
+    "sha256": "407b0bd281e16b9694fd55e18386721c15d167a44a4c7ed18ba0d148a7179d9a",
+    "passed": 656,
+    "failed": 0,
+    "categories": {
+      "policy": 41,
+      "stock": 8,
+      "project": 156,
+      "cli": 23,
+      "mcp": 11,
+      "navigation": 21,
+      "database": 396
+    },
+    "states": {
+      "pass": 59,
+      "violation": 67,
+      "unknown": 49,
+      "review": 2,
+      "proposalBlocked": 2
+    },
+    "projects": {
+      "direct": 26,
+      "pass": 26,
+      "unknown": 26,
+      "typed": 10,
+      "syntax": 16,
+      "top1": 26
+    },
+    "cost": {
+      "market": {
+        "files": 12,
+        "routeFiles": 3,
+        "fullTokens": 1452,
+        "routeTokens": 302,
+        "compactFirst": 474,
+        "fullFirst": 2137
+      },
+      "mixed": {
+        "files": 12,
+        "routeFiles": 2,
+        "fullTokens": 611,
+        "routeTokens": 230,
+        "compactFirst": 401,
+        "fullFirst": 2067
+      },
+      "warehouse": {
+        "files": 50,
+        "routeFiles": 3,
+        "fullTokens": 2663,
+        "routeTokens": 261,
+        "compactFirst": 433,
+        "fullFirst": 2100
+      }
+    }
+  }
+}
+PASS base receipts and merge-tree reader with production dependencies only
+PASS stale normal merge blocked without executing it
 normal 28 project roots
 0-market pass  review=false
 1-typescript pass  review=false
@@ -33,6 +165,7 @@ normal 28 project roots
 7-rust pass  review=false
 8-c pass  review=false
 9-cpp pass  review=false
+PASS stale violation merge blocked without executing it
 Trusted gate inputs changed. Independent review required.
 Invaria blocked examples/polyglot/interop. Inspect the review artifact.
 Invaria blocked examples/polyglot/bridge. Inspect the review artifact.

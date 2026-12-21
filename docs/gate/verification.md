@@ -1,9 +1,15 @@
 
-# 库存写入所有权验收 · 0.5.0
+# 库存写入所有权验收 · 0.6.0
 
 [机器记录和项目状态](evidence/run.json) · [运行说明](interop.md) · [生产接入](production.md) · [能力对照](comparison.md) · [证据索引](evidence/README.md)
 
-## 如何检查新覆盖的四类边界
+## 两次扣减与两套构建
+
+同一订单重试，正常库存依次为 12、9、9，错误实现为 12、9、6。修改辅助函数也能触发失败。独立签名只对指定输入有效。更改验证脚本须单独审批，删除约束无法抹去基线判定。
+
+[订单历史](evidence/contracts-report.json) · [重试违规](evidence/contract-retry.png) · [原生构建](evidence/contracts-native-report.json) · [快速构建实测](evidence/contract-fast.png) · [测评看板](evidence/eval.png) · [逐项预期与实测](evidence/eval.json)
+
+## 如何检查四类边界
 
 以 [Java 反射候选](evidence/dispatch-options.png) 为例。地图在 `Checkout.java:9:26` 显示无法静态确定的目标，点开可分别查看公开方法和未公开方法。真实执行同一负数请求，前者保留 9 件，后者变成 11 件。门禁继续阻断，模型里没有伪造调用边。
 
@@ -19,7 +25,7 @@
 
 ## 门禁结果
 
-16 个单语言仓库和 10 个集成仓库使用**逐字节相同**的 `invaria.json`。每个项目从空索引构建 Git 提交。其余三个项目是 TypeScript 商店、五语混合仓库和包含 13 个库存实体的十六语仓库。29 个仓库均可通过 [Git 包](evidence/)克隆。
+16 个单语言仓库和 10 个集成仓库使用**逐字节相同**的 `invaria.json`。每个项目从空索引构建 Git 提交。另有 TypeScript 商店、五语混合仓库和包含 13 个库存实体的十六语仓库。还收录了三组动态行为 PR 和两组签名契约历史。34 个仓库均可通过 [Git 包](evidence/)克隆。
 
 | 单规则项目的场景 | 退出码 | 26 个项目共同预期 |
 | --- | ---: | --- |
@@ -34,13 +40,13 @@
 
 [动态边界报告](evidence/boundary-report.json) · [五语报告](evidence/multi-report.json) · [扩展报告](evidence/extended-report.json) · [TypeScript 商店](evidence/report.json) · [五语混合](evidence/mixed-report.json) · [十六语混合](evidence/warehouse-report.json)
 
-- 在隔离网络命名空间中完成 284 对 CLI 验证，覆盖 195 份场景，57 通过、111 阻断、27 待审批。额外 9 份边界报告一并校验，共核对 1,224 份报告文件，204 个 SARIF 文件通过 [OASIS 2.1.0 格式](https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json)的 Draft 4 校验。校验用的 schema 摘要见[运行记录](evidence/run.json)。格式校验没有向任何代码托管平台上传报告。
-- [独立复验](evidence/bundle-replay.txt)在 29 份新克隆中执行 56 次 PR 比较，每次退出码、标准输出和六份产物逐字节一致。[工作流演练](evidence/workflow.txt)覆盖 28 个真实目录，另一个仓库由测试动态生成。第二轮同时改动工具、规则和十处业务代码，十处绕写都被可信基线拦住。工作流由 `actionlint` 做静态检查。GitHub 托管任务、分支规则和审批人需要部署方配置，未在远程仓库验证。
-- [主测试](evidence/checks.txt)中六组 53、5、13、54、53、329 项均通过，共 507 项，无跳过。[运行时测试](evidence/runtime-extended.txt)额外执行 67 项，包含真实编译链接的多语言动态库和负数绕检。[MCP](evidence/mcp.txt)通过八项官方 SDK 客户端测试。[历史回归](evidence/regression.txt)的 466 项包含部分主测试，不应相加。历史本地服务测试单独启用了回环接口。
+- 在隔离网络命名空间中完成 319 对 CLI 验证，覆盖 220 份场景，68 通过、124 阻断、28 待审批。额外 9 份边界报告一并校验，共核对 1,374 份报告文件，229 个 SARIF 文件通过 [OASIS 2.1.0 格式](https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json)的 Draft 4 校验。校验用的 schema 摘要见[运行记录](evidence/run.json)。格式校验没有向任何代码托管平台上传报告。
+- [独立复验](evidence/bundle-replay.txt)在 34 份新克隆中执行 81 次检查和 PR 比较，每次退出码、标准输出和六份产物逐字节一致。[工作流演练](evidence/workflow.txt)覆盖 28 个真实目录，另外六个仓库由测试动态生成或单独验证。基线对过期测评会拒绝放行。第二轮同时改动工具、规则和十处业务代码，十处绕写都被可信基线拦住。工作流由 `actionlint` 做静态检查。GitHub 托管任务、分支规则和审批人需要部署方配置，未在远程仓库验证。
+- [上一版本的主测试](evidence/checks.txt)中六组 53、5、13、54、53、329 项均通过，共 507 项，无跳过。[运行时测试](evidence/runtime-extended.txt)额外执行 67 项，包含真实编译链接的多语言动态库和负数绕检。[MCP](evidence/mcp.txt)通过八项官方 SDK 客户端测试。此前[历史回归](evidence/regression.txt)的 466 项包含部分主测试，不应相加。历史本地服务测试单独启用了回环接口。
 - 对历史 SQLite 读取器做了[两种 UID 的对照](evidence/wal-comparison.txt)。在映射为 root 的隔离环境里，读库改变 WAL 的 ctime，旧读取器拒绝继续。WAL 字节和主库签名均相同。0.4.0 当时用普通用户在独立网络命名空间中重跑 465 项全部通过。未放宽旧读取器保护。该历史组件不在编译器发行包内。
 - [运行环境](evidence/doctor.json)记录 18 项适配器探测和版本。[独立安装](evidence/install.txt)在新目录、空 npm 缓存中离线完成。安装后的 CLI 通过 15 个前端的全部 18 项工具探测，重放十六语 Git 仓库的违规 PR 与修复。两次退出码、标准输出与六份报告均和源码版逐字节一致。负向测试分别损坏临时安装中的宏模块和 SQLite C 头文件，`doctor` 报告摘要不符并退出 2。CLI 命令行和完整离线包的依赖范围见[安装说明](cli.md)。
-- Chromium 离线执行 98 组浏览器断言，覆盖全景、PR、源码行、解说过期、手机视口、跨页筛选和键盘操作。逐个渲染 195 个场景并比对内嵌模型的完整摘要。受环境对本地文件导航的限制，浏览器直接加载生成的 HTML 字节，未使用远程服务器，记录中没有外部请求或页面异常。[原始商店](evidence/browser.json) · [混合仓库](evidence/multi-browser.json) · [扩展](evidence/extended-browser.json) · [大图和长行](evidence/production-browser.json) · [分派、宏和框架](evidence/boundary-browser.json) · [合集](evidence/showcase-browser.json)
-- [三笔补充 PR](boundaries.md#重放三笔补充-pr)单独验证宏内分派、外部查询和通过反射选择的方法，另计 12 对离线命令。桌面端和手机端核对源码跳转、候选位置和已确认的读取。[重放记录](evidence/focused.txt)
+- Chromium 离线执行 116 组浏览器断言，覆盖全景、PR、源码行、解说过期、手机视口、跨页筛选和键盘操作。逐个渲染 220 个场景并比对内嵌模型的完整摘要。受环境对本地文件导航的限制，浏览器直接加载生成的 HTML 字节，未使用远程服务器，记录中没有外部请求或页面异常。[原始商店](evidence/browser.json) · [混合仓库](evidence/multi-browser.json) · [扩展](evidence/extended-browser.json) · [大图和长行](evidence/production-browser.json) · [分派、宏和框架](evidence/boundary-browser.json) · [合集](evidence/showcase-browser.json)
+- [三笔补充 PR](boundaries.md#重放三笔补充-pr)单独验证宏内分派、外部查询和通过反射选择的方法，共 12 对离线命令，已计入总数。桌面端和手机端核对源码跳转、候选位置和已确认的读取。[重放记录](evidence/focused.txt)
 - 商店基线的六段业务解说均可用。直接改动后，订单、支付、库存、台账四段过期，隐藏旧内容。门店和商品目录两段继续显示。PR 随附的解说无法替换受信说明。记录见 [notes](evidence/report.json) 和[源码定位截图](evidence/source.png)。
 
 ## Agent 和性能
@@ -75,29 +81,29 @@
 
 ## MCP 调用成本
 
-用[官方 SDK 客户端实测](../../integrations/mcp/measure.mjs)同一目标。默认六工具清单及服务说明分别为 958 和 53 Token，`--compact` 单工具分别为 177 和 21。表中“精简首次”按已知实体和入口计入工具清单、服务说明、请求对象及带源码的返回文本。其余三列响应只计客户端收到的 `content[0].text`。基准为路径加源码。均按单个字段或序列化对象分词，不计 SDK 传输封装、客户端提示词、用户问题或后续询问。[逐项原始数据](evidence/mcp-tokens.json)
+用[官方 SDK 客户端实测](../../integrations/mcp/measure.mjs)同一目标。默认 11 个工具的清单和服务说明分别为 1,672 和 53 Token，`--compact` 单工具分别为 188 和 21。表中“精简首次”按已知实体和入口计入工具清单、服务说明、请求对象及带源码的返回文本。其余三列响应只计客户端收到的 `content[0].text`。基准为路径加源码。均按单个字段或序列化对象分词，不计 SDK 传输封装、客户端提示词、用户问题或后续询问。[逐项原始数据](evidence/mcp-tokens.json)
 
 | 项目 | 全读 | 默认 JSON 响应 | 精简响应 | 精简仅位置 | 精简首次 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 十六语仓库 | 2,663 | 245 | 148 | 74 | 365 |
-| TypeScript 商店 | 1,452 | 280 | 189 | 80 | 405 |
-| C# 调用原生库 | 481 | 316 | 185 | 98 | 409 |
-| Go 调用原生库 | 356 | 313 | 179 | 86 | 395 |
-| 共享 SQLite | 268 | 257 | 156 | 72 | 372 |
-| TypeScript 最小样例 | 198 | 196 | 112 | 71 | 328 |
-| 多套构建，未指定配置 | 592 | 471 | 244 | 145 | 473 |
-| 多套构建，指定 `fast` | 592 | 471 | 244 | 145 | 477 |
-| Java 反射 | 358 | 294 | 171 | 101 | 387 |
-| SQLAlchemy 与 Kysely | 488 | 237 | 136 | 79 | 352 |
-| 四语言共享账本 | 761 | 269 | 143 | 95 | 359 |
+| 十六语仓库 | 2,663 | 245 | 148 | 74 | 376 |
+| TypeScript 商店 | 1,452 | 280 | 189 | 80 | 416 |
+| C# 调用原生库 | 481 | 316 | 185 | 98 | 420 |
+| Go 调用原生库 | 356 | 313 | 179 | 86 | 406 |
+| 共享 SQLite | 268 | 257 | 156 | 72 | 383 |
+| TypeScript 最小样例 | 198 | 196 | 112 | 71 | 339 |
+| 多套构建，未指定配置 | 592 | 471 | 244 | 145 | 484 |
+| 多套构建，指定 `fast` | 592 | 471 | 244 | 145 | 488 |
+| Java 反射 | 358 | 294 | 171 | 101 | 398 |
+| SQLAlchemy 与 Kysely | 488 | 237 | 136 | 79 | 363 |
+| 四语言共享账本 | 761 | 269 | 143 | 95 | 370 |
 
-多套构建的工具描述还包含可选配置枚举。这个例子中默认工具清单为 1,037 Token，精简清单为 190，服务说明长度不变。指定 `fast` 的请求多 4 Token。切换配置后，返回片段指向相应的 Rust 宏定义。计量记录对十份输入模型分别登记 SHA-256，发行前会重新比对。
+多套构建的工具描述还包含可选配置枚举。这个例子中默认工具清单为 1,816 Token，精简清单为 201，服务说明长度不变。指定 `fast` 的请求多 4 Token。切换配置后，返回片段指向相应的 Rust 宏定义。计量记录对十份输入模型分别登记 SHA-256，发行前会重新比对。
 
 在小样本上，首次引入工具的总成本可能超过一次性全读。多次复用工具清单时，单次查询的主要成本是请求和返回文本。未知实体可先列出实体和入口，这会另用一次请求。协议测试还核对了跨页的 13 个实体、调用者选择、仅位置模式、过期拒绝与两种规则审批状态。
 
 ## 外部样本和实际执行
 
-- [25 组运行时验证](evidence/language-runtime.txt)执行 92 个程序变体，覆盖动态调用、配置切换、反射及回调。[十组数据库测试](boundaries.md#数据库框架实测)共 320 例。255 个有库存写入尝试的场景中 138 个精确定位，117 个要求复核。65 个未写库存的场景中 62 个通过。仅编译查询、未经消费的惰性查询及运行时才选中读取方法的调用仍要求复核。还验证了 7 条异步业务路径和[16 种语言的外部调用重放](evidence/client-replay.json)，其中两条还在[单独的外部客户端测试](evidence/opaque-runtime.json)中访问同一个 SQLite 文件。
+- [25 组运行时验证](evidence/language-runtime.txt)执行 92 个程序变体，覆盖动态调用、配置切换、反射及回调。[十一组数据库测试](boundaries.md#数据库框架实测)共 396 例。314 个有库存写入尝试的场景中 185 个精确定位，129 个要求复核。82 个未写库存的场景中 79 个通过。三个保守误报都出现在无法确认实现的注入客户端，分别只编译查询、未消费惰性查询及运行时才选中读取方法。直接初始化的 Knex 客户端另有 [51 项原生驱动复核](evidence/knex-native.json)。还验证了 7 条异步业务路径和[16 种语言的外部调用重放](evidence/client-replay.json)，其中两条还在[单独的外部客户端测试](evidence/opaque-runtime.json)中访问同一个 SQLite 文件。
 - Django 和共享 SQLite 的两组真实事务各并发 8 个工作线程、32 个请求，库存 12，成功 12 次，余量 0。负数绕行、直接置零与未知操作分开记录。[Django](evidence/django-runtime.txt) · [SQLite](evidence/sqlite-runtime.txt)
 - [Saleor](evidence/saleor.json)三个固定版本的源文件产生 15 条库存写事实，测试逐点核对其中六处数据库操作。部分依赖缺失和动态行为留下 162 项未解析。[原生代码](evidence/native-holdouts.json)中，zlib 的 28 个文件识别出 341 次调用、7 条跨 ABI 调用和 10 处函数地址引用，加入受审 Linux 参数后仍有 57 项未解析。未在这些上游项目宣称全部合规或存在违规。
 - AEL 和 Codebase Memory 的版本、命令、原始结果和限制见[真实对照](comparison.md)。主要实测集中于库存所有权，其他架构约束、通用语言完备性和任意动态分派均不在本次结论内。

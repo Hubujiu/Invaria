@@ -44,7 +44,7 @@ unshare -Ucn npm run test:jdbc
 unshare -Ucn npm run test:db:reports -- --live
 ```
 
-只有修改受信用例或工具并审阅了实际行为后，才由维护者执行 `npm run test:db:reports -- --record` 来替换这十份报告与摘要。该命令仍逐条核对预期操作和结果。在临时解压目录中，`distribution.sh --full` 还会保持计数不变，单独篡改一条余额并确认审核拒绝。
+只有修改受信用例或工具并审阅了实际行为后，才由维护者执行 `npm run test:db:reports -- --record` 来替换这十一份报告与摘要。该命令仍逐条核对预期操作和结果。在临时解压目录中，`distribution.sh --full` 还会保持计数不变，单独篡改一条余额并确认审核拒绝。
 
 ## 从源码生成发行物
 
@@ -54,11 +54,14 @@ unshare -Ucn npm run test:db:reports -- --live
 
 ```sh
 unshare -Ucn npm run verify:all
-unshare -Ucn npm run test:reports
+unshare -Ucn npm run eval:audit
+unshare -Ucn npm run test:reports -- --reviewed
 unshare -Ucn python3 -I compiler/release.py --assets .invaria/assets
 (cd output && sha256sum -c Invaria-16.sha256)
 unshare -Ucn bash compiler/test/distribution.sh output --full
 ```
+
+`npm run pack:cli` 与完整打包都会先执行测评同步校验。实现、工具版本或受审证据发生变化时必须先审阅和重测。完整版还会从测评结果重建摘要和交互页，并核对浏览器验证过的页面摘要。解压后的工具源目录必须具有相同的测评输入指纹。`test:reports -- --reviewed` 逐个比对归档和验收清单，不更新基线。
 
 `release.py` 使用空 npm 缓存，仅从已核对的本地归档安装。它会拒绝不匹配的模型、报告、地图或浏览器校验结果。只需团队私有安装包时，可运行 `npm run pack:cli` 和 `npm run test:install`。CLI 单独构建在缺少本地归档时可沿用已填充的 npm 缓存。`INVARIA_ASSETS` 可让安装测试在干净目录中附加原生和 SQLite 检查。
 
@@ -66,10 +69,10 @@ unshare -Ucn bash compiler/test/distribution.sh output --full
 
 ## 接收方复验
 
-从可信的工具副本运行 `bash compiler/test/distribution.sh 发行目录`。先经独立渠道确认清单摘要或签名，再使用脚本。脚本会核对发行清单，解压两个 ZIP 到临时目录，核对包内 `SHA256SUMS`，清空 HOME 和缓存，禁用网络依赖。它使用禁用工具搜索路径的 Node 运行精简包，核对十一个项目的正常路由与违规 PR，以及四份未知模型的解释，共 26 份模型，验证本地 MCP、安装包与 HTML。还会复测两种 MCP 模式的实际输入输出长度，逐字节核对计量记录。用 `unshare -Ucn` 或同等隔离机制从操作系统层断网。
+从可信的工具副本运行 `bash compiler/test/distribution.sh 发行目录`。先经独立渠道确认清单摘要或签名，再使用脚本。脚本会核对发行清单，解压两个 ZIP 到临时目录，核对包内 `SHA256SUMS`，清空 HOME 和缓存，禁用网络依赖。它使用禁用工具搜索路径的 Node 运行精简包，核对十一个项目的正常路由与违规 PR，以及四份未知模型的解释，还验证 6 份契约模型、索引与审批状态。精简包共 32 份模型。随后核验本地 MCP、安装包与 HTML。还会复测两种 MCP 模式的实际输入输出长度，逐字节核对计量记录。用 `unshare -Ucn` 或同等隔离机制从操作系统层断网。
 
 `--full` 需要系统的 `libsqlite3.so.0`、GCC、G++、C 开发头文件和 `unzip`，用于 JDBC、Go、C 与 C++ 的真实运行测试。`--full` 额外在解压的目录中完成离线分析器安装、依赖核验、上游扫描与回调分组重放、合并演练、Git 复验、浏览器渲染、10,000 个文件的容量测试、报告审计和二次发行。脚本最后比较独立 HTML、CLI、完整 ZIP 和精简 ZIP 的四个 SHA-256。两份 ZIP 中的 `SHA256SUMS` 与同包内的摘要用于发现损坏，不能证明来源可信。
 
-审计时用当前代码重新计算 195 个场景的地图、摘要、SARIF 和判定，并重建合集进行逐字节核对。负向测试会在临时副本末尾多写一个换行，确认旧合集会被拒绝。发行时另外比对 55 份导航文本与相应 CLI 实测输出的摘要，用完整快照复核十六语仓库的 52 个文件。记录工具按清单选择截图与样例，避免把其他输出混进发行物。
+审计时用当前代码重新计算 220 个场景的地图、摘要、SARIF 和判定，并重建合集进行逐字节核对。负向测试会在临时副本末尾多写一个换行，确认旧合集会被拒绝。发行时另外比对 55 份导航文本和 7 份新增查询结果与相应 CLI 实测输出的摘要，用完整快照复核十六语仓库的 52 个文件。记录工具按清单选择截图与样例，避免把其他输出混进发行物。
 
 新版本升级时保留基线配置与旧版报告，在同一份受信任历史上重放新旧版本，分别审阅新增阻断、未知转通过、定位变化和工具门禁变更，再切换 CI 固定版本。异常时恢复旧工具、锁文件和对应分析器，重新计算当前提交。避免将旧模型当作新提交的审批凭据。

@@ -1,11 +1,33 @@
 #!/usr/bin/env node
 import path from 'node:path'
+import { existsSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { json, snapshot } from './snapshot.mjs'
 import { verdict, readModel, release, selectVariant } from './verdict.mjs'
 import { route, routeData } from './route.mjs'
 
-const help = `invaria <command> [--root DIR] [--head REV]
+const readerOnly = !existsSync(new URL('./model.mjs',import.meta.url))
+const queries=['find','search','impact','changes','trace','deps','coverage','findings','explain','read']
+const readerCommands=new Set([...queries,'route','index','contracts','notes','verify'])
+const help = readerOnly ? `Invaria reader · node cli.mjs <command> [--model FILE] [--sha256 HEX]
+  route ENTITY [ENTRY]       --caller FILE[#SYMBOL] --locations --format json
+  find [QUERY]               entries, notes, identifiers and literal text
+  search TEXT                --module NAME --locations --index DIR
+  index                      --index DIR builds a private literal-search index
+  deps [MODULE]              direct dependencies
+  changes                    PR changes and affected tests
+  coverage                   unresolved evidence and inactive ranges
+  trace START END            confirmed path to a symbol or entity
+  impact TARGET              --depth 1..12 --possible
+  findings [ENTITY]          --group-callbacks --related ID
+  explain FINDING_ID         diagnostic evidence
+  read FILE LINE             --lines 1..12 --column N
+  contracts                  all build signatures and verification subjects
+  notes                      commentary fingerprints and freshness
+  verify DIR                 verify a report directory without --model
+Queries accept --limit and --offset. Use --variant NAME to select one build.
+Exit 0 pass, 1 blocked, 2 input/tool error, 3 separate policy review required.
+` : `invaria <command> [--root DIR] [--head REV]
   --sources DIR[,DIR...]     trusted relative source directories (default src)
   --variant NAME             select one build for navigation, keep the aggregate verdict
   languages                  list registered source extensions and analysis backends
@@ -32,7 +54,7 @@ const help = `invaria <command> [--root DIR] [--head REV]
                              --group-callbacks summarizes repeated contracts, --related ID expands one
   explain FINDING_ID         page a diagnostic witness without copying source, with --model FILE
   read FILE LINE             source in --model FILE, --lines 1..12 [--column N]
-  notes                      show current commentary fingerprints
+  notes                      show commentary fingerprints, optionally from --model FILE
   map --model FILE --out DIR render an existing model
   reference ENTITY ENTRY     optional offline AEL + Codebase Memory comparison (--model FILE)
 Without --head the current working tree is used. check, pr and map accept --out DIR,
@@ -53,6 +75,8 @@ async function run() {
       possible:{type:'boolean'},full:{type:'boolean'}, help: { type: 'boolean', short: 'h' } }
   })
   if (v.help) { process.stdout.write(help); return 0 }
+  if(readerOnly && (!readerCommands.has(cmd) || cmd!=='verify'&&!v.model))
+    throw Error('Source analysis requires the full compiler. Use a supported reader command with --model FILE.\n'+help)
   const seen = new Set()
   for (const token of tokens) if (token.kind==='option') {
     if (token.value === '' || seen.has(token.name)) throw Error('Empty or repeated --'+token.name)
@@ -84,7 +108,7 @@ async function run() {
     return result.exit
   }
   const report = ['check','pr','map'].includes(cmd)
-  const query = ['find','search','impact','changes','trace','deps','coverage','findings','explain','read'].includes(cmd)
+  const query = queries.includes(cmd)
   if((v.index || v.module) && !['find','search'].includes(cmd))throw Error('Use --index and --module with find or search')
   if(v.variant && !query && cmd!=='route')throw Error('--variant is only valid for navigation')
   if (!report && (v.out || v.prefix || v.format && cmd!=='route')) throw Error('Invalid output options')
@@ -116,7 +140,7 @@ async function run() {
   if(v.sources && v.model && !v.root) throw Error('Supply --root DIR to compare the source directories with a model')
   if (v.head === '' || v.base === '' || v.root === '') throw Error('Empty revision or root')
   if (query && !v.model) throw Error('Query requires --model FILE')
-  if (v.model && ((!query && !['route','map','reference','contracts'].includes(cmd)) || v.head || v.base ||
+  if (v.model && ((!query && !['route','map','reference','contracts','notes'].includes(cmd)) || v.head || v.base ||
       (v.root && !query && cmd !== 'route'))) throw Error('Use --model with queries, map or reference, without --head')
   if (cmd === 'reference' && (!v.model || v.out)) throw Error('reference requires --model FILE, prints JSON to stdout')
   if (cmd === 'map' && !(v.model && v.out)) throw Error('map requires --model FILE --out DIR')

@@ -1,7 +1,7 @@
 {
   "browser": "156.0.8078.79",
   "offline": true,
-  "sha256": "a18b66621c1cbb4f830bd7dbeff731b5a9798377f822fabc965c29c6eb646cb7",
+  "sha256": "c667d8609ce5cac1299b3117a671a385f3d3297cf5a537d484c054430df129fd",
   "checks": [
     "single HTML opens the 16-language warehouse offline",
     "PR selection follows project changes and reaches the Python write",
@@ -10,7 +10,8 @@
     "mobile four-language route and exact token count",
     "mobile caller selection, exact CLI bytes and 98-token locations without source",
     "offline sandbox selection tracks the exact build in the Agent route without dropping the aggregate finding",
-    "29 repositories and 195 rendered statuses and full model hashes",
+    "signed fast-only failure and measured quantity reach the offline map and Agent route",
+    "34 repositories and 220 rendered statuses and full model hashes",
     "no browser errors or external requests"
   ],
   "errors": []

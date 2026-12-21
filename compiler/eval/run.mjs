@@ -25,9 +25,9 @@ function describe(report,mode) {
 
 async function evaluate() {
   const [mode='--run',flag,rev,...rest]=process.argv.slice(2)
-  if(!['--check','--record','--run','--sync'].includes(mode) || rest.length ||
+  if(!['--check','--record','--run','--sync','--audit'].includes(mode) || rest.length ||
     (flag!==undefined && (mode!=='--sync' || flag!=='--candidate' || !rev)))
-    throw Error('Use --check | --record | --sync [--candidate FULL_COMMIT_ID]')
+    throw Error('Use --check | --record | --sync [--candidate FULL_COMMIT_ID] | --audit')
   if(mode==='--sync') {
     const base=context().verify()
     const candidate=rev?context(rev).verify():undefined
@@ -35,6 +35,16 @@ async function evaluate() {
   }
 
   const out=path.join(root,'output/eval')
+  if(mode==='--audit') {
+    const report=context().verify()
+    const {dashboard,markdown}=await import('./presentation.mjs')
+    const read=name=>fs.readFileSync(path.join(out,name),'utf8')
+    assert(!fs.existsSync(path.join(out,'failure.json')),'Unresolved evaluation failure')
+    assert(json(report)===fs.readFileSync(path.join(root,reviewed),'utf8'),'Non-canonical evaluation archive')
+    for(const [name,expected] of [['result.json',json(report)],['index.html',dashboard(report)],['summary.md',markdown(report)]])
+      assert(expected===read(name),'Stale evaluation output '+name)
+    return describe(report,'audit')
+  }
   fs.mkdirSync(out,{recursive:true})
   for(const name of ['result.json','summary.md','index.html','failure.json','browser.json','eval.png','eval-mobile.png'])
     fs.rmSync(path.join(out,name),{force:true})

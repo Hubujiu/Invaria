@@ -18,29 +18,29 @@
     {
       "name": "scan",
       "exit": 0,
-      "stdout": "cd9f0915ce55c5a25a38918e56b55e2346140839da8ac0f4016290d54b80a3f9"
+      "stdout": "401d198ee3c4dc21834fa1790d938b479956f240a0b24d88f9bd8ccc4a4dfae8"
     },
     {
       "name": "good",
       "exit": 0,
-      "stdout": "20f9593660de4e6699a8c7da9903f99b69d18f7b5dddb390823d2830b7f292d9",
-      "model.json": "039e6c7f0ce78521cda3dd72282c61b3ea6e90de6bbb2493c8643577465d0bb1",
-      "index.html": "2d98af3a97f1b22c8bcf533ca49f152e46f89ab62a571110cfa14d18800ad13b",
-      "verdict.json": "20f9593660de4e6699a8c7da9903f99b69d18f7b5dddb390823d2830b7f292d9",
-      "manifest.json": "663d7b4cebd9ef0a160ab60d49994b05d20d03fa041127fe2a5fac0d6698d583",
+      "stdout": "a2ed5dfac20e23fb063e29ed57f6ab2c3e6c1813ef3dbece75e5ae4ce058aa65",
+      "model.json": "ac0f3f9e91c0bf9a1c2a602d4d24c3c0876f14a64afa73ea3f9e1700be490ed9",
+      "index.html": "6eefe5abab2819f97c1eed2f39e3c67a1b444dc8b261dd6a2350771ae396a501",
+      "verdict.json": "a2ed5dfac20e23fb063e29ed57f6ab2c3e6c1813ef3dbece75e5ae4ce058aa65",
+      "manifest.json": "d11ab8fbff4cadb79aa0f470a3d39ecb7b1876aae290a698d64ca910b83aece5",
       "summary.md": "94ae785b4ab9f7951c05f0b64195d20767379b74883c8628b9261b1b77d94aa2",
-      "results.sarif": "9e75c1bed5ad1afb10181d457eb22e93003285496c9334db4470a6a6ec0aa013"
+      "results.sarif": "81eb3c8afca92e7575c8ce9e0e7a039bf398247cca7a2a962ac5617fd02bb691"
     },
     {
       "name": "pr",
       "exit": 1,
-      "stdout": "66eb3aae0ce844300efdb17ce22db323079bcf9e17ebc93a8c5044fbcd5e0231",
-      "model.json": "ff9f9fad9307ca76c7e0144a8d33e0cf0255923acba304727b02cda8312fa3c1",
-      "index.html": "b5ad4e4a84068b200149bd356993a9fb940cb6d5cacaf9c224c670a50ab0bed8",
-      "verdict.json": "66eb3aae0ce844300efdb17ce22db323079bcf9e17ebc93a8c5044fbcd5e0231",
-      "manifest.json": "1a696cb441edfd79fb5cabeb003a9bdfc509442df2e8f3ef338ebbc515b42319",
+      "stdout": "d802d6d2fdca357f7a4a55623e6783ba936156ef5b958502cf0a4cf1be67204d",
+      "model.json": "2ee203db925dead29e19199133eb05d3118296d4d3d394f2367bb7c6b22b7f8b",
+      "index.html": "4ce4323025b3ab4b4b4fedb1ff5cd8c437c4cc119bdbc7d206bc5e1074c5600b",
+      "verdict.json": "d802d6d2fdca357f7a4a55623e6783ba936156ef5b958502cf0a4cf1be67204d",
+      "manifest.json": "9cb747127bdd872c0fe490f6f9f7f075d0e041cbff4c32bdfce3fdb6f09d37cf",
       "summary.md": "21cd153bcc3e1b8406e1ff90e7221cb8197e9b2009072c68aff05ecf5502f89a",
-      "results.sarif": "35b20bab245db5cc1c8da87c79af1620ec2a42addcb480776e081095af77c145"
+      "results.sarif": "3f6c87afd4555e3d4547094baa63f823ffc5a709bf94dcd0508fbc864d58fdb6"
     },
     {
       "name": "stock",

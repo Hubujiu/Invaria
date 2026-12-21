@@ -1,0 +1,26 @@
+{
+  "browser": "156.0.8078.79",
+  "offline": true,
+  "sha256": "83356bc2375ff305cfc37e94ac99a7bace2b9c9f6c7517dd58b4f0bf7fc0596d",
+  "checks": [
+    {
+      "viewport": {
+        "width": 1360,
+        "height": 1040
+      },
+      "filters": true,
+      "reset": true,
+      "policyEvidence": true
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "filters": true,
+      "reset": true,
+      "policyEvidence": true
+    }
+  ],
+  "errors": []
+}

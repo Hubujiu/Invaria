@@ -4,9 +4,9 @@
 
 [运行指南](docs/gate/README.md) · [分派、宏、反射与数据库](docs/gate/boundaries.md) · [适配能力](docs/gate/interop.md) · [开发适配器](docs/gate/adapters.md) · [CI 与 MCP](docs/gate/production.md) · [验收记录](docs/gate/verification.md) · [AEL 与 Codebase Memory 实测](docs/gate/comparison.md) · [构建发行包](docs/gate/release.md)
 
-**0.6.0** 增加依赖约束、公开签名和[可核验的业务测试](docs/gate/contracts.md)。运行 `npm run demo:contracts` 后打开 `output/contracts/retry/index.html`，可以看到删除防重复扣库存逻辑后，库存为何从 12 减到 6。运行[版本同步测评](docs/gate/eval.md)可查看正常、越权和证据不足三类结果，以及实际 CLI 与 MCP 导航成本。
+**0.6.0** 增加依赖约束、公开签名和[可核验的业务测试](docs/gate/contracts.md)。运行 `npm run demo:contracts` 后打开 `output/contracts/retry/index.html`，可以看到删除防重复扣库存逻辑后，库存为何从 12 减到 6。原生构建示例中，同一条预留操作在默认构建上剩 9 件，在快速构建上只剩 8 件。[查看签名结果与对应 PR](docs/gate/evidence/contract-fast.png)。运行[版本同步测评](docs/gate/eval.md)可查看正常、越权和证据不足三类结果，以及实际 CLI 与 MCP 导航成本。
 
-打开完整版根目录的 `Invaria-16.html`，或在源码仓库完成 `npm run verify:all` 后打开 `output/Invaria-16.html`。可以切换 29 个 Git 项目、195 份场景地图，在业务说明、源码位置、PR 差异与 Agent 片段间下钻。
+打开完整版根目录的 `Invaria-16.html`，或在源码仓库完成 `npm run verify:all` 后打开 `output/Invaria-16.html`。可以切换 34 个 Git 项目、220 份场景地图，在业务说明、源码位置、PR 差异与 Agent 片段间下钻。
 
 ![五语言链路的写入路径与实际来源](docs/gate/evidence/hybrid-path.png)
 
@@ -60,7 +60,7 @@ node compiler/cli.mjs pr --root output/sqlite-history --base bad --head fixed --
 - `npm run verify:boundaries` 专门检查动态绑定与数据库边界。`npm run test:runtime:boundaries` 编译并运行可信样例。`npm run test:runtime:clients` 复核 16 种语言交给外部客户端的参数。`npm run test:orm`、`npm run test:jdbc` 核对异步与同步接口、Go 及 C / C++ 的实际数据库操作。
 - `npm run test:focused` 重放三笔独立 PR，检查 [C++ 虚调用与嵌套宏](docs/gate/evidence/cpp-review.png)、[注入式 Knex 查询](docs/gate/evidence/knex-review.png)和[反射选择读写](docs/gate/evidence/reflect-review.png)。在 `output/focused/{cpp,knex,reflect}/pr` 打开对应的 `index.html`。执行完 `test:orm` 与 `test:jdbc` 后，可以用 `npm run test:db:reports -- --live` 核实运行记录。
 - `npm run test:runtime` 编译执行可信正反例。`npm run test:sqlite`、`npm run test:django` 和 `npm run test:mcp` 分别验证数据库行为和只读协议。依赖见[部署说明](docs/gate/production.md)。
-- [导航示例](docs/gate/reader.md)使用 `find`、`route`、`impact`、`findings`、`explain` 和 `read` 六个命令，可单独携带只读模型。大量开放回调可用 `findings --group-callbacks` 汇总，再用 `findings --related ID` 逐条展开。只需写入路径时用 MCP 的 [`--compact` 模式](docs/gate/production.md#仅需写入路径的-agent)，[实测](docs/gate/verification.md#mcp-调用成本)包含第一次查询的工具成本。正式启用 CI 前请先固定工作流、强制独立审批并检查真实项目覆盖范围。
+- [导航示例](docs/gate/reader.md)列出精简包的使用方法。用 `find` 找入口，`route` 指向写入行，`changes` 查看受影响的测试，`contracts` 核实各构建回执。大量开放回调可用 `findings --group-callbacks` 汇总，再用 `findings --related ID` 逐条展开。只需写入路径时用 MCP 的 [`--compact` 模式](docs/gate/production.md#仅需写入路径的-agent)，[实测](docs/gate/verification.md#mcp-调用成本)包含第一次查询的工具成本。正式启用 CI 前请先固定工作流、强制独立审批并检查真实项目覆盖范围。
 
 下方保留历史原型与研究资料。运行新编译器无需启动旧工作台。
 

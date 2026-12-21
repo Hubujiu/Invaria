@@ -1,4 +1,4 @@
-> invaria-demo@0.5.0 test:bundles
+> invaria-demo@0.6.0 test:bundles
 > node compiler/test/bundles.mjs
 
 PASS market good..bad exit 1 stdout and six artifacts identical
@@ -57,4 +57,29 @@ PASS sqlalchemy good..bad exit 1 stdout and six artifacts identical
 PASS sqlalchemy bad..relaxed exit 1 stdout and six artifacts identical
 PASS jdbc good..bad exit 1 stdout and six artifacts identical
 PASS jdbc bad..relaxed exit 1 stdout and six artifacts identical
-29 repositories, 56 independent comparisons
+PASS contracts good exit 0 stdout and six artifacts identical
+PASS contracts good..order_read exit 1 stdout and six artifacts identical
+PASS contracts good..signature exit 1 stdout and six artifacts identical
+PASS contracts good..catalog_write exit 1 stdout and six artifacts identical
+PASS contracts good..retry exit 1 stdout and six artifacts identical
+PASS contracts good..helper exit 1 stdout and six artifacts identical
+PASS contracts good..formatting exit 0 stdout and six artifacts identical
+PASS contracts good..test_edit exit 3 stdout and six artifacts identical
+PASS contracts good..pending exit 1 stdout and six artifacts identical
+PASS contracts retry..relaxed exit 1 stdout and six artifacts identical
+PASS contracts retry..fixed exit 0 stdout and six artifacts identical
+PASS variants native_good exit 0 stdout and six artifacts identical
+PASS variants native_good..native_pending exit 1 stdout and six artifacts identical
+PASS variants native_good..native_replay exit 1 stdout and six artifacts identical
+PASS variants native_good..native_fast exit 1 stdout and six artifacts identical
+PASS variants native_fast..native_fixed exit 0 stdout and six artifacts identical
+PASS focused-cpp good exit 0 stdout and six artifacts identical
+PASS focused-cpp good..bad exit 1 stdout and six artifacts identical
+PASS focused-cpp bad..fixed exit 0 stdout and six artifacts identical
+PASS focused-knex good exit 0 stdout and six artifacts identical
+PASS focused-knex good..bad exit 1 stdout and six artifacts identical
+PASS focused-knex bad..fixed exit 0 stdout and six artifacts identical
+PASS focused-reflect good exit 0 stdout and six artifacts identical
+PASS focused-reflect good..bad exit 1 stdout and six artifacts identical
+PASS focused-reflect bad..fixed exit 0 stdout and six artifacts identical
+34 repositories, 81 independent comparisons

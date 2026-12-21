@@ -78,8 +78,63 @@ run_reader 0 impact stock --depth 4 --model hybrid.json
 run_reader 0 route stock Reserve --caller src/orders/terminal.cs --locations --model hybrid.json
 run_reader 2 find --model hybrid.json --sha256 "$(printf '%064d' 0)"
 echo 'PASS Node-only reader without package dependencies, search, read, impact and pinned digest'
+run_reader 0 --help
+grep -q 'Invaria reader' "$work/result"
+run_reader 2 check
+grep -q 'full compiler' "$work/err"
+run_reader 0 verify "$dist/reports/contracts/good"
+run_reader 1 verify "$dist/reports/variants/fast"
+run_reader 3 verify "$dist/reports/contracts/test_edit"
+run_reader 0 notes --model contracts-good.json
+run_reader 0 find '同一订单重试' --limit 1 --model contracts-good.json
+cmp "$work/result" "$dist/reports/contracts/discovery.json"
+run_reader 1 changes --model contracts-helper.json
+cmp "$work/result" "$dist/reports/contracts/changes.json"
+run_reader 1 contracts --model contracts-retry.json
+run_reader 3 contracts --model contracts-test_edit.json
+run_reader 0 contracts --model variants-good.json
+run_reader 1 contracts --model variants-fast.json
+"$node_exe" -e '
+  const data=JSON.parse(require("node:fs").readFileSync(process.argv[1]))
+  const assert=require("node:assert/strict")
+  const [a,b]=[data,data.variants[0]].map(m=>m.contracts[0].verification)
+  assert.deepEqual([a.state,b.variant,b.state],["passed","fast","failed"])
+  assert.notEqual(a.subject,b.subject)
+  assert.deepEqual(b.measurements,[null,[9,8]])
+' "$work/result"
+run_reader 0 search reserve --model contracts-good.json
+cp "$work/result" "$work/plain"
+mkdir -m 700 "$work/index"
+run_reader 0 index --model contracts-good.json --index "$work/index"
+run_reader 0 search reserve --model contracts-good.json --index "$work/index"
+cmp "$work/result" "$work/plain"
+run_reader 2 search reserve --model variants-good.json --index "$work/index"
+cmp eval.html "$dist/reports/eval/index.html"
+echo 'PASS reader CLI scope, signed observations, approvals, private index parity and evaluation page'
 cd "$dist"
 node compiler/cli.mjs verify reports/hybrid/good
+npm run eval:sync
+mkdir -p output/eval
+cp reports/eval/{result.json,index.html,summary.md} output/eval/
+npm run eval:audit
+for name in index.html result.json summary.md; do
+  printf '\n' >>"output/eval/$name"
+  if node compiler/eval/run.mjs --audit >"$work/stale-eval" 2>&1 ||
+      ! grep -Fq "Stale evaluation output $name" "$work/stale-eval"; then
+    echo "Evaluation audit failed to reject a modified $name" >&2
+    exit 1
+  fi
+  cp "reports/eval/$name" "output/eval/$name"
+done
+cp compiler/route.mjs "$work/route.mjs"
+printf '\n' >>compiler/route.mjs
+if python3 -I compiler/release.py --cli-only --out "$work/rejected" >"$work/stale-input" 2>&1 ||
+    ! grep -Fq 'Stale eval inputs' "$work/stale-input" || [[ -f "$work/rejected/$archive" ]]; then
+  echo 'CLI packaging failed to reject a changed implementation' >&2
+  exit 1
+fi
+mv "$work/route.mjs" compiler/route.mjs
+echo 'PASS stale evaluation dashboard, result, summary and unmeasured CLI rejected'
 npm run showcase
 cmp output/Invaria-16.html Invaria-16.html
 node compiler/test/showcase.mjs --check
@@ -146,12 +201,14 @@ NODE
   cmp output/holdout-native/callback-cost.json docs/gate/evidence/callback-cost.json
   npm run test:workflow
   npm run test:bundles
-  npm run test:focused
+  npm run verify:all
   cmp output/focused/replay.json docs/gate/evidence/focused-replay.json
   cmp output/focused/reflect-runtime.json docs/gate/evidence/focused-reflect-runtime.json
-  echo 'PASS three focused PRs and both reflected executions, byte-identical with archived evidence'
-  npm run verify:all
-  npm run test:reports
+  for record in report native-report requests native-requests discovery changes; do
+    cmp "output/contracts/$record.json" "docs/gate/evidence/contracts-$record.json"
+  done
+  echo 'PASS five additional Git histories with CLI and runtime evidence identical to the archive'
+  npm run test:reports -- --reviewed
   npm run test:capacity
   node --max-old-space-size=96 compiler/test/lines.mjs
   cmp output/Invaria-16.html Invaria-16.html

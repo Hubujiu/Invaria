@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
-import { json } from '../snapshot.mjs'
+import { json, hash } from '../snapshot.mjs'
 import { root } from './inputs.mjs'
 import { dashboard } from './presentation.mjs'
 
@@ -48,6 +48,6 @@ try {
     await page.close()
   }
   assert.deepEqual(errors,[])
-  fs.writeFileSync(path.join(out,'browser.json'),json({browser:browser.version(),offline:true,checks,errors}))
+  fs.writeFileSync(path.join(out,'browser.json'),json({browser:browser.version(),offline:true,sha256:hash(html),checks,errors}))
   console.log('PASS offline evaluation dashboard, desktop, mobile, filtering, PR evidence, reset')
 } finally {await browser.close()}

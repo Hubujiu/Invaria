@@ -34,6 +34,9 @@ function reader(t,m=model){
 }
 test('pin-only reader locates two clients, selects one path and returns bounded locations or snippets',t=>{
   const {ok}=reader(t)
+  assert.match(ok('--help'),/Invaria reader/)
+  assert.doesNotMatch(ok('--help'),/check \[--out/)
+  assert.ok(JSON.parse(ok('notes')).every(m=>m.state==='current'))
   assert.equal(JSON.parse(ok('contracts')).entries[0].entry,'src/inventory/mod.rs#Reserve')
   assert.equal(JSON.parse(ok('find')).rows[0].id,'stock')
   assert.equal(JSON.parse(ok('find','库存中心')).rows[0].id,'inventory')

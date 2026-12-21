@@ -1,13 +1,10 @@
-added 4 packages in 881ms
-invaria-0.5.0.tgz
-5390587 323fd4af9dc9c78c1154f4a42ec6bcadef1218b5c98d401f43eb91f48d6e7b80  invaria-0.5.0.tgz
+> invaria-demo@0.6.0 test:install
+> python3 -I compiler/test/install.py --package output/v060/invaria-0.6.0.tgz --full
 
-> invaria-demo@0.5.0 test:install
-> python3 -I compiler/test/install.py --package output/v050/invaria-0.5.0.tgz --full
-
-PASS empty npm cache, offline install, CLI 0.5.0 sha256 323fd4af9dc9c78c1154f4a42ec6bcadef1218b5c98d401f43eb91f48d6e7b80
+PASS empty npm cache, offline install, CLI 0.6.0 sha256 d1ce80ed656d542aef38438cc9baad4a40b76dfb732b9d9c273cf5e6c6e03c8e
 PASS standalone CLI check, verify and route typescript
 PASS standalone CLI check, verify and route python
+PASS installed signed retry contract, policy approval, repair, model queries and private text index
 PASS installed hybrid libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76 + tree-sitter@0.25.2/csharp@0.23.5 + cpython-ast@3.12.14 + tree-sitter@0.25.2/rust@0.24.2
 PASS installed sqlite typescript@5.9.3 + cpython-ast@3.12.14 + sqlglot@30.41.0/sqlite
 PASS installed native ownership path

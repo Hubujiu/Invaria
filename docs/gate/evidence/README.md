@@ -1,7 +1,7 @@
 
 # 如何读验收材料
 
-当前版本见[验收总表](../verification.md)。[run.json](run.json)给出每个 Git 包的摘要、场景结果、界面与产物校验计数。`*.bundle` 是可独立克隆的 Git 仓库。在可信工作区用 `git clone docs/gate/evidence/cgo.bundle /tmp/invaria-cgo` 查看示例历史，或用 `npm run test:bundles` 从合集的 29 个 Git 包重新生成对照报告。三份补充 PR 通过 `npm run test:focused` 单独复现。
+当前版本见[验收总表](../verification.md)。[run.json](run.json)给出每个 Git 包的摘要、场景结果、界面与产物校验计数。`*.bundle` 是可独立克隆的 Git 仓库。在可信工作区用 `git clone docs/gate/evidence/cgo.bundle /tmp/invaria-cgo` 查看示例历史，或用 `npm run test:bundles` 从合集的 34 个 Git 包独立复验 81 个状态。`npm run test:focused` 重建三份动态行为 PR，`npm run demo:contracts` 重建两份契约历史。
 
 | 要核实的结论 | 本次材料 |
 | --- | --- |
@@ -11,14 +11,14 @@
 | 版本同步评测 | [评测结果](eval.json) · [评测日志](eval.txt) |
 | 独立复现 | [安装](install.txt) · [工具链](doctor.json) · [适配器](languages.json) · [合并演练](workflow.txt) · [Git 重放](bundle-replay.txt) · [MCP](mcp.txt) · [仓库历史回归](regression.txt) |
 | 运行与外部样本 | [编译链接](runtime-extended.txt) · [Django](django-runtime.txt) · [SQLite](sqlite-runtime.txt) · [Saleor](saleor.json) · [原生源码](native-holdouts.json) |
-| 浏览器实测 | [原始商店](browser.json) · [混合](multi-browser.json) · [扩展](extended-browser.json) · [压力和交互](production-browser.json) · [合集](showcase-browser.json) |
+| 浏览器实测 | [原始商店](browser.json) · [混合](multi-browser.json) · [扩展](extended-browser.json) · [压力和交互](production-browser.json) · [合集](showcase-browser.json) · [测评筛选](eval-browser.json) · [移动端测评](eval-mobile.png) |
 | 路由和规模 | [仓库导航](warehouse-bulk.txt) · [跨语言导航](hybrid-navigation.json) · [MCP 计量](mcp-tokens.json) · [增量与全量](benchmark.json) · [合成大图](scale.json) · [10,000 个文件](capacity.json) |
 | 多构建、分派与反射 | [场景](boundary-report.json) · [浏览器](boundary-browser.json) · [真实程序](language-runtime.json) · [运行日志](language-runtime.txt) · [宏模块重建](wasm-rebuild.txt) · [平台明细](rust-platforms.json) · [对照日志](rust-platforms.txt) |
 | 补充 PR | [调用记录](focused-replay.json) · [浏览器检查](focused-browser.json) · [C++ 虚调用](cpp-review.png) · [Knex 注入](knex-review.png) · [反射选方法](reflect-review.png) · [读与删](focused-reflect-runtime.json) · [运行日志](focused.txt) |
 | 数据库操作 | [汇总与用例摘要](database-reports.json) · [SQLAlchemy](sqlalchemy-runtime.json) · [异步执行和协程](async-sqlalchemy-runtime.json) · [aiosqlite 直接调用](aiosqlite-runtime.json) · [Kysely](kysely-runtime.json) · [Node 标签模板](tag-runtime.json) · [Knex 直连](knex-runtime.json) · [原生驱动复核](knex-native.json) · [Knex 注入](builder-runtime.json) · [执行日志](orm.txt) |
 | 原生数据库与外部调用 | [C](c-sql-runtime.json) · [C++](cpp-sql-runtime.json) · [16 语言重放](client-replay.json) · [回调汇总成本](callback-cost.json) · [上游复验](holdouts.txt) |
 | 四语言共享账本 | [JDBC](jdbc-runtime.json) · [database/sql](gosql-runtime.json) · [外部客户端](opaque-runtime.json) · [执行日志](jdbc-runtime.txt) · [真实 PR](jdbc-pr.png) · [路由](jdbc-path.png) |
-| 离线交付 | [发行说明](../release.md) · [151 个固定依赖归档](assets.txt) · [历史 SQLite 环境差异](wal-comparison.txt) |
+| 离线交付 | [发行说明](../release.md) · [解压后断网验证](distribution-smoke.txt) · [151 个固定依赖归档](assets.txt) · [历史 SQLite 环境差异](wal-comparison.txt) |
 | 参考工具 | [对照说明](../comparison.md) · [AEL 命令输出](ael-native.txt) · [两个配置下的退出码](reference-matrix.json) · [调用图示例](reference-cgo-good.json) |
 
 编译器正式产物是 `model.json`、`verdict.json`、`index.html`、`results.sarif`、`summary.md`、`manifest.json`。它们的哈希在各项目报告中。墙钟时间、系统临时目录和浏览器渲染耗时属于实测环境信息，不参与模型计算。工具链与输入变化后应重建证据，不应手改校验值。

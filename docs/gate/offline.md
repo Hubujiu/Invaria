@@ -1,7 +1,11 @@
-# Invaria 0.5.0 离线包
+# Invaria 0.6.0 离线包
 
-打开 `Invaria-16.html`，在顶部选择项目和状态。示例集包含 29 个 Git 项目、195 份地图和对应的 Agent 导航。使用支持 DecompressionStream 的现代浏览器。也可直接打开每个场景独立的 `reports/项目/场景/index.html`，无需启动服务。
+打开 `Invaria-16.html`，在顶部选择项目和状态。示例集包含 34 个 Git 项目、220 份地图和对应的 Agent 导航。使用支持 DecompressionStream 的现代浏览器。也可直接打开每个场景独立的 `reports/项目/场景/index.html`，无需启动服务。
 
+- [库存契约](contracts.md)的正常预留 `reports/contracts/good/index.html`、重复扣减 `reports/contracts/retry/index.html` 和单独审批 `reports/contracts/test_edit/index.html`
+- 两套原生构建的余额对照 `reports/variants/fast/index.html` 和跨构建复用回执 `reports/variants/replay/index.html`
+- 宏内虚调用 `reports/focused-cpp/pr/index.html`、注入的查询对象 `reports/focused-knex/pr/index.html` 与反射调用 `reports/focused-reflect/pr/index.html`
+- 按场景筛选[版本测评](eval.md) `reports/eval/index.html`
 - 16 种语言仓库 `reports/warehouse/good/index.html` 和 13 处绕行的 PR `reports/warehouse/pr/index.html`
 - C# 与 Python 共用原生库 `reports/hybrid/good/index.html` 和 绕行直写 `reports/hybrid/pr/index.html`
 - Go 调用 Rust、C++ 和 C `reports/cgo/good/index.html` 和 只改规则 `reports/cgo/relaxed/index.html`
@@ -16,6 +20,7 @@
 ```sh
 sha256sum -c --quiet SHA256SUMS
 node compiler/cli.mjs verify reports/hybrid/good
+node compiler/cli.mjs find "同一订单重试" --model reports/contracts/good/model.json --limit 1
 node compiler/cli.mjs route stock Reserve --model reports/hybrid/good/model.json --caller src/orders/terminal.cs
 node compiler/cli.mjs route bulk ReserveBulk --model reports/warehouse/good/model.json --locations
 npm run demo
@@ -23,7 +28,7 @@ npm run test:mcp
 npm run test:mcp:tokens
 ```
 
-若需将 CLI 安装在独立目录，请用同包内的 `invaria-0.5.0.tgz`，见[命令行安装说明](cli.md)。只读 MCP 的入口是 `integrations/mcp/server.mjs`。地图、模型和 PR 私有报告包含源码。
+若需将 CLI 安装在独立目录，请用同包内的 `invaria-0.6.0.tgz`，见[命令行安装说明](cli.md)。只读 MCP 的入口是 `integrations/mcp/server.mjs`。地图、模型和 PR 私有报告包含源码。
 
 ## 完整编译和复验
 

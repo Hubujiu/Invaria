@@ -72,6 +72,24 @@ with tempfile.TemporaryDirectory(prefix='invaria-clean-install-') as tmp:
             exe, 'route', 'stock', 'Reserve', '--model', project + '/model.json', '--root', example
         )
         print('PASS standalone CLI check, verify and route', project)
+    evidence = root / 'docs/gate/evidence'
+    run('git', 'clone', '-q', '--branch', 'main', evidence / 'contracts.bundle', 'orders')
+    cases = json.loads((evidence / 'contracts-report.json').read_bytes())['results']
+    for head, base, code in [('good', None, 0), ('retry', 'good', 1), ('test_edit', 'good', 3),
+                             ('relaxed', 'retry', 1), ('fixed', 'retry', 0)]:
+        mode = ['pr', '--base', base] if base else ['check']
+        result = run(exe, *mode, '--head', head, '--root', 'orders', '--out', head, code=code)
+        expected = next(r for r in cases if r['name'] == head)
+        assert hashlib.sha256(result.encode()).hexdigest() == expected['stdout']
+        assert json.loads(run(exe, 'verify', head, code=code))['exit'] == code
+        actual = run(exe, 'contracts', '--model', head + '/model.json', code=code)
+        source = ['--base', base] if base else []
+        assert actual == run(exe, 'contracts', *source, '--root', 'orders', '--head', head, code=code)
+    run(exe, 'index', '--model', 'good/model.json', '--index', 'private')
+    indexed = run(exe, 'search', 'reserve', '--model', 'good/model.json', '--index', 'private')
+    assert indexed == run(exe, 'search', 'reserve', '--model', 'good/model.json')
+    assert json.loads(indexed)['total'] > 0
+    print('PASS installed signed retry contract, policy approval, repair, model queries and private text index')
     if (assets / 'wheels').is_dir() and (assets / 'headers').is_dir():
         run(
             env.get('INVARIA_PYTHON', 'python3'),
@@ -151,7 +169,6 @@ with tempfile.TemporaryDirectory(prefix='invaria-clean-install-') as tmp:
                 print('PASS', kind, 'SQLite header blocks installed doctor and check, exit 2')
         finally:
             header.write_bytes(original)
-        evidence = root / 'docs/gate/evidence'
         run('git', 'clone', '-q', '--branch', 'main', evidence / 'warehouse.bundle', 'store')
         stamps = json.loads((evidence / 'warehouse-report.json').read_bytes())['results']
         for scenario, base, head, code in [('pr', 'good', 'bad', 1), ('fixed', 'bad', 'fixed', 0)]:

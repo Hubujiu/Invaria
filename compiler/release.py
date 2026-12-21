@@ -24,6 +24,8 @@ from assets import inputs, npm_locks, npm_packs, sources
 PACKAGE = json.loads((ROOT/'package.json').read_text())
 VERSION = PACKAGE['version']
 REPORT_FILES = ['index.html','model.json','verdict.json','manifest.json','summary.md','results.sarif']
+HISTORIES = json.loads((ROOT/'compiler/test/histories.json').read_bytes())
+EVAL_FILES = ['index.html','result.json','summary.md']
 PY = ['facts_python','facts_dispatch','facts_python_flow','facts_python_outcomes','facts_python_routes']
 
 
@@ -100,22 +102,47 @@ def bootstrap(stage,assets,only):
     js(stage,'cache','add',*map(str,files))
 
 
-def outputs():
+def outputs(register):
     for folder,name in [('accept','report'),('polyglot','multi-report'),('polyglot/mixed','mixed-report'),
                         ('extended','extended-report'),('extended/warehouse','warehouse-report'),('boundary','boundary-report')]:
         base=ROOT/'output'/folder
-        stamp=ROOT/'docs/gate/evidence'/(name+'.json')
-        if digest(base/'report.json')!=digest(stamp):
-            raise ValueError('Stale evidence '+str(stamp))
-        report=json.loads(stamp.read_text())
+        register(base/'report.json',name+'.json')
+        report=json.loads((base/'report.json').read_bytes())
         cases=report.get('languages',{('market' if folder=='accept' else base.name):report})
         for key,r in cases.items():
             path=base/key if 'languages' in report else base
-            yield key,path,r
+            register(path/(key+'.bundle'),key+'.bundle')
+            yield key,path,r,{}
+    for key,h in HISTORIES.items():
+        path=ROOT/'output'/h['folder']
+        stamp=ROOT/'output'/h['report']
+        register(stamp,h['archive'])
+        report=json.loads(stamp.read_bytes())
+        if 'key' in h:
+            report=report[h['key']]
+        bundle=path/h['bundle']
+        register(bundle,key+'.bundle' if 'key' in h else bundle.name)
+        if digest(bundle)!=report['bundle']:
+            raise ValueError('Stale Git bundle '+key)
+        states={h.get('prefix','')+state:state for state in h['states']}
+        rows=report['results']
+        if (not report['isolated'] or len(rows)!=h['pairs'] or
+                len({r['name'] for r in rows})!=len(rows) or
+                {r['name'] for r in rows if 'model.json' in r}!=states.keys()):
+            raise ValueError('Incomplete acceptance history '+key)
+        yield key,path,report,states
 
 
 def verified_routes(project, folder, report):
     """Only include text emitted by a recorded route, never scratch files."""
+    if project in HISTORIES:
+        for key,name in HISTORIES[project]['queries'].items():
+            file=folder/name
+            row=next(r for r in report['results'] if r['name']==key)
+            if file.is_symlink() or digest(file)!=row['stdout']:
+                raise ValueError('Unverified navigation output '+str(file))
+            yield file
+        return
     names={route:route for route in report.get('routes',{'route':{}})}
     if project=='market':
         names.update(release='release',repair='route-blocked')
@@ -180,12 +207,21 @@ def check_database_reports():
                    check=True, timeout=60, stdout=subprocess.PIPE)
 
 
+def check_evaluation(root=ROOT, *, outputs=True):
+    run=subprocess.run(['node','compiler/eval/run.mjs','--audit' if outputs else '--sync'],
+                       cwd=root,check=True,timeout=90,stdout=subprocess.PIPE)
+    return json.loads(run.stdout)
+
+
 def reports(dest):
-    check_showcase()
-    check_database_reports()
+    subprocess.run([sys.executable,'-I',ROOT/'compiler/test/reports.py','--reviewed'],
+                   cwd=ROOT,check=True,timeout=300,stdout=subprocess.PIPE)
+    def reviewed(file,name):
+        if digest(file)!=digest(dest/'docs/gate/evidence'/name):
+            raise ValueError('Stale evidence '+name)
     count=total=0
     good={}
-    for name,folder,report in outputs():
+    for name,folder,report,states in outputs(reviewed):
         count+=1
         for row in report['results']:
             if 'model.json' not in row or row['name']=='map':
@@ -196,12 +232,14 @@ def reports(dest):
                 src=folder/row['name']/f
                 if digest(src)!=row[f]:
                     raise ValueError('Unverified report '+str(src))
-                put(src,dest/'reports'/name/row['name']/f)
+                put(src,dest/'reports'/name/states.get(row['name'],row['name'])/f)
             total+=1
         for file in verified_routes(name,folder,report):
             put(file,dest/'reports'/name/file.name)
-    if (count,total)!=(29,195):
+    if (count,total)!=(34,220):
         raise ValueError(f'Unexpected acceptance set {count}/{total}')
+    for name in EVAL_FILES:
+        put(ROOT/'output/eval'/name,dest/'reports/eval'/name)
     verify_measurements(dest/'docs/gate/evidence/mcp-tokens.json',good)
     warehouse_copy(ROOT/'output/extended/warehouse',dest/'reports/warehouse/repo')
     html=ROOT/'output/Invaria-16.html'
@@ -221,6 +259,7 @@ def full(dest,assets,tarball):
     (dest/'package.json').write_text(json.dumps(p,ensure_ascii=False,indent=2)+'\n')
     js(dest,'ci')
     js(dest/'integrations/mcp','ci')
+    check_evaluation(dest,outputs=False)
     vendor(dest,assets)
     reports(dest)
     put(tarball,dest/tarball.name)
@@ -248,7 +287,7 @@ def full(dest,assets,tarball):
 
 
 def reader(dest,dist):
-    for f in ('cli','query','search','text-index','graph','dependencies','contracts','snapshot','route','verdict'):
+    for f in ('cli','query','search','text-index','graph','dependencies','contracts','snapshot','route','verdict','publish','report'):
         put(ROOT/'compiler'/(f+'.mjs'),dest/(f+'.mjs'))
     for name in ('warehouse','interop','bridge','hybrid','django','sqlite','cgo','native','dispatch','sqlalchemy','jdbc'):
         for state in ('good','pr'):
@@ -257,6 +296,10 @@ def reader(dest,dist):
             put(dist/'reports'/name/state/'model.json',dest/(base+'.json'))
         if name in ('native','dispatch','sqlalchemy','jdbc'):
             put(dist/'reports'/name/'unknown/model.json',dest/(name+'-unknown.json'))
+    for project,states in [('contracts',['good','retry','helper','test_edit']),('variants',['good','fast'])]:
+        for state in states:
+            put(dist/'reports'/project/state/'model.json',dest/(project+'-'+state+'.json'))
+    put(dist/'reports/eval/index.html',dest/'eval.html')
     put(ROOT/'docs/gate/reader.md',dest/'README.md')
 
 
@@ -290,6 +333,7 @@ def main():
     parser.add_argument('--out',type=Path,default=ROOT/'output')
     parser.add_argument('--cli-only',action='store_true')
     args=parser.parse_args()
+    check_evaluation(outputs=not args.cli_only)
     args.out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='package-',dir=args.out) as tmp:
         stage=Path(tmp)
