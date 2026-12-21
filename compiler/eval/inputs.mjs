@@ -102,6 +102,8 @@ function packages(source) {
 export function context(rev) {
   const source=rev?candidate(rev):local()
   const manifest=config(source,'compiler/eval/manifest.json')
+  assert.equal(manifest.schema,2,'Unknown evaluation schema')
+  assert.match(manifest.release,/^\d+\.\d+\.\d+$/,'Expected a versioned evaluation')
   const versions=packages(source)
   for(const [key,value] of Object.entries(versions))assert.equal(value,manifest.release,'Version drift in '+key)
   if(!rev) {

@@ -5,7 +5,7 @@ import os from 'node:os'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { isDeepStrictEqual } from 'node:util'
+import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { json } from '../snapshot.mjs'
 import { context, root, reviewed } from './inputs.mjs'
 import { expectations, receipt } from './oracle.mjs'
@@ -25,9 +25,19 @@ function describe(report,mode) {
 
 async function evaluate() {
   const [mode='--run',flag,rev,...rest]=process.argv.slice(2)
+  if(mode==='--diff'){
+    const {values,tokens}=parseArgs({args:process.argv.slice(3),tokens:true,
+      options:{base:{type:'string'},candidate:{type:'string'}}})
+    if(!tokens.length || tokens.some(t=>!t.value) || tokens.length!==Object.keys(values).length)
+      throw Error('Use --diff --base FULL_COMMIT_ID and/or --candidate FULL_COMMIT_ID')
+    const {compareEvaluations}=await import('./compare.mjs')
+    const delta=compareEvaluations(context(values.base),context(values.candidate))
+    if(delta.blocked)process.exitCode=1
+    return delta
+  }
   if(!['--check','--record','--run','--sync','--audit'].includes(mode) || rest.length ||
     (flag!==undefined && (mode!=='--sync' || flag!=='--candidate' || !rev)))
-    throw Error('Use --check | --record | --sync [--candidate FULL_COMMIT_ID] | --audit')
+    throw Error('Use --check | --record | --sync [--candidate FULL_COMMIT_ID] | --diff --base ID | --audit')
   if(mode==='--sync') {
     const base=context().verify()
     const candidate=rev?context(rev).verify():undefined
@@ -101,4 +111,10 @@ async function evaluate() {
 }
 
 try {process.stdout.write(json(await evaluate()))}
-catch(error){console.error('Invaria eval failed\n'+(error.stack??error.message).slice(0,4000));process.exitCode=1}
+catch(error){
+  // A diagnostic from the merge tree must not add extra lines to a CI log.
+  if(process.argv.includes('--candidate'))
+    console.error('Invaria eval failed '+JSON.stringify(error.message.split('\n')[0].slice(0,500)))
+  else console.error('Invaria eval failed\n'+(error.stack??error.message).slice(0,4000))
+  process.exitCode=process.argv[2]==='--diff'?2:1
+}

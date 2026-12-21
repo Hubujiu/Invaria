@@ -46,8 +46,23 @@ jobs:
             examples/polyglot/{typescript,javascript,python,java,go,mixed} \
             examples/polyglot/{rust,c,cpp,csharp,kotlin,scala,swift,php,ruby,lua,dart,interop,bridge,django,hybrid,sqlite,cgo} \
             examples/boundaries/{native,dispatch,sqlalchemy,jdbc}
-      - name: Verify reviewed evaluation receipts on the base and merge tree
-        run: npm run eval:sync -- --candidate "$GITHUB_SHA"
+      - name: Check both evaluation receipts and compare retained cases
+        if: ${{ !cancelled() && steps.gate.outcome != 'skipped' }}
+        run: |
+          test -d output/review
+          rc=0
+          npm run --silent eval:diff -- --candidate "$GITHUB_SHA" > output/review/eval-diff.json || rc=$?
+          if [[ "$rc" -le 1 && -s output/review/eval-diff.json ]]; then
+            node --input-type=module <<'JS' >> "$GITHUB_STEP_SUMMARY"
+          import fs from 'node:fs'
+          const d=JSON.parse(fs.readFileSync('output/review/eval-diff.json'))
+          console.log('### Invaria · 测评对照')
+          console.log('共用',d.common,'项，新增',d.added.length,'项，移除',d.removed.length,'项。')
+          console.log('移除的接口或语言能力',d.capabilities.removed.length,'项，退化',d.regressions.length,'项，精度改善',d.improvements.length,'项。')
+          console.log('完整差异见 `eval-diff.json`。')
+          JS
+          fi
+          exit "$rc"
       - name: Replay only the trusted base benchmarks
         run: |
           npm ci --ignore-scripts --no-audit
@@ -66,6 +81,7 @@ jobs:
             output/review/**/manifest.json
             output/review/trusted-changes.txt
             output/review/scope-changes.txt
+            output/review/eval-diff.json
           retention-days: 7
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always() && vars.INVARIA_SHARE_SOURCE == 'true' && github.event.pull_request.head.repo.full_name == github.repository

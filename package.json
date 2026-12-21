@@ -87,6 +87,7 @@
     "eval:check": "node compiler/eval/run.mjs --check",
     "eval:audit": "node compiler/eval/run.mjs --audit",
     "eval:sync": "node compiler/eval/run.mjs --sync",
+    "eval:diff": "node compiler/eval/run.mjs --diff",
     "eval:record": "node compiler/eval/run.mjs --record",
     "demo:contracts": "node compiler/eval/stock/demo.mjs && node compiler/eval/stock/native-demo.mjs",
     "test:map:contracts": "node compiler/eval/stock/browser.mjs",

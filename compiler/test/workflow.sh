@@ -39,6 +39,43 @@ test ! -e node_modules/playwright-core
 test ! -e integrations/mcp/node_modules
 npm run eval:sync -- --candidate "$base"
 echo 'PASS base receipts and merge-tree reader with production dependencies only'
+# An otherwise coherent receipt may swap a hard case for an easy one. Build
+# such an untrusted tree and re-seal it with the trusted utility. The single
+# tree receipt is valid, but CI must still reject the lost witness.
+git switch -qc changed-suite "$base"
+node --input-type=module <<'JS'
+import fs from 'node:fs'
+import { context,reviewed } from './compiler/eval/inputs.mjs'
+import { receipt } from './compiler/eval/oracle.mjs'
+import { json } from './compiler/snapshot.mjs'
+const rows=context().verify().rows
+const file='compiler/eval/manifest.json'
+const plan=JSON.parse(fs.readFileSync(file))
+plan.navigation.extra=plan.navigation['zero-hits']
+delete plan.navigation['zero-hits']
+fs.writeFileSync(file,json(plan))
+rows.find(r=>r.id==='navigation/zero-hits').id='navigation/extra'
+fs.writeFileSync('compiler/eval/run.mjs','throw Error("candidate runner executed")\n')
+const {manifest,inputs,database}=context()
+fs.writeFileSync(reviewed,json(receipt(manifest,inputs,rows,database)))
+JS
+git add compiler docs/gate/evidence/eval.json
+git commit -qm "Reissue with an equally sized, weaker suite"
+changed=$(git rev-parse HEAD)
+git switch -q --detach "$base"
+rc=0
+npm run --silent eval:diff -- --candidate "$changed" >"$stage/delta.json" || rc=$?
+test "$rc" = 1
+node --input-type=module - "$stage/delta.json" <<'JS'
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+const d=JSON.parse(fs.readFileSync(process.argv[2]))
+assert.equal(d.base.cases,d.candidate.cases)
+assert.equal(d.blocked,true)
+assert.deepEqual(d.removed,['navigation/zero-hits'])
+assert.deepEqual(d.added,['navigation/extra'])
+JS
+echo 'PASS coherent candidate with equal counts but a replaced witness blocked by the trusted baseline'
 if [[ -d "$assets/wheels" ]]; then
   python3 -I compiler/setup.py --offline --assets "$assets" >"$stage/pip-install.log"
 else
