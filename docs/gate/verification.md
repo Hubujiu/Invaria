@@ -141,7 +141,7 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 
 ## 复验命令
 
-先按[安装说明](interop.md#运行与复验)准备工具，以下命令从可信项目根目录运行。`unshare -Ucn` 用于 Linux 网络隔离，需宿主启用用户命名空间。可在隔离容器内使用同等设置。
+先按[安装说明](interop.md#运行与复验)准备工具，以下命令从可信项目根目录运行。`unshare -Ucn` 用于 Linux 网络隔离，需宿主启用用户命名空间。可在隔离容器内使用同等设置。受限主机可按[单独重放说明](contracts.md#用库存案例重放)验证普通重复性。`verify:all` 和发行审核仍要求实际隔离。
 
 ```sh
 unshare -Ucn npm run verify:all

@@ -96,7 +96,7 @@
     "eval:sync": "node compiler/eval/run.mjs --sync",
     "eval:diff": "node compiler/eval/run.mjs --diff",
     "eval:record": "node compiler/eval/run.mjs --record",
-    "demo:contracts": "node compiler/eval/stock/demo.mjs && node compiler/eval/stock/native-demo.mjs",
+    "demo:contracts": "node compiler/eval/stock/run.mjs",
     "test:map:contracts": "node compiler/eval/stock/browser.mjs",
     "test:map:eval": "node compiler/eval/browser.mjs"
   },

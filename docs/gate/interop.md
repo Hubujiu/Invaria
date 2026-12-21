@@ -55,7 +55,7 @@ node compiler/cli.mjs pr --root output/interop-history --base bad --head fixed -
 | `npm run test:holdouts` | 只读已锁定的外部源码切片。源码检出后可先用 `npm run test:holdouts -- --fetch` 下载并验证摘要。离线包自带三份上游归档。加 `-- --measure` 可[测量回调汇总](evidence/callback-cost.json)，需要开发依赖中的分词器 |
 | `npm run test:references` | 可选的参考工具实验，需 AEL 0.3.0 和 Codebase Memory 0.13.0，详见[对照说明](comparison.md) |
 
-`verify:all` 中的重复测量用 `unshare -Urn`。主机禁止隔离时可分别运行 `npm run accept:extended -- --repeat-only`、`npm run accept:warehouse -- --repeat-only` 和 `npm run test:map:extended`。报告的 `isolated` 字段才是断网证据。浏览器默认 `/usr/bin/chromium`，可设 `CHROMIUM`。命令行可用 `INVARIA_PYTHON`、`INVARIA_JAVA`、`INVARIA_GO` 指定实际可执行文件。Go 也支持受信任工具目录的 `.invaria/go/bin/go`。安装依赖和运行分析器须使用相同的 CPython 版本。
+`verify:all` 中的重复测量用 `unshare -Urn`。主机禁止隔离时可分别运行 `npm run accept:extended -- --repeat-only`、`npm run accept:warehouse -- --repeat-only` 和 `npm run test:map:extended`。两份契约历史用 `npm run demo:contracts -- --repeat-only` 单独重放。报告的 `isolated` 字段才是断网证据。浏览器默认 `/usr/bin/chromium`，可设 `CHROMIUM`。命令行可用 `INVARIA_PYTHON`、`INVARIA_JAVA`、`INVARIA_GO` 指定实际可执行文件。Go 也支持受信任工具目录的 `.invaria/go/bin/go`。安装依赖和运行分析器须使用相同的 CPython 版本。
 
 ## 语言能力
 

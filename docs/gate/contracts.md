@@ -4,7 +4,7 @@
 
 ## 用库存案例重放
 
-在可信源码根目录执行下面的命令。演示从空 Git 仓库创建各个变体，双跑 CLI。它仅运行本项目内固定的演示测试。
+在可信源码根目录先按[运行说明](interop.md#运行与复验)安装 Node 依赖与原生分析器。重放需要 Linux 网络命名空间，浏览器测试还需要 Chromium。演示从空 Git 仓库创建各个变体，双跑 CLI。它仅运行本项目内固定的演示测试。
 
 ```sh
 npm run demo:contracts
@@ -14,7 +14,9 @@ node compiler/cli.mjs route stock reserve --model output/contracts/good/model.js
 node compiler/cli.mjs changes --model output/contracts/helper/model.json
 ```
 
-最后一条命令输出受影响的调用者和应重跑的测试，保留原 PR 退出码 1。打开 `output/contracts/retry/index.html` 可以查看失败断言和删除的重试保护。`output/contracts/report.json` 与 `contracts.bundle` 留下场景和 Git 对照。
+主机禁用 `unshare` 时，默认运行会报错。可显式执行 `npm run demo:contracts -- --repeat-only`，同时重放订单重试和原生构建。请分别核对 `output/contracts/report.json` 与 `output/contracts/native-report.json` 的 `isolated` 字段。只有 `true` 表示执行了网络隔离。发布校验要求两份记录都已隔离。
+
+上面的 `changes` 命令输出受影响的调用者和应重跑的测试，保留原 PR 退出码 1。打开 `output/contracts/retry/index.html` 可以查看失败断言和删除的重试保护。`output/contracts/report.json` 与 `contracts.bundle` 留下场景和 Git 对照。
 
 | 独立变体 | 初始 → 首次预留 → 重试 → 释放后 | 受信门禁 |
 | --- | --- | --- |
