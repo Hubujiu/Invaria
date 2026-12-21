@@ -1,0 +1,13 @@
+test_approval (__main__.HistoryTest.test_approval) ... ok
+test_balance (__main__.HistoryTest.test_balance) ... ok
+test_base (__main__.HistoryTest.test_base) ... ok
+test_build (__main__.HistoryTest.test_build) ... ok
+test_diff (__main__.HistoryTest.test_diff) ... ok
+test_position (__main__.HistoryTest.test_position) ... ok
+test_snapshot (__main__.HistoryTest.test_snapshot) ... ok
+test_tests (__main__.HistoryTest.test_tests) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.451s
+
+OK

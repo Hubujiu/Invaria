@@ -8,6 +8,17 @@ release=$(cd "${1:-output}" && pwd -P)
 if [[ -z "${INVARIA_GO:-}" && -x .invaria/go/bin/go ]]; then
   export INVARIA_GO="$(pwd -P)/.invaria/go/bin/go"
 fi
+# Report missing replay tools before unpacking archives or running slow checks.
+if [[ ${2:-} == --full ]]; then
+  missing=()
+  for cmd in cc c++ nm rustc cargo mcs mono; do
+    command -v "$cmd" >/dev/null || missing+=("$cmd")
+  done
+  if (( ${#missing[@]} )); then
+    printf 'Missing --full runtime tools: %s\n' "${missing[*]}" >&2
+    exit 2
+  fi
+fi
 node_exe=$(command -v node)
 work=$(mktemp -d)
 cleanup_distribution() { python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1])' "$work"; }
@@ -185,6 +196,7 @@ PY
   npm run test:django
   npm run test:orm
   python3 -I compiler/test/native-sql-header.py
+  python3 -I compiler/test/git_history.py
   npm run test:lifetimes
   npm run test:ownership
   npm run test:python:dispatch
@@ -221,6 +233,7 @@ NODE
     cmp "output/contracts/$record.json" "docs/gate/evidence/contracts-$record.json"
   done
   echo 'PASS five additional Git histories with CLI and runtime evidence identical to the archive'
+  python3 -I compiler/test/git-history-test.py
   npm run test:reports -- --reviewed
   npm run test:capacity
   node --max-old-space-size=96 compiler/test/lines.mjs

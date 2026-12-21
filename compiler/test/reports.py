@@ -11,6 +11,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from release import (ROOT,digest,REPORT_FILES,PACKAGE,HISTORIES,outputs,verified_routes,
                      verify_measurements,check_showcase,check_database_reports,check_evaluation)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from git_history import audit as audit_history
+
 if not __debug__:
     raise RuntimeError('Report checks require Python assertions')
 
@@ -65,6 +68,7 @@ def add(path,name=None):
     records[target]=path
 
 
+history=Counter()
 totals=Counter()
 matrix={}
 good={}
@@ -74,14 +78,17 @@ for key,path,r,states in outputs(add):
     bundle=path/HISTORIES.get(key,{}).get('bundle',key+'.bundle')
     cli+=len(r['results'])
     statuses={}
+    scenarios={}
     for row in r['results']:
         if 'model.json' not in row or row['name']=='map':
             continue
         name=states.get(row['name'],row['name'])
         assert name not in statuses,(key,name)
+        scenarios[name]=path/row['name']
         statuses[name]=verify(path/row['name'],row)
         if name=='good':
             good[key]=row['model.json']
+    audit_history(key,HISTORIES.get(key),bundle,scenarios,history)
     totals.update(statuses.values())
     matrix[key]={'bundleSha256':digest(bundle),'statuses':statuses}
     for txt in verified_routes(key,path,r):
@@ -89,6 +96,7 @@ for key,path,r,states in outputs(add):
             add(txt,('contracts-' if not HISTORIES[key].get('key') else key+'-')+txt.name)
         elif key in ('market','mixed','warehouse','hybrid','bridge','interop','sqlite','django','cgo','native','dispatch','sqlalchemy','jdbc'):
             add(txt,('' if key=='market' else key+'-')+txt.name)
+assert (history['histories'],history['models'])==(len(matrix),sum(totals.values()))
 assert (len(matrix),sum(totals.values()),cli)==(34,220,319),(len(matrix),totals,cli)
 add(out/'focused/reflect-runtime.json','focused-reflect-runtime.json')
 evaluation=check_evaluation()
@@ -130,7 +138,7 @@ samples=verify_measurements(measurement,good)
 if options.record:
     add(measurement)
 audit=dict(compiler=PACKAGE['version'],repositories=len(matrix),isolatedCliPairs=cli,
-           mcpSamplePins=samples,evalCases=evaluation['passed'],evalSha256=evaluation['sha256'],
+           history=dict(sorted(history.items())),mcpSamplePins=samples,evalCases=evaluation['passed'],evalSha256=evaluation['sha256'],
            evalPageSha256=digest(out/'eval/index.html'),
            renderedViews=sum(totals.values()),statuses=dict(totals),browserChecks=browser_checks,
            showcaseSha256=html,additionalReports=extra,verifiedReportFiles=6*(sum(totals.values())+extra),

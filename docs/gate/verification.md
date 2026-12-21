@@ -59,6 +59,7 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 [动态边界报告](evidence/boundary-report.json) · [五语报告](evidence/multi-report.json) · [扩展报告](evidence/extended-report.json) · [TypeScript 商店](evidence/report.json) · [五语混合](evidence/mixed-report.json) · [十六语混合](evidence/warehouse-report.json)
 
 - 在隔离网络命名空间中完成 319 对 CLI 验证，覆盖 220 份场景，68 通过、124 阻断、28 待审批。额外 9 份边界报告一并校验，共核对 1,374 份报告文件，229 个 SARIF 文件通过 [OASIS 2.1.0 格式](https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json)的 Draft 4 校验。校验用的 schema 摘要见[运行记录](evidence/run.json)。格式校验没有向任何代码托管平台上传报告。
+- [Git 对象核验](../../compiler/test/git_history.py)从 34 份归档还原 215 个带标签的源码快照，核对 220 个模型及其中 131 个 PR。对照了 1,390 份源码、5,089 个事实位置、167 个诊断与佐证位置和 57 个基线修复位置。按原文件逐段还原 107 个源码差异块、53 个策略差异块、2 个构建参数差异块和 1 个测试差异块。21 份验证输入中，18 份含可核对的观测，另 3 份缺失或无效。独立[负向测试](evidence/history-test.txt)逐项改坏 8 份模型，均被检出。
 - [独立复验](evidence/bundle-replay.txt)在 34 份新克隆中执行 81 次检查和 PR 比较，每次退出码、标准输出和六份产物逐字节一致。[工作流演练](evidence/workflow.txt)覆盖 28 个真实目录，另外六个仓库由测试动态生成或单独验证。基线对过期测评会拒绝放行。第二轮同时改动工具、规则和十处业务代码，十处绕写都被可信基线拦住。工作流由 `actionlint` 做静态检查。GitHub 托管任务、分支规则和审批人需要部署方配置，未在远程仓库验证。
 - [上一版本的主测试](evidence/checks.txt)中六组 53、5、13、54、53、329 项均通过，共 507 项，无跳过。[运行时测试](evidence/runtime-extended.txt)额外执行 67 项，包含真实编译链接的多语言动态库和负数绕检。[MCP](evidence/mcp.txt)通过八项官方 SDK 客户端测试。此前[历史回归](evidence/regression.txt)的 466 项包含部分主测试，不应相加。历史本地服务测试单独启用了回环接口。
 - 对历史 SQLite 读取器做了[两种 UID 的对照](evidence/wal-comparison.txt)。在映射为 root 的隔离环境里，读库改变 WAL 的 ctime，旧读取器拒绝继续。WAL 字节和主库签名均相同。0.4.0 当时用普通用户在独立网络命名空间中重跑 465 项全部通过。未放宽旧读取器保护。该历史组件不在编译器发行包内。
@@ -146,6 +147,7 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 ```sh
 unshare -Ucn npm run verify:all
 unshare -Ucn npm run test:reports
+unshare -Ucn python3 -I compiler/test/git-history-test.py
 unshare -Ucn npm run test:workflow
 unshare -Ucn npm run test:bundles
 unshare -Ucn npm run test:mcp
