@@ -28,7 +28,7 @@ npm run eval:audit
 npm run eval:docs
 ```
 
-成功后打开 `output/eval/index.html`，或读取同目录的 `summary.md` 和 `result.json`。失败返回非零并写入 `failure.json`，不会把上轮成功结果当成本轮结果。
+全部步骤成功后打开 `output/eval/index.html`，或读取同目录的 `summary.md` 和 `result.json`。任一步骤返回非零时，请先查看该命令的错误输出。重跑测评时，`eval`、`eval:check` 和 `eval:record` 会将执行期间捕获的错误写入 `output/eval/failure.json`。`eval:sync`、`eval:diff` 和 `eval:audit` 只做校验，失败时仍可能保留上次生成的看板。
 
 `npm run test:reports -- --reviewed` 和完整离线打包都会运行这项检查。[同版本三次对照](evidence/eval-doc-versions.json)记录了 896、1026、1070 项三个历史阶段。文档检查只比较 `<!-- invaria:eval -->` 和 `<!-- /invaria:eval -->` 之间的内容，保留历史版本的对照数据。新增测评组或截图后，在受信环境重新生成报告和截图。运行 `node compiler/test/eval-docs.mjs --patch > output/eval-docs.patch` 查看差异。核对后可用 `git apply output/eval-docs.patch` 更新标记区块，归档仍需单独审阅。
 
@@ -62,7 +62,7 @@ npm run --silent eval:diff -- --base "$(git rev-parse HEAD)"
 - **退出 1** 表示减少了原有能力或场景，或存在逐项退化。删用例再补同数量的新项、把精确违规降为待复核、替换数据库探针或运行观测、丢失原构建的诊断、更换导航目标、放宽导航预算都会拦截。不同案例间的改善不能抵消退化。请保留旧探针并用新编号补充新实验。
 - **退出 2** 表示参数、版本、输入或回执无法核验。只有旧摘要、没有逐例源码的历史版本不能直接参加这组对照。
 
-CI 将差异写入 `eval-diff.json`。可用[负对照](../../compiler/test/eval-diff.test.mjs)验证逐项判定，[生产依赖演练](../../compiler/test/workflow.sh)还在临时 Git 库构造同总数、重新封装且自身有效的候选回执。工具仍需独立审批，回执不证明作者实际运行过候选程序。
+[工具仓 CI](../../.github/workflows/invaria.yml) 将差异写入 `output/review/eval-diff.json`，可从 `invaria-review` 附件下载。[业务仓模板](consumer.md)只检查应用合并与审批，不执行工具仓的版本测评。可用[负对照](../../compiler/test/eval-diff.test.mjs)验证逐项判定，[生产依赖演练](../../compiler/test/workflow.sh)还在临时 Git 库构造同总数、重新封装且自身有效的候选回执。工具仍需独立审批，回执不证明作者实际运行过候选程序。
 
 ### 验证新程序不会替掉旧证据
 
@@ -72,7 +72,7 @@ CI 将差异写入 `eval-diff.json`。可用[负对照](../../compiler/test/eval
 node scripts/check-program-evidence.mjs 3ebbe69040f72117806b7d1da207924b5a580b25
 ```
 
-对照源树的 1,368 项逐字段一致，新增 92 个多语言程序和 30 对 TS、JS 参数案例。脚本对 14 个旧证据逐一变更，包括在同一源码行删除某个候选方法和在同一行列减少一次访问。14 次都退出 1，且分别只报告相应案例。再把六处修改放进同一棵树，六处均被检出。针对无历史对照的新案例，八次无效输入中两次在生成回执时被拒绝，其余六次在 Git 对比中以 2 退出。这里的脚本专门复现这组实验，日常 CI 使用上面的 `eval:diff`。
+这份对照保留了基线的 1,368 项结果，逐字段一致。新增的 152 项包括 92 个多语言程序和 60 个形参解构案例，后者由 TypeScript 和 JavaScript 各 30 个组成。脚本对 14 个旧证据逐一变更，包括在同一源码行删除某个候选方法和在同一行列减少一次访问。14 次都退出 1，且分别只报告相应案例。再把六处修改放进同一棵树，六处均被检出。针对无历史对照的新案例，八次无效输入中两次在生成回执时被拒绝，其余六次在 Git 对比中以 2 退出。这里的脚本专门复现这组实验，日常 CI 使用上面的 `eval:diff`。
 
 ### 从旧的受信工具升级
 
@@ -132,7 +132,9 @@ node scripts/check-program-evidence.mjs 3ebbe69040f72117806b7d1da207924b5a580b25
 
 规则案例中，预期为拦截的改动必须在指定文件和行列触发指定规则。通过数不是放行数。
 
-看板的「架构证据不足」列出显示为「需复核」的非数据库案例。「涉及审批」同时查找规则结果和对应的导航记录。同一个改动可以既触发门禁，又需要独立批准。数据库复核单列，涵盖已发生的写入和可能误拦的非写入。[筛选前后对照](evidence/eval-filter-checks.json)使用同一批 1,368 项快照，按案例编号核对 36 个选项。架构复核由 91 条补齐到 216 条，涉及审批由 10 条补齐到 22 条。日常浏览器测试直接使用本次生成的全量记录。
+看板的「架构证据不足」列出显示为「需复核」的非数据库案例。「涉及审批」同时查找规则结果和对应的导航记录。同一个改动可以既触发门禁，又需要独立批准。数据库复核单列，涵盖已发生的写入和可能误拦的非写入。查看当前数量时，先清空搜索，再选择分类，读取看板上的命中数与总数。
+
+[历史筛选对照](evidence/eval-filter-checks.json)固定使用 `3ebbe69` 的 1,368 项快照，按案例编号核对当时的 36 个选项。该快照中，架构复核由 91 条补齐到 216 条，涉及审批由 10 条补齐到 22 条。后续新增的多语言程序和形参解构案例由[浏览器测试](../../compiler/eval/browser.mjs)随全量记录核验。
 
 「多语言程序对照」把[固定样本](../../compiler/test/boundary-programs.mjs)的源码、实测与门禁结果放在同一页。用 `unknown-c-designators`、`unknown-java` 或 `bad-native` 可分别查到回调表、运行时反射和两套原生构建。手机上保留语言标签，方便区分同名的 TypeScript 和 JavaScript 案例。
 

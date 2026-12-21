@@ -74,7 +74,7 @@ node compiler/cli.mjs draft --root examples/market > proposal.json
 | `read FILE LINE` | 从指定模型获取限定范围的真实源码，不接受宿主文件 |
 | `findings [ENTITY]` 与 `explain ID` | 查找诊断和逐步证据，支持 `--limit` 与 `--offset` |
 | `scan`、`draft` | 从源码提取事实和未解析项，或据此生成待审草稿。仅写 stdout |
-| `reference stock Reserve --model OUT/model.json` | 可选的外部工具[对照](comparison.md)。使用 AEL 扫描和 Codebase Memory 追踪同一源码，不影响门禁 |
+| `reference stock reserve --model OUT/model.json` | 可选的外部工具[对照](comparison.md)。入口名区分大小写，商店示例用 `reserve`，跨语言示例用 `Reserve`。AEL 和 Codebase Memory 的结果不影响门禁 |
 | `check --root DIR --out OUT` | 读工作树和本地规则，stdout 给出 JSON 诊断，OUT 含模型与地图。省略 --out 只输出结论 |
 | `pr --root DIR --base REV --head REV --out OUT` | 用基线规则编译两版代码，再单列候选规则及审批。缺失基线立即报错。省略 --head 与工作树对比 |
 | `map --model OUT/model.json --out DEST` | 从保存的模型重画，不再扫描源码 |
