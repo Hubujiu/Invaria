@@ -13,6 +13,7 @@ PASS native reader, matching route, blocked PR and explanation
 PASS dispatch reader, matching route, blocked PR and explanation
 PASS sqlalchemy reader, matching route, blocked PR and explanation
 PASS jdbc reader, matching route, blocked PR and explanation
+PASS reader keeps macro evidence and build selection separate from aggregate status
 PASS reader explains four uncertain models including public vs private candidate evidence
 PASS Node-only reader without package dependencies, search, read, impact and pinned digest
 PASS reader CLI scope, signed observations, approvals, private index parity and evaluation page
@@ -23,12 +24,12 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
   "exit": 0,
   "sha256": {
     "model.json": "2477e40b8fc24c1976b044afd7f642e6a3c2bfedc848f1e7b48173e31daedd87",
-    "index.html": "5aa7b7dc0e59ffe2143cdb35b0818d452fda191da51950aa806d7cd6551bb643",
+    "index.html": "f083e0346979de618cb7c128f83766c1fcd913b67ff924b3b7995169d0b90911",
     "verdict.json": "7f959ce8d5bbac8c576e47995908327d8abb2a4f89a3f468fbee71f41fd993d5",
     "results.sarif": "a0f3483b1e8ebb35bcfb2b6989501dc51ee984e436a1a38388ab0f2fc01d7cd1",
     "summary.md": "616c271338ffb8491e17dbfbd99f89fb808ece6470c1a33533038055622e8c18"
   },
-  "manifestHash": "9a7ad293b4c1c9693f727cbb91c343427b539043eeed2249bd2c99f0b354f9e2"
+  "manifestHash": "38b159788b602ca958aaad631595537f27eb406812764331d41c99320bd59eb6"
 }
 
 > invaria-demo@0.6.0 eval:sync
@@ -38,29 +39,38 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
   "mode": "sync",
   "release": "0.6.0",
   "inputs": {
-    "files": 492,
-    "sha256": "10e92ba732c80da4b8ae9d46c6798c61df6d3bda7c5e2f2b6da19e1d07e1d368",
-    "manifest": "9a676ebd8582c3137c5c1efea2c734b6a5dbdbaeff7fc5df587cb72f053bb361",
-    "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
+    "files": 581,
+    "sha256": "1a57b292454f1ac310dbb60e8e3e5e648a9f14b88054cc929222922363e42606",
+    "manifest": "d88d7d13b707abbca4d0d55121a345248ccb4f721ffd922a3ce6e81712368440",
+    "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "407b0bd281e16b9694fd55e18386721c15d167a44a4c7ed18ba0d148a7179d9a",
-  "passed": 656,
+  "sha256": "ca70255a840433cd928056b5907e850f87a8d74f7e158ba66f576ea6f33dd7cd",
+  "passed": 1520,
   "failed": 0,
   "categories": {
-    "policy": 41,
+    "jvm": 76,
+    "go-method": 38,
+    "drizzle-audit": 15,
+    "native": 94,
+    "probe-python": 20,
+    "probe-csharp": 60,
+    "probe-typescript": 112,
+    "probe-javascript": 112,
+    "probe-program": 92,
+    "policy": 45,
+    "navigation": 38,
     "stock": 8,
     "project": 156,
-    "cli": 23,
-    "mcp": 11,
-    "navigation": 21,
-    "database": 396
+    "cli": 24,
+    "mcp": 12,
+    "database": 618
   },
   "states": {
-    "pass": 59,
-    "violation": 67,
-    "unknown": 49,
+    "pass": 130,
+    "violation": 137,
+    "unknown": 117,
     "review": 2,
-    "proposalBlocked": 2
+    "proposalBlocked": 3
   },
   "projects": {
     "direct": 26,
@@ -70,6 +80,13 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
     "syntax": 16,
     "top1": 26
   },
+  "jvm": {
+    "runs": 79,
+    "clear": 8,
+    "private": 31,
+    "writes": 5,
+    "unresolved": 32
+  },
   "cost": {
     "market": {
       "files": 12,
@@ -77,7 +94,7 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
       "fullTokens": 1452,
       "routeTokens": 302,
       "compactFirst": 474,
-      "fullFirst": 2137
+      "fullFirst": 2343
     },
     "mixed": {
       "files": 12,
@@ -85,7 +102,7 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
       "fullTokens": 611,
       "routeTokens": 230,
       "compactFirst": 401,
-      "fullFirst": 2067
+      "fullFirst": 2273
     },
     "warehouse": {
       "files": 50,
@@ -93,7 +110,7 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
       "fullTokens": 2663,
       "routeTokens": 261,
       "compactFirst": 433,
-      "fullFirst": 2100
+      "fullFirst": 2306
     }
   }
 }
@@ -105,29 +122,38 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
   "mode": "audit",
   "release": "0.6.0",
   "inputs": {
-    "files": 492,
-    "sha256": "10e92ba732c80da4b8ae9d46c6798c61df6d3bda7c5e2f2b6da19e1d07e1d368",
-    "manifest": "9a676ebd8582c3137c5c1efea2c734b6a5dbdbaeff7fc5df587cb72f053bb361",
-    "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
+    "files": 581,
+    "sha256": "1a57b292454f1ac310dbb60e8e3e5e648a9f14b88054cc929222922363e42606",
+    "manifest": "d88d7d13b707abbca4d0d55121a345248ccb4f721ffd922a3ce6e81712368440",
+    "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "407b0bd281e16b9694fd55e18386721c15d167a44a4c7ed18ba0d148a7179d9a",
-  "passed": 656,
+  "sha256": "ca70255a840433cd928056b5907e850f87a8d74f7e158ba66f576ea6f33dd7cd",
+  "passed": 1520,
   "failed": 0,
   "categories": {
-    "policy": 41,
+    "jvm": 76,
+    "go-method": 38,
+    "drizzle-audit": 15,
+    "native": 94,
+    "probe-python": 20,
+    "probe-csharp": 60,
+    "probe-typescript": 112,
+    "probe-javascript": 112,
+    "probe-program": 92,
+    "policy": 45,
+    "navigation": 38,
     "stock": 8,
     "project": 156,
-    "cli": 23,
-    "mcp": 11,
-    "navigation": 21,
-    "database": 396
+    "cli": 24,
+    "mcp": 12,
+    "database": 618
   },
   "states": {
-    "pass": 59,
-    "violation": 67,
-    "unknown": 49,
+    "pass": 130,
+    "violation": 137,
+    "unknown": 117,
     "review": 2,
-    "proposalBlocked": 2
+    "proposalBlocked": 3
   },
   "projects": {
     "direct": 26,
@@ -137,6 +163,13 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
     "syntax": 16,
     "top1": 26
   },
+  "jvm": {
+    "runs": 79,
+    "clear": 8,
+    "private": 31,
+    "writes": 5,
+    "unresolved": 32
+  },
   "cost": {
     "market": {
       "files": 12,
@@ -144,7 +177,7 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
       "fullTokens": 1452,
       "routeTokens": 302,
       "compactFirst": 474,
-      "fullFirst": 2137
+      "fullFirst": 2343
     },
     "mixed": {
       "files": 12,
@@ -152,7 +185,7 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
       "fullTokens": 611,
       "routeTokens": 230,
       "compactFirst": 401,
-      "fullFirst": 2067
+      "fullFirst": 2273
     },
     "warehouse": {
       "files": 50,
@@ -160,7 +193,7 @@ PASS reader CLI scope, signed observations, approvals, private index parity and 
       "fullTokens": 2663,
       "routeTokens": 261,
       "compactFirst": 433,
-      "fullFirst": 2100
+      "fullFirst": 2306
     }
   }
 }
@@ -169,8 +202,8 @@ PASS stale evaluation dashboard, result, summary and unmeasured CLI rejected
 > invaria-demo@0.6.0 showcase
 > node compiler/test/showcase.mjs
 
-34 repositories, 220 verified interactive maps, SHA256 c667d8609ce5cac1299b3117a671a385f3d3297cf5a537d484c054430df129fd
-34 repositories, 220 verified interactive maps, SHA256 c667d8609ce5cac1299b3117a671a385f3d3297cf5a537d484c054430df129fd
+34 repositories, 220 verified interactive maps, SHA256 9b31467fbaa0e658ba9cb40df1eca81cc84536eaf0dd8abb1e42ae7eda160918
+34 repositories, 220 verified interactive maps, SHA256 9b31467fbaa0e658ba9cb40df1eca81cc84536eaf0dd8abb1e42ae7eda160918
 PASS current renderer, summaries, SARIF, gates and stale HTML negative control
 
 > invaria-demo@0.6.0 test:showcase
@@ -194,14 +227,14 @@ PASS no browser errors or external requests
 > invaria-mcp@0.6.0 test
 > node --test test.mjs
 
-✔ official MCP stdio transport discovers read-only tools, routes and traces four languages (526.505384ms)
-✔ MCP gate returns real blocked status, does not expose write APIs and rejects stale workspace queries (304.894447ms)
-✔ select one channel in the five-language hybrid without exposing the other channel source (229.650981ms)
-✔ server refuses a wrong pin before starting the protocol (588.762041ms)
-✔ compact discovery and routes use one read-only schema and exactly the CLI text (351.77241ms)
-✔ compact mode keeps blocked diagnostics, refuses stale models, and cannot expose other tools (198.316385ms)
-✔ build-specific MCP navigation keeps aggregate status and exact macro origin, compact or full (393.729401ms)
-✔ callback groups retain both build obligations and every original diagnostic ID (214.217347ms)
+✔ official MCP stdio transport discovers read-only tools, routes and traces four languages (593.102448ms)
+✔ MCP gate returns real blocked status, does not expose write APIs and rejects stale workspace queries (574.196307ms)
+✔ select one channel in the five-language hybrid without exposing the other channel source (900.054573ms)
+✔ server refuses a wrong pin before starting the protocol (446.740192ms)
+✔ compact discovery and routes use one read-only schema and exactly the CLI text (777.054511ms)
+✔ compact mode keeps blocked diagnostics, refuses stale models, and cannot expose other tools (542.81177ms)
+✔ build-specific MCP navigation keeps aggregate status and exact macro origin, compact or full (1578.882976ms)
+✔ callback groups retain both build obligations and every original diagnostic ID (610.257024ms)
 ℹ tests 8
 ℹ suites 0
 ℹ pass 8
@@ -209,7 +242,7 @@ PASS no browser errors or external requests
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 3081.036107
+ℹ duration_ms 6462.834458
 
 > invaria-demo@0.6.0 test:mcp:tokens
 > node integrations/mcp/measure.mjs
@@ -224,12 +257,12 @@ native full 592 default 471 compact 244 locations 145 first-known 484
 dispatch full 358 default 294 compact 171 locations 101 first-known 398
 sqlalchemy full 488 default 237 compact 136 locations 79 first-known 363
 jdbc full 761 default 269 compact 143 locations 95 first-known 370
-PASS MCP tool lists and instructions { tools: 1672, instructions: 53 } { tools: 188, instructions: 21 } 13 entities and two policy states
+PASS MCP tool lists and instructions { tools: 1878, instructions: 53 } { tools: 188, instructions: 21 } 13 entities and two policy states
 
 > invaria-demo@0.6.0 test:install
 > python3 -I compiler/test/install.py
 
-PASS empty npm cache, offline install, CLI 0.6.0 sha256 d1ce80ed656d542aef38438cc9baad4a40b76dfb732b9d9c273cf5e6c6e03c8e
+PASS empty npm cache, offline install, CLI 0.6.0 sha256 8946cf420c2ae10dadb4f4e48c66d92d50bc2fdd05dcac4135825c45aadccad4
 PASS standalone CLI check, verify and route typescript
 PASS standalone CLI check, verify and route python
 PASS installed signed retry contract, policy approval, repair, model queries and private text index

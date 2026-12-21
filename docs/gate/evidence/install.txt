@@ -1,7 +1,7 @@
 > invaria-demo@0.6.0 test:install
 > python3 -I compiler/test/install.py --package output/v060/invaria-0.6.0.tgz --full
 
-PASS empty npm cache, offline install, CLI 0.6.0 sha256 d1ce80ed656d542aef38438cc9baad4a40b76dfb732b9d9c273cf5e6c6e03c8e
+PASS empty npm cache, offline install, CLI 0.6.0 sha256 8946cf420c2ae10dadb4f4e48c66d92d50bc2fdd05dcac4135825c45aadccad4
 PASS standalone CLI check, verify and route typescript
 PASS standalone CLI check, verify and route python
 PASS installed signed retry contract, policy approval, repair, model queries and private text index

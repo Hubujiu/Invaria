@@ -1,4 +1,4 @@
-> invaria-demo@0.5.0 test:django
+> invaria-demo@0.6.0 test:django
 > node compiler/test/django-runtime.mjs
 
 Looking in links: ./.invaria/assets/django

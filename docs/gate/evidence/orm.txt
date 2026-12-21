@@ -1,5 +1,5 @@
 > invaria-demo@0.6.0 test:orm
-> node compiler/test/sqlalchemy-runtime.mjs && node compiler/test/tag-runtime.mjs && node compiler/test/builder-runtime.mjs && node compiler/test/knex-runtime.mjs
+> node compiler/test/sqlalchemy-runtime.mjs && node compiler/test/tag-runtime.mjs && node compiler/test/builder-runtime.mjs && node compiler/test/knex-runtime.mjs && npm run test:drizzle
 
 PASS SQLAlchemy 2.0.59 SQLite 3.53.1 {
   "cases": 45,
@@ -17,19 +17,19 @@ PASS SQLAlchemy 2.0.59 SQLite 3.53.1 {
   "left": 0
 }
 PASS async SQLAlchemy 2.0.59 aiosqlite 0.22.1 SQLite 3.53.1 {
-  "cases": 30,
-  "writes": 24,
-  "preciseWrites": 18,
-  "uncertainWrites": 6,
-  "nonWrites": 6
+  "cases": 43,
+  "writes": 35,
+  "preciseWrites": 27,
+  "uncertainWrites": 8,
+  "nonWrites": 8
 }
 PASS 7 await/close/handoff owner chains
 PASS direct aiosqlite 0.22.1 SQLite 3.53.1 {
-  "cases": 26,
-  "writes": 20,
-  "preciseWrites": 14,
-  "uncertainWrites": 6,
-  "nonWrites": 6
+  "cases": 43,
+  "writes": 33,
+  "preciseWrites": 24,
+  "uncertainWrites": 9,
+  "nonWrites": 10
 }
 PASS Kysely 0.28.21 node:sqlite 3.54.1 {
   "cases": 25,
@@ -62,7 +62,14 @@ PASS Knex 3.3.0 node:sqlite via synchronous statement bridge SQLite 3.54.1 drive
   "nonWrites": 14
 }
 
-> invaria-demo@0.6.0 test:db:reports
-> node compiler/test/database-reports.mjs --live
+> invaria-demo@0.6.0 test:drizzle
+> node compiler/test/drizzle-runtime.mjs
 
-PASS database evidence --live {"cases":469,"writes":370,"preciseWrites":228,"uncertainWrites":142,"nonWrites":99,"reviewNonWrites":3}
+PASS Drizzle supplemental execution cases 15
+PASS Drizzle 1.0.0-rc.6 node:sqlite SQLite 3.54.1 independent observer 3.54.1 statement steps and committed row triggers {
+  "cases": 69,
+  "writes": 52,
+  "preciseWrites": 41,
+  "uncertainWrites": 11,
+  "nonWrites": 17
+}

@@ -1,3 +1,156 @@
+> invaria-demo@0.6.0 test:references
+> node compiler/test/ael/compare.mjs && node compiler/test/ael/market.mjs && node compiler/test/ael/compare-native.mjs
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+$ ael --no-daemon scan --path src --limit 10 --section one-way
+# AEL scan (12 files, 164 LOC, grouped by `dir`, path `src`)
+
+**Languages:** TypeScript | **Public:** 0 types, 21 fns | **Git:** 1 commits
+
+## Neutral one-way edges (6)
+
+| From | To | Files | Samples |
+| --- | --- | ---: | --- |
+| `src/orders` | `src/inventory` | 2 | src/orders/cancel.ts, src/orders/checkout.ts |
+| `src/orders` | `src/payments` | 2 | src/orders/cancel.ts, src/orders/checkout.ts |
+| `src/catalog` | `src/ledger` | 1 | src/catalog/index.ts |
+| `src/inventory` | `src/ledger` | 1 | src/inventory/balance.ts |
+| `src/store` | `src/catalog` | 1 | src/store/index.ts |
+| `src/store` | `src/orders` | 1 | src/store/index.ts |
+[exit 0]
+$ ael --no-daemon init
+Initialized AEL workspace `case_19kcyv` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 6 | **Files:** 12 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 divergences, 0 absences, 0 failing forbids, 0 cross-boundary co-changes
+
+## Agreements (6)
+List matching imports with `ael vet --section agreements`.
+
+## Neutral one-way edges (6)
+- orders → inventory (2 files) — src/orders/cancel.ts:1, src/orders/checkout.ts:1
+- orders → payments (2 files) — src/orders/cancel.ts:2, src/orders/checkout.ts:2
+- catalog → ledger (1 file) — src/catalog/index.ts:2
+- inventory → ledger (1 file) — src/inventory/balance.ts:1
+- store → catalog (1 file) — src/store/index.ts:1
+- store → orders (1 file) — src/store/index.ts:2, src/store/index.ts:3
+
+## Component cohesion (6)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 1 entities (2 signatures, 0 verifiers, 0 labels)
+delta:     2 changed (review each one)
+  - signature `src::inventory::release` on `component.inventory` (added)
+  - signature `src::inventory::reserve` on `component.inventory` (added)
+[exit 0]
+$ ael --no-daemon check --strict
+ael check: 6 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[exit 0]
+$ ael --no-daemon check --strict --base good
+ael check: 6 entities | 0 active changes | 1 error, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[ERROR] arch/forbidden-dep  src/orders/checkout.ts:1: `src/orders/checkout.ts` (component.orders) imports `src/ledger/index.ts` (component.ledger), which is forbidden by `component.orders` — Stock writes must go through inventory.
+  fix: Eliminate the direct `uses`, `calls`, `reads`, `writes`, or source import into the forbidden component, routing through an allowed intermediary if needed.
+  ask: Escalate if the dependency is structurally required and a `forbids` edge or `Change` waiver must be revised.
+Explain a rule with ael doc <rule>.
+[exit 1]
+$ ael --no-daemon diff --base good bad --fail-on-breaking
+# AEL change review (`good..bad`)
+
+Status: FAIL under `--fail-on-breaking` for breaking changes or blocking drift. | **Gate:** FAIL
+
+## Breaking changes
+
+- [ERROR] arch/forbidden-dep: `src/orders/checkout.ts` (component.orders) imports `src/ledger/index.ts` (component.ledger), which is forbidden by `component.orders` — Stock writes must go through inventory.
+
+_No semantic AEL changes._
+
+## Code reconciliation & drift
+
+
+- **[ERROR]** `arch/forbidden-dep` (`src/orders/checkout.ts:1`): `src/orders/checkout.ts` (component.orders) imports `src/ledger/index.ts` (component.ledger), which is forbidden by `component.orders` — Stock writes must go through inventory. (`ael doc arch/forbidden-dep`)
+[exit 1]
+$ ael --no-daemon check --strict --base bad
+ael check: 6 entities | 0 active changes | 1 error, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[ERROR] spec/readonly  .ael/system.k:13: committed change to `.ael/system.k` (relative to `bad`): - uses = [ref.component("inventory"), ref.component("payments")] | - forbids = [ael.Forbid(ref.component("ledger")) { reason = "Stock writes must go through inventory." }] | + uses = [ref.component("inventory"), ref.component("payments"), ref.component("ledger")]
+  fix: Review the listed paths against the base. Undo only your own unintended changes. Leave other edits intact.
+  ask: Ask the user to review intentional changes.
+Explain a rule with ael doc <rule>.
+[exit 3]
+$ ael --no-daemon check --strict --base bad --allow-spec-edit
+ael check: 6 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[exit 0]
+$ ael --no-daemon diff --base bad relaxed --fail-on-breaking
+# AEL change review (`bad..relaxed`)
+
+Status: FAIL under `--fail-on-breaking` for breaking changes or blocking drift. | **Gate:** FAIL
+
+## Breaking changes
+
+- breaking change on `component.orders.forbids[component.ledger]`
+
+## Semantic changes
+
+- **AMENDED** `component.orders`
+  - `forbids[component.ledger]`: `{"target":{"kind":"component","id":"ledger"},"reason":"Stock writes must go through inventory."}` → `∅`
+  - `uses[component.ledger]`: `∅` → `{"kind":"component","id":"ledger"}`
+
+## Code reconciliation & drift
+
+- Clean: no unmapped files or boundary violations detected.
+[exit 1]
+$ ael --no-daemon check --strict --base good
+ael check: 6 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[exit 0]
+$ ael --no-daemon check --strict --base good
+ael check: 6 entities | 0 active changes | 1 error, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[ERROR] arch/forbidden-dep  src/orders/checkout.ts:1: `src/orders/checkout.ts` (component.orders) imports `src/ledger/index.ts` (component.ledger), which is forbidden by `component.orders` — Stock writes must go through inventory.
+  fix: Eliminate the direct `uses`, `calls`, `reads`, `writes`, or source import into the forbidden component, routing through an allowed intermediary if needed.
+  ask: Escalate if the dependency is structurally required and a `forbids` edge or `Change` waiver must be revised.
+Explain a rule with ael doc <rule>.
+[exit 1]
+$ ael --no-daemon check --strict --base good
+ael check: 6 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[exit 0]
+$ ael --no-daemon diff --base good same-import --fail-on-breaking
+# AEL change review (`good..same-import`)
+
+Status: no breaking changes. | **Gate:** PASS
+
+_No semantic AEL changes._
+
+## Code reconciliation & drift
+
+- Clean: no unmapped files or boundary violations detected.
+[exit 0]
+good AEL 0 Invaria 0  12 → 9 → 9 → 12
+order_read AEL 1 Invaria 1 DEPENDENCY 12 → 9 → 9 → 12
+signature AEL 1 Invaria 1 SIGNATURE 12 → 9 → 9 → 12
+catalog_write AEL 0 Invaria 1 OWNER_WRITE 12 → 9 → 9 → 12
+retry AEL 0 Invaria 1 TEST_FAILED 12 → 9 → 6 → 9
+helper AEL 0 Invaria 1 TEST_FAILED 12 → 9 → 6 → 4
+formatting AEL 1 Invaria 0  12 → 9 → 9 → 12
+PASS {
+  invaria: '0.6.0',
+  ael: 'ael 0.3.0',
+  codebaseMemory: 'codebase-memory-mcp 0.13.0',
+  node: 'v24.22.3'
+} 7 paired PRs, literal search and entry search
 interop good ael strict 0 Invaria exit 0 findings 0
 interop direct ael strict 0 Invaria exit 1 findings 1
 interop same-import ael strict 0 Invaria exit 1 findings 1

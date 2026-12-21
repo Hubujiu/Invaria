@@ -29,7 +29,7 @@
 
 [Go 接口方法](boundaries.md#go-方法表达式和反射)用两个接收者重放 38 个独立方法。静态不确定时保留多种可能和实际执行结果。[查看反射位置](evidence/eval-go.png)
 
-Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSpot 分层编译。只有虚拟机明确拒绝该选项才使用普通启动参数重试。解析器错误、超时、输出损坏仍然报告失败。运行 `python3 -I compiler/test/java-startup.py` 在相同输入上比较两组启动选项，同时检查两份事实逐字节一致。测试包括 1,000 个额外订单调用方，计时不影响判定。
+Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSpot 分层编译。只有虚拟机明确拒绝该选项才使用普通启动参数重试。解析器错误、超时、输出损坏仍然报告失败。运行 `python3 -I compiler/test/java-startup.py` 在相同输入上比较两组启动选项，同时检查两份事实逐字节一致。[四组实测](evidence/java-startup.json)包括 1,000 个额外订单调用方。这个大样本两次均值由 2,177.5 毫秒降至 1,553 毫秒。计时只用于比较，门禁仍要求两组配置提取的事实逐字节相同。
 
 ## 怎样核对一次拦截
 
@@ -63,11 +63,12 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 [动态边界报告](evidence/boundary-report.json) · [五语报告](evidence/multi-report.json) · [扩展报告](evidence/extended-report.json) · [TypeScript 商店](evidence/report.json) · [五语混合](evidence/mixed-report.json) · [十六语混合](evidence/warehouse-report.json)
 
 - 在隔离网络命名空间中完成 319 对 CLI 验证，覆盖 220 份场景，68 通过、124 阻断、28 待审批。额外 9 份边界报告一并校验，共核对 1,374 份报告文件，229 个 SARIF 文件通过 [OASIS 2.1.0 格式](https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json)的 Draft 4 校验。校验用的 schema 摘要见[运行记录](evidence/run.json)。格式校验没有向任何代码托管平台上传报告。
+- 用安装后的 CLI 对 [60 个形参解构案例](evidence/release-ts-params-summary.json)实跑 68 次 `check`、68 次 `pr`、136 次带清单摘要的 `verify`。错误摘要两次均被拒绝，重新安装的 32 份重合清单逐字节相同。
 - [Git 对象核验](../../compiler/test/git_history.py)从 34 份归档还原 215 个带标签的源码快照，核对 220 个模型及其中 131 个 PR。对照了 1,390 份源码、5,089 个事实位置、167 个诊断与佐证位置和 57 个基线修复位置。按原文件逐段还原 107 个源码差异块、53 个策略差异块、2 个构建参数差异块和 1 个测试差异块。21 份验证输入中，18 份含可核对的观测，另 3 份缺失或无效。独立[负向测试](evidence/history-test.txt)逐项改坏 8 份模型，均被检出。
 - [独立复验](evidence/bundle-replay.txt)在 34 份新克隆中执行 81 次检查和 PR 比较，每次退出码、标准输出和六份产物逐字节一致。[工作流演练](evidence/workflow.txt)覆盖 28 个真实目录，另外六个仓库由测试动态生成或单独验证。基线对过期测评会拒绝放行。第二轮同时改动工具、规则和十处业务代码，十处绕写都被可信基线拦住。[独立业务仓演练](evidence/consumer-workflow.txt)覆盖 6 笔双亲合并，并检查未固定版本、合并父提交与审批结果。两个工作流均由 `actionlint` 做静态检查。GitHub 托管任务、分支规则和审批人需要部署方配置，未在远程仓库验证。
 - [上一版本的主测试](evidence/checks.txt)中六组 53、5、13、54、53、329 项均通过，共 507 项，无跳过。[运行时测试](evidence/runtime-extended.txt)额外执行 67 项，包含真实编译链接的多语言动态库和负数绕检。[MCP](evidence/mcp.txt)通过八项官方 SDK 客户端测试。此前[历史回归](evidence/regression.txt)的 466 项包含部分主测试，不应相加。历史本地服务测试单独启用了回环接口。
 - 对历史 SQLite 读取器做了[两种 UID 的对照](evidence/wal-comparison.txt)。在映射为 root 的隔离环境里，读库改变 WAL 的 ctime，旧读取器拒绝继续。WAL 字节和主库签名均相同。0.4.0 当时用普通用户在独立网络命名空间中重跑 465 项全部通过。未放宽旧读取器保护。该历史组件不在编译器发行包内。
-- [运行环境](evidence/doctor.json)记录 18 项适配器探测和版本。[独立安装](evidence/install.txt)在新目录、空 npm 缓存中离线完成。安装后的 CLI 通过 15 个前端的全部 18 项工具探测，重放十六语 Git 仓库的违规 PR 与修复。两次退出码、标准输出与六份报告均和源码版逐字节一致。负向测试分别损坏临时安装中的宏模块和 SQLite C 头文件，`doctor` 报告摘要不符并退出 2。CLI 命令行和完整离线包的依赖范围见[安装说明](cli.md)。
+- [运行环境](evidence/doctor.json)记录 18 项适配器探测和版本。[独立安装](evidence/install.txt)在新目录、空 npm 缓存中离线完成。CLI 通过 [15 个前端](evidence/languages.json)的全部 18 项探测，重放十六语 Git 仓库的违规 PR 与修复。两次退出码、标准输出与六份报告均和源码版逐字节一致。负向测试分别损坏临时安装中的宏模块和 SQLite C 头文件，`doctor` 报告摘要不符并退出 2。CLI 命令行和完整离线包的依赖范围见[安装说明](cli.md)。[解压复验](evidence/distribution-smoke.txt)使用同一版 CLI 的预打包，核对离线阅读器、地图、MCP、测评过期检测与安装。最终交付的整包摘要在随附清单中单列。
 - Chromium 离线执行 118 组浏览器断言，覆盖全景、PR、源码行、解说过期、手机视口、跨页筛选和键盘操作。逐个渲染 220 个场景并比对内嵌模型的完整摘要。受环境对本地文件导航的限制，浏览器直接加载生成的 HTML 字节，未使用远程服务器，记录中没有外部请求或页面异常。[原始商店](evidence/browser.json) · [混合仓库](evidence/multi-browser.json) · [扩展](evidence/extended-browser.json) · [大图和长行](evidence/production-browser.json) · [分派、宏和框架](evidence/boundary-browser.json) · [合集](evidence/showcase-browser.json)
 - [三笔补充 PR](boundaries.md#重放三笔补充-pr)单独验证宏内分派、外部查询和通过反射选择的方法，共 12 对离线命令，已计入总数。桌面端和手机端核对源码跳转、候选位置和已确认的读取。[重放记录](evidence/focused.txt)
 - 商店基线的六段业务解说均可用。直接改动后，订单、支付、库存、台账四段过期，隐藏旧内容。门店和商品目录两段继续显示。PR 随附的解说无法替换受信说明。记录见 [notes](evidence/report.json) 和[源码定位截图](evidence/source.png)。
@@ -139,7 +140,7 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 <!-- /invaria:eval -->
 
 - [25 组运行时验证](evidence/language-runtime.txt)执行 92 个程序变体，覆盖动态调用、配置切换、反射及回调。
-- 数据库保守误报出现在无法确认实现的注入客户端，分别只编译查询、未消费惰性查询及运行时才选中读取方法。直接初始化的 Knex 客户端另有 [51 项原生驱动复核](evidence/knex-native.json)。还验证了 7 条异步业务路径和[16 种语言的外部调用重放](evidence/client-replay.json)，其中两条还在[单独的外部客户端测试](evidence/opaque-runtime.json)中访问同一个 SQLite 文件。
+- [逐组重放](evidence/database-live.txt)核对了 13 套独立运行记录。数据库保守误报出现在无法确认实现的注入客户端，分别只编译查询、未消费惰性查询及运行时才选中读取方法。直接初始化的 Knex 客户端另有 [51 项原生驱动复核](evidence/knex-native.json)。[Knex 和 Drizzle 的原生驱动记录](evidence/drivers-native.txt)单独复核，不重复计入总数。还验证了 7 条异步业务路径和[16 种语言的外部调用重放](evidence/client-replay.json)，其中两条还在[单独的外部客户端测试](evidence/opaque-runtime.json)中访问同一个 SQLite 文件。
 - Django 和共享 SQLite 的两组真实事务各并发 8 个工作线程、32 个请求，库存 12，成功 12 次，余量 0。负数绕行、直接置零与未知操作分开记录。[Django](evidence/django-runtime.txt) · [SQLite](evidence/sqlite-runtime.txt)
 - [Saleor](evidence/saleor.json)三个固定版本的源文件产生 15 条库存写事实，测试逐点核对其中六处数据库操作。部分依赖缺失和动态行为留下 162 项未解析。[原生代码](evidence/native-holdouts.json)中，zlib 的 28 个文件识别出 348 次调用、7 条跨 ABI 调用和 10 处函数地址引用，加入受审 Linux 参数后仍有 57 项未解析。未在这些上游项目宣称全部合规或存在违规。
 - AEL 和 Codebase Memory 的版本、命令、原始结果和限制见[真实对照](comparison.md)。主要实测集中于库存所有权，其他架构约束、通用语言完备性和任意动态分派均不在本次结论内。

@@ -9,7 +9,7 @@
 | 参考项目实测 | [七组源码](market-comparison.json) · [AEL 严格检查](market-ael.txt) · [跨语言对照](reference-matrix.json) · [口径与取舍](../comparison.md) |
 | 行为验证 | [重试](contracts-report.json) · [分构建验证](contracts-native-report.json) · [原生 PR](contract-fast.png) · [重放](contracts.txt) · [浏览器](contracts-browser.json) |
 | 版本同步评测 | [评测结果](eval.json) · [评测日志](eval.txt) · [35 组 Git 数据变更](eval-mutations.json) · [逐项变更程序、位置与实测值](program-controls.json) · [双向引用上线前后](eval-diff-refs.json) |
-| 独立复现 | [安装](install.txt) · [工具链](doctor.json) · [适配器](languages.json) · [工具仓合并演练](workflow.txt) · [业务仓合并演练](consumer-workflow.txt) · [Git 重放](bundle-replay.txt) · [归档确定性](bundle-repeat.json) · [源码和 PR 负向测试](history-test.txt) · [MCP](mcp.txt) · [仓库历史回归](regression.txt) |
+| 独立复现 | [安装](install.txt) · [工具链](doctor.json) · [适配器](languages.json) · [Java 冷启动](java-startup.json) · [工具仓合并演练](workflow.txt) · [业务仓合并演练](consumer-workflow.txt) · [Git 重放](bundle-replay.txt) · [归档确定性](bundle-repeat.json) · [源码和 PR 负向测试](history-test.txt) · [MCP](mcp.txt) · [仓库历史回归](regression.txt) |
 | 安装包的 60 个形参样本 | [两次安装对照](release-ts-params-summary.json) · [逐项检查](release-ts-params.json) · [精简重放](release-ts-params-focused.json) · 对应源码仓 `scripts/releases/0.6.0/` |
 | 运行与外部样本 | [编译链接](runtime-extended.txt) · [Django](django-runtime.txt) · [SQLite](sqlite-runtime.txt) · [Saleor](saleor.json) · [原生源码](native-holdouts.json) |
 | 独立离线验收入口 | [PR 违规](review-pr.png) · [手机](review-mobile.png) · [成本与对照](review-stats.png) · [离线浏览器及导出摘要](review.json) · [生成及过期检查](review.txt) · 对应 Git 源码仓 `scripts/review/` |
@@ -17,8 +17,8 @@
 | 路由和规模 | [仓库导航](warehouse-bulk.txt) · [跨语言导航](hybrid-navigation.json) · [MCP 计量](mcp-tokens.json) · [增量与全量](benchmark.json) · [合成大图](scale.json) · [10,000 个文件](capacity.json) |
 | 多构建、分派与反射 | [场景](boundary-report.json) · [浏览器](boundary-browser.json) · [真实程序](language-runtime.json) · [运行日志](language-runtime.txt) · [宏模块重建](wasm-rebuild.txt) · [平台明细](rust-platforms.json) · [对照日志](rust-platforms.txt) |
 | 补充 PR | [调用记录](focused-replay.json) · [浏览器检查](focused-browser.json) · [C++ 虚调用](cpp-review.png) · [Knex 注入](knex-review.png) · [反射选方法](reflect-review.png) · [读与删](focused-reflect-runtime.json) · [运行日志](focused.txt) |
-| 数据库操作 | [汇总与用例摘要](database-reports.json) · [SQLAlchemy](sqlalchemy-runtime.json) · [异步执行和协程](async-sqlalchemy-runtime.json) · [aiosqlite 直接调用](aiosqlite-runtime.json) · [Kysely](kysely-runtime.json) · [Node 标签模板](tag-runtime.json) · [Knex 直连](knex-runtime.json) · [原生驱动复核](knex-native.json) · [Knex 注入](builder-runtime.json) · [Drizzle](drizzle-runtime.json) · [Drizzle 原生驱动](drizzle-native.json) · [执行日志](orm.txt) |
-| 原生数据库与外部调用 | [C](c-sql-runtime.json) · [C++](cpp-sql-runtime.json) · [16 语言重放](client-replay.json) · [回调汇总成本](callback-cost.json) · [上游复验](holdouts.txt) |
+| 数据库操作 | [汇总与用例摘要](database-reports.json) · [SQLAlchemy](sqlalchemy-runtime.json) · [异步执行和协程](async-sqlalchemy-runtime.json) · [aiosqlite 直接调用](aiosqlite-runtime.json) · [Kysely](kysely-runtime.json) · [Node 标签模板](tag-runtime.json) · [Knex 直连](knex-runtime.json) · [原生驱动复核](knex-native.json) · [Knex 注入](builder-runtime.json) · [Drizzle](drizzle-runtime.json) · [Drizzle 原生驱动](drizzle-native.json) · [执行日志](orm.txt) · [原生对照日志](drivers-native.txt) · [实跑汇总核验](database-live.txt) |
+| 原生数据库与外部调用 | [C](c-sql-runtime.json) · [C++](cpp-sql-runtime.json) · [16 语言重放](client-replay.json) · [语句及结果](client-replay.txt) · [回调汇总成本](callback-cost.json) · [上游复验](holdouts.txt) |
 | 跨语言共享账本 | [JDBC](jdbc-runtime.json) · [database/sql](gosql-runtime.json) · [rusqlite](rusqlite-runtime.json) · [外部客户端](opaque-runtime.json) · [执行日志](jdbc-runtime.txt) · [真实 PR](jdbc-pr.png) · [路由](jdbc-path.png) |
 | 离线交付 | [发行说明](../release.md) · [解压后断网验证](distribution-smoke.txt) · [167 个固定依赖归档](assets.txt) · [历史 SQLite 环境差异](wal-comparison.txt) |
 | 参考工具 | [对照说明](../comparison.md) · [AEL 命令输出](ael-native.txt) · [两个配置下的退出码](reference-matrix.json) · [调用图示例](reference-cgo-good.json) |

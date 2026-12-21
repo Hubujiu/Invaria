@@ -14,7 +14,7 @@
       ".jsx",
       ".mts"
     ],
-    "resolver": "TypeScript Program + TypeChecker + CommonJS + node:sqlite + Kysely"
+    "resolver": "TypeScript Program + TypeChecker + CommonJS + node:sqlite + Kysely + Knex + Drizzle"
   },
   {
     "id": "python",
@@ -72,7 +72,7 @@
     "extensions": [
       ".rs"
     ],
-    "resolver": "Tree-sitter CST + source bindings + rust-analyzer macro_rules"
+    "resolver": "Tree-sitter CST + source bindings + rust-analyzer macro_rules + rusqlite"
   },
   {
     "id": "csharp",

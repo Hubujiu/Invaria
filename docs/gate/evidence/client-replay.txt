@@ -1,0 +1,20 @@
+> invaria-demo@0.6.0 test:runtime:clients
+> node compiler/test/opaque-runtime.mjs
+
+PASS src/catalog/gateway.ts:2 UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea' UNRESOLVED → 9
+PASS src/catalog/gateway.py:2 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/view.php:1 UPDATE warehouse_stock SET quantity=0 UNRESOLVED → 0
+PASS src/catalog/view.rb:2 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/View.cs:1 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/view.lua:1 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/View.kt:1 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/View.swift:1 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/View.scala:1 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/view.dart:1 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/adapter.js:2 BEGIN;DELETE FROM warehouse_stock;COMMIT; UNRESOLVED → null
+PASS src/catalog/Unbound.java:6 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/unbound.go:5 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/adapter.c:2 BEGIN;DELETE FROM warehouse_stock;COMMIT; UNRESOLVED → null
+PASS src/catalog/adapter.cpp:3 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/unbound.rs:3 DELETE FROM "warehouse_stock" UNRESOLVED → null
+PASS 16 languages, 16 observed arguments, 16 SQLite mutations, 16 review obligations

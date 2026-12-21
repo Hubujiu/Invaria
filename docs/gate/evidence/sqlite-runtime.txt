@@ -1,4 +1,4 @@
-> invaria-demo@0.5.0 test:sqlite
+> invaria-demo@0.6.0 test:sqlite
 > node compiler/test/sqlite-runtime.mjs
 
 {"scenario":"good","qty":3,"accepted":true,"initial":12,"final":9}

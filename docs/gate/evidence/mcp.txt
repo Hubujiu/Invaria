@@ -5,14 +5,14 @@
 > invaria-mcp@0.6.0 test
 > node --test test.mjs
 
-✔ official MCP stdio transport discovers read-only tools, routes and traces four languages (541.106235ms)
-✔ MCP gate returns real blocked status, does not expose write APIs and rejects stale workspace queries (565.139629ms)
-✔ select one channel in the five-language hybrid without exposing the other channel source (574.068918ms)
-✔ server refuses a wrong pin before starting the protocol (441.882566ms)
-✔ compact discovery and routes use one read-only schema and exactly the CLI text (904.716297ms)
-✔ compact mode keeps blocked diagnostics, refuses stale models, and cannot expose other tools (738.398443ms)
-✔ build-specific MCP navigation keeps aggregate status and exact macro origin, compact or full (2403.173217ms)
-✔ callback groups retain both build obligations and every original diagnostic ID (2017.591434ms)
+✔ official MCP stdio transport discovers read-only tools, routes and traces four languages (1457.526716ms)
+✔ MCP gate returns real blocked status, does not expose write APIs and rejects stale workspace queries (1472.611754ms)
+✔ select one channel in the five-language hybrid without exposing the other channel source (1337.11244ms)
+✔ server refuses a wrong pin before starting the protocol (342.999119ms)
+✔ compact discovery and routes use one read-only schema and exactly the CLI text (1372.427599ms)
+✔ compact mode keeps blocked diagnostics, refuses stale models, and cannot expose other tools (1247.02159ms)
+✔ build-specific MCP navigation keeps aggregate status and exact macro origin, compact or full (5135.300657ms)
+✔ callback groups retain both build obligations and every original diagnostic ID (1912.987343ms)
 ℹ tests 8
 ℹ suites 0
 ℹ pass 8
@@ -20,19 +20,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 8391.875501
-
-> invaria-demo@0.6.0 test:mcp:tokens
-> node integrations/mcp/measure.mjs
-
-warehouse full 2663 default 245 compact 148 locations 74 first-known 376
-market full 1452 default 280 compact 189 locations 80 first-known 416
-hybrid full 481 default 316 compact 185 locations 98 first-known 420
-cgo full 356 default 313 compact 179 locations 86 first-known 406
-sqlite full 268 default 257 compact 156 locations 72 first-known 383
-typescript full 198 default 196 compact 112 locations 71 first-known 339
-native full 592 default 471 compact 244 locations 145 first-known 484
-dispatch full 358 default 294 compact 171 locations 101 first-known 398
-sqlalchemy full 488 default 237 compact 136 locations 79 first-known 363
-jdbc full 761 default 269 compact 143 locations 95 first-known 370
-PASS MCP tool lists and instructions { tools: 1878, instructions: 53 } { tools: 188, instructions: 21 } 13 entities and two policy states
+ℹ duration_ms 14933.353586
