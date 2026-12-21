@@ -2522,6 +2522,657 @@
           "src/inventory/worker.hpp:5:5"
         ]
       ]
+    },
+    {
+      "id": "lambdaObjectCopy",
+      "sourceSHA256": "464047efc8880840d864fd88c49a1dcbda9cecb16869cbdfcb5e5739d09351e5",
+      "measured": [
+        12,
+        1,
+        14,
+        1,
+        16
+      ],
+      "exit": 1,
+      "fail": [],
+      "unknown": [
+        "UNRESOLVED@src/orders/checkout.cpp:4:49"
+      ],
+      "trace": [],
+      "proof": [
+        [
+          "Worker",
+          "src/inventory/worker.hpp:3:8"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaObjectMove",
+      "sourceSHA256": "9ed663f49e28136f63e865081adb1083f3b0a28cbf6e8ab8ae10e1772d67a06d",
+      "measured": [
+        12,
+        1,
+        14,
+        1,
+        16
+      ],
+      "exit": 1,
+      "fail": [],
+      "unknown": [
+        "UNRESOLVED@src/orders/checkout.cpp:4:49"
+      ],
+      "trace": [],
+      "proof": [
+        [
+          "Worker",
+          "src/inventory/worker.hpp:3:8"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaMoveFallback",
+      "sourceSHA256": "e70b4c49a98264f8fbc3acd62424f94efb8e238e144c0f8582bc4e1d277576d2",
+      "measured": [
+        12,
+        1,
+        14,
+        1,
+        16
+      ],
+      "exit": 1,
+      "fail": [],
+      "unknown": [
+        "UNRESOLVED@src/orders/checkout.cpp:4:49"
+      ],
+      "trace": [],
+      "proof": [
+        [
+          "Worker",
+          "src/inventory/worker.hpp:3:8"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaNestedCopy",
+      "sourceSHA256": "b57e3b73785edd2819c311cd0cc77ebd2710eb47537ed826f155e2931791f818",
+      "measured": [
+        12,
+        1,
+        14,
+        1,
+        16
+      ],
+      "exit": 1,
+      "fail": [],
+      "unknown": [
+        "UNRESOLVED@src/orders/checkout.cpp:4:53"
+      ],
+      "trace": [],
+      "proof": [
+        [
+          "Worker",
+          "src/inventory/worker.hpp:3:8"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaWrapperCopy",
+      "sourceSHA256": "5e7c24fec679c3c40f3d06eed2dd9e6a9074288062282c10835f6ab2ece94402",
+      "measured": [
+        12,
+        1,
+        14,
+        1,
+        16
+      ],
+      "exit": 1,
+      "fail": [],
+      "unknown": [
+        "UNRESOLVED@src/orders/checkout.cpp:4:45"
+      ],
+      "trace": [],
+      "proof": [
+        [
+          "Worker",
+          "src/inventory/worker.hpp:3:8"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaArrayCopy",
+      "sourceSHA256": "1ad46937d02af0130a5e972dbf7e4718b59438cae29f3fe2e5ef261f7820d264",
+      "measured": [
+        12,
+        1,
+        14,
+        1,
+        16
+      ],
+      "exit": 1,
+      "fail": [],
+      "unknown": [
+        "UNRESOLVED@src/orders/checkout.cpp:4:49"
+      ],
+      "trace": [],
+      "proof": [
+        [
+          "Worker",
+          "src/inventory/worker.hpp:3:8"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaCaptureCopy",
+      "sourceSHA256": "e90bcc914a6787934ab2d1ae4704eace0dcb0543904d9fa77573278ae1b25ada",
+      "measured": [
+        12,
+        1,
+        14,
+        1,
+        16
+      ],
+      "exit": 1,
+      "fail": [],
+      "unknown": [
+        "UNRESOLVED@src/orders/checkout.cpp:4:25"
+      ],
+      "trace": [],
+      "proof": [
+        [
+          "Worker",
+          "src/inventory/worker.hpp:3:8"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaImplicitCopy",
+      "sourceSHA256": "8f33e762c8db9bddd626eab9ebf89965bb330031e4549bcbf753731d77700fea",
+      "measured": [
+        12,
+        1,
+        14,
+        1,
+        16
+      ],
+      "exit": 1,
+      "fail": [],
+      "unknown": [
+        "UNRESOLVED@src/orders/checkout.cpp:4:25"
+      ],
+      "trace": [],
+      "proof": [
+        [
+          "Worker",
+          "src/inventory/worker.hpp:3:8"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaInitCopy",
+      "sourceSHA256": "29f6eaf987a6f95fa538f0723916483d6d7c30e6cac8cbf01b18bb4eacf070ec",
+      "measured": [
+        12,
+        1,
+        14,
+        1,
+        16
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:28"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "constructor",
+          "src/inventory/worker.hpp#Worker::Worker@74",
+          "src/orders/checkout.cpp:4:28"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:27"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "Worker::Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaInitMove",
+      "sourceSHA256": "40090307ef75570a0e71e388001a36f902122414674e35a58a55cd66e4874e5b",
+      "measured": [
+        12,
+        1,
+        14,
+        1,
+        16
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:28"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "constructor",
+          "src/inventory/worker.hpp#Worker::Worker@120",
+          "src/orders/checkout.cpp:4:28"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:68"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "Worker::Worker",
+          "src/inventory/worker.hpp:5:51"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaInitCtor",
+      "sourceSHA256": "e5e36672ebde054fea27c230425b201c2145e9bc9270503fb57629fad7ecbd5c",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:15"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "constructor",
+          "src/inventory/worker.hpp#Worker::Worker",
+          "src/orders/checkout.cpp:4:15"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:21"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "Worker::Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaMacroCtor",
+      "sourceSHA256": "1e6e6d84c163a3787b10703688736a7660ee09317e69c82e76a1cf300e120fe9",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:12"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "constructor",
+          "src/inventory/worker.hpp#Worker::Worker",
+          "src/orders/checkout.cpp:4:12"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:19"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "MAKE",
+          "src/orders/checkout.cpp:2:9"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaMacroCopy",
+      "sourceSHA256": "91d0ed6b041094b3f958f08cb8cf696141fe8163b89980896189e84198bb01b4",
+      "measured": [
+        12,
+        1,
+        14,
+        1,
+        16
+      ],
+      "exit": 1,
+      "fail": [],
+      "unknown": [
+        "UNRESOLVED@src/orders/checkout.cpp:4:25"
+      ],
+      "trace": [],
+      "proof": [
+        [
+          "TAKE",
+          "src/orders/checkout.cpp:2:9"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaRefCopy",
+      "sourceSHA256": "40aa4a12b9bb21abe4f6d86104f6a31797ac620e359d80eba15fb92ef6444f18",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:73"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "lambdaInitRef",
+      "sourceSHA256": "da6a37de94403b76b7cafefb6fa3310b784e817b2f710dbc6b4519b11a0ee195",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:72"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "lambdaPtrCopy",
+      "sourceSHA256": "13ac9e9cd9b31476e14d236e4b859a0f4fccad9cb12b30bc99b577024bfc11e7",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:72"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "lambdaScalarCopy",
+      "sourceSHA256": "ad2cea02b85c96938dedd44034eafb8ce072e97744ea690a12c7988b43026ebd",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:57"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "lambdaNoCopy",
+      "sourceSHA256": "c26a09727744547e8d1e2bbcb8b8898edcd91eb251397a79dc4350be5bd5aced",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:58"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "lambdaDiscardedCopy",
+      "sourceSHA256": "34aa7ca62f5935546f13319faeb5f15120808b0739904136988e16a60d7f44a8",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:90"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "lambdaUnevaluatedCopy",
+      "sourceSHA256": "d3a46c85501c9e134f84057a134aacdd7a080dff953b18ea05e125d7fc9925b3",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:79"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "lambdaDefaultCopy",
+      "sourceSHA256": "cbbf50a905a9557c770753a9da0b61a4459a99515f5d765068b2ad4401452a1d",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:68"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "lambdaMoveOnly",
+      "sourceSHA256": "aec4bc00084a5e079bbd1e404ecc331ad89518bac34f41f55cc525ef34234d8e",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:96"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
     }
   ]
 }

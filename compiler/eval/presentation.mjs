@@ -7,6 +7,7 @@ import { goMethodFixture, client as goClient } from '../test/go-method-cases.mjs
 import { dispatchFixture } from '../test/ts-dispatch-cases.mjs'
 import { csharpFixture,client as csClient } from '../test/csharp-cases.mjs'
 import { pythonFixture,client as pythonClient } from '../test/python-dispatch-cases.mjs'
+import { cases as capturedCopies } from '../test/lambda-copy-cases.mjs'
 import { lifetimeSource } from './lifetimes.mjs'
 import { handleFixture, client } from '../test/handle-cases.mjs'
 import { direct, uncertain, checkout as orderFile } from '../test/fixture.mjs'
@@ -195,7 +196,9 @@ function lifetimeDetail(id,o){
     return source(file,text,1,text.split('\n').length,at.filter(s=>s.file===file))
   }
   const [before,,one,,two]=o.runtime
-  const why=id.startsWith('lambda')&&o.unknown.length?'闭包的执行范围或实际调用目标还不确定，需复核。':
+  const why=capturedCopies.includes(id)&&o.unknown.length?'对象复制或移动时可能扣减库存，编译器没有给出完整的隐式调用路径。':
+    capturedCopies.includes(id)&&o.fail.length?'创建闭包时，对象的构造函数已调用库存内部方法。':
+    id.startsWith('lambda')&&o.unknown.length?'闭包的执行范围或实际调用目标还不确定，需复核。':
     o.unknown.length?'无法确认隐式调用的具体目标，需复核。':o.fail.length?
     (o.trace.some(([kind])=>kind==='lambda')?'订单执行闭包时触发了库存内部调用。':
       o.trace[0]?.[0]==='destructor'?'订单离开作用域时，析构函数调用了库存内部方法。':

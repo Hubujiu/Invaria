@@ -26,12 +26,12 @@ bool Checkout(int sku, int qty) {
 按[安装指南](interop.md#运行与复验)准备依赖。从受信检出运行下列命令。运行时对照会调用本机 `c++` 编译并执行固定样例，仅在可信测试环境运行。门禁和[静态测评](../../compiler/eval/lifetimes.mjs)均不执行被检项目。
 
 ```sh
-node --test compiler/test/lifetime.test.mjs compiler/test/lifetime-audit.test.mjs compiler/test/lambda.test.mjs
+node --test compiler/test/lifetime.test.mjs compiler/test/lifetime-audit.test.mjs compiler/test/lambda.test.mjs compiler/test/lambda-copy.test.mjs
 npm run test:lifetimes
 python3 -I compiler/test/holdouts.py
 ```
 
-[运行时测试](../../compiler/test/lifetime-runtime.mjs)对每例从 12 件起连续请求 3 件与 −2 件，核对编译输入、两个返回值、逐次余额、诊断类别与写路径。72 例中 23 例正常放行，28 例确认内部入口调用，21 例证据不足而阻断。固定负数的成员或基类初始化用例会得到 14、16 件。[完整记录](evidence/cpp-lifetime-runtime.json)包含源文件摘要、编译器版本和逐步观测。余额数组按初始值、申请 3 件是否成功、第一次余额、申请 −2 件是否成功、第二次余额排列。`1` 代表函数返回成功。受信运行命令重放并校验 [冻结观测](../../compiler/eval/lifetime-runtime.json)，`eval:check` 从原源码重新计算诊断和调用路径。
+[运行时测试](../../compiler/test/lifetime-runtime.mjs)对每例从 12 件起连续请求 3 件与 −2 件，核对编译输入、两个返回值、逐次余额、诊断类别与写路径。94 例中 32 例正常放行，32 例确认内部入口调用，30 例证据不足而阻断。固定负数的成员或基类初始化用例会得到 14、16 件。[完整记录](evidence/cpp-lifetime-runtime.json)包含源文件摘要、编译器版本和逐步观测。余额数组按初始值、申请 3 件是否成功、第一次余额、申请 −2 件是否成功、第二次余额排列。`1` 代表函数返回成功。受信运行命令重放并校验 [冻结观测](../../compiler/eval/lifetime-runtime.json)，`eval:check` 从原源码重新计算诊断和调用路径。
 
 [同源旧版对照](evidence/cpp-lifetime-delta.json)中，`ad9058a` 放行了最早的 44 例，31 个程序实测接受了负数请求。样例专为覆盖曾经漏掉的路径而选，不用于估计外部项目中的误判率。[析构案例截图](evidence/eval-cpp.png)可核对错误请求使余额从 9 回升到 11 的过程。
 
@@ -52,3 +52,18 @@ auto saved = [x = Worker{sku,qty}]{}; // 初始化捕获现在就会创建 Worke
 标准库中的 `std::invoke` 和 `std::apply` 需要从可信头文件的实际实例化函数体追溯到唯一目标。`std::for_each` 还要能证明原生数组区间非空且未越界。已知空区间不会调用闭包。运行时才确定的区间、`std::function` 类型擦除和超出特化预算的调用可能需要复核。未知调用不会补成一条已证实的写路径。
 
 [新增的 28 个程序](../../compiler/test/lambda-cases.mjs)中，10 个放行、15 个确认调用私有入口、3 个要求复核。[同源码前后对照](evidence/cpp-lambda-delta.json)显示，旧版放行了 7 个接受负数请求的程序，另阻断了 6 个合规程序。对照只代表这些定向案例。
+
+## 没有执行闭包也可能扣库存
+
+```cpp
+struct Worker {
+    Worker() = default;
+    Worker(const Worker&) { inventory::Hold(0, -2); }
+};
+auto task = [item = Worker{}] { (void)item; };
+auto copy = task;
+```
+
+复制 `task` 时需要复制其中的 `Worker`。即使没有调用 `task()`，构造函数仍可能修改库存。这个案例每次增加 2 件，初始 12 件，实际测得 14、16 件。Clang 只给出了默认生成的闭包构造函数，没有展开实际选中的成员重载。门禁在复制处要求复核，并附上成员类型的定义位置。能确认初始化捕获所选构造函数时，报告确定调用及其完整路径。
+
+[22 个独立程序](../../compiler/test/lambda-copy-cases.mjs)覆盖隐式复制、移动、移动回退为复制、同址宏、数组成员、引用和指针捕获。对照程序包括未发生复制、被常量条件丢弃的表达式，以及已删除复制但保留默认移动的类型。[对照记录](evidence/cpp-copy-delta.json)中先前漏放的 13 个程序现有 4 个确认触及私有入口，9 个需复核。9 个合规程序保持放行。不能推断运行时选择的所有隐式重载。

@@ -5,19 +5,19 @@
   "mode": "check",
   "release": "0.6.0",
   "inputs": {
-    "files": 572,
-    "sha256": "af77c513db8183f8841b7ec4f90443aaed15d6a813978c9d73788ea4234f9c84",
-    "manifest": "7e0461a75b67ce7a51833a6f5e3193a1b42328fc35ac2a9e4ba72813decd2f9b",
+    "files": 574,
+    "sha256": "5c3e4ead058c31ca4a732d48f3668600e638e8e4caa0dcf24dec7ba97b0d3971",
+    "manifest": "5982f6369fa31523c70cb64115a128a9eb7a1b9f0ba0f932ef070908664fab7c",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "37fb7abc8ae857d9958c1d49c5ee644893df0542799ff6f956248e2ea14ef9ad",
-  "passed": 1346,
+  "sha256": "ae87c10d800c6e6276977fec3e48075a557b6eff849af208d32e527ec674abd6",
+  "passed": 1368,
   "failed": 0,
   "categories": {
     "jvm": 76,
     "go-method": 38,
     "drizzle-audit": 15,
-    "native": 72,
+    "native": 94,
     "probe-python": 20,
     "probe-csharp": 60,
     "probe-typescript": 82,
@@ -31,9 +31,9 @@
     "database": 618
   },
   "states": {
-    "pass": 89,
-    "violation": 99,
-    "unknown": 82,
+    "pass": 98,
+    "violation": 103,
+    "unknown": 91,
     "review": 2,
     "proposalBlocked": 3
   },

@@ -25,20 +25,31 @@ def invocation(decl):
 
 
 def captures(source):
-    """Revisit a scalar init-capture through its typed VarDecl. On a lambda
-    itself CIndex flattens e.g. [ &x = stock[i] ] into unrelated siblings."""
+    """Revisit an init-capture through its typed VarDecl. On a lambda itself
+    CIndex can flatten [ &x = stock[i] ] or omit the constructor in [ x = y ]."""
     concrete = any(ch.kind == K.CXX_METHOD for ch in owner(source.type).get_children())
-    end = -1
+    # Lambda children include the initializer's immediate operands. Exclude
+    # only the exact cursors already visited, since a macro can give several
+    # unrelated captures the same expansion offset.
+    covered = set()
     for i, child in enumerate(source.get_children()):
-        if child.kind == K.COMPOUND_STMT or child.location.offset < end:
+        if child.kind == K.COMPOUND_STMT or child in covered:
             continue
-        if concrete and child.kind == K.VARIABLE_REF and (var := child.referenced):
+        if (child.kind == K.VARIABLE_REF and (var := child.referenced) and var.kind == K.VAR_DECL and
+                var.location == child.location and (init := next(var.get_children(), None))):
             typ = var.type.get_canonical()
+            if typ.kind == T.RECORD:
+                ctor = strip(init)
+                if ctor and ctor.kind == K.CALL_EXPR and ctor.referenced and ctor.referenced.kind == K.CONSTRUCTOR:
+                    covered.add(ctor)
+                    covered.update(ctor.get_children())
+                    yield i, ctor
+                    continue
             if typ.kind in (T.POINTER, T.LVALUEREFERENCE, T.RVALUEREFERENCE):
                 typ = typ.get_pointee()
-            if (typ.kind in scalars and var.kind == K.VAR_DECL and var.location == child.location and
-                    source.location.offset < var.location.offset < var.extent.end.offset <= source.extent.end.offset):
-                end = var.extent.end.offset
+            if concrete and typ.kind in scalars:
+                covered.add(init)
+                covered.update(init.get_children())
                 yield i, var
                 continue
         yield i, child

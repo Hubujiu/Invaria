@@ -6,11 +6,13 @@ import { hash, json } from '../snapshot.mjs'
 import { cases, client, worker, lifetimeFixture } from '../test/lifetime-cases.mjs'
 import { cases as extended, fixture } from '../test/lifetime-audit-cases.mjs'
 import { cases as lambdas, fixture as lambdaFixture } from '../test/lambda-cases.mjs'
+import { cases as copies, fixture as copyFixture } from '../test/lambda-copy-cases.mjs'
 import measured from './lifetime-runtime.json' with {type:'json'}
 
 export function lifetimeSource(id){
   if(cases.includes(id))return {...lifetimeFixture(id),client,worker}
   if(lambdas.includes(id))return lambdaFixture(id)
+  if(copies.includes(id))return copyFixture(id)
   assert(extended.includes(id),'Unknown C++ fixture '+id)
   return fixture(id)
 }
@@ -18,7 +20,7 @@ export function lifetimeSource(id){
 // Neither a check nor an evaluation launches a native binary. Only the
 // separate trusted test command replays the frozen two-request measurements.
 export function lifetimes(record){
-  const ids=[...cases,...extended,...lambdas]
+  const ids=[...cases,...extended,...lambdas,...copies]
   assert.equal(new Set(ids).size,ids.length)
   assert.deepEqual(measured.map(([id])=>id),ids,'Incomplete C++ runtime observations')
   const at=s=>s.file+':'+s.line+':'+s.column

@@ -74,6 +74,8 @@ test('recomputing a checksum cannot bless a missed rule, wrong column, duplicate
     ['probe-python/member',o=>{o.alternate[3]--}],
     ['probe-python/alternatives',o=>{o.candidates.pop()}],
     ['probe-python/method',o=>{o.sites[0][0]='read'}],
+    ['native/lambdaObjectCopy',o=>{o.unknown=[]}],
+    ['native/lambdaInitCtor',o=>{o.fail=[]}],
     ['native/lambdaAlgorithm',o=>{o.trace.pop()}],
     ['native/lambdaUnknownRange',o=>{o.unknown=[]}],
     ['native/constexprInitOn',o=>{o.flag=0}],

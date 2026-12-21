@@ -14,7 +14,7 @@ from clang_proofs import dynamic, exact_objects, file_of, final, literal_index, 
 K = c.CursorKind
 T = c.TypeKind
 special = {K.CONSTRUCTOR, K.DESTRUCTOR}
-watch = {K.VAR_DECL, K.INIT_LIST_EXPR, K.CALL_EXPR, K.CXX_DELETE_EXPR, K.CONSTRUCTOR}
+watch = {K.VAR_DECL, K.INIT_LIST_EXPR, K.CALL_EXPR, K.CXX_DELETE_EXPR, K.CONSTRUCTOR, K.LAMBDA_EXPR}
 transparent = {K.UNEXPOSED_EXPR, K.PAREN_EXPR, K.CXX_FUNCTIONAL_CAST_EXPR}
 specialized = c.conf.lib.clang_getSpecializedCursorTemplate
 
@@ -156,19 +156,21 @@ class Lifetimes:
             return set()
         return set(fields[:len(values)])
 
-    def hidden(self, cls, init=None):
+    def hidden(self, cls, init=None, *, transfer=None):
         """Look for implicit subobject work that CIndex has not materialized."""
         skip = self.explicit(cls, init) if init else set()
         if skip is None:
             return
+        key = cls, transfer or ('init' if init else 'destroy')
         if skip:
-            return self.subobjects(cls, bool(init), skip)
-        key = cls, bool(init)
+            return self.subobjects(*key, skip)
         if key not in self.implicit:
             self.implicit[key] = self.subobjects(*key, skip)
         return self.implicit[key]
 
-    def subobjects(self, cls, init, skip):
+    def subobjects(self, cls, phase, skip):
+        init = phase == 'init'
+        transfer = phase in ('copy', 'move')
         stack = [cls]
         seen = set()
         while stack:
@@ -178,18 +180,26 @@ class Lifetimes:
             seen.add(owner)
             if len(seen) > 64:
                 return owner
-            # clang_Type_visitFields exposes instantiated fields even when
-            # the specialization has no child cursors. A T[N] member owns T
-            # objects. A T* or an empty array does not.
-            if owner.type.get_num_template_arguments() > 0:
+            # clang_Type_visitFields exposes instantiated fields and closure
+            # captures even where there are no field cursors. Arrays own their
+            # elements. Pointers and references never copy the pointee.
+            members = self.members(owner)
+            if owner.type.get_num_template_arguments() > 0 or (transfer and not members):
                 for field in owner.type.get_fields():
                     if field not in skip and self.layout(child := record(field.type)):
                         stack.append(child)
-            for node in self.members(owner):
+            for node in members:
                 if node.kind in special:
+                    # CIndex exposes an empty defaulted constructor, without
+                    # the selected member overloads. A move can fall back to
+                    # a copy. Point at the owning type, never guess an edge.
+                    if (transfer and node.kind == K.CONSTRUCTOR and not node.is_default_method() and
+                            not node.is_deleted_method() and
+                            (node.is_copy_constructor() or (phase == 'move' and node.is_move_constructor()))):
+                        return owner
                     if not node.is_default_method() and (
                             (init and owner != cls and node.kind == K.CONSTRUCTOR and node.is_default_constructor()) or
-                            (not init and node.kind == K.DESTRUCTOR and node.semantic_parent != cls)):
+                            (phase == 'destroy' and node.kind == K.DESTRUCTOR and node.semantic_parent != cls)):
                         return node
                     continue
                 if owner == cls and node in skip:
@@ -325,6 +335,18 @@ class Lifetimes:
         if file_of(n.location) not in self.files or unevaluated(path):
             return
         default = destroy = deleting = False
+        if n.kind == K.LAMBDA_EXPR:
+            # Plain captures such as [value] and [=] are copied into the
+            # closure at definition time. Init-captures have their own VarDecl
+            # and the selected constructor is inspected separately.
+            initialized = [ch.location for ch in n.get_children() if ch.kind == K.VARIABLE_REF
+                           and ch.referenced and ch.referenced.location == ch.location]
+            for field in n.type.get_fields():
+                if self.layout(cls := record(field.type)) and field.location not in initialized:
+                    if member := self.hidden(cls, transfer='copy'):
+                        yield member, None, 'Unresolved implicit C++ capture copy'
+                        return
+            return
         if n.kind == K.VAR_DECL:
             if not n.is_definition() and (n.storage_class == c.StorageClass.EXTERN or
                     n.lexical_parent and n.lexical_parent.kind in (K.STRUCT_DECL, K.CLASS_DECL, K.CLASS_TEMPLATE)):
@@ -368,6 +390,11 @@ class Lifetimes:
                     yield decl, 'constructor', None
                 cls = decl.semantic_parent.get_definition()
                 default = decl.is_default_method() and decl.is_default_constructor()
+                if (self.project(cls) and decl.is_default_method() and
+                        (decl.is_copy_constructor() or decl.is_move_constructor())):
+                    phase = 'move' if decl.is_move_constructor() else 'copy'
+                    if member := self.hidden(cls, transfer=phase):
+                        yield member, None, 'Unresolved implicit C++ subobject ' + phase
             elif decl.result_type.get_canonical().kind == T.RECORD:
                 cls = record(decl.result_type)
             else:
