@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src __SCRIPTS__; frame-src about:; base-uri 'none'; form-action 'none'">
+<title>Invaria · 库存写入验收</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;color:#182e39;background:#f4f7f8;font-variant-numeric:tabular-nums}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible{outline:3px solid #00a896;outline-offset:2px}
+header,nav,.brand,.tools,#save,#conclusion,#steps,#steps a{display:flex;align-items:center}
+header{background:#102a37;color:white;gap:32px;padding:0 clamp(14px,2vw,40px);flex:none}
+.brand{gap:10px;font-size:21px;letter-spacing:-.65px;font-weight:650}
+.brand svg{width:31px;height:31px;color:#6fe0c4}
+#version{font-size:11px;letter-spacing:.3px;color:#c9e4ed;background:#284555;border-radius:5px;padding:2px 6px}
+nav{gap:24px}
+nav a{height:58px;display:flex;align-items:center;gap:7px;white-space:nowrap;color:#c4d4de;border-bottom:3px solid transparent;padding-top:3px;font-weight:550}
+nav a:hover,nav a[aria-current]{color:white;border-color:#6ae0c1}
+nav small{font-size:11px;color:#b3c9d5;font-weight:500}
+.tools{margin-left:auto;gap:20px;color:#b5d0da;font-size:12px}
+.tools span:before{content:"";display:inline-block;width:6px;height:6px;background:#60ddbc;border-radius:50%;margin:0 7px 2px 0}
+#save{gap:6px;color:#f1fcff;padding:6px 10px;border-radius:6px;border:1px solid #466572}
+#save:hover{background:#2a4859}
+#save svg{width:15px;fill:none;stroke:currentColor;stroke-width:1.6}
+#scenario{background:white;border-bottom:1px solid #d1dfe6;padding:0 clamp(14px,2vw,40px)}
+#steps{gap:7px;padding:12px 0 9px}
+#steps a{border:1px solid #d8e2e6;border-radius:7px;gap:8px;color:#415767;height:35px;padding:0 14px;font-weight:560;font-size:13px;justify-content:center}
+#steps a b{font:550 12px/1 ui-monospace,monospace;color:#718595}
+#steps a:hover,#steps a[aria-current]{background:#e3f6ef;color:#006755;border-color:#70bca7}
+#steps a[aria-current] b{color:#006755}
+#conclusion{gap:12px;line-height:1.6;padding-bottom:11px;font-size:13px}
+#state{border-radius:4px;padding:2px 9px;white-space:nowrap;font-size:12px}
+[data-state=通过]{background:#ddf6eb;color:#08614c}
+[data-state=已拦截]{background:#ffe8e2;color:#b62916}
+[data-state=需复核],[data-state=待审批]{background:#fff2d1;color:#884600}
+#point{font-size:12px;color:#526572;margin-left:auto;white-space:nowrap}
+#viewport{flex:1;position:relative;min-height:0}
+#reader{border:0;position:absolute;inset:0;width:100%;height:100%;background:white}
+#loading{position:absolute;top:42%;width:100%;text-align:center;font-size:15px;color:#445d6d}
+#comparison{overflow:auto;overscroll-behavior:contain;padding:36px max(5vw,calc((100% - 1140px)/2)) 55px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,2.4vw,34px);line-height:1.3;letter-spacing:-.03em;margin:0 0 8px}
+h2{font-size:18px;line-height:1.45;margin:0 0 10px}
+p{color:#485f6d;line-height:1.78}
+.metrics,.grid{display:grid;gap:18px}
+.metrics{grid-template-columns:repeat(4,1fr);margin:24px 0 22px;gap:1px;border:1px solid #d2e0e4;border-radius:12px;background:#d2e0e4;overflow:hidden}
+.metrics div{background:white;padding:18px 24px;color:#476070}
+.metrics b{display:block;font-size:31px;color:#173746;line-height:1.25;margin-bottom:3px;font-weight:640}
+.metrics div:nth-child(2) b{color:#04755f}
+.grid{grid-template-columns:1fr 1fr;align-items:start}
+article{background:white;border:1px solid #d6e2e6;border-radius:12px;padding:22px;min-width:0}
+article p,.foot{font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:17px 0}
+td,th{text-align:right;padding:10px 6px;border-bottom:1px solid #e4ebee}
+th{font-weight:570;font-size:12px;background:#f5f8fa;color:#395361}
+td:first-child,th:first-child{text-align:left}
+td strong{color:#00745e;font-weight:640}
+td.reject{color:#a63320}
+article+article td:first-child{width:55%}
+.track{display:block;height:6px;border-radius:4px;background:#dce6eb;margin:6px 0 0}
+.track i{display:block;background:#008b75;border-radius:4px;height:100%}
+.foot{margin-top:17px;overflow-wrap:anywhere}
+@media(max-width:1040px){
+ header{gap:18px}nav{gap:15px}.tools span{display:none}#steps a{padding:0 9px}
+ #conclusion{flex-wrap:wrap;gap:6px 10px}#point{margin:0}
+ .grid{grid-template-columns:1fr}#comparison{padding:26px 4%}
+}
+@media(max-width:830px){
+ header{flex-wrap:wrap;padding:10px 14px 0;gap:3px 10px}.brand{font-size:18px}.brand svg{width:26px;height:26px}
+ nav{width:100%;order:3;gap:8px;justify-content:space-between}nav a{height:41px;font-size:13px}
+ #save{padding:4px 8px}#steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px 0}
+ #steps a{font-size:12px;padding:0;gap:5px;height:29px}#steps a b{font-size:11px}
+ #conclusion{display:block;font-size:12px;padding-bottom:8px}#state{padding:1px 5px;margin-right:6px}#point{display:block;font-size:11px}
+ .metrics{grid-template-columns:1fr 1fr;margin:17px 0}.metrics div{padding:12px 16px;font-size:12px}
+ .metrics b{font-size:25px}article{padding:17px}article p,table{font-size:12px}td,th{padding:9px 4px}
+ #comparison{padding-bottom:38px}
+}
+@media(max-width:550px){nav small{display:none}#scenario{padding:0 10px}.brand{gap:7px}.tools{gap:6px}#comparison{padding:22px 12px 40px}h2{font-size:16px}article{padding:14px}}
+@media(max-width:365px){nav a,#state{font-size:11px}#steps a{gap:4px;font-size:11px}article{padding:12px}table,th{font-size:11px}td,th{padding:7px 2px}}
+@media(max-height:555px){body{height:auto;min-height:100vh}#viewport{min-height:650px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8 8L24 8 8 24H24M8 8V24M24 8V24" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><g fill="#102a37" stroke="currentColor" stroke-width="2.4"><circle cx="8" cy="8" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="8" cy="24" r="4"/><circle cx="24" cy="24" r="4"/></g></svg>Invaria <span id="version"></span></div>
+<nav aria-label="查看验收材料">
+<a href="#cases">库存案例</a>
+<a href="#maps">全部地图 <small id="mapCount"></small></a>
+<a href="#eval">测评看板 <small id="testCount"></small></a>
+<a href="#stats">实测对照</a>
+</nav>
+<div class="tools"><span>离线版</span><a id="save" title="导出当前视图的独立 HTML，包含源码"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>导出当前页</a></div>
+</header>
+<section id="scenario" aria-label="库存所有权">
+<div id="steps" role="group" aria-label="切换门禁场景"></div>
+<div id="conclusion" aria-live="polite"><b id="state"></b><span id="explain"></span><code id="point"></code></div>
+</section>
+<main id="viewport"><div id="loading" role="status">正在读取已核验的页面…</div><iframe id="reader" title="验收证据" hidden></iframe></main>
+<section id="comparison" aria-label="实测对照" hidden>
+<h1>库存写入的检查结果和导航成本</h1>
+<p id="scope"></p>
+<div class="metrics" id="metrics"></div>
+<div class="grid">
+<article>
+<h2>定位一次库存写入，要读多少内容？</h2>
+<p>从业务查询开始，查找入口并读取写入路径。绿色表示导航消耗的 Token 占全读的比例。</p>
+<table><thead><tr><th>样本</th><th>全读</th><th>导航</th><th>节省</th></tr></thead><tbody id="cost"></tbody></table>
+<p id="overhead"></p>
+<p class="foot" id="database"></p>
+</article>
+<article>
+<h2>同一商店的七次变更</h2>
+<p id="versions"></p>
+<table><thead><tr><th>变更</th><th>AEL</th><th>Invaria</th></tr></thead><tbody id="changes"></tbody></table>
+<p id="search"></p>
+<p class="foot">Invaria 在这组实验中另有库存所有权规则和独立签名的业务测试。没有给 AEL 配置等价的行为测试。结果只反映所测配置。</p>
+</article>
+</div>
+<p class="foot" id="caption"></p>
+</section>
+<script id="archive" type="application/json">__REVIEW__</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const view=JSON.parse($('archive').textContent)
+const num=n=>n.toLocaleString('en-US')
+function add(parent,tag,value,cls){
+  const el=document.createElement(tag)
+  if(value!=null)el.textContent=value
+  if(cls)el.className=cls
+  parent.append(el)
+  return el
+}
+
+$('version').textContent='v'+view.release
+$('mapCount').textContent=num(view.maps)
+$('testCount').textContent=num(view.cases)
+let step=0
+for(const [key,page] of Object.entries(view.entries)){
+  if(!key.startsWith('cases/'))continue
+  const link=add($('steps'),'a')
+  link.href='#'+key
+  add(link,'b',String(++step).padStart(2,'0'))
+  link.append(page.label)
+}
+
+function comparison(){
+  $('scope').textContent='对 '+view.repositories+' 个独立 Git 仓库的版本逐一检查。下方统计门禁结果。测评看板另有 '+num(view.cases)+' 项断言，拦住违规也算符合预期。'
+  const {pass,blocked,review}=view.counts
+  for(const [value,label] of [[view.maps,'地图视图'],[pass,'检查通过'],[blocked,'阻断合并'],[review,'单独审批']]){
+    const cell=add($('metrics'),'div')
+    add(cell,'b',num(value))
+    cell.append(label)
+  }
+  for(const [key,title] of [['warehouse','十六语言仓库'],['mixed','五语言仓库'],['market','商店']]){
+    const row=add($('cost'),'tr'), c=view.cost[key]
+    const ratio=c.routeTokens/c.fullTokens
+    const name=add(row,'td',title)
+    const track=add(name,'span',null,'track')
+    add(track,'i').style.width=ratio*100+'%'
+    for(const [tokens,files] of [[c.fullTokens,c.files],[c.routeTokens,c.routeFiles]]){
+      const cell=add(row,'td',num(tokens))
+      add(cell,'br')
+      add(cell,'small',files+' 个文件')
+    }
+    add(add(row,'td'),'strong',((1-ratio)*100).toFixed(1)+'%')
+  }
+  const {warehouse,market}=view.cost
+  $('overhead').textContent='按 o200k_base 计，表中包含检索与路由。若加上 MCP 首次通信，十六语言样本精简模式用 '+num(warehouse.compactFirst)+' 个 Token，完整模式用 '+num(warehouse.fullFirst)+' 个。商店分别用 '+num(market.compactFirst)+' 和 '+num(market.fullFirst)+' 个。小仓库直接全读可能更省。'
+  const db=view.db
+  $('database').textContent='数据库实测共 '+db.cases+' 例。'+db.writes+' 例发生写入，精确识别 '+db.preciseWrites+' 例，另有 '+db.uncertainWrites+' 例需复核。'+db.nonWrites+' 例没有写入，其中 '+db.reviewNonWrites+' 例也触发了复核。'
+  $('versions').textContent='在同一批商店源码上运行 '+view.versions.ael.toUpperCase()+' 和 Invaria '+view.release+'，表内显示检查命令的实际结果。'
+  const names={good:'原始版本',order_read:'订单直接读取台账',signature:'入口增加可选参数',catalog_write:'商品目录直接改库存',retry:'移除防止重复预留的检查',helper:'只改回执键',formatting:'只改签名排版'}
+  for(const item of view.comparisons){
+    const row=add($('changes'),'tr')
+    add(row,'td',names[item.id]||item.id)
+    for(const exit of [item.ael,item.invaria])add(row,'td',exit===0?'通过':exit===1?'拦截':'退出 '+exit,exit?'reject':'')
+  }
+  const {query,invaria,codebaseMemory}=view.discovery
+  $('search').textContent='搜索“'+query+'”，'+view.versions.codebaseMemory+' 与 Invaria 都命中 '+codebaseMemory.file+' 第 '+codebaseMemory.lines[0]+' 行。Invaria 还能按所有权追踪到 '+invaria.route.at(-1)[1]+' 第 '+invaria.route.at(-1)[2]+' 行。'
+  const stale=view.notes.filter(([,state])=>state==='stale').map(([id])=>id)
+  $('caption').textContent='解说时效实测 · 修改商店源码后，'+stale.join('、')+' 的解说标记为过期，其余 '+(view.notes.length-stale.length)+' 个模块仍然有效。离线页包含测试源码，请按源码的访问权限保管。'
+}
+comparison()
+
+// Separate the fragment histories of the shell, atlas and evaluation page.
+let request=0,activeURL
+async function show(){
+  const seq=++request
+  const hash=location.hash.slice(1)
+  const key=hash==='stats'||Object.hasOwn(view.entries,hash)?hash:'cases/good'
+  const tab=key.split('/')[0], item=view.entries[key]
+  for(const a of document.querySelectorAll('nav a,#steps a')){
+    if(a.hash==='#'+key||a.hash==='#'+tab)a.setAttribute('aria-current','page')
+    else a.removeAttribute('aria-current')
+  }
+  $('scenario').hidden=tab!=='cases'
+  $('comparison').hidden=tab!=='stats'
+  $('viewport').hidden=tab==='stats'
+  $('reader').hidden=$('save').hidden=true
+  $('save').removeAttribute('href')
+  if(activeURL)URL.revokeObjectURL(activeURL)
+  const frame=document.createElement('iframe')
+  frame.id='reader'
+  frame.hidden=true
+  frame.title='验收证据'
+  $('reader').replaceWith(frame)
+  if(tab==='stats'){
+    document.title='实测对照 · Invaria'
+    return
+  }
+  if(tab==='cases'){
+    $('state').dataset.state=item.state
+    $('state').textContent=item.state+' · 退出 '+item.exit
+    $('explain').textContent=item.text
+    $('point').textContent=item.point
+    $('point').hidden=!item.point
+  }
+  frame.title=item.label||(tab==='maps'?'全部地图':'测评看板')
+  document.title=frame.title+' · Invaria'
+  $('loading').hidden=false
+  $('loading').textContent='正在读取已核验的页面…'
+  try{
+    const raw=Uint8Array.from(atob(item.body),ch=>ch.charCodeAt(0))
+    const bytes=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    if(seq!==request)return
+    activeURL=URL.createObjectURL(new Blob([bytes],{type:'text/html;charset=utf-8'}))
+    frame.sandbox='allow-scripts allow-downloads'
+    frame.srcdoc=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
+    $('save').href=activeURL
+    $('save').download='Invaria-'+item.name+'.html'
+    $('loading').hidden=true
+    frame.hidden=$('save').hidden=false
+  }catch{
+    if(seq===request)$('loading').textContent='无法解压页面。请使用支持 DecompressionStream 的新版浏览器，并检查文件是否完整。'
+  }
+}
+window.addEventListener('hashchange',show)
+show()
+</script>
+</body>
+</html>

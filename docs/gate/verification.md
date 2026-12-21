@@ -33,6 +33,8 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 
 ## 怎样核对一次拦截
 
+源码仓完成主验收后，运行 `node scripts/review/build.mjs` 生成 `output/Invaria-review.html`。同一页提供六种门禁状态、项目地图、测评看板和[导航实测](evidence/review-stats.png)。[桌面](evidence/review-pr.png)和[手机](evidence/review-mobile.png)使用原始报告。额外的[浏览器复验](evidence/review.json)在内存提供的测试地址和无域名文档中执行，确认八份导出文件与原件完全一致。当前环境的 Chromium 管理策略不允许直接打开 `file://`，没有实测该协议。
+
 [只有规则变化的 PR](evidence/policy-effects.png)把订单和门店目录都移入库存中心。候选规则会少报 1 条诊断，门禁仍保留原越权写入。点击该条提示能定位到第 9 行。[手机视图](evidence/policy-effects-mobile.png)也逐项列出原归属和新归属。
 
 [规则对照分页](evidence/policy-pagination.json)对四个 PR 模型执行 20 组查询，每轮在 CLI 和真实 MCP 客户端各调用 116 次，按页对齐结果、退出码和审批位。包括构建切换、候选无效、候选专属实体和越界回跳。313 项变更中保留 256 项，明确显示省略 57 项。重复两轮的记录逐字节一致。
@@ -66,7 +68,7 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 - [上一版本的主测试](evidence/checks.txt)中六组 53、5、13、54、53、329 项均通过，共 507 项，无跳过。[运行时测试](evidence/runtime-extended.txt)额外执行 67 项，包含真实编译链接的多语言动态库和负数绕检。[MCP](evidence/mcp.txt)通过八项官方 SDK 客户端测试。此前[历史回归](evidence/regression.txt)的 466 项包含部分主测试，不应相加。历史本地服务测试单独启用了回环接口。
 - 对历史 SQLite 读取器做了[两种 UID 的对照](evidence/wal-comparison.txt)。在映射为 root 的隔离环境里，读库改变 WAL 的 ctime，旧读取器拒绝继续。WAL 字节和主库签名均相同。0.4.0 当时用普通用户在独立网络命名空间中重跑 465 项全部通过。未放宽旧读取器保护。该历史组件不在编译器发行包内。
 - [运行环境](evidence/doctor.json)记录 18 项适配器探测和版本。[独立安装](evidence/install.txt)在新目录、空 npm 缓存中离线完成。安装后的 CLI 通过 15 个前端的全部 18 项工具探测，重放十六语 Git 仓库的违规 PR 与修复。两次退出码、标准输出与六份报告均和源码版逐字节一致。负向测试分别损坏临时安装中的宏模块和 SQLite C 头文件，`doctor` 报告摘要不符并退出 2。CLI 命令行和完整离线包的依赖范围见[安装说明](cli.md)。
-- Chromium 离线执行 117 组浏览器断言，覆盖全景、PR、源码行、解说过期、手机视口、跨页筛选和键盘操作。逐个渲染 220 个场景并比对内嵌模型的完整摘要。受环境对本地文件导航的限制，浏览器直接加载生成的 HTML 字节，未使用远程服务器，记录中没有外部请求或页面异常。[原始商店](evidence/browser.json) · [混合仓库](evidence/multi-browser.json) · [扩展](evidence/extended-browser.json) · [大图和长行](evidence/production-browser.json) · [分派、宏和框架](evidence/boundary-browser.json) · [合集](evidence/showcase-browser.json)
+- Chromium 离线执行 118 组浏览器断言，覆盖全景、PR、源码行、解说过期、手机视口、跨页筛选和键盘操作。逐个渲染 220 个场景并比对内嵌模型的完整摘要。受环境对本地文件导航的限制，浏览器直接加载生成的 HTML 字节，未使用远程服务器，记录中没有外部请求或页面异常。[原始商店](evidence/browser.json) · [混合仓库](evidence/multi-browser.json) · [扩展](evidence/extended-browser.json) · [大图和长行](evidence/production-browser.json) · [分派、宏和框架](evidence/boundary-browser.json) · [合集](evidence/showcase-browser.json)
 - [三笔补充 PR](boundaries.md#重放三笔补充-pr)单独验证宏内分派、外部查询和通过反射选择的方法，共 12 对离线命令，已计入总数。桌面端和手机端核对源码跳转、候选位置和已确认的读取。[重放记录](evidence/focused.txt)
 - 商店基线的六段业务解说均可用。直接改动后，订单、支付、库存、台账四段过期，隐藏旧内容。门店和商品目录两段继续显示。PR 随附的解说无法替换受信说明。记录见 [notes](evidence/report.json) 和[源码定位截图](evidence/source.png)。
 

@@ -1,0 +1,60 @@
+{
+  "browser": "156.0.8078.79",
+  "offline": true,
+  "origins": [
+    "in-memory HTTPS",
+    "opaque"
+  ],
+  "sha256": "7ef56c7a138044c374e6c56d6e31d9aa491f24a06c5561b3a65074f72c3a2502",
+  "checks": [
+    "Six cases, verdicts, revisions, PR diff and source, history and reload",
+    "Project picker, Agent route and source in a nested map",
+    "Live evaluation counts and TypeScript to JavaScript evidence",
+    "Comparison, 390px and 320px without horizontal overflow",
+    "Opaque origin, nested links, dashboard reset and bridge PR",
+    "Eight byte-identical downloads, no network or page errors"
+  ],
+  "downloads": {
+    "pr": {
+      "name": "Invaria-market-pr.html",
+      "bytes": 148731,
+      "sha256": "691d9932c6e4a124c6e8236774192fcd8ce48dea1fea30462c81f05965691c59"
+    },
+    "fixed": {
+      "name": "Invaria-market-fixed.html",
+      "bytes": 148377,
+      "sha256": "cb79edab9634286d412e5a423f4eea4f18b364fc553be25aa509ba763efb5985"
+    },
+    "unknown": {
+      "name": "Invaria-market-unknown.html",
+      "bytes": 146803,
+      "sha256": "32d0e7671e08e4a8a92484b91f6dffaaafde2a6447db3a3f54653c1d73e89410"
+    },
+    "relaxed": {
+      "name": "Invaria-market-relaxed.html",
+      "bytes": 148687,
+      "sha256": "7f825ef901fcc2234bee4083ab06d14e0db1f089c8e5b7e2b6ef1cae072e7302"
+    },
+    "review": {
+      "name": "Invaria-market-review.html",
+      "bytes": 148104,
+      "sha256": "bc326d2c81c1eb5ab4808cba295c8541aa0bccdc42fafbb1000cd63c937f295b"
+    },
+    "good": {
+      "name": "Invaria-market-good.html",
+      "bytes": 146837,
+      "sha256": "b0e515585767b6a587bee682c086d0eda62de861d668516f0b8eca392e8103ec"
+    },
+    "maps": {
+      "name": "Invaria-16.html",
+      "bytes": 11757176,
+      "sha256": "9b31467fbaa0e658ba9cb40df1eca81cc84536eaf0dd8abb1e42ae7eda160918"
+    },
+    "eval": {
+      "name": "Invaria-eval.html",
+      "bytes": 2820363,
+      "sha256": "2a4376c44a3ccdd427029ff43e46247a1a47cabd92156885344f83bda7130f5d"
+    }
+  },
+  "errors": []
+}

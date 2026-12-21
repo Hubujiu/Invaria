@@ -14,6 +14,8 @@ Invaria 0.6.0 的 1520 项测评结果符合预期。正确拦截违规和要求
 
 打开完整版根目录的 `Invaria-16.html`，或在源码仓库[安装完整验收依赖](#覆盖与复验)并完成 `npm run verify:all` 后打开 `output/Invaria-16.html`。可以切换 34 个 Git 项目、220 份场景地图，在业务说明、源码位置、PR 差异与 Agent 片段间下钻。
 
+第一次查看时，可在上述验收完成后运行 `node scripts/review/build.mjs`，打开 `output/Invaria-review.html`。用同一个离线页面切换[库存绕写的 PR](docs/gate/evidence/review-pr.png)、全景地图、测评看板和[实测对照](docs/gate/evidence/review-stats.png)。[生成、导出和复验](scripts/review/README.md)
+
 ![五语言链路的写入路径与实际来源](docs/gate/evidence/hybrid-path.png)
 
 ## 用 TypeScript 快速验证
