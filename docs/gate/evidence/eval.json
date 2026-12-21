@@ -3,12 +3,12 @@
   "release": "0.6.0",
   "inputs": {
     "files": 519,
-    "sha256": "6253dd7eeb0c3d47e8f967a570955f1442b85b8909ff5a2c3c3c5a66059f20ae",
+    "sha256": "2df018c212cdc5d6b9a4f44cb237a29ab87914273079f6f476b15f0c959603c4",
     "manifest": "2ec10326e355fc6888855ce57f42b7acf8f319896ff7260ac6ef16600db6740d",
-    "database": "af87a792c46243739eef3bffc8b4ca37e5e4be0979500c5962945ab0eeb506c2"
+    "database": "0f265586bfde2b6b517b20f3513277b5b92b0116d248bca50f6067abfd04c588"
   },
   "summary": {
-    "passed": 934,
+    "passed": 942,
     "failed": 0,
     "categories": {
       "jvm": 76,
@@ -19,7 +19,7 @@
       "project": 156,
       "cli": 24,
       "mcp": 12,
-      "database": 541
+      "database": 549
     },
     "states": {
       "pass": 59,
@@ -71,11 +71,11 @@
     }
   },
   "database": {
-    "cases": 541,
-    "writes": 431,
-    "preciseWrites": 272,
-    "uncertainWrites": 159,
-    "nonWrites": 110,
+    "cases": 549,
+    "writes": 436,
+    "preciseWrites": 275,
+    "uncertainWrites": 161,
+    "nonWrites": 113,
     "reviewNonWrites": 3,
     "cohort": {
       "release": "0.5.0",
@@ -99,7 +99,7 @@
         "tag/escape",
         "tag/multiple"
       ],
-      "added": 221
+      "added": 229
     }
   },
   "rows": [
@@ -26119,6 +26119,340 @@
       }
     },
     {
+      "id": "database/rusqlite/guard_literal",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            575,
+            20
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            575,
+            20
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/probes.rs",
+        "line": 573,
+        "code": "pub fn guard_literal(command:&str, name:&str) -> Result<()> {\n    let mut db=Db::open(\"warehouse.db\")?;\n    match 1 { _ if db.execute_batch(\"UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'\").is_ok()=>(), _=>() }\n    Ok(())\n}",
+        "sha256": "085e295b6c88fe8fc1ff923c9d80978bd9ebc5814e42f95130729929dacef3bf",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            575,
+            20
+          ]
+        ],
+        "detail": "rusqlite · connection.execute_batch",
+        "origin": {
+          "file": "src/catalog/probes.rs",
+          "line": 574,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 0,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'"
+        ],
+        "hook": "UPDATE"
+      }
+    },
+    {
+      "id": "database/rusqlite/guard_shadow",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            580,
+            98
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/probes.rs",
+        "line": 578,
+        "code": "pub fn guard_shadow(command:&str, name:&str) -> Result<()> {\n    let mut db=Db::open(\"warehouse.db\")?;\n    let q=\"SELECT quantity FROM warehouse_stock WHERE sku='tea'\"; match Some(command){Some(q) if db.execute_batch(q).is_ok()=>(), _=>() }\n    Ok(())\n}",
+        "sha256": "bc55a01e91be9b5a74d63b590157b39eba3d902ae63190f4d00349f899f463bc",
+        "marks": [
+          [
+            "UNRESOLVED",
+            580,
+            98
+          ]
+        ],
+        "detail": "rusqlite · connection.execute_batch",
+        "origin": {
+          "file": "src/catalog/probes.rs",
+          "line": 579,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 0,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'"
+        ],
+        "hook": "UPDATE"
+      }
+    },
+    {
+      "id": "database/rusqlite/guard_outer",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            585,
+            40
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/probes.rs",
+        "line": 583,
+        "code": "pub fn guard_outer(command:&str, name:&str) -> Result<()> {\n    let mut db=Db::open(\"warehouse.db\")?;\n    match 1 { _ if db.is_autocommit()=>db.execute_batch(command)?, _=>() }\n    Ok(())\n}",
+        "sha256": "95fc307cffa8cc91d79d6fa1a78487acd05fa0801fddb918e56372cb45e378cf",
+        "marks": [
+          [
+            "UNRESOLVED",
+            585,
+            40
+          ]
+        ],
+        "detail": "rusqlite · connection.execute_batch",
+        "origin": {
+          "file": "src/catalog/probes.rs",
+          "line": 584,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 0,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'"
+        ],
+        "hook": "UPDATE"
+      }
+    },
+    {
+      "id": "database/rusqlite/macro_guard",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            590,
+            20
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            590,
+            20
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/probes.rs",
+        "line": 588,
+        "code": "pub fn macro_guard(command:&str, name:&str) -> Result<()> {\n    let mut db=Db::open(\"warehouse.db\")?;\n    match 1 { _ if submit!(db,\"UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'\").is_ok()=>(), _=>() }\n    Ok(())\n}",
+        "sha256": "ffd8ed648a505aa72374d331b3da4f3c9556562984f8dd0ac827cc3c1f9de396",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            590,
+            20
+          ]
+        ],
+        "detail": "submit!",
+        "origin": {
+          "file": "src/catalog/probes.rs",
+          "line": 468,
+          "column": 1
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 0,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'"
+        ],
+        "hook": "UPDATE"
+      }
+    },
+    {
+      "id": "database/rusqlite/guard_closure",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            595,
+            30
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            595,
+            30
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/probes.rs",
+        "line": 593,
+        "code": "pub fn guard_closure(command:&str, name:&str) -> Result<()> {\n    let mut db=Db::open(\"warehouse.db\")?;\n    match 1 { _ if (|q:&str| db.execute_batch(q).is_ok())(\"UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'\")=>(), _=>() }\n    Ok(())\n}",
+        "sha256": "c3a8e34bcf0e778b8d1f2fec8d0c594b44b17bf4cfeb4b995ab2320f6d208406",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            595,
+            30
+          ]
+        ],
+        "detail": "rusqlite · connection.execute_batch",
+        "origin": {
+          "file": "src/catalog/probes.rs",
+          "line": 594,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 0,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'"
+        ],
+        "hook": "UPDATE"
+      }
+    },
+    {
+      "id": "database/rusqlite/guard_read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            600,
+            20
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/probes.rs",
+        "line": 598,
+        "code": "pub fn guard_read(command:&str, name:&str) -> Result<()> {\n    let mut db=Db::open(\"warehouse.db\")?;\n    match 1 { _ if db.execute_batch(\"SELECT quantity FROM warehouse_stock WHERE sku='tea'\").is_ok()=>(), _=>() }\n    Ok(())\n}",
+        "sha256": "feffe2e6149f6ad0edf20aba3fe7a94b591a3f74ad8f0da4021993436b4c0609",
+        "marks": [],
+        "detail": "rusqlite · connection.execute_batch",
+        "origin": {
+          "file": "src/catalog/probes.rs",
+          "line": 599,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": [
+          "SELECT quantity FROM warehouse_stock WHERE sku='tea'"
+        ],
+        "hook": ""
+      }
+    },
+    {
+      "id": "database/rusqlite/guard_after",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            605,
+            125
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/probes.rs",
+        "line": 603,
+        "code": "pub fn guard_after(command:&str, name:&str) -> Result<()> {\n    let mut db=Db::open(\"warehouse.db\")?;\n    let q=\"SELECT quantity FROM warehouse_stock WHERE sku='tea'\"; match Some(command){Some(q) if q.is_empty()=>(), _=>() }; db.execute_batch(q)?;\n    Ok(())\n}",
+        "sha256": "c768d6aa7bb75753a8da4331e22f1a9367e6953926ac41208640ea8af0865aa2",
+        "marks": [],
+        "detail": "rusqlite · connection.execute_batch",
+        "origin": {
+          "file": "src/catalog/probes.rs",
+          "line": 604,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": [
+          "SELECT quantity FROM warehouse_stock WHERE sku='tea'"
+        ],
+        "hook": ""
+      }
+    },
+    {
+      "id": "database/rusqlite/guard_let",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            610,
+            122
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/probes.rs",
+        "line": 608,
+        "code": "pub fn guard_let(command:&str, name:&str) -> Result<()> {\n    let mut db=Db::open(\"warehouse.db\")?;\n    let q=\"SELECT quantity FROM warehouse_stock WHERE sku='tea'\"; match 1 { _ if { let q=command; q.is_empty() }=>(), _=>db.execute_batch(q)? }\n    Ok(())\n}",
+        "sha256": "bbc18c68b37ac588249df1d0e6dcafcec9df63b8d44abf97b6327d54f71e7949",
+        "marks": [],
+        "detail": "rusqlite · connection.execute_batch",
+        "origin": {
+          "file": "src/catalog/probes.rs",
+          "line": 609,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": [
+          "SELECT quantity FROM warehouse_stock WHERE sku='tea'"
+        ],
+        "hook": ""
+      }
+    },
+    {
       "id": "database/c-sql/c_select",
       "observed": {
         "classification": "read",
@@ -28159,5 +28493,5 @@
       }
     }
   ],
-  "sha256": "30bdf200d99fac108cb8575066a1f045254153aa8b73eb482487458ff47cc42e"
+  "sha256": "244dd058a17d1c3026bc2636632f5f5795635a3327c5af3ac0f682f3d79d4f7d"
 }

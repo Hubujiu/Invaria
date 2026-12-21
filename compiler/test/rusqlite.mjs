@@ -76,6 +76,22 @@ const query=s=>setup+`    db
 const ok=query('"SELECT quantity FROM warehouse_stock"')
 const bad=query('"UPDATE warehouse_stock SET quantity=0 RETURNING quantity"')
 
+test('match guards inherit pattern bindings and do not shadow the receiver in the arm',()=>{
+  const model=run(`${setup}    let q="SELECT quantity FROM warehouse_stock";
+    match Some(command) {
+        Some(q) if db.execute_batch(q).is_ok()=>(),
+        _ if db.is_autocommit()=>db.execute_batch(command)?,
+        _=>(),
+    }
+    match 1 { _ if db.execute_batch(q).is_ok()=>(), _=>() }
+    match 1 { _ if db.execute_batch("UPDATE warehouse_stock SET quantity=0").is_ok()=>(), _=>() }
+    Ok(())
+}`)
+  const {issues,effects}=sites(model,'report',file)
+  assert.deepEqual(issues.map(d=>[d.rule,d.line]),[['UNRESOLVED',6],['UNRESOLVED',7],['OWNER_WRITE',11]])
+  assert.deepEqual(effects.map(a=>[a.kind,a.line]),[['read',10],['write',11]])
+})
+
 test('mixed Git snapshots keep the Rust execution line, reject a rule-only bypass and verify repair',t=>{
   const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'invaria-rusqlite-pr-'))
   t.after(()=>fs.rmSync(scratch,{force:true,recursive:true}))

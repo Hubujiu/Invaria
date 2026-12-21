@@ -1,7 +1,7 @@
 {
   "browser": "156.0.8078.79",
   "offline": true,
-  "sha256": "0970624193852e9ca218581b0079118e0f6966c054f1b93b10dc1154c8f813e0",
+  "sha256": "2608eaf3d051266997ec44700926b93fb46bc735cb97a23736d615b41a9d84d1",
   "checks": [
     {
       "viewport": {
@@ -13,7 +13,7 @@
       "policyEvidence": true,
       "jvmBalances": true,
       "goBalances": true,
-      "databaseSnippets": 541,
+      "databaseSnippets": 549,
       "sharedCase": true,
       "rollback": true,
       "lateCursor": true,
@@ -30,7 +30,7 @@
       "policyEvidence": true,
       "jvmBalances": true,
       "goBalances": true,
-      "databaseSnippets": 541,
+      "databaseSnippets": 549,
       "sharedCase": true,
       "rollback": true,
       "lateCursor": true,

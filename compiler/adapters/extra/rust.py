@@ -85,6 +85,12 @@ def scope(n):
     return p
 
 
+def match_guard(arm):
+    # Tree-sitter places the executable guard under match_pattern.
+    pattern = field(arm, 'pattern')
+    return field(pattern, 'condition') if pattern else None
+
+
 def payload(pattern):
     """The bound value of a single Option/Result arm, excluding guards."""
     if pattern and pattern.type == 'match_pattern' and len(pattern.named_children) == 1:
@@ -354,6 +360,11 @@ def inspect(g, file, root, mod, defs, owners, loc, methods, macro_imports, drive
             # within the body, never on its own right-hand side.
             body = field(n, 'body') or field(n, 'value')
             patterns = [field(n, 'pattern')]
+            if n.type == 'match_arm' and (guard := match_guard(n)):
+                # Arm bindings scope over the guard and result. References
+                # in the guard (e.g. db.is_autocommit()) bind no new names.
+                body = n
+                patterns = [p for p in patterns[0].named_children if p != guard]
             if n.type == 'let_condition':
                 body = field(n.parent, 'consequence') or field(n.parent, 'body')
             if n.type == 'closure_expression':
@@ -391,6 +402,8 @@ def inspect(g, file, root, mod, defs, owners, loc, methods, macro_imports, drive
             caller = owners.get((file, n))
         if n.type == 'mod_item':
             context = context + (text(field(n, 'name')),)
+        if n.type == 'match_arm' and (guard := match_guard(n)):
+            visit(guard, caller, context)
         client = sql and sql.inspect(g, n, caller)
         if n.type == 'call_expression':
             here=loc(file,n.start_byte,n.end_byte)

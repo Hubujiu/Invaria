@@ -4,11 +4,11 @@
   "lockSHA256": "27ed292f9c4d551ddd2fa03bd990285c4d5d75dd5778109b9aa2ac3ef4dc1a94",
   "fromJDBC": 9,
   "summary": {
-    "cases": 115,
-    "writes": 93,
-    "preciseWrites": 68,
-    "uncertainWrites": 25,
-    "nonWrites": 22
+    "cases": 123,
+    "writes": 98,
+    "preciseWrites": 71,
+    "uncertainWrites": 27,
+    "nonWrites": 25
   },
   "records": [
     {
@@ -2515,6 +2515,174 @@
       "sites": [],
       "gate": [],
       "classification": "none"
+    },
+    {
+      "id": "guard_literal",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'"
+      ],
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          575,
+          20
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          575,
+          20
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "guard_shadow",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'"
+      ],
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          580,
+          98
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "guard_outer",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'"
+      ],
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          585,
+          40
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "macro_guard",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'"
+      ],
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          590,
+          20
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          590,
+          20
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "guard_closure",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=0 WHERE sku='tea'"
+      ],
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          595,
+          30
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          595,
+          30
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "guard_read",
+      "sql": [
+        "SELECT quantity FROM warehouse_stock WHERE sku='tea'"
+      ],
+      "hook": "",
+      "operation": "",
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          600,
+          20
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "guard_after",
+      "sql": [
+        "SELECT quantity FROM warehouse_stock WHERE sku='tea'"
+      ],
+      "hook": "",
+      "operation": "",
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          605,
+          125
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "guard_let",
+      "sql": [
+        "SELECT quantity FROM warehouse_stock WHERE sku='tea'"
+      ],
+      "hook": "",
+      "operation": "",
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          610,
+          122
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
     }
   ]
 }

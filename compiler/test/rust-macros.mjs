@@ -25,6 +25,18 @@ pub fn Checkout(sku: usize, qty: i32) -> bool {
     Reserve(sku,qty)
 }`,edition))
 const writes=m=>m.facts.accesses.filter(a=>a.file===file&&a.kind==='write')
+test('match guards execute expanded macros and preserve the following arm call',()=>{
+  const model=compile(sample(prefix+`macro_rules! mark { ($i:expr) => {{ Stock[$i].store(0, Ordering::SeqCst); true }}; }
+pub fn Checkout(sku: usize, qty: i32) -> bool {
+    match sku {
+        n if mark!(n) => Reserve(n, qty),
+        _ => false
+    }
+}`))
+  assert.deepEqual(model.diagnostics.map(d=>[d.rule,d.line,d.column,d.proof.detail]),[['OWNER_WRITE',7,14,'mark!']])
+  assert(model.facts.calls.some(c=>c.file===file && c.line===7 && c.to===owner+'#Reserve'))
+})
+
 test('the rust-analyzer expander is pinned, WebAssembly-only and has no host imports',()=>{
   const dir=path.join(root,'compiler/adapters/extra/mbe')
   const binary=fs.readFileSync(path.join(dir,'engine.wasm'))

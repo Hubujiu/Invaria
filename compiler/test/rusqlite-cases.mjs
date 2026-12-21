@@ -137,7 +137,17 @@ macro_rules! forward { ($db:ident,$q:expr) => {submit!($db,$q)}; }
   idle('restore_statement',`let mut s=db.prepare(${reset})?; s=db.prepare(${read})?; s.query_row([], ${qty})?;`,'read'),
   idle('read_alias',`let (c,q)=(&db,${read}); c.query_row(q, [], ${qty})?;`,'read'),
   idle('macro_private',`let q=${read}; submit!(db,q)?;`,'read'),
-  idle('no_submission',`let q=${reset}; let (c,q)=(&db,q); let _stmt=c.prepare(q)?;`)
+  idle('no_submission',`let q=${reset}; let (c,q)=(&db,q); let _stmt=c.prepare(q)?;`),
+  // A guard executes before its arm. Only the pattern introduces bindings
+  // visible to both the guard and its result expression.
+  change('guard_literal',`match 1 { _ if db.execute_batch(${reset}).is_ok()=>(), _=>() }`),
+  review('guard_shadow',`let q=${read}; match Some(command){Some(q) if db.execute_batch(q).is_ok()=>(), _=>() }`),
+  review('guard_outer',`match 1 { _ if db.is_autocommit()=>db.execute_batch(command)?, _=>() }`),
+  change('macro_guard',`match 1 { _ if submit!(db,${reset}).is_ok()=>(), _=>() }`),
+  change('guard_closure',`match 1 { _ if (|q:&str| db.execute_batch(q).is_ok())(${reset})=>(), _=>() }`),
+  idle('guard_read',`match 1 { _ if db.execute_batch(${read}).is_ok()=>(), _=>() }`,'read'),
+  idle('guard_after',`let q=${read}; match Some(command){Some(q) if q.is_empty()=>(), _=>() }; db.execute_batch(q)?;`,'read'),
+  idle('guard_let',`let q=${read}; match 1 { _ if { let q=command; q.is_empty() }=>(), _=>db.execute_batch(q)? }`,'read')
 ]
 
 export const probes=`use rusqlite::{Connection as Db, Result, params, named_params};
