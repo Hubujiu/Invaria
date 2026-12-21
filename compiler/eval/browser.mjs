@@ -121,6 +121,7 @@ try {
     for(const [item,expected] of [
       ['paramDirect',/违规拦截.*12 → 11 → 10.*PRIVATE_ENTRY@4:(21|58).*charged:fee.*collect\(Open\(\)\).*get charged/s],
       ['paramChoice',/需复核.*12 → 11 → 11.*UNRESOLVED@.*collect\(n>0/s],
+      ['paramRest',/违规拦截.*12 → 11 → 10.*get charged.*get units.*\.\.\.copy/s],
       ['paramPlain',/未见违规.*12 → 12 → 12.*collect\(\{charged:n\}/s]
     ]){
       await page.goto(url+'#case/probe-typescript/'+item)
@@ -131,6 +132,11 @@ try {
         const caption=await detail.innerText()
         assert.match(caption,expected)
         if(item==='paramDirect')assert(caption.includes('PRIVATE_ENTRY@4:'+(lang==='typescript'?21:58)))
+        if(item==='paramRest'){
+          assert.deepEqual(await detail.locator('mark').allTextContents(),['...copy','get','get'])
+          const location='PRIVATE_ENTRY@120:'+(lang==='typescript'?21:58)
+          assert.equal(caption.split(location).length-1,2,'both accessor diagnostics must remain visible')
+        }
         if(lang==='typescript')await detail.locator('a[href="#case/probe-javascript/'+item+'"]').click()
       }
       await page.locator('button').click()

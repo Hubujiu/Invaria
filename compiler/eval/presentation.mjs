@@ -93,7 +93,7 @@ function source(file,text,start,end,sites){
     for(const col of [...cols].sort((a,b)=>a-b)){
       const at=col-1
       if(at<cursor || at>=line.length)continue
-      const token=line.slice(at).match(/^~?[\w$]+(?:(?:\.|::)[\w$]+)*!?/)?.[0]??Array.from(line.slice(at))[0]
+      const token=line.slice(at).match(/^(?:\.\.\.[\w$]*|~?[\w$]+(?:(?:\.|::)[\w$]+)*!?)/)?.[0]??Array.from(line.slice(at))[0]
       code+=esc(line.slice(cursor,at))+'<mark>'+esc(token)+'</mark>'
       cursor=at+token.length
     }

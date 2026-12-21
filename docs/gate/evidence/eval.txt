@@ -6,11 +6,11 @@
   "release": "0.6.0",
   "inputs": {
     "files": 581,
-    "sha256": "1438c970aabb0ae47afb096a47ebf7ec107788cd185983cb75715a7fe340795d",
+    "sha256": "0a85771f68466e2390a28246e24316a09d6674da68f659b29eb9cc1f46285e20",
     "manifest": "d88d7d13b707abbca4d0d55121a345248ccb4f721ffd922a3ce6e81712368440",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "5c59741f1544751ce5c92ed40f3c0e604ae7102e50e06554b75e8f1df0e96433",
+  "sha256": "b195467d7773df263358a5d5c9679f2f4409fd8ae05fa77c5a16f0c5a54e02dd",
   "passed": 1520,
   "failed": 0,
   "categories": {
