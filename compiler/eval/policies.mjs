@@ -1,3 +1,4 @@
+import {pythonFixture} from '../test/python-dispatch-cases.mjs'
 // These fixtures are authored independently of the expected verdicts. Real
 // code changes are compiled again. Only L1 changes share immutable L2 facts.
 import { json } from '../snapshot.mjs'
@@ -91,5 +92,9 @@ export function* policies() {
   const {measurements,...stripped}=original
   yield ['stripped-measurement',compile({...changed,proofs:json({[primary]:valid,[fast]:stripped})})]
   yield ['fast-debit',review(baseBuild,changed)]
+  const dynamic=pythonFixture('alternatives')
+  const proposed=JSON.parse(dynamic.policy)
+  proposed.entities.stock.public.push('Hold')
+  yield ['shared-lookup',review(dynamic,{...dynamic,policy:json(proposed)})]
   yield ['fast-repair',review(changed,baseBuild)]
 }

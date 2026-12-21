@@ -78,6 +78,8 @@ CI 将差异写入 `eval-diff.json`。可用[负对照](../../compiler/test/eval
 
 受信测试单独执行固定程序，正向与拒绝路径都要保留。正式 PR 对比从 Git 树读取普通数据文件。文件多出或缺少、案例对不上、测量字段被静态预期覆盖、源码摘要错误和空运行值都会阻断同步。生成看板时还会核对分组集合，防止新增评测无法在页面中筛选。[读取逻辑](../../compiler/eval/probes.mjs)和[测试](../../compiler/test/eval-probes.test.mjs)可直接复验。
 
+[Python 名称捕获](boundaries.md#python-名称捕获与反射)展示如何将独立的 [CPython 测试](../../compiler/test/python-dispatch-runtime.mjs)、[固定实测值](../../compiler/eval/runtime/probe-python.json)与[静态检查](../../compiler/eval/python-dispatch.mjs)按案例名和源码摘要匹配。
+
 ## 用 Git 数据复核门禁
 
 运行 `node --test compiler/test/eval-git.test.mjs compiler/test/eval-diff.test.mjs`。测试在临时 Git 对象库构造基线和候选树，改写 PR 文件集合、签名和反射目标，按新数据重新计算摘要，验证对照命令仍会阻断。还会分别移除 Java 调用方和库存重试样例。测试不会检出或运行候选代码。
@@ -90,7 +92,7 @@ CI 将差异写入 `eval-diff.json`。可用[负对照](../../compiler/test/eval
 
 <!-- invaria:eval -->
 
-0.6.0 共核对 1072 项测评结果。
+0.6.0 共核对 1094 项测评结果。
 
 | 测评组 | 项数 |
 | --- | ---: |
@@ -98,14 +100,15 @@ CI 将差异写入 `eval-diff.json`。可用[负对照](../../compiler/test/eval
 | Go 接口与反射 | 38 |
 | Drizzle 多次执行与多库 | 15 |
 | C++ 生命周期 | 44 |
-| 架构规则 | 44 |
-| 导航 | 37 |
+| Python 绑定与反射 | 20 |
+| 架构规则 | 45 |
+| 导航 | 38 |
 | 库存契约 | 8 |
 | 语言与框架（26 个项目） | 156 |
 | CLI 命令 | 24 |
 | MCP 工具 | 12 |
 | 数据库 | 618 |
-| 合计 | 1072 |
+| 合计 | 1094 |
 
 <!-- /invaria:eval -->
 

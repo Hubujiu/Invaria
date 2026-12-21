@@ -2,21 +2,22 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 543,
-    "sha256": "f57b9b3909cdf4ab0545c6bd3d163aa47e9fa48e9a9483f6a80779f74c252119",
-    "manifest": "1841a2f41be463a52d0d1e99bb8094808c202e9dae09aca3477b2b4554d01c1b",
+    "files": 548,
+    "sha256": "19c3ee5aaae3b4202064da8303c02e39503c75586dc2de4a159b69daf2c5d6f1",
+    "manifest": "f7c867367955ecdf097c1f48dd0f66d84b3daa137c9c912d4f5f0978ffd13eaf",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
   "summary": {
-    "passed": 1072,
+    "passed": 1094,
     "failed": 0,
     "categories": {
       "jvm": 76,
       "go-method": 38,
       "drizzle-audit": 15,
       "native": 44,
-      "policy": 44,
-      "navigation": 37,
+      "probe-python": 20,
+      "policy": 45,
+      "navigation": 38,
       "stock": 8,
       "project": 156,
       "cli": 24,
@@ -24,9 +25,9 @@
       "database": 618
     },
     "states": {
-      "pass": 72,
-      "violation": 82,
-      "unknown": 67,
+      "pass": 79,
+      "violation": 84,
+      "unknown": 79,
       "review": 2,
       "proposalBlocked": 3
     },
@@ -4489,6 +4490,567 @@
       }
     },
     {
+      "id": "probe-python/direct",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "sites": [
+          [
+            "call",
+            "src/inventory/api.py#Reserve",
+            "5:12"
+          ]
+        ],
+        "candidates": [],
+        "sourceSHA256": "3c2a7f16225e6c2e597d69ad86a232ccf9553ca2fcdc60f3dc92e56124ecc9be",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          false,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-python/alias",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "sites": [
+          [
+            "call",
+            "src/inventory/api.py#Reserve",
+            "6:12"
+          ]
+        ],
+        "candidates": [],
+        "sourceSHA256": "0b635237754fff09418ed3457eec2ec73c6d8ab88e81363bd72ad38f8e244d91",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          false,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-python/internal",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/orders/checkout.py:6:12"
+        ],
+        "unknown": [],
+        "sites": [
+          [
+            "call",
+            "src/inventory/api.py#Hold",
+            "6:12"
+          ]
+        ],
+        "candidates": [],
+        "sourceSHA256": "4fa57d88e5c2856862414b310d8fd5307803c885b4c5eb213e8938b222151074",
+        "runtime": [
+          true,
+          9,
+          true,
+          11
+        ],
+        "alternate": [
+          true,
+          9,
+          true,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-python/member",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.py:8:28"
+        ],
+        "sites": [],
+        "candidates": [],
+        "sourceSHA256": "df5e1f27c3bdc07d2d51156f1c663925b638c5d21304232db0a0c6897de84ade",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          true,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-python/sequence",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.py:8:28"
+        ],
+        "sites": [],
+        "candidates": [],
+        "sourceSHA256": "c0be13ccd327cb98b1fb44de346b9848864708a157cee4ca256310f24c395e2c",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          true,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-python/matchedValue",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.py:8:28"
+        ],
+        "sites": [],
+        "candidates": [],
+        "sourceSHA256": "8684a968c9e2073727d726c288d7adbfccd7049468821a2172a4833481879e89",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          true,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-python/mappingRest",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.py:8:28"
+        ],
+        "sites": [],
+        "candidates": [],
+        "sourceSHA256": "3bd05be4baff2e6a361bd3e7830f787d49615ce4ddf383263b6eea0ba9937f9f",
+        "runtime": [
+          "TypeError",
+          12,
+          "TypeError",
+          12
+        ],
+        "alternate": [
+          "TypeError",
+          12,
+          "TypeError",
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-python/star",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.py:8:28"
+        ],
+        "sites": [],
+        "candidates": [],
+        "sourceSHA256": "7f3fa947bb643a3de747b0bbe1701769b7e01cc378a138e36be264e2677bd8de",
+        "runtime": [
+          "TypeError",
+          12,
+          "TypeError",
+          12
+        ],
+        "alternate": [
+          "TypeError",
+          12,
+          "TypeError",
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-python/functionValue",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.py:5:10"
+        ],
+        "sites": [
+          [
+            "reference",
+            "src/inventory/api.py#Reserve",
+            "5:10"
+          ]
+        ],
+        "candidates": [],
+        "sourceSHA256": "b96247a08f46973625f2fe698cffd83940bbe7009ae8e17af2bf7762d709bc00",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          true,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-python/reflectedValue",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.py:5:10"
+        ],
+        "sites": [
+          [
+            "reference",
+            "src/inventory/api.py#Reserve",
+            "5:10"
+          ]
+        ],
+        "candidates": [],
+        "sourceSHA256": "d8073ab88087cf1c15962b7ababaed7ad5d5a517ab27dc18daf7e9827fd46f38",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          true,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-python/method",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNCERTAIN@src/orders/checkout.py:8:28"
+        ],
+        "sites": [
+          [
+            "unknown",
+            "?",
+            "8:28"
+          ]
+        ],
+        "candidates": [],
+        "sourceSHA256": "fcbd8883df8861a701d221046258851294c6952b0ded54ea1bb4f37be560eff5",
+        "runtime": [
+          12,
+          12,
+          12,
+          12
+        ],
+        "alternate": [
+          12,
+          null,
+          0,
+          null
+        ]
+      }
+    },
+    {
+      "id": "probe-python/exception",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.py:9:24"
+        ],
+        "sites": [],
+        "candidates": [],
+        "sourceSHA256": "2ff14e42de21e319fd98f8ddc883699c8be124f4e8ad3dc01fe02cdc59f44f84",
+        "runtime": [
+          "TypeError",
+          12,
+          "TypeError",
+          12
+        ],
+        "alternate": [
+          "TypeError",
+          12,
+          "TypeError",
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-python/branch",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.py:8:20"
+        ],
+        "sites": [],
+        "candidates": [],
+        "sourceSHA256": "e6a985d25f68caa625cf5e5af7fa245c17b678b72caea3f7a145ce4dc1655f02",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          true,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-python/alternatives",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.py:5:20"
+        ],
+        "sites": [],
+        "candidates": [
+          "src/inventory/api.py#Hold:private",
+          "src/inventory/api.py#Reserve:entry"
+        ],
+        "sourceSHA256": "0146fe2ec6bca7a21f5f12dc13b08bad02608e8e6e570d32be69c97968ce99ee",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          true,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-python/wildcard",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "sites": [
+          [
+            "call",
+            "src/inventory/api.py#Reserve",
+            "8:20"
+          ]
+        ],
+        "candidates": [],
+        "sourceSHA256": "e879b299e3e1e0b50d63415b8a79fb112a85bec6cafbbd78560c51e52f22e57f",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          false,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-python/nestedCapture",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "sites": [
+          [
+            "call",
+            "src/inventory/api.py#Reserve",
+            "10:12"
+          ]
+        ],
+        "candidates": [],
+        "sourceSHA256": "167d9c97e35f016228404ae56a8ac1801b8ca8d9e74d7dc2a5100baa71212a7f",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          false,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-python/nestedAssignment",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "sites": [
+          [
+            "call",
+            "src/inventory/api.py#Reserve",
+            "9:12"
+          ]
+        ],
+        "candidates": [],
+        "sourceSHA256": "89aa986eb2038c7b0b0ff3329dd8517587094585cb177118e47e4212b824cd14",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          false,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-python/iteration",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "sites": [
+          [
+            "call",
+            "src/inventory/api.py#Reserve",
+            "7:12"
+          ]
+        ],
+        "candidates": [],
+        "sourceSHA256": "cfe7874c0bc7367e69254ca9740d8c54055b6ca9aa42bfac855257d08cbf057f",
+        "runtime": [
+          true,
+          9,
+          false,
+          9
+        ],
+        "alternate": [
+          true,
+          9,
+          false,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-python/dictionaryRead",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "sites": [
+          [
+            "read",
+            "get",
+            "8:20"
+          ]
+        ],
+        "candidates": [],
+        "sourceSHA256": "31a0ecbcb13b906001fb244064609bc41db74ab9aaa7f34e3c57e48dd36ab168",
+        "runtime": [
+          12,
+          12,
+          12,
+          12
+        ],
+        "alternate": [
+          12,
+          12,
+          12,
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-python/dictionaryWrite",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "OWNER_WRITE@src/orders/checkout.py:5:12"
+        ],
+        "unknown": [],
+        "sites": [
+          [
+            "write",
+            "pop",
+            "5:12"
+          ]
+        ],
+        "candidates": [],
+        "sourceSHA256": "4317d18f5b26daa13f1db2e6be600e0f49f59a83e67d160da44c267ba952e9d7",
+        "runtime": [
+          12,
+          null,
+          0,
+          null
+        ],
+        "alternate": [
+          12,
+          null,
+          0,
+          null
+        ]
+      }
+    },
+    {
       "id": "policy/moved-write",
       "observed": {
         "exit": 1,
@@ -5342,6 +5904,46 @@
               "pass",
               "fail"
             ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "policy/shared-lookup",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "UNRESOLVED@src/orders/checkout.py:5:20"
+        ],
+        "pr": [
+          0,
+          1,
+          0
+        ],
+        "files": [],
+        "review": true,
+        "proposal": [
+          "POLICY_REVIEW@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "navigation/policy-shared-lookup",
+      "observed": {
+        "exit": 1,
+        "valid": true,
+        "baselineOnly": 0,
+        "unmatched": [],
+        "counts": [
+          1,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            "entry",
+            "stock"
           ]
         ]
       }
@@ -33780,5 +34382,5 @@
       }
     }
   ],
-  "sha256": "79e9b49424415746622b601cb3f597edbbbd35453a304d772f7a8033a0a0bdf9"
+  "sha256": "696a6af05508a387f6608414ae57f6becbf8ef5469d25711265efeecb5b6e9d5"
 }

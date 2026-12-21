@@ -15,6 +15,7 @@ import { policies } from './policies.mjs'
 import { trustedFixtures, observeFixture, sourcePatches } from './stock/cases.mjs'
 import { sameMembers } from './oracle.mjs'
 import { handles } from './handles.mjs'
+import { pythonDispatch } from './python-dispatch.mjs'
 import { lifetimes } from './lifetimes.mjs'
 import { drizzleAudit } from './drizzle-audit.mjs'
 import { goMethods } from '../test/go-method-runtime.mjs'
@@ -56,8 +57,16 @@ export function gateObservation(model,schema) {
     sameMembers('PR finding identities',diagnostics.map(d=>d.id),[...pr.added,...pr.retained].map(d=>d.id))
     for(const [i,row] of trusted.entries())
       assert.equal(row.baselineState,prior.has(diagnostics[i].id)?'unchanged':'new')
-    if(pr.policy.requiresApproval && !pr.policy.error)
-      assert.deepEqual(pr.policy.candidate.map(location).sort(),other.filter(r=>r.ruleId!=='POLICY_REVIEW').map(sarifSite).sort())
+    if(pr.policy.requiresApproval && !pr.policy.error) {
+      // A finding shared by both policies is emitted once, as trusted.
+      // Also check its coordinates so a reused identifier cannot hide a move.
+      const primary=new Map(diagnostics.map(d=>[d.id,location(d)])),extra=[]
+      for(const finding of pr.policy.candidate) {
+        if(primary.has(finding.id))assert.equal(location(finding),primary.get(finding.id))
+        else extra.push(location(finding))
+      }
+      assert.deepEqual(extra.sort(),other.filter(r=>r.ruleId!=='POLICY_REVIEW').map(sarifSite).sort())
+    }
     Object.assign(out,{pr:[pr.added.length,pr.retained.length,pr.fixed.length],
       files:pr.patches.map(p=>p.file),review:pr.policy.requiresApproval,proposal:other.map(sarifSite).sort()})
   }
@@ -119,6 +128,7 @@ export function matrix(manifest,record) {
   goMethods(record,gate)
   drizzleAudit(record)
   lifetimes(record)
+  pythonDispatch(record,gate)
   for(const [name,samples] of Object.entries(buildChanges)){
     const m=review(...samples())
     record('policy/'+name,gate(m))

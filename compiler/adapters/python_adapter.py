@@ -2,7 +2,6 @@
 import ast
 import json
 import sys
-from collections import Counter
 from pathlib import Path
 
 # Reuse the repository's tested Python package index, lexical scopes, explicit
@@ -14,7 +13,7 @@ from ctypes_facts import Ctypes
 from sqlite_facts import SQLite
 from django_facts import Managers, model_declaration, ORM_NAMES
 from python_payloads import Payloads
-from python_bindings import DeferredCalls, Reflection, Receivers, assigned, proof
+from python_bindings import DeferredCalls, Reflection, Receivers, assigned, counts, proof
 from sqlalchemy_facts import Catalog, Sessions, imported as sqlalchemy_name
 
 sources = json.load(sys.stdin)
@@ -82,11 +81,10 @@ receivers = Receivers(project,resolve,problem)
 
 def assignments(scope):
     # A transparent alias requires a single unconditional assignment.
-    counts = Counter(n.id for stmt in scope.statements for n in ast.walk(stmt)
-                     if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)))
+    changes = counts(scope)
     for stmt in scope.statements:
         target = assigned(stmt)
-        if isinstance(target, ast.Name) and counts[target.id] == 1 and target.id not in scope.parameters:
+        if isinstance(target, ast.Name) and changes[target.id] == 1 and target.id not in scope.parameters:
             if scope.names[target.id] == {('dynamic', '')} and dotted(stmt.value):
                 yield scope, target, stmt.value
 

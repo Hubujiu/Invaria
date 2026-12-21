@@ -1,7 +1,7 @@
 """Static Django model/manager facts. No application imports, registry or connection."""
 import ast
-from collections import Counter
 from facts_python import dotted
+from python_bindings import counts
 
 # All other manager/instance operations require review. In particular raw SQL,
 # reflection and custom QuerySet methods are never inferred to be reads.
@@ -54,8 +54,7 @@ class Managers:
                 len(scope.names[target.id]) != 1):
             return False
         if scope not in self.counts:
-            self.counts[scope] = Counter(n.id for s in scope.statements for n in ast.walk(s)
-                                         if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)))
+            self.counts[scope] = counts(scope)
         if self.counts[scope][target.id] != 1:
             return False
         # A module-level handle could escape through an import or re-export.

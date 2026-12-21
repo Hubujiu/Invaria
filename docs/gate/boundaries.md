@@ -108,6 +108,14 @@ TypeScript 跟踪条件表达式中的构造及受限的工厂，最多访问 64
 
 Java 的私有构造器和私有辅助方法只跟踪最多 16 个直接调用点。委托构造器也要核对。新建对象的 `getClass()`、一次使用的 `Class<?>[]` 与 `Object[]` 可以提供反射证据。运行中改写数组、把构造器作为函数值传出，或从公开构造器接收未知实现，均不能按唯一目标放行。[JVM 实跑](evidence/language-runtime.json)中，`good-java-injection` 连续处理 3 和 −2 的请求后余额为 9，`private-java-injection` 经内部入口后为 11。`unknown-java-injection` 在反射前把数量加一，先余 8 再余 9。
 
+### Python 名称捕获与反射
+
+[订单程序](../../compiler/test/python-dispatch-cases.mjs)先把 `name` 设成 `Reserve`，随后用 `case {"api": name}` 接收新指令。这里的 `name` 会绑定到输入值。默认指令走公开入口，两次请求后剩 9 件。把指令换成 `Hold` 后，第二次请求增加了 2 件库存。[看板](evidence/eval-python.png)在第 8 行标记这次目标不明的调用。
+
+[同源对照](evidence/python-dispatch-delta.json)逐项保留 `a6266a2` 与当前结果。在 20 个程序中，6 项此前误放行的实际改写、3 项被当成有效调用的类型异常现均要求复核。另有 2 个正常调用恢复放行，分别是内层函数中的同名局部变量和推导式的迭代变量。现在 7 个放行、2 个明确违规、11 个阻断待复核。将不确定调用的两个可能方法都列作公开入口，也无法证明实际选择，SARIF 仅显示一次共同诊断。
+
+在受信目录运行 `npm run test:python:dispatch`。这项测试用 20 个隔离 CPython 进程，各喂入两种指令，每组从 12 件开始，连续请求 3 件和 −2 件。[独立运行值](../../compiler/eval/runtime/probe-python.json)依次记录第一次结果、第一次余额、第二次结果、第二次余额，`null` 表示库存项已经被删除。静态计算共用词法作用域中的绑定次数，检查模式捕获、异常变量、命名表达式和闭包声明。它不能推导任意输入结构、描述符或运行时替换的类。
+
 ### Go 方法表达式和反射
 
 `Port.Take(p, k, n)` 的第一个参数确定接口接收者。适配器以 `go/types` 核验方法集、嵌入接口和指针接收者，跟踪单次使用的稳定方法别名和 `reflect.ValueOf(p.Take)`、`reflect.ValueOf(Port.Take)`。遇到 `Call` 和 `CallSlice` 时区分逐项传参和传入完整切片，核对实参类型。开放接收者、可变的反射参数列表、句柄逃逸与无法验证的参数继续复核。

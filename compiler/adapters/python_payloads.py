@@ -6,7 +6,8 @@ Collect all mutations before classifying borrows so that module order does not
 hide a later change, including a copy between two different dictionaries.
 """
 import ast
-from collections import Counter, defaultdict
+from collections import defaultdict
+from python_bindings import counts
 
 SCALARS = {'int', 'bool', 'float', 'complex', 'str', 'bytes'}
 BORROWS = {'get', '__getitem__', 'items', 'values', 'copy'}
@@ -27,8 +28,7 @@ class Payloads:
 
     def locals(self, scope):
         if scope not in self.variables:
-            changes = Counter(n.id for stmt in scope.statements for n in ast.walk(stmt)
-                              if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)))
+            changes = counts(scope)
             names = {k: None for k in self.parameters.get(scope, ()) if not changes[k]}
             for stmt in scope.statements:
                 target = None

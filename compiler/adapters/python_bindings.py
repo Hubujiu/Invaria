@@ -13,12 +13,42 @@ def assigned(stmt):
 
 
 def counts(scope):
-    return Counter(
-        n.id
-        for stmt in scope.statements
-        for n in ast.walk(stmt)
-        if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del))
-    )
+    """Count rebindings once per lexical scope for all Python consumers."""
+    cached = getattr(scope, '_invaria_changes', None)
+    if cached is not None:
+        return cached
+    changes = Counter()
+    pending = list(scope.statements)
+    while pending:
+        n = pending.pop()
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            # Defaults, annotations and decorators run in the outer scope.
+            # A nested local does not change its namesake here. A declaration
+            # of global/nonlocal still invalidates proof of a stable value.
+            for node in ast.walk(n):
+                if isinstance(node, (ast.Global, ast.Nonlocal)):
+                    changes.update(node.names)
+            for key, value in ast.iter_fields(n):
+                if key != 'body':
+                    if isinstance(value, list):
+                        pending.extend(e for e in value if isinstance(e, ast.AST))
+                    elif isinstance(value, ast.AST):
+                        pending.append(value)
+            continue
+        if isinstance(n, ast.comprehension):
+            pending.extend([n.iter, *n.ifs])  # keep enclosing walrus bindings
+            continue
+        if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+            changes[n.id] += 1
+        # These targets are strings in the CPython AST. Repeated dynamic
+        # bindings otherwise collapse to one entry in Scope.names.
+        elif isinstance(n, (ast.MatchAs, ast.MatchStar, ast.ExceptHandler)) and n.name:
+            changes[n.name] += 1
+        elif isinstance(n, ast.MatchMapping) and n.rest:
+            changes[n.rest] += 1
+        pending.extend(ast.iter_child_nodes(n))
+    scope._invaria_changes = changes
+    return changes
 
 
 def unconditional(body):

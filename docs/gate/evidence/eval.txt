@@ -5,21 +5,22 @@
   "mode": "check",
   "release": "0.6.0",
   "inputs": {
-    "files": 543,
-    "sha256": "f57b9b3909cdf4ab0545c6bd3d163aa47e9fa48e9a9483f6a80779f74c252119",
-    "manifest": "1841a2f41be463a52d0d1e99bb8094808c202e9dae09aca3477b2b4554d01c1b",
+    "files": 548,
+    "sha256": "19c3ee5aaae3b4202064da8303c02e39503c75586dc2de4a159b69daf2c5d6f1",
+    "manifest": "f7c867367955ecdf097c1f48dd0f66d84b3daa137c9c912d4f5f0978ffd13eaf",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "79e9b49424415746622b601cb3f597edbbbd35453a304d772f7a8033a0a0bdf9",
-  "passed": 1072,
+  "sha256": "696a6af05508a387f6608414ae57f6becbf8ef5469d25711265efeecb5b6e9d5",
+  "passed": 1094,
   "failed": 0,
   "categories": {
     "jvm": 76,
     "go-method": 38,
     "drizzle-audit": 15,
     "native": 44,
-    "policy": 44,
-    "navigation": 37,
+    "probe-python": 20,
+    "policy": 45,
+    "navigation": 38,
     "stock": 8,
     "project": 156,
     "cli": 24,
@@ -27,9 +28,9 @@
     "database": 618
   },
   "states": {
-    "pass": 72,
-    "violation": 82,
-    "unknown": 67,
+    "pass": 79,
+    "violation": 84,
+    "unknown": 79,
     "review": 2,
     "proposalBlocked": 3
   },

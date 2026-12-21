@@ -1,10 +1,9 @@
 """Closed CPython sqlite3 bindings. No target imports, connections or executed queries."""
 import ast
-from collections import Counter
 import re
 from facts_python import dotted
 from extra.sql_hints import CHANNELS, hint
-from python_bindings import StringValues
+from python_bindings import StringValues, counts
 from aiosqlite_facts import AsyncSQLite
 
 EXECUTE = {'execute', 'executemany', 'executescript'}
@@ -49,8 +48,7 @@ class SQLite:
             self.aio.register(scope)
         # Pre-index function-local handles. This also covers a nested function
         # capturing an outer handle before its assignment in source order.
-        count = Counter(n.id for s in scope.statements for n in ast.walk(s)
-                        if isinstance(n,ast.Name) and isinstance(n.ctx,(ast.Store,ast.Del)))
+        count = counts(scope)
         for s in scope.statements:
             if isinstance(s,ast.Assign) and len(s.targets)==1:
                 name=s.targets[0]
