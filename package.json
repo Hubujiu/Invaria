@@ -40,7 +40,7 @@
     "test:rust:targets": "node compiler/test/rust-targets.mjs",
     "test:bundles": "node compiler/test/bundles.mjs",
     "test:workflow": "bash compiler/test/workflow.sh",
-    "test:references": "node compiler/test/ael/compare-native.mjs",
+    "test:references": "node compiler/test/ael/compare.mjs && node compiler/test/ael/market.mjs && node compiler/test/ael/compare-native.mjs",
     "test:extended": "node --test compiler/test/extended.mjs compiler/test/interop.mjs compiler/test/upstream.mjs compiler/test/ci-extended.mjs",
     "accept:extended": "node compiler/test/polyglot.mjs --extended",
     "accept:warehouse": "node compiler/test/accept-warehouse.mjs",

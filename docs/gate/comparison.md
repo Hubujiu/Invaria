@@ -1,10 +1,28 @@
 # 同一库存案例的参考方案对照
 
-**Invaria 的优势集中在同一项业务约束的闭环。** 一个已绑定的写入点，同时驱动 CI、PR 差异、业务地图和 Agent 导航。它能区分读取与写入、区分同一所有者允许的不同入口。没有测出对 AEL 或 Codebase Memory 的全面优势，也没有把这两个服务打进编译器。
+**Invaria 0.6.0 把库存约束的检查、PR 差异、业务地图和 Agent 导航联在一起。** 本次断网重跑 AEL 0.3.0 与 Codebase Memory 0.13.0，同一处源码既可以核对读写和入口，也可以从导航回看行号。外部工具只参与对照，正式门禁对两者均无依赖。结果限于下述源码、规范和命令，不能推出全面领先。
+
+## 同一商店的七组对照
+
+[实验脚本](../../compiler/test/ael/market.mjs)在两个独立 Git 仓库对比每一版 `src/` 的全部字节，把规范和正常版本固定在基线上。AEL 使用 `vet`、`pin` 和 `check --strict --base good`。Invaria 执行 `pr --base good`，约束包含依赖、库存写入、入口签名和[独立行为验证](contracts.md)。下表列出实际退出码。只有实验装置执行仓库内预审过的样例，PR 门禁只校验与这次输入绑定的签名结果。
+
+| 源码变化 | AEL | Invaria | Invaria 依据 |
+| --- | ---: | ---: | --- |
+| 正常购买 | 0 | 0 | 库存 12 → 9 → 9，取消后恢复 12 |
+| 订单新增对账本的读依赖 | 1 | 1 | `DEPENDENCY`，checkout.ts 第 1 行 |
+| reserve 增加可选参数 | 1 | 1 | `SIGNATURE`，inventory/index.ts 第 5 行 |
+| 商品目录在已允许的依赖上写入 | 0 | 1 | `OWNER_WRITE`，catalog/index.ts 第 6 行 |
+| 删除入口重试保护 | 0 | 1 | `TEST_FAILED`，同一订单重试后库存降至 6 |
+| 仅改内部回执的存储键 | 0 | 1 | `TEST_FAILED`，入口签名没变，重试仍多扣 3 件 |
+| 仅改签名中的空格和换行 | 1 | 0 | AEL 报 `drift/signature-changed`，Invaria 规范化参数格式后签名一致 |
+
+行为检查需要独立可信的测试和签名者，复现这里只能说明测试捕获了两次扣减。AEL 本次配置只约束组件和锚点，未给它配置同等行为测试。用“同一订单重试”查原文，Codebase Memory 的 `search_code` 和 Invaria 的 `search` 均找到 inventory/index.ts 第 4 行。Invaria `find` 再按文档关联到第 5 行的 reserve，`route` 显示订单调用第 7 行、库存入口第 5 行和 balance.ts 写入第 10 行。这条检索依据明确文本和静态关系。
+
+[七组输入摘要、数量、检索和路径](evidence/market-comparison.json) · [AEL 原始输出](evidence/market-ael.txt) · [前置规范](../../compiler/test/ael/system.k)
 
 ## 跨语言实测
 
-对 [12 个 Git 项目和 44 个版本](evidence/reference-matrix.json) 分别运行 AEL 0.3.0 与 Invaria 0.5.0。每次创建独立的 Git 历史。C、Rust、interop、bridge 各有正常、直写、已有读依赖转写三个版本。hybrid、Django、SQLite、cgo 各补动态或间接操作与私有入口两个版本。另取[多套构建与宏、反射、跨框架、四语言账本](boundaries.md)四个项目，每个都有正常、绕写、静态不确定三个版本。AEL 先执行 `scan`、`init`、`vet`、`pin`，再用 `check --strict` 和 `--base good`。AEL 使用[受审的四组件 KCL](../../compiler/test/ael/native.k)，禁止订单依赖台账，允许目录访问台账。Invaria 使用相同的四个模块和单一写权限规则。
+对 [12 个 Git 项目和 44 个版本](evidence/reference-matrix.json) 分别运行 AEL 0.3.0 与 Invaria 0.6.0。每次创建独立的 Git 历史。C、Rust、interop、bridge 各有正常、直写、已有读依赖转写三个版本。hybrid、Django、SQLite、cgo 各补动态或间接操作与私有入口两个版本。另取[多套构建与宏、反射、跨框架、四语言账本](boundaries.md)四个项目，每个都有正常、绕写、静态不确定三个版本。AEL 先执行 `scan`、`init`、`vet`、`pin`，再用 `check --strict` 和 `--base good`。AEL 使用[受审的四组件 KCL](../../compiler/test/ael/native.k)，禁止订单依赖台账，允许目录访问台账。Invaria 使用相同的四个模块和单一写权限规则。
 
 | 改动 | 版本数 | AEL 退出 1 | Invaria 退出 1 |
 | --- | ---: | ---: | ---: |
@@ -44,8 +62,8 @@ C# 和 Python 使用两个本地名字调用同一 Rust 入口。Invaria 先核�
 
 | 需要 | Invaria 的选择 | 限制 |
 | --- | --- | --- |
-| 审核架构意图 | 吸收 AEL 的中立取证、可审提案、可信基线、独立审批。L1 只声明模块、实体和入口 | 没有 AEL 更广的声明式架构契约或完整治理体系 |
-| 搜索代码 | 六种只读 MCP 和 CLI 查询消费同一份可校验模型。PR 复用未变化的语言组 | 没有 CBM 的持久通用代码索引、通用图查询或语义检索。首次编译仍读取整棵选中源码树 |
+| 审核架构意图 | 吸收 AEL 的中立取证、可审提案、可信基线、独立审批。L1 声明模块、实体和入口，可增补模块依赖、分层、环、签名和独立验证条件 | 没有兼容 KCL、AEL 的规范生命周期和外部验证器体系 |
+| 搜索代码 | 11 个只读 MCP 工具和 CLI 使用同一份可校验模型。支持原文、符号、路径、影响和 PR 差异查询，可选 SQLite FTS5 增量文本索引 | 没有 CBM 的持久通用代码图、任意图查询或向量检索。首次编译仍读取整棵选中源码树 |
 | 可靠判定 | 复用编译器、Tree-sitter、rust-analyzer 声明宏引擎和 SQLGlot，保留真实源位置和链接依据。缺失证据时阻断 | 需要受控的输入范围，框架、宏和回调可能触发大量复核，详见[上游切片](interop.md#外部样本) |
 | 工具互操作 | [reference](../../compiler/reference.mjs) 在临时目录还原同一源码，独立调用 AEL 与 CBM。正式流水线无需安装二者 | 外部结果用于比较，不能直接充当所有权证明，也不会替门禁放行 |
 

@@ -69,7 +69,7 @@
     "verdict": {
       "exit": 0,
       "status": "pass",
-      "compiler": "0.5.0",
+      "compiler": "0.6.0",
       "digest": "43e633e688afe1fa406426632038d9c56eee13519bd9fea377425d923f78cdf4",
       "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
       "engine": "libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76 + go-types@go1.26.12 + libclang@18.1.1:c23/cgo:030b85e3b5192e76 + tree-sitter@0.25.2/rust@0.24.2",

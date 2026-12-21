@@ -104,7 +104,7 @@
     "verdict": {
       "exit": 0,
       "status": "pass",
-      "compiler": "0.5.0",
+      "compiler": "0.6.0",
       "digest": "ca947d81787f90958b5d325d5abe9cd4f96a6cdc3fcd7e5afd3638b9cc9926ed",
       "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
       "analysisHash": "a374586cd40e946a969ad94c9f89d0bf865ac637613f122bee7f05cc6fc2507c",

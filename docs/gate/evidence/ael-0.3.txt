@@ -20,7 +20,7 @@ $ ael --no-daemon scan --path src --limit 10 --section one-way
 [exit 0]
 
 $ ael --no-daemon init
-Initialized AEL workspace `case_dq5all` in ./.ael
+Initialized AEL workspace `case_9mnztk` in ./.ael
   created ./.ael/kcl.mod
   created ./.ael/.gitignore
 [exit 0]

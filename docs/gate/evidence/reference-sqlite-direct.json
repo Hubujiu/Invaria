@@ -64,7 +64,7 @@
     "verdict": {
       "exit": 1,
       "status": "blocked",
-      "compiler": "0.5.0",
+      "compiler": "0.6.0",
       "digest": "8fe01f1c84dc3ca0a66edb86fba09a6adc7e000460c1e9c50e8d14b520ce8362",
       "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
       "engine": "typescript@5.9.3 + cpython-ast@3.12.14 + sqlglot@30.41.0/sqlite",

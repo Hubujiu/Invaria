@@ -1,0 +1,99 @@
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `spec` in ./spec/.ael
+  created ./spec/.ael/kcl.mod
+  created ./spec/.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 6 | **Files:** 12 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 divergences, 0 absences, 0 failing forbids, 0 cross-boundary co-changes
+
+## Agreements (6)
+List matching imports with `ael vet --section agreements`.
+
+## Neutral one-way edges (6)
+- orders → inventory (2 files) — src/orders/cancel.ts:1, src/orders/checkout.ts:1
+- orders → payments (2 files) — src/orders/cancel.ts:2, src/orders/checkout.ts:2
+- catalog → ledger (1 file) — src/catalog/index.ts:2
+- inventory → ledger (1 file) — src/inventory/balance.ts:1
+- store → catalog (1 file) — src/store/index.ts:1
+- store → orders (1 file) — src/store/index.ts:2, src/store/index.ts:3
+
+## Component cohesion (6)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 1 entities (2 signatures, 0 verifiers, 0 labels)
+delta:     2 changed (review each one)
+  - signature `src::inventory::release` on `component.inventory` (added)
+  - signature `src::inventory::reserve` on `component.inventory` (added)
+[exit 0]
+
+## good
+
+$ ael --no-daemon check --strict --base good
+ael check: 6 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[exit 0]
+
+## order_read
+
+$ ael --no-daemon check --strict --base good
+ael check: 6 entities | 0 active changes | 1 error, 0 warnings
+coverage:  22/22 public TypeScript symbols covered by component ownership or explicit anchors
+[ERROR] arch/forbidden-dep  src/orders/checkout.ts:1: `src/orders/checkout.ts` (component.orders) imports `src/ledger/index.ts` (component.ledger), which is forbidden by `component.orders` — Stock writes must go through inventory.
+  fix: Eliminate the direct `uses`, `calls`, `reads`, `writes`, or source import into the forbidden component, routing through an allowed intermediary if needed.
+  ask: Escalate if the dependency is structurally required and a `forbids` edge or `Change` waiver must be revised.
+Explain a rule with ael doc <rule>.
+[exit 1]
+
+## signature
+
+$ ael --no-daemon check --strict --base good
+ael check: 6 entities | 0 active changes | 1 error, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[ERROR] drift/signature-changed  src/inventory/index.ts:5: signature of anchored symbol `src/inventory/index.ts#reserve` for component.inventory changed since `.ael/ael.pins` in `src/inventory/index.ts`
+  fix: Restore the expected signature in code.
+  ask: For an intentional signature change, ask the user to review the API and run `ael pin`.
+Explain a rule with ael doc <rule>.
+[exit 1]
+
+## catalog_write
+
+$ ael --no-daemon check --strict --base good
+ael check: 6 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[exit 0]
+
+## retry
+
+$ ael --no-daemon check --strict --base good
+ael check: 6 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[exit 0]
+
+## helper
+
+$ ael --no-daemon check --strict --base good
+ael check: 6 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[exit 0]
+
+## formatting
+
+$ ael --no-daemon check --strict --base good
+ael check: 6 entities | 0 active changes | 1 error, 0 warnings
+coverage:  21/21 public TypeScript symbols covered by component ownership or explicit anchors
+[ERROR] drift/signature-changed  src/inventory/index.ts:5: signature of anchored symbol `src/inventory/index.ts#reserve` for component.inventory changed since `.ael/ael.pins` in `src/inventory/index.ts`
+  fix: Restore the expected signature in code.
+  ask: For an intentional signature change, ask the user to review the API and run `ael pin`.
+Explain a rule with ael doc <rule>.
+[exit 1]

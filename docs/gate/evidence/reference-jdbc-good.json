@@ -120,7 +120,7 @@
     "verdict": {
       "exit": 0,
       "status": "pass",
-      "compiler": "0.5.0",
+      "compiler": "0.6.0",
       "digest": "c3b370c3e4167c9dc76d7a952a3432cab1415fc01cc385257623ad0557978d0f",
       "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
       "engine": "typescript@5.9.3 + go-types@go1.26.12 + javac@21.0.13 + cpython-ast@3.12.14",

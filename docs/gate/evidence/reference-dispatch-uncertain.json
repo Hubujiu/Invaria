@@ -54,7 +54,7 @@
     "verdict": {
       "exit": 1,
       "status": "blocked",
-      "compiler": "0.5.0",
+      "compiler": "0.6.0",
       "digest": "5307668ad1dad8180936ebd9f3e205dab48716f1ebd42a968dbe4950004d291c",
       "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
       "engine": "javac@21.0.13",

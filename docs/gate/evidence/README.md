@@ -6,6 +6,7 @@
 | 要核实的结论 | 本次材料 |
 | --- | --- |
 | 编译、门禁与诊断 | [主日志](checks.txt) · [TypeScript 商店](report.json) · [五语](multi-report.json) · [五语混合](mixed-report.json) · [扩展](extended-report.json) · [十六语混合](warehouse-report.json) |
+| 参考项目实测 | [七组源码](market-comparison.json) · [AEL 严格检查](market-ael.txt) · [跨语言对照](reference-matrix.json) · [口径与取舍](../comparison.md) |
 | 版本同步评测 | [评测结果](eval.json) · [评测日志](eval.txt) |
 | 独立复现 | [安装](install.txt) · [工具链](doctor.json) · [适配器](languages.json) · [合并演练](workflow.txt) · [Git 重放](bundle-replay.txt) · [MCP](mcp.txt) · [仓库历史回归](regression.txt) |
 | 运行与外部样本 | [编译链接](runtime-extended.txt) · [Django](django-runtime.txt) · [SQLite](sqlite-runtime.txt) · [Saleor](saleor.json) · [原生源码](native-holdouts.json) |
@@ -23,4 +24,4 @@
 
 ## 历史对照
 
-保留初期 TypeScript 项目的 `acceptance.txt`、`unit.txt`、首批多语言的 `multi-acceptance.txt`、`sample-runs.txt`、早期扩展的 `extended-acceptance.txt` 和 `workflow-20.txt`。这些文件记录当时的范围、参数和输出，当前覆盖以本页上表为准。`ael-0.2.txt`、`ael-0.3.txt`、`cbm.txt`、`scip*.txt`、`cst-facts.txt` 和 `python-probe.txt` 用于核对早期技术选型，详见[对照说明](../comparison.md)。
+保留初期 TypeScript 项目的 `acceptance.txt`、`unit.txt`、首批多语言的 `multi-acceptance.txt`、`sample-runs.txt`、早期扩展的 `extended-acceptance.txt` 和 `workflow-20.txt`。这些文件记录当时的范围、参数和输出，当前覆盖以本页上表为准。`ael-0.2.txt`、`cbm.txt`、`scip*.txt`、`cst-facts.txt` 和 `python-probe.txt` 用于核对早期技术选型，详见[对照说明](../comparison.md)。

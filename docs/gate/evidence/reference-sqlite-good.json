@@ -52,7 +52,7 @@
     "verdict": {
       "exit": 0,
       "status": "pass",
-      "compiler": "0.5.0",
+      "compiler": "0.6.0",
       "digest": "309c2323faa37592e2335188f15015fbce9a850f965aaa335d32c3b5de4e3dae",
       "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
       "engine": "typescript@5.9.3 + cpython-ast@3.12.14 + sqlglot@30.41.0/sqlite",

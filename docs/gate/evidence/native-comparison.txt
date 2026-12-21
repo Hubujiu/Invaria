@@ -1,6 +1,3 @@
-> invaria-demo@0.5.0 test:references
-> node compiler/test/ael/compare-native.mjs
-
 interop good ael strict 0 Invaria exit 0 findings 0
 interop direct ael strict 0 Invaria exit 1 findings 1
 interop same-import ael strict 0 Invaria exit 1 findings 1

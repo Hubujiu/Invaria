@@ -66,7 +66,7 @@
     "verdict": {
       "exit": 0,
       "status": "pass",
-      "compiler": "0.5.0",
+      "compiler": "0.6.0",
       "digest": "45e2629c8a79a232647504557924c1b5ef975f6afc3fdeb86b85b324be0f687a",
       "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
       "engine": "javac@21.0.13",

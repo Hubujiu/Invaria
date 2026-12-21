@@ -40,7 +40,7 @@
     "verdict": {
       "exit": 1,
       "status": "blocked",
-      "compiler": "0.5.0",
+      "compiler": "0.6.0",
       "digest": "59a9dafd38de0d8d013a71ccbb5c479532214145cefb605d19e3d6efb930edc0",
       "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
       "engine": "cpython-ast@3.12.14",

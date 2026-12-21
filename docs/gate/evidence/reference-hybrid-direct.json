@@ -100,7 +100,7 @@
     "verdict": {
       "exit": 1,
       "status": "blocked",
-      "compiler": "0.5.0",
+      "compiler": "0.6.0",
       "digest": "4001abe79a6e3631dce8c974a6a562dda58fcf183b00d343d9c8637fc87a2cc6",
       "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
       "engine": "libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76 + tree-sitter@0.25.2/csharp@0.23.5 + cpython-ast@3.12.14 + tree-sitter@0.25.2/rust@0.24.2",

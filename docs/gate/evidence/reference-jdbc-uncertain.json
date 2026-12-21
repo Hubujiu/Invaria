@@ -120,7 +120,7 @@
     "verdict": {
       "exit": 1,
       "status": "blocked",
-      "compiler": "0.5.0",
+      "compiler": "0.6.0",
       "digest": "81893af438c951462b252f210db4739366ed8a35555c6523e436107b57bbd829",
       "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
       "engine": "typescript@5.9.3 + go-types@go1.26.12 + javac@21.0.13 + cpython-ast@3.12.14",
