@@ -1,0 +1,254 @@
+{
+  "baseline": "39bba2a",
+  "baseCases": 785,
+  "approved": 4,
+  "blocked": 20,
+  "invalid": 11,
+  "checks": [
+    {
+      "test": "pr-witnesses",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "policy/no-test=verification-reason-changed policy/relax-only=pr-obligations-changed policy/repair=pr-obligations-changed policy/rewritten-outcome=verification-reason-changed project/java/pin=pinned-signature-changed"
+    },
+    {
+      "test": "jvm-witnesses",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 2,
+      "evidence": "Invaria eval failed \"jvm/staticWrite dispatch diagnostic does not match its site\""
+    },
+    {
+      "test": "db-witnesses",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "database/async-sqlalchemy/probe_debit=database-proof-changed database/rusqlite/rollback=database-site-changed database/sqlalchemy/delete=database-site-changed database/sqlalchemy/getattr_dynamic=database-site-changed database/sqlalchemy/session_execute=database-site-changed"
+    },
+    {
+      "test": "db-oracle-mismatch",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 2,
+      "evidence": "Invaria eval failed \"database/sqlalchemy/session_execute diagnostic must identify the execution site\""
+    },
+    {
+      "test": "allowed-shifts",
+      "previous": 0,
+      "expected": "allow",
+      "actual": 0,
+      "evidence": ""
+    },
+    {
+      "test": "blocked-controls",
+      "previous": 1,
+      "expected": "reject",
+      "actual": 2,
+      "evidence": "Invaria eval failed \"Missing fixture examples/polyglot/java/src/orders/Replacement.java\""
+    },
+    {
+      "test": "write-line-shift",
+      "previous": 1,
+      "expected": "allow",
+      "actual": 0,
+      "evidence": ""
+    },
+    {
+      "test": "remove-java-sample",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 2,
+      "evidence": "Invaria eval failed \"projects changed\""
+    },
+    {
+      "test": "stock-fixture-removed",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 2,
+      "evidence": "Invaria eval failed \"stock fixtures changed\""
+    },
+    {
+      "test": "historical-cohort-removed",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "database-baseline=historical-cohort-replaced"
+    },
+    {
+      "test": "coordinate-invariants",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 2,
+      "evidence": "Invaria eval failed \"jvm/exact lookup\""
+    },
+    {
+      "test": "db-origin-only",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "database/async-sqlalchemy/probe_debit=database-proof-changed database/rusqlite/rollback=database-proof-changed"
+    },
+    {
+      "test": "pr-relax-files",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "policy/relax-only=pr-obligations-changed"
+    },
+    {
+      "test": "pr-repair-files",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "policy/repair=pr-obligations-changed"
+    },
+    {
+      "test": "proof-reason",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "policy/rewritten-outcome=verification-reason-changed"
+    },
+    {
+      "test": "pin-signature",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "project/java/pin=pinned-signature-changed"
+    },
+    {
+      "test": "finite-promotion",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "jvm/finiteName=dispatch-obligations-changed"
+    },
+    {
+      "test": "finite-evidence",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "jvm/finiteReceiver=dispatch-evidence-changed"
+    },
+    {
+      "test": "candidate-changed",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "jvm/finiteName=dispatch-evidence-changed"
+    },
+    {
+      "test": "dispatch-without-edge",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "jvm/dynamicName=dispatch-obligations-changed"
+    },
+    {
+      "test": "lost-review",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "jvm/escaped=dispatch-obligations-changed"
+    },
+    {
+      "test": "lookup-origin",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "jvm/exact=dispatch-evidence-changed"
+    },
+    {
+      "test": "gate-on-read",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 2,
+      "evidence": "Invaria eval failed \"jvm/staticWrite dispatch diagnostic does not match its site\""
+    },
+    {
+      "test": "read-write-swap",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "jvm/staticWrite=dispatch-evidence-changed"
+    },
+    {
+      "test": "db-delete-read",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "database/sqlalchemy/delete=database-site-changed"
+    },
+    {
+      "test": "db-rollback",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "database/rusqlite/rollback=database-site-changed"
+    },
+    {
+      "test": "db-method-swap",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "database/sqlalchemy/session_execute=database-site-changed"
+    },
+    {
+      "test": "db-review-lost",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "database/sqlalchemy/getattr_dynamic=database-site-changed"
+    },
+    {
+      "test": "db-async-origin",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 1,
+      "evidence": "database/async-sqlalchemy/probe_debit=database-proof-changed"
+    },
+    {
+      "test": "db-write-mark",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 2,
+      "evidence": "Invaria eval failed \"database/sqlalchemy/session_execute diagnostic must identify the execution site\""
+    },
+    {
+      "test": "invalid-line",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 2,
+      "evidence": "Invaria eval failed \"project/java/direct diagnostic coordinates\""
+    },
+    {
+      "test": "invalid-lookup",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 2,
+      "evidence": "Invaria eval failed \"jvm/exact lookup\""
+    },
+    {
+      "test": "impossible-edge",
+      "previous": 0,
+      "expected": "reject",
+      "actual": 2,
+      "evidence": "Invaria eval failed \"jvm/openReceiver unresolved dispatch cannot prove an edge\""
+    },
+    {
+      "test": "db-excerpt-shift",
+      "previous": 0,
+      "expected": "allow",
+      "actual": 0,
+      "evidence": ""
+    },
+    {
+      "test": "dispatch-shift",
+      "previous": 0,
+      "expected": "allow",
+      "actual": 0,
+      "evidence": ""
+    }
+  ]
+}

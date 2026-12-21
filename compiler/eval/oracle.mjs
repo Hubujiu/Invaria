@@ -67,8 +67,34 @@ export function expectations(manifest) {
     mcp:manifest.capabilities.mcpTools,navigation:['compact-route',...Object.keys(manifest.measurements)]}))
     for(const key of ids)expect(group+'/'+key,null)
   for(const [id,spec] of Object.entries(manifest.navigation))expect('navigation/'+id,spec)
+  for(const [suite,probes] of Object.entries(manifest.languageProbes??{})) {
+    assert(['native','go-method','drizzle-audit'].includes(suite),'Unknown runtime suite '+suite)
+    assert(Object.keys(probes).length,'Empty runtime suite '+suite)
+    for(const [key,probe] of Object.entries(probes)) {
+      assert.match(key,/^[\w-]+$/)
+      assert.match(probe.sourceSHA256,/^[a-f0-9]{64}$/)
+      assert(Array.isArray(probe.runtime) && probe.runtime.length,'Missing independent runtime for '+key)
+      expect(suite+'/'+key,probe)
+    }
+  }
   for(const [key,data] of Object.entries(manifest.observations))expect(key,data)
   return cases
+}
+
+const positive=n=>Number.isSafeInteger(n)&&n>0
+
+function assertDispatch(id,{gate,sites,lookup,candidates}) {
+  const at=s=>s.split('@').at(-1)
+  const pending=gate.some(s=>s.startsWith('UNRESOLVED@'))
+  for(const site of [...sites,...gate])assert.match(site,/^[^@]+@[1-9]\d*:[1-9]\d*$/,id)
+  if(lookup!==undefined)assert(positive(lookup),id+' lookup')
+  if(pending)assert.equal(sites.length,0,id+' unresolved dispatch cannot prove an edge')
+  if(candidates)assert(pending && candidates.length && candidates.every(s=>typeof s==='string' && s),id+' candidates')
+  for(const d of gate)if(!d.startsWith('UNRESOLVED@')) {
+    const access=d.startsWith('OWNER_WRITE@')
+    assert(sites.some(site=>at(site)===at(d) && (access?site.startsWith('write.'):site.includes('#'))),
+      id+' dispatch diagnostic does not match its site')
+  }
 }
 
 function assertRows(manifest,rows) {
@@ -80,6 +106,7 @@ function assertRows(manifest,rows) {
     assert(observed && typeof observed==='object' && !Array.isArray(observed) && Object.keys(observed).length,id+' missing observations')
     const spec=expected.get(id)
     if(spec)assert.deepEqual(observed,spec,'Mismatched evidence for '+id)
+    if(id.startsWith('jvm/'))assertDispatch(id,observed)
     if(id.startsWith('database/')){
       assert.deepEqual(row.runtime,manifest.runtime[id],'Mismatched execution for '+id)
       const s=row.snippet
@@ -87,6 +114,11 @@ function assertRows(manifest,rows) {
       assert(typeof s.file==='string' && s.file.startsWith('src/') && !s.file.includes('..') &&
         Number.isSafeInteger(s.line) && s.line>0,id+' source address')
       const lines=s.code.split('\n')
+      if(s.origin)assert(typeof s.origin.file==='string' && s.origin.file.startsWith('src/') &&
+        !s.origin.file.includes('..') && positive(s.origin.line) && positive(s.origin.column),id+' origin')
+      if(observed.classification==='write')
+        assert.deepEqual(s.marks,observed.sites.filter(a=>a[0]==='write').map(a=>['OWNER_WRITE',a[2],a[3]]),
+          id+' diagnostic positions must identify the execution site')
       for(const [line,column] of [...s.marks.map(x=>x.slice(1)),...observed.sites.map(x=>x.slice(2))]){
         const text=lines[line-s.line]
         assert(typeof text==='string' && Number.isSafeInteger(column) && column>0 && column<=text.length+1,
@@ -94,7 +126,14 @@ function assertRows(manifest,rows) {
       }
       assert.deepEqual(s.marks.map((m,i)=>typeof observed.gate[i]==='string'?m[0]:m),observed.gate,id+' diagnostic positions')
     }
-    for(const k of ['fail','unknown','proposal'])for(const site of observed[k]??[])rules.add(site.split('@')[0])
+    for(const k of ['fail','unknown','proposal'])for(const site of observed[k]??[]){
+      assert.match(site,/^[A-Z_]+@[^@]+:[1-9]\d*:[1-9]\d*(?:#[\w-]+)?$/,id+' diagnostic coordinates')
+      rules.add(site.split('@')[0])
+    }
+    if(id.startsWith('project/') && id.endsWith('/navigate')){
+      assert.match(observed.entry,/^src\/.+:[1-9]\d*:[1-9]\d*$/,id)
+      assert.match(observed.write,/^src\/.+:[1-9]\d*$/,id)
+    }
     if(id.startsWith('project/') && id.endsWith('/public')){
       assert(row.adapters?.length,id+' missing adapters')
       for(const a of row.adapters)adapters.add(a)
@@ -145,7 +184,6 @@ function metrics(manifest,rows) {
     }
   }
   const cost={}
-  const positive=n=>Number.isSafeInteger(n)&&n>0
   const compactRoute=rows.find(r=>r.id==='navigation/compact-route').observed
   assert.equal(compactRoute.exit,1)
   assert(['catalog','instructions','calls','responses'].every(key=>positive(compactRoute[key])),'Missing compact metrics')

@@ -10,7 +10,7 @@ import { release } from '../verdict.mjs'
 import { policyFields } from '../architecture.mjs'
 import { adapters } from '../facts.mjs'
 import { ruleIds } from '../report.mjs'
-import { capabilityCheck, validateReceipt } from './oracle.mjs'
+import { capabilityCheck, sameMembers, validateReceipt } from './oracle.mjs'
 import { databaseCases } from './database-observations.mjs'
 
 export const root=fileURLToPath(new URL('../../',import.meta.url))
@@ -24,7 +24,7 @@ const single=['.gitattributes','.gitignore','.github/workflows/invaria.yml','pac
 const ignored=file=>/(^|\/)(node_modules|__pycache__|\.git|\.invaria|\.DS_Store)(\/|$)|\.pyc$/.test(file)
 const at=file=>path.join(root,file)
 const config=(source,name)=>strictJSON(source.get(name).toString('utf8'),name)
-function local() {
+export function localInputs() {
   const names=[]
   function visit(file) {
     if(ignored(file))return
@@ -99,19 +99,43 @@ function packages(source) {
   return versions
 }
 
+// Verify the concrete fixtures even for a proposed Git tree. Only read data
+// from the candidate, never import its JavaScript or execute its commands.
+export function checkFixtures(names,manifest,stock) {
+  const available=new Set(names)
+  const roots=new Map()
+  for(const name of names) {
+    const path=/^(examples\/(?:polyglot|boundaries)\/([^/]+))\//.exec(name)
+    if(!path || path[2]==='mixed')continue
+    const [,root,key]=path
+    assert(!roots.has(key)||roots.get(key)===root,'Ambiguous project '+key)
+    roots.set(key,root)
+  }
+  const projects=[...roots.keys()]
+  sameMembers('projects',projects,Object.keys(manifest.projects))
+  sameMembers('stock fixtures',stock,Object.keys(manifest.stock))
+  for(const [key,root] of roots) {
+    const {file,entry,write}=manifest.projects[key]
+    const client=file.includes('/')?file:'src/orders/'+file
+    const src=location=>'src/inventory/'+location.replace(/:\d+(?::\d+)?$/,'')
+    for(const part of ['invaria.json',client,src(entry),src(write)])
+      assert(available.has(root+'/'+part),'Missing fixture '+root+'/'+part)
+  }
+  return projects
+}
+
 export function context(rev) {
-  const source=rev?candidate(rev):local()
+  const source=rev?candidate(rev):localInputs()
   const manifest=config(source,'compiler/eval/manifest.json')
   assert.equal(manifest.schema,2,'Unknown evaluation schema')
   assert.match(manifest.release,/^\d+\.\d+\.\d+$/,'Expected a versioned evaluation')
   const versions=packages(source)
   for(const [key,value] of Object.entries(versions))assert.equal(value,manifest.release,'Version drift in '+key)
+  const stock=Object.keys(config(source,'compiler/eval/stock/receipts.json').observations)
+  const projects=checkFixtures(source.names,manifest,stock)
   if(!rev) {
     const run=arg=>execFileSync(process.execPath,[at('compiler/cli.mjs'),arg],{cwd:root,encoding:'utf8'})
     const commands=[...run('--help').matchAll(/^  ([a-z][\w-]*) +/gm)].map(m=>m[1])
-    const projects=['polyglot','boundaries'].flatMap(group=>fs.readdirSync(at('examples/'+group),{withFileTypes:true})
-      .filter(d=>d.isDirectory() && d.name!=='mixed').map(d=>d.name))
-    const stock=Object.keys(config(source,'compiler/eval/stock/receipts.json').observations)
     capabilityCheck(manifest,{versions:{...versions,compiler:release,cli:run('--version').trim().replace(/^Invaria /,'')},
       adapters,policyFields,rules:ruleIds,commands,projects,stock})
   }
@@ -123,10 +147,13 @@ export function context(rev) {
     groups[name]=config(source,archive+file).records
   }
   assert.deepEqual(Object.keys(groups).sort(),[...manifest.databaseSuites].sort(),'Database coverage changed')
-  const {expected,runtime,cohort}=databaseCases(config(source,'compiler/eval/database-baseline.json'),groups,db.totals,db.suites)
+  const cohortFile='compiler/eval/database-baseline.json'
+  const baseline=config(source,cohortFile)
+  const baselineHash=hash(JSON.stringify(baseline))
+  const {expected,runtime,cohort}=databaseCases(baseline,groups,db.totals,db.suites)
   manifest.observations=expected
   manifest.runtime=runtime
   const measurements={...db.totals,cohort}
   const inputs={...identity(source),manifest:hash(source.get('compiler/eval/manifest.json')),database:hash(source.get(database))}
-  return {manifest,inputs,database:measurements,verify:()=>validateReceipt(config(source,reviewed),manifest,inputs,measurements)}
+  return {manifest,inputs,baselineHash,database:measurements,verify:()=>validateReceipt(config(source,reviewed),manifest,inputs,measurements)}
 }

@@ -6,10 +6,10 @@ import { compareEvaluations } from '../eval/compare.mjs'
 import { attempts } from '../eval/database-observations.mjs'
 
 const live=context(), archive=live.verify()
-const base={manifest:live.manifest,verify:()=>archive}
+const base={manifest:live.manifest,baselineHash:live.baselineHash,verify:()=>archive}
 const copy=()=> {
   const {manifest,report}=structuredClone({manifest:base.manifest,report:archive})
-  return {manifest,report,get:id=>report.rows.find(r=>r.id===id),verify:()=>report}
+  return {manifest,report,baselineHash:live.baselineHash,get:id=>report.rows.find(r=>r.id===id),verify:()=>report}
 }
 test('diff requires an exact Git object on at least one side and rejects invalid or repeated flags',()=>{
   for(const args of [[],['--base','HEAD'],['--candidate',''],['--candidate','a'.repeat(40),'--candidate','b'.repeat(40)],
@@ -115,4 +115,64 @@ test('report changes to first-query cost separately from gate results and exact 
   assert.deepEqual(delta.improvements,[{id:row.id,reason:'false-block-cleared'}])
   assert.deepEqual(delta.changed,[{id:'project/java/direct',reason:'gate-evidence'}])
   assert.equal(delta.navigationCostDelta.find(s=>s.id==='navigation/warehouse').fullFirst,198)
+})
+
+test('a retained case cannot shed its PR scope, pinned signature, proof reason or frozen cohort',()=>{
+  const other=copy()
+  other.get('policy/relax-only').observed.files=['src/orders/checkout.ts']
+  other.get('policy/repair').observed.files=[]
+  delete other.get('policy/no-test').observed.reason
+  other.get('project/java/pin').observed.signature='()'
+  other.baselineHash='f'.repeat(64)
+  assert.deepEqual(compareEvaluations(base,other).regressions.map(r=>r.reason).sort(),[
+    'historical-cohort-replaced','pinned-signature-changed','pr-obligations-changed','pr-obligations-changed','verification-reason-changed'])
+})
+
+test('preserve JVM lookup, finite alternatives, unresolved sites and the reported operation',()=>{
+  const other=copy()
+  const probe=key=>other.get('jvm/'+key).observed
+  delete probe('exact').lookup
+  delete probe('finiteReceiver').candidates
+  probe('finiteName').candidates[0]='Api#Hold:entry'
+  probe('escaped').gate.shift()
+  probe('dynamicName').gate=[]
+  probe('staticWrite').sites=['write.put@71:23','read.get@71:9']
+  probe('staticWrite').gate=['OWNER_WRITE@71:23']
+  assert.deepEqual(compareEvaluations(base,other).regressions.map(r=>r.reason).sort(),[
+    ...Array(4).fill('dispatch-evidence-changed'),...Array(2).fill('dispatch-obligations-changed')])
+})
+
+test('retained SQL must keep its read sites, write operation, marks and execution origin',()=>{
+  const other=copy()
+  const db=key=>other.get('database/'+key)
+  db('sqlalchemy/delete').observed.sites.pop()
+  db('sqlalchemy/session_execute').observed.sites[0][1]='delete'
+  const r=db('rusqlite/rollback')
+  const line=r.observed.sites[0][2]
+  const col=r.snippet.code.split('\n')[line-r.snippet.line].indexOf('tx.rollback')+1
+  assert(col>0)
+  r.observed.sites[0][3]=r.observed.gate[0][2]=r.snippet.marks[0][2]=col
+  db('sqlalchemy/getattr_dynamic').observed.gate.shift()
+  db('sqlalchemy/getattr_dynamic').snippet.marks.shift()
+  delete db('async-sqlalchemy/probe_debit').snippet.origin
+  delete db('rusqlite/replace').snippet.detail
+  assert.deepEqual(compareEvaluations(base,other).regressions.map(r=>r.reason).sort(),[
+    ...Array(2).fill('database-proof-changed'),...Array(4).fill('database-site-changed')])
+})
+
+test('moving an entire method, excerpt and its marks does not change what was demonstrated',()=>{
+  const other=copy()
+  const r=other.get('database/rusqlite/rollback')
+  r.snippet.line+=100
+  r.snippet.origin.line+=100
+  r.observed.sites[0][2]+=100
+  r.observed.gate[0][1]+=100
+  r.snippet.marks[0][1]+=100
+  const j=other.get('jvm/exact').observed
+  j.lookup+=10
+  j.sites=['Api#Reserve@19:25']
+  other.get('project/java/navigate').observed.write='src/inventory/Api.java:15'
+  const delta=compareEvaluations(base,other)
+  assert.deepEqual(delta.regressions,[])
+  assert.equal(delta.changed.length,3)
 })

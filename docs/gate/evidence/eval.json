@@ -2,8 +2,8 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 515,
-    "sha256": "0780a3a2259b0a9ed34eb846d9e62aa87580264ef65a30a9497d2fa1d83a6e46",
+    "files": 516,
+    "sha256": "086c67f1bfc08d62e1a7ef4c06673094f5a6077c8a9b7f7b9ea4f37d3e124638",
     "manifest": "c8096cf81212539bd77655b0af0e5edab09088c8ff2a7080395f4fd96bdf228c",
     "database": "af87a792c46243739eef3bffc8b4ca37e5e4be0979500c5962945ab0eeb506c2"
   },
@@ -27087,5 +27087,5 @@
       }
     }
   ],
-  "sha256": "d10cf95e25446e221d3f922c9e1bdc399a128dc2329de43d391e9e3d681a2f12"
+  "sha256": "0c1c7c5a940792fcf16cb63d2c8c85979ba3006ce0a9c31ce7538d6cac4f7dc0"
 }

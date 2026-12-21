@@ -14,7 +14,7 @@ function observedRuntime(row) {
   const runtime={operation,remaining:row.remaining}
   assert(typeof operation==='string' && /^(?:(?:INSERT|UPDATE|DELETE|REPLACE|SELECT)(?: |$))*$/.test(operation))
   assert(runtime.remaining===null || Number.isSafeInteger(runtime.remaining))
-  for(const key of ['sql','hook','rows','otherConnection','archive','reserved'])
+  for(const key of ['sql','hook','rows','otherConnection','archive','reserved','prepared'])
     if(Object.hasOwn(row,key))runtime[key]=row[key]
   return runtime
 }
