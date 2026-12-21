@@ -8,10 +8,11 @@ function contractCard(c) {
   const changed=c.expected && c.expected!==c.signature
   return `<div class="contract">
     <h3>${icon('shield-check',17)} 入口契约 <code>${esc(c.entry)}</code></h3>
-    ${v?`<p>${esc(v.intent)}</p><div class="result ${esc(v.state)}">${label[v.state]||'待核实'}
+    ${v?`<p>${esc(v.intent)}</p><div class="result ${esc(v.state)}">${v.variant?esc(v.variant)+' · ':''}${label[v.state]||'待核实'}
     ${v.results?'<span>'+v.results.filter(x=>x==='pass').length+' / '+v.assertions.length+' 项通过</span>':''}</div>
     ${v.reason?'<p>'+esc(reason[v.reason]||v.reason)+'</p>':''}
     ${v.results?.includes('fail')?`<p>未通过的断言　${v.assertions.filter((_,i)=>v.results[i]==='fail').map(esc).join('、')}</p>`:''}
+    ${v.measurements?.map((pair,i)=>pair?`<p><code>${esc(v.assertions[i])}</code>　预期 ${esc(pair[0])}，实际 ${esc(pair[1])}</p>`:'').join('')??''}
     <small>受保护测试</small><code>${esc(v.test)}</code>`:''}
     ${changed?`<small>已批准的声明</small><code class="expected">${esc(c.expected)}</code>`:''}
     ${c.expected?`<small>${changed?'本次声明':'已核对声明'}</small><code class="${changed?'observed':''}">${esc(c.signature||'无法确认')}</code>`:''}

@@ -86,6 +86,16 @@
     "partial": {"unknown":["TEST_REQUIRED@src/inventory/index.ts:5:1"],"reason":"invalid-proof"},
     "skipped": {"unknown":["TEST_REQUIRED@src/inventory/index.ts:5:1"],"reason":"invalid-proof"},
     "substituted": {"unknown":["TEST_REQUIRED@src/inventory/index.ts:5:1"],"reason":"invalid-proof"},
+    "invalid-shape": {"unknown":["TEST_REQUIRED@src/inventory/index.ts:5:1"],"reason":"invalid-proof"},
+    "broken-proof": {"unknown":["TEST_REQUIRED@src/inventory/index.ts:5:1"],"reason":"invalid-proof"},
+    "duplicate-proof": {"unknown":["TEST_REQUIRED@src/inventory/index.ts:5:1"],"reason":"invalid-proof"},
+    "both-builds": {"builds":[["default","passed",["pass","pass"]],["fast","passed",["pass","pass"]]]},
+    "single-build": {"unknown":["TEST_REQUIRED@src/inventory/api.cpp:14:11#fast"],"builds":[["default","passed",["pass","pass"]],["fast","required","missing-proof"]]},
+    "copied-build": {"unknown":["TEST_REQUIRED@src/inventory/api.cpp:14:11#fast"],"builds":[["default","passed",["pass","pass"]],["fast","required","invalid-proof"]]},
+    "altered-measurement": {"unknown":["TEST_REQUIRED@src/inventory/api.cpp:14:11#fast"],"builds":[["default","passed",["pass","pass"]],["fast","required","invalid-proof"]]},
+    "stripped-measurement": {"unknown":["TEST_REQUIRED@src/inventory/api.cpp:14:11#fast"],"builds":[["default","passed",["pass","pass"]],["fast","required","invalid-proof"]]},
+    "fast-debit": {"fail":["TEST_FAILED@src/inventory/api.cpp:14:11#fast"],"pr":[1,0,0],"files":["src/inventory/hold.c"],"builds":[["default","passed",["pass","pass"]],["fast","failed",["pass","fail"]]]},
+    "fast-repair": {"pr":[0,0,1],"files":["src/inventory/hold.c"],"builds":[["default","passed",["pass","pass"]],["fast","passed",["pass","pass"]]]},
     "waive-in-pr": {"fail":["TEST_FAILED@src/inventory/index.ts:5:1"],"pr":[1,0,0],"files":["src/inventory/index.ts"],"proposal":["POLICY_REVIEW@invaria.json:1:1"]}
   },
   "stock": {

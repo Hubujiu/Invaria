@@ -49,6 +49,8 @@ export function review(base, head, { incremental = true, onGroup } = {}) {
       const proposal=compile(head, candidateFacts)
       policy.candidate = proposal.diagnostics
       if(proposal.contracts)policy.contracts=proposal.contracts
+      if(proposal.contracts&&proposal.variants)
+        policy.contractVariants=proposal.variants.map(({variant,contracts})=>({variant,contracts}))
     } catch (e) {
       policy.error = e.message
       policy.errorFile = analysisChanged && candidateFacts===trustedFacts ? analysisFile : config

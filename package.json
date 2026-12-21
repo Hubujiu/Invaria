@@ -52,7 +52,7 @@
     "accept:boundaries": "node compiler/test/accept-boundaries.mjs",
     "test:map:boundaries": "node compiler/test/browser-boundaries.mjs",
     "test:focused": "node compiler/test/focused.mjs",
-    "test:runtime:boundaries": "node --test compiler/test/runtime-boundaries.mjs",
+    "test:runtime:boundaries": "node --test compiler/test/runtime-boundaries.mjs && node compiler/test/build-contracts.mjs",
     "test:runtime:clients": "node compiler/test/opaque-runtime.mjs",
     "test:jdbc": "node compiler/test/jdbc-runtime.mjs",
     "test:orm": "node compiler/test/sqlalchemy-runtime.mjs && node compiler/test/tag-runtime.mjs && node compiler/test/builder-runtime.mjs && node compiler/test/knex-runtime.mjs",
@@ -86,7 +86,7 @@
     "eval:check": "node compiler/eval/run.mjs --check",
     "eval:sync": "node compiler/eval/run.mjs --sync",
     "eval:record": "node compiler/eval/run.mjs --record",
-    "demo:contracts": "node compiler/eval/stock/demo.mjs",
+    "demo:contracts": "node compiler/eval/stock/demo.mjs && node compiler/eval/stock/native-demo.mjs",
     "test:map:contracts": "node compiler/eval/stock/browser.mjs",
     "test:map:eval": "node compiler/eval/browser.mjs"
   },

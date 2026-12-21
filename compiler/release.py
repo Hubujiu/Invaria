@@ -248,7 +248,7 @@ def full(dest,assets,tarball):
 
 
 def reader(dest,dist):
-    for f in ('cli','query','search','text-index','graph','dependencies','snapshot','route','verdict'):
+    for f in ('cli','query','search','text-index','graph','dependencies','contracts','snapshot','route','verdict'):
         put(ROOT/'compiler'/(f+'.mjs'),dest/(f+'.mjs'))
     for name in ('warehouse','interop','bridge','hybrid','django','sqlite','cgo','native','dispatch','sqlalchemy','jdbc'):
         for state in ('good','pr'):

@@ -25,11 +25,11 @@ export function capabilityCheck(manifest,observed) {
   sameMembers('stock fixtures',observed.stock,Object.keys(manifest.stock))
 }
 
-function gate({fail=[],unknown=[],proposal=[],pr,files,reason}) {
+function gate({fail=[],unknown=[],proposal=[],pr,files,reason,builds}) {
   const review=proposal.length>0
   const exit=fail.length || unknown.length || proposal.some(s=>!s.startsWith('POLICY_REVIEW@'))?1:review?3:0
   return {exit,fail:[...fail].sort(),unknown:[...unknown].sort(),
-    ...(pr && {pr,files,review,proposal:[...proposal].sort()}),...(reason && {reason})}
+    ...(pr && {pr,files,review,proposal:[...proposal].sort()}),...(reason && {reason}),...(builds && {builds})}
 }
 
 function projectCases(key,spec) {

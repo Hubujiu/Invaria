@@ -77,6 +77,7 @@ model=build/invaria/model.json
 "$bin" find '预留库存' --limit 1 --model "$model"
 "$bin" search '预留库存' --locations --model "$model"
 "$bin" contracts --root "$sample"
+"$bin" contracts --model "$model"
 "$bin" deps inventory --model "$model"
 "$bin" trace 'src/inventory/api.ts#Reserve' stock --model "$model"
 "$bin" coverage --model "$model"
@@ -96,4 +97,4 @@ cache=$(mktemp -d)
 
 索引以 SQLite 独占锁协调写入。第二个写入进程会收到错误，读者可继续使用原快照。构建进程意外退出后，在同一目录重新执行 `index` 即可清理未提交的草稿。文件校验失败、有意外的 WAL 或链接时，使用新的私有目录从受信模型重建。
 
-导航和建索引都保留原始门禁退出码。只读访问不会把违规 PR 变成通过。跨信任域传递时，另用独立渠道核对模型文件摘要。
+`contracts --base REV --head REV` 输出基线约束下的待验证主体。使用已生成的模型可直接查询所有构建。导航和建索引都保留原始门禁退出码。只读访问不会把违规 PR 变成通过。跨信任域传递时，另用独立渠道核对模型文件摘要。

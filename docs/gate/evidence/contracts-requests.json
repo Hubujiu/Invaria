@@ -1,0 +1,52 @@
+{
+  "entries": [
+    {
+      "entity": "stock",
+      "entry": "src/inventory/index.ts#reserve",
+      "target": "src/inventory/index.ts#reserve",
+      "kind": "typed",
+      "signature": "(id: string, sku: string, qty: number): boolean"
+    },
+    {
+      "entity": "stock",
+      "entry": "src/inventory/index.ts#release",
+      "target": "src/inventory/index.ts#release",
+      "kind": "typed",
+      "signature": "(id: string): boolean"
+    }
+  ],
+  "contracts": [
+    {
+      "id": "retry",
+      "entity": "stock",
+      "entry": "reserve",
+      "target": "src/inventory/index.ts#reserve",
+      "signature": "(id: string, sku: string, qty: number): boolean",
+      "kind": "typed",
+      "expected": "(id: string, sku: string, qty: number): boolean",
+      "verification": {
+        "test": "invaria.tests/retry.mjs",
+        "intent": "同一订单重试只扣一次，数量冲突应拒绝，释放只退一次。",
+        "assertions": [
+          "initial",
+          "idempotent",
+          "mismatch",
+          "restore"
+        ],
+        "subject": "09cf1e722117aec91f4568f8e66df57f291db8e2342825e0f1852771f7cfd1be",
+        "authority": "MCowBQYDK2VwAyEA4PRPcOCWx+EYSV96nJi9fJRVMIwMuz6Cf/xnNATnA3w=",
+        "state": "required",
+        "reason": "missing-proof"
+      }
+    }
+  ],
+  "verificationInputs": {
+    "sources": "27ac98798cc4aa7f33bde0b850cb32f683a1d0c5222e2faddcc120490f7f7b8f",
+    "roots": [
+      "src"
+    ],
+    "policy": "667a747ff11ff9ad344554b0042acfb3f9efb8ae1444726568f2c3b2dac1f7b8",
+    "analysis": null,
+    "tests": "a137b983363b40359da21531eaad5b70c5219e35ced31669f70d9d0bbbe6ab5b"
+  }
+}

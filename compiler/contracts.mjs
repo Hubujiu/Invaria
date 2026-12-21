@@ -36,31 +36,47 @@ const fingerprint=files=>hash(JSON.stringify(Object.keys(files).sort().map(f=>[f
 // A reproducible content identity also works before the branch has a merge
 // commit. Include every selected source, all verifier inputs, the complete
 // trusted policy and build matrix. Receipts and explanatory text are excluded.
-export function verificationInputs(input) {
+export function verificationInputs(input,variant) {
   return {sources:fingerprint(input.sources),roots:input.sourceRoots??['src'],
     policy:hash(input.policy),analysis:input.analysis===undefined?null:hash(input.analysis),
-    tests:fingerprint(input.tests??{})}
+    tests:fingerprint(input.tests??{}),...(variant && {variant})}
 }
-export function statement(subject,results) {
-  return Buffer.from(JSON.stringify(['invaria.test/v1',subject,results]))
+export function verificationSubject(id,{sources,roots,policy,analysis,tests,variant}) {
+  // Preserve the v1 encoding for a single build. Named profiles, including
+  // default in a matrix, each need an observation of their own.
+  const inputs={sources,roots,policy,analysis,tests,...(variant && {variant})}
+  return hash(JSON.stringify(['invaria.subject/v1',id,inputs]))
+}
+// A verifier can disclose integer equality checks. Other observations
+// remain pass/fail only. Reject inconsistent or unsigned display values.
+export function validMeasurements(results,values) {
+  return Array.isArray(values) && values.length===results.length && values.some(row=>row!==null) &&
+    values.every((row,i)=>row===null || Array.isArray(row)&&row.length===2&&row.every(Number.isSafeInteger)&&
+      (row[0]===row[1])===(results[i]==='pass'))
+}
+export function statement(subject,results,measurements) {
+  return Buffer.from(JSON.stringify(measurements===undefined?['invaria.test/v1',subject,results]:
+    ['invaria.test/v2',subject,results,measurements]))
 }
 
 function verification(id,spec,input,inputs,proofs) {
   const {test,intent,assertions,key}=spec
-  const subject=hash(JSON.stringify(['invaria.subject/v1',id,inputs]))
-  const result={test,intent,assertions,subject,authority:key,state:'required'}
+  const subject=verificationSubject(id,inputs)
+  const result={test,intent,assertions,subject,authority:key,state:'required',...(inputs.variant&&{variant:inputs.variant})}
   if(!input.tests?.[test]?.trim())return {...result,reason:'missing-test'}
-  const proof=Object.hasOwn(proofs,subject)?proofs[subject]:undefined
-  if(!proof)return {...result,reason:'missing-proof'}
-  const {results,signature}=proof
-  if(Object.keys(proof).length!==2 || !Array.isArray(results) || results.length!==assertions.length ||
+  if(proofs && !Object.hasOwn(proofs,subject))return {...result,reason:'missing-proof'}
+  const proof=proofs?.[subject]
+  if(!proof || typeof proof!=='object' || Array.isArray(proof))return {...result,reason:'invalid-proof'}
+  const {results,signature,measurements}=proof
+  if(Object.keys(proof).length!==(measurements===undefined?2:3) || !Array.isArray(results) || results.length!==assertions.length ||
     !results.every(r=>r==='pass'||r==='fail') || !binary(signature,64) ||
-    !verify(null,statement(subject,results),keyOf(key),Buffer.from(signature,'base64')))
+    measurements!==undefined && !validMeasurements(results,measurements) ||
+    !verify(null,statement(subject,results,measurements),keyOf(key),Buffer.from(signature,'base64')))
     return {...result,reason:'invalid-proof'}
-  return {...result,state:results.includes('fail')?'failed':'passed',results}
+  return {...result,state:results.includes('fail')?'failed':'passed',results,...(measurements&&{measurements})}
 }
 
-export function enforceContracts(policy,{entities,symbols,input,report,policySite}) {
+export function enforceContracts(policy,{entities,symbols,input,report,policySite,variant}) {
   if(!policy.contracts)return
   let inputs,proofs
   const contracts=[]
@@ -81,9 +97,12 @@ export function enforceContracts(policy,{entities,symbols,input,report,policySit
     }
     if(c.verify) {
       if(!inputs) {
-        inputs=verificationInputs(input)
-        proofs=strictJSON(input.proofs??'{}',proofFile)
-        if(!proofs || typeof proofs!=='object' || Array.isArray(proofs))throw Error('Invalid '+proofFile)
+        inputs=verificationInputs(input,variant)
+        // A damaged proof is an unmet obligation. Preserve the rest of the
+        // gate, source locations, SARIF and the requests for re-verification.
+        try {proofs=strictJSON(input.proofs??'{}',proofFile)}
+        catch {proofs=null}
+        if(typeof proofs!=='object'||Array.isArray(proofs))proofs=null
       }
       const v=info.verification=verification(id,c.verify,input,inputs,proofs)
       if(v.state!=='passed') {
@@ -106,5 +125,6 @@ export function contractManifest(model) {
     const fn=byId.get(target)
     return {entity:e.id,entry:e.entries[i],target,kind:fn?.signatureKind,signature:fn?.signature??null}
   }))
-  return {entries,contracts,verificationInputs}
+  return {entries,contracts,verificationInputs,...(model.variant&&{variant:model.variant}),
+    ...(model.variants && {variants:model.variants.map(contractManifest)})}
 }

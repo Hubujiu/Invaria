@@ -12,7 +12,7 @@ const help = `invaria <command> [--root DIR] [--head REV]
   doctor [--root DIR]        probe installed analyzers on trusted examples, optionally only those in DIR
   scan                       inspect neutral source facts, no policy required
   draft                      propose ownership for review on stdout only
-  contracts                  inspect public signatures and verification subjects
+  contracts [--base REV]     inspect signatures and verification subjects, optionally from --model FILE
   index --model FILE --index DIR  build a private literal-search index
   check [--out DIR]          compile and enforce invaria.json
   pr --base REV [--full]     compare under the base policy, flag edits, optionally disable reuse
@@ -111,12 +111,12 @@ async function run() {
     ['find',[0,1]],['search',[1,1]],['trace',[2,2]],['deps',[0,1]],
     ['findings',[0,1]],['explain',[1,1]],['impact',[1,1]]]).get(cmd)??[0,0]
   if(args.length<min || args.length>max) throw Error(help)
-  if (v.base !== undefined && cmd !== 'pr') throw Error('--base is only valid for pr')
+  if (v.base !== undefined && !['pr','contracts'].includes(cmd)) throw Error('--base requires pr or contracts')
   if (v.sha256 !== undefined && !v.model) throw Error('--sha256 requires --model FILE')
   if(v.sources && v.model && !v.root) throw Error('Supply --root DIR to compare the source directories with a model')
   if (v.head === '' || v.base === '' || v.root === '') throw Error('Empty revision or root')
   if (query && !v.model) throw Error('Query requires --model FILE')
-  if (v.model && ((!query && !['route','map','reference'].includes(cmd)) || v.head ||
+  if (v.model && ((!query && !['route','map','reference','contracts'].includes(cmd)) || v.head || v.base ||
       (v.root && !query && cmd !== 'route'))) throw Error('Use --model with queries, map or reference, without --head')
   if (cmd === 'reference' && (!v.model || v.out)) throw Error('reference requires --model FILE, prints JSON to stdout')
   if (cmd === 'map' && !(v.model && v.out)) throw Error('map requires --model FILE --out DIR')
@@ -138,7 +138,7 @@ async function run() {
   // A precompiled route needs only Node and the reader, even without node_modules.
   let model
   if (v.model) model = readModel(v.model, v.sha256)
-  else if (cmd === 'pr') {
+  else if (cmd === 'pr' || cmd==='contracts'&&v.base) {
     const { review } = await import('./pr.mjs')
     model = review(snapshot(root,v.base,v.sources),input,{incremental:!v.full})
   } else {
@@ -183,9 +183,7 @@ async function run() {
   }
   if (cmd==='contracts') {
     const {contractManifest}=await import('./contracts.mjs')
-    const result=contractManifest(model)
-    if(model.variants)result.variants=model.variants.map(view=>({variant:view.variant,...contractManifest(view)}))
-    process.stdout.write(json(result))
+    process.stdout.write(json(contractManifest(model)))
     return verdict(model).exit
   }
   if (v.out) {

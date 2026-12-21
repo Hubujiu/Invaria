@@ -1,5 +1,5 @@
 import { excerpt, indexModel, routeData } from './route.mjs'
-import { verdict } from './verdict.mjs'
+import { selectVariant, verdict } from './verdict.mjs'
 import { literal, term } from './search.mjs'
 import { limits } from './snapshot.mjs'
 import { moduleDependencies, possibleCalls, coverageRows, tracePath, testHints } from './graph.mjs'
@@ -210,9 +210,10 @@ export function navigatorFor(model,{textIndex}={}) {
     const {origin,d}=row
     const policy=model.entities.find(e=>e.id===d.entity)
     const slice=page(d.trace?.length?d.trace:d.dependency?.path??[d],{offset,limit})
-    const contracts=d.variant && d.variant!==model.variant?
-      model.variants?.find(v=>v.variant===d.variant)?.contracts:model.contracts
-    const contract=d.contract && (origin==='proposal'?model.pr?.policy.contracts:contracts)?.find(c=>c.id===d.contract)
+    const proposal=model.pr?.policy
+    const contracts=!d.contract?undefined:origin!=='proposal'?selectVariant(model,d.variant).contracts:
+      d.variant && d.variant!=='default'?proposal?.contractVariants?.find(v=>v.variant===d.variant)?.contracts:proposal?.contracts
+    const contract=contracts?.find(c=>c.id===d.contract)
     return {...stamp,id,origin,rule:d.rule,entity:d.entity,classification:d.status,
       ...(d.variant?{findingVariant:d.variant}:{}),
       detail:d.message.slice(0,400).toWellFormed(),truncated:d.message.length>400||undefined,

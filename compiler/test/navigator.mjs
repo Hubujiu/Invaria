@@ -17,7 +17,7 @@ const terminal='src/orders/terminal.cs',py='src/orders/checkout.py'
 function reader(t,m=model){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'invaria-reader-'))
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}))
-  for(const f of ['cli','query','search','text-index','graph','dependencies','snapshot','verdict','route'])fs.copyFileSync(
+  for(const f of ['cli','query','search','text-index','graph','dependencies','contracts','snapshot','verdict','route'])fs.copyFileSync(
     path.join(root,'compiler',f+'.mjs'),path.join(dir,f+'.mjs'))
   const text=json(m)
   fs.writeFileSync(path.join(dir,'model.json'),text)
@@ -34,6 +34,7 @@ function reader(t,m=model){
 }
 test('pin-only reader locates two clients, selects one path and returns bounded locations or snippets',t=>{
   const {ok}=reader(t)
+  assert.equal(JSON.parse(ok('contracts')).entries[0].entry,'src/inventory/mod.rs#Reserve')
   assert.equal(JSON.parse(ok('find')).rows[0].id,'stock')
   assert.equal(JSON.parse(ok('find','库存中心')).rows[0].id,'inventory')
   assert.equal(JSON.parse(ok('find','Reserve','--limit','1')).rows[0].id,'src/inventory/mod.rs#Reserve')

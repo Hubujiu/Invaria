@@ -1,0 +1,102 @@
+{
+  "entries": [
+    {
+      "entity": "stock",
+      "entry": "src/inventory/api.cpp#Reserve",
+      "target": "src/inventory/api.cpp#Reserve",
+      "kind": "typed",
+      "signature": "int (int, int)"
+    }
+  ],
+  "contracts": [
+    {
+      "id": "balance",
+      "entity": "stock",
+      "entry": "Reserve",
+      "target": "src/inventory/api.cpp#Reserve",
+      "signature": "int (int, int)",
+      "kind": "typed",
+      "verification": {
+        "test": "invaria.tests/balance.cpp",
+        "intent": "从十二件库存中预留三件，剩余九件。",
+        "assertions": [
+          "accepted",
+          "quantity"
+        ],
+        "subject": "80952bcf4b99f706d1593b0fad96e1b5287b0ad54d4525dfa311143fecd5c712",
+        "authority": "MCowBQYDK2VwAyEAbEay2CePpJ79QeblNoqAizLCyfh1kyzpdz6kJspgu58=",
+        "state": "passed",
+        "variant": "default",
+        "results": [
+          "pass",
+          "pass"
+        ],
+        "measurements": [
+          null,
+          [
+            9,
+            9
+          ]
+        ]
+      }
+    }
+  ],
+  "verificationInputs": {
+    "sources": "188cbf4adfe80aa7054f469db7d1c3e50872757edd17f509aa2e52ad63c33164",
+    "roots": [
+      "src"
+    ],
+    "policy": "8aee048d30fcb981b789682accf28ecba22a0e6dc67f39dc5ccd6e6c4ce2c53f",
+    "analysis": "a374586cd40e946a969ad94c9f89d0bf865ac637613f122bee7f05cc6fc2507c",
+    "tests": "303d4a17b20c50f9b1c89a822287ea2ac23a217c3000b2cea3d6ccca059f8aff",
+    "variant": "default"
+  },
+  "variant": "default",
+  "variants": [
+    {
+      "entries": [
+        {
+          "entity": "stock",
+          "entry": "src/inventory/api.cpp#Reserve",
+          "target": "src/inventory/api.cpp#Reserve",
+          "kind": "typed",
+          "signature": "int (int, int)"
+        }
+      ],
+      "contracts": [
+        {
+          "id": "balance",
+          "entity": "stock",
+          "entry": "Reserve",
+          "target": "src/inventory/api.cpp#Reserve",
+          "signature": "int (int, int)",
+          "kind": "typed",
+          "verification": {
+            "test": "invaria.tests/balance.cpp",
+            "intent": "从十二件库存中预留三件，剩余九件。",
+            "assertions": [
+              "accepted",
+              "quantity"
+            ],
+            "subject": "bb297beea0ebf818945ff86a02db097721f7e652b5974bd6ce03e4c3b75ebc10",
+            "authority": "MCowBQYDK2VwAyEAbEay2CePpJ79QeblNoqAizLCyfh1kyzpdz6kJspgu58=",
+            "state": "required",
+            "variant": "fast",
+            "reason": "missing-proof"
+          }
+        }
+      ],
+      "verificationInputs": {
+        "sources": "188cbf4adfe80aa7054f469db7d1c3e50872757edd17f509aa2e52ad63c33164",
+        "roots": [
+          "src"
+        ],
+        "policy": "8aee048d30fcb981b789682accf28ecba22a0e6dc67f39dc5ccd6e6c4ce2c53f",
+        "analysis": "a374586cd40e946a969ad94c9f89d0bf865ac637613f122bee7f05cc6fc2507c",
+        "tests": "303d4a17b20c50f9b1c89a822287ea2ac23a217c3000b2cea3d6ccca059f8aff",
+        "variant": "fast"
+      },
+      "variant": "fast"
+    }
+  ]
+}

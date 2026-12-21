@@ -233,6 +233,8 @@ function policyChanges(change) {
 }
 function reviewPanel() {
   const d = allIssues[activeIssue]
+  const contracts=d?.proposed ? d.variant && d.variant!=='default' ?
+    pr.policy.contractVariants?.find(v=>v.variant===d.variant)?.contracts : pr.policy.contracts : m.contracts
   const patch = pr?.patches.find(p => p.file === d?.file) || ((!d || d.contract) && pr?.patches[0])
   const entity = entities.find(e => e.id === d?.entity)
   const reason = d?.rule === 'OWNER_WRITE' && entity && !d.proposed
@@ -250,7 +252,7 @@ function reviewPanel() {
       ${d.proof?`<div class="why"><strong>${esc(why(d.proof))}</strong>${proofLinks(d.proof)}</div>`:''}</div>` :
       m.checks?'<div class="pad"><h2>此配置未发现违规</h2><p>门禁按所有配置的检查结果判断。选择下方诊断可切换到对应构建。</p></div>':
         `<div class="pad"><h2>基线检查通过</h2><p>未发现违反当前规则的源码。</p></div>`}
-    ${d?.contract?contractCard((d.proposed?pr?.policy.contracts:m.contracts)?.find(c=>c.id===d.contract)):''}
+    ${d?.contract?contractCard(contracts?.find(c=>c.id===d.contract)):''}
     ${d?.dependency?dependencyCard(d.dependency):''}
     ${diff(patch,d?.file===patch?.file?d?.line:undefined)}
     ${d?.trace?.length?`<div class="pad"><h3>违规路径 <em>${d.trace.length} 步</em></h3>${steps(d.trace,'violation')}</div>`:''}

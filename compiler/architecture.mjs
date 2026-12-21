@@ -68,7 +68,7 @@ function annotate(m,guide) {
 export function project(input, facts, baseline) {
   if(!facts.variants)return projectBuild(input,facts,baseline)
   const {variants,...primary}=facts
-  const model=projectBuild(input,primary,baseline)
+  const model=projectBuild(input,primary,baseline,'default')
   // Only verdicts are aggregated. Each path, alias, ownership surface and
   // comparison is computed in a single, mutually consistent source graph.
   model.variant='default'
@@ -76,8 +76,10 @@ export function project(input, facts, baseline) {
   model.checks=[]
   const diagnostics=[]
   function include(id,view) {
+    const verification=view.contracts?.filter(c=>c.verification).map(({id,verification:v})=>
+      ({id,state:v.state,...(v.reason&&{reason:v.reason})}))
     model.checks.push({id,findings:view.diagnostics.length,skipped:view.facts.skipped?.length??0,
-      calls:view.counts.calls,engine:view.facts.engine})
+      calls:view.counts.calls,engine:view.facts.engine,...(verification?.length&&{verification})})
     const remap=new Map()
     for(const d of view.diagnostics) {
       const key=id==='default'?d.id:hash(id+'#'+d.id).slice(0,16)
@@ -90,10 +92,10 @@ export function project(input, facts, baseline) {
   include('default',model)
   for(const {id,facts} of variants) {
     const prior=baseline?.variants?.find(v=>v.variant===id)
-    const view=projectBuild(input,facts,prior)
+    const view=projectBuild(input,facts,prior,id)
     include(id,view)
-    const {modules,entities,edges,counts,boundaries,contracts}=view
-    model.variants.push({variant:id,facts,modules,entities,edges,counts,boundaries,contracts})
+    const {modules,entities,edges,counts,boundaries,contracts,verificationInputs}=view
+    model.variants.push({variant:id,facts,modules,entities,edges,counts,boundaries,contracts,verificationInputs})
   }
   // One reviewed explanation covers all declared builds. A cross-module
   // dependency introduced only in a secondary build must invalidate it too.
@@ -137,7 +139,7 @@ function labelAlternatives(diagnostics, facts, home, entities) {
   }
 }
 
-function projectBuild(input, facts, baseline) {
+function projectBuild(input, facts, baseline, variant) {
   const policy = policyOf(input.policy,input.sourceRoots??['src'])
   const modules = Object.entries(policy.modules).map(([id, dirs]) => ({ id, roots: [dirs].flat(), files: [] }))
   const entities = [], diagnostics = [], relations = new Map()
@@ -312,7 +314,7 @@ function projectBuild(input, facts, baseline) {
     }
   }
   const boundaries=enforceBoundaries(policy,{facts,home,symbols,report,link})
-  const contracts=enforceContracts(policy,{entities,symbols,input,report,policySite})
+  const contracts=enforceContracts(policy,{entities,symbols,input,report,policySite,variant})
   labelAlternatives(diagnostics,facts,home,entities)
   diagnostics.sort((a, b) => compare(a.file, b.file) || a.line - b.line || a.column - b.column || compare(a.id, b.id))
   const edges = [...relations.values()].sort((a, b) => compare(a.from, b.from) || compare(a.to, b.to))

@@ -58,6 +58,11 @@ export function gateObservation(model,schema) {
   }
   const reason=model.contracts?.[0]?.verification?.reason
   if(reason)out.reason=reason
+  if(model.checks&&model.contracts?.[0]?.verification) {
+    const builds=[model,...model.variants].map(view=>view.contracts[0].verification)
+    assert.equal(new Set(builds.map(v=>v.subject)).size,model.checks.length)
+    out.builds=builds.map(v=>[v.variant,v.state,v.reason??v.results])
+  }
   return out
 }
 

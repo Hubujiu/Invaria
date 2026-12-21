@@ -7,6 +7,7 @@
 | --- | --- |
 | 编译、门禁与诊断 | [主日志](checks.txt) · [TypeScript 商店](report.json) · [五语](multi-report.json) · [五语混合](mixed-report.json) · [扩展](extended-report.json) · [十六语混合](warehouse-report.json) |
 | 参考项目实测 | [七组源码](market-comparison.json) · [AEL 严格检查](market-ael.txt) · [跨语言对照](reference-matrix.json) · [口径与取舍](../comparison.md) |
+| 行为验证 | [重试](contracts-report.json) · [分构建验证](contracts-native-report.json) · [原生 PR](contract-fast.png) · [重放](contracts.txt) · [浏览器](contracts-browser.json) |
 | 版本同步评测 | [评测结果](eval.json) · [评测日志](eval.txt) |
 | 独立复现 | [安装](install.txt) · [工具链](doctor.json) · [适配器](languages.json) · [合并演练](workflow.txt) · [Git 重放](bundle-replay.txt) · [MCP](mcp.txt) · [仓库历史回归](regression.txt) |
 | 运行与外部样本 | [编译链接](runtime-extended.txt) · [Django](django-runtime.txt) · [SQLite](sqlite-runtime.txt) · [Saleor](saleor.json) · [原生源码](native-holdouts.json) |

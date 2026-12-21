@@ -5,16 +5,16 @@
   "mode": "check",
   "release": "0.6.0",
   "inputs": {
-    "files": 486,
-    "sha256": "4cfe132ceae2cf41e9914adb99721bb0dd25db90526fdd860d1e3a5e78a0e2c0",
-    "manifest": "d76aeb31d7d4a5460cec8a69d82ee6f3d22f908286c5dcbd238adc57f8eb1d1a",
+    "files": 491,
+    "sha256": "7208ae3f16d7e8a8f7c727696d5d97f06becfa354a8d52de0a723636b871be3b",
+    "manifest": "9a676ebd8582c3137c5c1efea2c734b6a5dbdbaeff7fc5df587cb72f053bb361",
     "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
   },
-  "sha256": "d8cbcab0a53f5db66d6bba2e92ec251e104c8e9024b0fac4bdb56d0ba26e3633",
-  "passed": 646,
+  "sha256": "bd53bdefe79366874a3b74334916369187561a01b5d089e6e980f971e881af51",
+  "passed": 656,
   "failed": 0,
   "categories": {
-    "policy": 31,
+    "policy": 41,
     "stock": 8,
     "project": 156,
     "cli": 23,
@@ -23,9 +23,9 @@
     "database": 396
   },
   "states": {
-    "pass": 57,
-    "violation": 66,
-    "unknown": 42,
+    "pass": 59,
+    "violation": 67,
+    "unknown": 49,
     "review": 2,
     "proposalBlocked": 2
   },

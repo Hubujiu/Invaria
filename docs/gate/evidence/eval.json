@@ -2,16 +2,16 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 486,
-    "sha256": "4cfe132ceae2cf41e9914adb99721bb0dd25db90526fdd860d1e3a5e78a0e2c0",
-    "manifest": "d76aeb31d7d4a5460cec8a69d82ee6f3d22f908286c5dcbd238adc57f8eb1d1a",
+    "files": 491,
+    "sha256": "7208ae3f16d7e8a8f7c727696d5d97f06becfa354a8d52de0a723636b871be3b",
+    "manifest": "9a676ebd8582c3137c5c1efea2c734b6a5dbdbaeff7fc5df587cb72f053bb361",
     "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
   },
   "summary": {
-    "passed": 646,
+    "passed": 656,
     "failed": 0,
     "categories": {
-      "policy": 31,
+      "policy": 41,
       "stock": 8,
       "project": 156,
       "cli": 23,
@@ -20,9 +20,9 @@
       "database": 396
     },
     "states": {
-      "pass": 57,
-      "violation": 66,
-      "unknown": 42,
+      "pass": 59,
+      "violation": 67,
+      "unknown": 49,
       "review": 2,
       "proposalBlocked": 2
     },
@@ -472,6 +472,39 @@
       }
     },
     {
+      "id": "policy/invalid-shape",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/index.ts:5:1"
+        ],
+        "reason": "invalid-proof"
+      }
+    },
+    {
+      "id": "policy/broken-proof",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/index.ts:5:1"
+        ],
+        "reason": "invalid-proof"
+      }
+    },
+    {
+      "id": "policy/duplicate-proof",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/index.ts:5:1"
+        ],
+        "reason": "invalid-proof"
+      }
+    },
+    {
       "id": "policy/waive-in-pr",
       "observed": {
         "exit": 1,
@@ -490,6 +523,206 @@
         "review": true,
         "proposal": [
           "POLICY_REVIEW@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "policy/both-builds",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "builds": [
+          [
+            "default",
+            "passed",
+            [
+              "pass",
+              "pass"
+            ]
+          ],
+          [
+            "fast",
+            "passed",
+            [
+              "pass",
+              "pass"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "policy/single-build",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/api.cpp:14:11#fast"
+        ],
+        "builds": [
+          [
+            "default",
+            "passed",
+            [
+              "pass",
+              "pass"
+            ]
+          ],
+          [
+            "fast",
+            "required",
+            "missing-proof"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "policy/copied-build",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/api.cpp:14:11#fast"
+        ],
+        "builds": [
+          [
+            "default",
+            "passed",
+            [
+              "pass",
+              "pass"
+            ]
+          ],
+          [
+            "fast",
+            "required",
+            "invalid-proof"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "policy/altered-measurement",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/api.cpp:14:11#fast"
+        ],
+        "builds": [
+          [
+            "default",
+            "passed",
+            [
+              "pass",
+              "pass"
+            ]
+          ],
+          [
+            "fast",
+            "required",
+            "invalid-proof"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "policy/stripped-measurement",
+      "observed": {
+        "exit": 1,
+        "fail": [],
+        "unknown": [
+          "TEST_REQUIRED@src/inventory/api.cpp:14:11#fast"
+        ],
+        "builds": [
+          [
+            "default",
+            "passed",
+            [
+              "pass",
+              "pass"
+            ]
+          ],
+          [
+            "fast",
+            "required",
+            "invalid-proof"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "policy/fast-debit",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "TEST_FAILED@src/inventory/api.cpp:14:11#fast"
+        ],
+        "unknown": [],
+        "pr": [
+          1,
+          0,
+          0
+        ],
+        "files": [
+          "src/inventory/hold.c"
+        ],
+        "review": false,
+        "proposal": [],
+        "builds": [
+          [
+            "default",
+            "passed",
+            [
+              "pass",
+              "pass"
+            ]
+          ],
+          [
+            "fast",
+            "failed",
+            [
+              "pass",
+              "fail"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "policy/fast-repair",
+      "observed": {
+        "exit": 0,
+        "fail": [],
+        "unknown": [],
+        "pr": [
+          0,
+          0,
+          1
+        ],
+        "files": [
+          "src/inventory/hold.c"
+        ],
+        "review": false,
+        "proposal": [],
+        "builds": [
+          [
+            "default",
+            "passed",
+            [
+              "pass",
+              "pass"
+            ]
+          ],
+          [
+            "fast",
+            "passed",
+            [
+              "pass",
+              "pass"
+            ]
+          ]
         ]
       }
     },
@@ -9458,5 +9691,5 @@
       }
     }
   ],
-  "sha256": "d8cbcab0a53f5db66d6bba2e92ec251e104c8e9024b0fac4bdb56d0ba26e3633"
+  "sha256": "bd53bdefe79366874a3b74334916369187561a01b5d089e6e980f971e881af51"
 }

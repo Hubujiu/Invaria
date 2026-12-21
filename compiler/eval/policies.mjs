@@ -5,6 +5,7 @@ import { compile } from '../model.mjs'
 import { review } from '../pr.mjs'
 import { checkout, direct, uncertain, relax } from '../test/fixture.mjs'
 import { base, api, verifier, boundaries, trustedFixtures } from './stock/cases.mjs'
+import { trustedNative } from './stock/native.mjs'
 
 const policy=JSON.parse(base.policy)
 const modify=(file,source)=>({...base,sources:{...base.sources,[file]:source}})
@@ -72,5 +73,23 @@ export function* policies() {
   yield forge('partial',{...bad,results:bad.results.slice(0,-1)})
   yield forge('skipped',{...bad,results:bad.results.map(()=>'skip')})
   yield forge('substituted',strict.proofs[compile(guarded,good.facts).contracts[0].verification.subject])
+  yield forge('invalid-shape',null)
+  yield ['broken-proof',compile({...retry,proofs:'{'},failed.facts)]
+  yield ['duplicate-proof',compile({...retry,proofs:`{"${subject}":{}, "${subject}":${json(bad)}}`},failed.facts)]
   yield ['waive-in-pr',review(guarded,{...retry,policy:json({...signed,contracts:undefined})})]
+  const native=trustedNative()
+  const baseBuild=native.build(),changed=native.build(true)
+  const m=compile(changed)
+  const primary=m.contracts[0].verification.subject,fast=m.variants[0].contracts[0].verification.subject
+  const valid=native.proofs[primary]
+  yield ['both-builds',compile(baseBuild)]
+  yield ['single-build',compile({...changed,proofs:json({[primary]:valid})})]
+  yield ['copied-build',compile({...changed,proofs:json({[primary]:valid,[fast]:valid})})]
+  const original=native.proofs[fast]
+  yield ['altered-measurement',compile({...changed,proofs:json({[primary]:valid,[fast]:{
+    ...original,measurements:[null,[9,7]]}})})]
+  const {measurements,...stripped}=original
+  yield ['stripped-measurement',compile({...changed,proofs:json({[primary]:valid,[fast]:stripped})})]
+  yield ['fast-debit',review(baseBuild,changed)]
+  yield ['fast-repair',review(changed,baseBuild)]
 }

@@ -24,12 +24,18 @@ export function readModel(file, expectedHash) {
   return model
 }
 
-// Switching the displayed source graph never drops any gate findings.
+// Retain the initial view for explanations of default-build diagnostics
+// after a switch. Do not serialize a second copy of the graph.
+const defaults=new WeakMap()
 export function selectVariant(model,id) {
   if(id===undefined || id===model.variant)return model
+  model=defaults.get(model)??model
+  if(id===model.variant)return model
   const view=model.variants?.find(v=>v.variant===id)
   if(!view)throw Error('Unknown build variant: '+id)
-  return {...model,...view}
+  const selected={...model,...view}
+  defaults.set(selected,model)
+  return selected
 }
 
 // Pure decision over a compiled model. Consumers do not load the analysis toolchains.
