@@ -1,3 +1,61 @@
+✔ typescript escapes keep references distinct from calls, including nested writers (1309.94512ms)
+✔ python escapes keep references distinct from calls, including nested writers (580.256957ms)
+✔ Django queries captured before assignment in a nested function retain the model binding (156.572183ms)
+✔ generic closure calls use the selected concrete operator body, once per specialization (136.75743ms)
+✔ two lambda operators introduced by one macro retain separate identities despite identical Clang USRs (274.454104ms)
+✔ init-captures and captured references distinguish writes through aliases from edits of copies (170.539545ms)
+✔ initializers still execute when the selected constexpr arm is empty or unbraced (146.618232ms)
+✔ an entire macro can select an unbraced constexpr arm without pruning an ordinary if (200.08232ms)
+✔ exhausting the closure specialization budget leaves an explicit unresolved call (509.198774ms)
+✔ a known specialization cannot discharge an independent escape through std::function (992.993625ms)
+✔ only a verified forwarding body can supply a lambda edge (540.678344ms)
+✔ a PR cannot drop the variant that activates a constexpr initializer (959.384194ms)
+✔ a header with internal linkage gets a distinct destructor per including unit, even with equal basenames (421.308644ms)
+✔ discarded branches and prvalues stay separate from ordinary control flow, VLAs and evaluated typeid (251.215386ms)
+✔ system ownership checks distinguish a same-named project type, pointers, references and a fake nullopt_t (1575.427367ms)
+✔ member layouts follow nested owned elements through library wrappers without following pointers (623.278753ms)
+✔ constructor and destructor declarations with no implementation stay unresolved (167.614767ms)
+✔ materialization controls cleanup, declarations and unevaluated operands do not own objects (201.966195ms)
+✔ selected class template specializations keep distinct bodies and typed identities (338.511476ms)
+✔ template instance budget exhaustion keeps unresolved evidence instead of binding a pattern (383.353606ms)
+✔ subobjects of a class template and a base hidden by a same-type member require review (295.098826ms)
+✔ stable single-object new supports dispatch while mutable, mixed and placement targets stay blocked (903.554329ms)
+✔ removing a macro build in a PR cannot erase the constructor path it exposes (2371.395343ms)
+✔ preprocessing resolves physical spelling, paste, repeated expansion and redefinition without invented steps (262.061238ms)
+✔ a macro calling an open callback reports both definition and field, without inventing a target (303.129519ms)
+✔ variant projections reject only the real failing path and expose skipped ranges in physical coordinates (1036.906559ms)
+✔ no phantom path can be assembled by combining calls and writes from incompatible configurations (2854.347853ms)
+✔ PR judgments pin the complete base matrix. Removing a failing build or relaxing ownership never erases debt (10495.807247ms)
+✔ macro origins and inactive ranges follow physical layout; no project can inject a build command (450.69888ms)
+✔ macro linkage uses the nearest linkage literal, including pasted identifiers, never an unrelated string (272.400306ms)
+✔ suppressed time warnings cannot reintroduce wall-clock time into a deterministic build (133.451349ms)
+✔ real C++ virtual calls require a proven receiver or final override, explicit qualification stays static (147.955601ms)
+✔ construction and destruction have a bounded virtual dispatch phase, escaped lambdas do not (221.794189ms)
+✔ c immutable callback selection uses Clang fields and literal indices, preserving residual escapes (2280.89075ms)
+✔ cpp immutable callback selection uses Clang fields and literal indices, preserving residual escapes (1979.309341ms)
+✔ C array and field designators use the actual enum and field, including macro-generated designators (1537.463412ms)
+✔ C++20 named aggregate initializers bind to the selected callback only (281.814003ms)
+✔ dynamic C callbacks link to unique later definitions, never through type or identity conflicts (650.496581ms)
+✔ c explicit dereference retains callback declaration, choice and macro evidence (468.677281ms)
+✔ cpp explicit dereference retains callback declaration, choice and macro evidence (480.38151ms)
+✔ conditional C++ calls keep the exact override, sliced base or complete candidate list through pasted macro tokens (1429.281232ms)
+✔ a macro-selected C++ virtual call is independently evaluated under each trusted binary configuration (1324.172045ms)
+✔ open, mutable, cast, excessive or side-effecting C++ receivers cannot yield partial target proofs (290.173946ms)
+✔ virtual candidates are resolved across translation units and dropped on conflicting physical declarations (711.403674ms)
+✔ Clang follows constant local function pointers and distinguishes real builtins (966.449496ms)
+✔ a callback table stores addresses. It cannot authorize a write or create a phantom call (700.316661ms)
+✔ Rust let-else, match, Option closures, captured references and mutable guards bind only in their lexical bodies (467.306032ms)
+✔ immutable Rust aliases preserve both ordinary and foreign targets, mutable or escaped functions remain blocked (1766.760824ms)
+✔ go/types resolves concrete pointer/value receivers, generics and method values. Open interfaces require review (3049.287839ms)
+ℹ tests 49
+ℹ suites 0
+ℹ pass 49
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49531.527467
+
 > invaria-demo@0.6.0 test:lifetimes
 > node compiler/test/lifetime-runtime.mjs
 
@@ -45,7 +103,35 @@ constexprLive 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:36
 unevaluatedPrvalues 12 1 9 0 9 clear
 contextOff 12 0 12 0 12 clear
 contextOn 12 1 9 0 9 clear
-PASS 44 C++ lifecycle programs and static witnesses
+lambdaPublic 12 1 9 0 9 clear
+lambdaPrivate 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:24
+lambdaCopy 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:26
+lambdaReference 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:26
+lambdaMutable 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:43
+lambdaDormant 12 1 9 0 9 clear
+lambdaSize 12 1 9 0 9 clear
+lambdaCapture 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:21
+lambdaNested 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:36
+lambdaMacro 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:12
+lambdaInt 12 1 9 0 9 clear
+lambdaLong 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:6:23
+lambdaDependent 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:59
+lambdaAlgorithm 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:5:59
+lambdaInlineAlgorithm 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:5:89
+lambdaEmptyRange 12 1 9 0 9 clear
+lambdaUnknownRange 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:5:149
+lambdaPublicAlgorithm 12 1 9 0 9 clear
+lambdaErased 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:5:117
+lambdaInlineErased 12 1 9 1 11 UNRESOLVED@src/orders/checkout.cpp:5:35
+lambdaInvoke 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:5:59
+lambdaApply 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:5:59
+lambdaPublicInvoke 12 1 9 0 9 clear
+lambdaPublicApply 12 1 9 0 9 clear
+constexprInitOff 12 1 9 0 9 clear
+constexprInitOn 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:64
+constexprSingle 12 1 9 0 9 clear
+constexprSetup 12 1 9 1 11 PRIVATE_ENTRY@src/orders/checkout.cpp:4:25
+PASS 72 C++ lifecycle programs and static witnesses
 
 > invaria-demo@0.6.0 test:holdouts
 > python3 -I compiler/test/holdouts.py --measure

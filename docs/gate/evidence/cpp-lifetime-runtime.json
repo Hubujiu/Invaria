@@ -1379,6 +1379,1149 @@
           "src/orders/guard.hpp:4:28"
         ]
       ]
+    },
+    {
+      "id": "lambdaPublic",
+      "sourceSHA256": "9c429cd50bf4d031963fc9ca32384b1e8451164861adf379147e822cd2ad256a",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda()",
+          "src/orders/checkout.cpp:4:12"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:24"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp:4:12"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaPrivate",
+      "sourceSHA256": "a88bb795cad99236f6b8423db3974f774cc4a9ed1f0cb7bb3c5a3f4e9d2fa766",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:24"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda()",
+          "src/orders/checkout.cpp:4:12"
+        ],
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:4:24"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp:4:12"
+        ],
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaCopy",
+      "sourceSHA256": "c441eb7cdcaca9463b7ea60124aaf8d28c3ee5498e466479f9d2d6d17c5f667a",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:26"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda()",
+          "src/orders/checkout.cpp:4:76"
+        ],
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:4:26"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp:4:14"
+        ],
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaReference",
+      "sourceSHA256": "6b44b833def397b4f0a7121d893063e553b16bd7eda0600e5deba2be20df219d",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:26"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda()",
+          "src/orders/checkout.cpp:4:82"
+        ],
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:4:26"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp:4:14"
+        ],
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaMutable",
+      "sourceSHA256": "cb1ac25ead2de503bd473504311245c86f8e2c63b09d3027bf25d4b7e1be5da8",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:43"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda()",
+          "src/orders/checkout.cpp:4:12"
+        ],
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:4:43"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp:4:12"
+        ],
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaDormant",
+      "sourceSHA256": "a0b6dff28f95ea92268c89ad73e33452880d5cce34367f94a4c91bba1fff8c39",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:72"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "lambdaSize",
+      "sourceSHA256": "f1a61c34f998e608c08abcf20407b812cc5e80d8c41ed16cdf79933fbb5af1d8",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:82"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "lambdaCapture",
+      "sourceSHA256": "34eed14bac39152a962c4ee02873f5412269ef76ab0476d731d65023a61575d1",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:21"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:4:21"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaNested",
+      "sourceSHA256": "029fe89f3e393c174943d3be985a5aa961f37c2dd86d721a082e8ca1d5ffcf32",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:36"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda()@79",
+          "src/orders/checkout.cpp:4:12"
+        ],
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda()@91",
+          "src/orders/checkout.cpp:4:24"
+        ],
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:4:36"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp:4:12"
+        ],
+        [
+          "lambda",
+          "src/orders/checkout.cpp:4:24"
+        ],
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaMacro",
+      "sourceSHA256": "ffabf7fb486cd1317a28b471d83efe97f59756d16d7ef3971d867a1a1107ee77",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:12"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda()",
+          "src/orders/checkout.cpp:4:12"
+        ],
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:4:12"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "APPLY",
+          "src/orders/checkout.cpp:2:9"
+        ],
+        [
+          "APPLY",
+          "src/orders/checkout.cpp:2:9"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaInt",
+      "sourceSHA256": "af3c4c8ed8e6998beb535efc616f125352564b5d1e1741e5e5a9b272e36306ae",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda<>(int)",
+          "src/orders/checkout.cpp:7:15"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:5:53"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp:4:14"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaLong",
+      "sourceSHA256": "8cb5bc132e9e27206b84c6124a8d6d9638b4e034ad048591dd132b73abc85463",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:6:23"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda<>(long)",
+          "src/orders/checkout.cpp:7:15"
+        ],
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:6:23"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp:4:14"
+        ],
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaDependent",
+      "sourceSHA256": "90f22a8e8ae9be811dcebb15947635daf38bf16a2064d6325c4e5c2460b4eda1",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:59"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda<>(Tag)",
+          "src/orders/checkout.cpp:4:94"
+        ],
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:4:59"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp:4:14"
+        ],
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaAlgorithm",
+      "sourceSHA256": "baf8279a47f45754aa51337c48bedbcc9aad0e000f54081a3fbce2c12272c78c",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:5:59"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda<>(Tag)",
+          "src/orders/checkout.cpp:5:100"
+        ],
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:5:59"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "std::for_each",
+          "src/orders/checkout.cpp:5:14"
+        ],
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaInlineAlgorithm",
+      "sourceSHA256": "901db4f5ebda17d185739c44c6e9104c5e6ddf04911014d4ab1f03868234a9ba",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:5:89"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda<>(Tag)",
+          "src/orders/checkout.cpp:5:18"
+        ],
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:5:89"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "std::for_each",
+          "src/orders/checkout.cpp:5:44"
+        ],
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaEmptyRange",
+      "sourceSHA256": "a9bff3e776f6c6151bdb0333ffb6bbaae81723eae1037c91c4659ec1efedb50c",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:5:139"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "lambdaUnknownRange",
+      "sourceSHA256": "32c4dfaf0641ae4c5f9a8b1c285058e8cf3b9be44b5f7071ef0007f386df3320",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [],
+      "unknown": [
+        "UNRESOLVED@src/orders/checkout.cpp:5:149"
+      ],
+      "trace": [],
+      "proof": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp:5:14"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaPublicAlgorithm",
+      "sourceSHA256": "4a945aa132bcc7cdfcb0cb62b5edfb078102fb39478387d364b0b67cfcc37ffd",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda(Tag)",
+          "src/orders/checkout.cpp:5:33"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:5:71"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "std::for_each",
+          "src/orders/checkout.cpp:5:59"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaErased",
+      "sourceSHA256": "c20eb2a4d49029b03395d686e675b87b9e2a03355278732c3bf5f0db33bd5f38",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [],
+      "unknown": [
+        "UNRESOLVED@src/orders/checkout.cpp:5:117"
+      ],
+      "trace": [],
+      "proof": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp:5:14"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaInlineErased",
+      "sourceSHA256": "f4d4990e1618b0649507ce3912a6b0aebd12053dc61493bdd9ec8eb60d79956f",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [],
+      "unknown": [
+        "UNRESOLVED@src/orders/checkout.cpp:5:35"
+      ],
+      "trace": [],
+      "proof": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp:5:35"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaInvoke",
+      "sourceSHA256": "93b9fad23be82e3d6bf6f7a9641414e9d357e3d9b1b6184eee20fba819af1e31",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:5:59"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda<>(Tag)",
+          "src/orders/checkout.cpp:5:94"
+        ],
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:5:59"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "std::invoke",
+          "src/orders/checkout.cpp:5:14"
+        ],
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaApply",
+      "sourceSHA256": "95a30573b2e3a3b01ec883cd6b2ecf86bba79c2ac5923cc3d05a996020e99425",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:5:59"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda<>(Tag)",
+          "src/orders/checkout.cpp:5:94"
+        ],
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:5:59"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "std::apply",
+          "src/orders/checkout.cpp:5:14"
+        ],
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaPublicInvoke",
+      "sourceSHA256": "4e71833ecfaddbb1724e5f3473db13887dcbab50dbb0142d09fb23fbd105c2bc",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda(int)",
+          "src/orders/checkout.cpp:5:68"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:5:32"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "std::invoke",
+          "src/orders/checkout.cpp:5:14"
+        ]
+      ]
+    },
+    {
+      "id": "lambdaPublicApply",
+      "sourceSHA256": "c2edf439b216195e5b1e8411226f1523011a9b38597ed2318c73b57a30a74f48",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "lambda",
+          "src/orders/checkout.cpp#lambda<>(int)",
+          "src/orders/checkout.cpp:5:69"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:5:33"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "std::apply",
+          "src/orders/checkout.cpp:5:14"
+        ]
+      ]
+    },
+    {
+      "id": "constexprInitOff",
+      "sourceSHA256": "63193a30429cb66ba962648a6fe81a34194f533b580094b16e4a5e0cfa91e420",
+      "flag": 0,
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:98"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "constexprInitOn",
+      "sourceSHA256": "63193a30429cb66ba962648a6fe81a34194f533b580094b16e4a5e0cfa91e420",
+      "flag": 1,
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:64"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:4:64"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
+    },
+    {
+      "id": "constexprSingle",
+      "sourceSHA256": "793ddf28fbad7362979d3f16949a00a6d3ae1d122a5cca68ec308b2b89cde1dc",
+      "measured": [
+        12,
+        1,
+        9,
+        0,
+        9
+      ],
+      "exit": 0,
+      "fail": [],
+      "unknown": [],
+      "trace": [
+        [
+          "call",
+          "src/inventory/api.cpp#Reserve",
+          "src/orders/checkout.cpp:4:70"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/api.cpp:7:50"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": []
+    },
+    {
+      "id": "constexprSetup",
+      "sourceSHA256": "dd4cf30317dca84ff7f1340e63d99f024e8c7dc59539b2aa537b82d0805fe3b1",
+      "measured": [
+        12,
+        1,
+        9,
+        1,
+        11
+      ],
+      "exit": 1,
+      "fail": [
+        "PRIVATE_ENTRY@src/orders/checkout.cpp:4:25"
+      ],
+      "unknown": [],
+      "trace": [
+        [
+          "destructor",
+          "src/inventory/worker.hpp#Worker::~Worker",
+          "src/orders/checkout.cpp:4:25"
+        ],
+        [
+          "call",
+          "src/inventory/api.cpp#Hold",
+          "src/inventory/worker.hpp:5:16"
+        ],
+        [
+          "write",
+          "src/ledger/data.cpp#Stock",
+          "src/inventory/api.cpp:12:17"
+        ]
+      ],
+      "proof": [
+        [
+          "Worker::~Worker",
+          "src/inventory/worker.hpp:5:5"
+        ]
+      ]
     }
   ]
 }

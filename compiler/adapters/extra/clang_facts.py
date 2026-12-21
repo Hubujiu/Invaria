@@ -10,6 +10,7 @@ from pathlib import Path
 import tempfile
 
 import clang.cindex as c
+import clang_closures
 import clang_lifetime
 import clang_sql
 
@@ -320,6 +321,8 @@ def classify(path, alias=False):
             break
         if k == K.CXX_UNARY_EXPR:  # sizeof
             return 'read', 'size'
+        if alias and clang_closures.copied_scalar(node, parent):
+            return 'read', 'capture'
         return 'unknown', k.name.lower()
     return ('unknown' if handle else 'read'), 'reference' if handle else 'value'
 
@@ -336,8 +339,10 @@ class Native:
     abi: object
 
     @classmethod
-    def capture(cls, n, cpp):
+    def capture(cls, n, cpp, closure=None):
         t = n.type.get_canonical()
+        if closure:
+            return cls((*identity(n), closure), cpp, closure, t.spelling, t.kind.name, None, False, None)
         if n.kind in clang_lifetime.special:
             return cls(identity(n), cpp, clang_lifetime.name(n), t.spelling, t.kind.name, None, False, None)
         item = t.element_type.spelling if t.kind.name in arrays else None
@@ -392,12 +397,12 @@ def extract(profile, files):
                 where = dict(where, proof=dict(where['proof'], occurrence=occurrences[key]))
         pending.append((where, caller, ref, kind, method, provenance))
 
-    def collect(roots, cpp):
+    def collect(roots, cpp, closure=None):
         for n in (child for top in roots for child in project_nodes(top)):
             file = file_of(n.location)
             if file not in files or not n.spelling or not definition(n):
                 continue
-            key = identity(n)
+            key = (*identity(n), closure) if closure else identity(n)
             if key in defs:
                 _, prior, offset, _, _ = defs[key]
                 if (prior['file'], offset) != (file, n.location.offset):
@@ -407,7 +412,7 @@ def extract(profile, files):
                 continue
             kind = 'function' if n.kind in functions else 'state'
             pos = annotate(macros, g, site(g, n, True), n)
-            defs[key] = (Native.capture(n, cpp), pos, n.location.offset, kind, n.brief_comment)
+            defs[key] = (Native.capture(n, cpp, closure), pos, n.location.offset, kind, n.brief_comment)
             names[file, defs[key][0].name].add(key)
 
     def resolve(ref, where):
@@ -431,6 +436,20 @@ def extract(profile, files):
 
     def visit(n, cpp, path, caller, aliases):
         if n.kind in literals or (n.kind.is_declaration() and library(n)):
+            return
+        if cpp and (n.kind == K.LAMBDA_EXPR or
+                    (n.kind in (K.DECL_REF_EXPR, K.MEMBER_REF_EXPR) and closures.definitions)):
+            if n.kind == K.LAMBDA_EXPR:
+                if not lifetime.project(n) or clang_lifetime.unevaluated(path):
+                    return
+                if not clang_closures.owner(n.type):
+                    g.problem(site(g,n), 'Unresolved C++ closure type')
+                    return
+            if forwarded := closures.observe(n, path, aliases):
+                target, call, detail = forwarded
+                where = annotate(macros, g, site(g, call, True), call)
+                closures.calls.append((target, where, caller, detail))
+        elif cpp and n.kind == K.CALL_EXPR and clang_closures.invocation(n.referenced) and clang_lifetime.unevaluated(path):
             return
         if sessions and n.kind==K.VAR_DECL:
             sessions.alias(n)
@@ -489,6 +508,10 @@ def extract(profile, files):
                         if info:=clang_sql.opaque(n,decl):
                             sql_actions.append((where,caller,dict(unbound=True,hint=info)))
                         candidates(where,decl,cpp,targets,"Unresolved C++ virtual dispatch " + decl.spelling)
+                elif cpp and clang_closures.invocation(decl):
+                    # The receiver of an immediate invocation is a child of
+                    # this call. Bind only after seeing the lambda expression.
+                    closures.calls.append((decl, where, caller))
                 elif decl and decl.kind in functions:
                     emit(where, caller, Native.capture(decl, cpp), 'call', provenance='const-pointer' if pointer else None)
                 else:
@@ -538,13 +561,45 @@ def extract(profile, files):
                         g.problem(where, "Indirect function reference " + decl.spelling)
             if n.kind in (K.ASM_STMT, K.MS_ASM_STMT):
                 g.problem(where, "Inline assembly is not modeled")
-        children = lifetime.branches(n) if cpp and n.kind == K.IF_STMT else enumerate(n.get_children())
+        if cpp and n.kind == K.LAMBDA_EXPR:
+            # The captures run now. The body runs via operator().
+            aliases = closures.definitions[clang_closures.owner(n.type)][1]
+            children = clang_closures.captures(n)
+        elif cpp and n.kind == K.IF_STMT:
+            children = lifetime.branches(n)
+        else:
+            children = enumerate(n.get_children())
         for i, child in children:
             visit(child, cpp, path + [(child, i)], caller, aliases)
 
+    def invoke(tu, decl, where, caller, detail='lambda'):
+        item = closures.definitions.get(decl.semantic_parent)
+        if item is None:
+            emit(where, caller, Native.capture(decl, True), 'call')
+            return
+        source, aliases = item
+        where.setdefault('proof', dict(kind='dispatch',detail=detail,origin=site(g,source)))
+        method = decl.get_definition()
+        if (not method or not lifetime.project(method) or identity(method) != identity(decl) or
+                not any(ch.kind == K.COMPOUND_STMT for ch in method.get_children())):
+            g.problem(where, 'Unresolved C++ closure definition')
+            return
+        if method not in closures.visited:
+            if len(closures.visited) >= 256:
+                g.problem(where, 'C++ closure specialization budget exceeded')
+                return
+            closures.register(method)
+            name = closures.visited[method]
+            collect([method], True, closure=name)
+            captured = clang_closures.body_aliases(source, method, aliases)
+            for i, child in enumerate(method.get_children()):
+                visit(child, True, [(tu.cursor,0),(method,0),(child,i)], (*identity(method), name), captured)
+        emit(where, caller, Native.capture(decl, True, closures.visited[method]), 'call', provenance='lambda')
+
     def process(tu, cpp):
-        nonlocal macros,sessions,lifetime
-        lifetime = clang_lifetime.Lifetimes(files,binary,unary) if cpp else None
+        nonlocal macros,sessions,lifetime,closures
+        lifetime = clang_lifetime.Lifetimes(g.sources,binary,unary) if cpp else None
+        closures = clang_closures.Closures(library,binary,unary) if cpp else None
         if any(h.include and h.include.name==clang_sql.API for h in tu.get_includes()):
             sessions=clang_sql.Sessions(binary,unary)
             if '/sqlite3-' not in g.data['engine']:
@@ -555,12 +610,20 @@ def extract(profile, files):
         collect(roots, cpp)
         for i, node in enumerate(roots):
             visit(node, cpp, [(tu.cursor, 0), (node, i)], None, {})
-        while lifetime and lifetime.instances:
+        while lifetime and (lifetime.instances or closures.calls):
+            if not lifetime.instances:
+                invoke(tu, *closures.calls.popleft())
+                continue
             key, instance = lifetime.instances.popitem()
             if key in lifetime.direct:
                 continue
             collect([instance], cpp)
             visit(instance, cpp, [(tu.cursor, 0), (instance, 0)], None, {})
+        if closures:
+            for use, source in closures.unresolved():
+                where = annotate(macros, g, site(g, use), use)
+                where.setdefault('proof', dict(kind='callback',detail='lambda',origin=site(g,source)))
+                g.problem(where, 'Unresolved C++ closure escape')
         if sessions:
             for where,owner,action in sessions.finish():
                 if where.get('proof',{}).get('kind')=='macro':
@@ -570,10 +633,11 @@ def extract(profile, files):
                         where=dict(where,proof=dict(where['proof'],occurrence=occurrences[key]))
                 sql_actions.append((where,owner,action))
             sessions=None
-        lifetime=None
+        lifetime=closures=None
 
     macros = {}
     lifetime = None
+    closures = None
     sessions = None
     occurrences = defaultdict(int)
     for tu, cpp in units(g):

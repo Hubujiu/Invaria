@@ -281,7 +281,7 @@ def strip(n):
     return n
 
 
-def index_expression(n, binary, unary, depth=0):
+def index_expression(n, binary, unary, depth=0, *, constexpr=False):
     """Admit only a closed, side-effect-free subset of integer expressions.
 
     Clang may evaluate some other expressions too, including the result of a
@@ -293,7 +293,13 @@ def index_expression(n, binary, unary, depth=0):
     if n.kind in (K.INTEGER_LITERAL, K.CXX_BOOL_LITERAL_EXPR):
         return True
     if n.kind == K.DECL_REF_EXPR:
-        return bool(n.referenced and n.referenced.kind == K.ENUM_CONSTANT_DECL)
+        ref = n.referenced
+        return bool(ref and (ref.kind == K.ENUM_CONSTANT_DECL or
+            (constexpr and ref.kind == K.VAR_DECL and ref.type.is_const_qualified() and
+             not ref.type.is_volatile_qualified())))
+    if constexpr and n.kind == K.CXX_UNARY_EXPR:
+        token = spelling_token(n)
+        return token and token.spelling in ('sizeof', 'alignof')
     if n.kind == K.BINARY_OPERATOR and binary(n) in (
         '+', '-', '*', '/', '%', '<<', '>>', '&', '^', '|', '==', '!=', '<', '>', '<=', '>=', '&&', '||'
     ):
@@ -303,11 +309,12 @@ def index_expression(n, binary, unary, depth=0):
     else:
         return False
     children = list(n.get_children())
-    return len(children) == arity and all(index_expression(x, binary, unary, depth + 1) for x in children)
+    return len(children) == arity and all(index_expression(x, binary, unary, depth + 1, constexpr=constexpr)
+                                          for x in children)
 
 
-def literal_index(n, binary, unary):
-    if not index_expression(n, binary, unary):
+def literal_index(n, binary, unary, *, constexpr=False):
+    if not index_expression(n, binary, unary, constexpr=constexpr):
         return
     # Use Clang type conversions and macro expansion, never parse integer text.
     result = evaluate(n)

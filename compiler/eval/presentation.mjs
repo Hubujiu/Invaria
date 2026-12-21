@@ -189,8 +189,10 @@ function lifetimeDetail(id,o){
     return source(file,text,1,text.split('\n').length,at.filter(s=>s.file===file))
   }
   const [before,,one,,two]=o.runtime
-  const why=o.unknown.length?'无法确认隐式调用的具体目标，需复核。':o.fail.length?
-    (o.trace[0]?.[0]==='destructor'?'订单离开作用域时，析构函数调用了库存内部方法。':
+  const why=id.startsWith('lambda')&&o.unknown.length?'闭包的执行范围或实际调用目标还不确定，需复核。':
+    o.unknown.length?'无法确认隐式调用的具体目标，需复核。':o.fail.length?
+    (o.trace.some(([kind])=>kind==='lambda')?'订单执行闭包时触发了库存内部调用。':
+      o.trace[0]?.[0]==='destructor'?'订单离开作用域时，析构函数调用了库存内部方法。':
       '订单创建或清理对象时调用了库存内部方法。'):o.trace.length?'路径经过库存公开入口。':'当前构建中没有找到写入路径。'
   const status=o.unknown.length?'需复核':o.fail.length?'违规拦截':'未见违规'
   const balances=quantities([before,one,two])

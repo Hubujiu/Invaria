@@ -8,7 +8,7 @@ constructor or destructor from the enclosing type alone.
 
 import clang.cindex as c
 
-from clang_proofs import dynamic, exact_objects, file_of, final, literal_index, strip
+from clang_proofs import dynamic, exact_objects, file_of, final, literal_index, spelling_token, strip
 
 
 K = c.CursorKind
@@ -270,16 +270,54 @@ class Lifetimes:
                 return member, owner.spelling
 
     def branches(self, stmt):
-        # CIndex shows both arms of discarded if-constexpr statements.
-        # Require a braced then-arm to exclude init-statements. An ordinary
-        # if(false) can still contain a label targeted by a goto.
+        # The condition follows any initializer, which must still run. Three
+        # children can mean either init/cond/then or cond/then/else. Locate
+        # the header boundary using Clang tokens, never by guessing from arity.
         items = list(stmt.get_children())
-        if len(items) in (2, 3) and items[1].kind == K.COMPOUND_STMT and items[0].type.kind == T.BOOL:
-            value = literal_index(items[0], self.binary, self.unary)
+        keyword = spelling_token(stmt)
+        if not keyword or keyword.spelling != 'if':
+            return enumerate(items)
+        start = keyword.location
+        source = file_of(start)
+        if source not in self.files:
+            return enumerate(items)
+        expanded = source != file_of(stmt.location) or start.offset != stmt.location.offset
+        end = len(self.files[source]) if expanded else stmt.extent.end.offset
+        if start.offset >= end:
+            return enumerate(items)
+        limit = c.SourceLocation.from_offset(stmt.translation_unit, start.file, min(end, start.offset + 4096))
+        extent = c.SourceRange.from_locations(start, limit)
+        tokens = (t for t in stmt.translation_unit.get_tokens(extent=extent) if t.kind != c.TokenKind.COMMENT)
+        # An ordinary if(false) can still contain a label targeted by a goto.
+        if any(getattr(next(tokens, None), 'spelling', '') != s for s in ('if','constexpr','(')):
+            return enumerate(items)
+        depth = 1
+        for token in tokens:
+            if token.spelling == '#':
+                break
+            depth += (token.spelling == '(') - (token.spelling == ')')
+            if depth:
+                continue
+            if expanded:
+                # An entire macro can share a single expansion location.
+                # In that case a second bool can be a condition or an arm.
+                if len(items) not in (2, 3) or (len(items) == 3 and items[1].type.kind == T.BOOL):
+                    break
+                then = 1
+            else:
+                inside = [x.location.offset < token.location.offset for x in items]
+                arms = inside.count(False)
+                if arms not in (1, 2) or not any(inside) or inside != sorted(inside, reverse=True):
+                    break
+                then = len(items) - arms
+            cond = items[then - 1]
+            if cond.type.kind != T.BOOL:
+                break
+            value = literal_index(cond, self.binary, self.unary, constexpr=True)
             if value is not None:
-                tokens = stmt.get_tokens()
-                if [getattr(next(tokens, None), 'spelling', '') for _ in range(2)] == ['if', 'constexpr']:
-                    return ((i, item) for i, item in enumerate(items) if i != (2 if value else 1))
+                discard = then + bool(value)
+                return ((i, item) for i, item in enumerate(items) if i != discard)
+            break
         return enumerate(items)
 
     def inspect(self, n, path):
