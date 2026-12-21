@@ -6,7 +6,7 @@ import {DatabaseSync} from 'node:sqlite'
 import knex from 'knex'
 import SQLiteClient from 'knex/lib/dialects/better-sqlite3/index.js'
 
-class SQLiteDriver extends DatabaseSync {
+export class SQLiteDriver extends DatabaseSync {
   prepare(text) {
     const stmt=super.prepare(text)
     return {reader:stmt.columns().length>0,run:params=>stmt.run(...params),all:params=>stmt.all(...params)}

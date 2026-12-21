@@ -3,6 +3,7 @@ import path from 'node:path'
 import { compare } from '../snapshot.mjs'
 import { sqliteBindings, sqliteDeclaration, sqliteDefinitions } from './sqlite-js.mjs'
 import { kyselyBindings, kyselyDeclarations, kyselyModules } from './kysely.mjs'
+import { knexBindings, knexDeclaration, knexDefinitions } from './knex.mjs'
 import { commonJS } from './commonjs.mjs'
 import { memberKeys, bindings } from './ecma-dispatch.mjs'
 import { reviewClient } from './unbound-js.mjs'
@@ -34,6 +35,7 @@ function programFor(sources, profile) {
   }
   function read(file) {
     if(file===sqliteDeclaration) return sqliteDefinitions
+    if(file===knexDeclaration)return knexDefinitions
     if(kyselyDeclarations.has(file))return kyselyDeclarations.get(file)
     if (path.dirname(file) === libs && /^lib\.[\w.]+\.d\.ts$/.test(path.basename(file)))
       return ts.sys.readFile(file)
@@ -49,6 +51,7 @@ function programFor(sources, profile) {
     resolveModuleNames(names, from) {
       return names.map(name => {
         if(name==='node:sqlite')return {resolvedFileName:sqliteDeclaration,extension:ts.Extension.Dts}
+        if(name==='knex')return {resolvedFileName:knexDeclaration,extension:ts.Extension.Dts}
         if(kyselyModules.has(name))return {resolvedFileName:kyselyModules.get(name),extension:ts.Extension.Dts}
         if (!/^\.\.?\//.test(name)) {
           if (!profile?.paths || !Object.keys(profile.paths).some(pattern=>{
@@ -99,7 +102,7 @@ const fn = n => ts.isFunctionLike(n) && n.body
 
 export const ecmascript = {
   id: 'ecmascript', languages: ['TypeScript', 'JavaScript'], extensions: ['.ts', '.js', '.mjs', '.cjs', '.tsx', '.jsx', '.mts'],
-  resolver:'TypeScript Program + TypeChecker + CommonJS + node:sqlite + Kysely', extract
+  resolver:'TypeScript Program + TypeChecker + CommonJS + node:sqlite + Kysely + Knex', extract
 }
 
 function extract(sources, profile) {
@@ -298,7 +301,9 @@ function extract(sources, profile) {
   const inspectClient=reviewClient(ts,{at,walk,unwrap,member,methodName,literal,prefix,symbol,target,isConst,
     dynamic,checker,program,declarations,queries:sqlite.queries,
     modeled:file=>file===sqliteDeclaration||kyselyDeclarations.has(file)})
-  const kysely=kyselyBindings(ts,files,{symbol,at,walk,problem,isConst,outer,unwrap,literal,scalar,sqlite,sdkReceiver,paths:profile?.paths})
+  const framework={symbol,at,walk,problem,isConst,outer,unwrap,literal,scalar,sqlite,sdkReceiver,paths:profile?.paths}
+  const kysely=kyselyBindings(ts,files,framework)
+  const knex=knexBindings(ts,files,{...framework,checker,member,methodName,dynamic})
   for (const file of files) {
     const nsUses = new Map()
     walk(file, n => {
@@ -317,12 +322,14 @@ function extract(sources, profile) {
       if(common.accepted.has(n) || common.namespace(n)) return
       if (fn(n)) {
         const to=declarations.get(n)
-        if (ts.isFunctionExpression(n) || ts.isArrowFunction(n)) indirect(n,to,from)
+        if(knex.callbacks.has(n))calls.push({...knex.callbacks.get(n),from,to})
+        else if (ts.isFunctionExpression(n) || ts.isArrowFunction(n)) indirect(n,to,from)
         from = to
       }
-      if ((sqlite.accepted.has(n)||kysely.accepted.has(n)) && ts.isImportDeclaration(n)) return
+      if ((sqlite.accepted.has(n)||kysely.accepted.has(n)||knex.accepted.has(n)) && ts.isImportDeclaration(n)) return
       sqlite.inspect(n,from)
       kysely.inspect(n,from)
+      knex.inspect(n,from)
       dynamic.escape(n)
       if (ts.isImportDeclaration(n) || (ts.isExportDeclaration(n) && n.moduleSpecifier)) {
         const mod = symbol(n.moduleSpecifier)?.valueDeclaration
@@ -364,7 +371,7 @@ function extract(sources, profile) {
             const decl = checker.getResolvedSignature(n)?.declaration
             const to = dynamic.callable(n,n.expression,decl)
             if (to) calls.push({ ...at(n), from, to })
-            inspectClient(n,from,decl,to)
+            if(!knex.claimed(n,from,decl))inspectClient(n,from,decl,to)
           }
         }
       }
@@ -392,5 +399,5 @@ function extract(sources, profile) {
   }
   symbols.sort((a, b) => compare(a.id, b.id))
   return { engine: 'typescript@' + ts.version, files: files.map(f => f.fileName), symbols, exports, imports, calls, accesses,
-    references, queries:sqlite.queries, tables:kysely.tables, problems }
+    references, queries:sqlite.queries, tables:[...kysely.tables,...knex.tables], problems }
 }

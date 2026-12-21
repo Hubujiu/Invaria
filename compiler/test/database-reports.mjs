@@ -10,6 +10,7 @@ import {asyncCases,asyncSource,callers,ownerSource} from './async-sqlalchemy-cas
 import {cases as kysely,specimen} from './kysely-cases.mjs'
 import * as tags from './tag-cases.mjs'
 import * as builders from './builder-cases.mjs'
+import * as knex from './knex-cases.mjs'
 import * as aio from './aiosqlite-cases.mjs'
 import * as jdbc from './jdbc-cases.mjs'
 import * as go from './gosql-cases.mjs'
@@ -21,6 +22,7 @@ const suites=[
   ['kysely',kysely,kysely.map(specimen)],
   ['tag',tags.cases,tags.probes],
   ['builder',builders.cases,builders.probes],
+  ['knex',knex.cases,knex.probes],
   ['aiosqlite',aio.cases,[aio.probes,aio.actual]],
   ['jdbc',jdbc.cases,jdbc.probes],['gosql',go.cases,go.probes],
   ...nativeSQL.map(s=>[s.ext+'-sql',s.cases,s.probes])
@@ -87,8 +89,18 @@ for(const [name,cases,source] of suites){
   const bytes=fs.readFileSync(path.join(input,file))
   const data=JSON.parse(bytes)
   const summary=check(data,cases)
-  if(name==='builder'){
+  if(name==='knex'||name==='builder')
     assert.equal(data.knex,JSON.parse(fs.readFileSync(path.join(root,'package.json'))).devDependencies.knex)
+  if(name==='knex')for(const r of data.records) {
+    const statements=r.sql.map(s=>s.trim().split(/[\s;]/)[0].toUpperCase())
+    const tx=['inTransaction','transactionRead','transactionReturn','transactionIdle'].includes(r.id)
+    const verbs=r.operation?[r.operation]:[]
+    assert.deepEqual(statements,tx?['BEGIN',...verbs,'COMMIT']:verbs,r.id)
+    assert.deepEqual(r.rows,r.id==='noRows'||r.operation==='SELECT'?[]:
+      r.id==='aliasInsert'?['INSERT','INSERT']:verbs,r.id)
+    if(r.classification==='write')assert.equal(r.sites[0][1],r.operation,r.id)
+  }
+  if(name==='builder'){
     for(const r of data.records){
       assert.equal(r.archive,r.id==='similar'?0:12,r.id)
       const verbs=r.sql.map(([s])=>s.trim().split(/\s+/)[0].toUpperCase()).filter(s=>['UPDATE','DELETE','INSERT'].includes(s))

@@ -14,7 +14,7 @@
 | 路由和规模 | [仓库导航](warehouse-bulk.txt) · [跨语言导航](hybrid-navigation.json) · [MCP 计量](mcp-tokens.json) · [增量与全量](benchmark.json) · [合成大图](scale.json) · [10,000 个文件](capacity.json) |
 | 多构建、分派与反射 | [场景](boundary-report.json) · [浏览器](boundary-browser.json) · [真实程序](language-runtime.json) · [运行日志](language-runtime.txt) · [宏模块重建](wasm-rebuild.txt) · [平台明细](rust-platforms.json) · [对照日志](rust-platforms.txt) |
 | 补充 PR | [调用记录](focused-replay.json) · [浏览器检查](focused-browser.json) · [C++ 虚调用](cpp-review.png) · [Knex 注入](knex-review.png) · [反射选方法](reflect-review.png) · [读与删](focused-reflect-runtime.json) · [运行日志](focused.txt) |
-| 数据库操作 | [汇总与用例摘要](database-reports.json) · [SQLAlchemy](sqlalchemy-runtime.json) · [异步执行和协程](async-sqlalchemy-runtime.json) · [aiosqlite 直接调用](aiosqlite-runtime.json) · [Kysely](kysely-runtime.json) · [Node 标签模板](tag-runtime.json) · [Knex 注入](builder-runtime.json) · [执行日志](orm.txt) |
+| 数据库操作 | [汇总与用例摘要](database-reports.json) · [SQLAlchemy](sqlalchemy-runtime.json) · [异步执行和协程](async-sqlalchemy-runtime.json) · [aiosqlite 直接调用](aiosqlite-runtime.json) · [Kysely](kysely-runtime.json) · [Node 标签模板](tag-runtime.json) · [Knex 直连](knex-runtime.json) · [原生驱动复核](knex-native.json) · [Knex 注入](builder-runtime.json) · [执行日志](orm.txt) |
 | 原生数据库与外部调用 | [C](c-sql-runtime.json) · [C++](cpp-sql-runtime.json) · [16 语言重放](client-replay.json) · [回调汇总成本](callback-cost.json) · [上游复验](holdouts.txt) |
 | 四语言共享账本 | [JDBC](jdbc-runtime.json) · [database/sql](gosql-runtime.json) · [外部客户端](opaque-runtime.json) · [执行日志](jdbc-runtime.txt) · [真实 PR](jdbc-pr.png) · [路由](jdbc-path.png) |
 | 离线交付 | [发行说明](../release.md) · [151 个固定依赖归档](assets.txt) · [历史 SQLite 环境差异](wal-comparison.txt) |

@@ -9,6 +9,7 @@ import * as asyncORM from '../test/async-sqlalchemy-cases.mjs'
 import * as kysely from '../test/kysely-cases.mjs'
 import * as tags from '../test/tag-cases.mjs'
 import * as builder from '../test/builder-cases.mjs'
+import * as knex from '../test/knex-cases.mjs'
 import * as aio from '../test/aiosqlite-cases.mjs'
 import * as jdbc from '../test/jdbc-cases.mjs'
 import * as go from '../test/gosql-cases.mjs'
@@ -48,10 +49,10 @@ export function database(record) {
     const m=run({[file]:body})
     observe(name,c,m.facts.accesses.filter(a=>a.file===file && (name!=='kysely' || a.from===file+'#'+c.id)),m.diagnostics,true)
   }
-  function shared(name,{cases,file,probes},m=run({[file]:probes})) {
+  function shared(name,{cases,file,probes,sites=jdbc.sites},m=run({[file]:probes})) {
     let count=0
     for(const c of cases) {
-      const {issues,effects}=jdbc.sites(m,c.id,file)
+      const {issues,effects}=sites(m,c.id,file)
       observe(name,c,effects,issues)
       count+=issues.length
     }
@@ -62,6 +63,7 @@ export function database(record) {
   for(const c of kysely.cases)individual('kysely',c,kysely.clientFile,input.sources[kysely.clientFile]+kysely.specimen(c))
   shared('tag',tags)
   shared('builder',builder)
+  shared('knex',knex)
   shared('aiosqlite',aio)
   const mixed=reader(fixture('jdbc').input)({...injected,...nativeSources,[jdbc.file]:jdbc.probes,[go.file]:go.probes})
   shared('jdbc',jdbc,mixed)

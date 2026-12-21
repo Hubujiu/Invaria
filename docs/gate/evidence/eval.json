@@ -2,13 +2,13 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 480,
-    "sha256": "8b6a043c56f03d54af50005c38eda4f1b22fce1b170bc7dd55310d4d4f62cadf",
-    "manifest": "f037f6813c159df363a8aa2d3900d4db55a4220c23f59a07bc9ee9aff8b0a051",
-    "database": "edf9af869904ca1838ebb09225cbd7b19e837723f3d649f8afb27275219139f6"
+    "files": 484,
+    "sha256": "0a22a660a6da47821c2750b9711d0ce6ad35c4665de5fe7d36bcefbf62ba5fd7",
+    "manifest": "56b84377e86a0534a9fe4009cd3933334f43a06862a9c1fbd18428a06b538b1a",
+    "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
   },
   "summary": {
-    "passed": 591,
+    "passed": 642,
     "failed": 0,
     "categories": {
       "policy": 31,
@@ -17,7 +17,7 @@
       "cli": 23,
       "mcp": 11,
       "navigation": 17,
-      "database": 345
+      "database": 396
     },
     "states": {
       "pass": 57,
@@ -62,11 +62,11 @@
     }
   },
   "database": {
-    "cases": 345,
-    "writes": 277,
-    "preciseWrites": 161,
-    "uncertainWrites": 116,
-    "nonWrites": 68,
+    "cases": 396,
+    "writes": 314,
+    "preciseWrites": 185,
+    "uncertainWrites": 129,
+    "nonWrites": 82,
     "reviewNonWrites": 3,
     "cohort": {
       "release": "0.5.0",
@@ -88,7 +88,7 @@
         "tag/escape",
         "tag/multiple"
       ],
-      "added": 25
+      "added": 76
     }
   },
   "rows": [
@@ -6021,6 +6021,881 @@
       }
     },
     {
+      "id": "database/knex/read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            6,
+            50
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/unused",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/compiled",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/lazy",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/direct",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            22,
+            50
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            22,
+            50
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/quoted",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            26,
+            55
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            26,
+            55
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/steps",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            33,
+            16
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            33,
+            16
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/increment",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            37,
+            54
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            37,
+            54
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/del",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            41,
+            31
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            41,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/remove",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            45,
+            50
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            45,
+            50
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/insert",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            49,
+            31
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            49,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/dynamic",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            53,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/dynamicTable",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            57,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/tableMethod",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            61,
+            12
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/dynamicRaw",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            65,
+            12
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/boundBuilder",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            69,
+            9
+          ],
+          [
+            "UNRESOLVED",
+            69,
+            78
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/returnedBuilder",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            73,
+            25
+          ],
+          [
+            "UNRESOLVED",
+            73,
+            37
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/apply",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            77,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            77,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/call",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            81,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            81,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/get",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            85,
+            46
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            85,
+            46
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/inTransaction",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            89,
+            69
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            89,
+            69
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/transactionRead",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            93,
+            58
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/transactionReturn",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            98,
+            54
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            98,
+            54
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/transactionIdle",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/promise",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            107,
+            66
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            107,
+            66
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/all",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            112,
+            22
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            112,
+            22
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/allSettled",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            116,
+            51
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            116,
+            51
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/changedSQL",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            121,
+            9
+          ],
+          [
+            "UNRESOLVED",
+            121,
+            9
+          ],
+          [
+            "UNRESOLVED",
+            121,
+            22
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/first",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            125,
+            38
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/selectAll",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            131,
+            10
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/lookup",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            135,
+            12
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/implicitRead",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            139,
+            9
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/raw",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            144,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            144,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/rawOnly",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/rawIdle",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/discard",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/toText",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/knex/alias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            167,
+            51
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            167,
+            51
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/local",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            175,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            175,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/changedField",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            179,
+            55
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            179,
+            55
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/asyncReturn",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            183,
+            32
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            183,
+            32
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/onThen",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            187,
+            31
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            187,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/onFinally",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            191,
+            31
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            191,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/noRows",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            195,
+            54
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            195,
+            54
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/aliasInsert",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            200,
+            32
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            200,
+            32
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/changedBuilder",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            204,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/changedAlias",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            210,
+            9
+          ],
+          [
+            "UNRESOLVED",
+            212,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/identifierBinding",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            217,
+            12
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/untrustedQuery",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            221,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/escapedHandle",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            226,
+            41
+          ],
+          [
+            "UNRESOLVED",
+            227,
+            13
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/knex/opaqueTerminal",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            233,
+            9
+          ],
+          [
+            "UNRESOLVED",
+            233,
+            9
+          ]
+        ]
+      }
+    },
+    {
       "id": "database/aiosqlite/open_only",
       "observed": {
         "classification": "none",
@@ -8537,5 +9412,5 @@
       }
     }
   ],
-  "sha256": "c82aaa67238c4d8370ea6cb95176fadf6fcb3274b058e6cdf01ce559f0af1550"
+  "sha256": "00fa058a905e2288ec03bb7f249349891a40ca0566b1e34b9fd8bc781abf3de8"
 }

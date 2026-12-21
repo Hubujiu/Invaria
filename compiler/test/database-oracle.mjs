@@ -10,7 +10,7 @@ export function compare(model,suite,observe) {
     assert.equal(id,c.id)
     assert.equal(operation,c.operation,id)
     assert.equal(remaining,c.qty,id)
-    const {issues,effects,kind}=sites(model,id,suite.file)
+    const {issues,effects,kind}=(suite.sites??sites)(model,id,suite.file)
     assert.equal(kind,c.expect,id)
     assert(effects.every(a=>a.binding===table && a.database==='warehouse.db'),id)
     if(operation && operation!=='SELECT') {

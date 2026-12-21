@@ -80,6 +80,14 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
       s.declarations.every(d=>program.isSourceFileDefaultLibrary(d.getSourceFile()))
   }
   const api=(n,owner,key)=>member(n) && methodName(n)===key && intrinsic(n.expression,owner) && !modified(target(n))
+  function promiseConsumer(ref) {
+    const array=ts.isArrayLiteralExpression(ref.parent)
+    const arg=array?outer(ref.parent):ref,n=arg.parent
+    if(!ts.isCallExpression(n)||n.questionDotToken||n.arguments.length!==1||n.arguments[0]!==arg)return
+    const fn=unwrap(n.expression)
+    const names=array?['all','allSettled','any','race']:['resolve']
+    for(const key of names)if(api(fn,'Promise',key)&&!fn.questionDotToken)return 'Promise.'+key
+  }
   function reflected(n) {
     if(!ts.isCallExpression(n)||n.arguments.length!==2||!api(unwrap(n.expression),'Reflect','get')) return
     const [obj,key]=n.arguments
@@ -419,5 +427,5 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
       consumed.add(n)
     }
   }
-  return {consumed,namespace,dispatch,reflectCall,escape,forwarded,reflected,callable,runtimeFunction}
+  return {consumed,namespace,dispatch,reflectCall,escape,forwarded,reflected,callable,runtimeFunction,promiseConsumer}
 }

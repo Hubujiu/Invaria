@@ -36,7 +36,7 @@ Rust 声明宏的 WASM 引擎随工具提供。[固定工具链、源码及重�
 
 `test:orm` 中的 SQLTagStore 实验需要提供 `DatabaseSync.createTagStore` 的 Node.js 版本。验证机和 CI 使用 24.22.3。CLI 做静态检查时不启动 SQLite。
 
-`npm run test:db:reports` 逐行核对[十组数据库记录](evidence/database-reports.json)与当前用例，检查编号、实际 SQL 或操作、余额、静态分类、门禁结论与定位，再从原始行重新计数。完整打包和 `test:reports` 会自动核对归档。这个核验不启动数据库。使用与记录相同的运行环境，可以重新生成数据并逐字节比较。
+`npm run test:db:reports` 逐行核对[十一组数据库记录](evidence/database-reports.json)与当前用例，检查编号、实际 SQL 或操作、余额、静态分类、门禁结论与定位，再从原始行重新计数。完整打包和 `test:reports` 会自动核对归档。这个核验不启动数据库。使用与记录相同的运行环境，可以重新生成数据并逐字节比较。
 
 ```sh
 unshare -Ucn npm run test:orm
