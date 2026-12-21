@@ -8,7 +8,7 @@
 | `npm run eval` | 重新提取源码，检查规则，运行固定样例和真实 CLI、MCP 客户端，测量导航成本 | 否 |
 | `npm run eval:check` | 重新执行上述测评，逐项核对 [归档结果](evidence/eval.json) 并要求规范化后的文件字节一致 | 否 |
 | `npm run eval:audit` | 在本地复核已生成的 JSON、摘要和交互页与当前源码及受审记录完全一致，不覆盖输出 | 否 |
-| `npm run test:map:eval` | 用离线 Chromium 检查桌面和手机上的筛选、展开 PR 证据和重置 | 否 |
+| `npm run test:map:eval` | 用离线 Chromium 检查桌面和手机的筛选、PR 证据、数据库执行行、单例链接、刷新和重置 | 否 |
 | `npm run eval:record` | 全部符合人工预期后才替换受审结果，不能修改预期 | 是 |
 
 ## 运行
@@ -26,6 +26,15 @@ npm run eval:audit
 ```
 
 成功后打开 `output/eval/index.html`，或读取同目录的 `summary.md` 和 `result.json`。失败返回非零并写入 `failure.json`，不会把上轮成功结果当成本轮结果。
+
+## 核对一次写入
+
+打开 `index.html` 中的「事务回滚」，可见同一行的 `tx.execute` 和 `tx.rollback`。第 165 行第 31 列触发 `OWNER_WRITE`。右侧按顺序列出事务开始、库存更新和回滚。行更新通知确实发生，余额最终仍是 12 件。[桌面截图](evidence/eval-database.png)和[手机截图](evidence/eval-database-mobile.png)来自同一份离线页面。
+
+- 用分类选择任一数据库客户端，也可直接点「其中保守拦截」的数字。上方计数随当前筛选结果重算。分类、模糊搜索和完整样例编号可以区分相似命名的方法。
+- 每条数据库记录包含精确源码片段和行列、静态判定及独立运行观测。SQL 跟踪、行更新通知和第二连接读数取决于驱动提供的证据。明确没有行通知、没有执行 SQL、未采集 SQL 文本是三种不同情况。
+- 复制「定位此例」的链接片段，例如 `#case/database/rusqlite/rollback`，拼接到同版本看板的路径后即可定位。页面可单文件离线打开。文件路径仅在对方也有对应文件时有效。
+- `summary.md` 按客户端区分精确拦截、写入需复核、非写入仍拦截和非写入放行。`eval:sync` 直接从[执行归档](evidence/database-reports.json)重算，验证每一例的执行与分类、坐标是否在对应函数内、原始观测及各组总数。`eval:check` 另从当前编译结果重建源码片段并核对整份报告。
 
 ## 哪些变化必须跟进
 

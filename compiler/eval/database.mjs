@@ -16,6 +16,7 @@ import * as go from '../test/gosql-cases.mjs'
 import * as rust from '../test/rusqlite-cases.mjs'
 import { nativeSources,nativeSQL } from '../test/native-sql-cases.mjs'
 import { injected } from '../test/opaque-clients.mjs'
+import { hash } from '../snapshot.mjs'
 
 function reader(input) {
   const extract=reviewExtractor()
@@ -27,7 +28,7 @@ function reader(input) {
 
 export function database(record) {
   const input=fixture('sqlalchemy').input,run=reader(input)
-  function observe(name,c,effects,issues,individual=false) {
+  function observe(name,c,m,file,effects,issues,individual=false) {
     const id='database/'+name+'/'+c.id
     const classification=issues.some(d=>d.status==='unknown')?'review':
       effects.some(a=>a.kind==='write')?'write':effects.length?'read':'none'
@@ -44,17 +45,33 @@ export function database(record) {
     const sites=effects.map(a=>[a.kind,a.method,a.line,a.column,
       ...(name==='async-sqlalchemy'?[a.proof.origin?.line??null]:[])])
     const gate=issues.map(d=>individual?d.rule:[d.rule,d.line,d.column])
-    record(id,{classification,sites,gate})
+    // Use the exact source from the compiled model, including the full
+    // function when preparation or lazy construction never executes.
+    const fn=m.facts.symbols.find(s=>s.id===file+'#'+c.id)
+    assert(fn,id+' missing source symbol')
+    const code=m.sources[file].split('\n').slice(fn.line-1,fn.end).join('\n')
+    const marks=issues.map(d=>[d.rule,d.line,d.column])
+    const primary=issues[0]??effects[0]
+    const proof=primary?.proof
+    const snippet={file,line:fn.line,code,sha256:hash(JSON.stringify([file,fn.line,code])),marks}
+    if(proof){
+      snippet.detail=proof.detail
+      if(proof.origin){
+        const {file,line,column}=proof.origin
+        snippet.origin={file,line,column}
+      }
+    }
+    record(id,{classification,sites,gate},{snippet})
   }
   function individual(name,c,file,body) {
     const m=run({[file]:body})
-    observe(name,c,m.facts.accesses.filter(a=>a.file===file && (name!=='kysely' || a.from===file+'#'+c.id)),m.diagnostics,true)
+    observe(name,c,m,file,m.facts.accesses.filter(a=>a.file===file && (name!=='kysely' || a.from===file+'#'+c.id)),m.diagnostics,true)
   }
   function shared(name,{cases,file,probes,sites=jdbc.sites},m=run({[file]:probes})) {
     let count=0
     for(const c of cases) {
       const {issues,effects}=sites(m,c.id,file)
-      observe(name,c,effects,issues)
+      observe(name,c,m,file,effects,issues)
       count+=issues.length
     }
     assert.equal(count,m.diagnostics.filter(d=>d.file===file).length,'Unattributed '+name+' diagnostics')

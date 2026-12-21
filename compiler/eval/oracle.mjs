@@ -80,6 +80,20 @@ function assertRows(manifest,rows) {
     assert(observed && typeof observed==='object' && !Array.isArray(observed) && Object.keys(observed).length,id+' missing observations')
     const spec=expected.get(id)
     if(spec)assert.deepEqual(observed,spec,'Mismatched evidence for '+id)
+    if(id.startsWith('database/')){
+      assert.deepEqual(row.runtime,manifest.runtime[id],'Mismatched execution for '+id)
+      const s=row.snippet
+      assert(s && typeof s.code==='string' && s.code && s.sha256===hash(JSON.stringify([s.file,s.line,s.code])),id+' source excerpt')
+      assert(typeof s.file==='string' && s.file.startsWith('src/') && !s.file.includes('..') &&
+        Number.isSafeInteger(s.line) && s.line>0,id+' source address')
+      const lines=s.code.split('\n')
+      for(const [line,column] of [...s.marks.map(x=>x.slice(1)),...observed.sites.map(x=>x.slice(2))]){
+        const text=lines[line-s.line]
+        assert(typeof text==='string' && Number.isSafeInteger(column) && column>0 && column<=text.length+1,
+          id+' position outside source excerpt at '+line+':'+column)
+      }
+      assert.deepEqual(s.marks.map((m,i)=>typeof observed.gate[i]==='string'?m[0]:m),observed.gate,id+' diagnostic positions')
+    }
     for(const k of ['fail','unknown','proposal'])for(const site of observed[k]??[])rules.add(site.split('@')[0])
     if(id.startsWith('project/') && id.endsWith('/public')){
       assert(row.adapters?.length,id+' missing adapters')

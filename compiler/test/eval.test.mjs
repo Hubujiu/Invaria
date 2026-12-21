@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { context, identity } from '../eval/inputs.mjs'
 import { receipt, validateReceipt, capabilityCheck, expectations } from '../eval/oracle.mjs'
 import { strictJSON } from '../snapshot.mjs'
+import { summarize } from '../eval/database-observations.mjs'
+import { dashboard, markdown } from '../eval/presentation.mjs'
 
 const active=context(), {manifest,inputs,database}=active
 const {capabilities:c}=manifest
@@ -101,4 +103,41 @@ test('same-size aggregate tampering and edited SDK observations invalidate the a
     fabricated.find(r=>r.id==='navigation/warehouse').observed[field]++
     assert.throws(()=>receipt(manifest,inputs,fabricated,database),message)
   }
+})
+
+test('database counts come from individual traces, including rollback and conservative false blocks',()=>{
+  const report=active.verify()
+  const measured=summarize(report.rows)
+  const {cohort,...totals}=report.database
+  assert.deepEqual(measured.totals,totals)
+  assert.deepEqual([...measured.groups.keys()].sort(),[...manifest.databaseSuites].sort())
+  assert.equal(measured.groups.get('builder').reviewNonWrites,3)
+  const get=id=>report.rows.find(r=>r.id==='database/rusqlite/'+id)
+  assert.equal(get('rollback').runtime.remaining,get('no_step').runtime.remaining)
+  assert.equal(get('rollback').runtime.hook,'UPDATE')
+  assert.equal(get('no_rows').runtime.hook,'')
+  assert.equal(get('no_rows').runtime.operation,'UPDATE')
+  assert.deepEqual(get('no_step').runtime.sql,[])
+  const forged=structuredClone(get('rollback'))
+  forged.observed={classification:'none',sites:[],gate:[]}
+  assert.throws(()=>summarize([forged]),/rollback/)
+  for(const change of [
+    r=>r.runtime.sql.pop(),r=>r.runtime.hook='',r=>r.runtime.remaining=0,
+    r=>r.snippet.line++,r=>r.snippet.marks[0][2]++,r=>r.snippet.code+=';'
+  ]){
+    const copy=structuredClone(report.rows)
+    const row=copy.find(r=>r.id===get('rollback').id)
+    change(row)
+    assert.throws(()=>receipt(manifest,inputs,copy,database),/Mismatched execution|diagnostic positions|source excerpt/)
+  }
+  assert(markdown(report).includes('Rust rusqlite'))
+  const html=dashboard(report)
+  assert.equal((html.match(/class="proof-grid"/g)??[]).length,database.cases)
+  assert(html.includes('<mark>tx.execute</mark>'))
+  const changed=structuredClone(report)
+  const row=changed.rows.find(r=>r.id===get('rollback').id)
+  row.runtime.sql[0]='</code><script>throw 0</script>'
+  row.snippet.detail='<img src=x>'
+  const safe=dashboard(changed)
+  assert(!safe.includes('<script>throw 0')&&!safe.includes('<img src=x>'))
 })

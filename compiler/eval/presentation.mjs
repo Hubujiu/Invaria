@@ -1,10 +1,11 @@
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import { handleFixture, client } from '../test/handle-cases.mjs'
+import { databaseTable, clientOptions, databaseView, classification } from './database-view.mjs'
 const style=fs.readFileSync(new URL('./style.css',import.meta.url),'utf8')
 const pct=(a,b)=>(100*(1-a/b)).toFixed(1)+'%'
 const titles={market:'商店',mixed:'五语言仓库',warehouse:'十六语言仓库'}
-export function markdown({summary:s,database:d,inputs,release,sha256}) {
+export function markdown({summary:s,database:d,inputs,release,sha256,rows}) {
   const p=s.projects
   return [
     '# Invaria '+release+' · 验收测评',
@@ -29,7 +30,8 @@ export function markdown({summary:s,database:d,inputs,release,sha256}) {
     '## 独立数据库观测',
     '',
     '本次重新分析 '+d.cases+' 个样例并核对归档。'+d.writes+' 次写入尝试中 '+d.preciseWrites+' 次精确、'+d.uncertainWrites+' 次复核。'+d.nonWrites+' 个非写入样本有 '+d.reviewNonWrites+' 次保守拦截。实时重放另行执行。',
-    '同组对比保留 '+d.cohort.cases+' 个旧样例，原有 '+d.cohort.writes+' 次写入中精确定位从 '+d.cohort.before+' 次变为 '+d.cohort.after+' 次。新增 '+d.cohort.added+' 个样例。',''
+    '同组对比保留 '+d.cohort.cases+' 个旧样例，原有 '+d.cohort.writes+' 次写入中精确定位从 '+d.cohort.before+' 次变为 '+d.cohort.after+' 次。新增 '+d.cohort.added+' 个样例。','',
+    ...databaseTable(rows),''
   ].join('\n')
 }
 const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约',jvm:'JVM 反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库'}
@@ -45,45 +47,90 @@ function handleDetail(id,o){
     ${o.alternate?'换用另一接收者后为 <b>'+esc(balance(o.alternate))+'</b>。':''}</p>
     <code>${client}</code><pre>${esc(code)}</pre>`
 }
-function row({id,observed:o,adapters}) {
+function row(record) {
+  const {id,observed:o,adapters,runtime}=record
   const [section,sample,scenario]=id.split('/')
   const jvm=section==='jvm'
+  const bucket=section==='database'?classification(o,runtime):''
   const status=jvm?(o.gate.length?(o.gate[0].startsWith('UNRESOLVED')?'需复核':'违规'):'无违规'):
-    ({review:'需复核',read:'读取',write:'写入拦截',none:'无表访问'})[o.classification]??
+    ({review:bucket==='false-block'?'保守误报':'需复核',read:'读取',write:'写入拦截',none:'无写入'})[o.classification]??
     (o.exit===undefined?'已验证':['放行','拦截','输入拒绝','独立审批'][o.exit])
   const evidence=[...o.fail??[],...o.unknown??[],...o.proposal??[]]
-  const explanation=evidence[0]??o.gate?.[0]?.toString()??o.sites?.[0]?.toString()??(o.entry?o.entry+' → '+o.write:o.signature??o.query??o.tool??o.command??
-    (adapters?'入口可达 · '+adapters.join(' / '):'查看详情'))
+  const mark=record.snippet?.marks[0]
+  const explanation=bucket?((mark?mark[0]+' · '+mark[1]+':'+mark[2]:(o.sites[0]?.[1]??'未发现写入'))+
+    '　库存 12 → '+(runtime.remaining??'无记录')):
+    evidence[0]??o.gate?.[0]?.toString()??o.sites?.[0]?.toString()??(o.entry?o.entry+' → '+o.write:o.signature??o.query??o.tool??o.command??
+      (adapters?'入口可达 · '+adapters.join(' / '):'查看详情'))
   const detail=JSON.stringify({...o,...(adapters?{adapters}:{})},null,2)
-  return `<details data-section="${section}" data-review="${o.classification==='review'?'db-review':o.unknown?.length?'unknown':o.review?'approval':''}"><summary>
+  const proof=bucket?databaseView(record,esc):`${jvm?handleDetail(sample,o):''}<pre>${esc(detail)}</pre>`
+  return `<details id="case/${esc(id)}" data-section="${esc(section)}" data-client="${bucket?'client-'+esc(sample):''}" data-bucket="${bucket}" data-review="${o.classification==='review'?'db-review':o.unknown?.length?'unknown':o.review?'approval':''}"><summary>
     <span>${sections[section]}</span><b>${esc(sample)}${scenario?' · '+esc(section==='project'?scenarios[scenario]:scenario):''}</b>
     <span class="result c${o.classification==='review'||jvm&&o.gate.length?1:o.exit}">${status}</span><code>${esc(explanation)}</code><i aria-hidden="true">＋</i></summary>
-    <div class="detail"><b>${esc(id)}</b>${jvm?handleDetail(sample,o):''}<pre>${esc(detail)}</pre></div></details>`
+    <div class="detail"><b>${esc(id)}</b>${proof}</div></details>`
 }
 function controls(){
   const all=[...document.querySelectorAll('details[data-section]')]
   const search=document.querySelector('input'),select=document.querySelector('select')
   const count=document.querySelector('output'),empty=document.querySelector('#empty')
-  function filter(){
+  const texts=all.map(el=>el.textContent.toLowerCase())
+  const info=document.querySelector('#breakdown')
+  function filter(target){
     const value=search.value.trim().toLowerCase(),group=select.value
-    let visible=0
-    for(const el of all){
-      const included=!group || el.dataset.section===group || el.dataset.review===group
-      el.hidden=!(included && el.textContent.toLowerCase().includes(value))
-      if(!el.hidden)visible++
+    let visible=0,db=0
+    const counts={'precise':0,'write-review':0,'false-block':0,'clean':0}
+    for(const [i,el] of all.entries()){
+      const {section,review,client,bucket}=el.dataset
+      const included=!group || [section,review,client,bucket].includes(group)
+      el.hidden=target?target!==el:!(included && texts[i].includes(value))
+      if(!el.hidden){
+        visible++
+        if(bucket){ counts[bucket]++; db++ }
+      }
     }
     count.textContent=visible+' / '+all.length
+    info.hidden=!db||db!==visible
+    for(const [key,n] of Object.entries(counts))info.querySelector('[data-count="'+key+'"]').textContent=n
     empty.hidden=visible>0
   }
-  search.addEventListener('input',filter)
-  select.addEventListener('change',filter)
+  function update(){
+    if(location.hash.startsWith('#case/') || location.hash.startsWith('#group/'))
+      history.replaceState(null,'','#results')
+    filter()
+  }
+  function follow(){
+    const row=document.getElementById(location.hash.slice(1))
+    if(location.hash.startsWith('#case/') && row?.matches('details')){
+      select.value=row.dataset.client||row.dataset.section
+      search.value=row.id.slice(5)
+      filter(row)
+      row.open=true
+      document.getElementById('results').scrollIntoView()
+    }else if(location.hash.startsWith('#group/')){
+      select.value=location.hash.slice(7)
+      search.value=''
+      filter()
+      document.getElementById('results').scrollIntoView()
+    }
+  }
+  window.addEventListener('hashchange',follow)
+  document.addEventListener('click',event=>{
+    const a=event.target.closest('a[href^="#"]')
+    if(a && a.hash===location.hash && /^#(?:case|group)\//.test(a.hash)){
+      event.preventDefault()
+      follow()
+    }
+  })
+  search.addEventListener('input',update)
+  select.addEventListener('change',update)
   document.querySelector('button').addEventListener('click',()=>{
     search.value=''
     select.value=''
-    filter()
+    for(const el of all)el.open=false
+    update()
     search.focus()
   })
   filter()
+  follow()
 }
 
 export function dashboard(report) {
@@ -110,18 +157,21 @@ ${[['正常项目',p.pass,'通过公开入口写入'],['直接写入',p.direct,'
 ${cost}
 <p>MCP 精简模式首次调用含工具说明，三组依次为 ${channels.map(c=>c.compactFirst).join('、')} Token。完整模式为 ${channels.map(c=>c.fullFirst).join('、')} Token。</p>
 </article><article><h2>数据库写入判定</h2>
-<p>重新分析 ${d.cases} 个样例，与实际运行记录逐项核对。</p>
+<p>重新分析 <a href="#group/database">${d.cases} 个样例</a>，与实际运行记录逐项核对。</p>
 <div class="db"><strong>${d.preciseWrites}<em> / ${d.writes} 次写入精确定位</em></strong>
 <div class="track"><div style="width:${d.preciseWrites*100/d.writes}%"></div></div></div>
 <div class="legend">${d.uncertainWrites} 次写入需复核</div>
 <div class="stat"><span>非写入样本</span><b>${d.nonWrites} 次</b></div>
-<div class="stat"><span>其中保守拦截</span><b>${d.reviewNonWrites} 次</b></div>
+<div class="stat"><span>其中保守拦截</span><a href="#group/false-block">${d.reviewNonWrites} 次 ↗</a></div>
 <p>固定 ${d.cohort.cases} 个旧样例，精确写入从 ${d.cohort.before} 次提升至 ${d.cohort.after} 次。另有 ${d.cohort.added} 个新增样例。</p>
 </article></section>
 <article id="results"><div class="toolbar"><h2>逐项证据 <output aria-live="polite"></output></h2>
-<select aria-label="分类"><option value="">全部分类</option>${options}<option value="unknown">架构证据不足</option><option value="db-review">数据库复核</option><option value="approval">涉及审批</option></select>
+<select aria-label="分类"><option value="">全部分类</option>${options}<option value="unknown">架构证据不足</option><option value="approval">涉及审批</option>
+<optgroup label="数据库判定"><option value="precise">写入精确拦截</option><option value="db-review">数据库复核</option><option value="write-review">写入需复核</option><option value="false-block">非写入仍拦截</option><option value="clean">非写入放行</option></optgroup>
+<optgroup label="数据库客户端">${clientOptions(rows,esc)}</optgroup></select>
 <input type="search" aria-label="查找证据" placeholder="查规则、语言或文件路径"><button>重置</button></div>
-<p>展开一行查看门禁、PR 或导航证据。JVM 反射按方法核对源码和库存变化，共 ${s.jvm.runs} 组实测。</p>
+<p>展开查看源码、运行结果与判定。试试 <a href="#case/database/rusqlite/rollback">事务回滚</a>、<a href="#case/database/tag/late">延迟写入</a> 或 <a href="#case/jvm/openReceiver">动态分派</a>。</p>
+<div id="breakdown" hidden>${Object.entries({precise:'明确越权','write-review':'写入需复核','false-block':'保守误报',clean:'非写入放行'}).map(([key,label])=>`<span>${label} <b data-count="${key}"></b></span>`).join('')}</div>
 ${rows.map(row).join('')}<p hidden id="empty">未找到匹配项，试试重置筛选。</p></article>
 <footer>受测文件 ${inputs.files} 项 · 摘要 ${esc(inputs.sha256)}<br>测评结果 SHA-256 ${esc(sha256)}</footer></main>
 <script>${script}</script></body></html>\n`

@@ -4,7 +4,7 @@
 
 [运行指南](docs/gate/README.md) · [分派、宏、反射与数据库](docs/gate/boundaries.md) · [适配能力](docs/gate/interop.md) · [开发适配器](docs/gate/adapters.md) · [CI 与 MCP](docs/gate/production.md) · [验收记录](docs/gate/verification.md) · [AEL 与 Codebase Memory 实测](docs/gate/comparison.md) · [构建发行包](docs/gate/release.md)
 
-**0.6.0** 增加依赖约束、公开签名和[可核验的业务测试](docs/gate/contracts.md)。运行 `npm run demo:contracts` 后打开 `output/contracts/retry/index.html`，可以看到删除防重复扣库存逻辑后，库存为何从 12 减到 6。原生构建示例中，同一条预留操作在默认构建上剩 9 件，在快速构建上只剩 8 件。[查看签名结果与对应 PR](docs/gate/evidence/contract-fast.png)。运行[版本同步测评](docs/gate/eval.md)可查看正常、越权和证据不足三类结果，以及实际 CLI 与 MCP 导航成本。
+**0.6.0** 增加依赖约束、公开签名和[可核验的业务测试](docs/gate/contracts.md)。运行 `npm run demo:contracts` 后打开 `output/contracts/retry/index.html`，可以看到删除防重复扣库存逻辑后，库存为何从 12 减到 6。原生构建示例中，同一条预留操作在默认构建上剩 9 件，在快速构建上只剩 8 件。[查看签名结果与对应 PR](docs/gate/evidence/contract-fast.png)。运行[版本同步测评](docs/gate/eval.md)可查看正常、越权和证据不足三类结果，以及实际 CLI 与 MCP 导航成本。[事务回滚](docs/gate/evidence/eval-database.png)把越权写入行、执行过的 SQL 和最终余额放在一起。
 
 打开完整版根目录的 `Invaria-16.html`，或在源码仓库完成 `npm run verify:all` 后打开 `output/Invaria-16.html`。可以切换 34 个 Git 项目、220 份场景地图，在业务说明、源码位置、PR 差异与 Agent 片段间下钻。
 

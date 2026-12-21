@@ -121,8 +121,9 @@ export function context(rev) {
     groups[name]=config(source,archive+file).records
   }
   assert.deepEqual(Object.keys(groups).sort(),[...manifest.databaseSuites].sort(),'Database coverage changed')
-  const {expected,cohort}=databaseCases(config(source,'compiler/eval/database-baseline.json'),groups,db.totals)
+  const {expected,runtime,cohort}=databaseCases(config(source,'compiler/eval/database-baseline.json'),groups,db.totals,db.suites)
   manifest.observations=expected
+  manifest.runtime=runtime
   const measurements={...db.totals,cohort}
   const inputs={...identity(source),manifest:hash(source.get('compiler/eval/manifest.json')),database:hash(source.get(database))}
   return {manifest,inputs,database:measurements,verify:()=>validateReceipt(config(source,reviewed),manifest,inputs,measurements)}

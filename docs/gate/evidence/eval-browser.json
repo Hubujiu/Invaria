@@ -1,7 +1,7 @@
 {
   "browser": "156.0.8078.79",
   "offline": true,
-  "sha256": "1f9254f7890beb7f5282f067beffb33a058cf7426af77aa82fe89edd11ccb38b",
+  "sha256": "17da8c0669d79c373356f5747cb66abb3b369359a3703538873ba46f28de166a",
   "checks": [
     {
       "viewport": {
@@ -11,7 +11,13 @@
       "filters": true,
       "reset": true,
       "policyEvidence": true,
-      "jvmBalances": true
+      "jvmBalances": true,
+      "databaseSnippets": 469,
+      "sharedCase": true,
+      "rollback": true,
+      "lateCursor": true,
+      "inactiveCursor": true,
+      "falseBlocks": true
     },
     {
       "viewport": {
@@ -21,7 +27,13 @@
       "filters": true,
       "reset": true,
       "policyEvidence": true,
-      "jvmBalances": true
+      "jvmBalances": true,
+      "databaseSnippets": 469,
+      "sharedCase": true,
+      "rollback": true,
+      "lateCursor": true,
+      "inactiveCursor": true,
+      "falseBlocks": true
     }
   ],
   "errors": []

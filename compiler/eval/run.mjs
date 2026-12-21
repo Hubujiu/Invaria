@@ -46,7 +46,8 @@ async function evaluate() {
     return describe(report,'audit')
   }
   fs.mkdirSync(out,{recursive:true})
-  for(const name of ['result.json','summary.md','index.html','failure.json','browser.json','eval.png','eval-mobile.png','eval-jvm.png'])
+  for(const name of ['result.json','summary.md','index.html','failure.json','browser.json','eval.png','eval-mobile.png',
+    'eval-jvm.png','eval-database.png','eval-database-mobile.png'])
     fs.rmSync(path.join(out,name),{force:true})
   const work=fs.mkdtempSync(path.join(os.tmpdir(),'invaria-eval-'))
   const rows=[]
@@ -60,7 +61,7 @@ async function evaluate() {
       const oracle=expected.get(id)
       if(oracle)assert.deepEqual(observed,oracle,id)
       expected.delete(id)
-      rows.push({id,observed,...extra})
+      rows.push({id,observed,...extra,...(manifest.runtime[id] && {runtime:manifest.runtime[id]})})
     }
     // Replay the DB evidence validator against archived independent observations.
     // Live database execution is a separate acceptance job.

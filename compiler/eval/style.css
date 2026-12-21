@@ -89,3 +89,44 @@ article,.cards article{padding:15px 13px;border-radius:10px}
 button,input,select{padding:6px 7px;font-size:12px}
 summary b{overflow-wrap:anywhere}
 }
+
+#results{scroll-margin-top:16px}
+#results select{max-width:100%}
+#breakdown{display:flex;gap:8px 18px;flex-wrap:wrap;margin:0 0 12px;color:var(--quiet);font-size:13px}
+#breakdown[hidden]{display:none}
+#breakdown b{margin-left:3px;color:var(--ink);font-variant-numeric:tabular-nums}
+#breakdown b[data-count=precise],details[data-bucket=precise] .result{color:#b13939}
+#breakdown b[data-count=write-review],#breakdown b[data-count=false-block]{color:#9a5205}
+#breakdown b[data-count=clean]{color:var(--green)}
+details[data-bucket=precise] .result{background:#fff0ec}
+details[open] summary{background:#f6f8ff}
+.proof-title{display:flex;gap:12px;justify-content:space-between;margin:7px 0 15px}
+.proof-title b{font-weight:500}
+.proof-title a{white-space:nowrap;font-size:13px}
+#results p a{white-space:nowrap}
+.proof-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.proof-grid section{border:1px solid var(--rule);background:white;min-width:0;border-radius:9px;padding:16px}
+.proof-grid h3{font-size:14px;line-height:1.4;margin:0 0 10px}
+.proof-grid small{margin-top:5px;font-size:12px}
+.proof-grid .coords{font-size:13px;color:var(--quiet);margin:0 0 8px}
+.proof-grid .filename{font-size:12px}
+.proof-grid .source{padding:8px 0;background:#f5f8fd;border-radius:6px;margin-bottom:10px;line-height:1.82}
+.src-line{display:grid;grid-template-columns:3.6em minmax(0,1fr);padding-right:6px}
+.lineno{text-align:right;color:#626e89;padding-right:12px;user-select:none}
+.src-line mark{background:#ffefc1;color:#693b03}
+.balance{color:var(--quiet);margin:8px 0}
+.balance b{font-size:18px;color:var(--ink);margin-left:6px}
+.statements{padding:0;margin:8px 0 12px;list-style-position:inside;font-size:12px}
+.statements li{background:#f5f8fd;border-radius:5px;padding:7px 9px;margin-bottom:4px}
+.statements li::marker{color:var(--quiet)}
+@media(max-width:840px){
+.proof-grid{grid-template-columns:1fr;gap:8px}
+.proof-grid section,.detail{padding:12px}
+.proof-title{flex-wrap:wrap;gap:6px}
+.proof-title a{margin-left:0}
+.proof-grid .source{font-size:11px}
+.src-line{grid-template-columns:2.8em minmax(0,1fr)}
+.lineno{padding-right:7px}
+#breakdown{gap:4px 12px;font-size:12px}
+#results select{width:44%}
+}
