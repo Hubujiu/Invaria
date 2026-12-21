@@ -1,0 +1,272 @@
+{
+  "version": "0.6.0",
+  "archiveSHA256": "8946cf420c2ae10dadb4f4e48c66d92d50bc2fdd05dcac4135825c45aadccad4",
+  "sealSHA256": "b195467d7773df263358a5d5c9679f2f4409fd8ae05fa77c5a16f0c5a54e02dd",
+  "rowsSHA256": "b00dc32188a11741708ddb135add944f39ff0f1320ef1fd538e432da2ff3b51e",
+  "offline": true,
+  "emptyInitialCache": true,
+  "tools": {
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "git": "git version 2.56.1",
+    "bundled": {
+      "@dagrejs/dagre": "2.0.4",
+      "diff": "8.0.4",
+      "typescript": "5.9.3"
+    }
+  },
+  "stats": {
+    "check": 16,
+    "pr": 16,
+    "verify": 32,
+    "badPinRejected": 2
+  },
+  "columns": [
+    "checkExit",
+    "prExit",
+    "added",
+    "retained",
+    "fixed",
+    "requiresApproval"
+  ],
+  "ts": {
+    "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+    "matched": 30,
+    "isolated": 4,
+    "commits": 9,
+    "matrix": {
+      "plain": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        false
+      ],
+      "bypass": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        false
+      ],
+      "choice": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        false
+      ],
+      "rest": [
+        1,
+        1,
+        2,
+        0,
+        0,
+        false
+      ],
+      "repair": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        false
+      ],
+      "relaxBlocked": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        true
+      ],
+      "relaxClean": [
+        0,
+        3,
+        0,
+        0,
+        0,
+        true
+      ],
+      "full": [
+        1,
+        1,
+        25,
+        0,
+        0,
+        false
+      ]
+    },
+    "details": {
+      "paramPlain": {
+        "gate": [],
+        "targets": [],
+        "sealedBalance": [
+          12,
+          12
+        ]
+      },
+      "paramDirect": {
+        "gate": [
+          "PRIVATE_ENTRY@4:21"
+        ],
+        "targets": [
+          "src/inventory/api.ts#charged@9.3"
+        ],
+        "sealedBalance": [
+          11,
+          10
+        ]
+      },
+      "paramChoice": {
+        "gate": [
+          "UNRESOLVED@108:21"
+        ],
+        "targets": [],
+        "sealedBalance": [
+          11,
+          11
+        ]
+      },
+      "paramRest": {
+        "gate": [
+          "PRIVATE_ENTRY@120:21",
+          "PRIVATE_ENTRY@120:21"
+        ],
+        "targets": [
+          "src/inventory/api.ts#charged@18.3",
+          "src/inventory/api.ts#units@16.3"
+        ],
+        "sealedBalance": [
+          11,
+          10
+        ]
+      }
+    },
+    "primaryManifestsSHA256": "ff4b414efb0b2a80349c90a863ad33b94ba4e327f9c17e12b870f7729b8aa40b",
+    "verifiedManifestsSHA256": "ff4b414efb0b2a80349c90a863ad33b94ba4e327f9c17e12b870f7729b8aa40b"
+  },
+  "js": {
+    "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+    "matched": 30,
+    "isolated": 4,
+    "commits": 9,
+    "matrix": {
+      "plain": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        false
+      ],
+      "bypass": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        false
+      ],
+      "choice": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        false
+      ],
+      "rest": [
+        1,
+        1,
+        2,
+        0,
+        0,
+        false
+      ],
+      "repair": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        false
+      ],
+      "relaxBlocked": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        true
+      ],
+      "relaxClean": [
+        0,
+        3,
+        0,
+        0,
+        0,
+        true
+      ],
+      "full": [
+        1,
+        1,
+        25,
+        0,
+        0,
+        false
+      ]
+    },
+    "details": {
+      "paramPlain": {
+        "gate": [],
+        "targets": [],
+        "sealedBalance": [
+          12,
+          12
+        ]
+      },
+      "paramDirect": {
+        "gate": [
+          "PRIVATE_ENTRY@4:58"
+        ],
+        "targets": [
+          "src/inventory/api.js#charged@9.3"
+        ],
+        "sealedBalance": [
+          11,
+          10
+        ]
+      },
+      "paramChoice": {
+        "gate": [
+          "UNRESOLVED@108:58"
+        ],
+        "targets": [],
+        "sealedBalance": [
+          11,
+          11
+        ]
+      },
+      "paramRest": {
+        "gate": [
+          "PRIVATE_ENTRY@120:58",
+          "PRIVATE_ENTRY@120:58"
+        ],
+        "targets": [
+          "src/inventory/api.js#charged@18.3",
+          "src/inventory/api.js#units@16.3"
+        ],
+        "sealedBalance": [
+          11,
+          10
+        ]
+      }
+    },
+    "primaryManifestsSHA256": "8490ffbaba7d20c98ca8995fc576e021775873f68e8cc62eebff302b308796df",
+    "verifiedManifestsSHA256": "8490ffbaba7d20c98ca8995fc576e021775873f68e8cc62eebff302b308796df"
+  }
+}
