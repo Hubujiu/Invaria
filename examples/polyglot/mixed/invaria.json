@@ -1,0 +1,16 @@
+{
+  "modules": {
+    "orders": "src/orders",
+    "inventory": "src/inventory",
+    "returns": "src/returns",
+    "stores": "src/stores",
+    "packing": "src/packing",
+    "ledger": "src/ledger"
+  },
+  "entities": {
+    "stock": { "binding": "ledger#Stock", "owner": "inventory", "public": ["Reserve"] },
+    "quarantine": { "binding": "ledger#Returned", "owner": "returns", "public": ["Receive"] },
+    "shelf": { "binding": "ledger#Shelf", "owner": "stores", "public": ["Sell"] },
+    "boxes": { "binding": "ledger#Boxes", "owner": "packing", "public": ["Reserve"] }
+  }
+}

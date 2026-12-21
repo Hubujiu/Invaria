@@ -1,0 +1,251 @@
+> invaria-demo@0.3.0 verify:extended
+> npm run test:extended && npm run accept:extended && npm run accept:warehouse && npm run test:map:extended
+
+
+> invaria-demo@0.3.0 test:extended
+> node --test compiler/test/extended.mjs compiler/test/interop.mjs compiler/test/upstream.mjs compiler/test/ci-extended.mjs
+
+✔ trusted base alone checks a foreign state, ignores candidate toolchain, and requires separate approval (1797.877101ms)
+✔ Git batch snapshots match disk for duplicate, empty, UTF-8 and multi-batch blobs (553.647896ms)
+✔ a long line in a multilingual patch includes the actionable write in bounded navigation (101.002987ms)
+✔ c carries aliases through views and blocks uncertain origins (91.147337ms)
+✔ cpp carries aliases through views and blocks uncertain origins (292.653967ms)
+✔ rs carries aliases through views and blocks uncertain origins (89.585043ms)
+✔ c rejects malformed files; neither comments nor literal spellings create calls (234.078103ms)
+✔ c positions agree after non-BMP text and CRLF input (330.778178ms)
+✔ cpp rejects malformed files; neither comments nor literal spellings create calls (238.004132ms)
+✔ cpp positions agree after non-BMP text and CRLF input (109.697088ms)
+✔ rust rejects malformed files; neither comments nor literal spellings create calls (215.890386ms)
+✔ rust positions agree after non-BMP text and CRLF input (105.797059ms)
+✔ csharp rejects malformed files; neither comments nor literal spellings create calls (200.506451ms)
+✔ csharp positions agree after non-BMP text and CRLF input (108.607699ms)
+✔ kotlin rejects malformed files; neither comments nor literal spellings create calls (177.065958ms)
+✔ kotlin positions agree after non-BMP text and CRLF input (82.484434ms)
+✔ scala rejects malformed files; neither comments nor literal spellings create calls (194.354751ms)
+✔ scala positions agree after non-BMP text and CRLF input (93.844297ms)
+✔ swift rejects malformed files; neither comments nor literal spellings create calls (204.688471ms)
+✔ swift positions agree after non-BMP text and CRLF input (90.314507ms)
+✔ php rejects malformed files; neither comments nor literal spellings create calls (363.844089ms)
+✔ php positions agree after non-BMP text and CRLF input (88.274174ms)
+✔ ruby rejects malformed files; neither comments nor literal spellings create calls (189.005215ms)
+✔ ruby positions agree after non-BMP text and CRLF input (103.817863ms)
+✔ lua rejects malformed files; neither comments nor literal spellings create calls (228.130387ms)
+✔ lua positions agree after non-BMP text and CRLF input (96.687204ms)
+✔ dart rejects malformed files; neither comments nor literal spellings create calls (179.91337ms)
+✔ dart positions agree after non-BMP text and CRLF input (99.343282ms)
+✔ typed alias and label changes follow the declaration, not an inventory keyword (1016.668899ms)
+✔ native aliases, macro expansion and physical lines survive preprocessing (378.067126ms)
+✔ Clang cannot read host includes or accept nondeterministic preprocessing (361.497355ms)
+✔ standard-library AST identifies container operations without exporting system symbols (412.301392ms)
+✔ native references, overloads and indirect dispatch never invent a public target (406.05616ms)
+✔ Rust use trees, lexical shadowing, unknown escapes and dynamic dispatch (512.278499ms)
+✔ CST grouped assignments and interpolation are evaluated, strings and parameter shadows are not (1365.864157ms)
+✔ TSX/JSX source variants use actual compiler symbols and JSX syntax (420.219756ms)
+✔ root files and Rust re-exports work without language-specific policy; nested additions remain unowned (196.49208ms)
+✔ PHP resolves absolute, aliased and case-insensitive classes, respecting property case (419.466609ms)
+✔ Rust link_name → C++ extern → C → exact storage, no name-only join (229.306501ms)
+✔ Rust FFI state alias, borrowed pointer, ABI shape and hidden entry share the gate (810.103564ms)
+✔ ABI absence, mangling, unknown ABI, signedness, arity and duplicates do not become calls (1660.821865ms)
+✔ C caller accepts explicit Rust ABI exports only and honors symbol renaming (1252.094098ms)
+✔ foreign binding results do not depend on file enumeration (415.730807ms)
+✔ foreign symbols resolve through Rust modules and use aliases, never just the short name (399.038596ms)
+✔ wrong use-site arity and non-SysV function declarations never become ABI edges (555.99567ms)
+✔ qualified C pointers and lengths match Rust, mutability cannot be silently changed (306.609055ms)
+✔ explicit ctypes prototypes bridge Python → Rust → C++ → C, including state binding and private access (1389.753587ms)
+✔ ctypes requires a static library, complete compatible prototypes and unambiguous declarations (5284.216797ms)
+✔ ctypes scalar reads, foreign writes, lexical shadows and ambiguous escapes are distinguished (1082.407224ms)
+c-link-to-rust-dylib {"pairs":[["src/bar.c#main","src/foo.rs#foo","void()"]],"problems":[]}
+c-link-to-rust-staticlib {"pairs":[["src/bar.c#main","src/foo.rs#foo","void()"]],"problems":[]}
+c-static-dylib {"pairs":[["src/bar.rs#main","src/foo.rs#rsfoo",null]],"problems":[{"file":"src/foo.rs","line":9,"column":14,"message":"C ABI foo incompatible or unsupported signature void() vs i32()"}]}
+c-static-rlib {"pairs":[["src/bar.rs#main","src/foo.rs#rsfoo",null]],"problems":[{"file":"src/foo.rs","line":9,"column":14,"message":"C ABI foo incompatible or unsupported signature void() vs i32()"}]}
+interdependent-c-libraries {"pairs":[["src/bar.c#bar","src/foo.c#foo",null],["src/bar.rs#doit","src/bar.c#bar","void()"],["src/foo.rs#doit","src/foo.c#foo","void()"],["src/main.rs#main","src/bar.rs#doit",null]],"problems":[]}
+✔ rust-lang/rust 1.85.0 offline source slice c-link-to-rust-dylib (213.07972ms)
+✔ rust-lang/rust 1.85.0 offline source slice c-link-to-rust-staticlib (177.114803ms)
+✔ rust-lang/rust 1.85.0 offline source slice c-static-dylib (175.301947ms)
+✔ rust-lang/rust 1.85.0 offline source slice c-static-rlib (176.519744ms)
+✔ rust-lang/rust 1.85.0 offline source slice interdependent-c-libraries (186.354416ms)
+ℹ tests 54
+ℹ suites 0
+ℹ pass 54
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13524.106307
+
+> invaria-demo@0.3.0 accept:extended
+> node compiler/test/polyglot.mjs --extended
+
+c good exit 0 identical 441c396a6310
+c pr exit 1 identical 618c2971c3e0
+c fixed exit 0 identical 9b180f1d39a9
+c unknown exit 1 identical a673bc133f18
+c private exit 1 identical 03cef463e41c
+c relaxed exit 1 identical 079b0e60f7c8
+c review exit 3 identical fdd51f0acc0a
+c route exit 0 identical 881a3151d1b7
+c map exit 0 identical 441c396a6310
+cpp good exit 0 identical 61e56a88b0e4
+cpp pr exit 1 identical 1e18b0c1906b
+cpp fixed exit 0 identical b1c4219c9f57
+cpp unknown exit 1 identical 2f50786e0fff
+cpp private exit 1 identical 2e22b310a75f
+cpp relaxed exit 1 identical 1139cbec62aa
+cpp review exit 3 identical 91e1c8cd8ab2
+cpp route exit 0 identical 2e2cbc6611c3
+cpp map exit 0 identical 61e56a88b0e4
+rust good exit 0 identical e4b0775a0c34
+rust pr exit 1 identical ad881e1001c7
+rust fixed exit 0 identical 73f1551df136
+rust unknown exit 1 identical a273d1691b07
+rust private exit 1 identical 159ea5d341c3
+rust relaxed exit 1 identical 2890cc087243
+rust review exit 3 identical 62b75fd24ef7
+rust route exit 0 identical 87bf33cb8ed3
+rust map exit 0 identical e4b0775a0c34
+csharp good exit 0 identical f52042286d59
+csharp pr exit 1 identical 66c3e9e4bf57
+csharp fixed exit 0 identical bf16e861b127
+csharp unknown exit 1 identical edb9a1dc9fe8
+csharp private exit 1 identical e69bb169e2c3
+csharp relaxed exit 1 identical c480f30b9080
+csharp review exit 3 identical 7b205815e212
+csharp route exit 0 identical df10ea12eb4f
+csharp map exit 0 identical f52042286d59
+kotlin good exit 0 identical e1f96ba4fd88
+kotlin pr exit 1 identical 5abd656af99d
+kotlin fixed exit 0 identical 8702141315ca
+kotlin unknown exit 1 identical 016311e07ec8
+kotlin private exit 1 identical d93bde9b30f1
+kotlin relaxed exit 1 identical dd7582b9710f
+kotlin review exit 3 identical 5e9e72fa1253
+kotlin route exit 0 identical 9467f8be433f
+kotlin map exit 0 identical e1f96ba4fd88
+scala good exit 0 identical 7b9fd386c462
+scala pr exit 1 identical 0d85094f1416
+scala fixed exit 0 identical 663905181b63
+scala unknown exit 1 identical 43f42d989655
+scala private exit 1 identical a663d4a20dd9
+scala relaxed exit 1 identical c926e8d7b5c7
+scala review exit 3 identical 02525211b1fa
+scala route exit 0 identical d4c6b1f5a112
+scala map exit 0 identical 7b9fd386c462
+swift good exit 0 identical dc340f855be7
+swift pr exit 1 identical 136814d9d682
+swift fixed exit 0 identical 20fdb926face
+swift unknown exit 1 identical 9135d0d6b082
+swift private exit 1 identical 0c355454b090
+swift relaxed exit 1 identical 1806dd142559
+swift review exit 3 identical 63fdab165221
+swift route exit 0 identical 2a934f3863d9
+swift map exit 0 identical dc340f855be7
+php good exit 0 identical 3ddbcd6dba77
+php pr exit 1 identical 9b7af4a9a808
+php fixed exit 0 identical 77f38b92fb8f
+php unknown exit 1 identical caa6e5952bcd
+php private exit 1 identical 373342968394
+php relaxed exit 1 identical abb2bf25967c
+php review exit 3 identical 717d92e4488e
+php route exit 0 identical f71c3d555b7f
+php map exit 0 identical 3ddbcd6dba77
+ruby good exit 0 identical 274c709afa9c
+ruby pr exit 1 identical 17134ef88689
+ruby fixed exit 0 identical 8f8c2c88631b
+ruby unknown exit 1 identical d815579f3e40
+ruby private exit 1 identical 973b5a380d4f
+ruby relaxed exit 1 identical b7f8f3c5eda2
+ruby review exit 3 identical 1ee3da18c8df
+ruby route exit 0 identical ab047780a1d5
+ruby map exit 0 identical 274c709afa9c
+lua good exit 0 identical 9cc999ac0fff
+lua pr exit 1 identical ca5ef53217ed
+lua fixed exit 0 identical 413f3d277c85
+lua unknown exit 1 identical 61222ab0f08f
+lua private exit 1 identical 03f55afbb029
+lua relaxed exit 1 identical faeb09889116
+lua review exit 3 identical 9be63e1a2906
+lua route exit 0 identical 1b160d7f4721
+lua map exit 0 identical 9cc999ac0fff
+dart good exit 0 identical 7a16fc4f4db7
+dart pr exit 1 identical 609d413d85fc
+dart fixed exit 0 identical 65deebb2198d
+dart unknown exit 1 identical 8b2cec600bad
+dart private exit 1 identical 2c5d690216a1
+dart relaxed exit 1 identical b1602565e024
+dart review exit 3 identical cd65c82a4884
+dart route exit 0 identical b736fd0693f7
+dart map exit 0 identical 7a16fc4f4db7
+interop good exit 0 identical d7219b7b789d
+interop pr exit 1 identical b1f6556df4b3
+interop fixed exit 0 identical ea62b6dd06f7
+interop unknown exit 1 identical a92bfcb4b655
+interop private exit 1 identical 04424c2d4694
+interop relaxed exit 1 identical 7866dac3e1ae
+interop review exit 3 identical 94cb59f901e5
+interop route exit 0 identical 8bbeac81dfe2
+interop map exit 0 identical d7219b7b789d
+bridge good exit 0 identical 53e389f8e110
+bridge pr exit 1 identical 02653f39266a
+bridge fixed exit 0 identical b8635b56364d
+bridge unknown exit 1 identical 9057b7fefbb6
+bridge private exit 1 identical 869e2d57ab8f
+bridge relaxed exit 1 identical 1196bf832115
+bridge review exit 3 identical aa3d9474ef45
+bridge route exit 0 identical 2190644f30e5
+bridge map exit 0 identical 53e389f8e110
+Verified the same ownership policy in c, cpp, rust, csharp, kotlin, scala, swift, php, ruby, lua, dart, interop, bridge
+
+> invaria-demo@0.3.0 accept:warehouse
+> node compiler/test/accept-warehouse.mjs
+
+warehouse good exit 0 identical 7e757186bc5c
+warehouse pr exit 1 identical 73c4853da790
+warehouse fixed exit 0 identical 8946b2997338
+warehouse stock exit 0 identical b909a5ba5a77
+warehouse quarantine exit 0 identical 9398fbd63397
+warehouse shelf exit 0 identical a98c25818738
+warehouse boxes exit 0 identical af3d1d57c47c
+warehouse bulk exit 0 identical d4671f2e0b13
+warehouse parts exit 0 identical 7376016f0ac8
+warehouse drinks exit 0 identical 2d43007c4c9d
+warehouse seasonal exit 0 identical 94b7cc2e70a2
+warehouse apparel exit 0 identical 4ef48dcb85ad
+warehouse gifts exit 0 identical eab935844337
+warehouse books exit 0 identical 54f9fa87d4be
+warehouse samples exit 0 identical f80deefe767a
+warehouse toys exit 0 identical 81857a7c3039
+Verified one 16-language tree, 13 distinct writes and fixes, 13 routes { files: 50, tokens: 2651 }
+
+> invaria-demo@0.3.0 test:map:extended
+> node compiler/test/browser-extended.mjs
+
+PASS c entry → helper → exact write, ledger → declaration
+PASS c PR → exact patch and source
+PASS cpp entry → helper → exact write, ledger → declaration
+PASS cpp PR → exact patch and source
+PASS rust entry → helper → exact write, ledger → declaration
+PASS rust PR → exact patch and source
+PASS csharp entry → helper → exact write, ledger → declaration
+PASS csharp PR → exact patch and source
+PASS kotlin entry → helper → exact write, ledger → declaration
+PASS kotlin PR → exact patch and source
+PASS scala entry → helper → exact write, ledger → declaration
+PASS scala PR → exact patch and source
+PASS swift entry → helper → exact write, ledger → declaration
+PASS swift PR → exact patch and source
+PASS php entry → helper → exact write, ledger → declaration
+PASS php PR → exact patch and source
+PASS ruby entry → helper → exact write, ledger → declaration
+PASS ruby PR → exact patch and source
+PASS lua entry → helper → exact write, ledger → declaration
+PASS lua PR → exact patch and source
+PASS dart entry → helper → exact write, ledger → declaration
+PASS dart PR → exact patch and source
+PASS interop entry → helper → exact write, ledger → declaration
+PASS interop PR → exact patch and source
+PASS bridge entry → helper → exact write, ledger → declaration
+PASS bridge PR → exact patch and source
+PASS one 16-language model → 13 distinct route commands and declarations
+PASS one folded edge → 13 exact PR patches, diagnostics and source lines
+PASS mobile cross-language review and source navigation
+PASS no page errors, no network requests

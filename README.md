@@ -1,4 +1,70 @@
-# Invaria · 从仓库全景读到源码
+# Invaria · 架构规范编译器
+
+**订单可以申请预留，只有库存中心可以改库存。** 仓库里只需一份[架构规则](examples/polyglot/hybrid/invaria.json)，声明模块边界、库存绑定、所有者和公开入口。源码适配器取证，架构层检查并折叠内部调用，地图、PR 对比和 Agent 导航读取同一份模型。检查过程可断网运行，不需要大模型。
+
+[运行指南](docs/gate/README.md) · [分派、宏、反射与数据库](docs/gate/boundaries.md) · [适配能力](docs/gate/interop.md) · [开发适配器](docs/gate/adapters.md) · [CI 与 MCP](docs/gate/production.md) · [验收记录](docs/gate/verification.md) · [AEL 与 Codebase Memory 实测](docs/gate/comparison.md) · [构建发行包](docs/gate/release.md)
+
+打开完整版根目录的 `Invaria-16.html`，或在源码仓库完成 `npm run verify:all` 后打开 `output/Invaria-16.html`。可以切换 29 个 Git 项目、195 份场景地图，在业务说明、源码位置、PR 差异与 Agent 片段间下钻。
+
+![五语言链路的写入路径与实际来源](docs/gate/evidence/hybrid-path.png)
+
+## 用 TypeScript 快速验证
+
+需要 Node.js 24 和 Git。源码检出后在仓库根目录执行以下命令。独立安装见 [CLI 包](docs/gate/cli.md)。
+
+```sh
+npm ci --ignore-scripts --no-audit
+npm run demo
+node compiler/cli.mjs verify output/gate
+node compiler/cli.mjs route stock reserve --model output/gate/model.json --root examples/market
+```
+
+打开 `output/gate/index.html`。检查、PR 与导出命令返回的退出码依次表示通过 0、阻断 1、工具错误 2、须独立审批 3。报告包含源码，分享前请核实访问权限。
+
+## 跑真实的跨语言路径
+
+在 Linux x86-64 上准备 CPython 3.12、pip 和 dpkg-deb。完整验收还需 Go SDK、JDK 21、Chromium 和 Linux 网络命名空间。首次安装需联网或使用[离线包](docs/gate/offline.md)。
+
+```sh
+python3 -I compiler/setup.py
+node compiler/cli.mjs doctor --root examples/polyglot/hybrid
+npm run demo:hybrid
+node compiler/cli.mjs route stock Reserve --caller src/orders/terminal.cs --model output/hybrid/model.json
+npm run demo:cgo
+npm run demo:sqlite
+npm run demo:native
+npm run demo:dispatch
+npm run demo:orm
+npm run demo:jdbc
+```
+
+C# 与 Python 两个客户端会落到同一个 Rust 入口，经 C++ 验证后在 C 数组上扣减。其他样例包含 Go 调用原生库、Django 条件更新，以及 Node.js 与 Python 共享 SQLite 表。还有四组[多套构建与宏、反射候选、跨框架写入的案例](docs/gate/boundaries.md)。[四语言账本](examples/boundaries/jdbc)由 Python 定义表，Java 预留，Go 和 TypeScript 查询。以下重放共享 SQLite 项目的一次绕写。
+
+```sh
+git clone -q -b main docs/gate/evidence/sqlite.bundle output/sqlite-history
+# 预期退出 1，打开 output/sqlite-review/index.html 检查订单源码第 10 行
+node compiler/cli.mjs pr --root output/sqlite-history --base good --head bad --out output/sqlite-review
+# 预期退出 0
+node compiler/cli.mjs pr --root output/sqlite-history --base bad --head fixed --out output/sqlite-fix
+```
+
+## 覆盖与复验
+
+16 种编程语言为 TypeScript、JavaScript、Python、Java、Go、Rust、C、C++、C#、Kotlin、Scala、Swift、PHP、Ruby、Lua 和 Dart。另支持限定的 SQLite 语法。不同语言的语义解析深度不同。未知项阻断复核，静态证据无法替代数据库权限和业务正确性测试。
+
+- `npm run verify:all` 从空索引执行合规、绕写、修复、未知、私有入口与规则审批场景并验证浏览器渲染。
+- `npm run test:reports` 检查地图、摘要和诊断是否与当前工具和模型一致。`npm run test:capacity` 实测 10,000 个文件的上限及超限退出。
+- `npm run test:bundles` 使用[留存的 Git 历史](docs/gate/evidence/run.json)独立复算。`npm run test:workflow` 只用可信基线演练合并。
+- `npm run verify:boundaries` 专门检查动态绑定与数据库边界。`npm run test:runtime:boundaries` 编译并运行可信样例。`npm run test:runtime:clients` 复核 16 种语言交给外部客户端的参数。`npm run test:orm`、`npm run test:jdbc` 核对异步与同步接口、Go 及 C / C++ 的实际数据库操作。
+- `npm run test:focused` 重放三笔独立 PR，检查 [C++ 虚调用与嵌套宏](docs/gate/evidence/cpp-review.png)、[注入式 Knex 查询](docs/gate/evidence/knex-review.png)和[反射选择读写](docs/gate/evidence/reflect-review.png)。在 `output/focused/{cpp,knex,reflect}/pr` 打开对应的 `index.html`。执行完 `test:orm` 与 `test:jdbc` 后，可以用 `npm run test:db:reports -- --live` 核实运行记录。
+- `npm run test:runtime` 编译执行可信正反例。`npm run test:sqlite`、`npm run test:django` 和 `npm run test:mcp` 分别验证数据库行为和只读协议。依赖见[部署说明](docs/gate/production.md)。
+- [导航示例](docs/gate/reader.md)使用 `find`、`route`、`impact`、`findings`、`explain` 和 `read` 六个命令，可单独携带只读模型。大量开放回调可用 `findings --group-callbacks` 汇总，再用 `findings --related ID` 逐条展开。只需写入路径时用 MCP 的 [`--compact` 模式](docs/gate/production.md#仅需写入路径的-agent)，[实测](docs/gate/verification.md#mcp-调用成本)包含第一次查询的工具成本。正式启用 CI 前请先固定工作流、强制独立审批并检查真实项目覆盖范围。
+
+下方保留历史原型与研究资料。运行新编译器无需启动旧工作台。
+
+---
+
+## 历史原型 · 从仓库全景读到源码
 
 用仓库和版本生成全景，选择功能查看动作、条件和源码，再从实体反查使用它的功能。可以在同一张图打开固定版本的 PR。
 

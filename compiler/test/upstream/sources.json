@@ -1,0 +1,78 @@
+{
+  "repository": "https://github.com/rust-lang/rust",
+  "ref": "1.85.0",
+  "folder": "tests/run-make",
+  "license": "MIT",
+  "cases": {
+    "c-link-to-rust-dylib": {
+      "bar.c": {
+        "gitBlob": "bb4036b06e13b79a32ec78ae04db97590f54b2cc",
+        "sha256": "405e3c8843bec3f6d3394708703ba812697ddf284a8d41dc324a3d532d762029"
+      },
+      "foo.rs": {
+        "gitBlob": "f197fa513345d49b3f28f5c75248392ba792283f",
+        "sha256": "a244fcb11079590d51b681d12b3e01928344fd31c298bd0a6107157141aceb02"
+      }
+    },
+    "c-link-to-rust-staticlib": {
+      "bar.c": {
+        "gitBlob": "bb4036b06e13b79a32ec78ae04db97590f54b2cc",
+        "sha256": "405e3c8843bec3f6d3394708703ba812697ddf284a8d41dc324a3d532d762029"
+      },
+      "foo.rs": {
+        "gitBlob": "2e59432cdb16feca35d30166b94ab591a1568125",
+        "sha256": "f02d7cfc99ebc46bc45b684833500de374c09c69736cf157a60bfde902ff17b1"
+      }
+    },
+    "c-static-dylib": {
+      "bar.rs": {
+        "gitBlob": "b8c798ffdb4a99bbb9a5df89147fcfa12695a70e",
+        "sha256": "e484a13cebe941e1659db5a37cf2d53bc39334374d9be3b7156c9f357e577495"
+      },
+      "cfoo.c": {
+        "gitBlob": "9fe07f82f9ed1495b13e4e4dcd2e092115b01b25",
+        "sha256": "6cb36304e8ea73e113d494872e0795fb617cafd2001c28ac2a2a859b1796511b"
+      },
+      "foo.rs": {
+        "gitBlob": "1e8af4d44040b293cdef26346344bc960703329c",
+        "sha256": "754e55a4ac700b363f8b76d87a3665958964b857e113691f762914cc3e3a603a"
+      }
+    },
+    "c-static-rlib": {
+      "bar.rs": {
+        "gitBlob": "b8c798ffdb4a99bbb9a5df89147fcfa12695a70e",
+        "sha256": "e484a13cebe941e1659db5a37cf2d53bc39334374d9be3b7156c9f357e577495"
+      },
+      "cfoo.c": {
+        "gitBlob": "9fe07f82f9ed1495b13e4e4dcd2e092115b01b25",
+        "sha256": "6cb36304e8ea73e113d494872e0795fb617cafd2001c28ac2a2a859b1796511b"
+      },
+      "foo.rs": {
+        "gitBlob": "9c6d2080ef4d37c990b060efd425bfed41eb13c9",
+        "sha256": "ae518d145c563df1289218eb58bb9b316c9ebd23e9c6910a11ae172149019c8d"
+      }
+    },
+    "interdependent-c-libraries": {
+      "bar.c": {
+        "gitBlob": "812c97535287233599c6f936f6cd97be7f3ea5e6",
+        "sha256": "48dc57a013460b8674c1016e89c2f9df67f4dce372491e394de1658504a8f71a"
+      },
+      "bar.rs": {
+        "gitBlob": "3c2c3f218149480293e1f27a9028c052b2157c80",
+        "sha256": "62aaeb661a63f0f6d328cbbe0ea55e238ea89b7338a85b365f406f440676754d"
+      },
+      "foo.c": {
+        "gitBlob": "85e6cd8c3909a7e67c41750f5210b1463dd7a90c",
+        "sha256": "012316ee74640901d743f036ad90c9c83b57bd9e3182224cb2bfd512b38a97f7"
+      },
+      "foo.rs": {
+        "gitBlob": "a69809726c693b689216d6a3b8ed703a336a21f2",
+        "sha256": "027f285d96975dc8c0b2d25cb6f5fc846b2042fd41d7bbc985a60e7412d8aecf"
+      },
+      "main.rs": {
+        "gitBlob": "a429030d3a2b4b2b52e8cf9043dec58ff756e4a8",
+        "sha256": "8953f51f4c631b05245820657d4290bd86bc9203eae783a9e163f0b5f1e77e7b"
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{"name":"invaria-market","version":"1.0.0","private":true,"dependencies":{"@sourcegraph/scip-typescript":"^0.6.2"}}
+{"compilerOptions":{"target":"ES2022","module":"ESNext","moduleResolution":"bundler","allowImportingTsExtensions":true,"noEmit":true,"types":[]},"include":["src"]}
+$ scip-typescript index
++ /workspace/scratch/scip (98ms)
+done /workspace/scratch/scip/index.scip
+$ cat read.mjs
+import fs from 'node:fs'
+import { fromBinary } from '@bufbuild/protobuf'
+import { IndexSchema } from '@scip-code/scip'
+const index = fromBinary(IndexSchema,fs.readFileSync('index.scip'))
+console.log('documents:',index.documents.length)
+for(const doc of index.documents){
+ for(const o of doc.occurrences.filter(o=>o.symbol.endsWith('/reserve().') || o.symbol.endsWith('/stock.')))
+ console.log(doc.relativePath,o.range.join(','),o.symbol)
+}
+$ node read.mjs
+documents: 12
+src/ledger/index.ts 1,13,18 scip-typescript npm invaria-market 1.0.0 src/ledger/`index.ts`/stock.
+src/catalog/index.ts 1,9,14 scip-typescript npm invaria-market 1.0.0 src/ledger/`index.ts`/stock.
+src/catalog/index.ts 5,38,43 scip-typescript npm invaria-market 1.0.0 src/ledger/`index.ts`/stock.
+src/inventory/balance.ts 0,9,14 scip-typescript npm invaria-market 1.0.0 src/ledger/`index.ts`/stock.
+src/inventory/balance.ts 3,9,14 scip-typescript npm invaria-market 1.0.0 src/ledger/`index.ts`/stock.
+src/inventory/balance.ts 9,2,7 scip-typescript npm invaria-market 1.0.0 src/ledger/`index.ts`/stock.
+src/inventory/balance.ts 14,2,7 scip-typescript npm invaria-market 1.0.0 src/ledger/`index.ts`/stock.
+src/inventory/index.ts 4,16,23 scip-typescript npm invaria-market 1.0.0 src/inventory/`index.ts`/reserve().
+src/orders/checkout.ts 0,9,16 scip-typescript npm invaria-market 1.0.0 src/inventory/`index.ts`/reserve().
+src/orders/checkout.ts 6,19,26 scip-typescript npm invaria-market 1.0.0 src/inventory/`index.ts`/reserve().

@@ -1,0 +1,443 @@
+{
+  "go": "go1.26.12",
+  "driver": "v1.14.55",
+  "sqlite": "3.55.0",
+  "fromJDBC": 9,
+  "summary": {
+    "cases": 23,
+    "writes": 19,
+    "preciseWrites": 13,
+    "uncertainWrites": 6,
+    "nonWrites": 4
+  },
+  "records": [
+    {
+      "id": "Row",
+      "operation": "",
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          10,
+          21
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "ReadPrepared",
+      "operation": "",
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          16,
+          21
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "Prepare",
+      "operation": "",
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "NoSQL",
+      "operation": "",
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "Reset",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          31,
+          10
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          31,
+          10
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "Replace",
+      "operation": "INSERT",
+      "remaining": 3,
+      "sites": [
+        [
+          "write",
+          "INSERT",
+          36,
+          10
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          36,
+          10
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "Delete",
+      "operation": "DELETE",
+      "remaining": null,
+      "sites": [
+        [
+          "write",
+          "DELETE",
+          41,
+          10
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          41,
+          10
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "Placeholder",
+      "operation": "UPDATE",
+      "remaining": 5,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          46,
+          10
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          46,
+          10
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "Constant",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          52,
+          10
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          52,
+          10
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "Multiple",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          57,
+          10
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          57,
+          10
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "Statement",
+      "operation": "UPDATE",
+      "remaining": 3,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          62,
+          116
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          62,
+          116
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "Alias",
+      "operation": "UPDATE",
+      "remaining": 6,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          67,
+          125
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          67,
+          125
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "Transaction",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          72,
+          62
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          72,
+          62
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "Rollback",
+      "operation": "UPDATE",
+      "remaining": 12,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          77,
+          62
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          77,
+          62
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "InTransaction",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          84,
+          10
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          84,
+          10
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "Connection",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          90,
+          10
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          90,
+          10
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "Returning",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          95,
+          21
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          95,
+          21
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "Dynamic",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          100,
+          10
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "UnknownPrepared",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          105,
+          72
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "FileName",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          110,
+          76
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "Indirect",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          115,
+          13
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "Reassigned",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          120,
+          12
+        ],
+        [
+          "UNRESOLVED",
+          121,
+          5
+        ],
+        [
+          "UNRESOLVED",
+          121,
+          11
+        ],
+        [
+          "UNRESOLVED",
+          121,
+          110
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "Interface",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          126,
+          65
+        ],
+        [
+          "UNRESOLVED",
+          126,
+          73
+        ],
+        [
+          "UNRESOLVED",
+          126,
+          73
+        ]
+      ],
+      "classification": "review"
+    }
+  ]
+}

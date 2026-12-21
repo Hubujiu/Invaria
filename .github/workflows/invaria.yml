@@ -1,0 +1,93 @@
+name: Invaria
+on:
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      review: ${{ steps.gate.outputs.review }}
+    steps:
+      # Use the trusted tool and dependency lock. Never check out or run the PR tree.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --omit=dev --no-audit
+      - name: Install pinned analyzers from the trusted base
+        run: /usr/bin/python3 -I compiler/setup.py
+      - name: Fetch the candidate as Git objects only
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          CHANGE: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags --no-recurse-submodules origin "refs/pull/$NUMBER/merge"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$GITHUB_SHA^1")" = "$BASE"
+          test "$(git rev-parse "$GITHUB_SHA^2")" = "$CHANGE"
+      - name: Enforce base policy on proposed merge
+        id: gate
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # The image supplies Python 3, JDK 21 and Go. Never invoke a target's build.
+          export INVARIA_JAVA="$JAVA_HOME_21_X64/bin/java"
+          export INVARIA_PYTHON=/usr/bin/python3
+          export INVARIA_GO="$(command -v go)"
+          bash compiler/gate.sh examples/market "$BASE" "$GITHUB_SHA" \
+            examples/polyglot/{typescript,javascript,python,java,go,mixed} \
+            examples/polyglot/{rust,c,cpp,csharp,kotlin,scala,swift,php,ruby,lua,dart,interop,bridge,django,hybrid,sqlite,cgo} \
+            examples/boundaries/{native,dispatch,sqlalchemy,jdbc}
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: invaria-review
+          path: |
+            output/review/**/summary.md
+            output/review/**/results.sarif
+            output/review/**/manifest.json
+            output/review/trusted-changes.txt
+            output/review/scope-changes.txt
+          retention-days: 7
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always() && vars.INVARIA_SHARE_SOURCE == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          name: invaria-source-maps
+          path: output/review/
+          retention-days: 1
+
+  policy:
+    needs: check
+    if: needs.check.outputs.review == 'true'
+    runs-on: ubuntu-24.04
+    environment: invaria-policy
+    steps:
+      - name: Require the separately protected environment
+        env:
+          REVIEW_ENABLED: ${{ vars.INVARIA_POLICY_REVIEW_ENABLED }}
+        run: test "$REVIEW_ENABLED" = true
+
+  required:
+    runs-on: ubuntu-24.04
+    needs: [check, policy]
+    if: always()
+    steps:
+      - name: Both source and policy must pass
+        env:
+          GATE: ${{ needs.check.result }}
+          REVIEW: ${{ needs.check.outputs.review }}
+          POLICY: ${{ needs.policy.result }}
+        run: |
+          test "$GATE" = success
+          case "$REVIEW:$POLICY" in
+            false:skipped|true:success) exit 0 ;;
+            *) exit 1 ;;
+          esac

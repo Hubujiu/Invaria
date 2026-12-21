@@ -1,0 +1,101 @@
+> invaria-demo@0.5.0 test:runtime
+> node --test --test-concurrency=2 compiler/test/run-more.mjs compiler/test/interop-runtime.mjs compiler/test/run-warehouse.mjs
+
+src/inventory/api.cpp → Hold → src/inventory/hold.c#Hold nm U/T
+src/orders/checkout.rs → Reserve → src/inventory/api.cpp#Reserve nm U/T
+12 -> 9; 3 refused; balance 9
+verified foreign static direct { abi: 'C', name: 'Stock', signature: '[i32;2]' } 10 14
+verified foreign static uncertain { abi: 'C', name: 'Stock', signature: '[i32;2]' } 10 35
+cgo good accepted, stock, negative accepted, final stock: true 9 false 9
+cgo direct accepted, stock, negative accepted, final stock: false 0 false 0
+cgo uncertain accepted, stock, negative accepted, final stock: true 9 false 9
+cgo privateCall accepted, stock, negative accepted, final stock: true 9 true 11
+src/inventory/api.cpp → Hold → src/inventory/hold.c#Hold nm -D T
+src/inventory/mod.rs → Validate → src/inventory/api.cpp#Validate nm -D T
+src/orders/checkout.py → Reserve → src/inventory/mod.rs#Reserve nm -D T
+src/orders/terminal.cs → Reserve → src/inventory/mod.rs#Reserve nm -D T
+real library good 12 → 9
+real library direct 12 → 0
+real library uncertain 12 → 9
+real library privateCall 12 → 11
+P/Invoke good 12 → 9 → 9
+P/Invoke private 12 → 9 → 11
+✔ actual object-file references match both C ABI edges; linked checkout preserves stock (3938.297883ms)
+✔ Go cgo ABI requests match exported symbols, direct mutation and a private path change the actual balance (11001.538579ms)
+✔ Python and C# load the same Rust → C++ → C library and reproduce exact gate findings (3307.107441ms)
+✔ c native alias and branch witness: 12 → 9 (249.651225ms)
+✔ cpp native alias and branch witness: 12 → 9 (751.755495ms)
+✔ rs native alias and branch witness: 12 → 9 (918.255231ms)
+✔ c good runtime: 12 → 9, invalid quantities refused (429.835755ms)
+✔ c direct runtime: bypass actually zeroes stock (291.755744ms)
+✔ c uncertain runtime: 12 → 9, invalid quantities refused (306.069152ms)
+✔ cpp good runtime: 12 → 9, invalid quantities refused (353.220484ms)
+✔ cpp direct runtime: bypass actually zeroes stock (453.082499ms)
+✔ cpp uncertain runtime: 12 → 9, invalid quantities refused (398.467875ms)
+✔ rust good runtime: 12 → 9, invalid quantities refused (1488.687554ms)
+✔ rust direct runtime: bypass actually zeroes stock (679.181418ms)
+✔ rust uncertain runtime: 12 → 9, invalid quantities refused (815.968742ms)
+✔ csharp good runtime: 12 → 9, invalid quantities refused (1468.752185ms)
+✔ csharp direct runtime: bypass actually zeroes stock (1004.808322ms)
+✔ csharp uncertain runtime: 12 → 9, invalid quantities refused (785.869743ms)
+✔ kotlin good runtime: 12 → 9, invalid quantities refused (8724.349279ms)
+✔ kotlin direct runtime: bypass actually zeroes stock (8178.646078ms)
+✔ kotlin uncertain runtime: 12 → 9, invalid quantities refused (7887.830446ms)
+✔ scala good runtime: 12 → 9, invalid quantities refused (6543.779328ms)
+✔ scala direct runtime: bypass actually zeroes stock (10072.670873ms)
+✔ scala uncertain runtime: 12 → 9, invalid quantities refused (8156.964485ms)
+✔ swift good runtime: 12 → 9, invalid quantities refused (2158.797217ms)
+✔ swift direct runtime: bypass actually zeroes stock (2505.255712ms)
+✔ swift uncertain runtime: 12 → 9, invalid quantities refused (2675.907454ms)
+✔ php good runtime: 12 → 9, invalid quantities refused (86.738978ms)
+✔ php direct runtime: bypass actually zeroes stock (36.67105ms)
+✔ php uncertain runtime: 12 → 9, invalid quantities refused (59.679862ms)
+✔ ruby good runtime: 12 → 9, invalid quantities refused (35.546625ms)
+✔ ruby direct runtime: bypass actually zeroes stock (29.804753ms)
+✔ ruby uncertain runtime: 12 → 9, invalid quantities refused (59.54596ms)
+✔ lua good runtime: 12 → 9, invalid quantities refused (11.089982ms)
+✔ lua direct runtime: bypass actually zeroes stock (6.393414ms)
+✔ lua uncertain runtime: 12 → 9, invalid quantities refused (13.107452ms)
+✔ dart good runtime: 12 → 9, invalid quantities refused (791.589701ms)
+✔ dart direct runtime: bypass actually zeroes stock (687.490384ms)
+✔ dart uncertain runtime: 12 → 9, invalid quantities refused (1020.621611ms)
+good f399be2597795ba8fc85a796a3d97f8f197c5e0cfaa3e7db782dca817fb2953e
+bad 87740af5fc13a2b227c1078d9768435d3739c0eb968c2263b9e648d8a0bf0dec
+▶ 16-language warehouse actual approved paths
+  ✔ TypeScript → JavaScript online orders (129.039474ms)
+  ✔ Python returned units (31.203967ms)
+  ✔ Java shelf inventory (1277.422712ms)
+  ✔ Go packaging (690.201287ms)
+  ✔ Rust → C++ → C wholesale (714.107441ms)
+  ✔ csharp checkout (867.490104ms)
+  ✔ kotlin checkout (7790.337092ms)
+  ✔ scala checkout (7077.742941ms)
+  ✔ swift checkout (2222.195221ms)
+  ✔ php checkout (42.303739ms)
+  ✔ ruby checkout (64.469335ms)
+  ✔ lua checkout (19.5893ms)
+  ✔ dart checkout (704.795398ms)
+✔ 16-language warehouse actual approved paths (21733.385943ms)
+▶ 16-language warehouse actual bypasses
+  ✔ TypeScript → JavaScript online orders (186.200056ms)
+  ✔ Python returned units (28.665987ms)
+  ✔ Java shelf inventory (2673.833948ms)
+  ✔ Go packaging (1201.042108ms)
+  ✔ Rust → C++ → C wholesale (615.233111ms)
+  ✔ csharp checkout (1156.952672ms)
+  ✔ kotlin checkout (12325.459849ms)
+  ✔ scala checkout (8507.529599ms)
+  ✔ swift checkout (2414.290314ms)
+  ✔ php checkout (121.306508ms)
+  ✔ ruby checkout (271.475989ms)
+  ✔ lua checkout (35.444412ms)
+  ✔ dart checkout (662.652775ms)
+✔ 16-language warehouse actual bypasses (30286.43685ms)
+ℹ tests 67
+ℹ suites 0
+ℹ pass 67
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70782.405472

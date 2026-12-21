@@ -1,0 +1,71 @@
+# Invaria 命令行
+
+用于受信任的工具目录。需要 Node.js 24 或更新版本。私有安装包随附 TypeScript、Dagre、Graphlib 和 diff，安装过程无需执行脚本。请先从可信渠道核对安装包摘要。
+
+```sh
+npm install --offline --ignore-scripts --no-audit --no-fund ./invaria-0.5.0.tgz
+bin=./node_modules/.bin/invaria
+sample=node_modules/invaria/examples/polyglot/typescript
+"$bin" --version
+"$bin" doctor --root "$sample"
+"$bin" check --root "$sample" --out build/invaria
+"$bin" verify build/invaria
+"$bin" route stock Reserve --model build/invaria/model.json --root "$sample"
+```
+
+打开 `build/invaria/index.html`。模型和地图包含完整源码，仅限有源码权限的读者。`verify` 逐项校验报告，返回原门禁退出码。来自另一台机器的模型或报告应通过 `--sha256` 校验独立渠道提供的模型或清单文件摘要。
+
+## 接入自己的仓库
+
+```sh
+"$bin" languages
+"$bin" scan --root /project > facts.json
+"$bin" draft --root /project > proposal.json
+```
+
+复核事实覆盖、所有者、公开入口和目录边界，人工合并提案到项目根的 `invaria.json`。只声明模块、实体绑定和公开入口。默认覆盖 `src`，其他结构在受信调用中统一追加 `--sources app,lib` 等参数。未识别的扩展、符号歧义或配置错误会阻断。请使用明确的受保护源码目录，不要指向仓库中的构建产物。
+
+```json
+{
+  "modules": { "orders": "src/orders", "catalog": "src/catalog", "inventory": "src/inventory", "ledger": "src/ledger" },
+  "entities": { "stock": { "binding": "ledger#Stock", "owner": "inventory", "public": ["Reserve"] } }
+}
+```
+
+```sh
+"$bin" check --root /project --out build/check
+"$bin" pr --root /project --base "$BASE" --head "$MERGE" --out build/review
+"$bin" find stock --model build/review/model.json
+"$bin" impact stock --depth 4 --model build/review/model.json
+"$bin" findings --model build/review/model.json
+```
+
+PR 使用基线规范判定，另行报告候选规范差异。退出码 0 通过，1 违规或无法确定，2 工具或输入错误，3 待独立审批。即使路由能返回代码，退出码仍反映整份快照的门禁状态。用 `--help` 查看完整命令。
+
+## 可选工具
+
+- CPython 3.12 支持 Python 语法、限定的 Django、SQLAlchemy、aiosqlite 和 ctypes 用法。Java 和 Go 分别需要 JDK 21 和 Go SDK。JDBC、`node:sqlite`（含 SQLTagStore）、aiosqlite 和 `database/sql` 的 SQLite 分析还需安装下述锁定分析器。正式检查无需 JDBC 或 Go 数据库驱动。可通过 `INVARIA_PYTHON`、`INVARIA_JAVA` 和 `INVARIA_GO` 指定可信可执行文件。
+- Rust、C、C++、C#、Kotlin、Scala、Swift、PHP、Ruby、Lua、Dart 和 SQLite 需要额外的锁定分析器。在安装机器上执行 `python3 -I node_modules/invaria/compiler/setup.py`，或加 `--offline --assets /path/to/Invaria/vendor` 使用完整版中的本地资源。已验证 Linux x86-64、CPython 3.12、pip 和 dpkg-deb。C/C++ 的头文件来自固定版本的 Linux sysroot。
+- `doctor` 在安装包自带的可信样例上验证真实的绑定与写入，不执行待审项目。语言支持范围以随完整版提供的适配器文档为准。主机、服务和宏行为超出可证明范围时需人工复核。
+
+## 构建配置和动态调用
+
+安装额外分析器后可以检查自带的双配置仓库。Rust 展开器使用随包的 `compiler/adapters/extra/mbe/engine.wasm`，许可证见同目录的 `THIRD-PARTY.txt`。正式分析无需 Cargo、Rust 编译器或应用依赖。
+
+```sh
+native=node_modules/invaria/examples/boundaries/native
+"$bin" check --root "$native" --out build/native
+"$bin" route stock Reserve --model build/native/model.json --variant fast --locations
+"$bin" check --root node_modules/invaria/examples/boundaries/dispatch --out build/dispatch
+"$bin" check --root node_modules/invaria/examples/boundaries/sqlalchemy --out build/orm
+"$bin" check --root node_modules/invaria/examples/boundaries/jdbc --out build/jdbc
+"$bin" route stock Reserve --model build/jdbc/model.json --locations
+```
+
+`invaria.analysis.json` 是可选的受保护文件。双配置的示例将 Rust 特性 `fast` 和 C 的 `FAST` 宏按配置名对应。`--variant` 只切换导航所用的图，门禁总是检查所有配置。若 `findings` 中有无法确定的调用，使用 `explain ID` 查阅来源和可核实的候选声明。候选不会构成已验证的调用路径。
+
+Rust 的 `target` 可显式声明平台，例如 `x86_64-unknown-linux-gnu`。未声明且影响结果的平台条件需要复核。`doctor` 会校验随包分发的 Rust 宏引擎和 C / C++ SQLite 头文件。检查不会运行应用代码、宏插件、驱动或数据库。
+
+`findings --group-callbacks --model FILE` 汇总重复的开放回调。用响应中带 `contract` 的行的 `id` 查询 `findings --related ID --model FILE`，再用 `--offset` 和 `--limit` 翻页。配置、候选声明或 PR 状态不同的诊断分开列出，门禁判定保持不变。
+
+CI 应从可信基线加载工具，固定工具链，独立审批规则和工具变更，不运行候选分支的安装脚本、构建或测试。离线检查无需大模型或网络。

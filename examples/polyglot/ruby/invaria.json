@@ -1,0 +1,11 @@
+{
+  "modules": {
+    "orders": "src/orders",
+    "catalog": "src/catalog",
+    "inventory": "src/inventory",
+    "ledger": "src/ledger"
+  },
+  "entities": {
+    "stock": { "binding": "ledger#Stock", "owner": "inventory", "public": ["Reserve"] }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "node": "v24.22.3",
+  "platform": "linux",
+  "arch": "x64",
+  "tests": [
+    {
+      "name": "mixed",
+      "files": 50,
+      "fullMs": [
+        6799,
+        5612
+      ],
+      "incrementalMs": [
+        3382,
+        2893
+      ],
+      "fullMeanMs": 6206,
+      "incrementalMeanMs": 3138,
+      "reusedGroups": 13,
+      "reusedFiles": 47,
+      "meanRouteUs": 16,
+      "modelBytes": 80946,
+      "modelSha256": "6b5b15eeefb55dbeab11a860a6261c03df47710ab852b0bec340c2823ccca4de"
+    },
+    {
+      "name": "mixed + 1200 TypeScript callers",
+      "files": 1250,
+      "fullMs": [
+        6508,
+        5084
+      ],
+      "incrementalMs": [
+        3086,
+        2861
+      ],
+      "fullMeanMs": 5796,
+      "incrementalMeanMs": 2974,
+      "reusedGroups": 13,
+      "reusedFiles": 1247,
+      "meanRouteUs": 630,
+      "modelBytes": 1520097,
+      "modelSha256": "4e132a5d0f0bba00103d164be6c4ad010ae60c48f0f047762276b92065cd152f"
+    },
+    {
+      "name": "native",
+      "files": 7,
+      "fullMs": [
+        1286,
+        1486
+      ],
+      "incrementalMs": [
+        784,
+        875
+      ],
+      "fullMeanMs": 1386,
+      "incrementalMeanMs": 830,
+      "reusedGroups": 2,
+      "reusedFiles": 2,
+      "meanRouteUs": 19,
+      "modelBytes": 30797,
+      "modelSha256": "bb7bd1ce3239afab9ee9c284d35803acf6b09275164c180edebed50a871cd03f"
+    },
+    {
+      "name": "dispatch",
+      "files": 6,
+      "fullMs": [
+        2729,
+        2475
+      ],
+      "incrementalMs": [
+        2982,
+        2749
+      ],
+      "fullMeanMs": 2602,
+      "incrementalMeanMs": 2866,
+      "reusedGroups": 0,
+      "reusedFiles": 0,
+      "meanRouteUs": 23,
+      "modelBytes": 14425,
+      "modelSha256": "82a2c8900d2a7415165712c9e42c0caeef0c24bc1f81e77617b89d0fe6da88be"
+    },
+    {
+      "name": "sqlalchemy",
+      "files": 5,
+      "fullMs": [
+        574,
+        256
+      ],
+      "incrementalMs": [
+        241,
+        187
+      ],
+      "fullMeanMs": 415,
+      "incrementalMeanMs": 214,
+      "reusedGroups": 1,
+      "reusedFiles": 4,
+      "meanRouteUs": 10,
+      "modelBytes": 19054,
+      "modelSha256": "4777e2d5d2391807068b2970f009560adeca854bd1e8c696c15cf680eb7c109d"
+    },
+    {
+      "name": "jdbc",
+      "files": 6,
+      "fullMs": [
+        3781,
+        3506
+      ],
+      "incrementalMs": [
+        3424,
+        3332
+      ],
+      "fullMeanMs": 3644,
+      "incrementalMeanMs": 3378,
+      "reusedGroups": 3,
+      "reusedFiles": 3,
+      "meanRouteUs": 13,
+      "modelBytes": 21395,
+      "modelSha256": "ff7bac2fa842538210a15fc2f6abb0c46efa08969defe281e732c57578f40868"
+    }
+  ]
+}

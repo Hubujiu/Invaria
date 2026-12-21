@@ -1,0 +1,13 @@
+WRITE stock ONLY via inventory · src/inventory/index.ts#reserve | src/inventory/index.ts#release
+Never mutate src/ledger/index.ts#stock outside inventory. Run invaria check after editing.
+CALL src/orders/cancel.ts:8
+  if (!order || !release(id)) return false
+ENTRY src/inventory/index.ts:15-20
+export function release(id: string) {
+  const receipt = close(id)
+  if (!receipt) return false
+  restore(receipt.sku, receipt.qty)
+  return true
+}
+WRITE via release → restore src/inventory/balance.ts:15
+  stock.set(sku, available(sku) + qty)

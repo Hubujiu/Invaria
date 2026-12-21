@@ -1,0 +1,309 @@
+{
+  "mode": "reference-only",
+  "digest": "0c8237a2db7bbdc9dbba2f2152d41158ff63cf7b480b4ecea8521f283403b091",
+  "sourceHash": "3164931b9d250a43dce441206b47a3428e8ea2024ede26c039dbf77117d542d7",
+  "target": "src/inventory/Api.java#Reserve",
+  "invaria": {
+    "fileCount": 6,
+    "calls": [
+      {
+        "file": "src/inventory/Api.java",
+        "line": 9,
+        "column": 27,
+        "end": 9,
+        "from": "src/inventory/Api.java#Reserve",
+        "to": "src/inventory/Api.java#Hold"
+      },
+      {
+        "file": "src/orders/Checkout.java",
+        "line": 9,
+        "column": 26,
+        "end": 9,
+        "from": "src/orders/Checkout.java#submit",
+        "to": "src/inventory/Api.java#Reserve",
+        "proof": {
+          "kind": "reflection",
+          "detail": "inventory.Api.Reserve"
+        }
+      }
+    ],
+    "accesses": [
+      {
+        "file": "src/catalog/Report.java",
+        "line": 12,
+        "column": 17,
+        "end": 12,
+        "from": "src/catalog/Report.java#remaining",
+        "binding": "src/ledger/models.py#Stock",
+        "kind": "write",
+        "method": "UPDATE",
+        "resolution": "sqlite",
+        "database": "warehouse.db",
+        "proof": {
+          "kind": "framework",
+          "detail": "JDBC PreparedStatement.executeUpdate",
+          "origin": {
+            "file": "src/catalog/Report.java",
+            "line": 10,
+            "column": 30,
+            "end": 10
+          }
+        }
+      },
+      {
+        "file": "src/catalog/Report.java",
+        "line": 15,
+        "column": 29,
+        "end": 15,
+        "from": "src/catalog/Report.java#remaining",
+        "binding": "src/ledger/models.py#Stock",
+        "kind": "read",
+        "method": "SELECT",
+        "resolution": "sqlite",
+        "database": "warehouse.db",
+        "proof": {
+          "kind": "framework",
+          "detail": "JDBC PreparedStatement.executeQuery",
+          "origin": {
+            "file": "src/catalog/Report.java",
+            "line": 9,
+            "column": 26,
+            "end": 9
+          }
+        }
+      },
+      {
+        "file": "src/catalog/audit.go",
+        "line": 18,
+        "column": 8,
+        "end": 18,
+        "from": "src/catalog/audit.go#Quantity",
+        "binding": "src/ledger/models.py#Stock",
+        "kind": "read",
+        "method": "SELECT",
+        "resolution": "sqlite",
+        "database": "warehouse.db",
+        "proof": {
+          "detail": "database/sql · DB.QueryRow",
+          "kind": "framework",
+          "origin": {
+            "column": 13,
+            "end": 11,
+            "file": "src/catalog/audit.go",
+            "line": 11
+          }
+        }
+      },
+      {
+        "file": "src/catalog/view.ts",
+        "line": 16,
+        "column": 47,
+        "end": 16,
+        "from": "src/catalog/view.ts#Available",
+        "binding": "src/ledger/models.py#Stock",
+        "kind": "read",
+        "method": "select",
+        "resolution": "sqlite",
+        "database": "warehouse.db",
+        "proof": {
+          "kind": "framework",
+          "detail": "Kysely · select warehouse_stock · execute",
+          "origin": {
+            "file": "src/catalog/view.ts",
+            "line": 15,
+            "column": 13,
+            "end": 15
+          }
+        }
+      },
+      {
+        "file": "src/inventory/Api.java",
+        "line": 21,
+        "column": 20,
+        "end": 21,
+        "from": "src/inventory/Api.java#Hold",
+        "binding": "src/ledger/models.py#Stock",
+        "kind": "write",
+        "method": "UPDATE",
+        "resolution": "sqlite",
+        "database": "warehouse.db",
+        "proof": {
+          "kind": "framework",
+          "detail": "JDBC PreparedStatement.executeUpdate",
+          "origin": {
+            "file": "src/inventory/Api.java",
+            "line": 17,
+            "column": 27,
+            "end": 17
+          }
+        }
+      }
+    ],
+    "verdict": {
+      "exit": 1,
+      "status": "blocked",
+      "compiler": "0.5.0",
+      "digest": "0c8237a2db7bbdc9dbba2f2152d41158ff63cf7b480b4ecea8521f283403b091",
+      "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
+      "engine": "typescript@5.9.3 + go-types@go1.26.12 + javac@21.0.13 + cpython-ast@3.12.14",
+      "counts": {
+        "files": 6,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "diagnostics": [
+        {
+          "id": "3464a9ed1ff19954",
+          "rule": "OWNER_WRITE",
+          "status": "violation",
+          "entity": "stock",
+          "file": "src/catalog/Report.java",
+          "line": 12,
+          "column": 17,
+          "message": "catalog 越权写入 stock，请改用 inventory 的公开入口",
+          "proof": {
+            "kind": "framework",
+            "detail": "JDBC PreparedStatement.executeUpdate",
+            "origin": {
+              "file": "src/catalog/Report.java",
+              "line": 10,
+              "column": 30,
+              "end": 10
+            }
+          }
+        }
+      ]
+    }
+  },
+  "ael": {
+    "version": "ael 0.3.0",
+    "languages": [
+      "Go",
+      "Python",
+      "TypeScript"
+    ],
+    "files": 3,
+    "groups": {
+      "total": 2,
+      "offset": 0,
+      "limit": 15,
+      "items": [
+        {
+          "group": "src/catalog",
+          "files": 2,
+          "loc": 41,
+          "public_types": 0,
+          "public_fns": 3,
+          "fan_in": 0,
+          "fan_out": 0,
+          "instability": 0,
+          "in_cycle": false,
+          "commits": 0
+        },
+        {
+          "group": "src/ledger",
+          "files": 1,
+          "loc": 11,
+          "public_types": 0,
+          "public_fns": 0,
+          "fan_in": 0,
+          "fan_out": 0,
+          "instability": 0,
+          "in_cycle": false,
+          "commits": 0
+        }
+      ]
+    },
+    "oneWay": {
+      "total": 0,
+      "offset": 0,
+      "limit": 15,
+      "items": []
+    },
+    "symbols": {
+      "total": 3,
+      "offset": 0,
+      "limit": 15,
+      "items": [
+        {
+          "file": "src/catalog/audit.go",
+          "symbol": "Quantity",
+          "kind": "function",
+          "line": 10,
+          "internal": false,
+          "importer_count": 0,
+          "precision": "symbol-level"
+        },
+        {
+          "file": "src/catalog/view.ts",
+          "symbol": "Available",
+          "kind": "function",
+          "line": 14,
+          "internal": false,
+          "importer_count": 0,
+          "precision": "symbol-level"
+        },
+        {
+          "file": "src/catalog/view.ts",
+          "symbol": "Close",
+          "kind": "function",
+          "line": 19,
+          "internal": false,
+          "importer_count": 0,
+          "precision": "symbol-level"
+        }
+      ]
+    }
+  },
+  "codebaseMemory": {
+    "version": "codebase-memory-mcp 0.13.0",
+    "indexed": 9,
+    "unresolved": 5,
+    "partial": 0,
+    "unusable": 0,
+    "trace": {
+      "function": "Reserve",
+      "direction": "both",
+      "self_recursive": false,
+      "recursive": false,
+      "self_call_policy": "omitted",
+      "callees_total": 1,
+      "callees_total_relation": "eq",
+      "callees": {
+        "qn_rule": "qn = qn_prefix == \"\" ? name : qn_prefix + \".\" + name",
+        "cols": [
+          "name",
+          "hop",
+          "strategy",
+          "confidence"
+        ],
+        "groups": [
+          {
+            "qn_prefix": "snapshot.inventory.Api",
+            "rows": [
+              [
+                "Hold",
+                1,
+                "lsp",
+                0.95
+              ]
+            ]
+          }
+        ]
+      },
+      "callers_total": 0,
+      "callers_total_relation": "eq",
+      "callers": {
+        "qn_rule": "qn = qn_prefix == \"\" ? name : qn_prefix + \".\" + name",
+        "cols": [
+          "name",
+          "hop",
+          "strategy",
+          "confidence"
+        ],
+        "groups": []
+      }
+    }
+  }
+}

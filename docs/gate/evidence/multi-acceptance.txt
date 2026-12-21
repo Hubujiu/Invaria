@@ -1,0 +1,124 @@
+> invaria-demo@0.3.0 verify:multi
+> npm run test:samples && npm run test:adapters && npm run accept:multi && npm run accept:mixed && npm run test:map:multi
+
+
+> invaria-demo@0.3.0 test:samples
+> node --test compiler/test/run-samples.mjs
+
+✔ typescript sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (470.794678ms)
+✔ javascript sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (15.659994ms)
+✔ Python sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (49.264583ms)
+✔ Java sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (2488.761768ms)
+✔ Go sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (1086.503403ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4416.016286
+
+> invaria-demo@0.3.0 test:adapters
+> node --test compiler/test/adapters.mjs compiler/test/ci-multi.mjs
+
+✔ JS, MJS and TS share symbols, including a JSDoc state, re-export and renamed call (1687.628595ms)
+✔ strict TS and JS suppression cannot be masked by the presence of untyped JS parameters (777.296806ms)
+✔ no state binding by spelling when the built-in Map is shadowed (166.482875ms)
+✔ Python resolves facade and immutable redirect chains in later files, without shadow false positives (173.170475ms)
+✔ Python rejects unknown members, namespace escapes, global writes, ambiguous imports and dynamically passed state (314.011834ms)
+✔ Python checks annotations and nested operations, rejects invalid top-level statements, executes nothing (189.90479ms)
+✔ Java indexes explicit static imports, shadowing, parenthesized aliases, unknown views, references and reflection (3696.177369ms)
+✔ Java parse errors, unresolved symbols and overloaded names remain actionable at source (4205.98986ms)
+✔ Go ignores line remapping, resolves SDK imports, local declarations and mutations without running init (1106.379417ms)
+✔ Go empty files, syntax errors, blank owner imports, package resolution, type errors and build directives fail closed (600.270987ms)
+✔ identical symbol spellings across adapters do not produce fabricated links or arbitrary ownership (875.000331ms)
+✔ multi-project gate combines approvals, blocks a later violation and never executes a proposed front end (22996.915591ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23585.383253
+
+> invaria-demo@0.3.0 accept:multi
+> node compiler/test/polyglot.mjs
+
+typescript good exit 0 identical 47352072c5a8
+typescript pr exit 1 identical 82789a9490ed
+typescript fixed exit 0 identical 512e364160c6
+typescript unknown exit 1 identical dd5856780540
+typescript private exit 1 identical 64119e99d94f
+typescript relaxed exit 1 identical 4883ec5bc53d
+typescript review exit 3 identical bed9243a7f06
+typescript route exit 0 identical 66535edeb3f4
+typescript map exit 0 identical 47352072c5a8
+javascript good exit 0 identical 368ccc634e3d
+javascript pr exit 1 identical fba527d83e83
+javascript fixed exit 0 identical bff54620adf2
+javascript unknown exit 1 identical cfe713e09630
+javascript private exit 1 identical 139c96a3ec38
+javascript relaxed exit 1 identical 8d322e21c4de
+javascript review exit 3 identical d874a9d0cb24
+javascript route exit 0 identical 4885cbef220f
+javascript map exit 0 identical 368ccc634e3d
+python good exit 0 identical 2b637cce57bd
+python pr exit 1 identical 0a6ebcce068a
+python fixed exit 0 identical f354e518ded5
+python unknown exit 1 identical 2fe60bf77d35
+python private exit 1 identical 2f2202c95c0e
+python relaxed exit 1 identical 749a9d7cc5f0
+python review exit 3 identical 18c88fe04d88
+python route exit 0 identical 6fe1f4c3a020
+python map exit 0 identical 2b637cce57bd
+java good exit 0 identical 31dd9dde8c8b
+java pr exit 1 identical dfcf30b57051
+java fixed exit 0 identical 77f1af9d0d98
+java unknown exit 1 identical 1e2413635061
+java private exit 1 identical 5078df0c0f87
+java relaxed exit 1 identical 6976a70eeb74
+java review exit 3 identical 4bc922787c0d
+java route exit 0 identical d44c32eda6a5
+java map exit 0 identical 31dd9dde8c8b
+go good exit 0 identical 835d0b6fe6e2
+go pr exit 1 identical a910b2715d43
+go fixed exit 0 identical b4399fab9ced
+go unknown exit 1 identical 29962897b7cc
+go private exit 1 identical 7e88dcd27510
+go relaxed exit 1 identical 1d561565cd87
+go review exit 3 identical 924a8527ffeb
+go route exit 0 identical 95348d6db7da
+go map exit 0 identical 835d0b6fe6e2
+Verified the same ownership policy in typescript, javascript, python, java, go
+
+> invaria-demo@0.3.0 accept:mixed
+> node compiler/test/mixed.mjs
+
+mixed scan exit 0 identical cd9f0915ce55
+mixed good exit 0 identical f0d4e788a980
+mixed pr exit 1 identical a6a8c5a2e822
+mixed stock exit 0 identical b909a5ba5a77
+mixed boxes exit 0 identical af3d1d57c47c
+mixed quarantine exit 0 identical 9398fbd63397
+mixed shelf exit 0 identical a98c25818738
+Verified mixed snapshot, distinct same-name calls and four independent direct writes
+
+> invaria-demo@0.3.0 test:map:multi
+> node compiler/test/browser-multi.mjs
+
+PASS typescript owner → public entry → helper → mutation, ledger → declaration
+PASS typescript PR violation → exact diff and source
+PASS javascript owner → public entry → helper → mutation, ledger → declaration
+PASS javascript PR violation → exact diff and source
+PASS python owner → public entry → helper → mutation, ledger → declaration
+PASS python PR violation → exact diff and source
+PASS java owner → public entry → helper → mutation, ledger → declaration
+PASS java PR violation → exact diff and source
+PASS go owner → public entry → helper → mutation, ledger → declaration
+PASS go PR violation → exact diff and source
+PASS mixed TS → JS and Go homonyms retain separate definitions and navigation
+PASS one mixed PR edge → four issues, patches and sources
+PASS mixed mobile selection and route
+PASS no page errors, no network requests

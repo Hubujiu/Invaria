@@ -1,0 +1,531 @@
+{
+  "jvm": "21.0.13",
+  "driver": "3.46.1.3",
+  "sqlite": "3.46.1",
+  "sqlalchemy": "2.0.59",
+  "node": "v24.22.3",
+  "fromPython": 12,
+  "scenarios": [
+    {
+      "id": "bypass",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0
+    },
+    {
+      "id": "choiceRead",
+      "hook": "",
+      "operation": "",
+      "remaining": 12
+    },
+    {
+      "id": "choiceWrite",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0
+    },
+    {
+      "id": "concurrent",
+      "hook": "UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE",
+      "operation": "UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE,UPDATE",
+      "remaining": 0
+    },
+    {
+      "id": "rejected",
+      "hook": "",
+      "operation": "",
+      "remaining": 12
+    },
+    {
+      "id": "owner",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 9
+    }
+  ],
+  "storefront": [
+    {
+      "sku": "tea",
+      "quantity": 9
+    }
+  ],
+  "concurrency": {
+    "attempts": 32,
+    "accepted": 12,
+    "remaining": 0
+  },
+  "summary": {
+    "cases": 25,
+    "writes": 20,
+    "preciseWrites": 13,
+    "uncertainWrites": 7,
+    "nonWrites": 5
+  },
+  "records": [
+    {
+      "id": "read",
+      "hook": "",
+      "operation": "",
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          7,
+          51
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "query",
+      "hook": "",
+      "operation": "",
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          15,
+          23
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "prepare",
+      "hook": "",
+      "operation": "",
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "addOnly",
+      "hook": "",
+      "operation": "",
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "cancel",
+      "hook": "",
+      "operation": "",
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "statement",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          36,
+          41
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          36,
+          41
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "execute",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          41,
+          13
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          41,
+          13
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "insert",
+      "hook": "INSERT",
+      "operation": "INSERT",
+      "remaining": 7,
+      "sites": [
+        [
+          "write",
+          "INSERT",
+          46,
+          41
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          46,
+          41
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "remove",
+      "hook": "",
+      "operation": "DELETE",
+      "remaining": null,
+      "sites": [
+        [
+          "write",
+          "DELETE",
+          51,
+          41
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          51,
+          41
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "removeOne",
+      "hook": "DELETE",
+      "operation": "DELETE",
+      "remaining": null,
+      "sites": [
+        [
+          "write",
+          "DELETE",
+          56,
+          41
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          56,
+          41
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "parameterized",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 4,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          61,
+          130
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          61,
+          130
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "alias",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 4,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          66,
+          156
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          66,
+          156
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "chained",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          71,
+          13
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          71,
+          13
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "commit",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 4,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          76,
+          155
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          76,
+          155
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "rollback",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 12,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          81,
+          155
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          81,
+          155
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "constant",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          87,
+          9
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          87,
+          9
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "textBlock",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          95,
+          21
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          95,
+          21
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "localConnection",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          100,
+          35
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          100,
+          35
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "dynamicText",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          105,
+          41
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "dynamicPrepared",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          110,
+          13
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "unknownClient",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          115,
+          61
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "statementBatch",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          120,
+          110
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "preparedBatch",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          125,
+          109
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "indirect",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          130,
+          139
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "rebound",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          135,
+          19
+        ],
+        [
+          "UNRESOLVED",
+          135,
+          96
+        ],
+        [
+          "UNRESOLVED",
+          135,
+          98
+        ],
+        [
+          "UNRESOLVED",
+          135,
+          176
+        ]
+      ],
+      "classification": "review"
+    }
+  ]
+}

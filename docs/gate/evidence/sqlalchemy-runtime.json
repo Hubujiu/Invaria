@@ -1,0 +1,938 @@
+{
+  "sqlalchemy": "2.0.59",
+  "sqlite": "3.53.1",
+  "records": [
+    {
+      "id": "statement_only",
+      "sql": [],
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "observed": "none",
+      "classification": "none"
+    },
+    {
+      "id": "unused_select",
+      "sql": [],
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "observed": "none",
+      "classification": "none"
+    },
+    {
+      "id": "session_execute",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 11,
+      "sites": [
+        [
+          "write",
+          "update",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "named_arg",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 11,
+      "sites": [
+        [
+          "write",
+          "update",
+          8,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "connection",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 11,
+      "sites": [
+        [
+          "write",
+          "update",
+          7,
+          24
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "core_update",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=?"
+      ],
+      "remaining": 6,
+      "sites": [
+        [
+          "write",
+          "update",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "rollback",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "write",
+          "update",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "getattr_constant",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 11,
+      "sites": [
+        [
+          "write",
+          "update",
+          8,
+          9
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "getattr_connection",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 11,
+      "sites": [
+        [
+          "write",
+          "update",
+          7,
+          9
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "getattr_query",
+      "sql": [
+        "DELETE FROM warehouse_stock WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": null,
+      "sites": [
+        [
+          "write",
+          "delete",
+          7,
+          9
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "getattr_query_read",
+      "sql": [
+        "SELECT count(*) AS count_1 FROM (SELECT warehouse_stock.sku AS warehouse_stock_sku, warehouse_stock.quantity AS warehouse_stock_quantity FROM warehouse_stock) AS anon_1"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "count",
+          7,
+          9
+        ]
+      ],
+      "gate": [],
+      "observed": "read",
+      "classification": "read"
+    },
+    {
+      "id": "getattr_dynamic",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 11,
+      "sites": [
+        [
+          "unknown",
+          "unresolved or escaped statement",
+          7,
+          70
+        ]
+      ],
+      "gate": [
+        "UNRESOLVED",
+        "UNCERTAIN"
+      ],
+      "observed": "write",
+      "classification": "review"
+    },
+    {
+      "id": "bound_method",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 11,
+      "sites": [
+        [
+          "write",
+          "update",
+          8,
+          9
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "scalar_read",
+      "sql": [
+        "SELECT warehouse_stock.quantity FROM warehouse_stock"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "select",
+          7,
+          11
+        ]
+      ],
+      "gate": [],
+      "observed": "read",
+      "classification": "read"
+    },
+    {
+      "id": "select_execution",
+      "sql": [
+        "SELECT warehouse_stock.sku, warehouse_stock.quantity FROM warehouse_stock"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "select",
+          7,
+          11
+        ]
+      ],
+      "gate": [],
+      "observed": "read",
+      "classification": "read"
+    },
+    {
+      "id": "scalar_dml",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ? RETURNING quantity"
+      ],
+      "remaining": 11,
+      "sites": [
+        [
+          "write",
+          "update",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "scalars_dml",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ? RETURNING sku, quantity"
+      ],
+      "remaining": 11,
+      "sites": [
+        [
+          "write",
+          "update",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "wrapped_dml",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ? RETURNING sku, quantity"
+      ],
+      "remaining": 11,
+      "sites": [
+        [
+          "write",
+          "update",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "bulk_execute",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=? WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 4,
+      "sites": [
+        [
+          "write",
+          "update",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "bulk_update",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=? WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 3,
+      "sites": [
+        [
+          "write",
+          "bulk_update_mappings",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "bulk_insert",
+      "sql": [
+        "INSERT INTO warehouse_stock (sku, quantity) VALUES (?, ?)"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "write",
+          "bulk_insert_mappings",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "query_update",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=? WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 3,
+      "sites": [
+        [
+          "write",
+          "update",
+          7,
+          49
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "query_delete",
+      "sql": [
+        "DELETE FROM warehouse_stock WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": null,
+      "sites": [
+        [
+          "write",
+          "delete",
+          7,
+          45
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "query_count",
+      "sql": [
+        "SELECT count(*) AS count_1 FROM (SELECT warehouse_stock.sku AS warehouse_stock_sku, warehouse_stock.quantity AS warehouse_stock_quantity FROM warehouse_stock) AS anon_1"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "count",
+          7,
+          24
+        ]
+      ],
+      "gate": [],
+      "observed": "read",
+      "classification": "read"
+    },
+    {
+      "id": "text_write",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=9"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "driver_sql",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=9"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          7,
+          24
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "text_read",
+      "sql": [
+        "SELECT quantity FROM warehouse_stock"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          7,
+          11
+        ]
+      ],
+      "gate": [],
+      "observed": "read",
+      "classification": "read"
+    },
+    {
+      "id": "merge",
+      "sql": [
+        "SELECT warehouse_stock.sku AS warehouse_stock_sku, warehouse_stock.quantity AS warehouse_stock_quantity FROM warehouse_stock WHERE warehouse_stock.sku = ?",
+        "UPDATE warehouse_stock SET quantity=? WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 7,
+      "sites": [
+        [
+          "write",
+          "merge",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "delete",
+      "sql": [
+        "SELECT warehouse_stock.sku AS warehouse_stock_sku, warehouse_stock.quantity AS warehouse_stock_quantity FROM warehouse_stock WHERE warehouse_stock.sku = ?",
+        "DELETE FROM warehouse_stock WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": null,
+      "sites": [
+        [
+          "write",
+          "delete",
+          7,
+          11
+        ],
+        [
+          "read",
+          "get",
+          7,
+          20
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "add",
+      "sql": [
+        "INSERT INTO warehouse_stock (sku, quantity) VALUES (?, ?)"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "write",
+          "add",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "add_all",
+      "sql": [
+        "INSERT INTO warehouse_stock (sku, quantity) VALUES (?, ?)"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "write",
+          "add_all",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "row_update",
+      "sql": [
+        "SELECT warehouse_stock.sku AS warehouse_stock_sku, warehouse_stock.quantity AS warehouse_stock_quantity FROM warehouse_stock WHERE warehouse_stock.sku = ?",
+        "UPDATE warehouse_stock SET quantity=? WHERE warehouse_stock.sku = ?",
+        "SELECT warehouse_stock.quantity FROM warehouse_stock"
+      ],
+      "remaining": 10,
+      "sites": [
+        [
+          "read",
+          "get",
+          7,
+          15
+        ],
+        [
+          "write",
+          "quantity",
+          8,
+          13
+        ],
+        [
+          "read",
+          "select",
+          9,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "row_setattr",
+      "sql": [
+        "SELECT warehouse_stock_1.sku, warehouse_stock_1.quantity FROM warehouse_stock AS warehouse_stock_1",
+        "UPDATE warehouse_stock SET quantity=? WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 6,
+      "sites": [
+        [
+          "read",
+          "select",
+          8,
+          15
+        ],
+        [
+          "write",
+          "quantity",
+          9,
+          9
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "first",
+      "sql": [
+        "SELECT warehouse_stock.sku, warehouse_stock.quantity FROM warehouse_stock",
+        "UPDATE warehouse_stock SET quantity=? WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 1,
+      "sites": [
+        [
+          "read",
+          "select",
+          7,
+          15
+        ],
+        [
+          "write",
+          "quantity",
+          8,
+          13
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "row_alias",
+      "sql": [
+        "SELECT warehouse_stock.sku AS warehouse_stock_sku, warehouse_stock.quantity AS warehouse_stock_quantity FROM warehouse_stock WHERE warehouse_stock.sku = ?",
+        "UPDATE warehouse_stock SET quantity=? WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 5,
+      "sites": [
+        [
+          "read",
+          "get",
+          7,
+          15
+        ],
+        [
+          "write",
+          "quantity",
+          9,
+          15
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "detached",
+      "sql": [
+        "SELECT warehouse_stock.sku AS warehouse_stock_sku, warehouse_stock.quantity AS warehouse_stock_quantity FROM warehouse_stock WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "get",
+          7,
+          15
+        ]
+      ],
+      "gate": [],
+      "observed": "read",
+      "classification": "read"
+    },
+    {
+      "id": "detached_alias",
+      "sql": [
+        "SELECT warehouse_stock.sku AS warehouse_stock_sku, warehouse_stock.quantity AS warehouse_stock_quantity FROM warehouse_stock WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "get",
+          7,
+          15
+        ]
+      ],
+      "gate": [],
+      "observed": "read",
+      "classification": "read"
+    },
+    {
+      "id": "reattach",
+      "sql": [
+        "SELECT warehouse_stock.sku AS warehouse_stock_sku, warehouse_stock.quantity AS warehouse_stock_quantity FROM warehouse_stock WHERE warehouse_stock.sku = ?",
+        "UPDATE warehouse_stock SET quantity=? WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 2,
+      "sites": [
+        [
+          "read",
+          "get",
+          7,
+          15
+        ],
+        [
+          "write",
+          "add",
+          10,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "conditional_detach",
+      "sql": [
+        "SELECT warehouse_stock.sku AS warehouse_stock_sku, warehouse_stock.quantity AS warehouse_stock_quantity FROM warehouse_stock WHERE warehouse_stock.sku = ?",
+        "UPDATE warehouse_stock SET quantity=? WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 5,
+      "sites": [
+        [
+          "read",
+          "get",
+          7,
+          15
+        ],
+        [
+          "unknown",
+          "detached row lifecycle requires review",
+          10,
+          13
+        ]
+      ],
+      "gate": [
+        "UNCERTAIN"
+      ],
+      "observed": "write",
+      "classification": "review"
+    },
+    {
+      "id": "dynamic_statement",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+      ],
+      "remaining": 11,
+      "sites": [
+        [
+          "unknown",
+          "unresolved or escaped statement",
+          7,
+          58
+        ],
+        [
+          "unknown",
+          "unresolved or escaped statement",
+          7,
+          110
+        ]
+      ],
+      "gate": [
+        "UNCERTAIN",
+        "UNCERTAIN",
+        "UNRESOLVED"
+      ],
+      "observed": "write",
+      "classification": "review"
+    },
+    {
+      "id": "dynamic_text",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=9"
+      ],
+      "remaining": 9,
+      "sites": [],
+      "gate": [
+        "UNRESOLVED",
+        "UNRESOLVED"
+      ],
+      "observed": "write",
+      "classification": "review"
+    },
+    {
+      "id": "named_table",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=?"
+      ],
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "update",
+          8,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "table_delete",
+      "sql": [
+        "DELETE FROM \"WAREHOUSE_STOCK\""
+      ],
+      "remaining": null,
+      "sites": [
+        [
+          "write",
+          "delete",
+          7,
+          11
+        ]
+      ],
+      "gate": [
+        "OWNER_WRITE"
+      ],
+      "observed": "write",
+      "classification": "write"
+    },
+    {
+      "id": "table_read",
+      "sql": [
+        "SELECT warehouse_stock.sku FROM warehouse_stock"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "select",
+          8,
+          11
+        ]
+      ],
+      "gate": [],
+      "observed": "read",
+      "classification": "read"
+    },
+    {
+      "id": "table_dynamic",
+      "sql": [
+        "DELETE FROM warehouse_stock"
+      ],
+      "remaining": null,
+      "sites": [],
+      "gate": [
+        "UNRESOLVED",
+        "UNRESOLVED"
+      ],
+      "observed": "write",
+      "classification": "review"
+    }
+  ],
+  "concurrent": {
+    "workers": 8,
+    "requests": 32,
+    "initial": 12,
+    "accepted": 12,
+    "rejected": 20,
+    "left": 0
+  },
+  "summary": {
+    "cases": 45,
+    "writes": 35,
+    "preciseWrites": 30,
+    "uncertainWrites": 5,
+    "nonWrites": 10,
+    "review": 5
+  }
+}

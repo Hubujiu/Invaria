@@ -1,0 +1,122 @@
+{
+  "totals": {
+    "cases": 320,
+    "writes": 255,
+    "preciseWrites": 138,
+    "uncertainWrites": 117,
+    "nonWrites": 65,
+    "reviewNonWrites": 3
+  },
+  "suites": {
+    "sqlalchemy": {
+      "cases": 45,
+      "writes": 35,
+      "preciseWrites": 30,
+      "uncertainWrites": 5,
+      "nonWrites": 10,
+      "reviewNonWrites": 0,
+      "caseSHA256": "de24d0202a79d97235d7c889fbf56dfb10e4b4560b10eb97024b2aa9719e5f35",
+      "file": "sqlalchemy-runtime.json",
+      "sha256": "feb8a514e3a910714d93e7e61383987d7ee8b3d0fefa571d117c3c20848a3e22"
+    },
+    "async-sqlalchemy": {
+      "cases": 30,
+      "writes": 24,
+      "preciseWrites": 18,
+      "uncertainWrites": 6,
+      "nonWrites": 6,
+      "reviewNonWrites": 0,
+      "caseSHA256": "86630d983ca61eb327b5289df9b394a0c171781541c972ce1aba17addbfe6dc6",
+      "file": "async-sqlalchemy-runtime.json",
+      "sha256": "cdca4c396fa298de49289598d130e5148bb76f7d02ddbf94a2fde9981d340819"
+    },
+    "kysely": {
+      "cases": 20,
+      "writes": 15,
+      "preciseWrites": 10,
+      "uncertainWrites": 5,
+      "nonWrites": 5,
+      "reviewNonWrites": 0,
+      "caseSHA256": "8fd41ae38cfc160d8031941cb8a07b4a18b8c342ade282e7a378ba80b404e91b",
+      "file": "kysely-runtime.json",
+      "sha256": "9026c48bfb91aba59dd013041fc621aa41c72150a3edeed5bd3f7194c07d61a7"
+    },
+    "tag": {
+      "cases": 23,
+      "writes": 18,
+      "preciseWrites": 10,
+      "uncertainWrites": 8,
+      "nonWrites": 5,
+      "reviewNonWrites": 0,
+      "caseSHA256": "2c91d7e76e91975ef51a2a7515cd0cb3c41f1b8848f24fb528dcb75f30ee3e84",
+      "file": "tag-runtime.json",
+      "sha256": "da2597d9a124d187bb5f4b00e583eeb4c37283976a97ba2ffd29f62ef2f5a975"
+    },
+    "builder": {
+      "cases": 80,
+      "writes": 64,
+      "preciseWrites": 0,
+      "uncertainWrites": 64,
+      "nonWrites": 16,
+      "reviewNonWrites": 3,
+      "caseSHA256": "4309a65774201ecff5651ce09084f5d3c98111e9ff67bee960f2321a1d786bd4",
+      "file": "builder-runtime.json",
+      "sha256": "d68e26a88b62e530ff0e968918e7cf11e7ec3e2c614d293c10930007b02ccc49"
+    },
+    "aiosqlite": {
+      "cases": 26,
+      "writes": 20,
+      "preciseWrites": 14,
+      "uncertainWrites": 6,
+      "nonWrites": 6,
+      "reviewNonWrites": 0,
+      "caseSHA256": "b5d32741b06088c4c9d55c77078c553d5c19095d456138b94a0544730105ec75",
+      "file": "aiosqlite-runtime.json",
+      "sha256": "96b8f74f4782936bac95c98f930fce374f187a433733f8d42f3ad58e88844374"
+    },
+    "jdbc": {
+      "cases": 25,
+      "writes": 20,
+      "preciseWrites": 13,
+      "uncertainWrites": 7,
+      "nonWrites": 5,
+      "reviewNonWrites": 0,
+      "caseSHA256": "6c121b8567b2d53b58c1c9dd287d2df8f51e5697fe0e90c7740d69ba796447c4",
+      "file": "jdbc-runtime.json",
+      "sha256": "bf49b7e3e5140ff75a8c315defab63b3d82d2dbd54a2da71178c75a95fadcbe4"
+    },
+    "gosql": {
+      "cases": 23,
+      "writes": 19,
+      "preciseWrites": 13,
+      "uncertainWrites": 6,
+      "nonWrites": 4,
+      "reviewNonWrites": 0,
+      "caseSHA256": "dba0570ebab99ccb61d5fb74770b77a41b5e00d9d38705536b265cee536d851d",
+      "file": "gosql-runtime.json",
+      "sha256": "e31c01f654ebde36790e6e702045076117d8d26581f32521ee5d46f65690ae3c"
+    },
+    "c-sql": {
+      "cases": 24,
+      "writes": 20,
+      "preciseWrites": 15,
+      "uncertainWrites": 5,
+      "nonWrites": 4,
+      "reviewNonWrites": 0,
+      "caseSHA256": "a1e22ce46957ee26c755300c377b5695d782a849fbdb1df97e481c371677f4b4",
+      "file": "c-sql-runtime.json",
+      "sha256": "b0cc2a441e91d1cee51e1c3259de0d2129bce17ab4dab9b90706ee12af3bf3c1"
+    },
+    "cpp-sql": {
+      "cases": 24,
+      "writes": 20,
+      "preciseWrites": 15,
+      "uncertainWrites": 5,
+      "nonWrites": 4,
+      "reviewNonWrites": 0,
+      "caseSHA256": "b58bb2ed78e5e40f8f520f16ba3f8438c255c312cdf8fa89b1873bd050aeba2d",
+      "file": "cpp-sql-runtime.json",
+      "sha256": "f4d2a5d7f54ab34007d67f5b39cd7a73f7cee4320f0bf5f27320c5a78208cd42"
+    }
+  }
+}

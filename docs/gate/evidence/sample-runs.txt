@@ -1,0 +1,16 @@
+> invaria-demo@0.3.0 test:samples
+> node --test compiler/test/run-samples.mjs
+
+✔ typescript sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (470.794678ms)
+✔ javascript sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (15.659994ms)
+✔ Python sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (49.264583ms)
+✔ Java sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (2488.761768ms)
+✔ Go sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (1086.503403ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4416.016286

@@ -1,0 +1,14 @@
+> invaria-demo@0.5.0 test:django
+> node compiler/test/django-runtime.mjs
+
+Looking in links: ./.invaria/assets/django
+Processing ./.invaria/assets/django/asgiref-3.14.0-py3-none-any.whl (from -r ./compiler/test/django.lock (line 1))
+Processing ./.invaria/assets/django/django-5.2.20-py3-none-any.whl (from -r ./compiler/test/django.lock (line 2))
+Processing ./.invaria/assets/django/sqlparse-0.6.1-py3-none-any.whl (from -r ./compiler/test/django.lock (line 3))
+Installing collected packages: sqlparse, django, asgiref
+
+Successfully installed asgiref-3.14.0 django-5.2.20 sqlparse-0.6.1
+{"after": 9, "concurrent": {"accepted": 12, "final": 0, "initial": 12, "requests": 32, "workers": 8}, "django": "5.2.20", "initial": 12, "scenario": "good", "sql": ["UPDATE \"ledger_stock\" SET \"quantity\" = (\"ledger_stock\".\"quantity\" - 3) WHERE (\"ledger_stock\".\"sku\" = 'tea' AND \"ledger_stock\".\"quantity\" >= 3)"], "sqlite": "3.53.1", "success": true}
+{"after": 0, "django": "5.2.20", "initial": 12, "scenario": "direct", "sql": ["UPDATE \"ledger_stock\" SET \"quantity\" = 0 WHERE \"ledger_stock\".\"sku\" = 'tea'", "UPDATE \"ledger_stock\" SET \"quantity\" = (\"ledger_stock\".\"quantity\" - 3) WHERE (\"ledger_stock\".\"sku\" = 'tea' AND \"ledger_stock\".\"quantity\" >= 3)"], "sqlite": "3.53.1", "success": false}
+{"after": 9, "afterNegative": 11, "django": "5.2.20", "initial": 12, "scenario": "privateCall", "sql": ["UPDATE \"ledger_stock\" SET \"quantity\" = (\"ledger_stock\".\"quantity\" - 3) WHERE (\"ledger_stock\".\"sku\" = 'tea' AND \"ledger_stock\".\"quantity\" >= 3)"], "sqlite": "3.53.1", "success": true}
+{"after": 9, "django": "5.2.20", "initial": 12, "rowsAfterNegative": 0, "scenario": "uncertain", "sql": ["SELECT COUNT(*) AS \"__count\" FROM \"ledger_stock\" WHERE \"ledger_stock\".\"sku\" = 'tea'", "UPDATE \"ledger_stock\" SET \"quantity\" = (\"ledger_stock\".\"quantity\" - 3) WHERE (\"ledger_stock\".\"sku\" = 'tea' AND \"ledger_stock\".\"quantity\" >= 3)"], "sqlite": "3.53.1", "success": true}

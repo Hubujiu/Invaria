@@ -1,0 +1,177 @@
+{
+  "node": "v24.22.3",
+  "engine": "typescript@5.9.3 + go-types@go1.26.12 + javac@21.0.13 + cpython-ast@3.12.14",
+  "isolated": true,
+  "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+  "versions": {
+    "good": "d892b930ba011cd4791741eec770a48f26fc5c69",
+    "bad": "1d3d0b63a591ad91e0d6a8e5ca8c6b4f5410b59a"
+  },
+  "counts": {
+    "files": 12,
+    "calls": 8,
+    "internalCalls": 4,
+    "edges": 8
+  },
+  "policyHash": "478bdeaa835f850b3e76ab9aaef17c405606aa1ae2328f2872c5f683d6d9bcbb",
+  "results": [
+    {
+      "name": "scan",
+      "exit": 0,
+      "stdout": "cd9f0915ce55c5a25a38918e56b55e2346140839da8ac0f4016290d54b80a3f9"
+    },
+    {
+      "name": "good",
+      "exit": 0,
+      "stdout": "20f9593660de4e6699a8c7da9903f99b69d18f7b5dddb390823d2830b7f292d9",
+      "model.json": "039e6c7f0ce78521cda3dd72282c61b3ea6e90de6bbb2493c8643577465d0bb1",
+      "index.html": "2d98af3a97f1b22c8bcf533ca49f152e46f89ab62a571110cfa14d18800ad13b",
+      "verdict.json": "20f9593660de4e6699a8c7da9903f99b69d18f7b5dddb390823d2830b7f292d9",
+      "manifest.json": "663d7b4cebd9ef0a160ab60d49994b05d20d03fa041127fe2a5fac0d6698d583",
+      "summary.md": "94ae785b4ab9f7951c05f0b64195d20767379b74883c8628b9261b1b77d94aa2",
+      "results.sarif": "9e75c1bed5ad1afb10181d457eb22e93003285496c9334db4470a6a6ec0aa013"
+    },
+    {
+      "name": "pr",
+      "exit": 1,
+      "stdout": "66eb3aae0ce844300efdb17ce22db323079bcf9e17ebc93a8c5044fbcd5e0231",
+      "model.json": "ff9f9fad9307ca76c7e0144a8d33e0cf0255923acba304727b02cda8312fa3c1",
+      "index.html": "b5ad4e4a84068b200149bd356993a9fb940cb6d5cacaf9c224c670a50ab0bed8",
+      "verdict.json": "66eb3aae0ce844300efdb17ce22db323079bcf9e17ebc93a8c5044fbcd5e0231",
+      "manifest.json": "1a696cb441edfd79fb5cabeb003a9bdfc509442df2e8f3ef338ebbc515b42319",
+      "summary.md": "21cd153bcc3e1b8406e1ff90e7221cb8197e9b2009072c68aff05ecf5502f89a",
+      "results.sarif": "35b20bab245db5cc1c8da87c79af1620ec2a42addcb480776e081095af77c145"
+    },
+    {
+      "name": "stock",
+      "exit": 0,
+      "stdout": "b909a5ba5a77a3231057215aff4e39965b835c133d27b08de124addaf99a7f27"
+    },
+    {
+      "name": "boxes",
+      "exit": 0,
+      "stdout": "af3d1d57c47c09f8d8e14bc64698fa16444344798dc1d5e5144c2c09958cb0d4"
+    },
+    {
+      "name": "quarantine",
+      "exit": 0,
+      "stdout": "9398fbd63397c94e16e994b3e706090c456b9d2d3e4d671db2616855644b5961"
+    },
+    {
+      "name": "shelf",
+      "exit": 0,
+      "stdout": "a98c25818738b534622b9706d75a54f9e369aab5eea8916106867fe44fa796ab"
+    }
+  ],
+  "links": [
+    {
+      "file": "src/orders/Counter.java",
+      "line": 7,
+      "column": 16,
+      "end": 7,
+      "from": "src/orders/Counter.java#purchase",
+      "to": "src/stores/Register.java#Sell"
+    },
+    {
+      "file": "src/orders/checkout.ts",
+      "line": 4,
+      "column": 10,
+      "end": 4,
+      "from": "src/orders/checkout.ts#Checkout",
+      "to": "src/inventory/web.js#Reserve"
+    },
+    {
+      "file": "src/orders/returning.py",
+      "line": 5,
+      "end": 5,
+      "column": 12,
+      "to": "src/returns/intake.py#Receive",
+      "from": "src/orders/returning.py#customer_return"
+    },
+    {
+      "column": 9,
+      "end": 6,
+      "file": "src/orders/ship.go",
+      "from": "src/orders/ship.go#Ship",
+      "line": 6,
+      "to": "src/packing/supply.go#Reserve"
+    }
+  ],
+  "diagnostics": [
+    {
+      "id": "5777cbef7a0f544d",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "shelf",
+      "file": "src/orders/Counter.java",
+      "line": 7,
+      "column": 9,
+      "message": "orders 越权写入 shelf，请改用 stores 的公开入口"
+    },
+    {
+      "id": "ab4d360096b1309f",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "stock",
+      "file": "src/orders/checkout.ts",
+      "line": 5,
+      "column": 3,
+      "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+    },
+    {
+      "id": "c1141b724b12b4ce",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "quarantine",
+      "file": "src/orders/returning.py",
+      "line": 6,
+      "column": 5,
+      "message": "orders 越权写入 quarantine，请改用 returns 的公开入口"
+    },
+    {
+      "id": "4457279ed48d0173",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "boxes",
+      "file": "src/orders/ship.go",
+      "line": 7,
+      "column": 2,
+      "message": "orders 越权写入 boxes，请改用 packing 的公开入口"
+    }
+  ],
+  "encoding": "o200k_base",
+  "full": {
+    "files": 12,
+    "tokens": 611
+  },
+  "routes": {
+    "stock": {
+      "reads": [
+        "src/orders/checkout.ts",
+        "src/inventory/web.js"
+      ],
+      "tokens": 108
+    },
+    "boxes": {
+      "reads": [
+        "src/orders/ship.go",
+        "src/packing/supply.go"
+      ],
+      "tokens": 116
+    },
+    "quarantine": {
+      "reads": [
+        "src/orders/returning.py",
+        "src/returns/intake.py"
+      ],
+      "tokens": 142
+    },
+    "shelf": {
+      "reads": [
+        "src/orders/Counter.java",
+        "src/stores/Register.java"
+      ],
+      "tokens": 134
+    }
+  }
+}

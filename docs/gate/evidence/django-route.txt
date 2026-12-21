@@ -1,0 +1,12 @@
+WRITE stock ONLY via inventory · src/inventory/api.py#Reserve
+Never mutate src/ledger/models.py#Stock outside inventory. Run invaria check after editing.
+CALL src/orders/checkout.py:6
+    return Reserve(sku, qty)
+ENTRY src/inventory/api.py:5-9
+def Reserve(sku, qty):
+    """只接受正数，在一次数据库更新中判断余额并预留库存。"""
+    if qty <= 0:
+        return False
+    return Hold(sku, qty)
+WRITE via Reserve → Hold src/inventory/api.py:15
+    return eligible.update(quantity=F("quantity") - qty) == 1

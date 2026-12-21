@@ -1,0 +1,18 @@
+{
+  "browser": "156.0.8078.79",
+  "offline": true,
+  "checks": [
+    "two builds share a current business explanation and a C++ virtual dispatch path to the C macro definition",
+    "skipped physical ranges lead to source and back",
+    "failing build opens automatically with aggregate block, precise PR diff, invocation and definition",
+    "switching clean and failing graphs preserves global gate. Selecting a diagnostic activates its own graph",
+    "390px viewport, build selection, PR and source return without horizontal page overflow",
+    "dropping the failing build requires approval and retains debt",
+    "Java interface dispatch and reflected field write with exact effect line",
+    "conditional reflection lists two source candidates without inventing calls, including on mobile",
+    "Kysely statement builder and execution site contrast with the SQLAlchemy owner path",
+    "JDBC execution diff, prepared SQL and public write path share one declaration",
+    "no page errors, no network requests"
+  ],
+  "errors": []
+}

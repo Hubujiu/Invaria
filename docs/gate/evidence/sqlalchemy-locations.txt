@@ -1,0 +1,5 @@
+WRITE stock ONLY via inventory · src/inventory/api.py#Reserve
+Never mutate src/ledger/models.py#Stock outside inventory. Run invaria check after editing.
+CALL src/orders/checkout.py:5:12
+ENTRY src/inventory/api.py:5:1
+WRITE via Reserve → Hold src/inventory/api.py:15:24 [framework SQLAlchemy · execute · UPDATE]

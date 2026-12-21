@@ -1,0 +1,164 @@
+
+#!/usr/bin/env bash
+# Run in a fresh network namespace on Linux, against a trusted release directory.
+# Usage: unshare -Ucn bash compiler/test/distribution.sh output [--full]
+set -euo pipefail
+[[ $# -le 2 && ( $# -lt 2 || $2 == --full ) ]] || exit 2
+release=$(cd "${1:-output}" && pwd -P)
+if [[ -z "${INVARIA_GO:-}" && -x .invaria/go/bin/go ]]; then
+  export INVARIA_GO="$(pwd -P)/.invaria/go/bin/go"
+fi
+node_exe=$(command -v node)
+work=$(mktemp -d)
+cleanup_distribution() { python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1])' "$work"; }
+trap cleanup_distribution EXIT
+unset NODE_PATH NODE_OPTIONS PYTHONPATH VIRTUAL_ENV INVARIA_ASSETS
+export HOME="$work/home" XDG_CACHE_HOME="$work/cache" npm_config_cache="$work/npm" npm_config_offline=true
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+mkdir -p "$HOME"
+cd "$release"
+sha256sum --quiet --check Invaria-16.sha256
+for archive in Invaria-16.zip Invaria-16-reader.zip; do
+  unzip -q "$archive" -d "$work"
+done
+dist="$work/Invaria"
+cd "$dist"
+sha256sum --quiet --check SHA256SUMS
+cmp "$release/Invaria-16.html" Invaria-16.html
+cmp "$release"/invaria-*.tgz ./invaria-*.tgz
+grep -Fq '](docs/gate/boundaries.md#数据库框架实测)' README.md
+grep -Fxq '## 数据库框架实测' docs/gate/boundaries.md
+cd "$work/Invaria-16-reader"
+sha256sum --quiet --check SHA256SUMS
+echo 'PASS archives, internal checksums, CLI and standalone HTML'
+run_reader() {
+  local status=$1 actual=0
+  shift
+  PATH=/no/tools "$node_exe" cli.mjs "$@" >"$work/result" 2>"$work/err" || actual=$?
+  if [[ $actual != "$status" ]]; then
+    cat "$work/err" >&2
+    printf 'Expected %s, got %s for %s\n' "$status" "$actual" "$*" >&2
+    exit 1
+  fi
+}
+for id in warehouse interop bridge hybrid django sqlite cgo native dispatch sqlalchemy jdbc; do
+  good="$id.json" bad="$id-pr.json" ref=route entity=stock entry=Reserve
+  if [[ $id == warehouse ]]; then
+    good=model.json bad=pr.json ref=bulk entity=bulk entry=ReserveBulk
+  elif [[ $id == interop ]]; then
+    bad=bypass.json
+  fi
+  run_reader 0 route "$entity" "$entry" --model "$good"
+  cmp "$work/result" "$dist/reports/$id/$ref.txt"
+  run_reader 1 route "$entity" "$entry" --model "$bad"
+  run_reader 1 findings --model "$bad"
+  finding=$("$node_exe" -p "JSON.parse(require('node:fs').readFileSync(process.argv[1])).rows[0].id" "$work/result")
+  run_reader 1 explain "$finding" --model "$bad"
+  echo "PASS $id reader, matching route, blocked PR and explanation"
+done
+run_reader 1 route stock Reserve --model native-pr.json --variant fast
+cmp "$work/result" "$dist/reports/native/fast.txt"
+for id in native dispatch sqlalchemy jdbc; do
+  run_reader 1 findings --model "$id-unknown.json"
+  finding=$("$node_exe" -p "JSON.parse(require('node:fs').readFileSync(process.argv[1])).rows[0].id" "$work/result")
+  run_reader 1 explain "$finding" --model "$id-unknown.json"
+  "$node_exe" -e '
+    const why=JSON.parse(require("node:fs").readFileSync(process.argv[1]))
+    const assert=require("node:assert/strict")
+    assert.equal(why.classification,"unknown")
+    if(process.argv[2]==="dispatch")
+      assert.deepEqual(why.rows[0].proof.candidates.map(c=>c.surface),["private","entry"])
+  ' "$work/result" "$id"
+done
+echo 'PASS reader explains four uncertain models including public vs private candidate evidence'
+run_reader 0 find --model hybrid.json
+run_reader 0 read src/orders/terminal.cs 12 --model hybrid.json --lines 1
+run_reader 0 impact stock --depth 4 --model hybrid.json
+run_reader 0 route stock Reserve --caller src/orders/terminal.cs --locations --model hybrid.json
+run_reader 2 find --model hybrid.json --sha256 "$(printf '%064d' 0)"
+echo 'PASS Node-only reader without package dependencies, search, read, impact and pinned digest'
+cd "$dist"
+node compiler/cli.mjs verify reports/hybrid/good
+npm run showcase
+cmp output/Invaria-16.html Invaria-16.html
+node compiler/test/showcase.mjs --check
+# Negative control in the temporary extraction. A stale HTML file, even
+# alongside correct models, must never be accepted by the release verifier.
+printf '\n' >>output/Invaria-16.html
+if node compiler/test/showcase.mjs --check >"$work/stale" 2>&1 || ! grep -q 'Stale showcase' "$work/stale"; then
+  echo 'Release audit failed to reject a modified HTML file' >&2
+  exit 1
+fi
+cp Invaria-16.html output/Invaria-16.html
+echo 'PASS current renderer, summaries, SARIF, gates and stale HTML negative control'
+npm run test:showcase
+npm run test:mcp
+npm run test:mcp:tokens
+cmp output/prod/mcp-tokens.json docs/gate/evidence/mcp-tokens.json
+if [[ ${2:-} == --full ]]; then
+  python3 -I - <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path('compiler').resolve()))
+from release import digest,verify_measurements
+evidence=Path('docs/gate/evidence/mcp-tokens.json')
+models={p.parent.parent.name:digest(p) for p in Path('reports').glob('*/good/model.json')}
+assert verify_measurements(evidence,models)==10
+models['native']='0'*64
+try:
+    verify_measurements(evidence,models)
+except ValueError as error:
+    if 'Stale MCP evidence for native' not in str(error):
+        raise
+else:
+    sys.exit('Release audit failed to reject stale MCP measurements')
+print('PASS ten MCP model pins and stale measurement negative control')
+PY
+  npm run test:install -- --full
+  python3 -I compiler/assets.py --out vendor
+  python3 -I compiler/setup.py --offline
+  npm run doctor
+  npm run test:django
+  npm run test:orm
+  python3 -I compiler/test/native-sql-header.py
+  npm run test:jdbc
+  npm run test:db:reports -- --live
+  # Change a single observation while leaving all aggregate counts intact.
+  # The evidence verifier must reject it before checking the next release.
+  db_record=output/boundary/async-sqlalchemy-runtime.json
+  cp "$db_record" "$work/original-record.json"
+  node --input-type=module - "$db_record" <<'NODE'
+import fs from 'node:fs'
+const file=process.argv[2]
+const data=JSON.parse(fs.readFileSync(file))
+data.records[0].remaining=-1
+fs.writeFileSync(file,JSON.stringify(data))
+NODE
+  if node compiler/test/database-reports.mjs --live >"$work/stale-db" 2>&1 ||
+      ! grep -q 'probe_build' "$work/stale-db"; then
+    echo 'Database observations must agree with the trusted fixture' >&2
+    exit 1
+  fi
+  mv "$work/original-record.json" "$db_record"
+  echo 'PASS stale database record negative control'
+  npm run test:holdouts -- --measure
+  cmp output/holdout-native/callback-cost.json docs/gate/evidence/callback-cost.json
+  npm run test:workflow
+  npm run test:bundles
+  npm run test:focused
+  cmp output/focused/replay.json docs/gate/evidence/focused-replay.json
+  cmp output/focused/reflect-runtime.json docs/gate/evidence/focused-reflect-runtime.json
+  echo 'PASS three focused PRs and both reflected executions, byte-identical with archived evidence'
+  npm run verify:all
+  npm run test:reports
+  npm run test:capacity
+  node --max-old-space-size=96 compiler/test/lines.mjs
+  cmp output/Invaria-16.html Invaria-16.html
+  echo 'PASS full rebuild, byte-identical HTML and report audit'
+  python3 -I compiler/release.py --out "$work/rebuilt"
+  (cd "$work/rebuilt" && sha256sum --check "$release/Invaria-16.sha256")
+  echo 'PASS reproducible CLI, reader, full ZIP and HTML from the extracted edition'
+else
+  npm run test:install
+fi
+echo 'PASS offline distribution'

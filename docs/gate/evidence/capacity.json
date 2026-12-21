@@ -1,0 +1,81 @@
+{
+  "sample": "synthetic TypeScript fan-in at snapshot file limit",
+  "commands": {
+    "check": {
+      "ms": 5203,
+      "exit": 0
+    },
+    "verify": {
+      "ms": 563,
+      "exit": 0
+    },
+    "route": {
+      "ms": 418,
+      "exit": 0
+    },
+    "impact": {
+      "ms": 440,
+      "exit": 0
+    },
+    "pr": {
+      "ms": 6956,
+      "exit": 1
+    },
+    "verifyPr": {
+      "ms": 280,
+      "exit": 1
+    },
+    "overLimitDisk": {
+      "ms": 231,
+      "exit": 2
+    },
+    "overLimitGit": {
+      "ms": 187,
+      "exit": 2
+    }
+  },
+  "node": "v24.22.3",
+  "snapshotFiles": 10000,
+  "sourceFiles": 9998,
+  "generatedCallers": 9994,
+  "selected": "src/orders/branch09993.ts",
+  "counts": {
+    "files": 9998,
+    "calls": 9996,
+    "internalCalls": 1,
+    "edges": 3
+  },
+  "modelSha256": "c21157954f347e33e85cd2a47dbfc700410ca7a8a8557d41f7da82a2aa2dccfe",
+  "modelBytes": 12573317,
+  "mapBytes": 8704414,
+  "upstreamSymbols": 9998,
+  "diagnostic": {
+    "id": "45f2b0595c8254fc",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/branch09993.ts",
+    "line": 3,
+    "column": 33,
+    "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+  },
+  "maxCliRSSKiB": 616804,
+  "encoding": "o200k_base",
+  "fullTokens": 329000,
+  "routeTokens": 134,
+  "routeFiles": 2,
+  "observedCallers": 9995,
+  "browser": "156.0.8078.79",
+  "ui": {
+    "browser": "156.0.8078.79",
+    "offline": true,
+    "checks": [
+      "all entry callers counted, eight routes on the first page",
+      "find the last caller without stepping through intervening pages",
+      "open the last generated caller by file and line",
+      "last generated caller reported in PR, exact patch and source",
+      "no page errors, no network requests"
+    ],
+    "errors": []
+  }
+}

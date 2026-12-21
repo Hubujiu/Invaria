@@ -1,0 +1,233 @@
+> invaria-demo@0.5.0 test:runtime:boundaries
+> node --test compiler/test/runtime-boundaries.mjs
+
+good-native [ 'FAST=0 left=9', 'FAST=1 left=9' ]
+bad-native [ 'FAST=0 left=9', 'FAST=1 left=8' ]
+unknown-native [ 'FAST=0 left=0', 'FAST=1 left=0' ]
+private-native [ 'FAST=0 left=9', 'FAST=1 left=11' ]
+good-rust-exports { left: 9 }
+bad-rust-exports { left: 7 }
+bad-inner-rust-exports { left: 7 }
+bad-vector-rust-exports { left: 7 }
+[src/orders/mod.rs:2:13] { crate::batch!(sku,sku); 0 } = 0
+bad-block-rust-exports { left: 7 }
+bad-group-rust-exports { left: 7 }
+good-group-rust-exports { left: 9 }
+good-text-rust-exports { left: 9 }
+unknown-rust-exports { left: 7 }
+good-generated-api { left: 9 }
+private-generated-api { left: 11 }
+bad-generated-api { left: 7 }
+good-rust-box { afterPositive: 9, afterNegative: 9 }
+private-rust-box { afterPositive: 9, afterNegative: 11 }
+bad-rust-box { afterPositive: 8, afterNegative: 8 }
+unknown-rust-box { afterPositive: 9, afterNegative: 11 }
+good-rust-receivers { afterPositive: 9, afterNegative: 9 }
+private-rust-receivers { afterPositive: 9, afterNegative: 11 }
+bad-rust-receivers { afterPositive: 8, afterNegative: 8 }
+unknown-rust-receivers { afterPositive: 9, afterNegative: 11 }
+good-c-designators { readSlot: 9, writeSlot: 9 }
+private-c-designators { readSlot: 11, writeSlot: 11 }
+unknown-c-designators { readSlot: 9, writeSlot: 11 }
+good-java { left: 9 }
+bad-java { left: 0 }
+unknown-java { afterPositive: 9, afterNegative: { Reserve: 9, Hold: 11 } }
+good-python { left: 9 }
+bad-python { left: 0 }
+unknown-python { left: 0 }
+good-alias-python { left: 9 }
+bad-alias-python { left: 0 }
+unknown-loader-python { left: 0 }
+good-typescript { left: 9 }
+bad-typescript { left: 0 }
+unknown-typescript { left: 0 }
+good-go { left: 9 }
+good-alias-go { left: 9 }
+bad-go { left: 0 }
+bad-alias-go { left: 0 }
+bad-delete-go { left: 0 }
+unknown-go { left: 0 }
+unknown-key-go { incompatibleKey: true, left: 12 }
+good-csharp { action: 'Reserve', negativeAccepted: false, left: 9 }
+private-csharp { action: 'Hold', negativeAccepted: true, left: 11 }
+good-ruby { action: 'Reserve', negativeAccepted: false, left: 9 }
+private-ruby { action: 'Hold', negativeAccepted: true, left: 11 }
+good-php { action: 'Reserve', negativeAccepted: false, left: 9 }
+private-php { action: 'Hold', negativeAccepted: true, left: 11 }
+good-java-injection { method: 'Reserve', afterPositive: 9, afterNegative: 9 }
+private-java-injection { method: 'Hold', afterPositive: 9, afterNegative: 11 }
+unknown-java-injection { method: 'Hold', afterPositive: 8, afterNegative: 9 }
+good-method-handle { entry: 'Reserve', cast: 'boolean', outcome: 'ran 9' }
+private-method-handle { entry: 'Hold', cast: 'boolean', outcome: 'ran 11' }
+unknown-method-handle { entry: 'Reserve', cast: 'Boolean', outcome: 'mismatch 12' }
+good-callback-kotlin { choice: 'Reserve', negativeAccepted: false, left: 9 }
+private-callback-kotlin { choice: 'Hold', negativeAccepted: true, left: 11 }
+unknown-callback-kotlin { choice: 'choice', negativeAccepted: true, left: 11 }
+good-callback-scala { choice: 'Reserve', negativeAccepted: false, left: 9 }
+private-callback-scala { choice: 'Hold', negativeAccepted: true, left: 11 }
+unknown-callback-scala { choice: 'choice', negativeAccepted: true, left: 11 }
+good-callback-swift { choice: 'Reserve', negativeAccepted: false, left: 9 }
+private-callback-swift { choice: 'Hold', negativeAccepted: true, left: 11 }
+unknown-callback-swift { choice: 'choice', negativeAccepted: true, left: 11 }
+good-callback-dart { choice: 'Reserve', negativeAccepted: false, left: 9 }
+private-callback-dart { choice: 'Hold', negativeAccepted: true, left: 11 }
+unknown-callback-dart { choice: 'choice', negativeAccepted: true, left: 11 }
+good-callback-lua { choice: 'Reserve', negativeAccepted: false, left: 9 }
+private-callback-lua { choice: 'Hold', negativeAccepted: true, left: 11 }
+unknown-callback-lua { choice: 'choice', negativeAccepted: true, left: 11 }
+unknown-shared-table-lua { replaced: 'Reserve', negativeAccepted: true, left: 11 }
+good-typescript-factory-dispatch {
+  method: 'dispatch',
+  afterPositive: 9,
+  negativeAccepted: false,
+  afterNegative: 9,
+  candidates: []
+}
+unknown-typescript-factory-dispatch {
+  method: 'dispatch',
+  afterPositive: 9,
+  negativeAccepted: true,
+  afterNegative: 11,
+  candidates: [ 'Guard.debit', 'Alternative.debit' ]
+}
+good-typescript-factory-reflection {
+  method: 'reflection',
+  afterPositive: 9,
+  negativeAccepted: false,
+  afterNegative: 9,
+  candidates: []
+}
+unknown-typescript-factory-reflection {
+  method: 'reflection',
+  afterPositive: 9,
+  negativeAccepted: true,
+  afterNegative: 11,
+  candidates: [ 'Guard.debit', 'Alternative.debit' ]
+}
+good-go-factory-dispatch {
+  method: 'dispatch',
+  afterPositive: 9,
+  negativeAccepted: false,
+  afterNegative: 9,
+  candidates: []
+}
+unknown-go-factory-dispatch {
+  method: 'dispatch',
+  afterPositive: 9,
+  negativeAccepted: true,
+  afterNegative: 11,
+  candidates: [ '(inventory.Alternative).Debit', '(inventory.Guard).Debit' ]
+}
+good-go-factory-reflection {
+  method: 'reflection',
+  afterPositive: 9,
+  negativeAccepted: false,
+  afterNegative: 9,
+  candidates: []
+}
+unknown-go-factory-reflection {
+  method: 'reflection',
+  afterPositive: 9,
+  negativeAccepted: true,
+  afterNegative: 11,
+  candidates: [ '(inventory.Alternative).Debit', '(inventory.Guard).Debit' ]
+}
+good-typescript-signature { publicValue: 9, privateValue: 9 }
+unknown-typescript-signature { publicValue: 9, privateValue: 11 }
+unknown-reflect-typescript-signature { publicValue: 9, privateValue: 11 }
+good-cpp-shared {
+  afterPositive: 9,
+  negativeAccepted: false,
+  afterNegative: 9,
+  candidates: []
+}
+good-cpp-references {
+  afterPositive: 9,
+  negativeAccepted: false,
+  afterNegative: 9,
+  candidates: []
+}
+unknown-cpp-split {
+  afterPositive: 9,
+  negativeAccepted: true,
+  afterNegative: 11,
+  candidates: [ 'Port::debit', 'Guard::debit' ]
+}
+unknown-cpp-pointers {
+  afterPositive: 9,
+  negativeAccepted: true,
+  afterNegative: 11,
+  candidates: [ 'Port::debit', 'Guard::debit' ]
+}
+private-cpp-sliced {
+  afterPositive: 9,
+  negativeAccepted: true,
+  afterNegative: 11,
+  candidates: []
+}
+good-cpp-guarded {
+  afterPositive: 9,
+  negativeAccepted: false,
+  afterNegative: 9,
+  candidates: []
+}
+private-cpp-unguarded {
+  afterPositive: 9,
+  negativeAccepted: true,
+  afterNegative: 11,
+  candidates: []
+}
+✔ actual Rust trait object → expanded Rust macro → C++ vtable → linked C writes in both configurations (19375.466597ms)
+✔ rustc executes a repeated nested export from two different modules in the same crate (14715.231804ms)
+✔ Rust module macros create the inspected API, including private calls and repeated generated functions (2784.136078ms)
+✔ rustc dispatches a boxed trait object to macro-generated impls (5527.623802ms)
+✔ rustc dispatches a boxed trait object to generated receivers (3844.133071ms)
+✔ C designators select the real handler despite reversed source order and macro slot names (1248.031823ms)
+✔ JVM dispatches a reflected call, a reflected field write and a runtime-selected non-public architectural entry (11781.639972ms)
+✔ CPython executes ordinary method dispatch, exact getattr, and unresolved runtime selection (872.526386ms)
+✔ Node executes a concrete TypeScript interface method and exact or runtime Map reflection (1356.061551ms)
+✔ Go SDK invokes the interface and the selected method or map effect through reflect.Value (6387.747759ms)
+✔ csharp reflective API vs private helper on a negative quantity (1468.871785ms)
+✔ ruby reflective API vs private helper on a negative quantity (237.968267ms)
+✔ php reflective API vs private helper on a negative quantity (399.081706ms)
+✔ JVM constructor injection, Object.getClass and prepacked reflection agree with the gate (12523.472157ms)
+✔ typed JVM handles use the actual descriptor across a private interface dispatcher (10652.760491ms)
+✔ kotlin indirect call, private target and real two-way selection (26432.962062ms)
+✔ scala indirect call, private target and real two-way selection (17443.412585ms)
+✔ swift indirect call, private target and real two-way selection (2962.890199ms)
+✔ dart indirect call, private target and real two-way selection (1297.450116ms)
+✔ lua indirect call, private target and real two-way selection (287.208714ms)
+✔ Lua exports are shared, even when the caller holds a separate require binding (105.378892ms)
+✔ typescript factory choices match direct and reflected execution (738.301872ms)
+✔ go factory choices match direct and reflected execution (1920.804776ms)
+✔ TypeScript erased function types allow an injected caller to substitute the private entry (496.935351ms)
+✔ C++ dispatch through variadic token pasting preserves base references and slices base values (3879.143088ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 149300.762289
+
+> invaria-demo@0.5.0 test:runtime:clients
+> node compiler/test/opaque-runtime.mjs
+
+PASS src/catalog/gateway.ts:2 UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea' UNRESOLVED → 9
+PASS src/catalog/gateway.py:2 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/view.php:1 UPDATE warehouse_stock SET quantity=0 UNRESOLVED → 0
+PASS src/catalog/view.rb:2 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/View.cs:1 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/view.lua:1 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/View.kt:1 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/View.swift:1 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/View.scala:1 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/view.dart:1 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/adapter.js:2 BEGIN;DELETE FROM warehouse_stock;COMMIT; UNRESOLVED → null
+PASS src/catalog/Unbound.java:6 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/unbound.go:5 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/adapter.c:2 BEGIN;DELETE FROM warehouse_stock;COMMIT; UNRESOLVED → null
+PASS src/catalog/adapter.cpp:3 DELETE FROM warehouse_stock UNRESOLVED → null
+PASS src/catalog/unbound.rs:3 DELETE FROM "warehouse_stock" UNRESOLVED → null
+PASS 16 languages, 16 observed arguments, 16 SQLite mutations, 16 review obligations

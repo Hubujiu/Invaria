@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src __SCRIPTS__; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<title>Invaria · 库存架构实测</title>
+<style>
+*{box-sizing:border-box}
+body{height:100vh;height:100dvh;margin:0;display:flex;flex-direction:column;color:#15213b;font:14px/1.55 system-ui,"Noto Sans CJK SC",sans-serif;background:#f5f7fc}
+header{background:#192642;color:#fff;padding:10px max(22px,3vw);display:flex;align-items:center;gap:12px}
+label,button,a{display:inline-flex;align-items:center;gap:9px;font:inherit;white-space:nowrap}
+label{color:#b8c5dd}
+label+label{margin-left:8px}
+select,button,a{color:inherit;border:1px solid #42516c;background:#263654;border-radius:7px;font:inherit;padding:7px 12px;cursor:pointer;min-width:0}
+select{color:#fff}
+button:hover,a:hover,select:hover{border-color:#9baaca}
+:focus-visible{outline:3px solid #8397fd;outline-offset:2px}
+button:disabled{opacity:.6}
+header button{margin-left:auto;background:#f3f6ff;color:#223861;border-color:transparent;font-weight:600}
+header a{text-decoration:none}
+svg{stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none;height:17px;width:17px}
+iframe{border:0;flex:1;width:100%;min-height:0}
+dialog{border:1px solid #d5dbed;border-radius:15px;padding:0;width:min(800px,94vw);max-height:91dvh;color:#172543;box-shadow:0 28px 100px #0e1b3833}
+dialog::backdrop{background:#14254c66;backdrop-filter:blur(3px)}
+.top,.foot,.stats{display:flex;gap:12px;align-items:center;padding:16px 22px;flex-wrap:wrap}
+.top{border-bottom:1px solid #dfe5f1}
+.top strong{font-size:17px}
+dialog select,dialog button{background:#f2f5ff;color:#344790;border:1px solid #d7dff5}
+.top button{padding:5px 8px;margin-left:auto}
+.top select{max-width:68%}
+.options{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 22px 0}
+.options label{color:#425378;cursor:pointer;max-width:100%;margin:0}
+.options label[hidden]{display:none}
+.options input{width:16px;height:16px;accent-color:#4959db;cursor:pointer;margin:0}
+.options label:last-child{margin-left:auto}
+.options select{max-width:450px}
+.stats{padding-block:14px;font-variant-numeric:tabular-nums}
+.stats b{color:#087765;background:#dff7ef;padding:3px 9px;border-radius:6px}
+pre{margin:0;padding:18px 23px;background:#19253e;color:#f0f5ff;font:13px/1.67 ui-monospace,Consolas,monospace;max-height:49dvh;overflow:auto;tab-size:4}
+.foot{color:#556589;font-size:13px}
+.foot button{margin-left:auto;min-height:36px}
+#notice{margin:auto;padding:18px}
+@media(max-width:810px){
+header{padding:9px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+label+label{margin:0}label{min-width:0}label span{display:none}
+select{width:100%;padding:7px 4px}header button,header a{margin:0;justify-content:center;padding:7px 10px;font-size:13px}
+header button{grid-area:1 / 2}header a{grid-area:2 / 2}
+.top,.foot,.stats{padding:12px 14px;gap:8px}.top select{order:3;max-width:100%}
+.options{padding:10px 14px 0}.options select{max-width:100%}
+pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;padding:13px 16px}
+}
+</style>
+<header>
+<label><span>项目</span><select id="project" aria-label="切换项目"></select></label>
+<label><span>场景</span><select id="state" aria-label="切换场景"></select></label>
+<button id="route" disabled><svg viewBox="0 0 24 24"><path d="m4 5 7 7-7 7M13 19h7"/></svg>Agent 导航</button>
+<a id="download" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>导出单图</a>
+</header>
+<div id="notice" role="status">正在读取本地地图…</div>
+<iframe id="map" title="库存架构地图" sandbox="allow-scripts" hidden></iframe>
+<dialog aria-label="Agent 导航">
+<div class="top"><strong>Agent 导航</strong><select id="entity" aria-label="选择实体与入口"></select><button id="close" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+<div class="options">
+  <label id="callers" hidden><span>调用方</span><select id="caller" aria-label="选择调用方"></select></label>
+  <label><input id="locations" type="checkbox">只看位置</label>
+</div>
+<div class="stats" role="status"><span id="all"></span>→<span id="some"></span><b id="saved"></b></div>
+<pre id="snippet"></pre>
+<div class="foot"><span id="explain"></span><button id="copy">复制片段</button></div>
+</dialog>
+<script id="snapshots" type="application/json">__CATALOG__</script>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const catalog = JSON.parse($('snapshots').textContent)
+const project=$('project'), state=$('state'), entity=$('entity')
+const dialog=document.querySelector('dialog')
+let request=0, data, url
+const options=(select, list, key)=>select.replaceChildren(...list.map(o=>new Option(o[key],o.id||o.key||o.name)))
+options(project,catalog,'label')
+const selected=()=>catalog[project.selectedIndex]
+function choose(id,key) {
+  project.value=catalog.some(p=>p.id===id)?id:catalog[0].id
+  options(state,selected().states,'title')
+  if(selected().states.some(s=>s.key===key)) state.value=key
+  load()
+}
+function change() {
+  const key=selected().states.some(s=>s.key===state.value)?state.value:'good'
+  location.hash=project.value+'/'+key
+}
+async function load() {
+  const token=++request
+  const entry=selected().states[state.selectedIndex]
+  if(dialog.open)dialog.close()
+  $('route').disabled=true
+  $('download').removeAttribute('href')
+  if(url) URL.revokeObjectURL(url)
+  try {
+    const bytes=Uint8Array.from(atob(entry.data),c=>c.charCodeAt(0))
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+    const view=await new Response(stream).json()
+    if(token!==request) return
+    data=view
+    url=URL.createObjectURL(new Blob([view.html],{type:'text/html;charset=utf-8'}))
+    $('download').href=url
+    $('download').download='Invaria-'+project.value+'-'+entry.key+'.html'
+    if(data.builds)data.routes=data.builds[0].routes
+    options(entity,data.routes,'name')
+    $('locations').checked=false
+    chooseCaller()
+    // A fresh frame avoids adding an extra browser-history entry for each srcdoc.
+    const frame=$('map').cloneNode(false)
+    frame.srcdoc=data.html
+    frame.hidden=false
+    $('map').replaceWith(frame)
+    $('notice').hidden=true
+    $('route').disabled=false
+    document.title='Invaria · '+selected().label+' · '+entry.title
+  } catch {
+    if(token!==request)return
+    $('map').hidden=true
+    $('notice').hidden=false
+    $('notice').textContent='读取失败。请用支持 DecompressionStream 的现代浏览器，或打开离线包 reports 中的独立地图。'
+  }
+}
+window.addEventListener('message',event=>{
+  if(!data?.builds || event.source!==$('map').contentWindow || event.origin!=='null')return
+  const index=event.data?.invariaBuild
+  if(!Number.isSafeInteger(index)||!data.builds[index])return
+  data.routes=data.builds[index].routes
+  options(entity,data.routes,'name')
+  chooseCaller()
+  if(dialog.open)show()
+})
+function chooseCaller(){
+  const {choices}=data.routes[entity.selectedIndex]
+  $('callers').hidden=choices.length<2
+  $('caller').replaceChildren(...choices.map(c=>new Option(c.caller||'无外部调用',c.caller||'')))
+}
+function show() {
+  const choice=data.routes[entity.selectedIndex].choices[$('caller').selectedIndex]
+  const locations=$('locations').checked
+  const r=locations?choice.locations:choice.full
+  $('all').textContent='全读 '+data.count+' 个文件 · '+data.full.toLocaleString('zh-CN')+' Token'
+  $('some').textContent=(locations?'定位 ':'导航 ')+choice.files+' 个文件 · '+r.tokens+' Token'
+  const percentage=100*(1-r.tokens/data.full)
+  $('saved').textContent=percentage>=0?'减少 '+percentage.toFixed(1)+'%':'增加 '+(-percentage).toFixed(1)+'%'
+  $('snippet').textContent=r.text
+  $('snippet').scrollTo(0,0)
+  $('explain').textContent=locations?'按 o200k_base 统计 --locations 输出，不含源码正文。':'按 o200k_base 统计完整 CLI 输出，含约束与源码片段。'
+  $('copy').textContent=locations?'复制位置':'复制片段'
+  if(!dialog.open) dialog.showModal()
+}
+project.onchange=state.onchange=change
+entity.onchange=()=>{chooseCaller();show()}
+$('caller').onchange=$('locations').onchange=show
+$('route').onclick=show
+$('close').onclick=()=>dialog.close()
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+$('copy').onclick=async()=>{
+  try {
+    await navigator.clipboard.writeText($('snippet').textContent)
+    $('copy').textContent='已复制'
+  } catch {
+    const range=document.createRange()
+    range.selectNodeContents($('snippet'))
+    getSelection().removeAllRanges()
+    getSelection().addRange(range)
+    $('copy').textContent='已选中，请复制'
+  }
+}
+function navigate(){ choose(...location.hash.slice(1).split('/')) }
+addEventListener('hashchange',navigate)
+navigate()
+</script>
+</html>

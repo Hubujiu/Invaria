@@ -1,0 +1,80 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import assert from 'node:assert/strict'
+import { root } from './fixture.mjs'
+import { offlineBrowser } from './browser-fixture.mjs'
+
+const out = path.join(root,'output/polyglot')
+const { open,shot,mark,finish,browser } = await offlineBrowser(out)
+const read = (lang,state) => JSON.parse(fs.readFileSync(path.join(out,lang,state,'model.json')))
+
+async function checkIssue(page,m,i) {
+  const d = m.diagnostics[i]
+  const source = m.sources[d.file].split('\n')[d.line-1].trim()
+  await page.locator('.issue').nth(i).click()
+  assert((await page.locator('.loc').innerText()).includes([d.file,d.line,d.column].join(':')))
+  assert((await page.locator('.hitline').innerText()).includes(source))
+  await page.locator('.loc').click()
+  assert((await page.locator('.target').innerText()).includes(source))
+  await page.keyboard.press('Escape')
+}
+
+try {
+  for (const lang of ['typescript','javascript','python','java','go']) {
+    const page = await open(lang+'/good')
+    const m = read(lang,'good')
+    assert.equal(await page.locator('.node').count(),4)
+    assert.equal(await page.locator('.edge').count(),3)
+    await page.locator('.inspector .row').first().click()
+    assert((await page.locator('.target').innerText()).includes('Reserve'))
+    await page.locator('dialog .links button').filter({hasText:'Hold()'}).click()
+    const write = m.facts.accesses.find(a=>a.kind==='write')
+    await page.locator('dialog .links button').filter({hasText:'写入 Stock'}).filter({hasText:write.method}).first().click()
+    assert((await page.locator('.target').innerText()).includes(m.sources[write.file].split('\n')[write.line-1].trim()))
+    await page.keyboard.press('Escape')
+    await page.locator('.node[aria-label="库存账本"]').click()
+    assert.equal(await page.locator('.inspector .row').count(),1)
+    await page.locator('.inspector .row').click()
+    assert((await page.locator('.target').innerText()).includes('Stock'))
+    await page.close()
+    mark(lang+' owner → public entry → helper → mutation, ledger → declaration')
+    const pr = await open(lang+'/pr')
+    assert.equal(await pr.locator('.edge.danger').count(),1)
+    await checkIssue(pr,read(lang,'pr'),0)
+    if (lang==='python') await shot(pr,'python-pr')
+    await pr.close()
+    mark(lang+' PR violation → exact diff and source')
+  }
+  const page = await open('mixed/good',1540,1030)
+  assert.equal(await page.locator('.node').count(),6)
+  assert.equal(await page.locator('.edge').count(),8)
+  await shot(page,'mixed-map')
+  await page.locator('.edge[aria-label="订单中心 → 线上库存"] text').click()
+  await page.locator('dialog .row').click()
+  assert.match(await page.locator('dialog h2').innerText(),/checkout\.ts/)
+  await page.locator('dialog .links button').filter({hasText:'Reserve()'}).click()
+  assert.match(await page.locator('dialog h2').innerText(),/web\.js/)
+  await shot(page,'mixed-source')
+  await page.keyboard.press('Escape')
+  await page.locator('.node[aria-label="包材管理"]').click()
+  assert.match(await page.locator('.terminal').innerText(),/route boxes Reserve/)
+  await page.locator('.inspector .row').click()
+  assert.match(await page.locator('dialog h2').innerText(),/supply\.go/)
+  await page.close()
+  mark('mixed TS → JS and Go homonyms retain separate definitions and navigation')
+  const pr = await open('mixed/pr',1540,1030)
+  const model = read('mixed','pr')
+  assert.equal(await pr.locator('.edge.danger').count(),1)
+  assert.equal(await pr.locator('.issue').count(),4)
+  for(const i of [0,1,3,2]) await checkIssue(pr,model,i)
+  await shot(pr,'mixed-pr')
+  await pr.close()
+  mark('one mixed PR edge → four issues, patches and sources')
+  const mobile = await open('mixed/good',390,844)
+  assert(await mobile.locator('.viewport').evaluate(el=>el.scrollWidth<=el.clientWidth))
+  await mobile.locator('.node[aria-label="退货质检"]').click()
+  assert.match(await mobile.locator('.terminal').innerText(),/route quarantine Receive/)
+  await mobile.close()
+  mark('mixed mobile selection and route')
+  finish()
+} finally { await browser.close() }

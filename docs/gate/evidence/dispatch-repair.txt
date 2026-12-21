@@ -1,0 +1,16 @@
+WRITE stock ONLY via inventory · src/inventory/Api.java#Reserve
+Never mutate src/ledger/Data.java#Stock outside inventory. Run invaria check after editing.
+BLOCKED 1 · check diagnostics before editing
+OWNER_WRITE src/orders/Checkout.java:8 [reflection ledger.Data.Stock]
+        ((java.util.Map<?, ?>) field.get(null)).clear();
+CALL src/orders/Checkout.java:11 [reflection inventory.Api.Reserve]
+        return (boolean) gateway.invoke(null, sku, qty);
+ENTRY src/inventory/Api.java:7-10
+    public static boolean Reserve(String sku, int qty) {
+        Port<String> port = new Writer();
+        return qty > 0 && port.debit(sku, qty);
+    }
+VIA src/inventory/Api.java:9 [dispatch inventory.Writer.debit]
+        return qty > 0 && port.debit(sku, qty);
+WRITE via Reserve → debit → Hold src/inventory/Api.java:15
+        Stock.put(sku, available - qty);

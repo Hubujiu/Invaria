@@ -1,0 +1,22 @@
+$ cat inventory-roles.mjs
+import fs from 'node:fs'
+import { fromBinary } from '@bufbuild/protobuf'
+import { IndexSchema } from '@scip-code/scip'
+const index = fromBinary(IndexSchema, fs.readFileSync('index.scip'))
+console.log('documents',index.documents.length)
+for (const doc of index.documents) {
+  const lines=fs.readFileSync(doc.relativePath,'utf8').split('\n')
+  for (const o of doc.occurrences.filter(o=>o.symbol.endsWith('/stock.'))) {
+    const [line,column] = o.range
+    console.log(doc.relativePath,line+1,column+1,'roles='+o.symbolRoles,lines[line].trim())
+  }
+}
+$ node inventory-roles.mjs
+documents 12
+src/ledger/index.ts 2 14 roles=1 export const stock = new Map<string, number>([
+src/catalog/index.ts 2 10 roles=0 import { stock } from '../ledger/index.ts'
+src/catalog/index.ts 6 39 roles=0 return { ...lookup(sku), available: stock.get(sku) ?? 0 }
+src/inventory/balance.ts 1 10 roles=0 import { stock } from '../ledger/index.ts'
+src/inventory/balance.ts 4 10 roles=0 return stock.get(sku) ?? 0
+src/inventory/balance.ts 10 3 roles=0 stock.set(sku, current - qty)
+src/inventory/balance.ts 15 3 roles=0 stock.set(sku, available(sku) + qty)

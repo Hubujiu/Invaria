@@ -1,0 +1,61 @@
+> invaria-demo@0.5.0 test:orm
+> node compiler/test/sqlalchemy-runtime.mjs && node compiler/test/tag-runtime.mjs && node compiler/test/builder-runtime.mjs
+
+PASS SQLAlchemy 2.0.59 SQLite 3.53.1 {
+  "cases": 45,
+  "writes": 35,
+  "preciseWrites": 30,
+  "uncertainWrites": 5,
+  "nonWrites": 10,
+  "review": 5
+} {
+  "workers": 8,
+  "requests": 32,
+  "initial": 12,
+  "accepted": 12,
+  "rejected": 20,
+  "left": 0
+}
+PASS async SQLAlchemy 2.0.59 aiosqlite 0.22.1 SQLite 3.53.1 {
+  "cases": 30,
+  "writes": 24,
+  "preciseWrites": 18,
+  "uncertainWrites": 6,
+  "nonWrites": 6
+}
+PASS 7 await/close/handoff owner chains
+PASS direct aiosqlite 0.22.1 SQLite 3.53.1 {
+  "cases": 26,
+  "writes": 20,
+  "preciseWrites": 14,
+  "uncertainWrites": 6,
+  "nonWrites": 6
+}
+PASS Kysely 0.28.21 node:sqlite 3.54.1 {
+  "cases": 20,
+  "writes": 15,
+  "preciseWrites": 10,
+  "uncertainWrites": 5,
+  "nonWrites": 5,
+  "review": 5
+}
+PASS node:sqlite tag store, actual row triggers and injected tags {
+  "cases": 23,
+  "writes": 18,
+  "preciseWrites": 10,
+  "uncertainWrites": 8,
+  "nonWrites": 5
+}
+PASS injected Knex 3.3.0 node:sqlite 3.54.1 row triggers {
+  "cases": 80,
+  "writes": 64,
+  "preciseWrites": 0,
+  "uncertainWrites": 64,
+  "nonWrites": 16,
+  "reviewNonWrites": 3
+}
+
+> invaria-demo@0.5.0 test:db:reports
+> node compiler/test/database-reports.mjs --live
+
+PASS database evidence --live {"cases":320,"writes":255,"preciseWrites":138,"uncertainWrites":117,"nonWrites":65,"reviewNonWrites":3}

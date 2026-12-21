@@ -1,0 +1,21 @@
+{
+  "browser": "156.0.8078.79",
+  "offline": true,
+  "checks": [
+    "typescript owner → public entry → helper → mutation, ledger → declaration",
+    "typescript PR violation → exact diff and source",
+    "javascript owner → public entry → helper → mutation, ledger → declaration",
+    "javascript PR violation → exact diff and source",
+    "python owner → public entry → helper → mutation, ledger → declaration",
+    "python PR violation → exact diff and source",
+    "java owner → public entry → helper → mutation, ledger → declaration",
+    "java PR violation → exact diff and source",
+    "go owner → public entry → helper → mutation, ledger → declaration",
+    "go PR violation → exact diff and source",
+    "mixed TS → JS and Go homonyms retain separate definitions and navigation",
+    "one mixed PR edge → four issues, patches and sources",
+    "mixed mobile selection and route",
+    "no page errors, no network requests"
+  ],
+  "errors": []
+}

@@ -71,3 +71,17 @@ tests/project-receipts.test.mjs text eol=lf
 tests/layer-coverage.test.mjs text eol=lf
 tests/formal-model.test.mjs text eol=lf
 tests/formal-scope.test.mjs text eol=lf
+
+compiler/** text=auto eol=lf
+compiler/**/*.wasm binary !eol
+compiler/**/*.gz binary !eol
+compiler/**/engine.sha256 text eol=lf
+compiler/**/Cargo.lock text eol=lf
+examples/boundaries/** text eol=lf
+examples/market/** text eol=lf
+docs/gate/** text=auto eol=lf
+
+docs/gate/evidence/*.bundle binary !eol
+docs/gate/evidence/*.png binary !eol
+.github/workflows/invaria.yml text eol=lf
+examples/polyglot/** text eol=lf

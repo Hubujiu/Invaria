@@ -1,0 +1,1061 @@
+> invaria-demo@0.5.0 verify:all
+> npm run verify && npm run verify:multi && npm run verify:extended && npm run test:production && npm run test:sqlite && npm run test:map:production && npm run verify:boundaries && npm run showcase && npm run test:showcase
+
+
+> invaria-demo@0.5.0 verify
+> npm run test:gate && npm run accept && npm run test:map
+
+
+> invaria-demo@0.5.0 test:gate
+> node --test compiler/test/*.test.mjs
+
+✔ CI runs trusted code against merge objects and never executes the proposed checkout (17489.136322ms)
+✔ CI validates Unicode project roots and blocks an out-of-scope addition pending a separate review (2614.96222ms)
+✔ a public entry cannot borrow the same owner’s other entity through a helper (11.828785ms)
+✔ base policy catches a new cross-entity path and cannot be waived by widening its entry list (279.049087ms)
+✔ repeated JSON keys are rejected even via unicode escapes and arrays are type checked (0.896631ms)
+✔ removing the last proven write path requires investigation even if the exported entry still exists (576.461473ms)
+✔ reader rejects corrupted model or non-matching external digest before showing any snippet (1223.412223ms)
+✔ compiler resolves extensionless directory imports and emitted JS specifiers back to local TS (267.636169ms)
+✔ new adapter conveys only source facts to the unchanged architecture and navigation layers (19.015633ms)
+✔ fully qualified private call is rejected without inventing an import edge (1.209935ms)
+✔ source facts and excerpts agree on UTF-16 columns through mixed newlines and sparse block transitions (10.887052ms)
+✔ two different spellings cannot assign the same storage to different entities (0.98075ms)
+✔ ambiguous logical names block, equivalent re-exports collapse, file anchors remain compatible (1038.209059ms)
+✔ invalid graph facts, missing coverage, out of bounds offsets and dangling references fail closed (2.699327ms)
+✔ binding evidence, skipped ranges and database identities must belong to the analyzed input (5.44183ms)
+✔ duplicate handlers, unknown files and project-controlled adapter flags cannot be ignored (0.792915ms)
+✔ missing native tool is an explicit error, never an empty successful scan (754.630173ms)
+✔ draft follows exposed names and limits proposed entries to paths reaching each write (455.797475ms)
+✔ draft keeps all same-named stores and owner entries, selecting explicit anchors only when necessary (498.016832ms)
+✔ Unicode modules and entity keys survive onboarding, actual validation and source navigation (228.032725ms)
+✔ sample runs, retries, rejects conflicting quantities, releases only once (70.098476ms)
+✔ neutral scan and non-authoritative draft work without a policy (364.447712ms)
+✔ real calls, no internal calls on map, same source evidence survives projection (341.403394ms)
+✔ same import, new mutation is checked independently of module access (291.537175ms)
+✔ immutable chain, renamed reexport, namespace, bracket and optional call (356.311211ms)
+✔ comments, shadows, unrelated Maps, reads and local reassignment of copies (481.879066ms)
+✔ dynamic access, mutable aliases, escaped references and unbound methods block (427.541162ms)
+✔ unresolved imports, namespace escape and dynamic import fail closed (344.825853ms)
+✔ private helper is unavailable to other modules even through a barrel (315.827664ms)
+✔ broken policy, duplicate ownership, missing entry and new unowned directories (322.441385ms)
+✔ declared owner module and symbol can be renamed without parser changes (250.017129ms)
+✔ policy-only merge cannot hide debt, deletion or broken proposal (898.722396ms)
+✔ policy review cannot be bypassed with green code (315.582764ms)
+✔ PR retains moved finding, shows additions and removals; source diff is real (850.982948ms)
+✔ commentary expires on an internal-only edit and cannot be refreshed by the PR (499.275894ms)
+✔ navigation resolves calls, entry and write; violations are not suppressed (91.191338ms)
+✔ hostile source remains inert inside standalone HTML (201.96512ms)
+✔ git snapshots below root ignore working tree changes and fail on symlinks (297.543206ms)
+✔ PR CLI refuses missing base, unknown flags and bad revisions (493.366026ms)
+✔ namespace re-exports cannot hide dynamic keys or renamed writes (180.983715ms)
+✔ resolved namespace entry is legal while the private one is blocked (293.460284ms)
+✔ returning the mutable receiver from an owner cannot leak the store (170.510779ms)
+✔ an unchecked compiler directive cannot suppress evidence (162.836519ms)
+✔ route caps unexpectedly long implementations, preserving full coordinates (166.008089ms)
+✔ explicit working tree comparison rejects stale route artifacts (324.658616ms)
+✔ route --model runs from a four-file reader without npm dependencies or adapters (257.759102ms)
+✔ SARIF and job summary carry baseline state, location and independent policy review without source excerpts (432.053737ms)
+✔ publication is a complete unit, with a pinned manifest and the gate exit preserved (480.552367ms)
+✔ publication refuses linked outputs and concurrent writes without changing the previous release (59.945217ms)
+✔ a new publication cannot overwrite an existing site, foreign manifest or unrelated model (85.648777ms)
+✔ oversized blobs fail consistently before parsing in Git and working tree modes (696.886513ms)
+✔ large patches report omission while preserving the full source verdict and exact line (694.980699ms)
+✔ CLI rejects ambiguous flags and writes no artifacts into source directories (3328.01447ms)
+ℹ tests 53
+ℹ suites 0
+ℹ pass 53
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20188.613567
+
+> invaria-demo@0.5.0 accept
+> node compiler/test/accept.mjs
+
+accept scan exit 0 identical 3b88bd3f588a
+accept draft exit 0 identical a5d49f819ffa
+accept good exit 0 identical 0921dd705cc9
+accept bad exit 1 identical a53b9efb455a
+accept pr exit 1 identical 18edfd3c9b81
+accept fixed exit 0 identical 7e5369d8550a
+accept unknown exit 1 identical 52a8a499b71d
+accept relaxed exit 1 identical 5e9410c0c885
+accept review exit 3 identical 1e508d94287e
+accept same-import exit 1 identical 10c2e2ae9e66
+accept route exit 0 identical b2b04c1c2491
+accept route-current exit 0 identical b2b04c1c2491
+accept release exit 0 identical 53030596a337
+accept route-blocked exit 1 identical ba434fc6cbf2
+{"encoding":"o200k_base","full":{"files":12,"tokens":1452},"routed":{"files":3,"tokens":189},"release":{"files":3,"tokens":139}}
+
+> invaria-demo@0.5.0 test:map
+> node compiler/test/browser.mjs
+
+PASS overview with 6 nodes, 6 relations and current commentary
+PASS edge → call → definition → internal implementation → exact stock write
+PASS search, focus, zoom and expand
+PASS PR edge → real diff → line 9, stale notes hidden
+PASS unknown 静态证据不足
+PASS review 门禁待审批
+PASS relaxed 保留 1
+PASS fixed 修复 1
+PASS 1280×800 layout
+PASS 980×850 layout
+PASS 390×844 layout
+PASS no page errors, no network requests
+
+> invaria-demo@0.5.0 verify:multi
+> npm run test:samples && npm run test:adapters && npm run accept:multi && npm run accept:mixed && npm run test:map:multi
+
+
+> invaria-demo@0.5.0 test:samples
+> node --test compiler/test/run-samples.mjs
+
+✔ typescript sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (50.560139ms)
+✔ javascript sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (2.805818ms)
+✔ Python sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (20.287522ms)
+✔ Java sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (1699.712766ms)
+✔ Go sample accepts a valid order, refuses invalid quantities, keeps the remaining balance (547.292122ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2429.994203
+
+> invaria-demo@0.5.0 test:adapters
+> node --test compiler/test/adapters.mjs compiler/test/ci-multi.mjs
+
+✔ JS, MJS and TS share symbols, including a JSDoc state, re-export and renamed call (681.320922ms)
+✔ strict TS and JS suppression cannot be masked by the presence of untyped JS parameters (221.35162ms)
+✔ no state binding by spelling when the built-in Map is shadowed (396.985429ms)
+✔ two empty JavaScript maps in one declaration retain distinct identity. Mutable values never become reads (411.069629ms)
+✔ Python resolves facade and immutable redirect chains in later files, without shadow false positives (196.515256ms)
+✔ Python rejects unknown members, namespace escapes, global writes, ambiguous imports and dynamically passed state (152.581753ms)
+✔ Python checks annotations and nested operations, rejects invalid top-level statements, executes nothing (105.582981ms)
+✔ Java indexes explicit static imports, shadowing, parenthesized aliases, unknown views, references and reflection (2395.075711ms)
+✔ Java parse errors, unresolved symbols and overloaded names remain actionable at source (2964.78054ms)
+✔ Go ignores line remapping, resolves SDK imports, local declarations and mutations without running init (644.568739ms)
+✔ Go empty files, syntax errors, blank owner imports, package resolution, type errors and build directives fail closed (278.754991ms)
+✔ identical symbol spellings across adapters do not produce fabricated links or arbitrary ownership (647.636762ms)
+✔ multi-project gate combines approvals, blocks a later violation and never executes a proposed front end (13158.193236ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13276.975575
+
+> invaria-demo@0.5.0 accept:multi
+> node compiler/test/polyglot.mjs
+
+typescript good exit 0 identical c13605d0bc86
+typescript pr exit 1 identical 3c506c30c55e
+typescript fixed exit 0 identical 9082a82a91f9
+typescript unknown exit 1 identical 5cb6a7d69aea
+typescript private exit 1 identical c6d5965bd4cb
+typescript relaxed exit 1 identical 9b7b70ac3a76
+typescript review exit 3 identical ac2165cd1d3e
+typescript route exit 0 identical 66535edeb3f4
+typescript map exit 0 identical c13605d0bc86
+javascript good exit 0 identical 5d55216b36f3
+javascript pr exit 1 identical 958fb6d00386
+javascript fixed exit 0 identical 8baef650a865
+javascript unknown exit 1 identical 8ba6dcf897d4
+javascript private exit 1 identical 86676880fa5f
+javascript relaxed exit 1 identical 00544661a43c
+javascript review exit 3 identical 384b4a567cc7
+javascript route exit 0 identical 4885cbef220f
+javascript map exit 0 identical 5d55216b36f3
+python good exit 0 identical 6762b3b332d8
+python pr exit 1 identical 8cdf5a8d638b
+python fixed exit 0 identical 1bea7af8d211
+python unknown exit 1 identical 0f87205ea4a9
+python private exit 1 identical b15cc041e6ed
+python relaxed exit 1 identical e8690db26755
+python review exit 3 identical c4b58126b668
+python route exit 0 identical 6fe1f4c3a020
+python map exit 0 identical 6762b3b332d8
+java good exit 0 identical 42f15e15cada
+java pr exit 1 identical 432627481f13
+java fixed exit 0 identical 8b302b626d9d
+java unknown exit 1 identical 23ee9ba59c6b
+java private exit 1 identical f08f10e3444e
+java relaxed exit 1 identical b9fb1a952052
+java review exit 3 identical 9526608e9205
+java route exit 0 identical d44c32eda6a5
+java map exit 0 identical 42f15e15cada
+go good exit 0 identical 01d6cbde7deb
+go pr exit 1 identical 15647c313491
+go fixed exit 0 identical 201430180c04
+go unknown exit 1 identical 1f7f46e02038
+go private exit 1 identical 931b007dbd9b
+go relaxed exit 1 identical 4731f88da83f
+go review exit 3 identical defc4b5d48a5
+go route exit 0 identical 95348d6db7da
+go map exit 0 identical 01d6cbde7deb
+Verified the same ownership policy in typescript, javascript, python, java, go
+
+> invaria-demo@0.5.0 accept:mixed
+> node compiler/test/mixed.mjs
+
+mixed scan exit 0 identical cd9f0915ce55
+mixed good exit 0 identical 20f9593660de
+mixed pr exit 1 identical 66eb3aae0ce8
+mixed stock exit 0 identical b909a5ba5a77
+mixed boxes exit 0 identical af3d1d57c47c
+mixed quarantine exit 0 identical 9398fbd63397
+mixed shelf exit 0 identical a98c25818738
+Verified mixed snapshot, distinct same-name calls and four independent direct writes
+
+> invaria-demo@0.5.0 test:map:multi
+> node compiler/test/browser-multi.mjs
+
+PASS typescript owner → public entry → helper → mutation, ledger → declaration
+PASS typescript PR violation → exact diff and source
+PASS javascript owner → public entry → helper → mutation, ledger → declaration
+PASS javascript PR violation → exact diff and source
+PASS python owner → public entry → helper → mutation, ledger → declaration
+PASS python PR violation → exact diff and source
+PASS java owner → public entry → helper → mutation, ledger → declaration
+PASS java PR violation → exact diff and source
+PASS go owner → public entry → helper → mutation, ledger → declaration
+PASS go PR violation → exact diff and source
+PASS mixed TS → JS and Go homonyms retain separate definitions and navigation
+PASS one mixed PR edge → four issues, patches and sources
+PASS mixed mobile selection and route
+PASS no page errors, no network requests
+
+> invaria-demo@0.5.0 verify:extended
+> npm run test:extended && npm run accept:extended && npm run accept:warehouse && npm run test:map:extended
+
+
+> invaria-demo@0.5.0 test:extended
+> node --test compiler/test/extended.mjs compiler/test/interop.mjs compiler/test/upstream.mjs compiler/test/ci-extended.mjs
+
+✔ trusted base alone checks a foreign state, ignores candidate toolchain, and requires separate approval (3679.5934ms)
+✔ Git batch snapshots match disk for duplicate, empty, UTF-8 and multi-batch blobs (949.624683ms)
+✔ a long line in a multilingual patch includes the actionable write in bounded navigation (146.211241ms)
+✔ c carries aliases through views and blocks uncertain origins (144.656343ms)
+✔ cpp carries aliases through views and blocks uncertain origins (630.293696ms)
+✔ rs carries aliases through views and blocks uncertain origins (460.652955ms)
+✔ c rejects malformed files; neither comments nor literal spellings create calls (571.718511ms)
+✔ c positions agree after non-BMP text and CRLF input (223.655022ms)
+✔ cpp rejects malformed files; neither comments nor literal spellings create calls (323.710529ms)
+✔ cpp positions agree after non-BMP text and CRLF input (173.42159ms)
+✔ rust rejects malformed files; neither comments nor literal spellings create calls (297.653248ms)
+✔ rust positions agree after non-BMP text and CRLF input (152.435709ms)
+✔ csharp rejects malformed files; neither comments nor literal spellings create calls (480.112235ms)
+✔ csharp positions agree after non-BMP text and CRLF input (340.017127ms)
+✔ kotlin rejects malformed files; neither comments nor literal spellings create calls (378.722411ms)
+✔ kotlin positions agree after non-BMP text and CRLF input (175.533028ms)
+✔ scala rejects malformed files; neither comments nor literal spellings create calls (292.996574ms)
+✔ scala positions agree after non-BMP text and CRLF input (119.547743ms)
+✔ swift rejects malformed files; neither comments nor literal spellings create calls (264.861521ms)
+✔ swift positions agree after non-BMP text and CRLF input (121.307496ms)
+✔ php rejects malformed files; neither comments nor literal spellings create calls (313.726808ms)
+✔ php positions agree after non-BMP text and CRLF input (111.289107ms)
+✔ ruby rejects malformed files; neither comments nor literal spellings create calls (505.808292ms)
+✔ ruby positions agree after non-BMP text and CRLF input (158.008558ms)
+✔ lua rejects malformed files; neither comments nor literal spellings create calls (408.104826ms)
+✔ lua positions agree after non-BMP text and CRLF input (231.756474ms)
+✔ dart rejects malformed files; neither comments nor literal spellings create calls (451.102813ms)
+✔ dart positions agree after non-BMP text and CRLF input (150.198873ms)
+✔ typed alias and label changes follow the declaration, not an inventory keyword (1948.001487ms)
+✔ native aliases, macro expansion and physical lines survive preprocessing (134.197311ms)
+✔ Clang cannot read host includes or accept nondeterministic preprocessing (421.341178ms)
+✔ standard-library AST identifies container operations without exporting system symbols (752.708037ms)
+✔ native references, overloads and indirect dispatch never invent a public target (813.559156ms)
+✔ Rust use trees, lexical shadowing, unknown escapes and dynamic dispatch (1749.534731ms)
+✔ CST grouped assignments and interpolation are evaluated, strings and parameter shadows are not (2632.722787ms)
+✔ TSX/JSX source variants use actual compiler symbols and JSX syntax (531.24167ms)
+✔ root files and Rust re-exports work without language-specific policy; nested additions remain unowned (233.859974ms)
+✔ PHP resolves absolute, aliased and case-insensitive classes, respecting property case (639.138503ms)
+✔ Rust link_name → C++ extern → C → exact storage, no name-only join (250.824965ms)
+✔ Rust FFI state alias, borrowed pointer, ABI shape and hidden entry share the gate (2259.765972ms)
+✔ ABI absence, mangling, unknown ABI, signedness, arity and duplicates do not become calls (2884.968279ms)
+✔ C caller accepts explicit Rust ABI exports only and honors symbol renaming (1450.845544ms)
+✔ foreign binding results do not depend on file enumeration (723.137491ms)
+✔ foreign symbols resolve through Rust modules and use aliases, never just the short name (691.281885ms)
+✔ wrong use-site arity and non-SysV function declarations never become ABI edges (1281.296218ms)
+✔ qualified C pointers and lengths match Rust, mutability cannot be silently changed (515.638749ms)
+✔ explicit ctypes prototypes bridge Python → Rust → C++ → C, including state binding and private access (1901.067792ms)
+✔ ctypes requires a static library, complete compatible prototypes and unambiguous declarations (9961.841897ms)
+✔ ctypes scalar reads, foreign writes, lexical shadows and ambiguous escapes are distinguished (1249.738357ms)
+c-link-to-rust-dylib {"pairs":[["src/bar.c#main","src/foo.rs#foo","void()"]],"problems":[]}
+c-link-to-rust-staticlib {"pairs":[["src/bar.c#main","src/foo.rs#foo","void()"]],"problems":[]}
+c-static-dylib {"pairs":[["src/bar.rs#main","src/foo.rs#rsfoo",null]],"problems":[{"file":"src/foo.rs","line":9,"column":14,"message":"C ABI foo incompatible or unsupported signature void() vs i32()"}]}
+c-static-rlib {"pairs":[["src/bar.rs#main","src/foo.rs#rsfoo",null]],"problems":[{"file":"src/foo.rs","line":9,"column":14,"message":"C ABI foo incompatible or unsupported signature void() vs i32()"}]}
+interdependent-c-libraries {"pairs":[["src/bar.c#bar","src/foo.c#foo",null],["src/bar.rs#doit","src/bar.c#bar","void()"],["src/foo.rs#doit","src/foo.c#foo","void()"],["src/main.rs#main","src/bar.rs#doit",null]],"problems":[]}
+✔ rust-lang/rust 1.85.0 offline source slice c-link-to-rust-dylib (260.100326ms)
+✔ rust-lang/rust 1.85.0 offline source slice c-link-to-rust-staticlib (328.147941ms)
+✔ rust-lang/rust 1.85.0 offline source slice c-static-dylib (275.780019ms)
+✔ rust-lang/rust 1.85.0 offline source slice c-static-rlib (330.23745ms)
+✔ rust-lang/rust 1.85.0 offline source slice interdependent-c-libraries (253.590033ms)
+ℹ tests 54
+ℹ suites 0
+ℹ pass 54
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23385.403743
+
+> invaria-demo@0.5.0 accept:extended
+> node compiler/test/polyglot.mjs --extended
+
+c good exit 0 identical 54af9126df4f
+c pr exit 1 identical 47ce8c5d747a
+c fixed exit 0 identical 28bb3e0f75a1
+c unknown exit 1 identical a9b0c80856b9
+c private exit 1 identical a98ca65fdee0
+c relaxed exit 1 identical 5e2e7e09dd69
+c review exit 3 identical a9925f11e338
+c route exit 0 identical 881a3151d1b7
+c map exit 0 identical 54af9126df4f
+cpp good exit 0 identical 3e5255a8505f
+cpp pr exit 1 identical 25c714980d47
+cpp fixed exit 0 identical f3cff0208db2
+cpp unknown exit 1 identical 05e52f5d2893
+cpp private exit 1 identical ca67754d5c1a
+cpp relaxed exit 1 identical c7397aeeee36
+cpp review exit 3 identical c39827746eed
+cpp route exit 0 identical 2e2cbc6611c3
+cpp map exit 0 identical 3e5255a8505f
+rust good exit 0 identical 1656428f49ba
+rust pr exit 1 identical 1ff93662c41e
+rust fixed exit 0 identical 69a8a2b26e4a
+rust unknown exit 1 identical 5308d89765cb
+rust private exit 1 identical 5140a348f218
+rust relaxed exit 1 identical 5a0f0cb88904
+rust review exit 3 identical 5f43791c6941
+rust route exit 0 identical 87bf33cb8ed3
+rust map exit 0 identical 1656428f49ba
+csharp good exit 0 identical 0c8ee498a960
+csharp pr exit 1 identical e77a727ed13c
+csharp fixed exit 0 identical dc5a073a857d
+csharp unknown exit 1 identical 3a4b19e9fb8c
+csharp private exit 1 identical a6dfd28472d1
+csharp relaxed exit 1 identical 004692eb5041
+csharp review exit 3 identical 60d7d8496613
+csharp route exit 0 identical df10ea12eb4f
+csharp map exit 0 identical 0c8ee498a960
+kotlin good exit 0 identical 8c2d88a5b0c9
+kotlin pr exit 1 identical 6aaa61e18ca1
+kotlin fixed exit 0 identical 57bcaec6de9e
+kotlin unknown exit 1 identical 3b56930a39bc
+kotlin private exit 1 identical 0534455207a2
+kotlin relaxed exit 1 identical 5c2d14cac6db
+kotlin review exit 3 identical 6aee35bc760b
+kotlin route exit 0 identical 9467f8be433f
+kotlin map exit 0 identical 8c2d88a5b0c9
+scala good exit 0 identical 5c9ff09e27ee
+scala pr exit 1 identical 1f7ce76308ae
+scala fixed exit 0 identical 08566f4c10cb
+scala unknown exit 1 identical e0bd033a97f6
+scala private exit 1 identical fa2f54474120
+scala relaxed exit 1 identical fe576a2ed50b
+scala review exit 3 identical 688341535ac8
+scala route exit 0 identical d4c6b1f5a112
+scala map exit 0 identical 5c9ff09e27ee
+swift good exit 0 identical a085ffc18751
+swift pr exit 1 identical e603088be3ee
+swift fixed exit 0 identical e0958f07d216
+swift unknown exit 1 identical 39582517fd90
+swift private exit 1 identical 4e4f38046def
+swift relaxed exit 1 identical 715e9b9cb381
+swift review exit 3 identical 42e94ea1a885
+swift route exit 0 identical 2a934f3863d9
+swift map exit 0 identical a085ffc18751
+php good exit 0 identical 8238faf2e091
+php pr exit 1 identical a6cdcfbe60ef
+php fixed exit 0 identical e83e6a870df2
+php unknown exit 1 identical cfdc2863d061
+php private exit 1 identical 9b70faf1d6c8
+php relaxed exit 1 identical d2c90ca4c470
+php review exit 3 identical b192fcdbb91c
+php route exit 0 identical f71c3d555b7f
+php map exit 0 identical 8238faf2e091
+ruby good exit 0 identical eb4a805b487e
+ruby pr exit 1 identical 614e21881c0b
+ruby fixed exit 0 identical 87f7bd1dbdc1
+ruby unknown exit 1 identical 5e129017776b
+ruby private exit 1 identical 9075d33e6567
+ruby relaxed exit 1 identical 060474337a07
+ruby review exit 3 identical 1fb84d468a59
+ruby route exit 0 identical ab047780a1d5
+ruby map exit 0 identical eb4a805b487e
+lua good exit 0 identical 2d7cd5a55b6e
+lua pr exit 1 identical ec44c56a2ae4
+lua fixed exit 0 identical 010e20a9a10c
+lua unknown exit 1 identical c7dec930a71a
+lua private exit 1 identical 61521fd1d59f
+lua relaxed exit 1 identical 25780dfb209c
+lua review exit 3 identical 63db933baef7
+lua route exit 0 identical 1b160d7f4721
+lua map exit 0 identical 2d7cd5a55b6e
+dart good exit 0 identical 6e5020fe5492
+dart pr exit 1 identical 02fdd9341297
+dart fixed exit 0 identical 197ef0da3611
+dart unknown exit 1 identical 06e5dfbc0ed5
+dart private exit 1 identical 350539b0a5be
+dart relaxed exit 1 identical 9907b516f398
+dart review exit 3 identical 67d1113f89f1
+dart route exit 0 identical b736fd0693f7
+dart map exit 0 identical 6e5020fe5492
+interop good exit 0 identical c52a0c3a8c75
+interop pr exit 1 identical c8e25f866e0b
+interop fixed exit 0 identical 9c8e033ecaf7
+interop unknown exit 1 identical a13385f92fe5
+interop private exit 1 identical 3c9207b4c612
+interop relaxed exit 1 identical d1fa3af881e9
+interop review exit 3 identical f343fb684841
+interop route exit 0 identical 8bbeac81dfe2
+interop map exit 0 identical c52a0c3a8c75
+bridge good exit 0 identical 872d1859fb2f
+bridge pr exit 1 identical 1d84f1198d47
+bridge fixed exit 0 identical 44f13e6e75b3
+bridge unknown exit 1 identical ff96d4aad32a
+bridge private exit 1 identical f34c49249a50
+bridge relaxed exit 1 identical 646d6acbff0e
+bridge review exit 3 identical bcdbca2cb4d4
+bridge route exit 0 identical 2190644f30e5
+bridge map exit 0 identical 872d1859fb2f
+django good exit 0 identical 840514410195
+django pr exit 1 identical b1ec9fc675d7
+django fixed exit 0 identical 66bc5f3dda5d
+django unknown exit 1 identical 14c292f978b5
+django private exit 1 identical 88042dec59b8
+django relaxed exit 1 identical c385e30578d4
+django review exit 3 identical 976c14bd60a8
+django route exit 0 identical 052999dc1cb6
+django map exit 0 identical 840514410195
+hybrid good exit 0 identical 45e0bcc4c016
+hybrid pr exit 1 identical 54aafaf2d685
+hybrid fixed exit 0 identical a6caea41d3b0
+hybrid unknown exit 1 identical f143f3966a35
+hybrid private exit 1 identical 28b8414f229f
+hybrid relaxed exit 1 identical 3c59d479d7ee
+hybrid review exit 3 identical 2e83de384d77
+hybrid route exit 0 identical ac72f167db77
+hybrid map exit 0 identical 45e0bcc4c016
+sqlite good exit 0 identical 450ba304cbc9
+sqlite pr exit 1 identical 9de83c5a6442
+sqlite fixed exit 0 identical 1ceca740e807
+sqlite unknown exit 1 identical af41787ca9cf
+sqlite private exit 1 identical b88e172d5d46
+sqlite relaxed exit 1 identical ac868e48de08
+sqlite review exit 3 identical 8ac47352059d
+sqlite route exit 0 identical 3c672be45eaa
+sqlite map exit 0 identical 450ba304cbc9
+cgo good exit 0 identical 505f7efae84e
+cgo pr exit 1 identical a3fbccd3daeb
+cgo fixed exit 0 identical 19a407f5fef3
+cgo unknown exit 1 identical 66e5433e3f9e
+cgo private exit 1 identical 9ed02a1d9178
+cgo relaxed exit 1 identical 53bdeb1c80c9
+cgo review exit 3 identical 36df44b092b6
+cgo route exit 0 identical d2f6fe5f33d2
+cgo map exit 0 identical 505f7efae84e
+Verified the same ownership policy in c, cpp, rust, csharp, kotlin, scala, swift, php, ruby, lua, dart, interop, bridge, django, hybrid, sqlite, cgo
+
+> invaria-demo@0.5.0 accept:warehouse
+> node compiler/test/accept-warehouse.mjs
+
+warehouse good exit 0 identical 05e53f135e91
+warehouse pr exit 1 identical 78978fe69724
+warehouse fixed exit 0 identical 6e0f3997459d
+warehouse stock exit 0 identical b909a5ba5a77
+warehouse quarantine exit 0 identical 9398fbd63397
+warehouse shelf exit 0 identical a98c25818738
+warehouse boxes exit 0 identical af3d1d57c47c
+warehouse bulk exit 0 identical d4671f2e0b13
+warehouse parts exit 0 identical 7376016f0ac8
+warehouse drinks exit 0 identical 2d43007c4c9d
+warehouse seasonal exit 0 identical 94b7cc2e70a2
+warehouse apparel exit 0 identical 4ef48dcb85ad
+warehouse gifts exit 0 identical eab935844337
+warehouse books exit 0 identical 54f9fa87d4be
+warehouse samples exit 0 identical f80deefe767a
+warehouse toys exit 0 identical 81857a7c3039
+Verified one 16-language tree, 13 distinct writes and fixes, 13 routes { files: 50, tokens: 2663 }
+
+> invaria-demo@0.5.0 test:map:extended
+> node compiler/test/browser-extended.mjs
+
+PASS c entry → helper → exact write, ledger → declaration
+PASS c PR → exact patch and source
+PASS cpp entry → helper → exact write, ledger → declaration
+PASS cpp PR → exact patch and source
+PASS rust entry → helper → exact write, ledger → declaration
+PASS rust PR → exact patch and source
+PASS csharp entry → helper → exact write, ledger → declaration
+PASS csharp PR → exact patch and source
+PASS kotlin entry → helper → exact write, ledger → declaration
+PASS kotlin PR → exact patch and source
+PASS scala entry → helper → exact write, ledger → declaration
+PASS scala PR → exact patch and source
+PASS swift entry → helper → exact write, ledger → declaration
+PASS swift PR → exact patch and source
+PASS php entry → helper → exact write, ledger → declaration
+PASS php PR → exact patch and source
+PASS ruby entry → helper → exact write, ledger → declaration
+PASS ruby PR → exact patch and source
+PASS lua entry → helper → exact write, ledger → declaration
+PASS lua PR → exact patch and source
+PASS dart entry → helper → exact write, ledger → declaration
+PASS dart PR → exact patch and source
+PASS interop entry → helper → exact write, ledger → declaration
+PASS interop PR → exact patch and source
+PASS bridge entry → helper → exact write, ledger → declaration
+PASS bridge PR → exact patch and source
+PASS django entry → helper → exact write, ledger → declaration
+PASS django PR → exact patch and source
+PASS hybrid entry → helper → exact write, ledger → declaration
+PASS hybrid PR → exact patch and source
+PASS sqlite entry → helper → exact write, ledger → declaration
+PASS sqlite PR → exact patch and source
+PASS cgo entry → helper → exact write, ledger → declaration
+PASS cgo PR → exact patch and source
+PASS caller module lists all 13 relevant owner contracts
+PASS one 16-language model → 13 distinct route commands and declarations
+PASS one folded edge → 13 exact PR patches, diagnostics and source lines
+PASS mobile cross-language review and source navigation
+PASS no page errors, no network requests
+
+> invaria-demo@0.5.0 test:production
+> node --test --test-concurrency=3 compiler/test/doctor.mjs compiler/test/django.mjs compiler/test/profiles.mjs compiler/test/incremental.mjs compiler/test/hybrid.mjs compiler/test/native-bindings.mjs compiler/test/navigator.mjs compiler/test/layout.mjs compiler/test/sqlite.mjs compiler/test/callbacks.mjs compiler/test/cgo.mjs compiler/test/payloads.mjs compiler/test/commonjs.mjs
+
+✔ typescript escapes keep references distinct from calls, including nested writers (1024.396131ms)
+✔ python escapes keep references distinct from calls, including nested writers (341.537384ms)
+✔ Django queries captured before assignment in a nested function retain the model binding (128.027628ms)
+✔ the real cgo import, Clang declaration and C ABI agree on one typed path (5833.319394ms)
+✔ cross-language signature mismatches, missing symbols and indirect calls cannot mint a cgo edge (10096.322573ms)
+✔ cgo names are file-local, actual lower-case names work and package shadows cannot authorize access (2847.017572ms)
+✔ CommonJS uses physical exports, destructured require aliases and a typed owner path, checked against Node (1295.667715ms)
+✔ CommonJS names, shadows, namespace reads, private imports and immutable aliases retain declaration identities (1336.528605ms)
+✔ dynamic CommonJS loading, shadowed loaders, export replacement and escaping module objects stop the gate (900.597628ms)
+{"upstream":"https://github.com/saleor/saleor","ref":"b53cd6818e1bfa31037f27285a248bd89aa1dd06","files":3,"symbols":40,"calls":18,"accesses":52,"unresolved":162,"stockWrites":[["src/saleor/graphql/product/utils.py#create_stocks",199,36,"bulk_create"],["src/saleor/warehouse/management.py#delete_stocks",67,11,"delete"],["src/saleor/warehouse/management.py#stock_bulk_update",77,23,"bulk_update"],["src/saleor/warehouse/management.py#allocate_stocks",213,23,"bulk_update"],["src/saleor/warehouse/management.py#deallocate_stock",449,19,"bulk_update"],["src/saleor/warehouse/management.py#increase_stock",481,31,"create"],["src/saleor/warehouse/management.py#increase_allocations",552,19,"bulk_update"],["src/saleor/warehouse/management.py#_decrease_stocks_quantity",702,19,"bulk_update"],["src/saleor/warehouse/management.py#deallocate_stock_for_orders",807,19,"bulk_update"],["src/saleor/warehouse/management.py#deactivate_preorder_for_variant",1012,23,"bulk_create"],["src/saleor/warehouse/management.py#deactivate_preorder_for_variant",1015,23,"bulk_update"],["src/saleor/warehouse/models.py#Stock.increase_stock",543,14,"quantity"],["src/saleor/warehouse/models.py#Stock.increase_stock",545,18,"save"],["src/saleor/warehouse/models.py#Stock.decrease_stock",548,14,"quantity"],["src/saleor/warehouse/models.py#Stock.decrease_stock",550,18,"save"]]}
+✔ a single conditional Django update belongs to the owner. Query, draft, proof and navigation use one model (543.332735ms)
+✔ manager, queryset, row aliases, multi-line operations and UTF-16 columns use AST sites (128.987135ms)
+✔ Django async, annotated rows, created rows and model methods retain binding identity (1114.587069ms)
+✔ custom, escaped, dynamic and ambiguous managers cannot pass. Similar names alone are not evidence (2054.459006ms)
+✔ verified upstream Saleor blobs retain specific writes and explicit coverage gaps in the offline graph (422.129009ms)
+✔ reported compiler version matches both manifests (75.426422ms)
+✔ doctor probes only required frontends and separates unavailability from a successful empty scan (1061.468834ms)
+✔ an exact P/Invoke prototype and Python ctypes converge at one Rust entry and one C write (995.296412ms)
+✔ private native alias, qualified callsite and explicit attribute identity are checked (336.863279ms)
+✔ unsupported signatures, indirection, shadow attributes and mismatched libraries do not create a guessed call (3412.791289ms)
+✔ incremental PR is byte-identical to two independent builds including ABI, diff, verdict and map (1495.190759ms)
+✔ changing a provider relinks untouched consumers and removes invalid foreign edges (582.557824ms)
+✔ renames, edits, deletions, previously returned objects and session boundaries cannot poison reuse (752.074745ms)
+✔ nested Unicode scope in Git and disk preserves native symbols, diffs, SARIF and fresh routes (3535.019342ms)
+✔ multiple source directories retain relative imports, root ownership and analysis paths (3313.830406ms)
+✔ scope cannot traverse, overlap, silently drop missing roots, read symlink ancestors or accept unknown files (89.758389ms)
+✔ Clang follows constant local function pointers and distinguishes real builtins (545.850808ms)
+✔ a callback table stores addresses. It cannot authorize a write or create a phantom call (319.348393ms)
+✔ Rust let-else, match, Option closures, captured references and mutable guards bind only in their lexical bodies (139.370535ms)
+✔ immutable Rust aliases preserve both ordinary and foreign targets, mutable or escaped functions remain blocked (1002.332431ms)
+✔ go/types resolves concrete pointer/value receivers, generics and method values. Open interfaces require review (1834.285001ms)
+hybrid selected C# {"encoding":"o200k_base","files":8,"selectedFiles":4,"full":481,"route":185,"locations":98,"locationsPretty":359,"locationsCompact":218}
+✔ pin-only reader locates two clients, selects one path and returns bounded locations or snippets (1177.16256ms)
+✔ reader refuses incorrect callers, traversal, excessive reads, flags and out of range requests (1006.875229ms)
+✔ the reader returns evidence and still exits blocked for violations or approval-required for proposals (2115.798652ms)
+✔ explain pages a trusted witness and identifies invalid policy diagnostics by ID (1071.319933ms)
+✔ sparse excerpt offsets match exact CR, LF and CRLF ranges around block boundaries (21.577191ms)
+✔ optional callback grouping is reversible and never merges PR states or violations (1530.330104ms)
+✔ Python nested values borrowed by subscript, get, values or a shallow copy cannot be silently mutated (788.586902ms)
+✔ Python payload uncertainty flows from owner-side writes to readers across modules, independent of file order (2011.946478ms)
+✔ Python primitive balances, lengths, independent copies and unrelated stores preserve the clean gate (232.210482ms)
+✔ TypeScript any, unchecked assertions and mutable aliases cannot make object payloads look scalar (1373.16339ms)
+✔ candidate macro change cannot disable a trusted write, Git and disk both include the analysis profile (2852.458648ms)
+✔ host includes, free-form flags, absolute paths, repeated fields, text macros and invalid substitution are rejected (3.379001ms)
+✔ TypeScript project paths resolve only inside the virtual tree and preserve the physical declaration (1066.273975ms)
+✔ Go module prefix resolves packages in the snapshot and never downloads missing packages (195.28431ms)
+✔ Python and node:sqlite query the same declared SQLite entity without a handwritten edge (3065.239709ms)
+✔ actual SQL operations determine access, even when run from a reader and when existing imports are unchanged (885.178265ms)
+✔ SQLite client aliases, cursor reads, prepared writes, scripts and nested closures preserve exact callers (1243.624149ms)
+✔ ambiguous datasets, escaped handles, computed SQL, missing DDL and decorated local lookalikes stay unresolved (2522.806606ms)
+✔ unsupported SQL never produces a speculative write path or a silently empty batch (324.972803ms)
+✔ changed DDL invalidates unchanged frontend facts across language groups (1963.86078ms)
+✔ plain transaction wrappers do not erase an attempted write, even on rollback (286.035276ms)
+✔ C API nested macros preserve repeated executions, physical positions and real caller (398.391455ms)
+✔ untrusted declarations, partial buffers and escaped or recycled C API handles never claim exact execution (2163.430108ms)
+ℹ tests 53
+ℹ suites 0
+ℹ pass 53
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33709.524934
+
+> invaria-demo@0.5.0 test:sqlite
+> node compiler/test/sqlite-runtime.mjs
+
+{"scenario":"good","qty":3,"accepted":true,"initial":12,"final":9}
+{"scenario":"good","qty":13,"accepted":false,"initial":12,"final":12}
+{"scenario":"good","qty":-2,"accepted":false,"initial":12,"final":12}
+{"scenario":"good","qty":1.5,"accepted":false,"initial":12,"final":12}
+{"scenario":"direct","qty":3,"accepted":false,"initial":12,"final":0}
+{"scenario":"privateCall","qty":-2,"accepted":true,"initial":12,"final":14}
+{"scenario":"uncertain","qty":3,"accepted":true,"initial":12,"final":9}
+{"scenario":"uncertain","qty":-2,"accepted":false,"initial":12,"final":0}
+{"scenario":"concurrent","workers":8,"requests":32,"accepted":12,"runtime":"3.53.1","initial":12,"final":0}
+{"scenario":"node-direct","initial":12,"final":0,"sqlite":"3.54.1"}
+
+> invaria-demo@0.5.0 test:map:production
+> node compiler/test/browser-production.mjs
+
+Measured {"sample":"synthetic TypeScript fan-in","encoding":"o200k_base","modules":31,"files":31,"calls":1445,"internalCalls":1333,"edges":30,"externalCalls":112,"foldedFraction":0.9224913494809689,"busiestEdge":85,"fullTokens":37758,"routeTokens":142,"routeFiles":2}
+PASS two callers → exact five-language path, return, file:line:column, keyboard
+PASS C# native alias → private C helper, PR change and actual callsite distinguished
+PASS PR overlay on a different line and file follows the diagnostic witness into a helper
+PASS large diff notice, bounded source window, mobile long-line mark, line jump and inert HTML
+PASS analysis-only change has a separate approval and actual parameter diff
+PASS narrow display renders the complete path without horizontal page overflow
+PASS SQL path opens the exact conditional update and displays the bound database
+PASS all 112 external callers remain accessible in the entry path with a retained page
+PASS path and edge local search across all pages, no results, keyboard, and restored filter
+PASS 31-module fan-in retains every upstream and downstream edge and all 85 source sites with paging and back navigation
+PASS a reviewer can open the permitted path to the write without losing the current finding
+PASS 26-file PR pages findings, matches CLI IDs, filters by rule, lazily expands diffs and pages resolved diagnostics
+PASS no page errors, no network requests
+
+> invaria-demo@0.5.0 verify:boundaries
+> npm run test:boundaries && npm run accept:boundaries && npm run test:map:boundaries
+
+
+> invaria-demo@0.5.0 test:boundaries
+> node --test --test-concurrency=3 compiler/test/dispatch.mjs compiler/test/macros.mjs compiler/test/rust-macros.mjs compiler/test/sqlalchemy.mjs compiler/test/kysely.mjs compiler/test/python-reflection.mjs compiler/test/reflection.mjs compiler/test/jdbc.mjs compiler/test/unbound-sql.mjs compiler/test/callable.mjs
+
+✔ kotlin function values point to real declaration and invocation, with no invented conditional edges (574.72962ms)
+✔ kotlin escapes, mutation, shadowed receivers and wrong arity cannot certify indirect calls (606.453013ms)
+✔ kotlin a direct private call in the selector is not hidden by the conditional callback (185.815195ms)
+✔ scala function values point to real declaration and invocation, with no invented conditional edges (610.788057ms)
+✔ scala escapes, mutation, shadowed receivers and wrong arity cannot certify indirect calls (967.728943ms)
+✔ scala a direct private call in the selector is not hidden by the conditional callback (202.872089ms)
+✔ swift function values point to real declaration and invocation, with no invented conditional edges (740.171634ms)
+✔ swift escapes, mutation, shadowed receivers and wrong arity cannot certify indirect calls (1049.713691ms)
+✔ swift a direct private call in the selector is not hidden by the conditional callback (239.237825ms)
+✔ dart function values point to real declaration and invocation, with no invented conditional edges (913.853235ms)
+✔ dart escapes, mutation, shadowed receivers and wrong arity cannot certify indirect calls (1001.790345ms)
+✔ dart a direct private call in the selector is not hidden by the conditional callback (284.874223ms)
+✔ lua function values point to real declaration and invocation, with no invented conditional edges (765.960201ms)
+✔ lua escapes, mutation, shadowed receivers and wrong arity cannot certify indirect calls (708.263618ms)
+✔ lua a direct private call in the selector is not hidden by the conditional callback (284.66689ms)
+✔ Kotlin top-level function references respect import alias and retain unsupported references (659.699485ms)
+✔ Lua bracket dispatch requires a literal, unshadowed module member and correct arity (960.322333ms)
+✔ Lua module replacement or mutation invalidates callbacks through the same table in another file (1337.751458ms)
+✔ javac resolves generic interfaces, inherited overrides, JDK contracts and exact aliases (2903.970092ms)
+✔ public final receiver implements the configured entry through an interface (3201.639798ms)
+✔ javac never guesses unknown or reassigned receivers even with only one implementation (3476.221972ms)
+✔ single-use Class/Method aliases and constant signatures resolve public and private architectural entries (3831.317331ms)
+✔ reflection through a typed Map or exact receiver is classified at the effect, including casts (3886.418988ms)
+✔ reflective escapes, runtime names, mismatched arity and handle mutation remain blocked (2238.418332ms)
+✔ TypeChecker recovers runtime overrides behind interface, base, aliases and assertions (741.96859ms)
+✔ a concrete factory result cannot be used by other modules as a backdoor into a writer (830.661658ms)
+✔ open receivers, prototype replacement and alternate return sites are never exact (419.351126ms)
+✔ TypeScript alternatives retain the two physical methods, including a reflected factory result (319.010086ms)
+✔ TypeScript folds equivalent inherited implementations and refuses partial or reassigned alternatives (464.208201ms)
+✔ a frozen, exclusively called table resolves by actual constant. Escape keeps the writer reference (201.974399ms)
+✔ literal keys use actual initialized values, including a misleading TypeScript assertion (99.050761ms)
+✔ standard Map reflection has one effect per invocation and retains mutable result handling (168.337084ms)
+✔ Reflect.get on a namespace and Reflect.apply on an imported function keep the true API target (507.001692ms)
+✔ go/types follows interface conversions and promoted methods through stable aliases only (204.601409ms)
+✔ Go SDK reflection binds constant method names, direct calls and actual map mutation sites (225.37206ms)
+✔ Go runtime member selection, unresolved method values and reflection handle escapes cannot grant entry (232.133432ms)
+✔ runtime identity survives erased types and direct reflective invocation with an identical receiver (347.656874ms)
+✔ detached methods, replaced prototypes, intrinsic mutation and union receivers cannot forge an owner path (809.625102ms)
+✔ Go reflection verifies literal argument type, arity and scalar result selector before accepting an invocation (406.984005ms)
+✔ Java SAM invocation follows a single-use static or bound reference only at its invocation (1838.159297ms)
+✔ reassigned, returned, unbound or reused Java method handles cannot license a write (2361.894642ms)
+✔ sealed Java alternatives expose both declaration sites, without adding two invented call edges (5059.701859ms)
+✔ sealed classes and explicit alternatives resolve one inherited implementation when all branches agree (2098.002068ms)
+✔ an explicit conditional can close an open Java interface without treating the repository as closed (1804.036302ms)
+✔ Java reflection checks each arm and the actual signature before reporting alternatives (9419.696503ms)
+✔ ECMAScript detects indirect dynamic code by standard library identity at the reference (161.620635ms)
+✔ Java follows private final fields and all direct callers of a non-escaping private helper (2122.548262ms)
+✔ javac checks every private constructor and the full prepacked signature before resolving a call (1816.311072ms)
+✔ open, delegated, mutable, annotated and escaped constructor sources keep their review obligation (1611.19007ms)
+✔ prepacked reflection rejects a cast to Object, mutable or escaped arrays and an open runtime class (1653.008795ms)
+✔ pass-through arguments fail closed for open, recursive, annotated and escaped private dispatch (1863.641013ms)
+✔ distinct concrete callers produce candidates and no invented dispatch edge (1735.488225ms)
+✔ signature-polymorphic invokeExact matches both the MethodType and the actual invocation descriptor (1956.780377ms)
+✔ unknown handle names, invocation type mismatch, adaptation, escape and unproven receivers cannot authorize entry (1634.694388ms)
+✔ Go reflection follows single-use handles and literal argument slices to the actual terminal only (217.470897ms)
+✔ Go mismatched reflected map parameters, captures and reassigned handles retain review without proved effects (201.414003ms)
+✔ go/types unifies promoted implementations and lists distinct interface and reflection targets (618.183899ms)
+✔ Go factory summaries require every return, reject named results and never enumerate an open parameter (864.851751ms)
+✔ Go reflection with incompatible alternatives never emits a method edge (247.345355ms)
+✔ a typeof signature, callback slot or assertion cannot manufacture a TypeScript entry call (96.955858ms)
+✔ a factory signature without a runtime function cannot supply a concrete receiver (63.79658ms)
+✔ JDBC, database/sql, Kysely and native clients share the table declared in SQLAlchemy (30.34996ms)
+✔ JDBC read → read (1.224167ms)
+✔ JDBC query → read (0.249484ms)
+✔ JDBC prepare → none (0.124096ms)
+✔ JDBC addOnly → none (0.157176ms)
+✔ JDBC cancel → none (0.111878ms)
+✔ JDBC statement → write (2.505752ms)
+✔ JDBC execute → write (0.221703ms)
+✔ JDBC insert → write (0.304307ms)
+✔ JDBC remove → write (2.331981ms)
+✔ JDBC removeOne → write (0.12657ms)
+✔ JDBC parameterized → write (0.103605ms)
+✔ JDBC alias → write (0.112919ms)
+✔ JDBC chained → write (0.069825ms)
+✔ JDBC commit → write (0.055494ms)
+✔ JDBC rollback → write (0.090366ms)
+✔ JDBC constant → write (0.082364ms)
+✔ JDBC textBlock → write (0.058227ms)
+✔ JDBC localConnection → write (0.068312ms)
+✔ JDBC dynamicText → review (0.156816ms)
+✔ JDBC dynamicPrepared → review (0.050987ms)
+✔ JDBC unknownClient → review (0.037256ms)
+✔ JDBC statementBatch → review (0.091607ms)
+✔ JDBC preparedBatch → review (0.123776ms)
+✔ JDBC indirect → review (0.103285ms)
+✔ JDBC rebound → review (0.07333ms)
+✔ database/sql Row → read (0.152109ms)
+✔ database/sql ReadPrepared → read (0.047201ms)
+✔ database/sql Prepare → none (0.0331ms)
+✔ database/sql NoSQL → none (0.031437ms)
+✔ database/sql Reset → write (0.044487ms)
+✔ database/sql Replace → write (0.041152ms)
+✔ database/sql Delete → write (0.08598ms)
+✔ database/sql Placeholder → write (0.144066ms)
+✔ database/sql Constant → write (0.059419ms)
+✔ database/sql Multiple → write (0.041673ms)
+✔ database/sql Statement → write (0.072629ms)
+✔ database/sql Alias → write (0.047201ms)
+✔ database/sql Transaction → write (0.035523ms)
+✔ database/sql Rollback → write (0.036405ms)
+✔ database/sql InTransaction → write (0.034411ms)
+✔ database/sql Connection → write (0.033851ms)
+✔ database/sql Returning → write (0.033991ms)
+✔ database/sql Dynamic → review (0.03335ms)
+✔ database/sql UnknownPrepared → review (0.031377ms)
+✔ database/sql FileName → review (0.029274ms)
+✔ database/sql Indirect → review (0.027181ms)
+✔ database/sql Reassigned → review (0.027992ms)
+✔ database/sql Interface → review (0.030596ms)
+✔ SQLite C API c_select → read (0.074431ms)
+✔ SQLite C API c_readColumn → read (0.119389ms)
+✔ SQLite C API c_build → none (0.038628ms)
+✔ SQLite C API c_openOnly → none (0.025679ms)
+✔ SQLite C API c_reset → write (0.036485ms)
+✔ SQLite C API c_replace → write (0.058327ms)
+✔ SQLite C API c_remove → write (0.04643ms)
+✔ SQLite C API c_concatenated → write (0.03993ms)
+✔ SQLite C API c_macro → write (0.036866ms)
+✔ SQLite C API c_miss → write (0.032338ms)
+✔ SQLite C API c_returning → write (0.055654ms)
+✔ SQLite C API c_bound → write (0.044637ms)
+✔ SQLite C API c_preparedV3 → write (0.037807ms)
+✔ SQLite C API c_multiple → write (0.032679ms)
+✔ SQLite C API c_flags → write (0.070866ms)
+✔ SQLite C API c_dynamic → review (0.039028ms)
+✔ SQLite C API c_database → review (0.027552ms)
+✔ SQLite C API c_preparedInput → review (0.024607ms)
+✔ SQLite C API c_explicitSpan → write (0.062854ms)
+✔ SQLite C API c_alias → write (0.112639ms)
+✔ SQLite C API c_statementAlias → write (0.070526ms)
+✔ SQLite C API c_rollback → write (0.047371ms)
+✔ SQLite C API c_reassigned → review (0.061633ms)
+✔ SQLite C API c_escaped → review (0.029093ms)
+✔ SQLite C API cpp_select → read (0.038658ms)
+✔ SQLite C API cpp_readColumn → read (0.033911ms)
+✔ SQLite C API cpp_build → none (0.051408ms)
+✔ SQLite C API cpp_openOnly → none (0.034111ms)
+✔ SQLite C API cpp_reset → write (0.165358ms)
+✔ SQLite C API cpp_replace → write (0.039629ms)
+✔ SQLite C API cpp_remove → write (0.036755ms)
+✔ SQLite C API cpp_concatenated → write (0.031798ms)
+✔ SQLite C API cpp_macro → write (0.078107ms)
+✔ SQLite C API cpp_miss → write (0.060802ms)
+✔ SQLite C API cpp_returning → write (0.042704ms)
+✔ SQLite C API cpp_bound → write (0.037055ms)
+✔ SQLite C API cpp_preparedV3 → write (0.045007ms)
+✔ SQLite C API cpp_multiple → write (0.032719ms)
+✔ SQLite C API cpp_flags → write (0.03323ms)
+✔ SQLite C API cpp_dynamic → review (0.054552ms)
+✔ SQLite C API cpp_database → review (0.048083ms)
+✔ SQLite C API cpp_preparedInput → review (0.028172ms)
+✔ SQLite C API cpp_explicitSpan → write (0.109574ms)
+✔ SQLite C API cpp_alias → write (0.041462ms)
+✔ SQLite C API cpp_statementAlias → write (0.035112ms)
+✔ SQLite C API cpp_rollback → write (0.031788ms)
+✔ SQLite C API cpp_reassigned → review (0.02694ms)
+✔ SQLite C API cpp_escaped → review (0.027411ms)
+✔ ambiguity stays local and carries evidence, unrelated Java classes with the same method names stay clear (5929.813319ms)
+✔ JDBC queries do not merge unrelated database files by table name (4849.865891ms)
+✔ Kysely read → read (1188.686637ms)
+✔ Kysely columns → read (496.078484ms)
+✔ Kysely unused → none (304.915891ms)
+✔ Kysely update → write (577.350951ms)
+✔ Kysely debit → write (593.720451ms)
+✔ Kysely deleteOne → write (676.447242ms)
+✔ Kysely insertOne → write (421.110441ms)
+✔ Kysely batch → write (543.773625ms)
+✔ Kysely replaceOne → write (262.774148ms)
+✔ Kysely returning → write (238.434255ms)
+✔ Kysely noRows → write (211.758202ms)
+✔ Kysely runtimeName → review (511.486241ms)
+✔ Kysely escape → review (279.064872ms)
+✔ Kysely union → review (272.250634ms)
+✔ Kysely reassign → review (297.869701ms)
+✔ Kysely compiled → none (345.428578ms)
+✔ Kysely compiledThenSent → write (162.510868ms)
+✔ Kysely sentDirectly → write (275.179197ms)
+✔ Kysely compiledRead → read (232.613577ms)
+✔ Kysely copiedPlan → review (448.933031ms)
+✔ each use of a compiled query needs a real executor and is classified at the terminal only (1365.079243ms)
+✔ named aliases and a real, local DatabaseSync can construct a Kysely connection (177.011991ms)
+✔ untrusted dialects, plugins, ambiguous connections and escaped builders cannot become trusted table effects (3008.485005ms)
+✔ preprocessing resolves physical spelling, paste, repeated expansion and redefinition without invented steps (131.574115ms)
+✔ a macro calling an open callback reports both definition and field, without inventing a target (279.879284ms)
+✔ variant projections reject only the real failing path and expose skipped ranges in physical coordinates (1144.670959ms)
+✔ no phantom path can be assembled by combining calls and writes from incompatible configurations (1763.08226ms)
+✔ PR judgments pin the complete base matrix. Removing a failing build or relaxing ownership never erases debt (7116.491687ms)
+✔ macro origins and inactive ranges follow physical layout; no project can inject a build command (567.972126ms)
+✔ macro linkage uses the nearest linkage literal, including pasted identifiers, never an unrelated string (206.610465ms)
+✔ suppressed time warnings cannot reintroduce wall-clock time into a deterministic build (219.742771ms)
+✔ real C++ virtual calls require a proven receiver or final override, explicit qualification stays static (170.14533ms)
+✔ construction and destruction have a bounded virtual dispatch phase, escaped lambdas do not (131.566459ms)
+✔ c immutable callback selection uses Clang fields and literal indices, preserving residual escapes (1627.888225ms)
+✔ cpp immutable callback selection uses Clang fields and literal indices, preserving residual escapes (1142.008781ms)
+✔ C array and field designators use the actual enum and field, including macro-generated designators (1919.8158ms)
+✔ C++20 named aggregate initializers bind to the selected callback only (102.567697ms)
+✔ dynamic C callbacks link to unique later definitions, never through type or identity conflicts (452.299816ms)
+✔ c explicit dereference retains callback declaration, choice and macro evidence (327.254466ms)
+✔ cpp explicit dereference retains callback declaration, choice and macro evidence (580.202234ms)
+✔ conditional C++ calls keep the exact override, sliced base or complete candidate list through pasted macro tokens (927.659674ms)
+✔ a macro-selected C++ virtual call is independently evaluated under each trusted binary configuration (640.100706ms)
+✔ open, mutable, cast, excessive or side-effecting C++ receivers cannot yield partial target proofs (108.07477ms)
+✔ virtual candidates are resolved across translation units and dropped on conflicting physical declarations (565.014495ms)
+✔ Python constant builtin reflection retains the physical origin of the lookup and access (113.613618ms)
+✔ dynamic names, rebound builtins, handle escapes and function replacement cannot create exact reflected calls (1666.208155ms)
+✔ concrete Python instance, self and stable aliases trace to the write within the owner (715.815656ms)
+✔ Python monkey-patching, instance escape and open or annotated receivers cannot satisfy a path (1429.403047ms)
+✔ custom constructors, class decorators, descriptors and inheritance require review (765.865801ms)
+✔ conditional Python lookups keep both project targets and effects of evaluating the condition (688.231535ms)
+✔ constant lookups on Django query results and concrete instances keep terminal effects (747.336501ms)
+✔ stable Python builtin aliases preserve dispatcher, state and entry provenance (1440.973793ms)
+✔ indirect Python dynamic code and namespace values are reviewable at first use (248.142644ms)
+✔ csharp binds a literal reflective call only to the resolved class/module and method (612.624736ms)
+✔ csharp mismatched arity and shadowing cannot validate a reflection target (328.399785ms)
+✔ ruby binds a literal reflective call only to the resolved class/module and method (953.148928ms)
+✔ ruby mismatched arity and shadowing cannot validate a reflection target (258.531116ms)
+✔ php binds a literal reflective call only to the resolved class/module and method (699.37169ms)
+✔ php mismatched arity and shadowing cannot validate a reflection target (367.631778ms)
+✔ PHP imports can shadow the unqualified reflective builtin (206.449924ms)
+✔ other dynamic selectors, conditionals and unexpanded macros stay explicit in CST profiles (1548.9398ms)
+✔ the rust-analyzer expander is pinned, WebAssembly-only and has no host imports (7.553953ms)
+✔ macro_rules chooses the invoked arm, including repetitions, nested macros and UTF-16 physical lines (1100.590712ms)
+✔ Rust expansion supports expression grouping, $crate and argument-bound state through an alias (1417.234358ms)
+✔ unused arms and eliminated arguments do not manufacture effects. Dynamic expansion is never run (4733.004024ms)
+✔ Rust edition is a pinned analysis input. 2024 expr supports a const block that 2021 rejects (1341.437707ms)
+✔ generated writes inside the public owner still provide actual route coordinates after multiline expansion (715.498559ms)
+✔ attribute macros, derives and conditional statements cannot silently transform source (1014.999051ms)
+✔ a concrete Rust receiver survives trait-object coercion and immutable aliases (178.07332ms)
+✔ trait arguments, generic parameters and mutable Rust callbacks never resolve by name alone (114.622414ms)
+✔ closed Rust cfg selects actual expansion arms, physical spans and all review-pinned variants (6242.470197ms)
+✔ cfg-expr masks an attached test item only and preserves subsequent spans in CRLF text (510.250081ms)
+✔ incomplete, malformed or unsupported Rust cfg attributes stay visible to the gate (2173.606878ms)
+✔ explicit crate exports bind through two distinct source files and retain occurrence and physical token locations (1836.355995ms)
+✔ unrelated files, competing roots and indeterminate module declarations cannot supply a macro (3097.026201ms)
+✔ substituted identifiers keep the spelling site in the calling module (362.226647ms)
+✔ cfg_attr keeps predicate nesting, byte ranges, disabled items and normal attribute review (1541.02033ms)
+✔ conditional link names dispatch to their respective ABI definition and reject conflicting names (1783.477126ms)
+✔ file imports and local_inner_macros distinguish definition tokens from caller tokens (1466.826304ms)
+✔ nested macro argument delimiters select the same matcher arm as rustc (1192.369018ms)
+✔ nested executable arguments remain visible while stringify! is inert (1928.118866ms)
+✔ one unmatched invocation cannot discard proven expansions in the same source file (236.396458ms)
+✔ only an explicit Rust target activates platform predicates, and dropping a failing target needs review (4233.634938ms)
+✔ unknown targets and compiler-specific options stay explicit, even without other cfg items (668.179904ms)
+✔ selecting wasm or Windows platform cfg cannot certify a Linux C ABI call in either direction (1239.112137ms)
+✔ multi-payload cfg_attr keeps nested guards and one physical linkage attribute (1826.107428ms)
+✔ module-level free functions generated by a macro preserve ownership and token-level navigation (1722.374755ms)
+✔ unsupported generated siblings, generic fn and item attributes cannot create trusted entries (2929.597928ms)
+✔ boxed trait object and generated impls retain the original method, invocation and storage token (1351.009564ms)
+✔ shadowed Box names and possible wrapper implementations invalidate inner receiver proofs (2428.245441ms)
+✔ a generated impl needs a local type, an ordinary receiver and the complete declared trait (4108.27287ms)
+✔ macro-emitted unit receivers have distinct source anchors and conditional boxed alternatives (1187.893816ms)
+✔ partial or open Rust conditional branches neither create a call nor claim a complete choice (2053.812683ms)
+✔ generated types refuse field state, reserved names, aliases and conflicting expansions atomically (3993.590406ms)
+✔ direct aiosqlite distinguishes executing a coroutine from handing it off or closing it (1502.030438ms)
+✔ expired, shadowed, indirect and rebound aiosqlite handles cannot prove statement execution (3767.710334ms)
+✔ SQLAlchemy source bindings feed the same logical draft, owner path and route (272.165185ms)
+✔ SQLAlchemy statement_only → none (473.703613ms)
+✔ SQLAlchemy unused_select → none (312.147438ms)
+✔ SQLAlchemy session_execute → write (336.690068ms)
+✔ SQLAlchemy named_arg → write (532.171708ms)
+✔ SQLAlchemy connection → write (336.219856ms)
+✔ SQLAlchemy core_update → write (187.668195ms)
+✔ SQLAlchemy rollback → write (609.684752ms)
+✔ SQLAlchemy getattr_constant → write (480.907435ms)
+✔ SQLAlchemy getattr_connection → write (396.086427ms)
+✔ SQLAlchemy getattr_query → write (257.45922ms)
+✔ SQLAlchemy getattr_query_read → read (165.636161ms)
+✔ SQLAlchemy getattr_dynamic → review (196.595159ms)
+✔ SQLAlchemy bound_method → write (184.83261ms)
+✔ SQLAlchemy scalar_read → read (222.923391ms)
+✔ SQLAlchemy select_execution → read (442.986519ms)
+✔ SQLAlchemy scalar_dml → write (218.124676ms)
+✔ SQLAlchemy scalars_dml → write (174.133018ms)
+✔ SQLAlchemy wrapped_dml → write (348.590472ms)
+✔ SQLAlchemy bulk_execute → write (186.652901ms)
+✔ SQLAlchemy bulk_update → write (283.507853ms)
+✔ SQLAlchemy bulk_insert → write (228.391491ms)
+✔ SQLAlchemy query_update → write (310.591762ms)
+✔ SQLAlchemy query_delete → write (443.933231ms)
+✔ SQLAlchemy query_count → read (400.438819ms)
+✔ SQLAlchemy text_write → write (520.902639ms)
+✔ SQLAlchemy driver_sql → write (550.893111ms)
+✔ SQLAlchemy text_read → read (392.45481ms)
+✔ SQLAlchemy merge → write (332.066983ms)
+✔ SQLAlchemy delete → write (183.38322ms)
+✔ SQLAlchemy add → write (172.633211ms)
+✔ SQLAlchemy add_all → write (234.07655ms)
+✔ SQLAlchemy row_update → write (274.635478ms)
+✔ SQLAlchemy row_setattr → write (527.626939ms)
+✔ SQLAlchemy first → write (407.830487ms)
+✔ SQLAlchemy row_alias → write (442.38914ms)
+✔ SQLAlchemy detached → read (221.484476ms)
+✔ SQLAlchemy detached_alias → read (357.7278ms)
+✔ SQLAlchemy reattach → write (430.03118ms)
+✔ SQLAlchemy conditional_detach → review (267.882936ms)
+✔ SQLAlchemy dynamic_statement → review (235.854896ms)
+✔ SQLAlchemy dynamic_text → review (196.723441ms)
+✔ SQLAlchemy named_table → write (192.012856ms)
+✔ SQLAlchemy table_delete → write (280.692528ms)
+✔ SQLAlchemy table_read → read (403.668917ms)
+✔ SQLAlchemy table_dynamic → review (422.481586ms)
+✔ untrusted connection, statement, session and row hand-offs require review (3906.947166ms)
+✔ lightweight SQL clauses cannot provide their own table identity, schema or executable SQL (1039.043979ms)
+✔ one SQLAlchemy Core declaration binds ORM clients, sqlite3, node:sqlite and SQL by actual table name (626.560441ms)
+✔ a second ORM mapping, DDL collision, nonliteral table and fake package cannot claim authority (1247.419282ms)
+✔ async handles record writes at await, preserve delayed creation evidence and distinguish synchronous add (376.408694ms)
+✔ untrusted async handles, hidden execution, reused coroutines and wrong adapters cannot authorize a write (1933.656662ms)
+✔ discarded async execute without a scheduler has no DML effect (210.028533ms)
+✔ deferred owner calls preserve reflection and distinguish consumption, cancellation and escape (1680.837607ms)
+✔ a discarded coroutine cannot establish a path from a public entry to a private writer (958.735303ms)
+✔ a generator starts on iteration, never at construction (839.146006ms)
+✔ SQLite tags require store identity, bound slots and a real execution point (1273.135665ms)
+✔ unresolved tag substitutions, escaped iterators and SQL in quotes cannot authorize a write (695.987783ms)
+✔ tagged log messages, local implementations and unrelated SQL are not evidence about stock (340.090625ms)
+✔ unbound clients in ten languages report actual table evidence without inventing writes or calls (3268.047328ms)
+✔ comments, logging, scalar values, opaque SQL against another relation and similar names are not table evidence (2600.962504ms)
+✔ unmodeled packages are not trusted clients and cannot create a fake write path (3588.349949ms)
+✔ all sixteen languages can surface opaque access to the same table without asserting execution (4658.368364ms)
+✔ unbound string and member aliases preserve real evidence across concatenation and interpolation (2476.376344ms)
+✔ CTE sources, quoted relations and partial interpolation retain distinct amounts of evidence (2547.774991ms)
+✔ unverified builders and forwarded raw calls link only the evidence the caller supplied (455.54557ms)
+✔ a local data API, built-in Map, logging and a table label alone are not query evidence (226.586357ms)
+✔ unknown Kysely handles and dynamic query slots stay blocked without a table assertion (163.626608ms)
+✔ SDK types do not execute, authorize an injected receiver or hide an actual escape (172.233487ms)
+✔ forwarded statements use the verified helper and preserve the distinct argument lines across files (2959.062046ms)
+✔ local bodies, logs and standard library receivers keep their own meaning through wrappers (176.368971ms)
+✔ client relay budgets and dynamic statements leave review requirements without a table assertion (385.620454ms)
+✔ mutable builders retain alternate reaching tables and bounded exploration never certifies an omitted branch (182.640859ms)
+ℹ tests 329
+ℹ suites 0
+ℹ pass 329
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 98810.605567
+
+> invaria-demo@0.5.0 accept:boundaries
+> node compiler/test/accept-boundaries.mjs
+
+native scan exit 0 identical 60b06933e7de
+native draft exit 0 identical f26d7d55e709
+native good exit 0 identical 20e6476ea11a
+native bad exit 1 identical f1fe8134f5de
+native pr exit 1 identical 5e3791b65205
+native fixed exit 0 identical 0e14393d0a70
+native unknown exit 1 identical 0f35d6e8f685
+native relaxed exit 1 identical 25a65b153209
+native review exit 3 identical 8021ccc34726
+native route exit 0 identical 6f99b29f17fd
+native locations exit 0 identical e8177c40a3a1
+native repair exit 1 identical 2f0885580a0c
+native fast exit 1 identical d5a14b68d2ef
+dispatch scan exit 0 identical 5761b5f35582
+dispatch draft exit 0 identical f26d7d55e709
+dispatch good exit 0 identical dd8fdbabcbc7
+dispatch bad exit 1 identical 072a67dabb7c
+dispatch pr exit 1 identical fab163256a21
+dispatch fixed exit 0 identical 625cee0eb8d8
+dispatch unknown exit 1 identical 9b2a4be54fab
+dispatch relaxed exit 1 identical d4155e722b25
+dispatch review exit 3 identical fc6c9639b58d
+dispatch route exit 0 identical 027d832a3e06
+dispatch locations exit 0 identical 380839d1920b
+dispatch repair exit 1 identical 6bf013bb82a1
+sqlalchemy scan exit 0 identical ba29a67c05b3
+sqlalchemy draft exit 0 identical f26d7d55e709
+sqlalchemy good exit 0 identical 0a59527f5ec1
+sqlalchemy bad exit 1 identical 09ecba13b607
+sqlalchemy pr exit 1 identical 66f7f4a4e9ba
+sqlalchemy fixed exit 0 identical dd7e2d44810e
+sqlalchemy unknown exit 1 identical 818e4540c3f5
+sqlalchemy relaxed exit 1 identical 897176911ca1
+sqlalchemy review exit 3 identical 768fa41a40e7
+sqlalchemy route exit 0 identical b3e26e939872
+sqlalchemy locations exit 0 identical 71ce67105ccb
+sqlalchemy repair exit 1 identical 00441d9efb53
+jdbc scan exit 0 identical 04127b0d6040
+jdbc draft exit 0 identical f26d7d55e709
+jdbc good exit 0 identical 4a9fa74eebf0
+jdbc bad exit 1 identical e20b3c919b4e
+jdbc pr exit 1 identical 1d7188aae5ee
+jdbc fixed exit 0 identical d672ea9a5632
+jdbc unknown exit 1 identical a27797410815
+jdbc relaxed exit 1 identical 5596ee71fc36
+jdbc review exit 3 identical b797096f5c93
+jdbc route exit 0 identical b923404c7f88
+jdbc locations exit 0 identical b5cce80b1c41
+jdbc repair exit 1 identical e42bac340fc3
+PASS 3 additional Git projects using one identical ownership policy
+
+> invaria-demo@0.5.0 test:map:boundaries
+> node compiler/test/browser-boundaries.mjs
+
+PASS two builds share a current business explanation and a C++ virtual dispatch path to the C macro definition
+PASS skipped physical ranges lead to source and back
+PASS failing build opens automatically with aggregate block, precise PR diff, invocation and definition
+PASS switching clean and failing graphs preserves global gate. Selecting a diagnostic activates its own graph
+PASS 390px viewport, build selection, PR and source return without horizontal page overflow
+PASS dropping the failing build requires approval and retains debt
+PASS Java interface dispatch and reflected field write with exact effect line
+PASS conditional reflection lists two source candidates without inventing calls, including on mobile
+PASS Kysely statement builder and execution site contrast with the SQLAlchemy owner path
+PASS JDBC execution diff, prepared SQL and public write path share one declaration
+PASS no page errors, no network requests
+
+> invaria-demo@0.5.0 showcase
+> node compiler/test/showcase.mjs
+
+29 repositories, 195 verified interactive maps, SHA256 a18b66621c1cbb4f830bd7dbeff731b5a9798377f822fabc965c29c6eb646cb7
+
+> invaria-demo@0.5.0 test:showcase
+> node compiler/test/check-showcase.mjs
+
+PASS single HTML opens the 16-language warehouse offline
+PASS PR selection follows project changes and reaches the Python write
+PASS downloaded PR map is byte-identical
+PASS independent policy flag and history navigation
+PASS mobile four-language route and exact token count
+PASS mobile caller selection, exact CLI bytes and 98-token locations without source
+PASS offline sandbox selection tracks the exact build in the Agent route without dropping the aggregate finding
+PASS 29 repositories and 195 rendered statuses and full model hashes
+PASS no browser errors or external requests

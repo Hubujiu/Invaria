@@ -1,0 +1,22 @@
+{
+  "orders": {
+    "title": "订单中心",
+    "text": "顾客下单时向库存中心申请预留，只有库存充足才接受订单。",
+    "digest": "c62351f3f429e43c731149434d8d35e29fb118e8cc5a5aa4eda257be4f0e71ed"
+  },
+  "catalog": {
+    "title": "商品目录",
+    "text": "查询某个商品还剩多少可售库存，缺货或没有记录时显示为零。",
+    "digest": "1031bee308d67dd8ced6cdeff930b97bb1a662e80703c95082a4a27de1d6b2c4"
+  },
+  "inventory": {
+    "title": "库存中心",
+    "text": "下单时先检查件数和可用余额。件数为正且余额充足才扣减库存，否则拒绝预留。",
+    "digest": "98247819aeb28fe5f75cfa955c0a59da3fd13e9a24023bf0b83ef672d3d88e36"
+  },
+  "ledger": {
+    "title": "库存账本",
+    "text": "按商品编号保存可售件数。商品目录可以查询余额，只有库存中心可以改动余额。",
+    "digest": "55d9d485a4d58a167cedf29e2d746849a32afe29a5d02ccddea574de0c5d1999"
+  }
+}

@@ -1,0 +1,10 @@
+WRITE stock ONLY via inventory · src/inventory/web.js#Reserve
+Never mutate src/ledger/web.js#Stock outside inventory. Run invaria check after editing.
+CALL src/orders/checkout.ts:4
+  return Reserve(sku, quantity)
+ENTRY src/inventory/web.js:4-6
+export function Reserve(sku, quantity) {
+  return quantity > 0 && Hold(sku, quantity)
+}
+WRITE via Reserve → Hold src/inventory/web.js:11
+  Stock.set(sku, remaining - quantity)

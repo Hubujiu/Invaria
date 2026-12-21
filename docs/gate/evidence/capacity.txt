@@ -1,0 +1,17 @@
+> invaria-demo@0.5.0 test:capacity
+> python3 -I compiler/test/capacity.py
+
+check {'ms': 5203, 'exit': 0}
+verify {'ms': 563, 'exit': 0}
+route {'ms': 418, 'exit': 0}
+impact {'ms': 440, 'exit': 0}
+pr {'ms': 6956, 'exit': 1}
+verifyPr {'ms': 280, 'exit': 1}
+overLimitDisk {'ms': 231, 'exit': 2}
+overLimitGit {'ms': 187, 'exit': 2}
+PASS all entry callers counted, eight routes on the first page
+PASS find the last caller without stepping through intervening pages
+PASS open the last generated caller by file and line
+PASS last generated caller reported in PR, exact patch and source
+PASS no page errors, no network requests
+PASS 9998 sources, exact last caller and write, Git and disk overflow blocked, no truncation

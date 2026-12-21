@@ -1,0 +1,10 @@
+WRITE seasonal ONLY via inventory · src/inventory/Inventory.scala#ReserveSeasonal
+Never mutate src/ledger/Ledger.scala#Seasonal outside inventory. Run invaria check after editing.
+CALL src/orders/Orders.scala:5
+    Inventory.ReserveSeasonal(sku, qty)
+ENTRY src/inventory/Inventory.scala:5-7
+  def ReserveSeasonal(sku: Int, qty: Int): Boolean = {
+    sku >= 0 && sku < 2 && qty > 0 && Hold(sku, qty)
+  }
+WRITE via ReserveSeasonal → Hold src/inventory/Inventory.scala:11
+    Ledger.Seasonal(sku) -= qty

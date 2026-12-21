@@ -1,0 +1,375 @@
+{
+  "encoding": "o200k_base",
+  "sdk": "@modelcontextprotocol/sdk",
+  "samples": {
+    "warehouse": {
+      "entity": "bulk",
+      "entry": "ReserveBulk",
+      "full": 2663,
+      "modelSha256": "b0fba4aea7f115826bc37069292bd9fa3e86875ffdebe98870e9b3fe63330f70",
+      "default": {
+        "route": {
+          "request": 19,
+          "response": 245,
+          "firstKnownRequest": 1275
+        },
+        "locations": {
+          "request": 24,
+          "response": 166,
+          "firstKnownRequest": 1201
+        }
+      },
+      "compact": {
+        "route": {
+          "request": 19,
+          "response": 148,
+          "firstKnownRequest": 365
+        },
+        "locations": {
+          "request": 24,
+          "response": 74,
+          "firstKnownRequest": 296
+        }
+      }
+    },
+    "market": {
+      "entity": "stock",
+      "entry": "reserve",
+      "full": 1452,
+      "modelSha256": "3cb37a89c15d1c36944e664c44281a471e5b9c16cb22b50660e0f84481f757f1",
+      "default": {
+        "route": {
+          "request": 18,
+          "response": 280,
+          "firstKnownRequest": 1309
+        },
+        "locations": {
+          "request": 23,
+          "response": 151,
+          "firstKnownRequest": 1185
+        }
+      },
+      "compact": {
+        "route": {
+          "request": 18,
+          "response": 189,
+          "firstKnownRequest": 405
+        },
+        "locations": {
+          "request": 23,
+          "response": 80,
+          "firstKnownRequest": 301
+        }
+      }
+    },
+    "hybrid": {
+      "entity": "stock",
+      "entry": "Reserve",
+      "caller": "src/orders/terminal.cs",
+      "full": 481,
+      "modelSha256": "f8b0d43047a7d3ae9606f7bfee8f28d02acb9d5c5570adedfc01ca2b2729467e",
+      "default": {
+        "route": {
+          "request": 26,
+          "response": 316,
+          "firstKnownRequest": 1353
+        },
+        "locations": {
+          "request": 31,
+          "response": 228,
+          "firstKnownRequest": 1270
+        }
+      },
+      "compact": {
+        "route": {
+          "request": 26,
+          "response": 185,
+          "firstKnownRequest": 409
+        },
+        "locations": {
+          "request": 31,
+          "response": 98,
+          "firstKnownRequest": 327
+        }
+      }
+    },
+    "cgo": {
+      "entity": "stock",
+      "entry": "Reserve",
+      "full": 356,
+      "modelSha256": "3b9b7354b10e1238c15c204c52901a86a4f005684b5677a92d2cd52f538d2191",
+      "default": {
+        "route": {
+          "request": 18,
+          "response": 313,
+          "firstKnownRequest": 1342
+        },
+        "locations": {
+          "request": 23,
+          "response": 218,
+          "firstKnownRequest": 1252
+        }
+      },
+      "compact": {
+        "route": {
+          "request": 18,
+          "response": 179,
+          "firstKnownRequest": 395
+        },
+        "locations": {
+          "request": 23,
+          "response": 86,
+          "firstKnownRequest": 307
+        }
+      }
+    },
+    "sqlite": {
+      "entity": "stock",
+      "entry": "Reserve",
+      "full": 268,
+      "modelSha256": "dd8031557380cb98df6603bf36d2206c965c94f8f2b886744a87b4961237bf8f",
+      "default": {
+        "route": {
+          "request": 18,
+          "response": 257,
+          "firstKnownRequest": 1286
+        },
+        "locations": {
+          "request": 23,
+          "response": 152,
+          "firstKnownRequest": 1186
+        }
+      },
+      "compact": {
+        "route": {
+          "request": 18,
+          "response": 156,
+          "firstKnownRequest": 372
+        },
+        "locations": {
+          "request": 23,
+          "response": 72,
+          "firstKnownRequest": 293
+        }
+      }
+    },
+    "typescript": {
+      "entity": "stock",
+      "entry": "Reserve",
+      "full": 198,
+      "modelSha256": "92a2197ab0b794b9671387b96860f170039c6b870ffb26c9d27714119959725a",
+      "default": {
+        "route": {
+          "request": 18,
+          "response": 196,
+          "firstKnownRequest": 1225
+        },
+        "locations": {
+          "request": 23,
+          "response": 140,
+          "firstKnownRequest": 1174
+        }
+      },
+      "compact": {
+        "route": {
+          "request": 18,
+          "response": 112,
+          "firstKnownRequest": 328
+        },
+        "locations": {
+          "request": 23,
+          "response": 71,
+          "firstKnownRequest": 292
+        }
+      }
+    },
+    "native": {
+      "entity": "stock",
+      "entry": "Reserve",
+      "full": 592,
+      "modelSha256": "1f647bcc228a20bfdd2ce201ebd88e5ac15b5f56efdb8c3358ffc24211cd67a3",
+      "default": {
+        "route": {
+          "request": 18,
+          "response": 471,
+          "firstKnownRequest": 1579
+        },
+        "locations": {
+          "request": 23,
+          "response": 365,
+          "firstKnownRequest": 1478
+        },
+        "catalog": {
+          "tools": 1037,
+          "instructions": 53
+        },
+        "variants": {
+          "default": {
+            "route": {
+              "request": 22,
+              "response": 471,
+              "firstKnownRequest": 1583
+            },
+            "locations": {
+              "request": 27,
+              "response": 365,
+              "firstKnownRequest": 1482
+            }
+          },
+          "fast": {
+            "route": {
+              "request": 22,
+              "response": 471,
+              "firstKnownRequest": 1583
+            },
+            "locations": {
+              "request": 27,
+              "response": 365,
+              "firstKnownRequest": 1482
+            }
+          }
+        }
+      },
+      "compact": {
+        "route": {
+          "request": 18,
+          "response": 244,
+          "firstKnownRequest": 473
+        },
+        "locations": {
+          "request": 23,
+          "response": 145,
+          "firstKnownRequest": 379
+        },
+        "catalog": {
+          "tools": 190,
+          "instructions": 21
+        },
+        "variants": {
+          "default": {
+            "route": {
+              "request": 22,
+              "response": 244,
+              "firstKnownRequest": 477
+            },
+            "locations": {
+              "request": 27,
+              "response": 145,
+              "firstKnownRequest": 383
+            }
+          },
+          "fast": {
+            "route": {
+              "request": 22,
+              "response": 244,
+              "firstKnownRequest": 477
+            },
+            "locations": {
+              "request": 27,
+              "response": 145,
+              "firstKnownRequest": 383
+            }
+          }
+        }
+      }
+    },
+    "dispatch": {
+      "entity": "stock",
+      "entry": "Reserve",
+      "full": 358,
+      "modelSha256": "c20ba0bd96cb89f59b1d8ee7e8ab50be7341cdf0a044a41b216a7f493cff5b44",
+      "default": {
+        "route": {
+          "request": 18,
+          "response": 294,
+          "firstKnownRequest": 1323
+        },
+        "locations": {
+          "request": 23,
+          "response": 202,
+          "firstKnownRequest": 1236
+        }
+      },
+      "compact": {
+        "route": {
+          "request": 18,
+          "response": 171,
+          "firstKnownRequest": 387
+        },
+        "locations": {
+          "request": 23,
+          "response": 101,
+          "firstKnownRequest": 322
+        }
+      }
+    },
+    "sqlalchemy": {
+      "entity": "stock",
+      "entry": "Reserve",
+      "full": 488,
+      "modelSha256": "330805143caf9da298d94aae20038b4fc12ea4cac4f0f6333f2ccf6f4c568a30",
+      "default": {
+        "route": {
+          "request": 18,
+          "response": 237,
+          "firstKnownRequest": 1266
+        },
+        "locations": {
+          "request": 23,
+          "response": 161,
+          "firstKnownRequest": 1195
+        }
+      },
+      "compact": {
+        "route": {
+          "request": 18,
+          "response": 136,
+          "firstKnownRequest": 352
+        },
+        "locations": {
+          "request": 23,
+          "response": 79,
+          "firstKnownRequest": 300
+        }
+      }
+    },
+    "jdbc": {
+      "entity": "stock",
+      "entry": "Reserve",
+      "full": 761,
+      "modelSha256": "16a12737b0f8d06a224996b3adb916f4e95908a4f71a8eb9d9a65647346bda01",
+      "default": {
+        "route": {
+          "request": 18,
+          "response": 269,
+          "firstKnownRequest": 1298
+        },
+        "locations": {
+          "request": 23,
+          "response": 206,
+          "firstKnownRequest": 1240
+        }
+      },
+      "compact": {
+        "route": {
+          "request": 18,
+          "response": 143,
+          "firstKnownRequest": 359
+        },
+        "locations": {
+          "request": 23,
+          "response": 95,
+          "firstKnownRequest": 316
+        }
+      }
+    }
+  },
+  "default": {
+    "tools": 958,
+    "instructions": 53
+  },
+  "compact": {
+    "tools": 177,
+    "instructions": 21
+  }
+}

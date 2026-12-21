@@ -1,0 +1,1471 @@
+## interop
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon scan --path src --section one-way
+# AEL scan (5 files, 27 LOC, grouped by `dir`, path `src`)
+
+**Languages:** C, Rust | **Public:** 0 types, 3 fns | **Git:** 1 commits
+
+## Neutral one-way edges (2)
+
+| From | To | Files | Samples |
+| --- | --- | ---: | --- |
+| `src/catalog` | `src/ledger` | 1 | src/catalog/available.c |
+| `src/inventory` | `src/ledger` | 1 | src/inventory/hold.c |
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `interop` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 4 | **Files:** 5 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 divergences, 0 failing forbids, 0 cross-boundary co-changes
+
+## Agreements (2)
+List matching imports with `ael vet --section agreements`.
+
+## Absences (1)
+- orders → inventory — 0 direct or transitive
+
+## Neutral one-way edges (2)
+- catalog → ledger (1 file, 0 transitive) — src/catalog/available.c:1
+- inventory → ledger (1 file, 0 transitive) — src/inventory/hold.c:1
+
+## Component cohesion (4)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 0 entities (0 signatures, 0 verifiers, 0 labels)
+delta:     no changes
+[exit 0]
+
+### good
+
+$ ael --no-daemon check --strict
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  3/3 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria []
+
+### direct
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  3/3 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "25c6fcb6e8606a82",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/checkout.rs",
+    "line": 10,
+    "column": 14,
+    "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+### same-import
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  3/3 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "803e9f2301a5ed02",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/catalog/available.c",
+    "line": 4,
+    "column": 30,
+    "message": "catalog 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+## bridge
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon scan --path src --section one-way
+# AEL scan (6 files, 39 LOC, grouped by `dir`, path `src`)
+
+**Languages:** C, Python, Rust | **Public:** 0 types, 4 fns | **Git:** 1 commits
+
+## Neutral one-way edges (2)
+
+| From | To | Files | Samples |
+| --- | --- | ---: | --- |
+| `src/catalog` | `src/ledger` | 1 | src/catalog/available.c |
+| `src/inventory` | `src/ledger` | 1 | src/inventory/hold.c |
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `bridge` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 4 | **Files:** 6 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 divergences, 0 failing forbids, 0 cross-boundary co-changes
+
+## Agreements (2)
+List matching imports with `ael vet --section agreements`.
+
+## Absences (1)
+- orders → inventory — 0 direct or transitive
+
+## Neutral one-way edges (2)
+- catalog → ledger (1 file, 0 transitive) — src/catalog/available.c:1
+- inventory → ledger (1 file, 0 transitive) — src/inventory/hold.c:1
+
+## Component cohesion (4)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 0 entities (0 signatures, 0 verifiers, 0 labels)
+delta:     no changes
+[exit 0]
+
+### good
+
+$ ael --no-daemon check --strict
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria []
+
+### direct
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "e53beef41fd4109f",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/checkout.py",
+    "line": 12,
+    "column": 5,
+    "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+### same-import
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "803e9f2301a5ed02",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/catalog/available.c",
+    "line": 4,
+    "column": 30,
+    "message": "catalog 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+## c
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon scan --path src --section one-way
+# AEL scan (6 files, 31 LOC, grouped by `dir`, path `src`)
+
+**Languages:** C | **Public:** 0 types, 6 fns | **Git:** 1 commits
+
+## Neutral one-way edges (3)
+
+| From | To | Files | Samples |
+| --- | --- | ---: | --- |
+| `src/catalog` | `src/ledger` | 1 | src/catalog/available.c |
+| `src/inventory` | `src/ledger` | 1 | src/inventory/api.c |
+| `src/orders` | `src/inventory` | 1 | src/orders/checkout.c |
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `c` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 4 | **Files:** 6 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 divergences, 0 absences, 0 failing forbids, 0 cross-boundary co-changes
+
+## Agreements (3)
+List matching imports with `ael vet --section agreements`.
+
+## Neutral one-way edges (3)
+- catalog → ledger (1 file, 0 transitive) — src/catalog/available.c:1
+- inventory → ledger (1 file, 0 transitive) — src/inventory/api.c:2
+- orders → inventory (1 file, 0 transitive) — src/orders/checkout.c:1
+
+## Component cohesion (4)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 0 entities (0 signatures, 0 verifiers, 0 labels)
+delta:     no changes
+[exit 0]
+
+### good
+
+$ ael --no-daemon check --strict
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  6/6 public C symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria []
+
+### direct
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 1 error, 0 warnings
+coverage:  6/6 public C symbols covered by component ownership or explicit anchors
+[ERROR] arch/forbidden-dep  src/orders/checkout.c:1: `src/orders/checkout.c` (component.orders) imports `../ledger/data.h` (component.ledger), which is forbidden by `component.orders` — Only inventory can write stock.
+  fix: Eliminate the direct `uses`, `calls`, `reads`, `writes`, or source import into the forbidden component, routing through an allowed intermediary if needed.
+  ask: Escalate if the dependency is structurally required and a `forbids` edge or `Change` waiver must be revised.
+Explain a rule with ael doc <rule>.
+[exit 1]
+
+Invaria [
+  {
+    "id": "a2e44ec796a798f7",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/checkout.c",
+    "line": 6,
+    "column": 5,
+    "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+### same-import
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  6/6 public C symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "803e9f2301a5ed02",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/catalog/available.c",
+    "line": 4,
+    "column": 30,
+    "message": "catalog 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+## rust
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon scan --path src --section one-way
+# AEL scan (4 files, 28 LOC, grouped by `dir`, path `src`)
+
+**Languages:** Rust | **Public:** 0 types, 4 fns | **Git:** 1 commits
+
+## Neutral one-way edges (3)
+
+| From | To | Files | Samples |
+| --- | --- | ---: | --- |
+| `src/catalog` | `src/ledger` | 1 | src/catalog/mod.rs |
+| `src/inventory` | `src/ledger` | 1 | src/inventory/mod.rs |
+| `src/orders` | `src/inventory` | 1 | src/orders/mod.rs |
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `rust` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 4 | **Files:** 4 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 divergences, 0 absences, 0 failing forbids, 0 cross-boundary co-changes
+
+## Agreements (3)
+List matching imports with `ael vet --section agreements`.
+
+## Neutral one-way edges (3)
+- catalog → ledger (1 file) — src/catalog/mod.rs:1
+- inventory → ledger (1 file) — src/inventory/mod.rs:1
+- orders → inventory (1 file) — src/orders/mod.rs:1
+
+## Component cohesion (4)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 0 entities (0 signatures, 0 verifiers, 0 labels)
+delta:     no changes
+[exit 0]
+
+### good
+
+$ ael --no-daemon check --strict
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public Rust symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria []
+
+### direct
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 1 error, 0 warnings
+coverage:  4/4 public Rust symbols covered by component ownership or explicit anchors
+[ERROR] arch/forbidden-dep  src/orders/mod.rs:1: `src/orders/mod.rs` (component.orders) imports `crate::ledger::Stock` (component.ledger), which is forbidden by `component.orders` — Only inventory can write stock.
+  fix: Eliminate the direct `uses`, `calls`, `reads`, `writes`, or source import into the forbidden component, routing through an allowed intermediary if needed.
+  ask: Escalate if the dependency is structurally required and a `forbids` edge or `Change` waiver must be revised.
+Explain a rule with ael doc <rule>.
+[exit 1]
+
+Invaria [
+  {
+    "id": "f6bfdc9c8671aa4a",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/mod.rs",
+    "line": 6,
+    "column": 5,
+    "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+### same-import
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public Rust symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "9f6b1be876b94d0c",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/catalog/mod.rs",
+    "line": 6,
+    "column": 5,
+    "message": "catalog 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+## hybrid
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon scan --path src --section one-way
+# AEL scan (6 files, 39 LOC, grouped by `dir`, path `src`)
+
+**Languages:** C, Python, Rust | **Public:** 0 types, 4 fns | **Git:** 1 commits
+
+## Neutral one-way edges (2)
+
+| From | To | Files | Samples |
+| --- | --- | ---: | --- |
+| `src/catalog` | `src/ledger` | 1 | src/catalog/available.c |
+| `src/inventory` | `src/ledger` | 1 | src/inventory/hold.c |
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `hybrid` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 4 | **Files:** 6 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 divergences, 0 failing forbids, 0 cross-boundary co-changes
+
+## Agreements (2)
+List matching imports with `ael vet --section agreements`.
+
+## Absences (1)
+- orders → inventory — 0 direct or transitive
+
+## Neutral one-way edges (2)
+- catalog → ledger (1 file, 0 transitive) — src/catalog/available.c:1
+- inventory → ledger (1 file, 0 transitive) — src/inventory/hold.c:1
+
+## Component cohesion (4)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 0 entities (0 signatures, 0 verifiers, 0 labels)
+delta:     no changes
+[exit 0]
+
+### good
+
+$ ael --no-daemon check --strict
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria []
+
+### direct
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "e53beef41fd4109f",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/checkout.py",
+    "line": 12,
+    "column": 5,
+    "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+### same-import
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "803e9f2301a5ed02",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/catalog/available.c",
+    "line": 4,
+    "column": 30,
+    "message": "catalog 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+### uncertain
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "bb4aa5bbe63e01af",
+    "rule": "UNCERTAIN",
+    "status": "unknown",
+    "entity": "stock",
+    "file": "src/orders/checkout.py",
+    "line": 12,
+    "column": 16,
+    "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+  }
+]
+
+### private
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "c21e5f2884a8a08c",
+    "rule": "PRIVATE_ENTRY",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/terminal.cs",
+    "line": 12,
+    "column": 16,
+    "message": "未通过公开入口调用 src/inventory/hold.c#Hold"
+  }
+]
+
+## django
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon scan --path src --section one-way
+# AEL scan (4 files, 39 LOC, grouped by `dir`, path `src`)
+
+**Languages:** Python | **Public:** 2 types, 4 fns | **Git:** 1 commits
+
+## Neutral one-way edges (3)
+
+| From | To | Files | Samples |
+| --- | --- | ---: | --- |
+| `src/catalog` | `src/ledger` | 1 | src/catalog/available.py |
+| `src/inventory` | `src/ledger` | 1 | src/inventory/api.py |
+| `src/orders` | `src/inventory` | 1 | src/orders/checkout.py |
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `django` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 4 | **Files:** 4 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 divergences, 0 absences, 0 failing forbids, 0 cross-boundary co-changes
+
+## Agreements (3)
+List matching imports with `ael vet --section agreements`.
+
+## Neutral one-way edges (3)
+- catalog → ledger (1 file) — src/catalog/available.py:1
+- inventory → ledger (1 file) — src/inventory/api.py:2
+- orders → inventory (1 file) — src/orders/checkout.py:1
+
+## Component cohesion (4)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 0 entities (0 signatures, 0 verifiers, 0 labels)
+delta:     no changes
+[exit 0]
+
+### good
+
+$ ael --no-daemon check --strict
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  6/6 public Python symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria []
+
+### direct
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 1 error, 0 warnings
+coverage:  6/6 public Python symbols covered by component ownership or explicit anchors
+[ERROR] arch/forbidden-dep  src/orders/checkout.py:1: `src/orders/checkout.py` (component.orders) imports `ledger.models` (component.ledger), which is forbidden by `component.orders` — Only inventory can write stock.
+  fix: Eliminate the direct `uses`, `calls`, `reads`, `writes`, or source import into the forbidden component, routing through an allowed intermediary if needed.
+  ask: Escalate if the dependency is structurally required and a `forbids` edge or `Change` waiver must be revised.
+Explain a rule with ael doc <rule>.
+[exit 1]
+
+Invaria [
+  {
+    "id": "4443bbcbaee5f4b3",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/checkout.py",
+    "line": 8,
+    "column": 11,
+    "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+### same-import
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  6/6 public Python symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "9209a2247a397299",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/catalog/available.py",
+    "line": 6,
+    "column": 34,
+    "message": "catalog 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+### uncertain
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 1 error, 0 warnings
+coverage:  6/6 public Python symbols covered by component ownership or explicit anchors
+[ERROR] arch/forbidden-dep  src/orders/checkout.py:1: `src/orders/checkout.py` (component.orders) imports `ledger.models` (component.ledger), which is forbidden by `component.orders` — Only inventory can write stock.
+  fix: Eliminate the direct `uses`, `calls`, `reads`, `writes`, or source import into the forbidden component, routing through an allowed intermediary if needed.
+  ask: Escalate if the dependency is structurally required and a `forbids` edge or `Change` waiver must be revised.
+Explain a rule with ael doc <rule>.
+[exit 1]
+
+Invaria [
+  {
+    "id": "5779ece39e31ca8f",
+    "rule": "UNCERTAIN",
+    "status": "unknown",
+    "entity": "stock",
+    "file": "src/orders/checkout.py",
+    "line": 7,
+    "column": 13,
+    "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+  }
+]
+
+### private
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  6/6 public Python symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "84ee6d1f6ee0b628",
+    "rule": "PRIVATE_ENTRY",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/checkout.py",
+    "line": 1,
+    "column": 1,
+    "message": "未通过公开入口引用 src/inventory/api.py#Hold"
+  }
+]
+
+## sqlite
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon scan --path src --section one-way
+# AEL scan (3 files, 35 LOC, grouped by `dir`, path `src`)
+
+**Languages:** Python, TypeScript | **Public:** 0 types, 4 fns | **Git:** 1 commits
+
+## Neutral one-way edges (1)
+
+| From | To | Files | Samples |
+| --- | --- | ---: | --- |
+| `src/orders` | `src/inventory` | 1 | src/orders/checkout.py |
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `sqlite` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 4 | **Files:** 3 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 divergences, 0 failing forbids, 0 cross-boundary co-changes
+
+## Agreements (1)
+List matching imports with `ael vet --section agreements`.
+
+## Absences (2)
+- catalog → ledger
+- inventory → ledger
+
+## Neutral one-way edges (1)
+- orders → inventory (1 file) — src/orders/checkout.py:1
+
+## Component cohesion (4)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 0 entities (0 signatures, 0 verifiers, 0 labels)
+delta:     no changes
+[exit 0]
+
+### good
+
+$ ael --no-daemon check --strict
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria []
+
+### direct
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "a726854a1ac224ba",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/checkout.py",
+    "line": 10,
+    "column": 13,
+    "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+### same-import
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "f51e1240db40e9b7",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/catalog/available.mjs",
+    "line": 6,
+    "column": 5,
+    "message": "catalog 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+### uncertain
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "3aba7899af1ba465",
+    "rule": "UNRESOLVED",
+    "status": "unknown",
+    "file": "src/orders/checkout.py",
+    "line": 10,
+    "column": 13,
+    "message": "sqlite3: dynamic SQL requires review"
+  }
+]
+
+### private
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "84ee6d1f6ee0b628",
+    "rule": "PRIVATE_ENTRY",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/checkout.py",
+    "line": 1,
+    "column": 1,
+    "message": "未通过公开入口引用 src/inventory/api.py#Hold"
+  }
+]
+
+## cgo
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon scan --path src --section one-way
+# AEL scan (6 files, 39 LOC, grouped by `dir`, path `src`)
+
+**Languages:** C, Go, Rust | **Public:** 0 types, 4 fns | **Git:** 1 commits
+
+## Neutral one-way edges (2)
+
+| From | To | Files | Samples |
+| --- | --- | ---: | --- |
+| `src/catalog` | `src/ledger` | 1 | src/catalog/available.c |
+| `src/inventory` | `src/ledger` | 1 | src/inventory/hold.c |
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `cgo` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 4 | **Files:** 6 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 divergences, 0 failing forbids, 0 cross-boundary co-changes
+
+## Agreements (2)
+List matching imports with `ael vet --section agreements`.
+
+## Absences (1)
+- orders → inventory — 0 direct or transitive
+
+## Neutral one-way edges (2)
+- catalog → ledger (1 file, 0 transitive) — src/catalog/available.c:1
+- inventory → ledger (1 file, 0 transitive) — src/inventory/hold.c:1
+
+## Component cohesion (4)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 0 entities (0 signatures, 0 verifiers, 0 labels)
+delta:     no changes
+[exit 0]
+
+### good
+
+$ ael --no-daemon check --strict
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria []
+
+### direct
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "b4b8ca944a385dae",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/checkout.go",
+    "line": 11,
+    "column": 2,
+    "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+### same-import
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "803e9f2301a5ed02",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/catalog/available.c",
+    "line": 4,
+    "column": 30,
+    "message": "catalog 越权写入 stock，请改用 inventory 的公开入口"
+  }
+]
+
+### uncertain
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "a6629ab50f2ff7db",
+    "rule": "UNCERTAIN",
+    "status": "unknown",
+    "entity": "stock",
+    "file": "src/orders/checkout.go",
+    "line": 11,
+    "column": 8,
+    "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+  }
+]
+
+### private
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "2dc142930eeb5faa",
+    "rule": "PRIVATE_ENTRY",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/checkout.go",
+    "line": 10,
+    "column": 9,
+    "message": "未通过公开入口调用 src/inventory/hold.c#Hold"
+  }
+]
+
+## native
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon scan --path src --section one-way
+# AEL scan (6 files, 60 LOC, grouped by `dir`, path `src`)
+
+**Languages:** C, Rust | **Public:** 0 types, 3 fns | **Git:** 1 commits
+
+## Neutral one-way edges (2)
+
+| From | To | Files | Samples |
+| --- | --- | ---: | --- |
+| `src/catalog` | `src/ledger` | 1 | src/catalog/available.c |
+| `src/inventory` | `src/ledger` | 1 | src/inventory/hold.c |
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `native` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 4 | **Files:** 6 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 divergences, 0 failing forbids, 0 cross-boundary co-changes
+
+## Agreements (2)
+List matching imports with `ael vet --section agreements`.
+
+## Absences (1)
+- orders → inventory — 0 direct or transitive
+
+## Neutral one-way edges (2)
+- catalog → ledger (1 file, 0 transitive) — src/catalog/available.c:1
+- inventory → ledger (1 file, 0 transitive) — src/inventory/hold.c:1
+
+## Component cohesion (4)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 0 entities (0 signatures, 0 verifiers, 0 labels)
+delta:     no changes
+[exit 0]
+
+### good
+
+$ ael --no-daemon check --strict
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  3/3 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria []
+
+### bypass
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  3/3 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "a6b0c9069e82f217",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/catalog/available.c",
+    "line": 6,
+    "column": 5,
+    "message": "catalog 越权写入 stock，请改用 inventory 的公开入口",
+    "proof": {
+      "kind": "macro",
+      "detail": "DEBIT",
+      "origin": {
+        "file": "src/ledger/operations.h",
+        "line": 6,
+        "column": 9,
+        "end": 6
+      }
+    },
+    "variant": "fast"
+  }
+]
+
+### uncertain
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  4/4 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "a63d260c2d259235",
+    "rule": "UNRESOLVED",
+    "status": "unknown",
+    "file": "src/catalog/available.c",
+    "line": 13,
+    "column": 12,
+    "message": "Unresolved indirect call read_item",
+    "proof": {
+      "kind": "callback",
+      "detail": "read_item",
+      "origin": {
+        "file": "src/catalog/available.c",
+        "line": 12,
+        "column": 21,
+        "end": 12
+      }
+    },
+    "variant": "default"
+  },
+  {
+    "id": "b180b049137c8ee6",
+    "rule": "UNCERTAIN",
+    "status": "unknown",
+    "entity": "stock",
+    "file": "src/catalog/available.c",
+    "line": 13,
+    "column": 22,
+    "message": "无法判定 stock 的访问方式，请使用可静态解析的操作",
+    "variant": "default"
+  },
+  {
+    "id": "6813c865d3651f6f",
+    "rule": "UNRESOLVED",
+    "status": "unknown",
+    "file": "src/catalog/available.c",
+    "line": 13,
+    "column": 12,
+    "message": "Unresolved indirect call read_item",
+    "proof": {
+      "kind": "callback",
+      "detail": "read_item",
+      "origin": {
+        "file": "src/catalog/available.c",
+        "line": 12,
+        "column": 21,
+        "end": 12
+      }
+    },
+    "variant": "fast"
+  },
+  {
+    "id": "d6ffbfc3db65e833",
+    "rule": "UNCERTAIN",
+    "status": "unknown",
+    "entity": "stock",
+    "file": "src/catalog/available.c",
+    "line": 13,
+    "column": 22,
+    "message": "无法判定 stock 的访问方式，请使用可静态解析的操作",
+    "variant": "fast"
+  }
+]
+
+## dispatch
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon scan --path src --section one-way
+# AEL scan (0 files, 0 LOC, grouped by `dir`, path `src`)
+
+**Languages:** none | **Public:** 0 types, 0 fns | **Git:** 1 commits
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `dispatch` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 4 | **Files:** 0 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 agreements, 0 divergences, 0 failing forbids, 0 neutral one-way edges, 0 cross-boundary co-changes
+
+## Absences (3)
+- catalog → ledger
+- inventory → ledger
+- orders → inventory
+
+## Component cohesion (4)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 0 entities (0 signatures, 0 verifiers, 0 labels)
+delta:     no changes
+[exit 0]
+
+### good
+
+$ ael --no-daemon check --strict
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+No indexed source obligations. Import boundary checks do not apply.
+[exit 0]
+
+Invaria []
+
+### bypass
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+No indexed source obligations. Import boundary checks do not apply.
+[exit 0]
+
+Invaria [
+  {
+    "id": "9c8e0f0b81315687",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/orders/Checkout.java",
+    "line": 8,
+    "column": 9,
+    "message": "orders 越权写入 stock，请改用 inventory 的公开入口",
+    "proof": {
+      "kind": "reflection",
+      "detail": "ledger.Data.Stock"
+    }
+  }
+]
+
+### uncertain
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+No indexed source obligations. Import boundary checks do not apply.
+[exit 0]
+
+Invaria [
+  {
+    "id": "b343023e989c61e1",
+    "rule": "UNRESOLVED",
+    "status": "unknown",
+    "file": "src/orders/Checkout.java",
+    "line": 9,
+    "column": 26,
+    "message": "调用目标尚未确定，候选方法中有未公开的所有者接口。请核对选择条件。",
+    "proof": {
+      "kind": "reflection",
+      "detail": "Method.invoke",
+      "candidates": [
+        {
+          "file": "src/inventory/Api.java",
+          "line": 12,
+          "column": 5,
+          "end": 17,
+          "name": "inventory.Api.Hold",
+          "target": "src/inventory/Api.java#Hold",
+          "owner": "inventory",
+          "surface": "private"
+        },
+        {
+          "file": "src/inventory/Api.java",
+          "line": 7,
+          "column": 5,
+          "end": 10,
+          "name": "inventory.Api.Reserve",
+          "target": "src/inventory/Api.java#Reserve",
+          "owner": "inventory",
+          "surface": "entry"
+        }
+      ],
+      "origin": {
+        "file": "src/orders/Checkout.java",
+        "line": 7,
+        "column": 31,
+        "end": 7
+      }
+    }
+  }
+]
+
+## sqlalchemy
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon scan --path src --section one-way
+# AEL scan (5 files, 64 LOC, grouped by `dir`, path `src`)
+
+**Languages:** Python, TypeScript | **Public:** 2 types, 6 fns | **Git:** 1 commits
+
+## Neutral one-way edges (3)
+
+| From | To | Files | Samples |
+| --- | --- | ---: | --- |
+| `src/catalog` | `src/ledger` | 1 | src/catalog/lookup.py |
+| `src/inventory` | `src/ledger` | 1 | src/inventory/api.py |
+| `src/orders` | `src/inventory` | 1 | src/orders/checkout.py |
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `sqlalchemy` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 4 | **Files:** 5 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 divergences, 0 absences, 0 failing forbids, 0 cross-boundary co-changes
+
+## Agreements (3)
+List matching imports with `ael vet --section agreements`.
+
+## Neutral one-way edges (3)
+- catalog → ledger (1 file) — src/catalog/lookup.py:3
+- inventory → ledger (1 file) — src/inventory/api.py:2
+- orders → inventory (1 file) — src/orders/checkout.py:1
+
+## Component cohesion (4)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 0 entities (0 signatures, 0 verifiers, 0 labels)
+delta:     no changes
+[exit 0]
+
+### good
+
+$ ael --no-daemon check --strict
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  8/8 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria []
+
+### bypass
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  9/9 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "bf85ef5da23a0b8b",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/catalog/view.ts",
+    "line": 26,
+    "column": 36,
+    "message": "catalog 越权写入 stock，请改用 inventory 的公开入口",
+    "proof": {
+      "kind": "framework",
+      "detail": "Kysely · update warehouse_stock · executeTakeFirst",
+      "origin": {
+        "file": "src/catalog/view.ts",
+        "line": 25,
+        "column": 14,
+        "end": 25
+      }
+    }
+  }
+]
+
+### uncertain
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  9/9 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "a39598945d8e4acb",
+    "rule": "UNRESOLVED",
+    "status": "unknown",
+    "file": "src/catalog/view.ts",
+    "line": 23,
+    "column": 9,
+    "message": "Dynamic query or escaped Kysely handle requires review"
+  }
+]
+
+## jdbc
+
+$ ael --no-daemon --version
+ael 0.3.0
+[exit 0]
+
+$ ael --no-daemon scan --path src --section one-way
+# AEL scan (3 files, 52 LOC, grouped by `dir`, path `src`)
+
+**Languages:** Go, Python, TypeScript | **Public:** 0 types, 3 fns | **Git:** 1 commits
+[exit 0]
+
+$ ael --no-daemon init
+Initialized AEL workspace `jdbc` in ./.ael
+  created ./.ael/kcl.mod
+  created ./.ael/.gitignore
+[exit 0]
+
+$ ael --no-daemon vet
+# AEL vet
+
+**Components:** 4 | **Files:** 3 owned, 0 unowned, 0 multi-owned, 0 ignored | **Git:** 1 commits
+
+Clean: 0 unowned or multi-owned files, 0 agreements, 0 divergences, 0 failing forbids, 0 neutral one-way edges, 0 cross-boundary co-changes
+
+## Absences (3)
+- catalog → ledger
+- inventory → ledger
+- orders → inventory
+
+## Component cohesion (4)
+List metrics with `ael vet --section cohesion`.
+[exit 0]
+
+$ ael --no-daemon pin
+ael pin: wrote .ael/ael.pins — 0 entities (0 signatures, 0 verifiers, 0 labels)
+delta:     no changes
+[exit 0]
+
+### good
+
+$ ael --no-daemon check --strict
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  3/3 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria []
+
+### bypass
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  3/3 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "3464a9ed1ff19954",
+    "rule": "OWNER_WRITE",
+    "status": "violation",
+    "entity": "stock",
+    "file": "src/catalog/Report.java",
+    "line": 12,
+    "column": 17,
+    "message": "catalog 越权写入 stock，请改用 inventory 的公开入口",
+    "proof": {
+      "kind": "framework",
+      "detail": "JDBC PreparedStatement.executeUpdate",
+      "origin": {
+        "file": "src/catalog/Report.java",
+        "line": 10,
+        "column": 30,
+        "end": 10
+      }
+    }
+  }
+]
+
+### uncertain
+
+$ ael --no-daemon check --strict --base good
+ael check: 4 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  3/3 public source symbols covered by component ownership or explicit anchors
+[exit 0]
+
+Invaria [
+  {
+    "id": "79e5c6e32fc1784f",
+    "rule": "UNRESOLVED",
+    "status": "unknown",
+    "file": "src/catalog/Report.java",
+    "line": 12,
+    "column": 17,
+    "message": "Unbound database client in a SQLite source group requires review",
+    "proof": {
+      "kind": "framework",
+      "detail": "JDBC · execute requires a bound client and constant SQL",
+      "origin": {
+        "file": "src/catalog/Report.java",
+        "line": 10,
+        "column": 30,
+        "end": 10
+      }
+    }
+  }
+]

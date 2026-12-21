@@ -1,0 +1,381 @@
+{
+  "node": "v24.22.3",
+  "engine": "libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76 + tree-sitter@0.25.2/csharp@0.23.5 + tree-sitter@0.25.2/dart@0.1.0 + typescript@5.9.3 + go-types@go1.26.12 + javac@21.0.13 + tree-sitter@0.25.2/kotlin@1.1.0 + tree-sitter@0.25.2/lua@0.5.0 + tree-sitter@0.25.2/php@0.25.2 + cpython-ast@3.12.14 + tree-sitter@0.25.2/ruby@0.23.1 + tree-sitter@0.25.2/rust@0.24.2 + tree-sitter@0.25.2/scala@0.26.15 + tree-sitter@0.25.2/swift@0.7.4",
+  "isolated": true,
+  "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+  "versions": {
+    "good": "6ae63914bf09d51ada8f4bac56fb9bbe0221afd9",
+    "bad": "b3ff6e889c8a1f84662c70a1810c101c34b6cfb9",
+    "fixed": "4fea1c40f1a2f73ebec527c26f0bdf50131cf4d4"
+  },
+  "extensions": [
+    ".c",
+    ".cpp",
+    ".cs",
+    ".dart",
+    ".go",
+    ".h",
+    ".java",
+    ".js",
+    ".kt",
+    ".lua",
+    ".php",
+    ".py",
+    ".rb",
+    ".rs",
+    ".scala",
+    ".swift",
+    ".ts"
+  ],
+  "counts": {
+    "files": 50,
+    "calls": 26,
+    "internalCalls": 13,
+    "edges": 9
+  },
+  "policyHash": "b0eb2e79ccf01fa7bb3bac1475507d9cc3adb3ed78bbdba3aae5b72b8d0a5732",
+  "results": [
+    {
+      "name": "good",
+      "exit": 0,
+      "stdout": "05e53f135e91cf02db4ff0a4414673e5a264f49666e0d6b52efcd9f0420ea7bd",
+      "model.json": "b0fba4aea7f115826bc37069292bd9fa3e86875ffdebe98870e9b3fe63330f70",
+      "index.html": "02de6aa0d80129c04b736e419fb1c8ebab94fdc55658b604eaf59cac6277cb70",
+      "verdict.json": "05e53f135e91cf02db4ff0a4414673e5a264f49666e0d6b52efcd9f0420ea7bd",
+      "manifest.json": "b75d92d8faddd32f5b4faa2c67071355f07ed558d657c0ff21c9a3c1f7ec29df",
+      "summary.md": "2ab710467a24bfa922145c8cd1cfecf016730ce278fd537fbb1fbce7f34dfeca",
+      "results.sarif": "089ba2fc38e2cccd770811f3f26edb0e688d296cd1a3a059160e1d54ec27f9d8"
+    },
+    {
+      "name": "pr",
+      "exit": 1,
+      "stdout": "78978fe697249cfdb713b571e3ff54d35a670278511c12d54b57eb7caa5f4024",
+      "model.json": "5b3c222d0748db4c27d5e5ce6e7263d3d93209ef15a8cc28b4efae66e9ef617e",
+      "index.html": "d3c568fe8ff9b8bf384bcbeb17557896b7ddcd4aa3038744779fee0b691e8b02",
+      "verdict.json": "78978fe697249cfdb713b571e3ff54d35a670278511c12d54b57eb7caa5f4024",
+      "manifest.json": "4029a7d36dc143f8ebf2217ebcaf7899dfceebb0df7c18c1d1d39aaad9cdb087",
+      "summary.md": "6da67b36cf32d5dc17d2edf4dd4a445810c3f8970613fe9f5c55f7cfbb1890de",
+      "results.sarif": "22f7b1e719c8b96a9b3f20f24d1d365395d9b99c2605edd2940d682ec4ad4a1c"
+    },
+    {
+      "name": "fixed",
+      "exit": 0,
+      "stdout": "6e0f3997459d403b33b5f32a06d262648b5a4efdcc25605310dea129f37c14c5",
+      "model.json": "ea978e62eb7ac95518448e297024af522a7d9bbda4fc16065aac54ca2d181741",
+      "index.html": "37c5173c3cb6d03e0260c2ca492ca4b90e9917dab8a2684611096667bc9a6460",
+      "verdict.json": "6e0f3997459d403b33b5f32a06d262648b5a4efdcc25605310dea129f37c14c5",
+      "manifest.json": "e40fa5af3dd69570ea3ba0aba6b6d4b68567be9794f588bbdb93ea12ba762166",
+      "summary.md": "a4e0f8f0985c5d430718150ad0faea2467a7218a4ea1a0c01c8b35b618d3262f",
+      "results.sarif": "e40d937dd99e9cc8ebf7a34443df84e28a82b3253be8b65b9ad865aa98a9bc00"
+    },
+    {
+      "name": "stock",
+      "exit": 0,
+      "stdout": "b909a5ba5a77a3231057215aff4e39965b835c133d27b08de124addaf99a7f27"
+    },
+    {
+      "name": "quarantine",
+      "exit": 0,
+      "stdout": "9398fbd63397c94e16e994b3e706090c456b9d2d3e4d671db2616855644b5961"
+    },
+    {
+      "name": "shelf",
+      "exit": 0,
+      "stdout": "a98c25818738b534622b9706d75a54f9e369aab5eea8916106867fe44fa796ab"
+    },
+    {
+      "name": "boxes",
+      "exit": 0,
+      "stdout": "af3d1d57c47c09f8d8e14bc64698fa16444344798dc1d5e5144c2c09958cb0d4"
+    },
+    {
+      "name": "bulk",
+      "exit": 0,
+      "stdout": "d4671f2e0b137c124a92e12ed6c9b92b6cc2db4d182c2340d51f968b3807d649"
+    },
+    {
+      "name": "parts",
+      "exit": 0,
+      "stdout": "7376016f0ac83a7b46fc3101695f0a50c49f68535d6161487010aa223d24165f"
+    },
+    {
+      "name": "drinks",
+      "exit": 0,
+      "stdout": "2d43007c4c9d1c90787a099702a3ecc3d0a777141712b8953304965e89517efb"
+    },
+    {
+      "name": "seasonal",
+      "exit": 0,
+      "stdout": "94b7cc2e70a21fe51545333284ddffa7ff4b97440504286495e538f52c3e0792"
+    },
+    {
+      "name": "apparel",
+      "exit": 0,
+      "stdout": "4ef48dcb85adc72ad1f2da20d1738f6976544bca01fc816c5f27883951394261"
+    },
+    {
+      "name": "gifts",
+      "exit": 0,
+      "stdout": "eab9358443374c12be40517b47853320e61c22e94a6db559abd455dceeb61af0"
+    },
+    {
+      "name": "books",
+      "exit": 0,
+      "stdout": "54f9fa87d4be23e3b3a6bb5a9e47f7f8080dbfecf77d7b2be5dc7f2220df86e5"
+    },
+    {
+      "name": "samples",
+      "exit": 0,
+      "stdout": "f80deefe767a2eb52fa7bccce603c151af2712ad5af743309847196d9ee7ba1b"
+    },
+    {
+      "name": "toys",
+      "exit": 0,
+      "stdout": "81857a7c3039a896a447e0b1a6bdde36ceb044389c250272bd0c329f3766fc32"
+    }
+  ],
+  "issues": [
+    {
+      "id": "fbfd4d65d48ba8e1",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "drinks",
+      "file": "src/orders/Checkout.kt",
+      "line": 8,
+      "column": 5,
+      "message": "orders 越权写入 drinks，请改用 inventory 的公开入口"
+    },
+    {
+      "id": "5fb4099ea37fe8e0",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "gifts",
+      "file": "src/orders/Checkout.php",
+      "line": 8,
+      "column": 5,
+      "message": "orders 越权写入 gifts，请改用 inventory 的公开入口"
+    },
+    {
+      "id": "58ac3e025c627569",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "apparel",
+      "file": "src/orders/Checkout.swift",
+      "line": 2,
+      "column": 5,
+      "message": "orders 越权写入 apparel，请改用 inventory 的公开入口"
+    },
+    {
+      "id": "5777cbef7a0f544d",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "shelf",
+      "file": "src/orders/Counter.java",
+      "line": 7,
+      "column": 9,
+      "message": "orders 越权写入 shelf，请改用 stores 的公开入口"
+    },
+    {
+      "id": "8ba3573303368e63",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "parts",
+      "file": "src/orders/Orders.cs",
+      "line": 5,
+      "column": 13,
+      "message": "orders 越权写入 parts，请改用 inventory 的公开入口"
+    },
+    {
+      "id": "f107de9905f5b97a",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "seasonal",
+      "file": "src/orders/Orders.scala",
+      "line": 6,
+      "column": 5,
+      "message": "orders 越权写入 seasonal，请改用 inventory 的公开入口"
+    },
+    {
+      "id": "d108314206c7d798",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "toys",
+      "file": "src/orders/checkout.dart",
+      "line": 6,
+      "column": 3,
+      "message": "orders 越权写入 toys，请改用 inventory 的公开入口"
+    },
+    {
+      "id": "dc59cc5a9acb0c90",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "samples",
+      "file": "src/orders/checkout.lua",
+      "line": 7,
+      "column": 5,
+      "message": "orders 越权写入 samples，请改用 inventory 的公开入口"
+    },
+    {
+      "id": "ca39fc7ba6ae32ed",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "books",
+      "file": "src/orders/checkout.rb",
+      "line": 7,
+      "column": 5,
+      "message": "orders 越权写入 books，请改用 inventory 的公开入口"
+    },
+    {
+      "id": "f826ec6b3455a337",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "bulk",
+      "file": "src/orders/checkout.rs",
+      "line": 10,
+      "column": 14,
+      "message": "orders 越权写入 bulk，请改用 inventory 的公开入口"
+    },
+    {
+      "id": "ab4d360096b1309f",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "stock",
+      "file": "src/orders/checkout.ts",
+      "line": 5,
+      "column": 3,
+      "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+    },
+    {
+      "id": "c1141b724b12b4ce",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "quarantine",
+      "file": "src/orders/returning.py",
+      "line": 6,
+      "column": 5,
+      "message": "orders 越权写入 quarantine，请改用 returns 的公开入口"
+    },
+    {
+      "id": "4457279ed48d0173",
+      "rule": "OWNER_WRITE",
+      "status": "violation",
+      "entity": "boxes",
+      "file": "src/orders/ship.go",
+      "line": 7,
+      "column": 2,
+      "message": "orders 越权写入 boxes，请改用 packing 的公开入口"
+    }
+  ],
+  "encoding": "o200k_base",
+  "full": {
+    "files": 50,
+    "tokens": 2663
+  },
+  "routes": {
+    "stock": {
+      "entry": "Reserve",
+      "reads": [
+        "src/orders/checkout.ts",
+        "src/inventory/web.js"
+      ],
+      "tokens": 108
+    },
+    "quarantine": {
+      "entry": "Receive",
+      "reads": [
+        "src/orders/returning.py",
+        "src/returns/intake.py"
+      ],
+      "tokens": 142
+    },
+    "shelf": {
+      "entry": "Sell",
+      "reads": [
+        "src/orders/Counter.java",
+        "src/stores/Register.java"
+      ],
+      "tokens": 134
+    },
+    "boxes": {
+      "entry": "Reserve",
+      "reads": [
+        "src/orders/ship.go",
+        "src/packing/supply.go"
+      ],
+      "tokens": 116
+    },
+    "bulk": {
+      "entry": "ReserveBulk",
+      "reads": [
+        "src/orders/checkout.rs",
+        "src/inventory/api.cpp",
+        "src/inventory/hold.c"
+      ],
+      "tokens": 148
+    },
+    "parts": {
+      "entry": "ReserveParts",
+      "reads": [
+        "src/orders/Orders.cs",
+        "src/inventory/Inventory.cs"
+      ],
+      "tokens": 131
+    },
+    "drinks": {
+      "entry": "ReserveDrinks",
+      "reads": [
+        "src/orders/Checkout.kt",
+        "src/inventory/Inventory.kt"
+      ],
+      "tokens": 129
+    },
+    "seasonal": {
+      "entry": "ReserveSeasonal",
+      "reads": [
+        "src/orders/Orders.scala",
+        "src/inventory/Inventory.scala"
+      ],
+      "tokens": 140
+    },
+    "apparel": {
+      "entry": "ReserveApparel",
+      "reads": [
+        "src/orders/Checkout.swift",
+        "src/inventory/Inventory.swift"
+      ],
+      "tokens": 141
+    },
+    "gifts": {
+      "entry": "ReserveGifts",
+      "reads": [
+        "src/orders/Checkout.php",
+        "src/inventory/Inventory.php"
+      ],
+      "tokens": 148
+    },
+    "books": {
+      "entry": "ReserveBooks",
+      "reads": [
+        "src/orders/checkout.rb",
+        "src/inventory/api.rb"
+      ],
+      "tokens": 124
+    },
+    "samples": {
+      "entry": "ReserveSamples",
+      "reads": [
+        "src/orders/checkout.lua",
+        "src/inventory/api.lua"
+      ],
+      "tokens": 117
+    },
+    "toys": {
+      "entry": "ReserveToys",
+      "reads": [
+        "src/orders/checkout.dart",
+        "src/inventory/api.dart"
+      ],
+      "tokens": 129
+    }
+  }
+}

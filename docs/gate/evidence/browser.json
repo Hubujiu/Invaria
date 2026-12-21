@@ -1,0 +1,19 @@
+{
+  "browser": "156.0.8078.79",
+  "offline": true,
+  "checks": [
+    "overview with 6 nodes, 6 relations and current commentary",
+    "edge → call → definition → internal implementation → exact stock write",
+    "search, focus, zoom and expand",
+    "PR edge → real diff → line 9, stale notes hidden",
+    "unknown 静态证据不足",
+    "review 门禁待审批",
+    "relaxed 保留 1",
+    "fixed 修复 1",
+    "1280×800 layout",
+    "980×850 layout",
+    "390×844 layout",
+    "no page errors, no network requests"
+  ],
+  "errors": []
+}

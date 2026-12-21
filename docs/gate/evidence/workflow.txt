@@ -1,0 +1,76 @@
+> invaria-demo@0.5.0 test:workflow
+> bash compiler/test/workflow.sh
+
+Seeded an empty npm cache from local production archives
+
+added 4 packages in 963ms
+normal 28 project roots
+0-market pass  review=false
+1-typescript pass  review=false
+10-csharp pass  review=false
+11-kotlin pass  review=false
+12-scala pass  review=false
+13-swift pass  review=false
+14-php pass  review=false
+15-ruby pass  review=false
+16-lua pass  review=false
+17-dart pass  review=false
+18-interop pass  review=false
+19-bridge pass  review=false
+2-javascript pass  review=false
+20-django pass  review=false
+21-hybrid pass  review=false
+22-sqlite pass  review=false
+23-cgo pass  review=false
+24-native pass  review=false
+25-dispatch pass  review=false
+26-sqlalchemy pass  review=false
+27-jdbc pass  review=false
+3-python pass  review=false
+4-java pass  review=false
+5-go pass  review=false
+6-mixed pass  review=false
+7-rust pass  review=false
+8-c pass  review=false
+9-cpp pass  review=false
+Trusted gate inputs changed. Independent review required.
+Invaria blocked examples/polyglot/interop. Inspect the review artifact.
+Invaria blocked examples/polyglot/bridge. Inspect the review artifact.
+Invaria blocked examples/polyglot/django. Inspect the review artifact.
+Invaria blocked examples/polyglot/hybrid. Inspect the review artifact.
+Invaria blocked examples/polyglot/sqlite. Inspect the review artifact.
+Invaria blocked examples/polyglot/cgo. Inspect the review artifact.
+Invaria blocked examples/boundaries/native. Inspect the review artifact.
+Invaria blocked examples/boundaries/dispatch. Inspect the review artifact.
+Invaria blocked examples/boundaries/sqlalchemy. Inspect the review artifact.
+Invaria blocked examples/boundaries/jdbc. Inspect the review artifact.
+violation 28 project roots
+0-market pass  review=false
+1-typescript pass  review=false
+10-csharp pass  review=false
+11-kotlin pass  review=false
+12-scala pass  review=false
+13-swift pass  review=false
+14-php pass  review=false
+15-ruby pass  review=false
+16-lua pass  review=false
+17-dart pass  review=false
+18-interop blocked OWNER_WRITE src/orders/checkout.rs:10 review=true
+19-bridge blocked OWNER_WRITE src/orders/checkout.py:12 review=true
+2-javascript pass  review=false
+20-django blocked OWNER_WRITE src/orders/checkout.py:8 review=true
+21-hybrid blocked OWNER_WRITE src/orders/checkout.py:12 review=true
+22-sqlite blocked OWNER_WRITE src/orders/checkout.py:10 review=true
+23-cgo blocked OWNER_WRITE src/orders/checkout.go:11 review=true
+24-native blocked OWNER_WRITE src/catalog/available.c:6 review=true
+25-dispatch blocked OWNER_WRITE src/orders/Checkout.java:8 review=true
+26-sqlalchemy blocked OWNER_WRITE src/catalog/view.ts:26 review=true
+27-jdbc blocked OWNER_WRITE src/catalog/Report.java:12 review=true
+3-python pass  review=false
+4-java pass  review=false
+5-go pass  review=false
+6-mixed pass  review=false
+7-rust pass  review=false
+8-c pass  review=false
+9-cpp pass  review=false
+PASS 28 project roots, trusted base and production dependencies only

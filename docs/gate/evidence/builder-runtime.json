@@ -1,0 +1,1659 @@
+{
+  "node": "v24.22.3",
+  "sqlite": "3.54.1",
+  "driver": "node:sqlite via synchronous statement bridge",
+  "knex": "3.3.0",
+  "records": [
+    {
+      "id": "read",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [
+        [
+          "select `quantity` from `warehouse_stock` where `sku` = ?",
+          [
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "unused",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "similar",
+      "operation": "",
+      "remaining": 12,
+      "archive": 0,
+      "sql": [
+        [
+          "update `warehouse_stock_old` set `quantity` = ? where `sku` = ?",
+          [
+            0,
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "post",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "compiled",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          19,
+          25
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "lazy",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          23,
+          52
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "direct",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = ? where `sku` = ?",
+          [
+            0,
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          27,
+          50
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "quoted",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `main`.`warehouse_stock` set `quantity` = ? where `sku` = ?",
+          [
+            9,
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          31,
+          55
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "steps",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = `quantity` - ? where `sku` = ?",
+          [
+            3,
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          38,
+          16
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "increment",
+      "operation": "UPDATE",
+      "remaining": 13,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = `quantity` + ? where `sku` in (?)",
+          [
+            1,
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          42,
+          54
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "alias",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = ? where `sku` is not null",
+          [
+            9
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          46,
+          22
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "del",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          50,
+          31
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "remove",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock` where `sku` = ?",
+          [
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          54,
+          50
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "insert",
+      "operation": "INSERT",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [
+        [
+          "insert into `warehouse_stock` (`quantity`, `sku`) values (?, ?)",
+          [
+            2,
+            "bread"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          58,
+          31
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "batch",
+      "operation": "INSERT",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [
+        [
+          "BEGIN;",
+          null
+        ],
+        [
+          "insert into `warehouse_stock` (`quantity`, `sku`) values (?, ?)",
+          [
+            4,
+            "milk"
+          ]
+        ],
+        [
+          "COMMIT;",
+          null
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          62,
+          9
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "inTransaction",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "BEGIN;",
+          null
+        ],
+        [
+          "update `warehouse_stock` set `quantity` = ?",
+          [
+            9
+          ]
+        ],
+        [
+          "COMMIT;",
+          null
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          66,
+          69
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "dynamic",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = ? where `sku` = ?",
+          [
+            9,
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          70,
+          38
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "apply",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          74,
+          9
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "call",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          78,
+          9
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "list",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          82,
+          81
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "mutated",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          86,
+          103
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "escaped",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          90,
+          122
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "spread",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          94,
+          81
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "get",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          98,
+          46
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "bind",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          102,
+          37
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "delegate",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = ? where `sku` = ?",
+          [
+            9,
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          106,
+          29
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "renamed",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          110,
+          54
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "dynamicTable",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          114,
+          19
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "tableMethod",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          118,
+          25
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "orderWhere",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          122,
+          49
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "condition",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock` where 1 or 1",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          126,
+          61
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "clearWhere",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          130,
+          64
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "uninvoked",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "boundLogger",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "localLogger",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "boundStatement",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          147,
+          9
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "inlineBind",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          151,
+          9
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "boundBuilder",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          155,
+          78
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "rawArrow",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          159,
+          27
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "rawLocal",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          163,
+          37
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "rawMethod",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          168,
+          34
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "returnedBuilder",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          172,
+          60
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "nestedChain",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock` where `quantity` not between ? and ?",
+          [
+            1,
+            8
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          176,
+          91
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "boundList",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          180,
+          35
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "dynamicRaw",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          184,
+          9
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "fromParam",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = ? where `sku` = ?",
+          [
+            9,
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          188,
+          20
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "member",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          192,
+          35
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "scope",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = ?",
+          [
+            9
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          196,
+          35
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "service",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = ? where `sku` = ?",
+          [
+            9,
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          200,
+          62
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "querySlot",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          204,
+          38
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "computed",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          208,
+          57
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "callBuilder",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          212,
+          41
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "applyBuilder",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock` where `sku` = ?",
+          [
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          216,
+          63
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "reflectBuilder",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = ?",
+          [
+            9
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          220,
+          64
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "getBuilder",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          224,
+          50
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "passTable",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          229,
+          16
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "passClient",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          233,
+          42
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "passBoth",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          239,
+          47
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "column",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          243,
+          50
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "as",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock` as `s` where `sku` = ?",
+          [
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          247,
+          59
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "dynamicUpdate",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = ?",
+          [
+            9
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          251,
+          19
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "mutable",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          257,
+          11
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "late",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock` where `sku` = ?",
+          [
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          261,
+          65
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "chooser",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = ?",
+          [
+            9
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          266,
+          14
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "chooseName",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          270,
+          63
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "dynamicApply",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          274,
+          56
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "mutableBound",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          279,
+          58
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "chained",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = ? where `sku` = ?",
+          [
+            9,
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          284,
+          55
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "tagged",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          288,
+          52
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "memberRead",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [
+        [
+          "select `quantity` from `warehouse_stock` where `sku` = ?",
+          [
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "boundIdle",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "boundRead",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [
+        [
+          "select `quantity` from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "userObject",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "inactive",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [
+        [
+          "select `quantity` from `warehouse_stock` where `sku` = ? limit ?",
+          [
+            "tea",
+            1
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "dynamicSelector",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          314,
+          9
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "dynamicHandle",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock` where `sku` = ?",
+          [
+            "tea"
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          319,
+          9
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "unknownArgs",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "archive": 12,
+      "sql": [
+        [
+          "update `warehouse_stock` set `quantity` = ?",
+          [
+            9
+          ]
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          324,
+          9
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "unknownList",
+      "operation": "DELETE",
+      "remaining": null,
+      "archive": 12,
+      "sql": [
+        [
+          "delete from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          329,
+          9
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "runtimeRead",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [
+        [
+          "select `quantity` from `warehouse_stock`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          333,
+          9
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "runtimeOther",
+      "operation": "",
+      "remaining": 12,
+      "archive": 12,
+      "sql": [
+        [
+          "select `quantity` from `warehouse_stock_old`",
+          []
+        ]
+      ],
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    }
+  ],
+  "summary": {
+    "cases": 80,
+    "writes": 64,
+    "preciseWrites": 0,
+    "uncertainWrites": 64,
+    "nonWrites": 16,
+    "reviewNonWrites": 3
+  }
+}

@@ -1,0 +1,1440 @@
+{
+  "node": "v24.22.3",
+  "cases": [
+    {
+      "case": "good-native",
+      "observed": [
+        "FAST=0 left=9",
+        "FAST=1 left=9"
+      ],
+      "site": []
+    },
+    {
+      "case": "bad-native",
+      "observed": [
+        "FAST=0 left=9",
+        "FAST=1 left=8"
+      ],
+      "site": [
+        [
+          "fast",
+          "OWNER_WRITE",
+          "src/catalog/available.c",
+          6,
+          5
+        ]
+      ]
+    },
+    {
+      "case": "unknown-native",
+      "observed": [
+        "FAST=0 left=0",
+        "FAST=1 left=0"
+      ],
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/catalog/available.c",
+          13,
+          12
+        ],
+        [
+          "default",
+          "UNCERTAIN",
+          "src/catalog/available.c",
+          13,
+          22
+        ],
+        [
+          "fast",
+          "UNRESOLVED",
+          "src/catalog/available.c",
+          13,
+          12
+        ],
+        [
+          "fast",
+          "UNCERTAIN",
+          "src/catalog/available.c",
+          13,
+          22
+        ]
+      ]
+    },
+    {
+      "case": "private-native",
+      "observed": [
+        "FAST=0 left=9",
+        "FAST=1 left=11"
+      ],
+      "site": [
+        [
+          "fast",
+          "PRIVATE_ENTRY",
+          "src/orders/checkout.rs",
+          23,
+          9
+        ]
+      ]
+    },
+    {
+      "case": "good-rust-exports",
+      "observed": {
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "bad-rust-exports",
+      "observed": {
+        "left": 7
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          2,
+          14
+        ],
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          2,
+          14
+        ]
+      ]
+    },
+    {
+      "case": "bad-inner-rust-exports",
+      "observed": {
+        "left": 7
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          4,
+          5
+        ],
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          4,
+          5
+        ]
+      ]
+    },
+    {
+      "case": "bad-vector-rust-exports",
+      "observed": {
+        "left": 7
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          2,
+          13
+        ],
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          2,
+          13
+        ]
+      ]
+    },
+    {
+      "case": "bad-block-rust-exports",
+      "observed": {
+        "left": 7
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          2,
+          13
+        ],
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          2,
+          13
+        ]
+      ]
+    },
+    {
+      "case": "bad-group-rust-exports",
+      "observed": {
+        "left": 7
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          6,
+          5
+        ],
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          6,
+          5
+        ]
+      ]
+    },
+    {
+      "case": "good-group-rust-exports",
+      "observed": {
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "good-text-rust-exports",
+      "observed": {
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "unknown-rust-exports",
+      "observed": {
+        "left": 7
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/mod.rs",
+          2,
+          5
+        ],
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/mod.rs",
+          2,
+          33
+        ]
+      ]
+    },
+    {
+      "case": "good-generated-api",
+      "observed": {
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-generated-api",
+      "observed": {
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/mod.rs",
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "case": "bad-generated-api",
+      "observed": {
+        "left": 7
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          9,
+          1
+        ],
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          9,
+          1
+        ]
+      ]
+    },
+    {
+      "case": "good-rust-box",
+      "observed": {
+        "afterPositive": 9,
+        "afterNegative": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-rust-box",
+      "observed": {
+        "afterPositive": 9,
+        "afterNegative": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/mod.rs",
+          4,
+          5
+        ]
+      ]
+    },
+    {
+      "case": "bad-rust-box",
+      "observed": {
+        "afterPositive": 8,
+        "afterNegative": 8
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          12,
+          1
+        ]
+      ]
+    },
+    {
+      "case": "unknown-rust-box",
+      "observed": {
+        "afterPositive": 9,
+        "afterNegative": 11
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/mod.rs",
+          5,
+          5
+        ]
+      ]
+    },
+    {
+      "case": "good-rust-receivers",
+      "observed": {
+        "afterPositive": 9,
+        "afterNegative": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-rust-receivers",
+      "observed": {
+        "afterPositive": 9,
+        "afterNegative": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/mod.rs",
+          4,
+          5
+        ]
+      ]
+    },
+    {
+      "case": "bad-rust-receivers",
+      "observed": {
+        "afterPositive": 8,
+        "afterNegative": 8
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/mod.rs",
+          12,
+          1
+        ]
+      ]
+    },
+    {
+      "case": "unknown-rust-receivers",
+      "observed": {
+        "afterPositive": 9,
+        "afterNegative": 11
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/mod.rs",
+          4,
+          5
+        ]
+      ]
+    },
+    {
+      "case": "good-c-designators",
+      "observed": {
+        "readSlot": 9,
+        "writeSlot": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-c-designators",
+      "observed": {
+        "readSlot": 11,
+        "writeSlot": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/checkout.c",
+          10,
+          48
+        ]
+      ]
+    },
+    {
+      "case": "unknown-c-designators",
+      "observed": {
+        "readSlot": 9,
+        "writeSlot": 11
+      },
+      "site": [
+        [
+          "default",
+          "UNCERTAIN",
+          "src/orders/checkout.c",
+          7,
+          22
+        ],
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.c",
+          10,
+          48
+        ]
+      ]
+    },
+    {
+      "case": "good-java",
+      "observed": {
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "bad-java",
+      "observed": {
+        "left": 0
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/Checkout.java",
+          8,
+          9
+        ]
+      ]
+    },
+    {
+      "case": "unknown-java",
+      "observed": {
+        "afterPositive": 9,
+        "afterNegative": {
+          "Reserve": 9,
+          "Hold": 11
+        }
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/Checkout.java",
+          9,
+          26
+        ]
+      ]
+    },
+    {
+      "case": "good-python",
+      "observed": {
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "bad-python",
+      "observed": {
+        "left": 0
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/checkout.py",
+          5,
+          5
+        ]
+      ]
+    },
+    {
+      "case": "unknown-python",
+      "observed": {
+        "left": 0
+      },
+      "site": [
+        [
+          "default",
+          "UNCERTAIN",
+          "src/orders/checkout.py",
+          5,
+          13
+        ]
+      ]
+    },
+    {
+      "case": "good-alias-python",
+      "observed": {
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "bad-alias-python",
+      "observed": {
+        "left": 0
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/checkout.py",
+          6,
+          5
+        ]
+      ]
+    },
+    {
+      "case": "unknown-loader-python",
+      "observed": {
+        "left": 0
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.py",
+          5,
+          10
+        ]
+      ]
+    },
+    {
+      "case": "good-typescript",
+      "observed": {
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "bad-typescript",
+      "observed": {
+        "left": 0
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/checkout.ts",
+          5,
+          3
+        ]
+      ]
+    },
+    {
+      "case": "unknown-typescript",
+      "observed": {
+        "left": 0
+      },
+      "site": [
+        [
+          "default",
+          "UNCERTAIN",
+          "src/orders/checkout.ts",
+          5,
+          15
+        ],
+        [
+          "default",
+          "UNCERTAIN",
+          "src/orders/checkout.ts",
+          5,
+          34
+        ]
+      ]
+    },
+    {
+      "case": "good-go",
+      "observed": {
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "good-alias-go",
+      "observed": {
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "bad-go",
+      "observed": {
+        "left": 0
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/checkout.go",
+          4,
+          3
+        ]
+      ]
+    },
+    {
+      "case": "bad-alias-go",
+      "observed": {
+        "left": 0
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/checkout.go",
+          4,
+          64
+        ]
+      ]
+    },
+    {
+      "case": "bad-delete-go",
+      "observed": {
+        "left": 0
+      },
+      "site": [
+        [
+          "default",
+          "OWNER_WRITE",
+          "src/orders/checkout.go",
+          4,
+          36
+        ]
+      ]
+    },
+    {
+      "case": "unknown-go",
+      "observed": {
+        "left": 0
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.go",
+          4,
+          14
+        ],
+        [
+          "default",
+          "UNCERTAIN",
+          "src/orders/checkout.go",
+          4,
+          22
+        ],
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.go",
+          4,
+          42
+        ],
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.go",
+          4,
+          53
+        ]
+      ]
+    },
+    {
+      "case": "unknown-key-go",
+      "observed": {
+        "incompatibleKey": true,
+        "left": 12
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.go",
+          4,
+          14
+        ],
+        [
+          "default",
+          "UNCERTAIN",
+          "src/orders/checkout.go",
+          4,
+          22
+        ],
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.go",
+          4,
+          38
+        ]
+      ]
+    },
+    {
+      "case": "good-csharp",
+      "observed": {
+        "action": "Reserve",
+        "negativeAccepted": false,
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-csharp",
+      "observed": {
+        "action": "Hold",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/Orders.cs",
+          4,
+          26
+        ]
+      ]
+    },
+    {
+      "case": "good-ruby",
+      "observed": {
+        "action": "Reserve",
+        "negativeAccepted": false,
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-ruby",
+      "observed": {
+        "action": "Hold",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/checkout.rb",
+          5,
+          5
+        ]
+      ]
+    },
+    {
+      "case": "good-php",
+      "observed": {
+        "action": "Reserve",
+        "negativeAccepted": false,
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-php",
+      "observed": {
+        "action": "Hold",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/Checkout.php",
+          6,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "good-java-injection",
+      "observed": {
+        "method": "Reserve",
+        "afterPositive": 9,
+        "afterNegative": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-java-injection",
+      "observed": {
+        "method": "Hold",
+        "afterPositive": 9,
+        "afterNegative": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/Checkout.java",
+          12,
+          29
+        ]
+      ]
+    },
+    {
+      "case": "unknown-java-injection",
+      "observed": {
+        "method": "Hold",
+        "afterPositive": 8,
+        "afterNegative": 9
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/Checkout.java",
+          12,
+          29
+        ]
+      ]
+    },
+    {
+      "case": "good-method-handle",
+      "observed": {
+        "entry": "Reserve",
+        "cast": "boolean",
+        "outcome": "ran 9"
+      },
+      "site": []
+    },
+    {
+      "case": "private-method-handle",
+      "observed": {
+        "entry": "Hold",
+        "cast": "boolean",
+        "outcome": "ran 11"
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/Checkout.java",
+          10,
+          29
+        ]
+      ]
+    },
+    {
+      "case": "unknown-method-handle",
+      "observed": {
+        "entry": "Reserve",
+        "cast": "Boolean",
+        "outcome": "mismatch 12"
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/Checkout.java",
+          8,
+          22
+        ],
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/Checkout.java",
+          9,
+          24
+        ],
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/Checkout.java",
+          9,
+          24
+        ],
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/Checkout.java",
+          10,
+          29
+        ]
+      ]
+    },
+    {
+      "case": "good-callback-kotlin",
+      "observed": {
+        "choice": "Reserve",
+        "negativeAccepted": false,
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-callback-kotlin",
+      "observed": {
+        "choice": "Hold",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/Checkout.kt",
+          7,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "unknown-callback-kotlin",
+      "observed": {
+        "choice": "choice",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/Checkout.kt",
+          7,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "good-callback-scala",
+      "observed": {
+        "choice": "Reserve",
+        "negativeAccepted": false,
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-callback-scala",
+      "observed": {
+        "choice": "Hold",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/Orders.scala",
+          6,
+          5
+        ]
+      ]
+    },
+    {
+      "case": "unknown-callback-scala",
+      "observed": {
+        "choice": "choice",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/Orders.scala",
+          6,
+          5
+        ]
+      ]
+    },
+    {
+      "case": "good-callback-swift",
+      "observed": {
+        "choice": "Reserve",
+        "negativeAccepted": false,
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-callback-swift",
+      "observed": {
+        "choice": "Hold",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/Checkout.swift",
+          3,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "unknown-callback-swift",
+      "observed": {
+        "choice": "choice",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/Checkout.swift",
+          3,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "good-callback-dart",
+      "observed": {
+        "choice": "Reserve",
+        "negativeAccepted": false,
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-callback-dart",
+      "observed": {
+        "choice": "Hold",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/checkout.dart",
+          5,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "unknown-callback-dart",
+      "observed": {
+        "choice": "choice",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.dart",
+          5,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "good-callback-lua",
+      "observed": {
+        "choice": "Reserve",
+        "negativeAccepted": false,
+        "left": 9
+      },
+      "site": []
+    },
+    {
+      "case": "private-callback-lua",
+      "observed": {
+        "choice": "Hold",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/checkout.lua",
+          6,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "unknown-callback-lua",
+      "observed": {
+        "choice": "choice",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.lua",
+          6,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "unknown-shared-table-lua",
+      "observed": {
+        "replaced": "Reserve",
+        "negativeAccepted": true,
+        "left": 11
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/catalog/patch.lua",
+          2,
+          1
+        ],
+        [
+          "default",
+          "UNRESOLVED",
+          "src/catalog/patch.lua",
+          2,
+          1
+        ],
+        [
+          "default",
+          "UNRESOLVED",
+          "src/catalog/patch.lua",
+          2,
+          15
+        ],
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.lua",
+          5,
+          20
+        ]
+      ]
+    },
+    {
+      "case": "good-typescript-factory-dispatch",
+      "observed": {
+        "method": "dispatch",
+        "afterPositive": 9,
+        "negativeAccepted": false,
+        "afterNegative": 9,
+        "candidates": []
+      },
+      "site": []
+    },
+    {
+      "case": "unknown-typescript-factory-dispatch",
+      "observed": {
+        "method": "dispatch",
+        "afterPositive": 9,
+        "negativeAccepted": true,
+        "afterNegative": 11,
+        "candidates": [
+          "Guard.debit",
+          "Alternative.debit"
+        ]
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/inventory/api.ts",
+          6,
+          10
+        ]
+      ]
+    },
+    {
+      "case": "good-typescript-factory-reflection",
+      "observed": {
+        "method": "reflection",
+        "afterPositive": 9,
+        "negativeAccepted": false,
+        "afterNegative": 9,
+        "candidates": []
+      },
+      "site": []
+    },
+    {
+      "case": "unknown-typescript-factory-reflection",
+      "observed": {
+        "method": "reflection",
+        "afterPositive": 9,
+        "negativeAccepted": true,
+        "afterNegative": 11,
+        "candidates": [
+          "Guard.debit",
+          "Alternative.debit"
+        ]
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/inventory/api.ts",
+          6,
+          10
+        ]
+      ]
+    },
+    {
+      "case": "good-go-factory-dispatch",
+      "observed": {
+        "method": "dispatch",
+        "afterPositive": 9,
+        "negativeAccepted": false,
+        "afterNegative": 9,
+        "candidates": []
+      },
+      "site": []
+    },
+    {
+      "case": "unknown-go-factory-dispatch",
+      "observed": {
+        "method": "dispatch",
+        "afterPositive": 9,
+        "negativeAccepted": true,
+        "afterNegative": 11,
+        "candidates": [
+          "(inventory.Alternative).Debit",
+          "(inventory.Guard).Debit"
+        ]
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/inventory/api.go",
+          8,
+          10
+        ]
+      ]
+    },
+    {
+      "case": "good-go-factory-reflection",
+      "observed": {
+        "method": "reflection",
+        "afterPositive": 9,
+        "negativeAccepted": false,
+        "afterNegative": 9,
+        "candidates": []
+      },
+      "site": []
+    },
+    {
+      "case": "unknown-go-factory-reflection",
+      "observed": {
+        "method": "reflection",
+        "afterPositive": 9,
+        "negativeAccepted": true,
+        "afterNegative": 11,
+        "candidates": [
+          "(inventory.Alternative).Debit",
+          "(inventory.Guard).Debit"
+        ]
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/inventory/api.go",
+          8,
+          10
+        ]
+      ]
+    },
+    {
+      "case": "good-typescript-signature",
+      "observed": {
+        "publicValue": 9,
+        "privateValue": 9
+      },
+      "site": []
+    },
+    {
+      "case": "unknown-typescript-signature",
+      "observed": {
+        "publicValue": 9,
+        "privateValue": 11
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.ts",
+          3,
+          10
+        ]
+      ]
+    },
+    {
+      "case": "unknown-reflect-typescript-signature",
+      "observed": {
+        "publicValue": 9,
+        "privateValue": 11
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.ts",
+          3,
+          10
+        ]
+      ]
+    },
+    {
+      "case": "good-cpp-shared",
+      "observed": {
+        "afterPositive": 9,
+        "negativeAccepted": false,
+        "afterNegative": 9,
+        "candidates": []
+      },
+      "site": []
+    },
+    {
+      "case": "good-cpp-references",
+      "observed": {
+        "afterPositive": 9,
+        "negativeAccepted": false,
+        "afterNegative": 9,
+        "candidates": []
+      },
+      "site": []
+    },
+    {
+      "case": "unknown-cpp-split",
+      "observed": {
+        "afterPositive": 9,
+        "negativeAccepted": true,
+        "afterNegative": 11,
+        "candidates": [
+          "Port::debit",
+          "Guard::debit"
+        ]
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.cpp",
+          12,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "unknown-cpp-pointers",
+      "observed": {
+        "afterPositive": 9,
+        "negativeAccepted": true,
+        "afterNegative": 11,
+        "candidates": [
+          "Port::debit",
+          "Guard::debit"
+        ]
+      },
+      "site": [
+        [
+          "default",
+          "UNRESOLVED",
+          "src/orders/checkout.cpp",
+          12,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "private-cpp-sliced",
+      "observed": {
+        "afterPositive": 9,
+        "negativeAccepted": true,
+        "afterNegative": 11,
+        "candidates": []
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/checkout.cpp",
+          12,
+          12
+        ]
+      ]
+    },
+    {
+      "case": "good-cpp-guarded",
+      "observed": {
+        "afterPositive": 9,
+        "negativeAccepted": false,
+        "afterNegative": 9,
+        "candidates": []
+      },
+      "site": []
+    },
+    {
+      "case": "private-cpp-unguarded",
+      "observed": {
+        "afterPositive": 9,
+        "negativeAccepted": true,
+        "afterNegative": 11,
+        "candidates": []
+      },
+      "site": [
+        [
+          "default",
+          "PRIVATE_ENTRY",
+          "src/orders/checkout.cpp",
+          12,
+          12
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+WRITE stock ONLY via inventory · src/inventory/api.ts#Reserve
+Never mutate src/ledger/data.ts#Stock outside inventory. Run invaria check after editing.
+CALL src/branch01/checkout.ts:1106
+function request84_12(sku: string, qty: number) { return Reserve(sku, qty) }
+ENTRY src/inventory/api.ts:4-6
+export function Reserve(sku: string, qty: number) {
+  return qty > 0 && Hold(sku, qty)
+}
+WRITE via Reserve → Hold src/inventory/api.ts:11
+  Stock.set(sku, available - qty)
+1 of 112 calls · select with --caller FILE

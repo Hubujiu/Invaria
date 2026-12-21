@@ -1,0 +1,13 @@
+> invaria-demo@0.5.0 test:sqlite
+> node compiler/test/sqlite-runtime.mjs
+
+{"scenario":"good","qty":3,"accepted":true,"initial":12,"final":9}
+{"scenario":"good","qty":13,"accepted":false,"initial":12,"final":12}
+{"scenario":"good","qty":-2,"accepted":false,"initial":12,"final":12}
+{"scenario":"good","qty":1.5,"accepted":false,"initial":12,"final":12}
+{"scenario":"direct","qty":3,"accepted":false,"initial":12,"final":0}
+{"scenario":"privateCall","qty":-2,"accepted":true,"initial":12,"final":14}
+{"scenario":"uncertain","qty":3,"accepted":true,"initial":12,"final":9}
+{"scenario":"uncertain","qty":-2,"accepted":false,"initial":12,"final":0}
+{"scenario":"concurrent","workers":8,"requests":32,"accepted":12,"runtime":"3.53.1","initial":12,"final":0}
+{"scenario":"node-direct","initial":12,"final":0,"sqlite":"3.54.1"}

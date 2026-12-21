@@ -1,0 +1,173 @@
+#!/usr/bin/env node
+import path from 'node:path'
+import { parseArgs } from 'node:util'
+import { json, snapshot } from './snapshot.mjs'
+import { verdict, readModel, release, selectVariant } from './verdict.mjs'
+import { route, routeData } from './route.mjs'
+
+const help = `invaria <command> [--root DIR] [--head REV]
+  --sources DIR[,DIR...]     trusted relative source directories (default src)
+  --variant NAME             select one build for navigation, keep the aggregate verdict
+  languages                  list registered source extensions and analysis backends
+  doctor [--root DIR]        probe installed analyzers on trusted examples, optionally only those in DIR
+  scan                       inspect neutral source facts, no policy required
+  draft                      propose ownership for review on stdout only
+  check [--out DIR]          compile and enforce invaria.json
+  pr --base REV [--full]     compare under the base policy, flag edits, optionally disable reuse
+  verify DIR [--sha256 HEX]  verify all reports (optionally pin the manifest) and return their exit code
+  route ENTITY [ENTRY]       minimal context, optionally --model FILE or --caller FILE[#SYMBOL]
+                             --locations omits snippets, --format json returns structured evidence
+  find [QUERY]               discover entities, files and symbols in --model FILE
+  impact TARGET              affected readers and callers, --depth 1..12, with --model FILE
+  findings [ENTITY]          locations of trusted and proposed findings in --model FILE
+                             --group-callbacks summarizes repeated contracts, --related ID expands one
+  explain FINDING_ID         page a diagnostic witness without copying source, with --model FILE
+  read FILE LINE             source in --model FILE, --lines 1..12 [--column N]
+  notes                      show current commentary fingerprints
+  map --model FILE --out DIR render an existing model
+  reference ENTITY ENTRY     optional offline AEL + Codebase Memory comparison (--model FILE)
+Without --head the current working tree is used. check, pr and map accept --out DIR,
+--format json|sarif|text and --prefix REPO_SUBDIR for CI report paths.
+Use --sha256 HEX with --model to verify the exact file against a trusted digest.
+Exit 0 pass, 1 blocked, 2 input/tool error, 3 separate policy review required.
+`
+
+async function run() {
+  if(process.argv.length===3 && ['--version','-V','version'].includes(process.argv[2])){
+    process.stdout.write('Invaria '+release+'\n')
+    return 0
+  }
+  const { values: v, positionals: [cmd, ...args], tokens } = parseArgs({
+    allowPositionals: true, tokens:true,
+    options: { ...Object.fromEntries(['root','head','base','out','model','sha256','format','prefix','limit','offset','lines','depth','column','caller','sources','variant'].map(k => [k, { type: 'string' }])),
+      locations:{type:'boolean'},'group-callbacks':{type:'boolean'},related:{type:'string'},
+      full:{type:'boolean'}, help: { type: 'boolean', short: 'h' } }
+  })
+  if (v.help) { process.stdout.write(help); return 0 }
+  const seen = new Set()
+  for (const token of tokens) if (token.kind==='option') {
+    if (token.value === '' || seen.has(token.name)) throw Error('Empty or repeated --'+token.name)
+    seen.add(token.name)
+  }
+  if (cmd === 'verify') {
+    if (args.length!==1 || [...seen].some(key=>key!=='sha256')) throw Error('verify DIR [--sha256 HEX]')
+    const {verifyOutput}=await import('./publish.mjs')
+    const result=verifyOutput(args[0],v.sha256)
+    process.stdout.write(json(result))
+    return result.exit
+  }
+  if (cmd === 'doctor') {
+    if(args.length || [...seen].some(k=>!['root','sources'].includes(k)) || (v.sources&&!v.root))
+      throw Error('doctor [--root DIR [--sources DIR[,DIR...]]]')
+    const {doctor}=await import('./doctor.mjs')
+    const result=doctor(v.root?snapshot(path.resolve(v.root),undefined,v.sources):undefined)
+    process.stdout.write(json(result))
+    return result.exit
+  }
+  const report = ['check','pr','map'].includes(cmd)
+  const query = ['find','impact','findings','explain','read'].includes(cmd)
+  if(v.variant && !query && cmd!=='route')throw Error('--variant is only valid for navigation')
+  if (!report && (v.out || v.prefix || v.format && cmd!=='route')) throw Error('Invalid output options')
+  if (v.format && !['json','sarif','text'].includes(v.format)) throw Error('Invalid --format')
+  if (cmd==='route' && v.format==='sarif' || v.locations && cmd!=='route')
+    throw Error('Use route [--format json] [--locations]')
+  if (((v.limit||v.offset) && !['find','impact','findings','explain'].includes(cmd)) ||
+      ((v['group-callbacks']||v.related) && cmd!=='findings') ||
+      (v.depth && cmd!=='impact') || (v.caller && (cmd!=='route'||args.length!==2)) ||
+      ((v.lines||v.column) && cmd!=='read')) throw Error('Invalid query options')
+  if(cmd==='read' && !/^\d+$/.test(args[1])) throw Error('Expected a line number')
+  for(const k of ['limit','offset','lines','depth','column']) if(v[k]!==undefined) {
+    if(!/^\d+$/.test(v[k])) throw Error('Expected integer --'+k)
+    v[k]=Number(v[k])
+  }
+  if (v.full && cmd!=='pr') throw Error('--full is only valid for pr')
+  if (cmd === 'languages' && !args.length && !Object.keys(v).length) {
+    const { adapters } = await import('./facts.mjs')
+    process.stdout.write(json(adapters))
+    return 0
+  }
+  const [min,max]=new Map([['route',[1,2]],['reference',[2,2]],['read',[2,2]],
+    ['find',[0,1]],['findings',[0,1]],['explain',[1,1]],['impact',[1,1]]]).get(cmd)??[0,0]
+  if(args.length<min || args.length>max) throw Error(help)
+  if (v.base !== undefined && cmd !== 'pr') throw Error('--base is only valid for pr')
+  if (v.sha256 !== undefined && !v.model) throw Error('--sha256 requires --model FILE')
+  if(v.sources && v.model && !v.root) throw Error('Supply --root DIR to compare the source directories with a model')
+  if (v.head === '' || v.base === '' || v.root === '') throw Error('Empty revision or root')
+  if (query && !v.model) throw Error('Query requires --model FILE')
+  if (v.model && ((!query && !['route','map','reference'].includes(cmd)) || v.head ||
+      (v.root && !query && cmd !== 'route'))) throw Error('Use --model with queries, map or reference, without --head')
+  if (cmd === 'reference' && (!v.model || v.out)) throw Error('reference requires --model FILE, prints JSON to stdout')
+  if (cmd === 'map' && !(v.model && v.out)) throw Error('map requires --model FILE --out DIR')
+  if (cmd === 'pr' && !v.base) throw Error('pr requires --base REV')
+  if (!query && !['scan','draft','check','pr','notes','route','map','reference'].includes(cmd)) throw Error(help)
+  const root = path.resolve(v.root ?? '.')
+  const input = v.model ? undefined : snapshot(root,v.head,v.sources)
+  if (cmd === 'scan' || cmd === 'draft') {
+    const { extract } = await import('./facts.mjs')
+    const { draft } = await import('./architecture.mjs')
+    const facts = extract(input.sources,input.analysis,input.sourceRoots)
+    const proposal=g=>draft(g,input.sources,input.sourceRoots)
+    const result=cmd==='scan'?facts:proposal(facts)
+    if(cmd==='draft' && facts.variants?.some(v=>json(proposal(v.facts))!==json(result)))
+      throw Error('Builds yield different proposals. Review scan --root DIR before drafting.')
+    process.stdout.write(json(result))
+    return facts.problems.length || facts.variants?.some(v=>v.facts.problems.length) ? 1 : 0
+  }
+  // A precompiled route needs only Node and the reader, even without node_modules.
+  let model
+  if (v.model) model = readModel(v.model, v.sha256)
+  else if (cmd === 'pr') {
+    const { review } = await import('./pr.mjs')
+    model = review(snapshot(root,v.base,v.sources),input,{incremental:!v.full})
+  } else {
+    const { compile } = await import('./model.mjs')
+    model = compile(input)
+  }
+  if (cmd === 'reference') {
+    const { reference } = await import('./reference.mjs')
+    process.stdout.write(json(await reference(model, ...args)))
+    return verdict(model).exit
+  }
+  if (cmd === 'route' || query) {
+    model=selectVariant(model,v.variant)
+    if (v.model && v.root && snapshot(root,undefined,v.sources).digest !== model.digest)
+      throw Error('Stale model: source, policy or commentary changed. Recompile before editing.')
+    if(query) {
+      const {navigatorFor}=await import('./query.mjs')
+      const q=navigatorFor(model)
+      const opts={limit:v.limit,offset:v.offset}
+      const request={
+        find:{...opts,query:args[0]},findings:{...opts,entity:args[0],groupCallbacks:v['group-callbacks'],related:v.related},
+        explain:{...opts,id:args[0]},
+        impact:{...opts,target:args[0],depth:v.depth},read:{file:args[0],line:Number(args[1]),lines:v.lines,column:v.column}
+      }
+      process.stdout.write(json(q[cmd](request[cmd])))
+    } else if (v.format==='json') process.stdout.write(json(routeData(model,args[0],args[1],!v.locations,v.caller)))
+    else process.stdout.write(route(model,args[0],args[1],v.caller,!v.locations))
+    return verdict(model).exit
+  }
+  if (cmd === 'notes') {
+    process.stdout.write(json(model.modules.map(({ id, digest, note }) => ({ id, digest, state: note.state }))))
+    return verdict(model).exit
+  }
+  if (v.out) {
+    const { render } = await import('./render.mjs')
+    const { publish } = await import('./publish.mjs')
+    const dir=path.resolve(v.out)
+    const protectedDirs=(model.sourceRoots??['src']).map(p=>path.join(root,p))
+    if (dir===root || protectedDirs.some(p=>dir===p || dir.startsWith(p+path.sep)))
+      throw Error('Choose a separate output directory outside the source tree')
+    publish(dir,model,render(model),v.prefix)
+  }
+  const result = verdict(model)
+  if (v.format==='sarif' || v.format==='text') {
+    const {sarif,plain}=await import('./report.mjs')
+    process.stdout.write(v.format==='sarif'?json(sarif(model,v.prefix)):plain(model))
+  } else process.stdout.write(json(result))
+  return result.exit
+}
+
+try { process.exitCode = await run() } catch (error) {
+  process.stderr.write(json({ exit: 2, status: 'error', message: error.message }))
+  process.exitCode = 2
+}

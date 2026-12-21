@@ -1,0 +1,282 @@
+{
+  "mode": "reference-only",
+  "digest": "c0a8fe87aa927aeb9633f1abdc2effda50dd93014e084d006b91fe5b86da3477",
+  "sourceHash": "84e8835eb211ce058047b2c8b4f780d1a79eb905769f5badc1e74cb1ec498216",
+  "target": "src/inventory/api.cpp#Reserve",
+  "invaria": {
+    "fileCount": 6,
+    "calls": [
+      {
+        "file": "src/inventory/api.cpp",
+        "line": 6,
+        "column": 12,
+        "end": 6,
+        "from": "src/inventory/api.cpp#Reserve",
+        "via": {
+          "abi": "C",
+          "name": "Hold",
+          "signature": "i32(i32,i32)"
+        },
+        "to": "src/inventory/hold.c#Hold"
+      },
+      {
+        "file": "src/orders/checkout.rs",
+        "line": 11,
+        "column": 14,
+        "end": 11,
+        "from": "src/orders/checkout.rs#Checkout",
+        "via": {
+          "abi": "C",
+          "name": "Reserve",
+          "signature": "i32(i32,i32)"
+        },
+        "to": "src/inventory/api.cpp#Reserve"
+      }
+    ],
+    "accesses": [
+      {
+        "file": "src/catalog/available.c",
+        "line": 4,
+        "column": 34,
+        "end": 4,
+        "from": "src/catalog/available.c#Available",
+        "binding": "src/ledger/data.c#Stock",
+        "kind": "read",
+        "method": "value"
+      },
+      {
+        "file": "src/inventory/hold.c",
+        "line": 5,
+        "column": 9,
+        "end": 5,
+        "from": "src/inventory/hold.c#Hold",
+        "binding": "src/ledger/data.c#Stock",
+        "kind": "read",
+        "method": "<"
+      },
+      {
+        "file": "src/inventory/hold.c",
+        "line": 6,
+        "column": 5,
+        "end": 6,
+        "from": "src/inventory/hold.c#Hold",
+        "binding": "src/ledger/data.c#Stock",
+        "kind": "write",
+        "method": "-="
+      },
+      {
+        "file": "src/orders/checkout.rs",
+        "line": 10,
+        "column": 14,
+        "end": 10,
+        "from": "src/orders/checkout.rs#Checkout",
+        "via": {
+          "abi": "C",
+          "name": "Stock",
+          "signature": "[i32;2]"
+        },
+        "binding": "src/ledger/data.c#Stock",
+        "kind": "write",
+        "method": "="
+      }
+    ],
+    "verdict": {
+      "exit": 1,
+      "status": "blocked",
+      "compiler": "0.5.0",
+      "digest": "c0a8fe87aa927aeb9633f1abdc2effda50dd93014e084d006b91fe5b86da3477",
+      "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
+      "engine": "libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76 + tree-sitter@0.25.2/rust@0.24.2",
+      "counts": {
+        "files": 6,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 4
+      },
+      "diagnostics": [
+        {
+          "id": "25c6fcb6e8606a82",
+          "rule": "OWNER_WRITE",
+          "status": "violation",
+          "entity": "stock",
+          "file": "src/orders/checkout.rs",
+          "line": 10,
+          "column": 14,
+          "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+        }
+      ]
+    }
+  },
+  "ael": {
+    "version": "ael 0.3.0",
+    "languages": [
+      "C",
+      "Rust"
+    ],
+    "files": 5,
+    "groups": {
+      "total": 4,
+      "offset": 0,
+      "limit": 15,
+      "items": [
+        {
+          "group": "src/orders",
+          "files": 1,
+          "loc": 12,
+          "public_types": 0,
+          "public_fns": 1,
+          "fan_in": 0,
+          "fan_out": 0,
+          "instability": 0,
+          "in_cycle": false,
+          "commits": 0
+        },
+        {
+          "group": "src/inventory",
+          "files": 1,
+          "loc": 8,
+          "public_types": 0,
+          "public_fns": 1,
+          "fan_in": 0,
+          "fan_out": 1,
+          "instability": 1,
+          "in_cycle": false,
+          "commits": 0
+        },
+        {
+          "group": "src/ledger",
+          "files": 2,
+          "loc": 5,
+          "public_types": 0,
+          "public_fns": 0,
+          "fan_in": 2,
+          "fan_out": 0,
+          "instability": 0,
+          "in_cycle": false,
+          "commits": 0
+        },
+        {
+          "group": "src/catalog",
+          "files": 1,
+          "loc": 5,
+          "public_types": 0,
+          "public_fns": 1,
+          "fan_in": 0,
+          "fan_out": 1,
+          "instability": 1,
+          "in_cycle": false,
+          "commits": 0
+        }
+      ]
+    },
+    "oneWay": {
+      "total": 2,
+      "offset": 0,
+      "limit": 15,
+      "items": [
+        {
+          "from": "src/catalog",
+          "to": "src/ledger",
+          "importing_files": 1,
+          "samples": [
+            "src/catalog/available.c"
+          ],
+          "precision": "file-level (direct-include on C)"
+        },
+        {
+          "from": "src/inventory",
+          "to": "src/ledger",
+          "importing_files": 1,
+          "samples": [
+            "src/inventory/hold.c"
+          ],
+          "precision": "file-level (direct-include on C)"
+        }
+      ]
+    },
+    "symbols": {
+      "total": 3,
+      "offset": 0,
+      "limit": 15,
+      "items": [
+        {
+          "file": "src/catalog/available.c",
+          "symbol": "Available",
+          "kind": "function",
+          "line": 3,
+          "internal": false,
+          "importer_count": 0,
+          "precision": "file-level"
+        },
+        {
+          "file": "src/inventory/hold.c",
+          "symbol": "Hold",
+          "kind": "function",
+          "line": 4,
+          "internal": false,
+          "importer_count": 0,
+          "precision": "file-level"
+        },
+        {
+          "file": "src/orders/checkout.rs",
+          "symbol": "Checkout",
+          "kind": "function",
+          "line": 9,
+          "internal": false,
+          "importer_count": 0,
+          "precision": "symbol-level"
+        }
+      ]
+    }
+  },
+  "codebaseMemory": {
+    "version": "codebase-memory-mcp 0.13.0",
+    "indexed": 9,
+    "unresolved": 1,
+    "partial": 0,
+    "unusable": 0,
+    "trace": {
+      "function": "Reserve",
+      "direction": "both",
+      "self_recursive": false,
+      "recursive": false,
+      "self_call_policy": "omitted",
+      "callees_total": 1,
+      "callees_total_relation": "unknown",
+      "callees": {
+        "qn_rule": "qn = qn_prefix == \"\" ? name : qn_prefix + \".\" + name",
+        "cols": [
+          "name",
+          "hop",
+          "strategy",
+          "confidence"
+        ],
+        "groups": [
+          {
+            "qn_prefix": "snapshot.inventory.hold",
+            "rows": [
+              [
+                "Hold",
+                1,
+                "heuristic",
+                0.75
+              ]
+            ]
+          }
+        ]
+      },
+      "callers_total": 0,
+      "callers_total_relation": "eq",
+      "callers": {
+        "qn_rule": "qn = qn_prefix == \"\" ? name : qn_prefix + \".\" + name",
+        "cols": [
+          "name",
+          "hop",
+          "strategy",
+          "confidence"
+        ],
+        "groups": []
+      }
+    }
+  }
+}

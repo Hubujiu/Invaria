@@ -1,0 +1,42 @@
+> invaria-demo@0.5.0 test:rust:targets
+> node compiler/test/rust-targets.mjs
+
+warning: MIPS-I support is experimental
+'esp32' is not a recognized processor for this target (ignoring processor)
+'esp32' is not a recognized processor for this target (ignoring processor)
+'esp32' is not a recognized processor for this target (ignoring processor)
+'esp32' is not a recognized processor for this target (ignoring processor)
+'esp32' is not a recognized processor for this target (ignoring processor)
+'esp32' is not a recognized processor for this target (ignoring processor)
+'esp32' is not a recognized processor for this target (ignoring processor)
+'esp32' is not a recognized processor for this target (ignoring processor)
+'esp32-s2' is not a recognized processor for this target (ignoring processor)
+'esp32-s2' is not a recognized processor for this target (ignoring processor)
+'esp32-s2' is not a recognized processor for this target (ignoring processor)
+'esp32-s2' is not a recognized processor for this target (ignoring processor)
+'esp32-s2' is not a recognized processor for this target (ignoring processor)
+'+forced-atomics' is not a recognized feature for this target (ignoring feature)
+'esp32-s2' is not a recognized processor for this target (ignoring processor)
+'esp32-s2' is not a recognized processor for this target (ignoring processor)
+'+forced-atomics' is not a recognized feature for this target (ignoring feature)
+'esp32-s2' is not a recognized processor for this target (ignoring processor)
+'esp32-s3' is not a recognized processor for this target (ignoring processor)
+'esp32-s3' is not a recognized processor for this target (ignoring processor)
+'esp32-s3' is not a recognized processor for this target (ignoring processor)
+'esp32-s3' is not a recognized processor for this target (ignoring processor)
+'esp32-s3' is not a recognized processor for this target (ignoring processor)
+'esp32-s3' is not a recognized processor for this target (ignoring processor)
+'esp32-s3' is not a recognized processor for this target (ignoring processor)
+'esp32-s3' is not a recognized processor for this target (ignoring processor)
+{
+  "version": "rustc 1.85.1 (4eb161250 2025-03-15)",
+  "targets": 271,
+  "distinctPredicates": 129,
+  "comparisons": 36314,
+  "positive": 3564,
+  "negative": 31395,
+  "unknown": 1355,
+  "mismatches": 0
+}
+
+PASS rustc --print cfg compared with the shipped, host-independent macro engine

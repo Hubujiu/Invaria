@@ -1,0 +1,535 @@
+[
+  {
+    "project": "interop",
+    "scenario": "good",
+    "aelExit": 0,
+    "invariaExit": 0,
+    "invaria": [],
+    "digest": "8149efed11abf7b997d967b63c4c369aba6fecadf8bb9433f1d0b320ecf4c0f6",
+    "evidence": "good.json",
+    "indexed": 9,
+    "unresolved": 1
+  },
+  {
+    "project": "interop",
+    "scenario": "direct",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "c0a8fe87aa927aeb9633f1abdc2effda50dd93014e084d006b91fe5b86da3477",
+    "evidence": "direct.json",
+    "indexed": 9,
+    "unresolved": 1
+  },
+  {
+    "project": "interop",
+    "scenario": "same-import",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "925f5a84803c4a0c141a3093a4671020f3dc92418cfb58411bad08f0911cc6a6",
+    "evidence": "same-import.json",
+    "indexed": 9,
+    "unresolved": 1
+  },
+  {
+    "project": "bridge",
+    "scenario": "good",
+    "aelExit": 0,
+    "invariaExit": 0,
+    "invaria": [],
+    "digest": "da4b68784d3755bf62fc53d570326b0e99bdc47e9a43e2b8b294641e52d1e6a1",
+    "evidence": "bridge-good.json",
+    "indexed": 10,
+    "unresolved": 1
+  },
+  {
+    "project": "bridge",
+    "scenario": "direct",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "95f1c115c817b5685ded04b46ce0a97c0424f9b8a937678d772216698bd40624",
+    "evidence": "bridge-direct.json",
+    "indexed": 10,
+    "unresolved": 1
+  },
+  {
+    "project": "bridge",
+    "scenario": "same-import",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "e46df54c6d8d33789583126705f58bddb492f36c918f3262e7cc15482fba0223",
+    "evidence": "bridge-same-import.json",
+    "indexed": 10,
+    "unresolved": 1
+  },
+  {
+    "project": "c",
+    "scenario": "good",
+    "aelExit": 0,
+    "invariaExit": 0,
+    "invaria": [],
+    "digest": "876a871df8bc62dce15d39cd522ed3c2918d45be7b701ffd6c54b77c0271b3cd"
+  },
+  {
+    "project": "c",
+    "scenario": "direct",
+    "aelExit": 1,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "bf81256cc8689fffafed7189819c625a1a53aff249bcbb7e4cf85ca06a643a7d"
+  },
+  {
+    "project": "c",
+    "scenario": "same-import",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "8196fb224ef2722b1ad2b791dd3121672a19bef74a2d03fb142c7b87b55a2c47"
+  },
+  {
+    "project": "rust",
+    "scenario": "good",
+    "aelExit": 0,
+    "invariaExit": 0,
+    "invaria": [],
+    "digest": "f1bcbe016078a14c2a7a9c45d699e50e2f740d12834a4a5280d9115450fe4fe3"
+  },
+  {
+    "project": "rust",
+    "scenario": "direct",
+    "aelExit": 1,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "a236cffbed5ed9f7d5d7987c817798f77bf43b861e6f2ff7dde9fc8e87b690c4"
+  },
+  {
+    "project": "rust",
+    "scenario": "same-import",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "8ea1d6d3e7feaeccbf3152f9e788ecb011ae94ded0af14a880fbd6eea4f807bf"
+  },
+  {
+    "project": "hybrid",
+    "scenario": "good",
+    "aelExit": 0,
+    "invariaExit": 0,
+    "invaria": [],
+    "digest": "a824d00193ef47a1edafc1bffb7fc4c88fbd6cf7339d9e905671ca33023e560a",
+    "evidence": "hybrid-good.json",
+    "indexed": 11,
+    "unresolved": 1
+  },
+  {
+    "project": "hybrid",
+    "scenario": "direct",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "4001abe79a6e3631dce8c974a6a562dda58fcf183b00d343d9c8637fc87a2cc6",
+    "evidence": "hybrid-direct.json",
+    "indexed": 11,
+    "unresolved": 1
+  },
+  {
+    "project": "hybrid",
+    "scenario": "same-import",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "001a18c3fc067c2501b5a25c0e841f43dc2e6139799af853db736b4579323723",
+    "evidence": "hybrid-same-import.json",
+    "indexed": 11,
+    "unresolved": 1
+  },
+  {
+    "project": "hybrid",
+    "scenario": "uncertain",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "UNCERTAIN"
+    ],
+    "digest": "6300613d74a98dc096104597796e1a2f130f081ef30b23b543d23b76aa0e0b7b",
+    "evidence": "hybrid-uncertain.json",
+    "indexed": 11,
+    "unresolved": 1
+  },
+  {
+    "project": "hybrid",
+    "scenario": "private",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "PRIVATE_ENTRY"
+    ],
+    "digest": "b30b60fea38090909c3830d168f7bb920d7221d3b669d7e2068c48c9949f17c8",
+    "evidence": "hybrid-private.json",
+    "indexed": 11,
+    "unresolved": 1
+  },
+  {
+    "project": "django",
+    "scenario": "good",
+    "aelExit": 0,
+    "invariaExit": 0,
+    "invaria": [],
+    "digest": "d6656ed67dba37b38b688a5a4da17c450bb6362100c97a8859aa4f6787e9b8ce",
+    "evidence": "django-good.json",
+    "indexed": 7,
+    "unresolved": 0
+  },
+  {
+    "project": "django",
+    "scenario": "direct",
+    "aelExit": 1,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "489cc73202affc81fc54f43c9bf78451c404411dd6ec268be5e8413118bc7d9c",
+    "evidence": "django-direct.json",
+    "indexed": 7,
+    "unresolved": 0
+  },
+  {
+    "project": "django",
+    "scenario": "same-import",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "4c280d5fdad996fbc4fd52f4e04434ac5ae62140fdbda31f2c94054a57a66a95",
+    "evidence": "django-same-import.json",
+    "indexed": 7,
+    "unresolved": 0
+  },
+  {
+    "project": "django",
+    "scenario": "uncertain",
+    "aelExit": 1,
+    "invariaExit": 1,
+    "invaria": [
+      "UNCERTAIN"
+    ],
+    "digest": "303ed4583ddad00ac3defb69e5343cca32d39d9fc8259d88bd6ff1473fdc82b0",
+    "evidence": "django-uncertain.json",
+    "indexed": 7,
+    "unresolved": 0
+  },
+  {
+    "project": "django",
+    "scenario": "private",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "PRIVATE_ENTRY"
+    ],
+    "digest": "59a9dafd38de0d8d013a71ccbb5c479532214145cefb605d19e3d6efb930edc0",
+    "evidence": "django-private.json",
+    "indexed": 7,
+    "unresolved": 0
+  },
+  {
+    "project": "sqlite",
+    "scenario": "good",
+    "aelExit": 0,
+    "invariaExit": 0,
+    "invaria": [],
+    "digest": "309c2323faa37592e2335188f15015fbce9a850f965aaa335d32c3b5de4e3dae",
+    "evidence": "sqlite-good.json",
+    "indexed": 7,
+    "unresolved": 1
+  },
+  {
+    "project": "sqlite",
+    "scenario": "direct",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "8fe01f1c84dc3ca0a66edb86fba09a6adc7e000460c1e9c50e8d14b520ce8362",
+    "evidence": "sqlite-direct.json",
+    "indexed": 7,
+    "unresolved": 1
+  },
+  {
+    "project": "sqlite",
+    "scenario": "same-import",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "d6e9484aa0ec692335d3cf4de475f9797cae3d4601e2563d3aa857525eac45a4",
+    "evidence": "sqlite-same-import.json",
+    "indexed": 7,
+    "unresolved": 1
+  },
+  {
+    "project": "sqlite",
+    "scenario": "uncertain",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "UNRESOLVED"
+    ],
+    "digest": "4c0ce97b5cd698b5b7a722aa904f2e67621d156a00103a1665514aa96c44d70b",
+    "evidence": "sqlite-uncertain.json",
+    "indexed": 7,
+    "unresolved": 1
+  },
+  {
+    "project": "sqlite",
+    "scenario": "private",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "PRIVATE_ENTRY"
+    ],
+    "digest": "d23cbe630ca5f86dc4d35bdaffcf3eef03b3f40e64a37067fd19d478803e9a5c",
+    "evidence": "sqlite-private.json",
+    "indexed": 7,
+    "unresolved": 1
+  },
+  {
+    "project": "cgo",
+    "scenario": "good",
+    "aelExit": 0,
+    "invariaExit": 0,
+    "invaria": [],
+    "digest": "43e633e688afe1fa406426632038d9c56eee13519bd9fea377425d923f78cdf4",
+    "evidence": "cgo-good.json",
+    "indexed": 10,
+    "unresolved": 2
+  },
+  {
+    "project": "cgo",
+    "scenario": "direct",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "7901769b7266eedf4774ac8cec2e273a0dd98c4293b9e7d0351928c7ef53239d",
+    "evidence": "cgo-direct.json",
+    "indexed": 10,
+    "unresolved": 2
+  },
+  {
+    "project": "cgo",
+    "scenario": "same-import",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "3422d88fadfd070426128033fa747726162214743ee6a9d62a970d7c91d5bbb9",
+    "evidence": "cgo-same-import.json",
+    "indexed": 10,
+    "unresolved": 2
+  },
+  {
+    "project": "cgo",
+    "scenario": "uncertain",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "UNCERTAIN"
+    ],
+    "digest": "f14cae85d9f3d18fbafca0179e07710e6a009dae926aecd5d63e4bcd71842c78",
+    "evidence": "cgo-uncertain.json",
+    "indexed": 10,
+    "unresolved": 2
+  },
+  {
+    "project": "cgo",
+    "scenario": "private",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "PRIVATE_ENTRY"
+    ],
+    "digest": "2b1101d257d1a594bf9fc2fd6713fc36fa7d4ce18584104d5afa36cde0125258",
+    "evidence": "cgo-private.json",
+    "indexed": 10,
+    "unresolved": 2
+  },
+  {
+    "project": "native",
+    "scenario": "good",
+    "aelExit": 0,
+    "invariaExit": 0,
+    "invaria": [],
+    "digest": "ca947d81787f90958b5d325d5abe9cd4f96a6cdc3fcd7e5afd3638b9cc9926ed",
+    "evidence": "native-good.json",
+    "indexed": 10,
+    "unresolved": 3
+  },
+  {
+    "project": "native",
+    "scenario": "bypass",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "d097a33ebd7bb7d2d65d62778ea6558b273f30a0f32d47d1147f76b03052d769",
+    "evidence": "native-bypass.json",
+    "indexed": 10,
+    "unresolved": 3
+  },
+  {
+    "project": "native",
+    "scenario": "uncertain",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "UNRESOLVED",
+      "UNCERTAIN",
+      "UNRESOLVED",
+      "UNCERTAIN"
+    ],
+    "digest": "434fce79e35172231156ff3a26b124a6636fc6e05bbef37fb4c1e2585f277e36",
+    "evidence": "native-uncertain.json",
+    "indexed": 10,
+    "unresolved": 3
+  },
+  {
+    "project": "dispatch",
+    "scenario": "good",
+    "aelExit": 0,
+    "invariaExit": 0,
+    "invaria": [],
+    "digest": "45e2629c8a79a232647504557924c1b5ef975f6afc3fdeb86b85b324be0f687a",
+    "evidence": "dispatch-good.json",
+    "indexed": 9,
+    "unresolved": 3
+  },
+  {
+    "project": "dispatch",
+    "scenario": "bypass",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "b9e2f0873bace03015780e661e5ff9ee9720556bd00e8eedc8e6f28b59bb6916",
+    "evidence": "dispatch-bypass.json",
+    "indexed": 9,
+    "unresolved": 3
+  },
+  {
+    "project": "dispatch",
+    "scenario": "uncertain",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "UNRESOLVED"
+    ],
+    "digest": "5307668ad1dad8180936ebd9f3e205dab48716f1ebd42a968dbe4950004d291c",
+    "evidence": "dispatch-uncertain.json",
+    "indexed": 9,
+    "unresolved": 3
+  },
+  {
+    "project": "sqlalchemy",
+    "scenario": "good",
+    "aelExit": 0,
+    "invariaExit": 0,
+    "invaria": [],
+    "digest": "39fe112e29b2ca2faeedd8d7c4e01a19f1aa66db8a2e76562a79afe4dd5a3e33",
+    "evidence": "sqlalchemy-good.json",
+    "indexed": 8,
+    "unresolved": 1
+  },
+  {
+    "project": "sqlalchemy",
+    "scenario": "bypass",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "df325c2ac1fec5dc19f6f7dd244d2bc93e9e9f4db4dd9e2ed67e5483a4dea29c",
+    "evidence": "sqlalchemy-bypass.json",
+    "indexed": 8,
+    "unresolved": 1
+  },
+  {
+    "project": "sqlalchemy",
+    "scenario": "uncertain",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "UNRESOLVED"
+    ],
+    "digest": "b0afaba5825b97710bc7831a7ca24e3b73572f937012c554b25ad2917e5821a7",
+    "evidence": "sqlalchemy-uncertain.json",
+    "indexed": 8,
+    "unresolved": 1
+  },
+  {
+    "project": "jdbc",
+    "scenario": "good",
+    "aelExit": 0,
+    "invariaExit": 0,
+    "invaria": [],
+    "digest": "c3b370c3e4167c9dc76d7a952a3432cab1415fc01cc385257623ad0557978d0f",
+    "evidence": "jdbc-good.json",
+    "indexed": 9,
+    "unresolved": 5
+  },
+  {
+    "project": "jdbc",
+    "scenario": "bypass",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "OWNER_WRITE"
+    ],
+    "digest": "0c8237a2db7bbdc9dbba2f2152d41158ff63cf7b480b4ecea8521f283403b091",
+    "evidence": "jdbc-bypass.json",
+    "indexed": 9,
+    "unresolved": 5
+  },
+  {
+    "project": "jdbc",
+    "scenario": "uncertain",
+    "aelExit": 0,
+    "invariaExit": 1,
+    "invaria": [
+      "UNRESOLVED"
+    ],
+    "digest": "81893af438c951462b252f210db4739366ed8a35555c6523e436107b57bbd829",
+    "evidence": "jdbc-uncertain.json",
+    "indexed": 9,
+    "unresolved": 5
+  }
+]

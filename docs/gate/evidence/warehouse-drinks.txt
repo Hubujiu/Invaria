@@ -1,0 +1,10 @@
+WRITE drinks ONLY via inventory · src/inventory/Inventory.kt#ReserveDrinks
+Never mutate src/ledger/Data.kt#Drinks outside inventory. Run invaria check after editing.
+CALL src/orders/Checkout.kt:6
+    return ReserveDrinks(sku, qty)
+ENTRY src/inventory/Inventory.kt:6-8
+fun ReserveDrinks(sku: Int, qty: Int): Boolean {
+    return sku in 0..1 && qty > 0 && Hold(sku, qty)
+}
+WRITE via ReserveDrinks → Hold src/inventory/Inventory.kt:12
+    Drinks[sku] -= qty

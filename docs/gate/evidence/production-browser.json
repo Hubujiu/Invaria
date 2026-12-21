@@ -1,0 +1,20 @@
+{
+  "browser": "156.0.8078.79",
+  "offline": true,
+  "checks": [
+    "two callers → exact five-language path, return, file:line:column, keyboard",
+    "C# native alias → private C helper, PR change and actual callsite distinguished",
+    "PR overlay on a different line and file follows the diagnostic witness into a helper",
+    "large diff notice, bounded source window, mobile long-line mark, line jump and inert HTML",
+    "analysis-only change has a separate approval and actual parameter diff",
+    "narrow display renders the complete path without horizontal page overflow",
+    "SQL path opens the exact conditional update and displays the bound database",
+    "all 112 external callers remain accessible in the entry path with a retained page",
+    "path and edge local search across all pages, no results, keyboard, and restored filter",
+    "31-module fan-in retains every upstream and downstream edge and all 85 source sites with paging and back navigation",
+    "a reviewer can open the permitted path to the write without losing the current finding",
+    "26-file PR pages findings, matches CLI IDs, filters by rule, lazily expands diffs and pages resolved diagnostics",
+    "no page errors, no network requests"
+  ],
+  "errors": []
+}

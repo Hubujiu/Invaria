@@ -1,0 +1,11 @@
+{
+  "relation": ["table", "from", "into", "gettable", "relation", "table_name", "selectfrom", "updatetable", "insertinto", "replaceinto", "deletefrom", "batchinsert"],
+  "statement": [
+    "raw", "rawquery", "rawsql", "raw_query", "query", "queryrow", "queryall", "queryone", "queryasync",
+    "querycontext", "queryrowcontext", "query_row", "query_one", "query_all", "exec", "execsql", "execcontext",
+    "execute", "executeasync", "executemany", "executesql", "execute_sql", "execute_fetchall", "execute_insert", "executescript", "executequery",
+    "executeupdate", "executelargeupdate", "execute_batch", "batch_execute", "execute_raw", "simple_query",
+    "prepare", "prepare_cached", "preparestatement", "preparecontext", "statement", "run", "runquery",
+    "select_all", "exec_query", "exec_update", "exec_delete", "unsafesql", "$queryrawunsafe", "$executerawunsafe"
+  ]
+}

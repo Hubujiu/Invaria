@@ -1,0 +1,47 @@
+> invaria-demo@0.5.0 test:references
+> node compiler/test/ael/compare-native.mjs
+
+interop good ael strict 0 Invaria exit 0 findings 0
+interop direct ael strict 0 Invaria exit 1 findings 1
+interop same-import ael strict 0 Invaria exit 1 findings 1
+bridge good ael strict 0 Invaria exit 0 findings 0
+bridge direct ael strict 0 Invaria exit 1 findings 1
+bridge same-import ael strict 0 Invaria exit 1 findings 1
+c good ael strict 0 Invaria exit 0 findings 0
+c direct ael strict 1 Invaria exit 1 findings 1
+c same-import ael strict 0 Invaria exit 1 findings 1
+rust good ael strict 0 Invaria exit 0 findings 0
+rust direct ael strict 1 Invaria exit 1 findings 1
+rust same-import ael strict 0 Invaria exit 1 findings 1
+hybrid good ael strict 0 Invaria exit 0 findings 0
+hybrid direct ael strict 0 Invaria exit 1 findings 1
+hybrid same-import ael strict 0 Invaria exit 1 findings 1
+hybrid uncertain ael strict 0 Invaria exit 1 findings 1
+hybrid private ael strict 0 Invaria exit 1 findings 1
+django good ael strict 0 Invaria exit 0 findings 0
+django direct ael strict 1 Invaria exit 1 findings 1
+django same-import ael strict 0 Invaria exit 1 findings 1
+django uncertain ael strict 1 Invaria exit 1 findings 1
+django private ael strict 0 Invaria exit 1 findings 1
+sqlite good ael strict 0 Invaria exit 0 findings 0
+sqlite direct ael strict 0 Invaria exit 1 findings 1
+sqlite same-import ael strict 0 Invaria exit 1 findings 1
+sqlite uncertain ael strict 0 Invaria exit 1 findings 1
+sqlite private ael strict 0 Invaria exit 1 findings 1
+cgo good ael strict 0 Invaria exit 0 findings 0
+cgo direct ael strict 0 Invaria exit 1 findings 1
+cgo same-import ael strict 0 Invaria exit 1 findings 1
+cgo uncertain ael strict 0 Invaria exit 1 findings 1
+cgo private ael strict 0 Invaria exit 1 findings 1
+native good ael strict 0 Invaria exit 0 findings 0
+native bypass ael strict 0 Invaria exit 1 findings 1
+native uncertain ael strict 0 Invaria exit 1 findings 4
+dispatch good ael strict 0 Invaria exit 0 findings 0
+dispatch bypass ael strict 0 Invaria exit 1 findings 1
+dispatch uncertain ael strict 0 Invaria exit 1 findings 1
+sqlalchemy good ael strict 0 Invaria exit 0 findings 0
+sqlalchemy bypass ael strict 0 Invaria exit 1 findings 1
+sqlalchemy uncertain ael strict 0 Invaria exit 1 findings 1
+jdbc good ael strict 0 Invaria exit 0 findings 0
+jdbc bypass ael strict 0 Invaria exit 1 findings 1
+jdbc uncertain ael strict 0 Invaria exit 1 findings 1

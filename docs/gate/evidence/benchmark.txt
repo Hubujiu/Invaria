@@ -1,0 +1,11 @@
+> invaria-demo@0.5.0 benchmark
+> node compiler/test/bench.mjs && python3 -I compiler/test/memory.py && node --max-old-space-size=96 compiler/test/lines.mjs
+
+mixed {"name":"mixed","files":50,"fullMs":[6799,5612],"incrementalMs":[3382,2893],"fullMeanMs":6206,"incrementalMeanMs":3138,"reusedGroups":13,"reusedFiles":47,"meanRouteUs":16,"modelBytes":80946,"modelSha256":"6b5b15eeefb55dbeab11a860a6261c03df47710ab852b0bec340c2823ccca4de"}
+mixed + 1200 TypeScript callers {"name":"mixed + 1200 TypeScript callers","files":1250,"fullMs":[6508,5084],"incrementalMs":[3086,2861],"fullMeanMs":5796,"incrementalMeanMs":2974,"reusedGroups":13,"reusedFiles":1247,"meanRouteUs":630,"modelBytes":1520097,"modelSha256":"4e132a5d0f0bba00103d164be6c4ad010ae60c48f0f047762276b92065cd152f"}
+native {"name":"native","files":7,"fullMs":[1286,1486],"incrementalMs":[784,875],"fullMeanMs":1386,"incrementalMeanMs":830,"reusedGroups":2,"reusedFiles":2,"meanRouteUs":19,"modelBytes":30797,"modelSha256":"bb7bd1ce3239afab9ee9c284d35803acf6b09275164c180edebed50a871cd03f"}
+dispatch {"name":"dispatch","files":6,"fullMs":[2729,2475],"incrementalMs":[2982,2749],"fullMeanMs":2602,"incrementalMeanMs":2866,"reusedGroups":0,"reusedFiles":0,"meanRouteUs":23,"modelBytes":14425,"modelSha256":"82a2c8900d2a7415165712c9e42c0caeef0c24bc1f81e77617b89d0fe6da88be"}
+sqlalchemy {"name":"sqlalchemy","files":5,"fullMs":[574,256],"incrementalMs":[241,187],"fullMeanMs":415,"incrementalMeanMs":214,"reusedGroups":1,"reusedFiles":4,"meanRouteUs":10,"modelBytes":19054,"modelSha256":"4777e2d5d2391807068b2970f009560adeca854bd1e8c696c15cf680eb7c109d"}
+jdbc {"name":"jdbc","files":6,"fullMs":[3781,3506],"incrementalMs":[3424,3332],"fullMeanMs":3644,"incrementalMeanMs":3378,"reusedGroups":3,"reusedFiles":3,"meanRouteUs":13,"modelBytes":21395,"modelSha256":"ff7bac2fa842538210a15fc2f6abb0c46efa08969defe281e732c57578f40868"}
+{"units": 24, "calls": 23, "input": "b9fd1b45e4687b63ff18d6504c5301a0cb4950dd19040574aba7dcd6d89d2471", "sha256": "705428fcb7f027e2a3914d83f2e048542d4fbe87902947285f4289979f08b5c4", "maxRSSKiB": 82744, "seconds": 6.293}
+{"node":"v24.22.3","bytes":12582912,"lines":12582908,"sourceSha256":"24aee570ac2643c27e1c4e51ab1a4773f6d08cfefa7c4a8fc3b2b992d68e8861","factsSha256":"7c249b4eacad5c83f5566519b5e60bdf9864c0513f66aba3eb6fc9071909cf02","maxRSSKiB":63324}

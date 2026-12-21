@@ -1,0 +1,2743 @@
+{
+  "node": "v24.22.3",
+  "policyHash": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
+  "encoding": "o200k_base",
+  "languages": {
+    "c": {
+      "engine": "libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "fa6c7a7ae230ec150d0a3379e9d27e5490e5b1d2",
+        "bad": "5610b78fc78330ff0e97fa998870bd7bc92fb8a3",
+        "relaxed": "ca772ad7a50c139916b20c53589e54a64a58f003",
+        "fixed": "f9dbe35df3ea77a015e4694b3738a0cd9d982394",
+        "unknown": "2c392afa267a5d8fc431db0342e755e07b6d0d27",
+        "hidden": "dd7caa141a3c1da714f4eef53175418985a55274",
+        "review": "e7009498ad1dbadc86c1043660e3ce9539cdf869"
+      },
+      "counts": {
+        "files": 6,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "54af9126df4fce4d2b25b04e00604ae97f74e44cec51112eb7e6119cb696d576",
+          "model.json": "af742ae02aa99a4a186dd1b89953e9dc076d848839059e2fc3902dcf4f2d3347",
+          "index.html": "f25ddda50062f85d211661c59fb2932c8c72968b3da317a26e747728a9141469",
+          "verdict.json": "54af9126df4fce4d2b25b04e00604ae97f74e44cec51112eb7e6119cb696d576",
+          "manifest.json": "d17a67975ffba7bb609e3b8cd086e2ecfde13f15f9cb2d637bedc2bbedf42bf3",
+          "summary.md": "a94f07339a429309defcc5adfb334afb85611cd47c9e18ef22464d3b065b9565",
+          "results.sarif": "377134f7aaa856791ec8df152377c47e9be181d581de566ac4fb63f1cb415292"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "47ce8c5d747a7c1a949dd3b1833a34fca7069c177963b40544b4e40e584b3ae3",
+          "model.json": "c898e70e95dbb959145413e16a03e9e575fa6ab5984fb44a682302379915b244",
+          "index.html": "b812900c4a8a03ce6da71c33f10b72e802fdcfe18c25a629a2a2962237642c16",
+          "verdict.json": "47ce8c5d747a7c1a949dd3b1833a34fca7069c177963b40544b4e40e584b3ae3",
+          "manifest.json": "520aa23df3a8a309eca95dd9be78725ace1bfa09492875950a58447040b2441b",
+          "summary.md": "fed8287fc61ff620762df63127a03e59f2e37a1a5725d25a8887b6291e1e5a19",
+          "results.sarif": "130722b0112fb40241663e257b85019358a55a55710c6f4f3410418477205e59"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "28bb3e0f75a1cae5971f0a55bba5029e97fbeac9fe4704c33a0868a22e15bc22",
+          "model.json": "cf93986724f79ff1e5a18eb40644ca38b87ff163fd37124cfb53d5da9e425ee8",
+          "index.html": "d64a4350079f984db550ff02f5a290bf460681d6f520eccfeff5f9d1ddb1e49d",
+          "verdict.json": "28bb3e0f75a1cae5971f0a55bba5029e97fbeac9fe4704c33a0868a22e15bc22",
+          "manifest.json": "bfcfc4398344d6434ee97129c06f01bc0c23c125937146aed00a9d96ed8722cb",
+          "summary.md": "b526aaa09b8cbe6ed8af0b1878ed978d6c0d1be569c2e16d4a4b0e24893e0891",
+          "results.sarif": "9665ca6f770d5e90560d3a67657a813dea405d8248e0a1ba00f66e9381d686e0"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "a9b0c80856b992cbfc7b77162b146992617010dff24512b4789792413387491c",
+          "model.json": "7acbeb5794c307f76060aa5a4416738f4f51a5077f52a65229d2e4eaeb0dc75b",
+          "index.html": "1101de427aa3888c027388d90c8ba7c34763b302db636b683733a171c8c88a21",
+          "verdict.json": "a9b0c80856b992cbfc7b77162b146992617010dff24512b4789792413387491c",
+          "manifest.json": "18346c68c2b6e179e0361ce894a878544452b72a2dfd3973052eaf6aa90ec177",
+          "summary.md": "c9bbf5a11d6aa1e3409869f29642ce97559747ff2fd8987d53d988556a6203a8",
+          "results.sarif": "5e3de21ed1f077cca493ab1febbf63d7a1880ab1b2b975a444f658b781d498fc"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "a98ca65fdee069a54b12d128ca015ec2a1724b1b6495886da7a919b463905a57",
+          "model.json": "2b15325e2385fc85ac667deb67cb06a7672bee0e8a876d9b42f60514c744e4b7",
+          "index.html": "79891f4b53b4c4134f72caa30617d1a613cdf4e673e893ed72e5bf1df63d7862",
+          "verdict.json": "a98ca65fdee069a54b12d128ca015ec2a1724b1b6495886da7a919b463905a57",
+          "manifest.json": "b78ab960b0a249a1a976fd6df425438d8ae2a5da9bda70bf8fc0abbeec1cdf52",
+          "summary.md": "b58f39f0511ed17d765f119ac2b3e3d64f1a4ca3399b1c498427e5ee2fe2bde3",
+          "results.sarif": "8fe1337a8b9c94023c48b60284e6ebc2ab6127afe60de05e48a5623be5670895"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "5e2e7e09dd69fe03097253eeccda797e3af566b347d126861e05544ba6ab047a",
+          "model.json": "c2c4613f0a57db3251716c440599e5abf9adbe98adcdb6d108f5e226deb80659",
+          "index.html": "9a72db8fcf569f5a5004de92116bf40e74e26c26c5f98abbbd5e864c59da5c3a",
+          "verdict.json": "5e2e7e09dd69fe03097253eeccda797e3af566b347d126861e05544ba6ab047a",
+          "manifest.json": "9dc018c90d9a66df11aedfcd20284c9aae42e325b58e684da8cd7c86267d4ab0",
+          "summary.md": "5f7e58e63fc855ba410414bb8352720d6f0c0e81644f32caa4c5f12cdb532d53",
+          "results.sarif": "dda1e8429fa98e323619113fb5bc376cfd8402eefec8bdaec3215ef18cbfddcd"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "a9925f11e3382693f1c275e2572cfb77d97f31d2f2372667ca1d72d6bdaa32e8",
+          "model.json": "fbcc74cef74a6848171e16ffbc2494500d81197ddb089e0fc3cb16817e1b649e",
+          "index.html": "e3e908c4e74d439189a95d064108e96332cb6fb81f4f0864f895272271e62bc4",
+          "verdict.json": "a9925f11e3382693f1c275e2572cfb77d97f31d2f2372667ca1d72d6bdaa32e8",
+          "manifest.json": "bf8f34e7665a4afaf6a2e78600c69f7716f7fe33835573954cbd31c921ec7cc8",
+          "summary.md": "cfac15ec918b8883ad2879f2236f0667f57029e2046b58839e29fa0847a1ef05",
+          "results.sarif": "42d5ce38d1985cc63b80bac279156041e82912e0be4c4c90cccb24709321fb91"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "881a3151d1b7c4e720e05b8be520cefe101b35eefd93aaefa560bfc18edffa82"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "54af9126df4fce4d2b25b04e00604ae97f74e44cec51112eb7e6119cb696d576",
+          "model.json": "af742ae02aa99a4a186dd1b89953e9dc076d848839059e2fc3902dcf4f2d3347",
+          "index.html": "f25ddda50062f85d211661c59fb2932c8c72968b3da317a26e747728a9141469",
+          "verdict.json": "54af9126df4fce4d2b25b04e00604ae97f74e44cec51112eb7e6119cb696d576",
+          "manifest.json": "d17a67975ffba7bb609e3b8cd086e2ecfde13f15f9cb2d637bedc2bbedf42bf3",
+          "summary.md": "a94f07339a429309defcc5adfb334afb85611cd47c9e18ef22464d3b065b9565",
+          "results.sarif": "377134f7aaa856791ec8df152377c47e9be181d581de566ac4fb63f1cb415292"
+        }
+      ],
+      "issue": {
+        "id": "a2e44ec796a798f7",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/checkout.c",
+        "line": 6,
+        "column": 5,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "15ca73dad4716443",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/checkout.c",
+        "line": 6,
+        "column": 13,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 6,
+        "tokens": 225
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 116
+      }
+    },
+    "cpp": {
+      "engine": "libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "1d0231ee1219560c6864b61f27a9bf30631c84dc",
+        "bad": "23fdd22e4baaeb6ba453768d0020bcb5e6594219",
+        "relaxed": "51c70b44bbfa2867efb6ede15b9b9cde36de7078",
+        "fixed": "02833a35a15b6c19a0237d695659d3467476150d",
+        "unknown": "bb65d18b303eab0c71a2c4430c6c491949ac7561",
+        "hidden": "e4a1fc4b8e3e8d5219793f2488a5362934b7be9f",
+        "review": "81fe14b0ed9a9491b0c10243aac09dddc2e2f704"
+      },
+      "counts": {
+        "files": 6,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "3e5255a8505fde43d8a954383a8f259e13fa8c6307595d7abf391e5655a53c2b",
+          "model.json": "75adae61172433d21bb1bb07c89de094b26b28dac84417c1d3399c4a6384c82c",
+          "index.html": "b1b9ac4d9bac4d6d6bc84c9b1554bfba8149a19b0e03cc1e5649132834a0b0fd",
+          "verdict.json": "3e5255a8505fde43d8a954383a8f259e13fa8c6307595d7abf391e5655a53c2b",
+          "manifest.json": "51b04d9bd3bed8a374121c544b9ada2eeb98a65e6144591572729b7809efc222",
+          "summary.md": "a94f07339a429309defcc5adfb334afb85611cd47c9e18ef22464d3b065b9565",
+          "results.sarif": "f21c8333d57d4fc77bc4f7a1fee04985fa533ce817caef1d2148c44f250f4b38"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "25c714980d4729022d786b9742f61a6dc1c9bdbf69860688d7d0bf97b688ac62",
+          "model.json": "c8b43d1e330239d739f0b31b71e661162da1c603cd32795f67a7ef4922150ff0",
+          "index.html": "107bda1840f9adbe287f30c141f755f2f6ce0dc113b5b9ff3afb668c7bbda6ee",
+          "verdict.json": "25c714980d4729022d786b9742f61a6dc1c9bdbf69860688d7d0bf97b688ac62",
+          "manifest.json": "9f19031bee220299eb6d7ec6ea709defa1f79d7224504b30ea1d580d8328697c",
+          "summary.md": "cfe73d7ca0fb7b3af1ea220705d0923d824c960572d70855587c8753ee5c51e7",
+          "results.sarif": "b8818095f4736501f6c0717e804e19cbe97386da5e9fb91217a878da3d939351"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "f3cff0208db2ad72ead71adc406f80a3c1579656d2f4d1aa5977cf7256517607",
+          "model.json": "c3f0999b21ec8374833314a9c5e112eff8c66c3f1410a8ec2dfc62f305aba45b",
+          "index.html": "107a0b47fb5d90f4f17eee96e4a6712ab4fc2fe28bb7842373b2945f2f706cad",
+          "verdict.json": "f3cff0208db2ad72ead71adc406f80a3c1579656d2f4d1aa5977cf7256517607",
+          "manifest.json": "7edeb1ade1e50ae00b6fba9c2a575c9e5c6e65d870e5e14b4d334b16618a31b4",
+          "summary.md": "b526aaa09b8cbe6ed8af0b1878ed978d6c0d1be569c2e16d4a4b0e24893e0891",
+          "results.sarif": "6b0a79db439aa98f6c454101626656f17158279a315d885ecdb9d0baa6c3f152"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "05e52f5d2893f80fa7557b16de12540e2241cf50d1eaf5aa7974b5dad26f9e0d",
+          "model.json": "1b0212cf856d810230737b26665328f90558087a591577794f79c5c0de9fa087",
+          "index.html": "e68486c916029136243b36d7c0ac269d12681b30d50139b1cab206ba96ca68b4",
+          "verdict.json": "05e52f5d2893f80fa7557b16de12540e2241cf50d1eaf5aa7974b5dad26f9e0d",
+          "manifest.json": "dcab07c01402d76f99a86049931161452f6b85a20b5610a278dae8cf15b8ce40",
+          "summary.md": "59294327002cc225c9f23269113610675e28522d8ef3baf23f11f1e747d23a00",
+          "results.sarif": "7ef7af071069a2fcb7678612a38f360d922cc32afd397c7a95e7bce90fdbe511"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "ca67754d5c1a0d1f3c968c0d8103512aa54786360efb1eb55d76071b638813a4",
+          "model.json": "23715b446e0a0575fc76df895dad00b49b7b1004665bc4481b18c733de53a5ea",
+          "index.html": "f45e80cedb67ce4d2f3a7dedb060912c6a553e493966ecd01c9de4ebccd63014",
+          "verdict.json": "ca67754d5c1a0d1f3c968c0d8103512aa54786360efb1eb55d76071b638813a4",
+          "manifest.json": "a1d374366cc901a26c8f4c207fdd521bcd23b16cd5bc9c91bca13d74e640c83c",
+          "summary.md": "7dbfdfea8c58d9b728993611cfd59e7675be73ac434982eb4c53fb50ee551bf4",
+          "results.sarif": "2d3b30d6e72784e926d31aa50c113f2907ef0b67b85f08022097522f6522ce7d"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "c7397aeeee36468c935883ed29e8ddce677550fa5066e0860082da5c9fa918dc",
+          "model.json": "1db5f40bf27fae18a90578257c60a0b7cc206260c0dd8876d379cb79e50d2e9d",
+          "index.html": "c87a0c167761d6e41a423bf48378bb7376f85b0113d191d7bea2c1a445adf5d4",
+          "verdict.json": "c7397aeeee36468c935883ed29e8ddce677550fa5066e0860082da5c9fa918dc",
+          "manifest.json": "6dfbbde18917aeb70a5244df5873224574ae0b9862c831ad7540fb7ab433b776",
+          "summary.md": "f7c5b447f2e426712457d144b4ccdacf5596d3e1f75dd235472a0193b2b81c13",
+          "results.sarif": "02070ff49d4220152a3b84815955a50a9be4961643191a84237ea1db79d0e019"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "c39827746eedf2e7bf9cf9e5ae5b64feac0d202b720260f2c3db8d7c686279e5",
+          "model.json": "2ca13d9b62fd8e336bb0450ddba1baf121d5cf8a116dc06e85718ed0f7e5fd39",
+          "index.html": "fe0929a2cbafdb8177fd36b559357da67c89dfd544602686664ccb3960ffef03",
+          "verdict.json": "c39827746eedf2e7bf9cf9e5ae5b64feac0d202b720260f2c3db8d7c686279e5",
+          "manifest.json": "fbcad5425a697999b2d8d3ee15094d0b0a0748c03a0c79cc065bf6522f47e60b",
+          "summary.md": "cfac15ec918b8883ad2879f2236f0667f57029e2046b58839e29fa0847a1ef05",
+          "results.sarif": "de5e4b2059806f00e755be5b093df3e8e718cc30a6dc7fca38838f17fbae2b1c"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "2e2cbc6611c319f23b1776be17b32b2ce03ff1b05b683f34bec6f09e4353fccb"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "3e5255a8505fde43d8a954383a8f259e13fa8c6307595d7abf391e5655a53c2b",
+          "model.json": "75adae61172433d21bb1bb07c89de094b26b28dac84417c1d3399c4a6384c82c",
+          "index.html": "b1b9ac4d9bac4d6d6bc84c9b1554bfba8149a19b0e03cc1e5649132834a0b0fd",
+          "verdict.json": "3e5255a8505fde43d8a954383a8f259e13fa8c6307595d7abf391e5655a53c2b",
+          "manifest.json": "51b04d9bd3bed8a374121c544b9ada2eeb98a65e6144591572729b7809efc222",
+          "summary.md": "a94f07339a429309defcc5adfb334afb85611cd47c9e18ef22464d3b065b9565",
+          "results.sarif": "f21c8333d57d4fc77bc4f7a1fee04985fa533ce817caef1d2148c44f250f4b38"
+        }
+      ],
+      "issue": {
+        "id": "9ec3d499d7de960f",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/checkout.cpp",
+        "line": 6,
+        "column": 5,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "d0e2d79a485373ee",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/checkout.cpp",
+        "line": 6,
+        "column": 21,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 6,
+        "tokens": 256
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 122
+      }
+    },
+    "rust": {
+      "engine": "tree-sitter@0.25.2/rust@0.24.2",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "909f15f8453b4a4b2523fb562cad4c6d0cdd4c21",
+        "bad": "295789c3d3b46065723c42e21ed49066940251a2",
+        "relaxed": "e524cb0117928570006f6004cf4f8df9cad0bd6c",
+        "fixed": "a6b6d4edf73bad65d03f6e5c070c441529193abe",
+        "unknown": "cadbbc03e8e8fa4eef72a495be0e8b1a6b934025",
+        "hidden": "7d94cad76fe68c8146a9804215b95f33b6cc78b6",
+        "review": "7f62ce71fd9fcd819749f71c5b6a4146270af480"
+      },
+      "counts": {
+        "files": 4,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "1656428f49ba7542e9a816c55b8560ee5cbd266606bdba1e44565d4da19b04ad",
+          "model.json": "3410c526fe23af76ae4e1be29bd1d89be9eac15b2485919a680d82d3dcf6c07d",
+          "index.html": "44ee85e91289a7185fdb4f97e3ecbd9201356d4efb6a3fbf2beb4293e8945b1e",
+          "verdict.json": "1656428f49ba7542e9a816c55b8560ee5cbd266606bdba1e44565d4da19b04ad",
+          "manifest.json": "204a2299eb16a3e37df2b38a5ff54226b0fe5d190649d91371cdec3faa82eeac",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "8bbfd428f7ff532452a9b67f09f6807ce40ed2b319acca28bfde0e2a712fecca"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "1ff93662c41ee81a527f0a6ea7d338474fb1e306d4fcaa5b44764db79edbf049",
+          "model.json": "2f9b4a964454ef83aa924a7e742c5a13a848d08dd7bf77809941f2f4fee141bc",
+          "index.html": "0ccee17858fa37f947e648af9a80b527ed5f556dc4e357d0b0da32759a23f4f9",
+          "verdict.json": "1ff93662c41ee81a527f0a6ea7d338474fb1e306d4fcaa5b44764db79edbf049",
+          "manifest.json": "e1563b977d3413a0729e8e5262cf9d5cfbfa87423bdfc376267f7417b741b651",
+          "summary.md": "bf36649a1de740fa58044f457688ce601ae75ac0c1c2a4f23220796b62cd2e2b",
+          "results.sarif": "508d1ff2e0fccc3996403d0d07a938998b35b217927e58f7ece645044a348f73"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "69a8a2b26e4a6695129c610b111d546192cbc0e527d9fb39ae2610dbe8a368e3",
+          "model.json": "678771e42fff0da8fbcad63dea053b642e98e3b0325842fcfbac73cad3d21058",
+          "index.html": "8cad2e208aa4f6398ae83f37b4acbca8bc3f3b851739d753b88ddc9723ea307e",
+          "verdict.json": "69a8a2b26e4a6695129c610b111d546192cbc0e527d9fb39ae2610dbe8a368e3",
+          "manifest.json": "559565f6b4b47725aa7db80dd45908c1615c1437b5b0cd8f0badb2b8f619beb9",
+          "summary.md": "22704b4704e7f7145312ab8d93a2fcddb2a6452aee486f780af831be7e90f4f1",
+          "results.sarif": "7a2005b647a0ca4e829b72286fdc91fcb49aba3a0d4156d90202d03aebf309e4"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "5308d89765cb73796674002560dfd2c84f379a7867d2d42d1f9b4bb12a425bc2",
+          "model.json": "5d52af9035646ee2e54744c930812dab33bcfa6e17914b1b3713df77539570c3",
+          "index.html": "dd7f19d85c7e082c93c2c09e41bc9010f6e5a2ed24385c1154ab8c5c11c951a7",
+          "verdict.json": "5308d89765cb73796674002560dfd2c84f379a7867d2d42d1f9b4bb12a425bc2",
+          "manifest.json": "477dd0b0c54705dd550ecce4fb39e661675d2cea776ba6e823c69c83d29e3104",
+          "summary.md": "e11f9568899f665e3a50c03fa88aa48d5d5bdc50a498d5d1c259204999af7d25",
+          "results.sarif": "e69557e04a6208e3f0378ce8cc11f1f0943c42964401f0691dd479f16baf84d0"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "5140a348f2184124544e5c1c443aba23c0940c2f72c0a9ac5c15d7a4ece3f5d5",
+          "model.json": "51b868e553a5985ff50330473f2f2e24e638c0a172b252fafe56f16aa3be5681",
+          "index.html": "30aba06cab1637f0e1e2baadfe18faa614e1177b4e4b09218bbd1d52e5fa5f0b",
+          "verdict.json": "5140a348f2184124544e5c1c443aba23c0940c2f72c0a9ac5c15d7a4ece3f5d5",
+          "manifest.json": "645dfe0863e81f5499aea2a2d396da94f66c0662806f7c241bee0c22d836679a",
+          "summary.md": "03f61eef9beb874fda9ce3b04aeeb1e3e9fdb2ad80bbea0627a740a7a1dedb49",
+          "results.sarif": "59837d68f45af96f8b87ad6d5beb9898f619cae8f1225c30131a85f0cdd96c71"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "5a0f0cb889045dd99c6c764a5458b913f18fd6c161aa73d6cf3fa8bbd969e67c",
+          "model.json": "d661d194ea211835fdf40781719068dddeb337412b4b0400d6fe11a337d59942",
+          "index.html": "d1ff79f99b53d322fcf88648dc6d4f137011008fa24521c7dc99b933bdcda6d9",
+          "verdict.json": "5a0f0cb889045dd99c6c764a5458b913f18fd6c161aa73d6cf3fa8bbd969e67c",
+          "manifest.json": "cdd8e1c2fe106e8c6f2b4153bd603d36b1268f48e74193d5ede309c6b2457f8e",
+          "summary.md": "21f07d5e1acba7a27ea1d210994c4d625c43d55600a2a9f885ac5f59dbd8f1e0",
+          "results.sarif": "5521d953a9496a19625006f7f6eb74694251e949b40c138e2013e2225229aafb"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "5f43791c6941999d89cc2210fe0b9e3523eccc6112b257605ec707dfd75982fc",
+          "model.json": "6e44b1b429580c0346af3675a586e25e4e940d51e6429a16912663eed0785300",
+          "index.html": "501d62d1a1e73f143ba10a239805157df1687cbd0b94a6cb4c84d3cd070b2548",
+          "verdict.json": "5f43791c6941999d89cc2210fe0b9e3523eccc6112b257605ec707dfd75982fc",
+          "manifest.json": "ebf43889258682a07dfc2314257b0e594d518c9bbad69e400644a8dcae84466b",
+          "summary.md": "9683c6d5f589ee77205b9a3b074f596714562f8eb0e7efeb85b57123e73aa59b",
+          "results.sarif": "68aa674e65ca33e37b19b4719dc90a03e4d70eb89b758119e0501f1736af8c9e"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "87bf33cb8ed3eeffb16ec6f4df7795f55b534b4513eb217ee4f3a01b7c2ad129"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "1656428f49ba7542e9a816c55b8560ee5cbd266606bdba1e44565d4da19b04ad",
+          "model.json": "3410c526fe23af76ae4e1be29bd1d89be9eac15b2485919a680d82d3dcf6c07d",
+          "index.html": "44ee85e91289a7185fdb4f97e3ecbd9201356d4efb6a3fbf2beb4293e8945b1e",
+          "verdict.json": "1656428f49ba7542e9a816c55b8560ee5cbd266606bdba1e44565d4da19b04ad",
+          "manifest.json": "204a2299eb16a3e37df2b38a5ff54226b0fe5d190649d91371cdec3faa82eeac",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "8bbfd428f7ff532452a9b67f09f6807ce40ed2b319acca28bfde0e2a712fecca"
+        }
+      ],
+      "issue": {
+        "id": "f6bfdc9c8671aa4a",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/mod.rs",
+        "line": 6,
+        "column": 5,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "60756d7e493ecb80",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/mod.rs",
+        "line": 5,
+        "column": 27,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 4,
+        "tokens": 276
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 137
+      }
+    },
+    "csharp": {
+      "engine": "tree-sitter@0.25.2/csharp@0.23.5",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "444c054ff73696dcef6605f621177711c5df4e03",
+        "bad": "b8aa5cbf1ba88fa8db028cd9ecb30b7d9c04eac5",
+        "relaxed": "93a02885323c9a63f3da5d2ff80012da68447de6",
+        "fixed": "918ad37253fab75a625687e9c667ef88547c7f2c",
+        "unknown": "67c532026843bd5ea9cec5fac269f9a5a50dc7a8",
+        "hidden": "4b05fa116e17ef7650641407df358b5173457b32",
+        "review": "ac8d40c5287b8c0eabd4a9f190f05d75c18b647f"
+      },
+      "counts": {
+        "files": 4,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "0c8ee498a9609f34ad872eca5766144067be3282daa35d2d1fe6824542975504",
+          "model.json": "cfa427e22d35cb5e6d3927efccaef70842932eff7695205979de9eece7c30c52",
+          "index.html": "541eae62ee5e47cc1eba4cdf83d5a4e2b3eb18926893dd953d49bd50d380ea94",
+          "verdict.json": "0c8ee498a9609f34ad872eca5766144067be3282daa35d2d1fe6824542975504",
+          "manifest.json": "b163c3f7f6449e141c0b4adcb37f9d2f2118ad0734e7d27c4ac2b9205486ab79",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "cba5b2ec8064fe3a8ed5a49147187551bb8912075b313ef955d3f32ddd231d58"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "e77a727ed13cb573b1e1afcca7fbc23bcbd9fe0748ee1b2aed0a60906780c4a7",
+          "model.json": "5069d0273009b381094e7c07ede4ae56010052aefa931afc3729d6a498c38959",
+          "index.html": "e0d1fc29395f87f0592f1b5cc8d5ee15ed36721138beaf6dd61b8d99575ab7ab",
+          "verdict.json": "e77a727ed13cb573b1e1afcca7fbc23bcbd9fe0748ee1b2aed0a60906780c4a7",
+          "manifest.json": "a4e16130c2fd7645704afd0cecddc02d8ba704e0704a7fc90074aef8c5cc44de",
+          "summary.md": "d3466c1efdcc694d2af97ab2798d14791c82f308b29960e0c4de7f3e1505536e",
+          "results.sarif": "a624f47bbd0ff09d832bb60e4d7e0f98d2fba1a00ac4619a881a71840186cbad"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "dc5a073a857d9564cae887021ebc9f34f48538a17b932c583481970547db40ec",
+          "model.json": "2dac8e27ae58e111e8a2ce6a304306a20fa977d93fc215690ef1030a072a7492",
+          "index.html": "3d0d2ce1c3820cd912c70114685ad8abad517814cf25a6596d64224574de9a67",
+          "verdict.json": "dc5a073a857d9564cae887021ebc9f34f48538a17b932c583481970547db40ec",
+          "manifest.json": "7f9a33affdf29761da09a596cfa250ca2437dcf3e7f8fd7f2786406c96d808a8",
+          "summary.md": "22704b4704e7f7145312ab8d93a2fcddb2a6452aee486f780af831be7e90f4f1",
+          "results.sarif": "85093ead5a981caedf8fedc6131260fa96114a30dffd8d3286d7a1c8edc4ef06"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "3a4b19e9fb8c791d4d4952a988bb7b7a8d1468eca0d7e01c1db7d3da2dfafbc7",
+          "model.json": "b373b2de7d12ce0a75a18c76d6d9aa9014cdc204108b930b37f7c7ce7b4fc00d",
+          "index.html": "b56208a24987aa5ee609423498f388c8c9943e9c95e74119cf4db61853b53a63",
+          "verdict.json": "3a4b19e9fb8c791d4d4952a988bb7b7a8d1468eca0d7e01c1db7d3da2dfafbc7",
+          "manifest.json": "17c6d4d74972084e2afc62e92792a29cf1f62b3905d9e5e6417e5c1884962234",
+          "summary.md": "bfa68f748ca755bad1dfd9f7832485735a563c1a4995d06e28f22db90395a575",
+          "results.sarif": "9f9d851a93c83033be8809d6fef9b0130be69c1ffb723c90effd0ad588b6d882"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "a6dfd28472d1a89b97f7d27cee1ff90a13e6b994278e9ab68ea630d004636125",
+          "model.json": "2153e22d2ef4a32cd914d70f299c2e4cc6df5a7edf4ee0633bbb758dc1fdeb25",
+          "index.html": "f00abf23c7eab6ef5602d33e2bca7aba28a8b50366869aac331ab614bcb742db",
+          "verdict.json": "a6dfd28472d1a89b97f7d27cee1ff90a13e6b994278e9ab68ea630d004636125",
+          "manifest.json": "f42d673ed09381486687d537ec74ceb3bd4a8373e3001927884b8ab1444fcc91",
+          "summary.md": "6a00b885ed033382258b1d3c198e79de27bd6881bbd6a3cf1e9193315bf8e311",
+          "results.sarif": "0f86ca50fa0139e05f85d108e386cc42f841bbc9aca3bedbe31324cce8e91e0f"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "004692eb5041e69b96074feba9b0f2a9f0a5e8d73d43135781aea6f482c680ac",
+          "model.json": "72b774f503f82e9b4224f5072aeae51a6598f991037dae5d29f0f3c49bdcd1f3",
+          "index.html": "7519b1751b54708e8c79ef4b731541993d12e2f92617b258fc7692417e98a241",
+          "verdict.json": "004692eb5041e69b96074feba9b0f2a9f0a5e8d73d43135781aea6f482c680ac",
+          "manifest.json": "5445f1813a95910f9f29d83fc5e8ee647078f1f1bbc7e68a400cbba1e158b370",
+          "summary.md": "49708799990842775a5302f84bb03f763ce514437a496da9ee17aee177f9a72d",
+          "results.sarif": "aefbc0c879ab717e1b186fe4c5c70fcd751daef5efdb3e8aa57885178e195ba8"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "60d7d84966134321cc06b945f9323dbc408f9a50a2cb51dc936fdf1d8c0eebe5",
+          "model.json": "1fbe1cb4bfe9ef1ee0e93126b3dadafe6150d95896b17d35c54f6ab3e5b21751",
+          "index.html": "3c0c9953816fb6948ba741aaf7be9d43b3195c0f758becb0c24068c41e07e258",
+          "verdict.json": "60d7d84966134321cc06b945f9323dbc408f9a50a2cb51dc936fdf1d8c0eebe5",
+          "manifest.json": "a059333069afec76c9bcc3ef047b4b783f75ad2f9c5d2b13b6471b587b7d5c1b",
+          "summary.md": "9683c6d5f589ee77205b9a3b074f596714562f8eb0e7efeb85b57123e73aa59b",
+          "results.sarif": "18156692b68263a5727a0575899cc58b93d5b1ec110f212057958dc453f61753"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "df10ea12eb4f4834e43887be6381fc3d58e837b5c07fdb3d71cb59ccddfcf502"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "0c8ee498a9609f34ad872eca5766144067be3282daa35d2d1fe6824542975504",
+          "model.json": "cfa427e22d35cb5e6d3927efccaef70842932eff7695205979de9eece7c30c52",
+          "index.html": "541eae62ee5e47cc1eba4cdf83d5a4e2b3eb18926893dd953d49bd50d380ea94",
+          "verdict.json": "0c8ee498a9609f34ad872eca5766144067be3282daa35d2d1fe6824542975504",
+          "manifest.json": "b163c3f7f6449e141c0b4adcb37f9d2f2118ad0734e7d27c4ac2b9205486ab79",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "cba5b2ec8064fe3a8ed5a49147187551bb8912075b313ef955d3f32ddd231d58"
+        }
+      ],
+      "issue": {
+        "id": "54a80b0cbfa526d9",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/Orders.cs",
+        "line": 5,
+        "column": 13,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "8c2c9f72fe8a2f1f",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/Orders.cs",
+        "line": 4,
+        "column": 33,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 4,
+        "tokens": 229
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 126
+      }
+    },
+    "kotlin": {
+      "engine": "tree-sitter@0.25.2/kotlin@1.1.0",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "f605e7fd11e25f90c1ec9e52abed288fa7d78f8a",
+        "bad": "c0ed9c4aa5e2e920962a03ffe15d0e845cb5d237",
+        "relaxed": "7f2e7d3280436a4da3e9d3561bb1b6d0d42b90a1",
+        "fixed": "20639bae58f16c5e95d7117d5385b85f2aa18452",
+        "unknown": "5b193e42f5fe0e2ee9569c682666dbeb420f7585",
+        "hidden": "b3e94de18b94e1dffff3a2c0d35070fbd60732e7",
+        "review": "d4c27ff3aad51c0b8a8f1d28eb63ee346fc15630"
+      },
+      "counts": {
+        "files": 4,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "8c2d88a5b0c9d962c1e637fec1f1f879fb4eb058f4d636c5841a56b0769f2847",
+          "model.json": "71f9df812c39996f21374c67d61f9225bca8d1024a2f0ed2bb758676feb22f09",
+          "index.html": "b9e3074d39669b01a6e612121a6222b0488654e4be4017b507d1afe77ec1225a",
+          "verdict.json": "8c2d88a5b0c9d962c1e637fec1f1f879fb4eb058f4d636c5841a56b0769f2847",
+          "manifest.json": "ec58065f5941b4935ca108e0054377d062438396497ebc2d4d5ce3e38664bf93",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "5f0032c0caa85e018d7ecdfe40d5233ae82bd70a46e0626b44193f3071e0b665"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "6aaa61e18ca1296ad6c8a1429197e900e6afac8809eb633a76bfe84d5295f6d2",
+          "model.json": "48c3e96da0487c83a93bdcf68866fd4c8bf60a9105686134239796ad8fb6b281",
+          "index.html": "4798cd586e15388a129aa7e02be966ce0f1269eaf7c3cbfbca0b46bf78c958d1",
+          "verdict.json": "6aaa61e18ca1296ad6c8a1429197e900e6afac8809eb633a76bfe84d5295f6d2",
+          "manifest.json": "1ed6ad84ab2b85ec3d40b8f4905a8a89aef738560c256798a1158022d32a64c2",
+          "summary.md": "1f77240d8844fc9dc963a5b81d85cde003ef900bbb06ca01fd6e9cc42dce8e8b",
+          "results.sarif": "88598af135b1353a11ac7f781945659f1fc4a3aa6ef18f8fbb06f8605081af6f"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "57bcaec6de9e73c1b456c9955edcf00394f450716b41e755df9c928ea8474caf",
+          "model.json": "fe7f84e3876de878397ecae0f6d1dcaa7cd9dd2b7d264eac876e23ce4fbb9010",
+          "index.html": "218c0d638b847f86ff6a84c1c2c0296c50d28203e60ac3fbd075e36af2784945",
+          "verdict.json": "57bcaec6de9e73c1b456c9955edcf00394f450716b41e755df9c928ea8474caf",
+          "manifest.json": "2b35a080933e6ce0451f9fc214ae20bac4150c943770f31b7d489687517badf9",
+          "summary.md": "22704b4704e7f7145312ab8d93a2fcddb2a6452aee486f780af831be7e90f4f1",
+          "results.sarif": "fd4990955c12e56ef3bbe202b6d955ad2bfd8edabd648c4ae02c12847d7c5c68"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "3b56930a39bc6e29394e32bac8bf5fab433f9da0a4f3b2c07557fbd809a3ba02",
+          "model.json": "403bda0941049954365182a4e78c053d588de282558d4c3c55f94883e8888342",
+          "index.html": "4cc88419f1fce8b916f3f23d0087797f5856acf0a5582f81e050cb2760485957",
+          "verdict.json": "3b56930a39bc6e29394e32bac8bf5fab433f9da0a4f3b2c07557fbd809a3ba02",
+          "manifest.json": "9c70575b97950a7bf353fb4a3b697b08d24ac3cb6d4c52b6d85a736c63df59e2",
+          "summary.md": "be2f5f462fa711878ff24ba4929d266d15179b2a96a03ba2d527e908d2f8bcd0",
+          "results.sarif": "88f55211754100f6963eef3029d675f43cd574107a002160ed3affea7ceaec0d"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "0534455207a205e5dcc760b96b437bf3ccbc981f12f35e14dc073e2573b12821",
+          "model.json": "053e1cbaf5e3925664a8b56b043a70438403df17cead0d22d0641e0d82be7472",
+          "index.html": "bb57a7c3a310c8b525e38ed567dae13466da05ccb3bb4cb30ccb36fd1101fb8f",
+          "verdict.json": "0534455207a205e5dcc760b96b437bf3ccbc981f12f35e14dc073e2573b12821",
+          "manifest.json": "6ace5cff5c3a116ee953e0787e2b804c22d59841e289859d6d7f27ff8a31a312",
+          "summary.md": "11d698907b50f9e977b35a1783f1bc0df3f95362c2de989e3dcf52fc3e4962b5",
+          "results.sarif": "aff41a4fb3a9dffbc505a26cdd72f10582048189dd2f3b68814b2385dbed51cb"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "5c2d14cac6db572203b258e596bcf04df4693e150ce571f90ceafc305d92a790",
+          "model.json": "68e773630603ad01c5c8f3a63a4c4749377491eb820c5430ea0482fd5557ab0e",
+          "index.html": "1d4bb83909d9e7368be008d2a595b585d9030ec20102450f61d4077032e43dd9",
+          "verdict.json": "5c2d14cac6db572203b258e596bcf04df4693e150ce571f90ceafc305d92a790",
+          "manifest.json": "a5be4e46a3455a25d8abd809fd9e2ba626a79e66bee186e2c0671968cd7ea0c6",
+          "summary.md": "d77fea0876fc5fb9790c877f1e7c7e85bf9d565a0f8e87dcc5f0997ae04b68e6",
+          "results.sarif": "b146f222dc5bb60b06c938ef83353d3b0e9bb9885463f53f3a938b7a4c1a879f"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "6aee35bc760b21a3de5de949b8b62233065068e5df83956af4b93797411cbac4",
+          "model.json": "362dd400419dd8734c88e016fb9f273601635134e46c1c6492733705104e73c0",
+          "index.html": "c46df47db45408904aadb421a553b2bd444e3914f17cef76fe56076b1de42193",
+          "verdict.json": "6aee35bc760b21a3de5de949b8b62233065068e5df83956af4b93797411cbac4",
+          "manifest.json": "7bdbd083b645b33443da2e2dc5913a3dd1379a739e44bdf0fd3f622e594e21fa",
+          "summary.md": "9683c6d5f589ee77205b9a3b074f596714562f8eb0e7efeb85b57123e73aa59b",
+          "results.sarif": "164fa1fc73254e8b02fcfb69d8a45f171eb5b739d41b8bb75e0a11997f34a86a"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "9467f8be433fb550ab63b54a899f9b3a63dd4c4bd69474b2660d6a1f7d87fb52"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "8c2d88a5b0c9d962c1e637fec1f1f879fb4eb058f4d636c5841a56b0769f2847",
+          "model.json": "71f9df812c39996f21374c67d61f9225bca8d1024a2f0ed2bb758676feb22f09",
+          "index.html": "b9e3074d39669b01a6e612121a6222b0488654e4be4017b507d1afe77ec1225a",
+          "verdict.json": "8c2d88a5b0c9d962c1e637fec1f1f879fb4eb058f4d636c5841a56b0769f2847",
+          "manifest.json": "ec58065f5941b4935ca108e0054377d062438396497ebc2d4d5ce3e38664bf93",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "5f0032c0caa85e018d7ecdfe40d5233ae82bd70a46e0626b44193f3071e0b665"
+        }
+      ],
+      "issue": {
+        "id": "199cde3cc67b580b",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/Checkout.kt",
+        "line": 8,
+        "column": 5,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "86862610e3b16419",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/Checkout.kt",
+        "line": 7,
+        "column": 12,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 4,
+        "tokens": 192
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 120
+      }
+    },
+    "scala": {
+      "engine": "tree-sitter@0.25.2/scala@0.26.15",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "6774a2e7b3e2b28e34d286cd61f451af5311ae32",
+        "bad": "7b09111844916e33910ebabdde13799d8320aea4",
+        "relaxed": "080a9cfc3db4b423c23834d886cf3807c4fb45fc",
+        "fixed": "87cb3ce02533a753212bf03e1eee949b3fbce159",
+        "unknown": "1cbb30dd64c23d6a8a7d7d9722b9c59c86b4d16f",
+        "hidden": "34b483d3d6abf505d0af9d6a8de2038b0f2d91e3",
+        "review": "a8fde0fe8cbaf9619daab55a538f2a2e0863cd9b"
+      },
+      "counts": {
+        "files": 4,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "5c9ff09e27eeb675d0df25158bd8cc53a5681c0bcfdb0e81b6532d099e84f44c",
+          "model.json": "e70e70fc236d0f169b80a6e30ba576f6c1625260f95cc8d7c0c43bd4e8cb1556",
+          "index.html": "10ec567568023b6b228994c1adfa9fbb3a94abfce46937e49b2d51dc09aefe49",
+          "verdict.json": "5c9ff09e27eeb675d0df25158bd8cc53a5681c0bcfdb0e81b6532d099e84f44c",
+          "manifest.json": "79f9da713b6ad94dfb22625ffb5bcfe4e9f06f6c5b2dc2b3af6ce15167d31b90",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "d743177dfa404bfd66f8e7cee1e1d8e3c00465a86308d3a2934d432672c9cadb"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "1f7ce76308ae1d1316f666791966fa591b1c340798c66d13f1fd2cae40e26375",
+          "model.json": "b13dd3fe1713153bf2792d0ec9f0047a1b1da4bf53e624e4fb04d0cb60482a8b",
+          "index.html": "c5041b5d2609a4f4a171e908fadc426a77eba83b58d9cb5e8bafa8e28f2ae235",
+          "verdict.json": "1f7ce76308ae1d1316f666791966fa591b1c340798c66d13f1fd2cae40e26375",
+          "manifest.json": "221889e40c64ccd9228a28aa0408bece9d0bd3ae8bfd2da1762c4f975a1fff89",
+          "summary.md": "c583cc83e13155f8ff32f000a9bf68a5d427a45f0cfbae972765712b4a414f97",
+          "results.sarif": "146c57096107d6b213334bb956535fdb916963fa1949319bc16db02b0adcb642"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "08566f4c10cb9cd7d0ffaafea5a6d890a62b6522cb549d4a01a7f6fa836bcd25",
+          "model.json": "d045baa71d3b01fb1f0d4112268ac20c543f4a413a74c437f14615b0c034d8a7",
+          "index.html": "636681ab81973327e58722b4978da8896d6b0712ade32eb551189eb2165ea6a5",
+          "verdict.json": "08566f4c10cb9cd7d0ffaafea5a6d890a62b6522cb549d4a01a7f6fa836bcd25",
+          "manifest.json": "db3fc1a2100799d9af61c19cc8997e898a42611768f9041b3cbe35b97e3fd1ae",
+          "summary.md": "22704b4704e7f7145312ab8d93a2fcddb2a6452aee486f780af831be7e90f4f1",
+          "results.sarif": "0ea12f81e32496233414756b572f500fabed0ce1b6bbd95e832937fb1b05d748"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "e0bd033a97f640dfcb5fa57237ddc170b85d870575eea3ff837153968924f59a",
+          "model.json": "c70b7be00c891ce0cfef601405f1a616fc3d19ce48f7c41ecb0120b005e60339",
+          "index.html": "6417637c03a5b6e3be49be7e3baac7156d8f49369605bb5a07bc73741c1fd067",
+          "verdict.json": "e0bd033a97f640dfcb5fa57237ddc170b85d870575eea3ff837153968924f59a",
+          "manifest.json": "5060cc2a723a896084b44f1a7d810bb7d9e1c980734ab4bdf690515e504f0023",
+          "summary.md": "5843e9910f69993fd6f9ee2d269f15b4786530c536596985eae4b7f7f5b8f577",
+          "results.sarif": "51b10f7d883144712f0e80c09f9625f556752602c7ee2520d8d19942f3847ddc"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "fa2f54474120ac18bca5a16f809ad964e29bdf9d83f21f7dd7f8fb8a7c533715",
+          "model.json": "56483371ea7de78aa30ec62413bad63121f4354a11905f119cc52067785a4e11",
+          "index.html": "fbbb9b73ad68b99078bc783959b1355dd3872624676a09145c79fb884544eed7",
+          "verdict.json": "fa2f54474120ac18bca5a16f809ad964e29bdf9d83f21f7dd7f8fb8a7c533715",
+          "manifest.json": "378f038a5515e055896643dba99a57bce83119b347d66c403b4c4da85f246227",
+          "summary.md": "2f158d6cc950b57d95137c21e7b71bdb627c5024dd12eb01154207bb2dc78639",
+          "results.sarif": "6b61c2cb539501bdb3dcf65a12fe0f2fe303796aa0c5aeae00a2cfb6396ef841"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "fe576a2ed50b3230756dca91a46cbb7d13ae5d516ccb06a9bd1e50e24c1e8a86",
+          "model.json": "c807981cf118f766c42a941bd50f3d7b55d157c958a8946cb76f937f4cb3b628",
+          "index.html": "4ae54b051e352d5d9b0c254299a120c3065cb2eda0246f5ffc5d0a612d3f5339",
+          "verdict.json": "fe576a2ed50b3230756dca91a46cbb7d13ae5d516ccb06a9bd1e50e24c1e8a86",
+          "manifest.json": "8de5a47b05ddda7023b7305e3243ae599e90287c3fd6c44116acbff820d574b0",
+          "summary.md": "fc6433ea16b182b6bc7fc02cec57378dd6ff62ed8ed4012cdea97eed16b7c2ea",
+          "results.sarif": "fdb4cc44a404553127522535dd386a945e5413a254825a42df98f6b4f46560e0"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "688341535ac8e6572dab04017ab8289543f60f9ac1c6cbb07c36d49bfc204a9a",
+          "model.json": "79c3e195ef644b430073ee368bddad12535eb9ade5a5c6348bb0df2a862bafdf",
+          "index.html": "8b0c2742e3aee89f1d06b66f2214190573f544b52e63a7d925d7371a271ee4ef",
+          "verdict.json": "688341535ac8e6572dab04017ab8289543f60f9ac1c6cbb07c36d49bfc204a9a",
+          "manifest.json": "339560d387406b91248137d78ebbf48f210f619312db76f5ef49a2f99a65ba63",
+          "summary.md": "9683c6d5f589ee77205b9a3b074f596714562f8eb0e7efeb85b57123e73aa59b",
+          "results.sarif": "1df3c3e3fa4cc15e4427d2aab3564cc84ff1fcc0411c39c38124fa0b67c0ce46"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "d4c6b1f5a112a226df0bdab9e9a9d680b04811a8c4ac8d629ac497d6b4e2b641"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "5c9ff09e27eeb675d0df25158bd8cc53a5681c0bcfdb0e81b6532d099e84f44c",
+          "model.json": "e70e70fc236d0f169b80a6e30ba576f6c1625260f95cc8d7c0c43bd4e8cb1556",
+          "index.html": "10ec567568023b6b228994c1adfa9fbb3a94abfce46937e49b2d51dc09aefe49",
+          "verdict.json": "5c9ff09e27eeb675d0df25158bd8cc53a5681c0bcfdb0e81b6532d099e84f44c",
+          "manifest.json": "79f9da713b6ad94dfb22625ffb5bcfe4e9f06f6c5b2dc2b3af6ce15167d31b90",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "d743177dfa404bfd66f8e7cee1e1d8e3c00465a86308d3a2934d432672c9cadb"
+        }
+      ],
+      "issue": {
+        "id": "f94418dece91598f",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/Orders.scala",
+        "line": 6,
+        "column": 5,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "8de2b6e71af03667",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/Orders.scala",
+        "line": 5,
+        "column": 10,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 4,
+        "tokens": 216
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 129
+      }
+    },
+    "swift": {
+      "engine": "tree-sitter@0.25.2/swift@0.7.4",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "0c2b4901e257b5324a437dbf4ea7c261422979ee",
+        "bad": "0d8028f72cdbccc90db84cac9ef9db90799d52ef",
+        "relaxed": "95be0a8c6300b96a115049a1fd7622fed23f0d2e",
+        "fixed": "84491213bcdecb2bd8fd523c6bbb0d9e7612cef7",
+        "unknown": "7ba830c9275268e48104e49dfd3b619786608ccd",
+        "hidden": "a1c432e451acb2dfc1b500a5d9ca6719dffe76c2",
+        "review": "b595c03c4452b3df9355868f0a1373df1389b72c"
+      },
+      "counts": {
+        "files": 4,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "a085ffc187516f4d378b4989e8efec83d18f1c57fa16186d4f4ad2b27a1c7061",
+          "model.json": "07d6a3b2a62a874bd7a8a28b45e54555b3f0c6f674b923131553464bb7891beb",
+          "index.html": "2b9e3417b6086b5c469f346d22fa8d128ad046d6cbfadff88e41d2d6ca2afada",
+          "verdict.json": "a085ffc187516f4d378b4989e8efec83d18f1c57fa16186d4f4ad2b27a1c7061",
+          "manifest.json": "64aa21161d6013b705071e6612918f2bd93043153baec556ab37d01c8fbc5ead",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "d2c153978f72f4269da1e8e5d3c85e1db8b6035f2ef827b5f73da410209a154b"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "e603088be3ee49628d095e34376bd61f427c992345bd0c0ec81879621a18e552",
+          "model.json": "d3a39864fb2406c95c3ef04305524b42e2a72f048070b6351f9bfda760cdc838",
+          "index.html": "7b5d57077d65749774a6efb7407a40257faab0c9e4219d04d765f532ce1dd3c6",
+          "verdict.json": "e603088be3ee49628d095e34376bd61f427c992345bd0c0ec81879621a18e552",
+          "manifest.json": "ee7ccf3e211b449be0903dc202f5325a953ca4eb045e59cbd887390b650483bd",
+          "summary.md": "789c41311a0b4f760ec3cce476655b8ce1651a3b59a3bfeadb26d1abe5a7c53a",
+          "results.sarif": "71d49567a833b791ffe10634e1ca3bf475e0cb44893c28bf0d4d46311dd22a47"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "e0958f07d216aec3d88e1528ab6f2c0840fea0c6408b71e8204c01945dfe6fb5",
+          "model.json": "2491ea723310f807ba99e1077da8183b5ad4da6e803b1824e932588c735bdb20",
+          "index.html": "a64e02fef941b4fc2c8d7bf47a334bad064460ed1b498af9b8b8e790b9cace07",
+          "verdict.json": "e0958f07d216aec3d88e1528ab6f2c0840fea0c6408b71e8204c01945dfe6fb5",
+          "manifest.json": "ad354a66586c213a00aa3c0278766e5b1e09535d545239f15cd686d6e31b5a79",
+          "summary.md": "22704b4704e7f7145312ab8d93a2fcddb2a6452aee486f780af831be7e90f4f1",
+          "results.sarif": "2c0e3412ec1d2e11ce539ed4dbe24f96b2f2c9610446d15dc17d4d9060cfbadf"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "39582517fd90ca435f2a27d4eb3a04c0aa0a15a81f7f3e7efb637c099654a534",
+          "model.json": "0172dc438bfd65137f59a46f17074922abb41525bb941586ef17ceebd8f7e5ad",
+          "index.html": "39307af289d21ef305caae5571400791781e0f3438c5aec19517aee8885ca046",
+          "verdict.json": "39582517fd90ca435f2a27d4eb3a04c0aa0a15a81f7f3e7efb637c099654a534",
+          "manifest.json": "00f8ac9257392c314e669289e7d58b32edd3638492464dd0194c1528d103bafa",
+          "summary.md": "377b30162561f3666fc45bafdeab0f257801c9c630544484eb71bd11cb3405e2",
+          "results.sarif": "02ffd21326cdca98e7267245211a626384a20733e96a007e5c0c0ac3807ffaa0"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "4e4f38046deffda5f7de45176a1251a2380891a29d971aedf5bc4508e1e532e4",
+          "model.json": "5f1885de54745c118f94e06736a8e0931af876bba74adc5b7bf0055381f53b1c",
+          "index.html": "0a87e7462b8d48859bddcb23d294c8b82ce4415de968dd38f1f97e439b59b4a6",
+          "verdict.json": "4e4f38046deffda5f7de45176a1251a2380891a29d971aedf5bc4508e1e532e4",
+          "manifest.json": "e8fbe3a42663ab1ec42fd2dd0bf9451a80d73cd0c9d6e831baed42f20bc36be7",
+          "summary.md": "8cf1e06223e16df2fd96745b360b4ff1a9b0efd18f720ce9f2de6a88297805e0",
+          "results.sarif": "1cba1b8bb192c19a956e120b75e25fd7dd1cffe364bd596c05377ec6b3615e4e"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "715e9b9cb3812857c05e7241694be13ede5cc75e23dcb3042bc6f0c53c6c0875",
+          "model.json": "b40497044c182974f36f73ab6f3b96de25a3ae665a144d527f5d0f8279f94d82",
+          "index.html": "2aa17ab54818efc27d05fc35d285d75c6355b3f2bcca48cfaa7b3fe42fad8fc1",
+          "verdict.json": "715e9b9cb3812857c05e7241694be13ede5cc75e23dcb3042bc6f0c53c6c0875",
+          "manifest.json": "363680ffa68d436c13abc3b91da999c3685b0630033cf7bb315425fd6a1df907",
+          "summary.md": "2bce5a9e7cd825ed4781435ab21697b24865e44f0188334283bbd2d598e99a15",
+          "results.sarif": "ddb1a4b23ad0890efa3902e7dd25969b786fe5e6af4a5946f30eeba89753884e"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "42e94ea1a8855aff123b54dc441a5e8c4e80cef413bbe9f8a2378797440bbd2a",
+          "model.json": "9aafda024c0ad8ada3b7f61d21cd6383433350284494700f64f352d0563fe78d",
+          "index.html": "6afc112782ffe2d83b20a8e3aaebecc24e17cb667bb82b368a601c1bcd693fd3",
+          "verdict.json": "42e94ea1a8855aff123b54dc441a5e8c4e80cef413bbe9f8a2378797440bbd2a",
+          "manifest.json": "a1fb4e7ede3ca638f7436b980ff44f5f6d96e6129a76f94b68562f7c25e31658",
+          "summary.md": "9683c6d5f589ee77205b9a3b074f596714562f8eb0e7efeb85b57123e73aa59b",
+          "results.sarif": "422e9f9b5ef9dbd544738e07c39f4d81fd4a04c08dd007d4bd0952bb98ee7108"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "2a934f3863d93f3ab188d74807527022ba2a1ecf871cb75834e63d2d70415cd7"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "a085ffc187516f4d378b4989e8efec83d18f1c57fa16186d4f4ad2b27a1c7061",
+          "model.json": "07d6a3b2a62a874bd7a8a28b45e54555b3f0c6f674b923131553464bb7891beb",
+          "index.html": "2b9e3417b6086b5c469f346d22fa8d128ad046d6cbfadff88e41d2d6ca2afada",
+          "verdict.json": "a085ffc187516f4d378b4989e8efec83d18f1c57fa16186d4f4ad2b27a1c7061",
+          "manifest.json": "64aa21161d6013b705071e6612918f2bd93043153baec556ab37d01c8fbc5ead",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "d2c153978f72f4269da1e8e5d3c85e1db8b6035f2ef827b5f73da410209a154b"
+        }
+      ],
+      "issue": {
+        "id": "03bb8fca41924d1d",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/Checkout.swift",
+        "line": 2,
+        "column": 5,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "a915efa0320fb077",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/Checkout.swift",
+        "line": 2,
+        "column": 5,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 4,
+        "tokens": 196
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 131
+      }
+    },
+    "php": {
+      "engine": "tree-sitter@0.25.2/php@0.25.2",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "603e92fa07f3ea2dc77da69624e706fe79956bee",
+        "bad": "80cc966b88792d77cc0887f179f307624909f3d8",
+        "relaxed": "f578c3d2e015b1a401aecd65349d8062b75de4c4",
+        "fixed": "3b8e70f9ba05a4d7e388dd5421efdad107c01ea2",
+        "unknown": "8b44b06189cd5b0ca0835886db66282d7b391e9f",
+        "hidden": "bf2bf5b1b56480739d69412b2f734580af0f766c",
+        "review": "e94650d3fb9feccc11d15e85d7d470e509802886"
+      },
+      "counts": {
+        "files": 4,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "8238faf2e0915ce009b9586bdb721429d3b41632e49ce07027cab83715c3d5ee",
+          "model.json": "7e4639a267eb9aeadae27e808719da57c92543de8ada25782971ec311adbfd9f",
+          "index.html": "f1cbeb0e972d91f145ed7d0edb0e4481c4399c299bed5c72f4bcbf8c1aadb50a",
+          "verdict.json": "8238faf2e0915ce009b9586bdb721429d3b41632e49ce07027cab83715c3d5ee",
+          "manifest.json": "5061d9ccf9d0fce115d4c9ab71e30de00226a991665f30a1fd7fdae9c610b7ba",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "b8b7ed2608130d639023fced354a942f57a3c85512d464ae8f8858ca49b86f14"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "a6cdcfbe60ef69fec4f69836d10a646932d01ed6ff8c21542acb84309f9710e9",
+          "model.json": "73090100948fa896ec602e4f6105e709917d123363a2533a43a0df7d63e88058",
+          "index.html": "8d37acf87124d239867d706a20636a2af465d4223679f70d210a26c043d260b9",
+          "verdict.json": "a6cdcfbe60ef69fec4f69836d10a646932d01ed6ff8c21542acb84309f9710e9",
+          "manifest.json": "ba903c39f268c103039659de7b9b36ae73c6f79ce1a6fd28d04d1792acf54b94",
+          "summary.md": "6e113158f75325b2169d02f3fe63d41bf1773fdfbf4c01214f3f987d61216753",
+          "results.sarif": "41e177bfb8e31a85cc53c4ad513fc5fa260452b3b110f1e14ca52ec5dfd818db"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "e83e6a870df2d5e6422063392256bae0c4db7ca67282079c57a3048a64485a82",
+          "model.json": "e812ddfdb68524654995a70b6d6a2a3015e6e82da3b30f66166e66fec4ebd213",
+          "index.html": "843d7d2a5e9e33bf457123676fc9cf06f3b56aee20d5e4d316d35d77e2817dcf",
+          "verdict.json": "e83e6a870df2d5e6422063392256bae0c4db7ca67282079c57a3048a64485a82",
+          "manifest.json": "7fe04ad1296476c8febdc9c8d20fa16a151b29a44efa5779d6a54ad338281a64",
+          "summary.md": "22704b4704e7f7145312ab8d93a2fcddb2a6452aee486f780af831be7e90f4f1",
+          "results.sarif": "0f88b6a70a4bb4415cafa94eb3a3ba5a8d995425b0161309adea1fc840b25bb1"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "cfdc2863d061a6908329f3f33a18f242573ea724df94e69344eba9aa3256b6a6",
+          "model.json": "63301abe7a86c178de752d4b4ce586cb2c3a447ac127f42f0040617d3389cf42",
+          "index.html": "9322c499345a1150efaf3ce0c56cf1da8397575f867e7c618a751dc4436be07d",
+          "verdict.json": "cfdc2863d061a6908329f3f33a18f242573ea724df94e69344eba9aa3256b6a6",
+          "manifest.json": "18977b8b0ae26aa55b9ab9f8caaabd025f9b9835ed9428bf4f3249cfcf251302",
+          "summary.md": "2e240a5a3028f9722b8732569208807f8852959605860328f2aaf95dbbe52d3c",
+          "results.sarif": "cdc20b9369bdb8bdc4181386cf143e44a6fd9526d5ecfb5057fc6f457254e702"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "9b70faf1d6c883a43be0d7f91108710564d593285129459c2906f2339ef53735",
+          "model.json": "9d7948c26176a900c75e7edbae90f9376d4786b1cc2d625c3e729b26163c4922",
+          "index.html": "99b202a70ce6bcaea72a6a97f13278a2a017bdfe3397d436e15a4d4e9f6ea72a",
+          "verdict.json": "9b70faf1d6c883a43be0d7f91108710564d593285129459c2906f2339ef53735",
+          "manifest.json": "ad3b8635da4b5edec3f4640b40126a14c5e9fe7a905effeb21f4840b12c353ef",
+          "summary.md": "94dfb61d97bfb216b60721a28455075b19c68cdc70592d5dec5ce49b515d9461",
+          "results.sarif": "29d59b9fd30a8fd951fbbdf4c5071d44039cc9598c0bab7b757e8ab490e1b456"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "d2c90ca4c4709ca32642e4588d282213cbf84e4ede3c01c9c6298d9988fb6edd",
+          "model.json": "58ea5c6a37dc459aa0f8cbdbe300475a91d400a533cd33452d7bd8615ea658d1",
+          "index.html": "eb588743c84f00649b7a8dfdd74c684f9eb9e04adebd29b7ad5a137087422aae",
+          "verdict.json": "d2c90ca4c4709ca32642e4588d282213cbf84e4ede3c01c9c6298d9988fb6edd",
+          "manifest.json": "577522ff564c0093ca07f687c7290010a6125896d90b1955e7de3fbdada70749",
+          "summary.md": "5b56b20e41c23083bf4b864bc126d795d3e245b0242c886d4bc847d6d235bd64",
+          "results.sarif": "9043e627dc9f7471c03fc5800c2641fb6aa312106f9119cb674f601a41bfc04b"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "b192fcdbb91c78c170a278e6e3e54968b19674ed4fe2f7d7efbf0cd6afe6773d",
+          "model.json": "a1f5efc5b719adbd586b7a0cae00cd1588a86e1d9999f46b2aa60455f8b93c66",
+          "index.html": "92f443779703604e2c21f750b26ffd5303dd95b23ad120a6bfb34233d533eb3a",
+          "verdict.json": "b192fcdbb91c78c170a278e6e3e54968b19674ed4fe2f7d7efbf0cd6afe6773d",
+          "manifest.json": "f21591d3542e1bfd7d656eca2c8a6025bae78cdfde6f9d5a9eaf5cf229f0db46",
+          "summary.md": "9683c6d5f589ee77205b9a3b074f596714562f8eb0e7efeb85b57123e73aa59b",
+          "results.sarif": "92829dd361896d0973aeb58e4e97e747edbbd99223e15b8cc548da99dd24f7fd"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "f71c3d555b7fc192cf39959b25afbf83255239cea736cd268b978a0bd52097df"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "8238faf2e0915ce009b9586bdb721429d3b41632e49ce07027cab83715c3d5ee",
+          "model.json": "7e4639a267eb9aeadae27e808719da57c92543de8ada25782971ec311adbfd9f",
+          "index.html": "f1cbeb0e972d91f145ed7d0edb0e4481c4399c299bed5c72f4bcbf8c1aadb50a",
+          "verdict.json": "8238faf2e0915ce009b9586bdb721429d3b41632e49ce07027cab83715c3d5ee",
+          "manifest.json": "5061d9ccf9d0fce115d4c9ab71e30de00226a991665f30a1fd7fdae9c610b7ba",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "b8b7ed2608130d639023fced354a942f57a3c85512d464ae8f8858ca49b86f14"
+        }
+      ],
+      "issue": {
+        "id": "800592135602947d",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/Checkout.php",
+        "line": 8,
+        "column": 5,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "dbc3203ff8cf6fe0",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/Checkout.php",
+        "line": 7,
+        "column": 16,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 4,
+        "tokens": 252
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 138
+      }
+    },
+    "ruby": {
+      "engine": "tree-sitter@0.25.2/ruby@0.23.1",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "6fc8da1ab29e39727bc3556460c89d7039105fe6",
+        "bad": "63689aeebc3a0fd577881565aa7304cd75ab2687",
+        "relaxed": "bdd454740c601d13c8df5a48653623e6fd344199",
+        "fixed": "d3dca52dc804930355996711ddea4f6850d47181",
+        "unknown": "4ef471a4b0cf7c14f95dbd3c51a77309be024884",
+        "hidden": "97496df4de810b9c50c558f5efa120aa70201dd8",
+        "review": "f5fcc7a20a8b7d75c0a1398b8f6eb2ef80a77c00"
+      },
+      "counts": {
+        "files": 4,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "eb4a805b487ee13d251ef88c3815eb9c7cd72870f7e3011337ccc4e5861eeee4",
+          "model.json": "74e76673e0cc46de550786af62f3f543f44b1a0ab2e148e2e970bd914f30fd61",
+          "index.html": "06f4e065a59894cdbd74143e1e9ad935bbee3761b899ee1286e55a29a0544b46",
+          "verdict.json": "eb4a805b487ee13d251ef88c3815eb9c7cd72870f7e3011337ccc4e5861eeee4",
+          "manifest.json": "6b61be485d6b6d6304dbad186224fb1eafd4fc0853d4d57d43aef6dcf7189c62",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "a03b3eda80130361edcbac39f65b588eae55f8f01eec0a0cf321d32ea15225e8"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "614e21881c0b1df56c934c37f87d543184e0eca830f229714b40d99aa6c7087c",
+          "model.json": "8a29b7cf55db10b0965dfed9e0bc286cc760c8c505d9b24bed8006286b72ecdb",
+          "index.html": "af58f710aad1d3871f6a0e15d4a60c33d7957b3d52f3cbbb4661e4cbf3e446f5",
+          "verdict.json": "614e21881c0b1df56c934c37f87d543184e0eca830f229714b40d99aa6c7087c",
+          "manifest.json": "8cfbed894c96a39d80b10a32db7c0290371e317d0f14e063ece29f5fb2f8522b",
+          "summary.md": "b2ed56af105d65f9a77c43a22f68c5d582e3521b9caacfbe371ff6a26baf5a21",
+          "results.sarif": "de38c7f13f8ef556498575c8a944b4afc44505e1d802ebfcbb4ab3473beb2228"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "87f7bd1dbdc1a22e9e98a0f62ae16eb4a2b17b7f50c21b2c599df1fa0b76b408",
+          "model.json": "1fa750ffeb9938095e2b9db66fd2db7cbd170bd7b703e6cbec0313df29d403c1",
+          "index.html": "085428483f0f10323e94269e5a4690ca64ba09a84a85a25153344995e7350776",
+          "verdict.json": "87f7bd1dbdc1a22e9e98a0f62ae16eb4a2b17b7f50c21b2c599df1fa0b76b408",
+          "manifest.json": "78d293d5de7977e37e0c30e5c6fca589efa42f63b859969af437e127f4355ecc",
+          "summary.md": "22704b4704e7f7145312ab8d93a2fcddb2a6452aee486f780af831be7e90f4f1",
+          "results.sarif": "e143f37842a775f5e299617d9bc91765b591be6a0b340a6ae27c4569db3398eb"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "5e129017776bdd58790c65f7549cc46d765ddf0f0bbc05a2fd96a8dedbbecb37",
+          "model.json": "3a15f99092f558f35301b89d63d8834ad5a422cf2839d94b79f116f0699642cb",
+          "index.html": "5bf22261ceb104cf13bf8c4adcdff89833b1f1eceaa2c83128325d6226dd95b1",
+          "verdict.json": "5e129017776bdd58790c65f7549cc46d765ddf0f0bbc05a2fd96a8dedbbecb37",
+          "manifest.json": "4f34450919d597fb4ca80a5fecd3b7d117799fd991123a36607dcdd2ce52ac01",
+          "summary.md": "e049c20f158269b514b0dae7c0aaa0b2982bb3347ac89f177c5d2231b9d6b665",
+          "results.sarif": "32a4b959300aa2de39d8fbd843801d44b4c122e071f224af842fea09aa05b99f"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "9075d33e65674cf14cfca3ecf020e48b2e531b0007c907e577851fd33fb53855",
+          "model.json": "436d4fb37ab4e3476ee6b41fca0e7ea7d05a54ae555e19b79241f44d324494d0",
+          "index.html": "82e390b535b6591c7e67df5de8c92452d2a6c2a72901b04e2161e22e3559acfc",
+          "verdict.json": "9075d33e65674cf14cfca3ecf020e48b2e531b0007c907e577851fd33fb53855",
+          "manifest.json": "2563ba39eb4615f94fdf3bb02589c8838d1ef2334f649b3f6fcbdb3daaad2875",
+          "summary.md": "7819c8d19a8d56ba0ef969fd667111b2c2a4cb12d2a3e7c0726dd276c9c3ee3d",
+          "results.sarif": "b913cd3c8c1dabfd06af5587e67c7f9954f82d2e45b65d690043d69e1c9fdefc"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "060474337a072de51c80dfa8275d297e23f8e199627af8bb3f4a99f5b0553de0",
+          "model.json": "8dad990f28c826a578f7c0c2c9081c358c8bb1c13e998d8073f440677f167476",
+          "index.html": "f9c49dca4b81907cd8104b4a0627be53ee345e9c7e89ac9e0295966a4901a0d0",
+          "verdict.json": "060474337a072de51c80dfa8275d297e23f8e199627af8bb3f4a99f5b0553de0",
+          "manifest.json": "61b1e9d57bc357234f8c925146d9d85b3043efb0809854f163f223b908c2d272",
+          "summary.md": "c5966289aeee360589092ca31d5aefa3c6af5637d94a85c59c33130baaa4cfbb",
+          "results.sarif": "e080fef60cd4d0f264e32303d195a4ac2c3cf75e232efca617020937aeb7a6ff"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "1fb84d468a59f53a40388442ad9d5da8c582a1c293f234babc185d020733c680",
+          "model.json": "6ad23a3d75dd2ca5b384b99cf56ae871f5aae3eaf2b3f68011ae68797d640612",
+          "index.html": "c19d7d6f465dbf38ec924346059528bcc309c31262e37db138ab647d67c8d3e8",
+          "verdict.json": "1fb84d468a59f53a40388442ad9d5da8c582a1c293f234babc185d020733c680",
+          "manifest.json": "eeeeff8442c73b2f9e258c71a8b8887caf5928750cc930a118e60fef7a2d1f11",
+          "summary.md": "9683c6d5f589ee77205b9a3b074f596714562f8eb0e7efeb85b57123e73aa59b",
+          "results.sarif": "9b3e1be59991c2545853ba698c3e28807505bbb20b9d57b95e5d6c226030605e"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "ab047780a1d5dcb80c56a33869dd23dd12566ee4c9139a57cf399e98ad3192e9"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "eb4a805b487ee13d251ef88c3815eb9c7cd72870f7e3011337ccc4e5861eeee4",
+          "model.json": "74e76673e0cc46de550786af62f3f543f44b1a0ab2e148e2e970bd914f30fd61",
+          "index.html": "06f4e065a59894cdbd74143e1e9ad935bbee3761b899ee1286e55a29a0544b46",
+          "verdict.json": "eb4a805b487ee13d251ef88c3815eb9c7cd72870f7e3011337ccc4e5861eeee4",
+          "manifest.json": "6b61be485d6b6d6304dbad186224fb1eafd4fc0853d4d57d43aef6dcf7189c62",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "a03b3eda80130361edcbac39f65b588eae55f8f01eec0a0cf321d32ea15225e8"
+        }
+      ],
+      "issue": {
+        "id": "0a291d7816b666b3",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/checkout.rb",
+        "line": 7,
+        "column": 5,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "08f40c6e468300a0",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/checkout.rb",
+        "line": 6,
+        "column": 5,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 4,
+        "tokens": 207
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 120
+      }
+    },
+    "lua": {
+      "engine": "tree-sitter@0.25.2/lua@0.5.0",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "15efaf08163029e8c380b3eeba55fdf305b18467",
+        "bad": "fac2dbcaa07c22c3437e821bc1df22fb59c77845",
+        "relaxed": "abbb4b30826499727f08d35f6238bea149174915",
+        "fixed": "d7243e7a6ac24ccdeb14b112ef724ce2be80c389",
+        "unknown": "2641982811843450c1f43ea6b20f3e54803e40f0",
+        "hidden": "280f1a8996bcd51f27c1ea06b304fbc49394eeed",
+        "review": "81997ccebcf09d45403ee7a8f294e5704ee0f583"
+      },
+      "counts": {
+        "files": 4,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "2d7cd5a55b6e07ffff484c470e8ee333c8d94d8029e61f4d7dc45a5aa1ec3d73",
+          "model.json": "dd997780fc775aec856632f736c55cf5257400052c87770371938f2bd10a32b4",
+          "index.html": "35c668ce1dbfee28909f221984635430e7798d9b203206695b98fdc8320f0da0",
+          "verdict.json": "2d7cd5a55b6e07ffff484c470e8ee333c8d94d8029e61f4d7dc45a5aa1ec3d73",
+          "manifest.json": "314105260173fec19da6d58294930dbfbcc899593be68ab3169289d17d8ce97f",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "cdeef03db9b3025f67c6ae67104b76f9feee7db4ed5cb580c822294855010f42"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "ec44c56a2ae4e02749abc22a4bcde84b45ae2e8950e21c51aa7a94a3fa4ff0f4",
+          "model.json": "9c9e147783bd76a77468e721d0ba678d366e1feeaeeba0fe7a4cea4f64974666",
+          "index.html": "fe986709c6ed694b9d51ea50e3901cfb1c15805d769927487682726af24d32a8",
+          "verdict.json": "ec44c56a2ae4e02749abc22a4bcde84b45ae2e8950e21c51aa7a94a3fa4ff0f4",
+          "manifest.json": "0a65d407b8c44a1fde420eb3d8ac43728e51417ffd6896e0ab2da19fdca13d79",
+          "summary.md": "5fddf57720a290775b0377496bee004ae61cba789a7f2fe660a538b644425758",
+          "results.sarif": "cf5c2674858821aa857d2ace32dfa5ecd7ce17ffa93c7a328af0f83d96aaa1ed"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "010e20a9a10c0897b491021148a24e540eebc77f6ed5959523ad2538e433cd67",
+          "model.json": "cba1005684327b7721d683981c406d052262682fc79841248ca3784c6bcc77a5",
+          "index.html": "0869534c41f3e26e0d71aa218b27b39fbc50678c0290364c7e47cef6425be589",
+          "verdict.json": "010e20a9a10c0897b491021148a24e540eebc77f6ed5959523ad2538e433cd67",
+          "manifest.json": "e46556d8e5a9163a2d0bc2e7e409a8639a274fbd12a69860d12006264340dba3",
+          "summary.md": "22704b4704e7f7145312ab8d93a2fcddb2a6452aee486f780af831be7e90f4f1",
+          "results.sarif": "b696989a3ce204aafe96e86bca88d9531ad5c605ff8b7dc72d457014029180d1"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "c7dec930a71a07362d2e79829a3e17893bf8339d6265afec30fe0b86dc7d3dfd",
+          "model.json": "cb29849eca03506acda438ee7fead65c3c1473d9ec9d82fb52d3f391ad80a5cc",
+          "index.html": "f557d7b2823dd340998b01a54180dc6b952ce650c6341bce40d236f216357330",
+          "verdict.json": "c7dec930a71a07362d2e79829a3e17893bf8339d6265afec30fe0b86dc7d3dfd",
+          "manifest.json": "cc8589a073c21486a19d7a02918d5fcd58e0646d82460046284ea4e8d92f5553",
+          "summary.md": "685a5319cbd2dd63d6726379ad44266bccb50f818a20ffd876c3fe4df8b43743",
+          "results.sarif": "88bd89337c7258847349b7bbf05fa736e98f2ed056a1cbd9390181f8cb2b424d"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "61521fd1d59f683eca64b9c8d1710b2b9180dd45c068f8b8a01937016f97512c",
+          "model.json": "71a4753af975ba548a42a90f0d6422b7e259d85fdcc9c0e65290ff83e2e394eb",
+          "index.html": "d335874546dd664b195836f0d63c9dc813e9c908468dc5278771d92446abbc7b",
+          "verdict.json": "61521fd1d59f683eca64b9c8d1710b2b9180dd45c068f8b8a01937016f97512c",
+          "manifest.json": "f3dc8884680f86c37d6359f00d35841a1af17b8af77320a69f8387350f52ee1c",
+          "summary.md": "246608114a8a223a154ad4e240028c72e3925f9980a563596a0eb67a3f81213c",
+          "results.sarif": "4bdfbd4fc5d8d7a1251db6b6550343abfa8ffdc423bcf77785d51157504be412"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "25780dfb209cbbccd8f3439448a8eb5ef6b2978db04170e12ec1cd39b8a328d4",
+          "model.json": "6f98762c914a3bbebf0d6a41b8cd3874004da674601b214f54ede95af628b86b",
+          "index.html": "feeb44892d818cba1149be7318d11cf5e034e0b7bed01e7a17439ea1abee3593",
+          "verdict.json": "25780dfb209cbbccd8f3439448a8eb5ef6b2978db04170e12ec1cd39b8a328d4",
+          "manifest.json": "bf56c505038c0b9d437f62ac79149be56ac5f2e284fa783c074e74255b05eec7",
+          "summary.md": "ee191390ccc4448c62bd270b52ab33448556629ff301c70c55bddb3009aa5804",
+          "results.sarif": "995ce24c3b5018d4dc414eed96098a4930f1549708aa00275a05149835eed9bb"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "63db933baef71d1d81844294830d2b4a3f0ce3c4a4f96496f9179fb2b80a3655",
+          "model.json": "046ea4af789b72e946378a0a709a15e1314cf88362de0da396e2923d81fc13f0",
+          "index.html": "1415795e53a467ef0e00d06cb4cceabfe97cb18bb4cf42a0935c18b00d015b88",
+          "verdict.json": "63db933baef71d1d81844294830d2b4a3f0ce3c4a4f96496f9179fb2b80a3655",
+          "manifest.json": "628827d202a3634750a184f1dd36971382b60ac00ca1df5bcf72a7999c4a5709",
+          "summary.md": "9683c6d5f589ee77205b9a3b074f596714562f8eb0e7efeb85b57123e73aa59b",
+          "results.sarif": "2ddfd8a05874a9de5a29c8db9d103247ad6692e4ab5d1ff3ee62814ee459cc5f"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "1b160d7f4721492d0dd73749b1c0419fa8ae3bd448dacb570f884f856493d7ee"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "2d7cd5a55b6e07ffff484c470e8ee333c8d94d8029e61f4d7dc45a5aa1ec3d73",
+          "model.json": "dd997780fc775aec856632f736c55cf5257400052c87770371938f2bd10a32b4",
+          "index.html": "35c668ce1dbfee28909f221984635430e7798d9b203206695b98fdc8320f0da0",
+          "verdict.json": "2d7cd5a55b6e07ffff484c470e8ee333c8d94d8029e61f4d7dc45a5aa1ec3d73",
+          "manifest.json": "314105260173fec19da6d58294930dbfbcc899593be68ab3169289d17d8ce97f",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "cdeef03db9b3025f67c6ae67104b76f9feee7db4ed5cb580c822294855010f42"
+        }
+      ],
+      "issue": {
+        "id": "b7342fcc58bd4fae",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/checkout.lua",
+        "line": 7,
+        "column": 5,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "df932a77de8b8ed0",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/checkout.lua",
+        "line": 6,
+        "column": 14,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 4,
+        "tokens": 207
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 112
+      }
+    },
+    "dart": {
+      "engine": "tree-sitter@0.25.2/dart@0.1.0",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "2c1426fd0ab0f05f4c4ee54aefc6c0fc248978d7",
+        "bad": "6075a0e2db2ff3321ce4bb20cdf8ef6a2bc421c8",
+        "relaxed": "1b30b653359d4b2e547203efb663a4e2d292d16e",
+        "fixed": "92298423e70a1ada71536321af8302a56ea0759e",
+        "unknown": "b0771ed5802585f857b6dfcd3ffec6455fdb607b",
+        "hidden": "bbdd5ecf778263577f1195fcf7285bf434a4786b",
+        "review": "1ae3856b1d9dccdf01f7d7fd28781583cfc374f0"
+      },
+      "counts": {
+        "files": 4,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "6e5020fe5492c3e159b0f1a8330f0390d2f48d4a9a1a5d779494d76b32372932",
+          "model.json": "1b17747f4c39f745d37700207a54819f4f9dc94b8b4a6464d6c269c64b67f665",
+          "index.html": "32d7292cc5b3a569dc6904eaa43d447cc32e0a2ee04cfb10c38ff9bcf597e9a4",
+          "verdict.json": "6e5020fe5492c3e159b0f1a8330f0390d2f48d4a9a1a5d779494d76b32372932",
+          "manifest.json": "3412fe2ba6ae4fa39b0fc7172ca1f93a93a0127afba074c81d10812b6657dd89",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "4045f02e87da12b7be23081a4a9bfa0cde38330a4bc793d289fcfba15e550161"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "02fdd9341297db9bf8dfac5632143e69633fe0ecbf3bd9e8852ea9a509c8ab79",
+          "model.json": "e117e40ff5cb2c73248dbfd9cc37e14f0887907f096c0df922158640a1d5f996",
+          "index.html": "0690b2aa3c1993e7b4505879e322cad966337170b28f2c92e5dd50e953ae332c",
+          "verdict.json": "02fdd9341297db9bf8dfac5632143e69633fe0ecbf3bd9e8852ea9a509c8ab79",
+          "manifest.json": "45a8609691f9ee5fff057053c1d613db2a1582dee775dd8f829ac0fd398a3e86",
+          "summary.md": "b9e0b367fd37434eaad8697741647f137c5bd2375ebe9c374ef1770bf3c53b92",
+          "results.sarif": "5ca47c21c70ff9302ff8de69e3f2c006e2a7236583d799763f46fe658b91be48"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "197ef0da3611bac5036336abf620a098f61852ab98380c03ffee0eea865dee5e",
+          "model.json": "d453a36a9941b3cbf91982b249f8075be1141181dfd023e0624ccf430a05b6ef",
+          "index.html": "fc5a6aef8e668f00788b9228fb90cf6d79ec71b5cbe5c08788ad566df6e75a19",
+          "verdict.json": "197ef0da3611bac5036336abf620a098f61852ab98380c03ffee0eea865dee5e",
+          "manifest.json": "47fcd8e47f2272386e2c4c0df18e31b260e640d69ef830d61298181b04c79be8",
+          "summary.md": "22704b4704e7f7145312ab8d93a2fcddb2a6452aee486f780af831be7e90f4f1",
+          "results.sarif": "062ac95600505138fc8d140a953f63b79002bbd8c75567840b3d3cb19f425cc0"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "06e5dfbc0ed529291e9c1e9f49ae8a738739c46dafe1939c436c3441f56de8dd",
+          "model.json": "ac3d5a62086b32adb8247d8ee15c1165048ced4a5c21b050a7b5d34e1855d831",
+          "index.html": "9fa883a2f12a9893714661cdf062ac7a6a24fc7e54c170aa86f908c5f0ba1258",
+          "verdict.json": "06e5dfbc0ed529291e9c1e9f49ae8a738739c46dafe1939c436c3441f56de8dd",
+          "manifest.json": "8509d4f7ae82a6ac9ccb20cb9ee912529e16bbb8d92543362ad7cf93d6845fa0",
+          "summary.md": "654396a3a29c0efde5a0a2d7d7d825bc3f4a42eececb39ffc63ebf84ed6e4e36",
+          "results.sarif": "368d6007a7c454c2d4de81ff566d17e05c491144991b63392329bd3c4753cc16"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "350539b0a5be35daf9d68ff471bb4333b5ff2494ec0fb5b1bd5276542b999969",
+          "model.json": "3e76c89ee736c4c4f2e7567596c6478a378f0e53a1b355bdc2c302a0eefe197c",
+          "index.html": "03d00f8ade9effc241d548cf242f1d263bc3ce7d555974bd4c3f27caa8eea6f4",
+          "verdict.json": "350539b0a5be35daf9d68ff471bb4333b5ff2494ec0fb5b1bd5276542b999969",
+          "manifest.json": "6060ba88b6b58ac2c9338227240b320134013d5b7d329ccf10408eb0db23cfc1",
+          "summary.md": "030dee559137dc7dce060eefd782e6c339dd2a7d3f844ec9de05a4c8898842c9",
+          "results.sarif": "f86d151b631c3d3035692b2b5b34c1c94fcc98f5a3f9484a67aa2b86b6ad5b50"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "9907b516f398d2bc9e073c47b1ec902e604bf58f53b1bd1609168590a065220e",
+          "model.json": "c970294dd65ae85393c211007dcc121e3631f7f7b59f2b7b8bcc006756e678e9",
+          "index.html": "90844a763285ea88dcb390bddfe1e791cd475222893afe16911e757e991aa2c6",
+          "verdict.json": "9907b516f398d2bc9e073c47b1ec902e604bf58f53b1bd1609168590a065220e",
+          "manifest.json": "bf3d516059aa278eb3c080b9c66d3591291506fbdf928d7b87f54e4940379c6d",
+          "summary.md": "a31d5d19f6aab4014ae0733249df2014d0f3e4f4e3ea9001a29e0da8b309add5",
+          "results.sarif": "5af334d1682464099cda9acea5640a2ea09f31c3cd2d91c743ab54e1e5597d0c"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "67d1113f89f1848273b6079362dad074435884bb837a1a3cf4363399f4ce1513",
+          "model.json": "8b8250efcc58f42f22d5f955e0d6d9902bf8129f1015003e724c732ea66bd2ff",
+          "index.html": "9e02d6bb94de060f397ec0e28f740ce29a268f0e68760ca4d69ea51d38ac39ee",
+          "verdict.json": "67d1113f89f1848273b6079362dad074435884bb837a1a3cf4363399f4ce1513",
+          "manifest.json": "1836448964e45347c8ad9d245ddaf7939e894d2caa2c6fdc53274b9109ef8952",
+          "summary.md": "9683c6d5f589ee77205b9a3b074f596714562f8eb0e7efeb85b57123e73aa59b",
+          "results.sarif": "f4be0838669b0ff78a553be0509a673561f7eab7c53b5937d0887744d51ce7da"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "b736fd0693f7f7a91a9c9448b9915cb3ebc8ecfd0213f5261b03dba80c8df8ef"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "6e5020fe5492c3e159b0f1a8330f0390d2f48d4a9a1a5d779494d76b32372932",
+          "model.json": "1b17747f4c39f745d37700207a54819f4f9dc94b8b4a6464d6c269c64b67f665",
+          "index.html": "32d7292cc5b3a569dc6904eaa43d447cc32e0a2ee04cfb10c38ff9bcf597e9a4",
+          "verdict.json": "6e5020fe5492c3e159b0f1a8330f0390d2f48d4a9a1a5d779494d76b32372932",
+          "manifest.json": "3412fe2ba6ae4fa39b0fc7172ca1f93a93a0127afba074c81d10812b6657dd89",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "4045f02e87da12b7be23081a4a9bfa0cde38330a4bc793d289fcfba15e550161"
+        }
+      ],
+      "issue": {
+        "id": "4c254032d186678b",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/checkout.dart",
+        "line": 6,
+        "column": 3,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "5b8eb13d875a466f",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/checkout.dart",
+        "line": 5,
+        "column": 11,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 4,
+        "tokens": 185
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 119
+      }
+    },
+    "interop": {
+      "engine": "libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76 + tree-sitter@0.25.2/rust@0.24.2",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "0aff40ff120c2ff97960700d3ab41f3aebf7a49c",
+        "bad": "f35c5c41cafd0da08e40e795be60a906c1c73aa5",
+        "relaxed": "2c7bda27be1fa387b9b34c05e7648fcc41509aa4",
+        "fixed": "21212a0682c8aa40960cf60af00c231745898e27",
+        "unknown": "403d4efb7cc62e011fb34163d23ede7ae4b84223",
+        "hidden": "530c1d9064604b4a78852a28b7ab3adc94060cf0",
+        "review": "b58db2f70dda4256795ac1efd289d8ef43937c4b"
+      },
+      "counts": {
+        "files": 6,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "c52a0c3a8c75b537a6f37e6767798d2ebde3f99bb8a4401bdddb09746193999f",
+          "model.json": "4521ec68c5909ceecb140b233bbf4fc78f4852b345d6cf0883927dade27e3d8d",
+          "index.html": "857f260d8cda8b0560cb106f05b329d462998441980219b9760fb30824b6555d",
+          "verdict.json": "c52a0c3a8c75b537a6f37e6767798d2ebde3f99bb8a4401bdddb09746193999f",
+          "manifest.json": "5d634020819a5ebf9d1e17b71ba3bdb8ab359352346f590f7d17fac159e8f238",
+          "summary.md": "a94f07339a429309defcc5adfb334afb85611cd47c9e18ef22464d3b065b9565",
+          "results.sarif": "a8e1c5d8e64e70520691acd26ae5509b27339547897f357faef30d8fb63806a2"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "c8e25f866e0b7a69a8c57e07c3f6bd1b74cb3df1da7762bf441fb5801b23bd85",
+          "model.json": "c67be9ef9fa5f398420894490ecca720b8909e96b6151f05fabd3db394730509",
+          "index.html": "120785fa745441c4d74aae5e518fd72bf5972f027edd4e841a0d6ae1558a4b8c",
+          "verdict.json": "c8e25f866e0b7a69a8c57e07c3f6bd1b74cb3df1da7762bf441fb5801b23bd85",
+          "manifest.json": "de3a050dd851ee01eeacf826e73d3cd4200fe9ebf4e2b07724c54df96d306f00",
+          "summary.md": "de8275c59dfb6f6d653d8bc9a1bbe5799c1b6b56ed8c9dbf0080ec912c602500",
+          "results.sarif": "d15f64df907b5cb8e368b9f96673f11a239263bb9caef2964fef16bbf5fe9d23"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "9c8e033ecaf77bab1b51713574b6c360c1ba08ca4cbf1a257aece70716759b3a",
+          "model.json": "20bda44ec185cd940489f6de533de3a640745b900c8433f1a9bb889856ab3453",
+          "index.html": "109b019b895b4ece17d08ba723f2443a287956b8159df03d0dac16507c4af5bd",
+          "verdict.json": "9c8e033ecaf77bab1b51713574b6c360c1ba08ca4cbf1a257aece70716759b3a",
+          "manifest.json": "9cc350190821ae75c084fb63f0706391181cf4f5a9bf549734db19457b98b2cd",
+          "summary.md": "b526aaa09b8cbe6ed8af0b1878ed978d6c0d1be569c2e16d4a4b0e24893e0891",
+          "results.sarif": "6279196cd0d1296fdc58bef0172dfd5f5c7617da658bbaeeaec4b253084841c1"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "a13385f92fe523184b9058b757298d02b3dc6256732489f7c60fe62f728528b8",
+          "model.json": "8cc1da865ae0eda935438c6db4abd35b5c8616376e428dd00547fedab346c293",
+          "index.html": "40d21e328020f3301fff4a4d9b8720db4734a33e38aba64f86c9c41513c55c55",
+          "verdict.json": "a13385f92fe523184b9058b757298d02b3dc6256732489f7c60fe62f728528b8",
+          "manifest.json": "b6605a1bde31d9a935d11564157bfdc530e526af54a378d4c345e1d817315d28",
+          "summary.md": "df2c790c831d8c6f1584436f00e1cca7ecc59815fd9a4d2122c8bdf0d2f97e4b",
+          "results.sarif": "f16afd59414fd71aed981493bdc2849d25f07f0479618611fde23b5f7d37eef3"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "3c9207b4c612b243d3f30c1b300f1bdb9d1e98b2fb7298e97ec21fce8e8d1718",
+          "model.json": "0013917b20e047dbf770e9748defa3da8f8f4b3bfe33f836224fee4d0c995909",
+          "index.html": "85754c9dccf6ffe522dc666e4cf970048edc68aa8d3aaada6bac03b009267c34",
+          "verdict.json": "3c9207b4c612b243d3f30c1b300f1bdb9d1e98b2fb7298e97ec21fce8e8d1718",
+          "manifest.json": "ee58f4d3e8e43d792ec074e399234ad4cdf41b0fad3466b1bd7fa00202ed6926",
+          "summary.md": "b676151e057a2fcc21f480a235204ec253618485e8eb6590e36c54565b6a7459",
+          "results.sarif": "c9823203e8b4213bfab58a391513d483e82ea491a1862ea5ff72d07cb4bd7b80"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "d1fa3af881e9e6f07a3b5cc664a4506d8858d34f87b79010e9da09c83e4d018a",
+          "model.json": "b5484e974a4c0c3e35cf9cd087d33970260dfd5af3c3ede9c5a5b5682d53c75a",
+          "index.html": "3282092dd40f4b3783e1ce2effbcb883a6814f11cbf69c6fd55ec2d7c8431cf6",
+          "verdict.json": "d1fa3af881e9e6f07a3b5cc664a4506d8858d34f87b79010e9da09c83e4d018a",
+          "manifest.json": "c2db1138ff42293b86d9da9cc4e207f5ae3212ef02c69510ecdf6c2938908402",
+          "summary.md": "23cef60271d17fc0f64521f7548b18e499a8f0244448fc2adc745affbc238c43",
+          "results.sarif": "a6d0effde64476d6f3c8dbdde0132f2e9f40f5545efed3aa135b21bf0cf1726c"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "f343fb684841271aa8fc964a1bd9dc728a2ad0f66855057b5998e5435f0c60bc",
+          "model.json": "88e525c7efc629a187c003b1ee9489aea23baa6939d8c71d8ecf2b7f568c6b67",
+          "index.html": "0a75c499158ff460d37a3f19b07f2a4312cd55584463b128cefd2bf5191f7f07",
+          "verdict.json": "f343fb684841271aa8fc964a1bd9dc728a2ad0f66855057b5998e5435f0c60bc",
+          "manifest.json": "e362b9566c755cd6107270aa8e34e10341b73a8ea97596b1740adc6f52ce27b3",
+          "summary.md": "cfac15ec918b8883ad2879f2236f0667f57029e2046b58839e29fa0847a1ef05",
+          "results.sarif": "79fe8a992ca5023d2a5b4157ead0000b987d6b41390d5b10146d4b3282debbe1"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "8bbeac81dfe26997658e9bce452ea6fc1f12d91a1084a5c3520fc42d0da37e7f"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "c52a0c3a8c75b537a6f37e6767798d2ebde3f99bb8a4401bdddb09746193999f",
+          "model.json": "4521ec68c5909ceecb140b233bbf4fc78f4852b345d6cf0883927dade27e3d8d",
+          "index.html": "857f260d8cda8b0560cb106f05b329d462998441980219b9760fb30824b6555d",
+          "verdict.json": "c52a0c3a8c75b537a6f37e6767798d2ebde3f99bb8a4401bdddb09746193999f",
+          "manifest.json": "5d634020819a5ebf9d1e17b71ba3bdb8ab359352346f590f7d17fac159e8f238",
+          "summary.md": "a94f07339a429309defcc5adfb334afb85611cd47c9e18ef22464d3b065b9565",
+          "results.sarif": "a8e1c5d8e64e70520691acd26ae5509b27339547897f357faef30d8fb63806a2"
+        }
+      ],
+      "issue": {
+        "id": "25c6fcb6e8606a82",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/checkout.rs",
+        "line": 10,
+        "column": 14,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "54c255faf4838971",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/checkout.rs",
+        "line": 10,
+        "column": 35,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 6,
+        "tokens": 298
+      },
+      "routed": {
+        "files": 3,
+        "tokens": 144
+      }
+    },
+    "bridge": {
+      "engine": "libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76 + cpython-ast@3.12.14 + tree-sitter@0.25.2/rust@0.24.2",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "7544aa1dd7362cc75140a81ac069a2367641c933",
+        "bad": "d6a85c8dc1d63b90e72e1f4ceaae32640dd30278",
+        "relaxed": "e3e901e1f5d9c8128e53fe3706f42b33870255d2",
+        "fixed": "b98f8af0eee77506c96f2de87a50a2d812d2a42b",
+        "unknown": "37b10a843aaedc633e964b30ac77a35c27fd5c06",
+        "hidden": "31ead02d892797b7f08c4f763caeff1c90803b41",
+        "review": "2050b95177f011d50d6e844517a0284d844550ce"
+      },
+      "counts": {
+        "files": 7,
+        "calls": 3,
+        "internalCalls": 2,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "872d1859fb2f7f774ad97659df9a432592518d1088a7643f42f112e320c84620",
+          "model.json": "cf36a78c6582e899d4c04b460f99ce159166c6874887bbf9964243ea2f09ded6",
+          "index.html": "fe22c02ad630ddb5ea7d8d20d4eeadb47f6dad7dc41cf2779fc9d330cb3560f8",
+          "verdict.json": "872d1859fb2f7f774ad97659df9a432592518d1088a7643f42f112e320c84620",
+          "manifest.json": "cdb95cfe5190fa17b9f3e94eab6d26667fcee402c40153063a1306a8d529f34b",
+          "summary.md": "f85c6baa55e9535a6c5b0ee23216fef26c2c4be0d735b13ee9222c7cbcae23aa",
+          "results.sarif": "1ca2dd0ba8748885c3dc5df8744849664c0251af3f9b082733b148d1d6cd6da2"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "1d84f1198d474952eedb7e0c0fb188f479385e78bf6abfdad223618e6ea1f0ca",
+          "model.json": "8c1a6d75822b7d125b998f1b85e3112134152e685c05ee1ffc126ed4afbbb6dc",
+          "index.html": "c21f2afc25735e8a6c03fe82f144dff61abcd6ff1a3f53a12b6f36ce6a72023d",
+          "verdict.json": "1d84f1198d474952eedb7e0c0fb188f479385e78bf6abfdad223618e6ea1f0ca",
+          "manifest.json": "610b4bffba763f72fc0dc10054310640bdbecf282771c6729d460f43c7583940",
+          "summary.md": "d9f0e2cbc79d9a459a4398d19b16f9a4081fa3fe85eee97783757782d860dfef",
+          "results.sarif": "8cacc4402043ad4cb9539d4d77b5845d08041b977c2986eac5c79df66507083a"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "44f13e6e75b37d114b069ba545b430ba7cfaa7a9c3d0b68709d35d95fbf78a69",
+          "model.json": "2d320ae8ebcd26642f51dacd800018675c7df06d4070abbb034c45e0148e2760",
+          "index.html": "90548c0edb735ce2f075235cdb74ea883c8b7e412e9c6c72143b4028ee5ad0c7",
+          "verdict.json": "44f13e6e75b37d114b069ba545b430ba7cfaa7a9c3d0b68709d35d95fbf78a69",
+          "manifest.json": "13f8974ef10d10aaf8e60d9e1f3dd8724e90c5ed194fb8e51b2f484e5ea3e6e1",
+          "summary.md": "66de873570dc926ef19166bbc39234ec34ec94c0bef3a011b29ddf5e90cd2740",
+          "results.sarif": "607304314d6eaa67d6728b7b19cf33389fd39fa3ec8d7f6cb59727067d193566"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "ff96d4aad32ae4889cce39deb939d0f8d99c3189c36d3b7d770c0ac20264f2ff",
+          "model.json": "ba6e5b9d1b290496cdd0e9cf360a4fbcd5f1a2945e9e3da544a284c3af81420e",
+          "index.html": "e7d71ae0b935470e6cf1c20d07348ffcbda39d1ac5514bd097cbd573d89bbe5d",
+          "verdict.json": "ff96d4aad32ae4889cce39deb939d0f8d99c3189c36d3b7d770c0ac20264f2ff",
+          "manifest.json": "b1c79475a14f27adf4f9aac9753cea20c78d149a152f5cf3620569ff77c818f6",
+          "summary.md": "aaf4becc886f446e0d9a3735992daca198509e82e47451ffd587b948c1f6bc82",
+          "results.sarif": "54c1634a19efb5158a9c83791e095c8697cbc68ce47982f78ef81018eedb41b4"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "f34c49249a5022181daa70a40279df5173ffc3ea4a0942ca2d56c1f36cd11c26",
+          "model.json": "e8c66d9c715c7f2f94b83d2f7b376f14b78f3e41fa5a8321eed3ec937112c321",
+          "index.html": "2c5518e8ed5eac87d5d00a2e69457be15704bd967271dbfc53422964999c7f1e",
+          "verdict.json": "f34c49249a5022181daa70a40279df5173ffc3ea4a0942ca2d56c1f36cd11c26",
+          "manifest.json": "d67db847d1493d85a4a995a58c6be352c7db7c3e1582ef7c359beb865b6706ce",
+          "summary.md": "a6d2c9dd14f5286d90342e3e19e9106f60c761454d7d1b4004e15561cbd22e77",
+          "results.sarif": "e3b99583eb685703eddd89fd3bcad0b9bb76ded7d7b710e3e9b3819cc651ef9d"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "646d6acbff0eb23897817196ad674a917d45dd1a05b3471956a0869ed2332edc",
+          "model.json": "c2b6da91d4093b4d7629bc4dcb91df9b56ee01e700539c3e2a72ab2a840ee604",
+          "index.html": "ff697a2009639820cede722352b7a67515fe018c1902cd273701d4b9be8666b5",
+          "verdict.json": "646d6acbff0eb23897817196ad674a917d45dd1a05b3471956a0869ed2332edc",
+          "manifest.json": "53dfee1938ce3b522ca0f45fed4b54a36ec7296956c8ca7ffdb34da7005b67d9",
+          "summary.md": "c98c46e0ffb89a28750ae5c74edebfa0ed59a6eb8b512c2e4af0b5cd632ef3ce",
+          "results.sarif": "52fda1e24e663ce69166a299574a4bc35fe466ff151b36e358a9adbfd8145cfd"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "bcdbca2cb4d4d1ee2d8c101fb7e6528ef6538f51d19ed6d37732de0f1052b620",
+          "model.json": "115c62590d36dc5cc824e3725040bb4e64dfee415f6921403f565fef8ddab095",
+          "index.html": "118688c7c8b8eb54498201cd5e3cf78a9b446f8d4d760b32d08cb71712f864b7",
+          "verdict.json": "bcdbca2cb4d4d1ee2d8c101fb7e6528ef6538f51d19ed6d37732de0f1052b620",
+          "manifest.json": "e11c2f057bd1347c7cd7668bb7ca5e830eba0e21a250f0576b19df188990b22f",
+          "summary.md": "8d273cf4439de8ad6f31964f5b372f9612a645748e9f9dd73e2ef4aa0f68d3a3",
+          "results.sarif": "ad8627eee5a56ac1c6a2ce5dcd5f81a4e61d7db95c3d96016afd60b0635e2dc5"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "2190644f30e5962a9b38da9bd6fc0f4f1e38f173a5e62b89e8f16de7506efbb8"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "872d1859fb2f7f774ad97659df9a432592518d1088a7643f42f112e320c84620",
+          "model.json": "cf36a78c6582e899d4c04b460f99ce159166c6874887bbf9964243ea2f09ded6",
+          "index.html": "fe22c02ad630ddb5ea7d8d20d4eeadb47f6dad7dc41cf2779fc9d330cb3560f8",
+          "verdict.json": "872d1859fb2f7f774ad97659df9a432592518d1088a7643f42f112e320c84620",
+          "manifest.json": "cdb95cfe5190fa17b9f3e94eab6d26667fcee402c40153063a1306a8d529f34b",
+          "summary.md": "f85c6baa55e9535a6c5b0ee23216fef26c2c4be0d735b13ee9222c7cbcae23aa",
+          "results.sarif": "1ca2dd0ba8748885c3dc5df8744849664c0251af3f9b082733b148d1d6cd6da2"
+        }
+      ],
+      "issue": {
+        "id": "e53beef41fd4109f",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/checkout.py",
+        "line": 12,
+        "column": 5,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "bb4aa5bbe63e01af",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/checkout.py",
+        "line": 12,
+        "column": 16,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 7,
+        "tokens": 374
+      },
+      "routed": {
+        "files": 4,
+        "tokens": 173
+      }
+    },
+    "django": {
+      "engine": "cpython-ast@3.12.14",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "d79409307a16802ed78eb1493ad2078647723516",
+        "bad": "c91f4ea8407013c2825ee4a952991ab2dac96f03",
+        "relaxed": "618c58625ca330720f5b3fca5dea9c0370ef541b",
+        "fixed": "c02b87366256b96d0d8a03ae838486e5ffcacf39",
+        "unknown": "252aa03f78d317d54321594da2d83ca5107a345d",
+        "hidden": "4c79a1d0ef59c8363e5b38be572035e576b485dd",
+        "review": "e7efb09e435a4d9b18df625ed8bc33ac75bc523b"
+      },
+      "counts": {
+        "files": 4,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "84051441019518af9b512fa1b1aa3529a0eed03a233d6d4bf64f137be98f67aa",
+          "model.json": "721c402e489951cd5873cb681c41238cf3aa18989635e568f16e7f110b6a3596",
+          "index.html": "a6e11c43da608ca9dd105fea9d2e6583ad583c46a25f2d1b9df64d865acb0a74",
+          "verdict.json": "84051441019518af9b512fa1b1aa3529a0eed03a233d6d4bf64f137be98f67aa",
+          "manifest.json": "447da7c0eeb4825d1b28b83e1bab1f5464a04bf45f5001d52727842ae51b4936",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "2a1698667b76032f9abc08a882f341c45e7aad2967ae7e01b026d5fceac768f6"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "b1ec9fc675d7071c24eef6729f94517bcd5dc78a066390d26e5d5076caabb53b",
+          "model.json": "8db079c9b831bf361d7af5536eb4091c641dbdeac5d45854fbaa345bcddbd4ba",
+          "index.html": "687693c6d6525aa082057a5e22c0d3b6629187da710e6adb146b67f482c40215",
+          "verdict.json": "b1ec9fc675d7071c24eef6729f94517bcd5dc78a066390d26e5d5076caabb53b",
+          "manifest.json": "f178792f031cad3c17430da9d3513592d0262d8f224e927696b09f7259026ab9",
+          "summary.md": "3199e72f8415fdbc09080c1f400513289e6d7cdf05ed98aa3fe103f7a3855731",
+          "results.sarif": "bf46e06b8748a6321030f9fde388fd9f0232a8d325afb3c5292203bfb042bd46"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "66bc5f3dda5d2b2a409e79ebd33b22b96ed0158ce3fc6430a822530b096de3d1",
+          "model.json": "7fa752ddaa780adbabe397bf1a08473ef670d376874a09d3277759a615cfa307",
+          "index.html": "cd63d6d6478fbb638533de3ddce40af97d3c7ed3b0018badfa760c0746ce7e94",
+          "verdict.json": "66bc5f3dda5d2b2a409e79ebd33b22b96ed0158ce3fc6430a822530b096de3d1",
+          "manifest.json": "5ab9c646dd1d5cd913cc0bcf896b22e48b5498850aefa1bcc2db505925b9112f",
+          "summary.md": "22704b4704e7f7145312ab8d93a2fcddb2a6452aee486f780af831be7e90f4f1",
+          "results.sarif": "a8cef2d417c2361cc71dc7bfda8c282f31ca9199d399468af62da2e451c11abc"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "14c292f978b548a97099928aed9e943a5a772ee51442518d3c70492810f1ef4c",
+          "model.json": "828a814e973e580cec463a4bbb989ab989d47d7163eafc091bcfb7ad100fb623",
+          "index.html": "a300e894793e496d208e7abe65c1bad9f404b21821a4688797d064c6132e9cd3",
+          "verdict.json": "14c292f978b548a97099928aed9e943a5a772ee51442518d3c70492810f1ef4c",
+          "manifest.json": "03e3fabd9455ffb11101ffe4c38bbd3154ad728f448b36770de74adc01131b44",
+          "summary.md": "a85233dc49971973b5ca3ca4f0e8868b9cc2203ad2082ce694249b9c7173e79e",
+          "results.sarif": "e6328a81f97885bbceac6c4184fdf1ac42c46682ba1d045a0755372d5e2b1230"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "88042dec59b81226c2dbc3239f7604bd274465e181cd0c6e3a5b2f3fec157166",
+          "model.json": "85642090e9c5f29656c5c0d8285feb26a24f70f5c5db0ea2f3fa4cd2a228f432",
+          "index.html": "169f89340f31f05995a34f5f66850e14b4644d867f41c6239b2ba29ad1b5f98a",
+          "verdict.json": "88042dec59b81226c2dbc3239f7604bd274465e181cd0c6e3a5b2f3fec157166",
+          "manifest.json": "ff380cf4b708c728737ddffb83d60dc5c257d0450dd8d2bd57f55173137452e3",
+          "summary.md": "ef8eeee22f79c272de421f2fe5b67915bb2050f57c8142f449a07d090615f1c3",
+          "results.sarif": "2d6c41d1204d36f51317ee833d75bac9d8db0b8adb27f250d245e44392d0dec1"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "c385e30578d46e8223fed9c20432389db4e22a64e3b45b286962430e067f4f8f",
+          "model.json": "f198bd87bd5d7d31420d6c21d52f263399cecafb9e3c2a8d3c7e368c8d98be54",
+          "index.html": "d75f3868578b70a27b8da65040e2cde654b50ec53db2169eb66e74cd8a0b9774",
+          "verdict.json": "c385e30578d46e8223fed9c20432389db4e22a64e3b45b286962430e067f4f8f",
+          "manifest.json": "7941c5484de55a5ef93758562b9987239351745d94f3bc80bfbb5f6b286c84a4",
+          "summary.md": "a281456e79a6d446f5e042d4537b78dde02bd1c28df9c3e1a2a52e4cb09a82b3",
+          "results.sarif": "83d5f7db019712389b188a74f3e1518272641937157502f4ec926a4edf4f2ecf"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "976c14bd60a897c721bbbf5ecb164ba26e5f3088a22f83a46f82978bc9364232",
+          "model.json": "9286912b73b975dad7b56eec69802a752cb1bdb73fd7b4b79329361ef89af498",
+          "index.html": "02fc28da2b7a11e5ced6f930628d97db4b2c13c4d331c3496c2d12b00f6d14b4",
+          "verdict.json": "976c14bd60a897c721bbbf5ecb164ba26e5f3088a22f83a46f82978bc9364232",
+          "manifest.json": "41301d0960091d9f13d8f33542504a61f73860e3fb41b69e86918dceaca53c25",
+          "summary.md": "9683c6d5f589ee77205b9a3b074f596714562f8eb0e7efeb85b57123e73aa59b",
+          "results.sarif": "73c02c5bc21a68ed90f42761514e83c4c88f5652bcc49f569ccf9e43be921517"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "052999dc1cb6fa6b25c71ab77818cd0e2fec1cf74afbed5c78e64f4594fac4d8"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "84051441019518af9b512fa1b1aa3529a0eed03a233d6d4bf64f137be98f67aa",
+          "model.json": "721c402e489951cd5873cb681c41238cf3aa18989635e568f16e7f110b6a3596",
+          "index.html": "a6e11c43da608ca9dd105fea9d2e6583ad583c46a25f2d1b9df64d865acb0a74",
+          "verdict.json": "84051441019518af9b512fa1b1aa3529a0eed03a233d6d4bf64f137be98f67aa",
+          "manifest.json": "447da7c0eeb4825d1b28b83e1bab1f5464a04bf45f5001d52727842ae51b4936",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "2a1698667b76032f9abc08a882f341c45e7aad2967ae7e01b026d5fceac768f6"
+        }
+      ],
+      "issue": {
+        "id": "4443bbcbaee5f4b3",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/checkout.py",
+        "line": 8,
+        "column": 11,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "5779ece39e31ca8f",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/checkout.py",
+        "line": 7,
+        "column": 13,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 4,
+        "tokens": 265
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 137
+      }
+    },
+    "hybrid": {
+      "engine": "libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76 + tree-sitter@0.25.2/csharp@0.23.5 + cpython-ast@3.12.14 + tree-sitter@0.25.2/rust@0.24.2",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "f2cedb29f978b60dd84d4a327f60e9bc350990d1",
+        "bad": "341215b690b01a71cef31338b964a33a1f91d032",
+        "relaxed": "26684b9ad99bc147a804911557269d5678c1e782",
+        "fixed": "bc2a589700c9c798890f050c35a1925807337816",
+        "unknown": "df527f1927a9c81d5efd87a76266e4adf571414e",
+        "hidden": "8f4e5afefe38b590a83cd39063b2ab74ba87a58d",
+        "review": "75fc1a39f60dfb37b18c65e673a9a4c0a1967c18"
+      },
+      "counts": {
+        "files": 8,
+        "calls": 4,
+        "internalCalls": 2,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "45e0bcc4c016ea9baadf143ea36e1e269d25faa4e58334c45432f3d99dc821b4",
+          "model.json": "f8b0d43047a7d3ae9606f7bfee8f28d02acb9d5c5570adedfc01ca2b2729467e",
+          "index.html": "e1663536541a2e8f3ed9c9b31ba7a058eae54687eab2a023fd0af46b6d9d9972",
+          "verdict.json": "45e0bcc4c016ea9baadf143ea36e1e269d25faa4e58334c45432f3d99dc821b4",
+          "manifest.json": "26dea3eb21a0bc5eaffa4d36ac799e175f5eb03d5f36a5c921f031a2adced4f3",
+          "summary.md": "616c271338ffb8491e17dbfbd99f89fb808ece6470c1a33533038055622e8c18",
+          "results.sarif": "472468890441d599b919fe5618765e6536970b61c1c602635e6f4a7d7c7a5abb"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "54aafaf2d68577762f037d877640f1aa395e9dae88ff2c280204051763ceb694",
+          "model.json": "861194b671aec68c0413382dbd6b784bca11ba9fbd5b0817155f8b16fc3a4113",
+          "index.html": "c7e1464993a84f7a3021219f957499e1b40178ebc6590ec1b7ceec97cd6acd83",
+          "verdict.json": "54aafaf2d68577762f037d877640f1aa395e9dae88ff2c280204051763ceb694",
+          "manifest.json": "924b678b65511cd91cfb24a34c61f2b5c48c99eed1fa9b5c5752631e27d282bc",
+          "summary.md": "ee4b2f74c44f7170f246ec368e47f1b879256572c270816e86ae623f50ced63c",
+          "results.sarif": "f67d63aeff165791edb3a55286cd2b64a26c5ebb46e2f821ae87dcba817e8c86"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "a6caea41d3b08905456215d339d194d5e51f76e4d569681e95c068fba8018193",
+          "model.json": "60f980792cc6c50bf35addebcb8261596ab233421e216c3d54bb36e95520efe7",
+          "index.html": "fd857f449bed11757360d4024eeb55f5194df10f7161da788d023a8fefd87e78",
+          "verdict.json": "a6caea41d3b08905456215d339d194d5e51f76e4d569681e95c068fba8018193",
+          "manifest.json": "212db6467c25e29a5e7178aca8abaf4eac0d192b1c74ce24bb2e3380c53b843c",
+          "summary.md": "2af947031c75a8a600d809637a046e9569716553e3c1df4a5b28abb09098e394",
+          "results.sarif": "c71a9720de125e3bd124afeb724d6ff0e964da85fe523f1e1ef9de1287ed7ead"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "f143f3966a3576c002ba8b2ef26c6d733eef6c8eda1453bbca031426cb1e67b4",
+          "model.json": "89109bbb48ed1c4e44c110f23ccabb0b0f5b1d6ad39ccd4dd1efedadbc07b583",
+          "index.html": "ab4c437bd2fd78d3fd210c1b11aabf9f8118884d8a84c13051dabb2a04985982",
+          "verdict.json": "f143f3966a3576c002ba8b2ef26c6d733eef6c8eda1453bbca031426cb1e67b4",
+          "manifest.json": "6ff15cd03e66f2dbb8dd6e9446b3ea55c46f17ee526054896cd9755535ad9859",
+          "summary.md": "c6acb3492a38252b9542f304b6ebfcdbba051786e2525549069403e83591d12d",
+          "results.sarif": "706eea4af7e4122600f2def2d098000f3b3d8711a8abe05c2c1ccef9aa554acc"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "28b8414f229fde4e4ec44d1896324e50ddab292c2aaec892a16bb4b922a8c064",
+          "model.json": "382e054b6790c0e51802835e022e8a804738e1876e10b705fb9b3315b42cb440",
+          "index.html": "d19d4c3287378c3bd7651131ed7e013539ba1896515f54b937c03f35179d9c1b",
+          "verdict.json": "28b8414f229fde4e4ec44d1896324e50ddab292c2aaec892a16bb4b922a8c064",
+          "manifest.json": "b98f810817a282a6dc206d05c6b0ac2d1ac646ad675fdaaac50d3b905f661084",
+          "summary.md": "99e2b6767e26d8832e8426aed91fb1e6c1ccda261edaf738b88547cf38c0f7a7",
+          "results.sarif": "3f05bb17dfe5cd90d99685d32a65e618546d3efdc92a2509eba03373541ee36f"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "3c59d479d7eef0b2f4ad226f8eee74e9833eabba9f9e91fdb442bf3e96256914",
+          "model.json": "b1aee54f7876e5c81bac8e57184f4431d048049fa702f42f62879c21410867e6",
+          "index.html": "447c8a6f15f95c46e1590678760aac47c5ed65777c88a19f15d0af0f681de0f8",
+          "verdict.json": "3c59d479d7eef0b2f4ad226f8eee74e9833eabba9f9e91fdb442bf3e96256914",
+          "manifest.json": "d99fd7e5e33b368e488cf5b13d9987f00897eaa7bce83041f58a5e788fbd7b72",
+          "summary.md": "10defe67dbf37b016b11f5d9442cbef1ae6dc14dd70040179223e42107d422ac",
+          "results.sarif": "5557dfddb4ad3175308ac3613b19f49bdcc71d896b46ac342c7286ee6be2a851"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "2e83de384d77c20abdb262c1def2b0aff2ba8edfd6e64c8e66d068459f2f2e4c",
+          "model.json": "e907a4daedace1406d2c53e31d3a4a58b506bca5c4a6dd74f4835659bfe61f81",
+          "index.html": "0ae254652fc9cfdff974b492d17c32827bac117ddefa21daad1dc77c1e05fe52",
+          "verdict.json": "2e83de384d77c20abdb262c1def2b0aff2ba8edfd6e64c8e66d068459f2f2e4c",
+          "manifest.json": "3c88fefd480b5c4a805c7d206be68dd0d043f6b8bd83de35bed98e1661c3b3e1",
+          "summary.md": "acdac253eeb87e9ec516a648276e313bc5dd60309b2598be98e007f25e89be44",
+          "results.sarif": "26a26f7c16ffc7b07ed3357df83e44d09dfc86daa5bd468522080df0d6a229bb"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "ac72f167db77494d34c287bceed6792008db9c8903c7f72fe8befeff886106f5"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "45e0bcc4c016ea9baadf143ea36e1e269d25faa4e58334c45432f3d99dc821b4",
+          "model.json": "f8b0d43047a7d3ae9606f7bfee8f28d02acb9d5c5570adedfc01ca2b2729467e",
+          "index.html": "e1663536541a2e8f3ed9c9b31ba7a058eae54687eab2a023fd0af46b6d9d9972",
+          "verdict.json": "45e0bcc4c016ea9baadf143ea36e1e269d25faa4e58334c45432f3d99dc821b4",
+          "manifest.json": "26dea3eb21a0bc5eaffa4d36ac799e175f5eb03d5f36a5c921f031a2adced4f3",
+          "summary.md": "616c271338ffb8491e17dbfbd99f89fb808ece6470c1a33533038055622e8c18",
+          "results.sarif": "472468890441d599b919fe5618765e6536970b61c1c602635e6f4a7d7c7a5abb"
+        }
+      ],
+      "issue": {
+        "id": "e53beef41fd4109f",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/checkout.py",
+        "line": 12,
+        "column": 5,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "bb4aa5bbe63e01af",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/checkout.py",
+        "line": 12,
+        "column": 16,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 8,
+        "tokens": 481
+      },
+      "routed": {
+        "files": 4,
+        "tokens": 185
+      }
+    },
+    "sqlite": {
+      "engine": "typescript@5.9.3 + cpython-ast@3.12.14 + sqlglot@30.41.0/sqlite",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "c14fb73244b25e6631f449273c4ba8f36621f0c0",
+        "bad": "1e39a7abc412b7b1db0a4e4e9c2d6928d63bcf77",
+        "relaxed": "1bdb54de14718c9659a893f41a714acf582ced21",
+        "fixed": "b1161f2eb71f3d1e1527b7678d73e19815c0a5fc",
+        "unknown": "bdfb1b1b610f7a22d035f23fab99d1746397f0e7",
+        "hidden": "9fc0175f196fbd4ba96d5bb34491ab2a28b992b5",
+        "review": "b94d746af39528ba142302362adba8f780adc7ae"
+      },
+      "counts": {
+        "files": 4,
+        "calls": 2,
+        "internalCalls": 1,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "450ba304cbc91854ec4ca6e92d1edaaa4a865299d542fb964ffe9644423d0080",
+          "model.json": "dd8031557380cb98df6603bf36d2206c965c94f8f2b886744a87b4961237bf8f",
+          "index.html": "3fa3f1bf3f49bca3e3c260d5fb6a2778e0289bb5931bc767b1c6b2cc2532de8a",
+          "verdict.json": "450ba304cbc91854ec4ca6e92d1edaaa4a865299d542fb964ffe9644423d0080",
+          "manifest.json": "33af36bdc30e69fcee93683534d85fc777e96769ce6b4b7aae3c18813c3266a0",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "e0b28746ce76f5dba3bc71458f41dcbf73be9665bea92e5dc0a93a22858bba5c"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "9de83c5a64429f4f75420b18a0dbaf70875324964b2538b2c5e8b36bbd3f99be",
+          "model.json": "4d3018365e7d6a259767ec6ba3276c85b9fad1e9f94be1d7c4e9d4f9dc002ba9",
+          "index.html": "1c461776f1b395c41487b99de97f977f5e6e8f8370dde4905f1a147ff860319b",
+          "verdict.json": "9de83c5a64429f4f75420b18a0dbaf70875324964b2538b2c5e8b36bbd3f99be",
+          "manifest.json": "acd1536d3206c2ffe5a9b0c4bd8df336f90fc4af517dede95e9509c45cad66e7",
+          "summary.md": "f888600aff612d97d19ba38ba19acb6acc6aabc070d8a47cc59d029f964adc08",
+          "results.sarif": "d78ee9a922d47ce6d0239f619e639bbc74d630d4b0ce47384965a54f77c08283"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "1ceca740e8070bc39274e3761b46cb3f449ccdbca0c3c406ce5452dd82a7aa81",
+          "model.json": "7da03684fdb3097bae21f31106287631a2dbc5fd3ede0b884ad3c2fa4fcc9d22",
+          "index.html": "952bb35a6c624fa0e1ed682440a3609a13c234695be5a84b038387a0e5ac9a50",
+          "verdict.json": "1ceca740e8070bc39274e3761b46cb3f449ccdbca0c3c406ce5452dd82a7aa81",
+          "manifest.json": "e5ae4558e6f7fc492e19b66396035e6c270a8f50961103742226b07d2fdff8c2",
+          "summary.md": "22704b4704e7f7145312ab8d93a2fcddb2a6452aee486f780af831be7e90f4f1",
+          "results.sarif": "7bae0067106bef91e561943ed2264a3df774dd43f699683e0343b062df463bd1"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "af41787ca9cf29279398f3268f375e17d2700fb07f33e2347431cf55b4d5e79b",
+          "model.json": "5d39aa6cb6912a202c645567059d342cae4821e4a59fb461a387d523ed281a5a",
+          "index.html": "1cea3869c385cfc03be02a62e52f5afa4878dfa929ff75814c87932b1a580b5f",
+          "verdict.json": "af41787ca9cf29279398f3268f375e17d2700fb07f33e2347431cf55b4d5e79b",
+          "manifest.json": "265ecf96bd07e367edb2e3f523ef6e78c368357f13911928e99b461c6b396d1c",
+          "summary.md": "89791b9792559605c9cb690476ce58a7d20a1a8f394a640f6e088ec272ddddd8",
+          "results.sarif": "b98821acb468512500538b69b40315ae134e3ed210e2951fd1310474df06b875"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "b88e172d5d46c59053a6eb94b9fd0fc3f7756941962522f3c653e7874b65e569",
+          "model.json": "54423e02b02a20696c0b795f9d85e7d30f5bd9b29d67c2201ac5cac36aa97f7e",
+          "index.html": "dd77fab3fb478098a0cdba8a1511749dda6a1fddfcc6a8c42b814d2c84daf447",
+          "verdict.json": "b88e172d5d46c59053a6eb94b9fd0fc3f7756941962522f3c653e7874b65e569",
+          "manifest.json": "26508929020c011b03eb6ec3e823969f60b7220e4bf12bac3ce5ca7bbeac8c03",
+          "summary.md": "ef8eeee22f79c272de421f2fe5b67915bb2050f57c8142f449a07d090615f1c3",
+          "results.sarif": "be54fd388df1499f4256a04b9eca50955e17c3a802a92344798a946bf9a42533"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "ac868e48de08df742cb18840d27c9e2f10e78e5c5587df21bd40e40db25efa7e",
+          "model.json": "1869a6a899f66988e7c66060cf2a26351e12cc6a540cf019f8f3e4fde7a45647",
+          "index.html": "633c29e42b8ed40e418d7249dc5f764d58d10ccbf2269a8b7c67677de4584a05",
+          "verdict.json": "ac868e48de08df742cb18840d27c9e2f10e78e5c5587df21bd40e40db25efa7e",
+          "manifest.json": "2b78c1999d6bab8197bedf01c25abe97be181d56743e8ec24d5ea481ddd40a65",
+          "summary.md": "bbe6ff1e83b7ac681e871d6c30bc0c5f79e3fbbb80556651021564357aea54bd",
+          "results.sarif": "cd248d5ab8067f6e2cf8990be40b03362927dc7591d85c7bbe776ad06c3e99c1"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "8ac47352059db2b01484c5df83510e5ff3afdea7f01349279426246d3b98326d",
+          "model.json": "8ab68f025edd3aafe80a63500d8e329554d267598bcacc15b80a7bf39188d027",
+          "index.html": "6e65149488004f337c7e3fe3391ae60c0f6a3c439dbef2bca97e6dff36cff55e",
+          "verdict.json": "8ac47352059db2b01484c5df83510e5ff3afdea7f01349279426246d3b98326d",
+          "manifest.json": "42ed010d1bece36c6297c8b4b259a867ca1e0989117ea2bf6643058bcc6e5fdd",
+          "summary.md": "9683c6d5f589ee77205b9a3b074f596714562f8eb0e7efeb85b57123e73aa59b",
+          "results.sarif": "f278609f06d3e9029be91d6bdbe36e9a54c13166fcd80c354dbed1a75da78f30"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "3c672be45eaa88843d6b40005483331735ae891f3641386e7a3d009443b45523"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "450ba304cbc91854ec4ca6e92d1edaaa4a865299d542fb964ffe9644423d0080",
+          "model.json": "dd8031557380cb98df6603bf36d2206c965c94f8f2b886744a87b4961237bf8f",
+          "index.html": "3fa3f1bf3f49bca3e3c260d5fb6a2778e0289bb5931bc767b1c6b2cc2532de8a",
+          "verdict.json": "450ba304cbc91854ec4ca6e92d1edaaa4a865299d542fb964ffe9644423d0080",
+          "manifest.json": "33af36bdc30e69fcee93683534d85fc777e96769ce6b4b7aae3c18813c3266a0",
+          "summary.md": "c55d56f586c9738266c0dbe403902845343b471369167f6927c98b7907ac543d",
+          "results.sarif": "e0b28746ce76f5dba3bc71458f41dcbf73be9665bea92e5dc0a93a22858bba5c"
+        }
+      ],
+      "issue": {
+        "id": "a726854a1ac224ba",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/checkout.py",
+        "line": 10,
+        "column": 13,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "3aba7899af1ba465",
+        "rule": "UNRESOLVED",
+        "status": "unknown",
+        "file": "src/orders/checkout.py",
+        "line": 10,
+        "column": 13,
+        "message": "sqlite3: dynamic SQL requires review"
+      },
+      "full": {
+        "files": 4,
+        "tokens": 268
+      },
+      "routed": {
+        "files": 2,
+        "tokens": 156
+      }
+    },
+    "cgo": {
+      "engine": "libclang@18.1.1:c23+c++17/x86_64-linux:030b85e3b5192e76 + go-types@go1.26.12 + libclang@18.1.1:c23/cgo:030b85e3b5192e76 + tree-sitter@0.25.2/rust@0.24.2",
+      "isolated": true,
+      "interfaces": "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0",
+      "versions": {
+        "good": "cefc5f6e74bd1cca0d6d5a6dfa302e83f6324558",
+        "bad": "82ef013eae37bbe39d889cfadddd2f0b6ac78aa7",
+        "relaxed": "70c64871c8d467acc2ed8d03a38dbdec8db54dba",
+        "fixed": "04c3bc0559a486c767627dd8eb354b2e630d7b4f",
+        "unknown": "ba003a68547ef6b3db51dd30f4fbe72aa128b894",
+        "hidden": "4d7eec4487c8511a1ad23fcd92446c26804429e5",
+        "review": "4815779d03ff3ca3e5588bb7db868b6aaccbf851"
+      },
+      "counts": {
+        "files": 7,
+        "calls": 3,
+        "internalCalls": 2,
+        "edges": 3
+      },
+      "notes": [
+        [
+          "orders",
+          "current"
+        ],
+        [
+          "catalog",
+          "current"
+        ],
+        [
+          "inventory",
+          "current"
+        ],
+        [
+          "ledger",
+          "current"
+        ]
+      ],
+      "results": [
+        {
+          "name": "good",
+          "exit": 0,
+          "stdout": "505f7efae84efb9299cda14fdacb25dad7eeb4d3dd193e5022c194b32d116807",
+          "model.json": "3b9b7354b10e1238c15c204c52901a86a4f005684b5677a92d2cd52f538d2191",
+          "index.html": "95e2d0ac06109458a5e85f3753f7874819210aef14b1a2a8f530a6b332202a1a",
+          "verdict.json": "505f7efae84efb9299cda14fdacb25dad7eeb4d3dd193e5022c194b32d116807",
+          "manifest.json": "9a27719857e9cd520cd5fbaab4b951a6464fd997e3f20597cc28ee1dc71093bb",
+          "summary.md": "f85c6baa55e9535a6c5b0ee23216fef26c2c4be0d735b13ee9222c7cbcae23aa",
+          "results.sarif": "38595fd219d6fcaa6e9dee5a4c6dbd02ed0ecd67a214087e6c1a8588c5da87bc"
+        },
+        {
+          "name": "pr",
+          "exit": 1,
+          "stdout": "a3fbccd3daeb5af7a19e01a2a70644485cfb2498453069ee13dd0d7281e61305",
+          "model.json": "9ba06b3e87100bf5a534f28697c04daacae642b189e0d89584db500e1280eb7f",
+          "index.html": "71889ac80a2c2cfff565531baae9253dc4be7365402916012f6e92554747fb90",
+          "verdict.json": "a3fbccd3daeb5af7a19e01a2a70644485cfb2498453069ee13dd0d7281e61305",
+          "manifest.json": "db699cc82e126aa06a25ba02e052946483f391dadcfad523177b3858a87376f0",
+          "summary.md": "de69b8e914c311c8682c64e45d54d8495baa022d1f67d7c5c62be1c746cf900c",
+          "results.sarif": "2e8947ecacc4e4d90bea9ea2d81ced22a4bf1dad342b0526ea478da37e0a3dc0"
+        },
+        {
+          "name": "fixed",
+          "exit": 0,
+          "stdout": "19a407f5fef386131253ffa8eb1cca02dfa81aca341f0a91165f3f99dbfb2789",
+          "model.json": "550c00555244c71f5ae90007bb7cafb7ffba0f4b8fbb1536b92d05348c4fe27f",
+          "index.html": "6e4370ac88b8c2b18f3728f7706f7e91d1f15934a40a948584381160216ff38c",
+          "verdict.json": "19a407f5fef386131253ffa8eb1cca02dfa81aca341f0a91165f3f99dbfb2789",
+          "manifest.json": "495fde2fee477a9508a3f60fe609fcd2b649e48a276cd6fe53955b091c113524",
+          "summary.md": "66de873570dc926ef19166bbc39234ec34ec94c0bef3a011b29ddf5e90cd2740",
+          "results.sarif": "0ac29b621eac3838ade71fec9a4646b224408c4cce8c70301ba9c2ea5f47480d"
+        },
+        {
+          "name": "unknown",
+          "exit": 1,
+          "stdout": "66e5433e3f9e1c76fe096da45fc76ad63897a79d34e9163a49eb09dfd04cacc8",
+          "model.json": "1ce8318d84a45f95fdcab1a1efe2f208291704ea076b9508e31a21b5c6c6a347",
+          "index.html": "587630f597d87932a0e8c0a09144b70531fa1214804246db63f4eab76218ac04",
+          "verdict.json": "66e5433e3f9e1c76fe096da45fc76ad63897a79d34e9163a49eb09dfd04cacc8",
+          "manifest.json": "9a84d39b97517055f11db86989d3b59397e5c5314e42f411f0ed759d7f45b4c0",
+          "summary.md": "df25b57181c0d94455a4c67e11b962191febffff5245f30c6f9be2b7b6b6c3d4",
+          "results.sarif": "fd29b4c2e01267dd54d77596322c457731929567462020773d19c4f213d23a0e"
+        },
+        {
+          "name": "private",
+          "exit": 1,
+          "stdout": "9ed02a1d917867a8e22eb5a1afa5055ccc36d81831deca67cfcc5e84c709c7eb",
+          "model.json": "bad019a47e20f91cc7741ec7751e9ce9c8c7013fac47e72a70671a720a6a382a",
+          "index.html": "f8b25bdcfd2e9053ba33dcd394e56b1d28e29468c9b0c5a25f0e1d418d740d3b",
+          "verdict.json": "9ed02a1d917867a8e22eb5a1afa5055ccc36d81831deca67cfcc5e84c709c7eb",
+          "manifest.json": "7ab31e8a0723450f13949cb40331e25da6e38083b78b941e9e36d7ac38043508",
+          "summary.md": "926422738028b384a7f009690a7cd883c8258ccb30e218b6f9b2b77d83dde16e",
+          "results.sarif": "7c4d22215ca9ff8f77fd420a44b58c6c14606762bceedcee12d536dcebdbe993"
+        },
+        {
+          "name": "relaxed",
+          "exit": 1,
+          "stdout": "53bdeb1c80c91092c54f8f3da22f2c9fa752592f01a969eaf584c5d8b38bcadc",
+          "model.json": "ad29f33523423dde780e70750dc08cb090cbef82caec4ea21fa0f833b01f41f4",
+          "index.html": "59a506e48ce4516eca2bbacef512dccecb188cddf379705a239f67b38b958b91",
+          "verdict.json": "53bdeb1c80c91092c54f8f3da22f2c9fa752592f01a969eaf584c5d8b38bcadc",
+          "manifest.json": "bcc4f5c76628ef288fc6a067cdd4ead3b4426c9bfae9e69d9dcf33975b923657",
+          "summary.md": "d2a2a0e02cc133f9b7e173747e76820c7b79abadbe298955ca41e25cb4b02771",
+          "results.sarif": "e0186d868a4489fac10121152fc4be454828951a94eed01e18dae149baad3017"
+        },
+        {
+          "name": "review",
+          "exit": 3,
+          "stdout": "36df44b092b646aec97c1c3beb25473fa15a936649171c67dfab190183397d28",
+          "model.json": "8b667fb95ccd2fbf9145ba2efcc7da0bfe2ff589761f1afc7c614c2c16eaaa04",
+          "index.html": "9d5519d2fa019551e411b42e46f968bf21a904a21f58d7a776f3c1fdb651c069",
+          "verdict.json": "36df44b092b646aec97c1c3beb25473fa15a936649171c67dfab190183397d28",
+          "manifest.json": "c264f91d306e761a2e24d5ac9d03a102de66a99f8c28eef9dc9f6206bcd97d61",
+          "summary.md": "8d273cf4439de8ad6f31964f5b372f9612a645748e9f9dd73e2ef4aa0f68d3a3",
+          "results.sarif": "914f66bf00cd773653bf90ae463e07a6eb9f0f664d84acf16b616d28935de886"
+        },
+        {
+          "name": "route",
+          "exit": 0,
+          "stdout": "d2f6fe5f33d270933c401ecfdab799be08a56137f186ce86abb662b800637641"
+        },
+        {
+          "name": "map",
+          "exit": 0,
+          "stdout": "505f7efae84efb9299cda14fdacb25dad7eeb4d3dd193e5022c194b32d116807",
+          "model.json": "3b9b7354b10e1238c15c204c52901a86a4f005684b5677a92d2cd52f538d2191",
+          "index.html": "95e2d0ac06109458a5e85f3753f7874819210aef14b1a2a8f530a6b332202a1a",
+          "verdict.json": "505f7efae84efb9299cda14fdacb25dad7eeb4d3dd193e5022c194b32d116807",
+          "manifest.json": "9a27719857e9cd520cd5fbaab4b951a6464fd997e3f20597cc28ee1dc71093bb",
+          "summary.md": "f85c6baa55e9535a6c5b0ee23216fef26c2c4be0d735b13ee9222c7cbcae23aa",
+          "results.sarif": "38595fd219d6fcaa6e9dee5a4c6dbd02ed0ecd67a214087e6c1a8588c5da87bc"
+        }
+      ],
+      "issue": {
+        "id": "b4b8ca944a385dae",
+        "rule": "OWNER_WRITE",
+        "status": "violation",
+        "entity": "stock",
+        "file": "src/orders/checkout.go",
+        "line": 11,
+        "column": 2,
+        "message": "orders 越权写入 stock，请改用 inventory 的公开入口"
+      },
+      "unknown": {
+        "id": "a6629ab50f2ff7db",
+        "rule": "UNCERTAIN",
+        "status": "unknown",
+        "entity": "stock",
+        "file": "src/orders/checkout.go",
+        "line": 11,
+        "column": 8,
+        "message": "无法判定 stock 的访问方式，请使用可静态解析的操作"
+      },
+      "full": {
+        "files": 7,
+        "tokens": 356
+      },
+      "routed": {
+        "files": 4,
+        "tokens": 179
+      }
+    }
+  }
+}

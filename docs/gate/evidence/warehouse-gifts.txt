@@ -1,0 +1,10 @@
+WRITE gifts ONLY via inventory · src/inventory/Inventory.php#ReserveGifts
+Never mutate src/ledger/Data.php#Gifts outside inventory. Run invaria check after editing.
+CALL src/orders/Checkout.php:6
+    return Inventory::ReserveGifts($sku, $qty);
+ENTRY src/inventory/Inventory.php:7-9
+    public static function ReserveGifts(int $sku, int $qty): bool {
+        return $sku >= 0 && $sku < 2 && $qty > 0 && self::Hold($sku, $qty);
+    }
+WRITE via ReserveGifts → Hold src/inventory/Inventory.php:13
+        Ledger::$Gifts[$sku] -= $qty;

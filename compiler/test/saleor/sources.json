@@ -1,0 +1,22 @@
+{
+  "remote": "https://github.com/saleor/saleor",
+  "ref": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+  "files": {
+    "LICENSE": {
+      "sha256": "70e2aa4451206e213dc32078c07ca703c7c2b6e9a8e63803ee11db4deea7313b",
+      "gitBlob": "715b42cd6fe5d7073984ff7004b49dc8304adbcc"
+    },
+    "saleor/warehouse/models.py": {
+      "sha256": "ad06d50def8e2e2ad19cae3a22ef6da1661c3cd66a51dab125b2aec110a8214c",
+      "gitBlob": "7a5ee4ef02b00efcf838379758198feb62ad63ef"
+    },
+    "saleor/warehouse/management.py": {
+      "sha256": "03cbde44b995b5607d1d9e56d296abb34ba7dca2b87ab1dfe7547330a969dacf",
+      "gitBlob": "71ad54398267a8e19e12689fa107ac0b975b99e9"
+    },
+    "saleor/graphql/product/utils.py": {
+      "sha256": "67d01ab8465bda78f08f5e8f3e44b86a17e33ae7cac0e3680f577b5359bcb4c9",
+      "gitBlob": "9fc979bfea11b82da33cf5bcd023af533705f57c"
+    }
+  }
+}

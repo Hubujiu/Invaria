@@ -1,0 +1,2 @@
+{"uid": 0, "result": "SQLite 或 WAL 在分析期间发生变化，请重新读取同一版本", "sameMain": true, "sameWal": true, "walChanges": ["ctime"]}
+{"uid": 1000, "result": 2, "sameMain": true, "sameWal": true, "walChanges": []}

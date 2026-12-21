@@ -1,0 +1,15 @@
+{
+  "sample": "synthetic TypeScript fan-in",
+  "encoding": "o200k_base",
+  "modules": 31,
+  "files": 31,
+  "calls": 1445,
+  "internalCalls": 1333,
+  "edges": 30,
+  "externalCalls": 112,
+  "foldedFraction": 0.9224913494809689,
+  "busiestEdge": 85,
+  "fullTokens": 37758,
+  "routeTokens": 142,
+  "routeFiles": 2
+}

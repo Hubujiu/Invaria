@@ -1,0 +1,101 @@
+{
+  "upstream": "https://github.com/saleor/saleor",
+  "ref": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+  "files": 3,
+  "symbols": 40,
+  "calls": 18,
+  "accesses": 52,
+  "unresolved": 162,
+  "stockWrites": [
+    [
+      "src/saleor/graphql/product/utils.py#create_stocks",
+      199,
+      36,
+      "bulk_create"
+    ],
+    [
+      "src/saleor/warehouse/management.py#delete_stocks",
+      67,
+      11,
+      "delete"
+    ],
+    [
+      "src/saleor/warehouse/management.py#stock_bulk_update",
+      77,
+      23,
+      "bulk_update"
+    ],
+    [
+      "src/saleor/warehouse/management.py#allocate_stocks",
+      213,
+      23,
+      "bulk_update"
+    ],
+    [
+      "src/saleor/warehouse/management.py#deallocate_stock",
+      449,
+      19,
+      "bulk_update"
+    ],
+    [
+      "src/saleor/warehouse/management.py#increase_stock",
+      481,
+      31,
+      "create"
+    ],
+    [
+      "src/saleor/warehouse/management.py#increase_allocations",
+      552,
+      19,
+      "bulk_update"
+    ],
+    [
+      "src/saleor/warehouse/management.py#_decrease_stocks_quantity",
+      702,
+      19,
+      "bulk_update"
+    ],
+    [
+      "src/saleor/warehouse/management.py#deallocate_stock_for_orders",
+      807,
+      19,
+      "bulk_update"
+    ],
+    [
+      "src/saleor/warehouse/management.py#deactivate_preorder_for_variant",
+      1012,
+      23,
+      "bulk_create"
+    ],
+    [
+      "src/saleor/warehouse/management.py#deactivate_preorder_for_variant",
+      1015,
+      23,
+      "bulk_update"
+    ],
+    [
+      "src/saleor/warehouse/models.py#Stock.increase_stock",
+      543,
+      14,
+      "quantity"
+    ],
+    [
+      "src/saleor/warehouse/models.py#Stock.increase_stock",
+      545,
+      18,
+      "save"
+    ],
+    [
+      "src/saleor/warehouse/models.py#Stock.decrease_stock",
+      548,
+      14,
+      "quantity"
+    ],
+    [
+      "src/saleor/warehouse/models.py#Stock.decrease_stock",
+      550,
+      18,
+      "save"
+    ]
+  ]
+}

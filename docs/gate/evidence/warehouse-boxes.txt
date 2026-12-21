@@ -1,0 +1,14 @@
+WRITE boxes ONLY via packing · src/packing/supply.go#Reserve
+Never mutate src/ledger/packaging.go#Boxes outside packing. Run invaria check after editing.
+CALL src/orders/ship.go:6
+	return packing.Reserve(size)
+ENTRY src/packing/supply.go:6-12
+func Reserve(size string) bool {
+	if ledger.Boxes[size] <= 0 {
+		return false
+	}
+	Hold(size)
+	return true
+}
+WRITE via Reserve → Hold src/packing/supply.go:15
+	ledger.Boxes[size]--

@@ -1,0 +1,229 @@
+# 分派、宏、反射与数据库框架的判定边界
+
+四个[示例仓库](../../examples/boundaries)和原来的单一库存样例共用同一份 [L1 规则](../../examples/boundaries/native/invaria.json)。宿主语言、构建参数、调用边和业务解说都不用填进规则。**只有库存中心能写库存，其他模块必须经公开入口 `Reserve`。**
+
+| 真实调用 | 绕写 PR 的首个违规点 | 证据尚不充分时 |
+| --- | --- | --- |
+| [Rust → C++ → C](evidence/native-path.png) | [快速版商品查询](evidence/native-pr.png)在 `src/catalog/available.c:6:5` 借宏扣库存，定义在 `src/ledger/operations.h:6:9` | [开放回调](evidence/native.bundle)在 `available.c:13:12` 未知，另在第 22 列记录库存地址传出 |
+| [Java 反射与泛型接口](evidence/dispatch-path.png) | [订单模块](evidence/dispatch-pr.png)通过反射取出账本再清空，实际清空在 `src/orders/Checkout.java:8:9` | [运行时选择](evidence/dispatch-options.png)在 `Checkout.java:9:26` 待核实，链接到第 7 行的条件和两个候选方法 |
+| [Python SQLAlchemy 与 TypeScript Kysely](evidence/orm-path.png) | [商品查询](evidence/orm-pr.png)对同一物理表执行更新，终端在 `src/catalog/view.ts:26:36` | [动态表名](evidence/sqlalchemy.bundle)在 `view.ts:23:9` 触发复核 |
+| [Python 建表、Java 写入、Go 和 TypeScript 查询](evidence/jdbc-path.png) | [运营报表](evidence/jdbc-pr.png)在 `src/catalog/Report.java:12:17` 执行了第 10 行准备的清零语句 | [条件式 SQL](evidence/jdbc.bundle)在同一位置运行，实际可能查询也可能更新，保留两处位置 |
+
+## 自己重放
+
+先按[安装指南](interop.md#运行与复验)准备工具，或直接用[离线发行包](offline.md)。下列命令从项目根运行。打开相应目录的 `index.html` 可查看交互地图。独立合集里选择“条件构建与宏 · Rust → C++ → C”项目的绕写 PR，切换到 `default` 时图中没有该次写入，顶部仍显示整次检查被拦截。点击诊断可自动返回 `fast` 下的违规行。
+
+```sh
+npm run demo:native
+npm run demo:dispatch
+npm run demo:orm
+npm run demo:jdbc
+node compiler/cli.mjs route stock Reserve --model output/jdbc/model.json --locations
+node compiler/cli.mjs route stock Reserve --model output/native/model.json --variant fast --locations
+git clone -q -b main docs/gate/evidence/native.bundle output/demo-native-history
+repo=output/demo-native-history
+node compiler/cli.mjs pr --root "$repo" --base good --head bad --out output/demo-pr
+node compiler/cli.mjs pr --root "$repo" --base bad --head relaxed --out output/demo-rules
+node compiler/cli.mjs pr --root "$repo" --base bad --head fixed --out output/demo-fix
+```
+
+最后三条命令预期依次退出 1、1、0。第二次对比仅删除快速版配置。门禁使用受信基线重新分析，保留已有问题并单列规则审批。[截图](evidence/native-policy.png)和[结构化记录](evidence/boundary-report.json)可直接核对。若从合规版本只改规则，退出 3 等待独立审批。解说只在代码、规则及各构建配置下的关联证据仍匹配时显示。
+
+要追查候选方法，可从 [Java 历史](evidence/dispatch.bundle)读取同一提交。下面的检查和两个查询都会正常输出证据并返回 1，表示整份快照尚未通过。
+
+```sh
+git clone -q -b main docs/gate/evidence/dispatch.bundle output/demo-dispatch-history
+node compiler/cli.mjs check --root output/demo-dispatch-history --head unknown --out output/demo-choice
+m=output/demo-choice/model.json
+node compiler/cli.mjs findings --model "$m"
+id=$(node -p "require('./output/demo-choice/model.json').diagnostics[0].id")
+node compiler/cli.mjs explain "$id" --model "$m"
+```
+
+[只读阅读器](reader.md)可直接使用 `dispatch-unknown.json`。`explain` 的 `proof.candidates` 包含可复核的声明位置。L1 只对精确匹配的跨模块所有者函数附加 `surface`，`entry` 为公开入口，`private` 为未公开。将 `Hold` 与 `Reserve` 同时声明为公开仍无法证明运行时目标。候选不生成调用边，也不能为公开入口补足一条写入路径。
+
+## 多种构建配置
+
+`invaria.analysis.json` 为可选的受保护构建信息。下例与[实际样例](../../examples/boundaries/native/invaria.analysis.json)一致。
+
+```json
+{
+  "clang": {
+    "defines": { "FAST": 0 },
+    "variants": { "fast": { "FAST": 1 } }
+  },
+  "rust": {
+    "edition": "2021",
+    "features": { "fast": false },
+    "variants": { "fast": { "features": { "fast": true } } }
+  }
+}
+```
+
+- `default` 始终检查，另可加入 1 至 7 组命名配置。两个前端都声明 `variants` 时名称集必须相同。未声明变体的前端保持基线配置。每个名字对应一组共同生效的参数。逐组链接、求写入路径、比较 PR，避免把不同二进制中的边拼成一条路径。
+- Clang 只接收受限的整数宏，变体中的 `null` 取消定义。Rust 支持 2021、2024 版本的声明宏。`features` 逐个指定布尔值，还可显式设置 `test` 和目标三元组 `target`。变体只能覆盖已声明的键。产物只覆盖声明的构建组合。
+- 对可确定归属的 Rust 项或语句，`#[cfg(...)]` 支持 `test`、`feature = "…"`、部分平台谓词和 `any/all/not`。`cfg_attr` 可嵌套八层，每层最多 16 个属性。能同时处理条件谓词、提示属性和一项改变符号含义的属性，例如 `link_name`。冲突的链接名、条件式外部模块和不完整表达式需要复核。
+- [跳过区间](evidence/native-map.png)保留原始文件、行号及编译单元。在当前配置中未激活的区间不会贡献调用边。切换时门禁仍汇总所有配置。`--variant` 仅用于已有构建的导航，MCP 也只接受模型中存在的名称。构建配置及源码改变会触发摘要和解说复核。
+
+例如，单独检查两种 Rust 编译目标可以这样声明。
+
+```json
+{
+  "rust": {
+    "edition": "2021",
+    "target": "x86_64-unknown-linux-gnu",
+    "variants": { "arm": { "target": "aarch64-unknown-linux-gnu" } }
+  }
+}
+```
+
+[平台对照](evidence/rust-platforms.json)把 `rustc --print cfg`（1.85.1） 的 271 个目标逐个与离线引擎比对。129 个不同谓词共 34,959 次比较，3,564 次为真、31,395 次为假，均吻合。另有 1,355 项预期未知的对照，涵盖 CPU 特性、调试断言、panic 模式和自定义值。没有目标信息时不推测本机配置。这是条件选择测试，未在 271 台设备上执行应用。当前跨语言原生链接按 x86-64 Linux GNU ABI 核验，其他 Rust 目标若与本机 ABI 互调会被阻断。
+
+## 哪些证据足够
+
+| 场景 | 可以确认 | 仍然复核 |
+| --- | --- | --- |
+| Java | javac 绑定泛型接口、继承覆盖、稳定的构造与别名。可跟踪直接初始化或经构造器赋值的私有 final 字段，核对私有辅助方法和构造器的实参。所有候选共享一个实际实现时可合并。支持闭合的 sealed 层级、单次使用的静态或已绑定方法引用、精确的反射签名、字段读取和 `MethodHandle.invokeExact` 的部分静态或虚调用 | non-sealed 子树、接收者被重新赋值、方法引用外传、改变可访问性、参数数量或类型不符 |
+| TypeScript / JavaScript | TypeChecker 与源码中的实际构造、不可变函数别名、常量键、冻结调用表、条件工厂、`Reflect.get/apply` 和 Map 方法 | 仅有类型断言或函数签名、原型被替换、动态键、不可跟踪的接收者或调用表逃逸 |
+| Go | `go/types` 的接口实现、方法集、稳定的接口转换、所有返回值可验证的有限工厂、SDK `reflect.Value` 的单次使用别名、常量方法名、字面量实参列表和 Map 操作 | 接口实参没有构造来源，反射参数、目标或句柄用途不清，Map 键值类型不兼容 |
+| Python | 作用域内未被覆盖的 `getattr/setattr`，局部常量及简单拼接，普通实例、`self`、不可变别名和查询链。可定位协程的 `await` 和生成器迭代，条件式模块选择可附候选位置 | 魔术方法、装饰器改变绑定、继承、猴子补丁、实例或方法外传、用户输入的方法名、未知调度器 |
+| C# / PHP / Ruby | 与项目中声明匹配的 `typeof(...).GetMethod(...).Invoke`、`call_user_func` 和 `public_send/send` 的受限静态形式 | 名字被遮蔽、参数不匹配、动态回调或元编程。三者使用语法树和源码约束，未运行语言编译器做完整类型归属 |
+| C / C++ | Clang 预处理记录、拼接标识符、嵌套宏、重定义、重复展开、可穷举的条件虚调用、共享覆盖实现、对象切片、稳定函数指针和私有只读表，含 C 数组或字段、C++20 字段的指定初始化。Clang 只对受限无副作用整数表达式求值 | 开放虚调用、可变表和地址传出。小型只读表的运行时下标可列出候选，仍保留不确定调用及地址引用 |
+| Rust | rust-analyzer 的 `macro_rules!` 匹配、重复、多层展开、单一模块树中显式导出与导入的声明宏、受限的模块级函数、无字段结构体和方法生成、标识符来源。明确的 struct、trait object 及稳定别名可定位到单一 impl | 过程宏、外部 crate、无法证明的模块归属、函数内导入、宏生成的带字段或泛型类型、缺失匹配实现、作用域冲突、未知泛型实现。分析器不运行构建脚本或插件 |
+| Kotlin / Scala / Swift / Dart / Lua | 受限的局部函数值和方法引用、单次调用、`invoke`、`apply`、`call` 及 Lua 常量键。可定位调用行并回看函数值的绑定位置 | 条件式选择、被重新赋值或交给其他代码的函数值、可变 Lua 共享表、未解析的选择器和动态加载。这些语言用语法树绑定，不执行完整类型检查 |
+
+[分派测试](../../compiler/test/dispatch.mjs) · [函数值](../../compiler/test/callable.mjs) · [Java 以外的反射](../../compiler/test/reflection.mjs) · [Python 作用域](../../compiler/test/python-reflection.mjs) · [原生宏](../../compiler/test/macros.mjs) · [Rust 展开](../../compiler/test/rust-macros.mjs) · [上游扫描](evidence/native-holdouts.json)
+
+宏证据分开记录调用位置、可确定的定义和标识符原始位置。粘贴后的标识符可能没有单一拼写位置。同一宏重复产生的写入按出现次序保留。宏内的未知回调还可附其声明。`proof.candidates` 最多 16 项，解析预算耗尽时不会取一个不完整集合推断目标。跨语言调用仍需核验外部名称、签名和唯一提供者。
+
+### 运行时会选中谁
+
+[TypeScript 的函数身份测试](../../compiler/test/dispatch.mjs)把 `typeof Reserve` 标在回调参数上。调用者可以提供同签名的公开函数或内部函数。直接调用与 `Reflect.apply` 两条路径在[运行时](evidence/language-runtime.json)都分别得到 9 件和 11 件。两者都需要复核。明确绑定到公开函数的不可变别名，两次均得到 9 件。类型断言、对象属性声明和工厂的返回类型也需要构造或赋值来源。
+
+TypeScript 跟踪条件表达式中的构造及受限的工厂，最多访问 64 个表达式，保留至多 16 种接收者。Go 通过 `go/types` 检查包级函数，要求仅返回一个未命名的接口结果。至多 16 个返回点都要能还原具体构造或明确的接口转换。命名返回值可能经 `defer` 变更，递归返回和外部注入参数也可能引入未知实现。无法确定所有分支时，不会只选能解析的那部分作为结论。
+
+[八个实跑变体](evidence/language-runtime.json)分别用 TypeScript、Go 做直接调用和反射。检查继承或嵌入方法后，多个接收者落到同一个方法才记为确定调用。Go 的 `MethodByName` 还要核对参数。库存初始 12 件，申请 3 件后均余 9 件。再申请 −2 件，守住校验的路径仍余 9 件，切换到另一种实现时余 11 件。有两种实现的四例只把定义位置列入 `proof.candidates`，没有把可能调用当成实际调用。
+
+Java 的私有构造器和私有辅助方法只跟踪最多 16 个直接调用点。委托构造器也要核对。新建对象的 `getClass()`、一次使用的 `Class<?>[]` 与 `Object[]` 可以提供反射证据。运行中改写数组、把构造器作为函数值传出，或从公开构造器接收未知实现，均不能按唯一目标放行。[JVM 实跑](evidence/language-runtime.json)中，`good-java-injection` 连续处理 3 和 −2 的请求后余额为 9，`private-java-injection` 经内部入口后为 11。`unknown-java-injection` 在反射前把数量加一，先余 8 再余 9。
+
+Java 的签名多态调用会比较 `MethodType`、参数和接收者的静态类型，以及调用位置的实际返回类型。只识别项目中公开类型的 `lookup()/publicLookup()`、`findStatic/findVirtual` 和单次使用的 `invokeExact`。真实 JVM 对公开入口的负数请求保留 9 件，改成内部方法后库存为 11 件，仅把返回类型改成 `Boolean` 时抛出 `WrongMethodTypeException`，写入前仍为 12 件。编译器对第三种情况要求复核。反射适配器、运行时生成类和未检查的调用者不在保证内。Go 的反射 Map 也核对参数类型。实跑中错误类型的键会在更新前触发 panic。Go 闭包捕获、可变参数列表、反复使用的句柄仍需复核。
+
+Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod child;` 关系。可展开 `#[macro_export]`、`crate::name!`、文件级 `use crate::{name as alias, ...}` 及受限的 `local_inner_macros`。宏本身的标识符与传入的语法片段保留各自的物理来源。对含嵌套调用的 `dbg!`、`vec!`、`assert!` 和若干输出宏，用 rust-analyzer 解析其中的表达式，检查可能执行的操作。`stringify!` 内的文本不执行。多层宏保留最外层调用和最内层可追溯的拼写。展开限八层、256 次、2 MiB 处理预算。失败的调用保留原文和复核项，其他能展开的调用仍提供证据。`rustc` 实跑时，`split!(sku,qty)` 只走预留，余 9 件。`split!((sku,qty))` 选择另一个匹配臂，额外扣两次，余 7 件。
+
+[生成入口实验](../../compiler/test/rust-crate.mjs)把 `Reserve` 和 `Hold` 放在同一条模块级宏调用中生成。运行正常入口后余 9 件，绕到内部入口后余 11 件，额外写两次后余 7 件。每次最多接受 64 个普通函数或方法，任一同级产物含不支持的声明、修饰符或泛型时，整个展开要求复核。导航保留物理调用和宏定义位置，同一个宏重复使用时保留发生次数。
+
+[装箱分派测试](../../compiler/test/rust-macros.mjs)用重复展开一次生成两个 `impl`。这组测试仅使用同一模块已声明的无泛型结构体，受限的 `&self` 方法可以进入模型。实现 trait 时还要逐一匹配本地声明的全部方法与类型。运行时不可变的 `Box<dyn Port>` 可以从标准 `Box::new` 追踪到 `Writer.debit`。同名类型、可能拦截调用的包装实现或运行时换绑都会触发复核。`rustc` 分别验证了正常入口余 9 件、宏内写入余 8 件、私有入口余 11 件和运行中改派余 11 件。宏内写入在测试程序第 12 行展开，原始写入在第 8 行。
+
+[生成接收者实验](../../compiler/test/rust-crate.mjs)用同一次 `macro_rules!` 重复展开生成无字段结构体和对应的 `impl`。`Writer.debit` 和 `Safe.debit` 的位置分别是 `src/inventory/mod.rs:14:5`、`15:5`。浅层 `if/else` 的每个分支都要直接构造可追踪的 `Box::new`，最多 16 个分支。`src/orders/mod.rs:4` 的条件分派保留两个内部候选。正常、私有、宏内绕写和条件分派四条路径实跑后库存分别为 9、11、8、11。绕写定位到第 12 行的展开点、定义第 4 行和实际写入的第 8 行。结构体带字段、有重名或没有匹配实现时要求复核。
+
+### C++ 如何选择实际方法
+
+[同一段库存代码](../../compiler/test/native-cases.mjs)里的 `CHECK` 会把参数传给另一个可变参数宏，再用 `##` 把 `de` 与 `bit` 拼成方法名。调用在 `src/orders/checkout.cpp:12:12`，外层宏定义在第 7 行，内层展开依据在第 6 行。Clang 给出实际覆盖关系，调用位置和定义跨编译单元时再按符号身份与签名核对。图中仅显示能确认的边。
+
+[七个实际可执行程序](evidence/language-runtime.json)先预留 3 件，再申请 −2 件。初始库存为 12，第一次操作都剩 9 件。
+
+| 接收者选择 | 静态判定 | 最终库存 |
+| --- | --- | ---: |
+| 两个基类引用都指向继承同一实现的对象，含显式引用转换 | 唯一调用 `Guard::debit` 并经 `Reserve` | 9 |
+| 基类引用或不可改绑的指针在两种实现间选择 | [保留两个候选](evidence/cpp-review.png)，其中 `Port::debit` 属于所有者的内部接口 | 11 |
+| 按值转成基类，切掉派生类的覆盖实现 | `PRIVATE_ENTRY`，命中 `Port::debit` | 11 |
+| 同一条件表达式分别编译 `GUARD=1` 和 `GUARD=0` | 前者通过，后者命中 `PRIVATE_ENTRY` | 9 或 11 |
+
+运行期选择最多 16 个分支、32 层表达式和 96 次访问。只有受限的常量条件交由 Clang 求值。可变指针、外部实参、无法解释的类型转换、相互冲突的定义及超出分析预算的路径不授权调用。未能还原任意一支时，不以部分候选充当完整选择。多个方法共用一个宏位置时不猜方法名。[静态对照](../../compiler/test/macros.mjs)还验证了单独移除失败构建仍须审批，原违规继续生效。
+
+### 上游的开放调用
+
+[zlib 1.3.1 实测](evidence/native-holdouts.json)中，`(*p->fn)(...)` 一类写法原本有 28 处匿名调用。现在 15 处定位到 `zlib.h:98` 的 `zalloc`，11 处定位到第 99 行的 `zfree`。`deflate.c:1185` 的配置表按压缩等级选择函数。10 个表项去重后，给出 `deflate_stored`、`deflate_fast` 和 `deflate_slow` 的定义行。剩下一处为 `zfstream.h:459` 的模板成员。运行期参数或指针尚未确定，这些位置继续阻断。对生成的 Tree-sitter C 解析器，284 个 `mark_end` 调用都能追到同一个回调声明，但源码切片不包含宿主注入的实现。
+
+## 数据库框架实测
+
+[示例](../../examples/boundaries/sqlalchemy/src)只声明一个 SQLite 数据库。实体 `ledger#Stock` 来自 Python 声明，实际表名为 `warehouse_stock`。Kysely 和原生数据库客户端通过真实表名关联。多个映射、冲突的数据库身份、未知方言、插件、句柄外传或未绑定的语句均需复核。
+
+- **SQLAlchemy 2.0.59** 支持受限的声明式映射与 Core 表、局部 Session/Connection、常见 DML、批量写、查询更新、持久对象字段和静态 SQL。轻量 `table()` 只有匹配唯一物理声明时才会绑定。`expunge` 后连续的常量字段赋值可以确认只改本地对象。随后 `add` 或 `merge` 会重新产生写入依据。条件脱离和未确认的生命周期继续复核。
+- **SQLAlchemy 异步接口** 跟踪 `sqlite+aiosqlite` 的 `AsyncSession`、`async_sessionmaker` 和 `AsyncConnection`。`await` 行标明执行点，`proof.origin` 保留协程创建位置。`Session.add` 等同步操作按自身调用行归类。别名必须可追溯。未知执行器、`run_sync`、重复使用协程或无法核实的生命周期交给复核。
+- **Kysely 0.28.21** 使用受限虚拟声明，支持 `kysely-node-sqlite` 的本地 `DatabaseSync`、链式构造与不可变别名。单独编译查询不会计作写入。`execute*` 或 `executeQuery` 才产生终端操作。动态表名、替换的客户端及失去来源的编译结果保留复核。
+- **aiosqlite 0.22.1** 跟踪直接连接、局部游标、`async with`、`await` 和单次使用的协程别名。只构造或主动关闭不会触发执行。`execute_fetchall` 也能发出带 `RETURNING` 的更新。`execute_insert` 在写入后还查询 `last_insert_rowid()`，这次附加查询没有读取库存表。连接过期、动态语句、未知调度器和句柄传出要求复核。
+- **Node.js SQLTagStore** 通过 `node:sqlite` 的 `DatabaseSync.createTagStore()` 绑定客户端。模板插值按参数检查，SQLGlot 核对语句和占位符。`run`、`get`、`all` 均按实际 SQL 判定。`iterate` 延迟到消费时执行。一次 `next()`、展开和 `for…of` 可以定位到消费点，复用或传出迭代器需要复核。
+- **JDBC** 依赖 javac 的 SDK 符号，跟踪 `DriverManager.getConnection("jdbc:sqlite:warehouse.db")`、局部别名和资源声明、普通或预编译语句。只在可核实的执行点记录操作。预编译、设置参数或添加批次本身不算执行。动态文本、未绑定连接、批量执行或句柄被间接调用时要求复核。
+- **Go database/sql** 依据 `go/types` 识别 `sql.Open("sqlite3", "warehouse.db")`、局部双返回值、事务、独占连接和预编译语句。跟踪 `Exec`、`Query`、`QueryRow` 及其 Context 版本。直接执行的批语句逐条解析，预编译语句只接受单条。分析器为 `github.com/mattn/go-sqlite3` 的空白导入提供无成员声明。自定义注册、运行时选择驱动、无法证明来源的句柄和其他数据库身份需要复核。
+- **C / C++ SQLite** 经 libclang 绑定随工具分发的 SQLite 3.55.0 头文件声明，支持受限的 `sqlite3_exec`、`prepare_v2/v3` 和 `step`，核对句柄、语句长度及局部别名。仅准备或绑定参数不生成写入。头文件与可信运行测试使用同一份锁定源码。运行测试记录执行轨迹、更新通知和最终库存。
+- **Django 5.2.20** 的查询集经过常量反射也能分类。实跑中同一条件调用对正数仅计数，遇到负数会先删除记录，即使业务入口随后拒绝请求。`delete` 在默认 Manager 上不可用，无法当作已确认的查询集写入。
+
+| 数据库运行记录 | 场景 | 库存写入尝试 | 定位到写入点 | 写入且要求复核 | 无写入且通过 | 未写库存仍须复核 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [SQLAlchemy](evidence/sqlalchemy-runtime.json) | 45 | 35 | 30 | 5 | 10 | 0 |
+| [SQLAlchemy 与 aiosqlite](evidence/async-sqlalchemy-runtime.json) | 30 | 24 | 18 | 6 | 6 | 0 |
+| [Kysely](evidence/kysely-runtime.json) | 20 | 15 | 10 | 5 | 5 | 0 |
+| [直接使用 aiosqlite](evidence/aiosqlite-runtime.json) | 26 | 20 | 14 | 6 | 6 | 0 |
+| [Node 标签模板与注入客户端](evidence/tag-runtime.json) | 23 | 18 | 10 | 8 | 5 | 0 |
+| [注入的 Knex 客户端](evidence/builder-runtime.json) | 80 | 64 | 0 | 64 | 13 | 3 |
+| [JDBC](evidence/jdbc-runtime.json) | 25 | 20 | 13 | 7 | 5 | 0 |
+| [Go database/sql](evidence/gosql-runtime.json) | 23 | 19 | 13 | 6 | 4 | 0 |
+| [C](evidence/c-sql-runtime.json) | 24 | 20 | 15 | 5 | 4 | 0 |
+| [C++](evidence/cpp-sql-runtime.json) | 24 | 20 | 15 | 5 | 4 | 0 |
+| 合计 | 320 | 255 | 138 | 117 | 62 | 3 |
+
+上述结果来自维护的 [Python](../../compiler/test/sqlalchemy-cases.mjs)、[异步 Python](../../compiler/test/async-sqlalchemy-cases.mjs)、[TypeScript](../../compiler/test/kysely-cases.mjs)、[aiosqlite](../../compiler/test/aiosqlite-cases.mjs)、[Node 标签模板](../../compiler/test/tag-cases.mjs)、[Knex](../../compiler/test/builder-cases.mjs)、[Java](../../compiler/test/jdbc-cases.mjs)、[Go](../../compiler/test/gosql-cases.mjs) 和 [C / C++](../../compiler/test/native-sql-cases.mjs) 用例。测试对照 SQLite 语句、更新通知和最终余额。执行后回滚、更新未匹配任何行，仍属于写入尝试。无条件删除可能不触发逐行通知，因此 JDBC 测试还会核实数据行是否消失，保留原始通知。不能据此估算任意仓库的准确率。
+
+[标签模板实验](../../compiler/test/tag-runtime.mjs)为每个用例创建独立数据库，用行触发器记录变更，并分别读取执行连接和另一条连接。`step` 和 `late` 只取 `UPDATE … RETURNING` 的第一项，执行连接已经看到 9 件，另一条连接仍读到 12 件。`pending` 只创建迭代器，库存保持 12。由外部传入的 `$executeRaw`、`$queryRaw`、`sql` 标签到运行测试时才绑定到 Node SQLite 客户端。分析器只报告涉及库存表的证据，不能据此推断实际使用了 Prisma 或其他特定驱动。
+
+另测 7 条异步业务路径，结果在异步记录的 `callers` 中。立即等待、常量反射和局部别名都能确认公开入口，库存从 12 扣至 11。两次关闭未启动的协程都保持 12。未知调度器在实验中执行了写入，静态门禁保留待复核的引用和写入证据。反射绕到内部 `Hold` 的调用触发 `PRIVATE_ENTRY`。
+
+[四语言样例](../../examples/boundaries/jdbc/src)的实际数据库由 SQLAlchemy 创建。Java 反射调用 `Reserve`，将 12 件扣至 9 件，TypeScript 与 Go 随后都读到 9。绕写报表把 12 清零，条件式语句两条分支分别保留 12 和清零。另在 SQLAlchemy 和 Java 两套独立并发测试中，各有 8 个工作线程请求 32 次，初始 12 件，各成功 12 次，拒绝 20 次。测试仅对可信示例编译和加载驱动。正式检查使用受限的单文件 SQLite 身份，不连接数据库，不检查生产环境中替换的驱动、触发器或应用外写入。
+
+### 框架未知时如何处理
+
+[注入式查询构造器](../../compiler/test/builder-cases.mjs)覆盖了此前会漏掉的 `db('warehouse_stock').where(...).update(...)`。这个用例把 12 件清零。[运行测试](../../compiler/test/builder-runtime.mjs)在静态检查之后才通过[测试驱动](../../compiler/test/knex-fixture.mjs)注入 Knex 3.3.0，使用它的查询编译、事务和执行逻辑。测试在 `better-sqlite3` 方言下把同步语句接口接到 `node:sqlite`，没有加载原生 better-sqlite3 包。委托对象也由本地 Knex 实现，没有运行 Prisma。测试核对已发出的 SQL、库存表触发器和两张表的实际结果。
+
+[前端](../../compiler/adapters/unbound-js.mjs)追踪局部别名、最多 24 层查询修饰、常量属性、`Reflect.get/apply` 与 `Function.call/apply/bind`。支持从调用点还原最多八次预绑定。对能确定函数身份、函数体仅转交一次调用的包装，按参数声明追到调用方，每个调用点至多保留 16 个不同的参数值。证据超出这些预算时保留复核项。对委托对象联合检查表名和查询参数的结构。参数数组若被改写、传出或展开，保留未知风险，不推定原数组仍能证明目标表。客户端没有可证的实现，不能仅靠接口外形新增已执行的写入。
+
+同一套调用解析也覆盖 `ctx.db('warehouse_stock')`、成员别名、预先绑定表名、在 `apply` 中构造查询和运行时选择方法。例如 `Reflect.apply(Reflect.get(q, ops.verb), q, [])` 无法证明最终执行了删除，但可以追溯 `q` 是从库存表构造的。门禁在调用行标记 `builder.dynamic`，附上表名来源和 Python 表声明。分支和同文件内的简单重新赋值按可能取值处理，最多跟踪 64 个表达式和单个变量的 16 个取值。没有完整控制流证明时，已失效的旧值也可能要求复核。
+
+[80 个用例](evidence/builder-runtime.json)中，64 次真实写入均要求复核。16 个非写入用例中 13 个通过，包括只更新相似表 `warehouse_stock_old`、绑定函数但没有调用、使用本地对象和已知的查询方法。另有三个保守误报。`compiled` 只调用 `toSQL()`，`lazy` 未执行惰性查询，`runtimeRead` 在注入方法名后实际执行 `select`。这三种情况下，静态检查无法确认调用方一定不会写入。复核没有在调用图中增加库存写入边。
+
+[Knex 的变更地图](evidence/knex-review.png)把原来已确认的读取和新增的潜在删除分开。查询先筛选不存在的商品，再用 `clearWhere()` 清空条件。运行时删掉了库存记录。静态门禁定位 `src/catalog/tools.ts:4:6`，保留第 2 行传入的表名和 Python 中的 `Stock` 类声明。审核者可以沿链接检查客户端绑定与实际参数。
+
+[静态对照组](../../compiler/test/unbound-sql.mjs)包含 16 种语言的 20 个不明客户端调用。前端按语法和[调用形式](../../compiler/adapters/extra/sql_channels.json)提取参数。连接器核对已声明的物理表名，或交给 SQLGlot 检查语句中的表节点和公共表表达式的作用域。只在能关联物理表时附加声明位置。无法解析的疑似 SQL、部分插值和动态关系名也可触发复核。仅出现 `update`、日志字符串、注释、相似表名或同名临时查询不会生成写入。未解析的第三方导入另外由相应语言前端报告。
+
+[16 语言参数重放](evidence/client-replay.json)逐份执行维护的[示例代码](../../compiler/test/opaque-clients.mjs)。测试在分析完成后才提供外部客户端，捕获语句或将查询构造操作转换成 SQL，分别在新的 SQLite 里重放。16 例都改变了库存，静态检查均给出表声明位置并要求复核，没有凭参数补出已执行的写入边。该实验验证的是外部调用的参数和风险，不能证明对应语言的任意第三方 ORM 会执行相同 SQL。
+
+[真实外部客户端](evidence/opaque-runtime.json)独立于上表。向 TypeScript 函数传入执行器后余额变成 9，Python 接到另一个客户端后删除该行。静态模型缺少客户端的实现，两次都要求复核，未添加写入边。范围限于已识别的调用形状、静态参数和表声明。自定义协议、任意反射拼接、仅由运行时注入的表映射等仍可能超出检测范围。
+
+[其他语言实跑记录](evidence/language-runtime.json)中，快速版原生程序的绕写使库存从预期的 9 变成 8。Java、C#、Ruby 和 PHP 的负数请求经公开入口保留 9 件，通过未公开的 `Hold` 会使库存升到 11 件。公开可见的语言成员仍可能是架构上未授权的入口。
+
+## 重放三笔补充 PR
+
+在完成安装的 Linux 上运行 `unshare -Ucn npm run test:focused`。打开 `output/focused/{cpp,knex,reflect}/pr` 下各自的 `index.html`。脚本对正常提交、问题 PR、Agent 的 `explain` 与修复 PR 分别执行两次，比较退出码、标准输出和六份报告字节。退出码为 0、1、1、0。`explain` 能读出诊断，同时保留门禁退出码。引入问题时旧解说隐藏，恢复源码后原解说重新生效。三组结果单列，未计入 29 项目的合集。
+
+[反射选择读写的 PR](evidence/reflect-review.png)只改一行。原来明确调用 `select('quantity')`，改后用 `Reflect.get(q, ops.verb)` 选择方法，在第 3 行运行。检查可以确认上游表名和原有读取，无法确定这次调用的效果。实测时只载入与受审测试生成器逐字节一致的维护样例。先做静态检查，再把同一个函数分别接到两个独立的 SQLite 数据库。`select` 保留 12 件，`del` 删除库存行。两次使用同一商品键，旁表都保持 12 件。查看[绑定参数、执行语句和实际结果](evidence/focused-reflect-runtime.json)。这组运行用于说明静态结论，未重复计入上表。
+
+[测试脚本](../../compiler/test/focused.mjs) · [命令结果与哈希](evidence/focused-replay.json) · [浏览器断言](evidence/focused-browser.json) · [C++ 历史](evidence/focused-cpp.bundle) · [Knex 历史](evidence/focused-knex.bundle) · [反射历史](evidence/focused-reflect.bundle)
+
+## 复现工具与运行测试
+
+在可信工作区执行。`verify:boundaries` 会重建本页的四个 Git 仓库，验证合规与反例、条件编译、规则审批、解说过期和浏览器交互。`test:runtime:boundaries`、`test:runtime:clients`、`test:orm` 与 `test:jdbc` 只对随工具维护的测试源码运行编译器或真实数据库。不要在候选分支运行项目代码。开发依赖从[发行清单](release.md)准备，语言运行环境见[实测记录](evidence/language-runtime.txt)。
+
+```sh
+unshare -Ucn npm run verify:boundaries
+unshare -Ucn npm run test:runtime:boundaries
+unshare -Ucn npm run test:runtime:clients
+unshare -Ucn npm run test:orm
+unshare -Ucn npm run test:jdbc
+unshare -Ucn npm run test:db:reports -- --live
+unshare -Ucn npm run test:django
+unshare -Ucn npm run test:holdouts -- --measure
+```
+
+正式分析 Rust 源码使用随工具分发的 [WASM 模块](../../compiler/adapters/extra/mbe)。无需安装 Cargo，不读取目标的依赖缓存。模块基于 [rust-analyzer 的 ra_ap_mbe](https://docs.rs/ra_ap_mbe/0.0.273/ra_ap_mbe/) 与 [cfg-expr](https://docs.rs/cfg-expr/0.18.0/cfg_expr/)，无宿主导入，线性内存上限 64 MiB。展开最多 8 层、256 次调用，输出另有大小限制。工具安装不完整、模块摘要不符属于工具错误，退出 2。源码超出可审范围则在模型里保留需复核的证据。
+
+维护者可以在 Linux x86-64、Rust 1.85.1 环境重建。首次获取受锁文件保护的依赖需要网络，随后构建断网。脚本默认从临时目录构建并比对字节。[重建日志](evidence/wasm-rebuild.txt)和[第三方声明](../../compiler/adapters/extra/mbe/THIRD-PARTY.txt)随包提供。
+
+```sh
+rustup toolchain install 1.85.1 --profile minimal --target wasm32-unknown-unknown
+export RUSTUP_TOOLCHAIN=1.85.1
+(cd compiler/adapters/extra/mbe && cargo fetch --locked --target wasm32-unknown-unknown --target x86_64-unknown-linux-gnu)
+unshare -Ucn bash compiler/adapters/extra/mbe/build.sh
+unshare -Ucn npm run test:rust:targets
+```
+
+[验收总表](verification.md) · [相同代码上的工具对照](comparison.md) · [语言与互调范围](interop.md) · [不确定调用证据](evidence/dispatch-options.png)

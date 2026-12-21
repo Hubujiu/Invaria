@@ -1,0 +1,338 @@
+{
+  "mode": "argument capture and independent SQLite replay",
+  "sqlite": "3.54.1",
+  "rows": [
+    {
+      "file": "src/catalog/gateway.ts",
+      "sourceSHA256": "bd489c24c5fc923ac2f9db5c1b48cbe6b2e3aee6327a114d409a2cf53815643e",
+      "line": 2,
+      "column": 3,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound raw · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'",
+      "initial": 12,
+      "left": 9
+    },
+    {
+      "file": "src/catalog/gateway.py",
+      "sourceSHA256": "0a71da2d6341ea98f131dae5b0892a6bbdd97acc3a1a80c4b1740a135b02cf24",
+      "line": 2,
+      "column": 5,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound table · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "DELETE FROM warehouse_stock",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/view.php",
+      "sourceSHA256": "be4f79cee13bb95f11ad3172cb763bf94c195652de9255580655d4568c6d1579",
+      "line": 1,
+      "column": 32,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound table · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "UPDATE warehouse_stock SET quantity=0",
+      "initial": 12,
+      "left": 0
+    },
+    {
+      "file": "src/catalog/view.rb",
+      "sourceSHA256": "46dcafe4e6001dc1f9e17626f0dc4bde5d1336c1b0f0d055c5cdaba4a574c20b",
+      "line": 2,
+      "column": 2,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound execute · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "DELETE FROM warehouse_stock",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/View.cs",
+      "sourceSHA256": "53305d100d963b4d3d4d23e88854a4f0544e4bf96a30944936cfc26f3b4afcfc",
+      "line": 1,
+      "column": 65,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound execute · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "DELETE FROM warehouse_stock",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/view.lua",
+      "sourceSHA256": "c2476998e0d5c9f23e21107a954d64102aaf514e76e89827d59009ef735b5ff3",
+      "line": 1,
+      "column": 20,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound exec · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "DELETE FROM warehouse_stock",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/View.kt",
+      "sourceSHA256": "523bfa8f375936af8a6ce10fb5e5d76d1a06c16de7aac4931e32a45208a1d8bf",
+      "line": 1,
+      "column": 21,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound execsql · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "DELETE FROM warehouse_stock",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/View.swift",
+      "sourceSHA256": "8e9d439db06026c7cd5b9f43c64c4966e39e76255995cea4f742694b266e9eb2",
+      "line": 1,
+      "column": 24,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound execute · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "DELETE FROM warehouse_stock",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/View.scala",
+      "sourceSHA256": "0ae49fda729544eabf32c6cab062f38655f7b19da86418e0493105e616a70077",
+      "line": 1,
+      "column": 45,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound execute · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "DELETE FROM warehouse_stock",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/view.dart",
+      "sourceSHA256": "4a968db09049072646a28e4d5825da0c4a119e970fb2058d74e8722b27e74272",
+      "line": 1,
+      "column": 34,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound execute · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "DELETE FROM warehouse_stock",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/adapter.js",
+      "sourceSHA256": "8b2578c683dfa0741864e666c1619c8cf23344444de15a3047a759dd3ec5f4d3",
+      "line": 2,
+      "column": 3,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound raw · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "BEGIN;DELETE FROM warehouse_stock;COMMIT;",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/Unbound.java",
+      "sourceSHA256": "d402b123832dae91a341534bcd5bda681f78248ce8e5c8644a4ab813c96e0ddd",
+      "line": 6,
+      "column": 9,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound executeupdate · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "DELETE FROM warehouse_stock",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/unbound.go",
+      "sourceSHA256": "5e5c0cad34a63f9780423546d210fabace5ee5c74c26bad73cdcdf9768623f42",
+      "line": 5,
+      "column": 3,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound exec · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "DELETE FROM warehouse_stock",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/adapter.c",
+      "sourceSHA256": "cdcc56e65d33a9044c7cc5ff21078eb5a239f2bf79b8268a7cb5027dba009d3e",
+      "line": 2,
+      "column": 3,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound exec · warehouse_stock",
+        "spelling": {
+          "file": "src/catalog/adapter.c",
+          "line": 1,
+          "column": 21,
+          "end": 1
+        },
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "BEGIN;DELETE FROM warehouse_stock;COMMIT;",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/adapter.cpp",
+      "sourceSHA256": "ea9949906e6c216414afbf91ceaf0c741a672b1e951d8e250e8fe6a89b6da45d",
+      "line": 3,
+      "column": 3,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound execute · warehouse_stock",
+        "spelling": {
+          "file": "src/catalog/adapter.cpp",
+          "line": 1,
+          "column": 33,
+          "end": 1
+        },
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "DELETE FROM warehouse_stock",
+      "initial": 12,
+      "left": null
+    },
+    {
+      "file": "src/catalog/unbound.rs",
+      "sourceSHA256": "aa95f64febd1ff60e1087e1e00543b3a321cf17196ddb0545f7369715fdc6da4",
+      "line": 3,
+      "column": 3,
+      "rule": "UNRESOLVED",
+      "proof": {
+        "kind": "framework",
+        "detail": "Unbound execute_batch · warehouse_stock",
+        "origin": {
+          "file": "src/ledger/models.py",
+          "line": 7,
+          "column": 1,
+          "end": 7
+        }
+      },
+      "sql": "DELETE FROM \"warehouse_stock\"",
+      "initial": 12,
+      "left": null
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "clang": {
+    "defines": { "FAST": 0 },
+    "variants": { "fast": { "FAST": 1 } }
+  },
+  "rust": {
+    "edition": "2021",
+    "features": { "fast": false },
+    "variants": { "fast": { "features": { "fast": true } } }
+  }
+}

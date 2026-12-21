@@ -1,0 +1,13 @@
+WRITE quarantine ONLY via returns · src/returns/intake.py#Receive
+Never mutate src/ledger/quarantine.py#Returned outside returns. Run invaria check after editing.
+CALL src/orders/returning.py:5
+    return Receive(sku, quantity)
+ENTRY src/returns/intake.py:4-9
+def Receive(sku: str, quantity: int) -> bool:
+    """退货待检"""
+    if quantity <= 0:
+        return False
+    _record(sku, quantity)
+    return True
+WRITE via Receive → _record src/returns/intake.py:13
+    Returned[sku] = Returned.get(sku, 0) + quantity
