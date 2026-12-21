@@ -96,7 +96,7 @@ CI 将差异写入 `eval-diff.json`。可用[负对照](../../compiler/test/eval
 
 <!-- invaria:eval -->
 
-0.6.0 共核对 1460 项测评结果。
+0.6.0 共核对 1520 项测评结果。
 
 | 测评组 | 项数 |
 | --- | ---: |
@@ -106,8 +106,8 @@ CI 将差异写入 `eval-diff.json`。可用[负对照](../../compiler/test/eval
 | C++ 生命周期 | 94 |
 | Python 绑定与反射 | 20 |
 | C# 委托与反射 | 60 |
-| TypeScript 动态调用 | 82 |
-| JavaScript 动态调用 | 82 |
+| TypeScript 动态调用 | 112 |
+| JavaScript 动态调用 | 112 |
 | 多语言程序对照 | 92 |
 | 架构规则 | 45 |
 | 导航 | 38 |
@@ -116,7 +116,7 @@ CI 将差异写入 `eval-diff.json`。可用[负对照](../../compiler/test/eval
 | CLI 命令 | 24 |
 | MCP 工具 | 12 |
 | 数据库 | 618 |
-| 合计 | 1460 |
+| 合计 | 1520 |
 
 <!-- /invaria:eval -->
 

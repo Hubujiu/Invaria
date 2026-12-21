@@ -676,5 +676,255 @@
         -2
       ]
     }
+  },
+  "tsParameters": {
+    "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+    "balances": {
+      "paramAlias": [
+        11,
+        10
+      ],
+      "paramApply": [
+        11,
+        10
+      ],
+      "paramArrow": [
+        11,
+        10
+      ],
+      "paramBound": [
+        11,
+        10
+      ],
+      "paramChoice": [
+        11,
+        11
+      ],
+      "paramDifferent": [
+        10,
+        8
+      ],
+      "paramDirect": [
+        11,
+        10
+      ],
+      "paramErased": [
+        11,
+        10
+      ],
+      "paramFieldDefault": [
+        11,
+        10
+      ],
+      "paramFirstPlain": [
+        12,
+        12
+      ],
+      "paramForward": [
+        11,
+        10
+      ],
+      "paramForwardPlain": [
+        12,
+        12
+      ],
+      "paramLater": [
+        11,
+        10
+      ],
+      "paramMaybeDefault": [
+        11,
+        11
+      ],
+      "paramMixed": [
+        11,
+        10
+      ],
+      "paramNested": [
+        11,
+        10
+      ],
+      "paramNestedAlias": [
+        11,
+        10
+      ],
+      "paramNestedChoice": [
+        11,
+        11
+      ],
+      "paramNestedDefault": [
+        11,
+        10
+      ],
+      "paramNestedPlain": [
+        12,
+        12
+      ],
+      "paramOmitted": [
+        11,
+        10
+      ],
+      "paramOverride": [
+        12,
+        12
+      ],
+      "paramPlain": [
+        12,
+        12
+      ],
+      "paramRepeat": [
+        10,
+        8
+      ],
+      "paramRest": [
+        11,
+        10
+      ],
+      "paramRestClass": [
+        12,
+        12
+      ],
+      "paramSecond": [
+        11,
+        10
+      ],
+      "paramShorthand": [
+        11,
+        10
+      ],
+      "paramUndefined": [
+        11,
+        10
+      ],
+      "paramVoid": [
+        11,
+        10
+      ]
+    }
+  },
+  "jsParameters": {
+    "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+    "balances": {
+      "paramAlias": [
+        11,
+        10
+      ],
+      "paramApply": [
+        11,
+        10
+      ],
+      "paramArrow": [
+        11,
+        10
+      ],
+      "paramBound": [
+        11,
+        10
+      ],
+      "paramChoice": [
+        11,
+        11
+      ],
+      "paramDifferent": [
+        10,
+        8
+      ],
+      "paramDirect": [
+        11,
+        10
+      ],
+      "paramErased": [
+        11,
+        10
+      ],
+      "paramFieldDefault": [
+        11,
+        10
+      ],
+      "paramFirstPlain": [
+        12,
+        12
+      ],
+      "paramForward": [
+        11,
+        10
+      ],
+      "paramForwardPlain": [
+        12,
+        12
+      ],
+      "paramLater": [
+        11,
+        10
+      ],
+      "paramMaybeDefault": [
+        11,
+        11
+      ],
+      "paramMixed": [
+        11,
+        10
+      ],
+      "paramNested": [
+        11,
+        10
+      ],
+      "paramNestedAlias": [
+        11,
+        10
+      ],
+      "paramNestedChoice": [
+        11,
+        11
+      ],
+      "paramNestedDefault": [
+        11,
+        10
+      ],
+      "paramNestedPlain": [
+        12,
+        12
+      ],
+      "paramOmitted": [
+        11,
+        10
+      ],
+      "paramOverride": [
+        12,
+        12
+      ],
+      "paramPlain": [
+        12,
+        12
+      ],
+      "paramRepeat": [
+        10,
+        8
+      ],
+      "paramRest": [
+        11,
+        10
+      ],
+      "paramRestClass": [
+        12,
+        12
+      ],
+      "paramSecond": [
+        11,
+        10
+      ],
+      "paramShorthand": [
+        11,
+        10
+      ],
+      "paramUndefined": [
+        11,
+        10
+      ],
+      "paramVoid": [
+        11,
+        10
+      ]
+    }
   }
 }

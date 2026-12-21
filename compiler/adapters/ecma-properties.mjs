@@ -1,12 +1,19 @@
+import {parameterPatterns} from './ecma-parameters.mjs'
+
 // A property read or assignment can execute code even without a syntactic
 // call. The TypeChecker supplies the declarations, a concrete construction
 // or a closed literal supplies the actual receiver.
 export function propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,outer,literal,
-  declarations,api,stableValue,constructions,consumed,replaced,possible,modified}){
+  declarations,api,stableValue,constructions,consumed,replaced,possible,modified,argumentsOf,assignments,symbol,isConst}){
   const keys=new Set()
   for(const d of declarations.keys())if(ts.isAccessor(d))
     keys.add(d.name.text??(ts.isComputedPropertyName(d.name)&&literal(d.name.expression)))
-  if(!keys.size)return ()=>{}
+  if(!keys.size)return {implicit:()=>{}}
+  const reviewed=new Set()
+  function uncertain(site,message){
+    if(!reviewed.has(site))problem(site,message)
+    reviewed.add(site)
+  }
   const candidates=(type,name)=>{
     const properties=name?[type.getProperty(name)]:type.getProperties()
     return properties.flatMap(p=>p?.declarations?.filter(d=>ts.isAccessor(d)&&declarations.has(d))??[])
@@ -23,15 +30,15 @@ export function propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,
     const declarationsByReceiver=choices.map(n=>candidates(checker.getTypeAtLocation(n),name))
     if(!declarationsByReceiver.some(ds=>ds.length)&&!possible(receiver,name,ts.isAccessor))return
     consume(site)
-    const uncertain=()=>problem(site,'Dynamic property access requires a concrete accessor')
+    const unknown=()=>uncertain(site,'Dynamic property access requires a concrete accessor')
     if(!choices.length||!name||extra||replaced.has(name)||replaced.has('*')||
         literal&&value.properties.some(p=>ts.isSpreadAssignment(p)||p.name.text==='__proto__'||
-          ts.isComputedPropertyName(p.name)))return uncertain()
+          ts.isComputedPropertyName(p.name)))return unknown()
     const result=[]
     for(const op of ops){
       const match=op==='get'?ts.isGetAccessorDeclaration:ts.isSetAccessorDeclaration
       const methods=new Set(declarationsByReceiver.map(ds=>ds.find(match)))
-      if(methods.size!==1)return uncertain()
+      if(methods.size!==1)return unknown()
       const [d]=methods
       if(!d)continue // e.g. reading a setter-only property never invokes its setter
       result.push({to:declarations.get(d),proof:{kind:via?'reflection':'dispatch',
@@ -47,6 +54,16 @@ export function propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,
     const key=n.propertyName??n.name
     return key&&(ts.isComputedPropertyName(key)?literal(key.expression):key.text)
   }
+  function sourceOf(item,fallback){
+    if(!item)return fallback?{receiver:unwrap(fallback)}:{}
+    const value=unwrap(item)
+    if(!fallback)return {receiver:value}
+    const key=ts.isIdentifier(value)&&checker.getSymbolAtLocation(value)
+    if(ts.isVoidExpression(value)||key&&checker.isUndefinedSymbol(key))return {receiver:unwrap(fallback)}
+    const known=stableValue(value)
+    if(constructions(value)?.size||known&&ts.isObjectLiteralExpression(known))return {receiver:value}
+    return {type:checker.getTypeAtLocation(value),item,fallback}
+  }
   function nested(site,{receiver,type},name){
     const fallback=ts.getInitializerOfBindingOrAssignmentElement(site)
     const obj=receiver&&stableValue(receiver)
@@ -58,13 +75,8 @@ export function propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,
       const source=obj.properties.findLast(p=>p.name.text===name)
       const item=source&&(ts.isPropertyAssignment(source)?source.initializer:
         ts.isShorthandPropertyAssignment(source)?source.name:undefined)
-      if(item&&!modified(checker.getTypeAtLocation(obj).getProperty(name))&&!replaced.has(name)&&!replaced.has('*')){
-        const value=unwrap(item)
-        const key=ts.isIdentifier(value)&&checker.getSymbolAtLocation(value)
-        if(fallback&&(ts.isVoidExpression(value)||key&&checker.isUndefinedSymbol(key)))return {receiver:unwrap(fallback)}
-        const known=stableValue(value)
-        if(!fallback||constructions(value)?.size||known&&ts.isObjectLiteralExpression(known))return {receiver:value}
-      }
+      if(item&&!modified(checker.getTypeAtLocation(obj).getProperty(name))&&!replaced.has(name)&&!replaced.has('*'))
+        return sourceOf(item,fallback)
       return {type:child,item,fallback}
     }
     return {type:child,fallback}
@@ -72,6 +84,10 @@ export function propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,
   function pattern(site,source){
     const rest=ts.getRestIndicatorOfBindingOrAssignmentElement(site)
     const name=rest?undefined:keyOf(site)
+    if(source.opaque){
+      if(!name||keys.has(name))uncertain(site,'Unverified argument for destructured parameter')
+      return
+    }
     const target=ts.getTargetOfBindingOrAssignmentElement(site)
     if(target&&ts.isObjectBindingOrAssignmentPattern(target))
       patterns.set(target,nested(site,source,name))
@@ -80,7 +96,7 @@ export function propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,
       const types=type?.isUnionOrIntersection()?type.types:type?[type]:[]
       if(types.some(t=>candidates(t,name).length)||[item,fallback].some(n=>n&&possible(n,name,ts.isAccessor))){
         consume(site)
-        problem(site,'Nested destructuring requires a concrete accessor')
+        uncertain(site,'Destructuring requires a concrete accessor')
       }
       return
     }
@@ -100,7 +116,7 @@ export function propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,
     }
     return effect(site,receiver,name,['get'])
   }
-  return function implicit(n){
+  function implicit(n){
     if(consumed.has(n))return
     if(ts.isVariableDeclaration(n)&&n.initializer&&ts.isObjectBindingPattern(n.name))
       patterns.set(n.name,{receiver:unwrap(n.initializer)})
@@ -145,4 +161,7 @@ export function propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,
       return effect(n,unwrap(receiver),literal(key),[op],'Reflect.'+op,n.arguments.length!==(op==='set'?3:2))
     }
   }
+  const parameters=parameterPatterns(ts,{declarations,checker,argumentsOf,sourceOf,unwrap,at,modified,assignments,symbol,isConst,
+    pattern,patterns,reviewed,uncertain,consumed})
+  return {implicit,parameters}
 }

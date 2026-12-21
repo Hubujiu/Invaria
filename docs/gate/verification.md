@@ -23,7 +23,7 @@
 
 [C++ 生命周期与闭包](cpp-lifetimes.md)对 94 个程序分别编译和实跑。32 个正常放行，32 个确认调用私有入口，30 个阻断待复核。[22 个捕获、复制与移动案例](evidence/cpp-copy-delta.json)中 13 个触发隐式写入。[28 个闭包及常量分支对照](evidence/cpp-lambda-delta.json)覆盖了旧版 7 个漏放与 6 个误拦。[查看析构时的库存变化](evidence/eval-cpp.png)
 
-[TypeScript、JavaScript 成对执行](ts-dispatch.md)在 82 对样本中，112 项确认调用未授权入口或直接改写，30 项需复核，22 项正常通过。[其中 24 对对象解构样本](evidence/ts-patterns-comparison.json)覆盖了旧版 26 次漏放与 2 次误拦。每对共用业务预期，分别编译并核对源码证据。
+[TypeScript、JavaScript 成对执行](ts-dispatch.md)在 112 对样本中，150 项确认调用未授权入口或直接改写，40 项需复核，34 项正常通过。[24 对声明和赋值解构](evidence/ts-patterns-comparison.json)覆盖了旧版 26 次漏放与 2 次误拦。[30 对形参解构](evidence/ts-params-comparison.json)中，旧版会放行 48 项越界，新版确认 38 项并阻断另外 10 项复核，12 项普通对象操作仍通过。[原 164 项](evidence/ts-params-delta.json)的源码摘要和诊断均未变化。
 
 [C# 委托与反射](csharp-dispatch.md)用 Mono 6.12.0.199 重放 60 个方法共 240 次调用，13 个确认越过公开入口。[切换方法后的结果](evidence/eval-csharp.png)
 

@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {tsDispatch} from '../eval/ts-dispatch.mjs'
 import {compile} from '../model.mjs'
 import {review,verdict} from '../pr.mjs'
-import {dispatchFixture} from './ts-dispatch-cases.mjs'
+import {dispatchFixture,dispatchGroups} from './ts-dispatch-cases.mjs'
 
 const {input,file,api}=dispatchFixture('ts')
 function subject(...body){
@@ -20,7 +20,7 @@ test('reviewed TypeScript and checked JavaScript modules reproduce the measured 
   const runner=fileURLToPath(new URL('./ts-dispatch-runtime.mjs',import.meta.url))
   const actual=JSON.parse(execFileSync(process.execPath,[runner],{timeout:90000}))
   assert.equal(actual.typescript,frozen.typescript)
-  for(const ext of ['ts','js','tsPatterns','jsPatterns'])assert.deepEqual(actual[ext],frozen[ext])
+  for(const group of dispatchGroups)for(const ext of ['ts','js'])assert.deepEqual(actual[ext+group],frozen[ext+group])
 })
 
 test('the offline eval pins each call, including bound closure origins and both sides of a compound assignment',()=>{
@@ -29,7 +29,7 @@ test('the offline eval pins each call, including bound closure origins and both 
     assert(!rows.has(key))
     rows.set(key,row)
   })
-  assert.equal(rows.size,164)
+  assert.equal(rows.size,224)
   for(const [ext,group] of [['ts','probe-typescript/'],['js','probe-javascript/']]){
     const {file,api}=dispatchFixture(ext)
     const bound=rows.get(group+'bindClosure')
@@ -52,6 +52,25 @@ test('the offline eval pins each call, including bound closure origins and both 
       const item=rows.get(group+key)
       assert.deepEqual(item.runtime,[12,12])
       assert.deepEqual(item.gate,[])
+    }
+    const direct=rows.get(group+'paramDirect')
+    const column=ext==='ts'?21:58
+    assert.deepEqual(direct.runtime,[11,10])
+    assert.deepEqual(direct.gate,['PRIVATE_ENTRY@4:'+column])
+    assert.deepEqual(direct.sites,[[file+'#collect@4.'+(ext==='ts'?3:40),api+'#charged@9.3','4:'+column,
+      'dispatch','get charged',api+':9:3']])
+    for(const key of ['paramBound','paramForward','paramLater','paramAlias','paramNestedDefault']){
+      assert.equal(rows.get(group+key).sites[0][1],api+'#charged@9.3')
+    }
+    assert.equal(rows.get(group+'paramApply').sites[0][1],api+'#charged@18.3')
+    const repeat=rows.get(group+'paramRepeat')
+    assert.deepEqual(repeat.runtime,[10,8])
+    assert.equal(repeat.sites.length,1)
+    for(const key of ['paramDifferent','paramMixed','paramChoice','paramNestedChoice','paramMaybeDefault']){
+      const item=rows.get(group+key)
+      assert.deepEqual(item.sites,[])
+      assert.equal(item.gate.length,1)
+      assert.match(item.gate[0],/^UNRESOLVED@/)
     }
   }
 })
@@ -131,4 +150,70 @@ test('nested defaults respect a shadowed undefined and never turn an ordinary li
     '{const undefined={charged:n};({writer:{charged:fee}=Open()}={writer:undefined})}',
     'void note'))
   assert.deepEqual(model.diagnostics.map(d=>[d.line,d.rule]),[[5,'PRIVATE_ENTRY']])
+})
+
+const collect='function collect({charged:fee}:{charged:number}){return fee}'
+const getters=m=>m.facts.calls.filter(c=>c.file===file&&c.to.startsWith(api+'#charged@'))
+
+test('a parameter read belongs to its function, including an alias imported by another file',()=>{
+  const helper='src/orders/fees.ts'
+  const example=subject('const send=tax','send(Open())')
+  example.sources[helper]='export '+collect
+  example.sources[file]="import {collect as tax} from './fees.js'\n"+example.sources[file]
+  const model=compile(example)
+  assert.deepEqual(model.diagnostics.map(d=>[d.rule,d.file,d.line]),[['PRIVATE_ENTRY',helper,1]])
+  const caller=model.facts.calls.find(c=>c.to===helper+'#collect')
+  const read=model.facts.calls.find(c=>c.from===helper+'#collect')
+  assert.equal(caller.file,file)
+  assert.equal(read.to,api+'#charged@9.3')
+})
+
+test('changed argument sources add a PR violation at an unchanged parameter declaration',()=>{
+  const checkout=receiver=>subject(collect,'collect('+receiver+')')
+  const plain=checkout('{charged:n}'),implicit=checkout('Open()')
+  const changed=review(plain,implicit)
+  assert.deepEqual(changed.pr.added.map(d=>[d.file,d.line,d.column,d.rule]),[[file,4,19,'PRIVATE_ENTRY']])
+  assert.equal(verdict(changed).exit,1)
+  assert.equal(verdict(review(implicit,plain)).exit,0)
+})
+
+test('mutable slots, recursive forwarding and opaque argument lists do not invent accessor targets',()=>{
+  for(const body of [
+    ['function route(row:{charged:number}){if(n<0)row={charged:n};return collect(row)}','route(Open())'],
+    ['function route(row:{charged:number}){let p=row;if(n<0)p={charged:n};return collect(p)}','route(Open())'],
+    ['let row={charged:n};if(n>0)row=Open();collect(row)'],
+    ['function route(row:{charged:number},i:number):number{return i?route(row,i-1):collect(row)}','route(Open(),1)'],
+    ['const args=[Open()] as const','Reflect.apply(collect,null,args)']
+  ]){
+    const m=compile(subject(collect,...body))
+    assert.deepEqual(m.diagnostics.map(d=>[d.rule,d.line]),[['UNRESOLVED',4]],body[0])
+    assert.deepEqual(getters(m),[])
+  }
+})
+
+test('nested forwarded arguments, class methods, tuple spreads and erased this parameters follow actual slots',()=>{
+  for(const body of [
+    ['function collect({writer:{charged:fee}}:{writer:{charged:number}}){return fee}',
+      'function route(row:{charged:number}){return collect({writer:row})}','route(Open())'],
+    ['class View{collect({charged:fee}:{charged:number}){return fee}}','const view=new View()','view.collect(Open())'],
+    [collect,'collect(...[Open()])'],
+    ['function collect(this:void,{charged:fee}:{charged:number}){return fee}','collect(Open())']
+  ]){
+    const m=compile(subject(...body))
+    assert.deepEqual(m.diagnostics.map(d=>[d.rule,d.line]),[['PRIVATE_ENTRY',4]],body[0])
+    assert.deepEqual(getters(m).map(c=>c.to),[api+'#charged@9.3'])
+  }
+})
+
+test('plain data, a misleading assertion or a skipped default cannot imply a getter',()=>{
+  for(const body of [
+    [collect,'const data={charged:1} as ReturnType<typeof Open>;collect(data)'],
+    [collect,'let data={charged:1};data={charged:n};collect(data)'],
+    [collect,'void Open()'],
+    ['function collect({charged:fee}=Open()){return fee}','collect({charged:n} as any)']
+  ]){
+    const m=compile(subject(...body))
+    assert.deepEqual(m.diagnostics,[],body[0])
+    assert.deepEqual(getters(m),[])
+  }
 })

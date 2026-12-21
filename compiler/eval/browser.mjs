@@ -118,6 +118,23 @@ try {
     await page.locator('details[open][id="case/probe-javascript/assignmentNamed"]').waitFor({state:'visible'})
     assert.match(await opened.innerText(),/12 → 11 → 10.*charged:fee.*get charged/s)
     await page.locator('button').click()
+    for(const [item,expected] of [
+      ['paramDirect',/违规拦截.*12 → 11 → 10.*PRIVATE_ENTRY@4:(21|58).*charged:fee.*collect\(Open\(\)\).*get charged/s],
+      ['paramChoice',/需复核.*12 → 11 → 11.*UNRESOLVED@.*collect\(n>0/s],
+      ['paramPlain',/未见违规.*12 → 12 → 12.*collect\(\{charged:n\}/s]
+    ]){
+      await page.goto(url+'#case/probe-typescript/'+item)
+      for(const lang of ['typescript','javascript']){
+        const detail=page.locator('details[open][id="case/probe-'+lang+'/'+item+'"]')
+        await detail.waitFor({state:'visible'})
+        await count(1)
+        const caption=await detail.innerText()
+        assert.match(caption,expected)
+        if(item==='paramDirect')assert(caption.includes('PRIVATE_ENTRY@4:'+(lang==='typescript'?21:58)))
+        if(lang==='typescript')await detail.locator('a[href="#case/probe-javascript/'+item+'"]').click()
+      }
+      await page.locator('button').click()
+    }
     await page.locator('select').selectOption('probe-csharp')
     await count(result.summary.categories['probe-csharp'])
     await page.locator('nav a[href="#case/probe-csharp/BoundChoice"]').click()

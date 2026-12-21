@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import ts from 'typescript'
 import {compile} from '../model.mjs'
 import {strictJSON} from '../snapshot.mjs'
-import {dispatchFixture} from '../test/ts-dispatch-cases.mjs'
+import {dispatchFixture,dispatchGroups} from '../test/ts-dispatch-cases.mjs'
 
 const at=s=>s.line+':'+s.column
 const address=s=>s.file+':'+at(s)
@@ -16,11 +16,10 @@ export function tsDispatch(record){
   const actual=strictJSON(readFileSync(new URL(name,import.meta.url),'utf8'),name)
   assert.equal(actual.typescript,ts.version)
   assert.match(actual.node,/^v[0-9]+\.[0-9]+\.[0-9]+$/)
-  assert.deepEqual(actual.ts.balances,actual.js.balances)
-  assert.deepEqual(actual.tsPatterns.balances,actual.jsPatterns.balances)
-  for(const patterns of [false,true])for(const [ext,group] of [['ts','probe-typescript'],['js','probe-javascript']]){
-    const {input,file,api,ledger,probes,sourceSHA256}=dispatchFixture(ext,patterns)
-    const observation=actual[patterns?ext+'Patterns':ext]
+  for(const suite of dispatchGroups)assert.deepEqual(actual['ts'+suite].balances,actual['js'+suite].balances)
+  for(const suite of dispatchGroups)for(const [ext,group] of [['ts','probe-typescript'],['js','probe-javascript']]){
+    const {input,file,api,ledger,probes,sourceSHA256}=dispatchFixture(ext,suite)
+    const observation=actual[ext+suite]
     const {balances}=observation
     assert.equal(sourceSHA256,observation.sourceSHA256,group+' runtime sources changed')
     assert.deepEqual(Object.keys(balances).sort(),probes.map(c=>c.name).sort())

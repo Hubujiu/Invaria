@@ -6,13 +6,13 @@ import path from 'node:path'
 import os from 'node:os'
 import {execFileSync} from 'node:child_process'
 import ts from 'typescript'
-import {dispatchFixture} from './ts-dispatch-cases.mjs'
+import {dispatchFixture,dispatchGroups} from './ts-dispatch-cases.mjs'
 import {json} from '../snapshot.mjs'
 
 const expected={guard:[9,9],debit:[9,11],assign:[3,-2],charge:[11,10],add:[15,13],read:[12,12],
-  maybe:[11,11],twice:[6,10],some:[3,3]}
-function observe(ext,patterns=false){
-  const {input,sourceSHA256,probes}=dispatchFixture(ext,patterns)
+  maybe:[11,11],twice:[6,10],some:[3,3],twiceCharge:[10,8]}
+function observe(ext,suite){
+  const {input,sourceSHA256,probes}=dispatchFixture(ext,suite)
   const cwd=fs.mkdtempSync(path.join(os.tmpdir(),'invaria-ts-dispatch-'))
   try{
     const files=Object.entries(input.sources).map(([name,code])=>{
@@ -48,8 +48,9 @@ process.stdout.write(JSON.stringify(balances))`)
 }
 
 assert.equal(process.argv.length,2)
-const results={typescript:ts.version,node:process.version,ts:observe('ts'),js:observe('js'),
-  tsPatterns:observe('ts',true),jsPatterns:observe('js',true)}
-assert.deepEqual(results.ts.balances,results.js.balances)
-assert.deepEqual(results.tsPatterns.balances,results.jsPatterns.balances)
+const results={typescript:ts.version,node:process.version}
+for(const suite of dispatchGroups){
+  for(const ext of ['ts','js'])results[ext+suite]=observe(ext,suite)
+  assert.deepEqual(results['ts'+suite].balances,results['js'+suite].balances)
+}
 process.stdout.write(json(results))

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { cases as repeated, separate, source as drizzleSource } from '../test/drizzle-audit.mjs'
 import { specimen, file as drizzleFile } from '../test/drizzle-cases.mjs'
 import { goMethodFixture, client as goClient } from '../test/go-method-cases.mjs'
-import { dispatchFixture } from '../test/ts-dispatch-cases.mjs'
+import { dispatchFixture, dispatchGroups } from '../test/ts-dispatch-cases.mjs'
 import { csharpFixture,client as csClient } from '../test/csharp-cases.mjs'
 import { pythonFixture,client as pythonClient } from '../test/python-dispatch-cases.mjs'
 import { cases as capturedCopies } from '../test/lambda-copy-cases.mjs'
@@ -137,8 +137,8 @@ function dispatchDetail(sample,o,section){
   return {why,status,summary:'库存 '+balances,body:test+evidence}
 }
 function scriptSources(ext){
-  return new Map([false,true].map(patterns=>{
-    const fixture=dispatchFixture(ext,patterns)
+  return new Map(dispatchGroups.map(suite=>{
+    const fixture=dispatchFixture(ext,suite)
     return [fixture.sourceSHA256,fixture]
   }))
 }

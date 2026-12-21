@@ -1,0 +1,3324 @@
+{
+  "base": "ef02688",
+  "totals": {
+    "before": {
+      "miss": 48,
+      "allowed": 12
+    },
+    "after": {
+      "precise": 38,
+      "allowed": 12,
+      "review": 10
+    }
+  },
+  "data": [
+    {
+      "id": "ts-paramDirect",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "915ce43b6fb292429bd807e40a6113dc20a9b270bb54d02ead5c42455cfbc43f",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@4.3",
+            5,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            5,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            4,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            4,
+            21
+          ],
+          [
+            "src/orders/checkout.ts#collect@4.3",
+            5,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            5,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramShorthand",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "d28403c729695081024a44e6f66a7705fea79e684e1f7e663629f9bff5c140a4",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@8.3",
+            9,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Panel",
+            9,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            8,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@18.3",
+            8,
+            21
+          ],
+          [
+            "src/orders/checkout.ts#collect@8.3",
+            9,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Panel",
+            9,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramAlias",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "c2d02dc7853d7a549a6085b501e06e65dd9c60f29f8bf04ea7b25a71597363b3",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.ts#Open",
+            14,
+            11
+          ],
+          [
+            "src/orders/checkout.ts#collect@12.3",
+            16,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            12,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            12,
+            21
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            14,
+            11
+          ],
+          [
+            "src/orders/checkout.ts#collect@12.3",
+            16,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramLater",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "5d542f885ad9dc52a78f7cce2048689c432217ad37dc47dfda8f9e603cc9dcea",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@20.3",
+            19,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            19,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            20,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@20.3",
+            19,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            19,
+            11
+          ],
+          [
+            "src/inventory/api.ts#charged@9.3",
+            20,
+            21
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramFieldDefault",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "bd9a5e58cb0e0b7a1f3800428ef7ace541db6ad97060f08a2fd6f190db505be4",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@23.3",
+            24,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Panel",
+            24,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            23,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@18.3",
+            23,
+            21
+          ],
+          [
+            "src/orders/checkout.ts#collect@23.3",
+            24,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Panel",
+            24,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramOmitted",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "6fc63206476939debb86fa7aadf5c1712ad873c3198713988de45a612d0e96b3",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.ts#Open",
+            27,
+            51
+          ],
+          [
+            "src/orders/checkout.ts#collect@27.3",
+            28,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            27,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            27,
+            21
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            27,
+            51
+          ],
+          [
+            "src/orders/checkout.ts#collect@27.3",
+            28,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramUndefined",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "3d9659d6c1b27cd4f89d52afcfcc544ec659aad41343170f27098bc2f9b9d5bf",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.ts#Open",
+            31,
+            51
+          ],
+          [
+            "src/orders/checkout.ts#collect@31.3",
+            32,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            31,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            31,
+            21
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            31,
+            51
+          ],
+          [
+            "src/orders/checkout.ts#collect@31.3",
+            32,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramVoid",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "e2fb3a6033f6f7f55568b6500aa27e543d472a94b72958bf7c3f04047a66e16f",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.ts#Open",
+            35,
+            51
+          ],
+          [
+            "src/orders/checkout.ts#collect@35.3",
+            36,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            35,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            35,
+            21
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            35,
+            51
+          ],
+          [
+            "src/orders/checkout.ts#collect@35.3",
+            36,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramOverride",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "2241e76ad8b4e937e8e95506d985542219043198f6fc96274916bee098d5bd96",
+      "runtime": [
+        12,
+        12
+      ],
+      "before": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.ts#Open",
+            39,
+            51
+          ],
+          [
+            "src/orders/checkout.ts#collect@39.3",
+            40,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.ts#Open",
+            39,
+            51
+          ],
+          [
+            "src/orders/checkout.ts#collect@39.3",
+            40,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramNested",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "2533f3596fdfae42c76879bd5b6731b1d9748ce0132b31b3ce50c514fc58c492",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@43.3",
+            44,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            44,
+            19
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            43,
+            29
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            43,
+            29
+          ],
+          [
+            "src/orders/checkout.ts#collect@43.3",
+            44,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            44,
+            19
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramNestedAlias",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "598a3735ca6e73e57e656025e8f0d21d9766d178e9b12483713eccbeb616e9e1",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.ts#Panel",
+            48,
+            16
+          ],
+          [
+            "src/orders/checkout.ts#collect@47.3",
+            50,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            47,
+            29
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@18.3",
+            47,
+            29
+          ],
+          [
+            "src/inventory/api.ts#Panel",
+            48,
+            16
+          ],
+          [
+            "src/orders/checkout.ts#collect@47.3",
+            50,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramNestedDefault",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "81f67057bca2acac43dc1037292257d2b432a30a558b7c3e74c47ca10122cfb9",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.ts#Open",
+            53,
+            42
+          ],
+          [
+            "src/orders/checkout.ts#collect@53.3",
+            54,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            53,
+            29
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            53,
+            29
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            53,
+            42
+          ],
+          [
+            "src/orders/checkout.ts#collect@53.3",
+            54,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramNestedPlain",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "6b63119ef4f43d143bad109c0d07b18d25b2ad87a37a3093fcdab64a5f2e4cb1",
+      "runtime": [
+        12,
+        12
+      ],
+      "before": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@57.3",
+            58,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@57.3",
+            58,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramErased",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "ee03d259ce14fb4431da72900ac4ccb697025052edc4cd1d2953ffbfba6eaa88",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.ts#Open",
+            62,
+            12
+          ],
+          [
+            "src/orders/checkout.ts#collect@61.3",
+            63,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            61,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            61,
+            21
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            62,
+            12
+          ],
+          [
+            "src/orders/checkout.ts#collect@61.3",
+            63,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramArrow",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "2ead0023fa87f6831dc3a62e65af6fba0558401d5a8f3fb5a8a694e6b2f5d743",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@66.17",
+            67,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            67,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            66,
+            19
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            66,
+            19
+          ],
+          [
+            "src/orders/checkout.ts#collect@66.17",
+            67,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            67,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramSecond",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "60410e14aac4079383190975bfd5379fffa05f7c796afdb5c516558c81e5292e",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@70.3",
+            71,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            71,
+            13
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            70,
+            32
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            70,
+            32
+          ],
+          [
+            "src/orders/checkout.ts#collect@70.3",
+            71,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            71,
+            13
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramApply",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "075eddc03d9a2b2865c039afb73aa5dd6fcdb5b9a0ce67d3f2f4d9bd0f209e66",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@74.3",
+            75,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Panel",
+            75,
+            31
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            74,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@18.3",
+            74,
+            21
+          ],
+          [
+            "src/orders/checkout.ts#collect@74.3",
+            75,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Panel",
+            75,
+            31
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramBound",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "f39452d00ff40c08bd8c60f18866fb268452432c30e9fe0fba300c7426851ed5",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.ts#Open",
+            79,
+            32
+          ],
+          [
+            "src/orders/checkout.ts#collect@78.3",
+            80,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            78,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            78,
+            21
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            79,
+            32
+          ],
+          [
+            "src/orders/checkout.ts#collect@78.3",
+            80,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramForward",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "3c5fb85617bfd7ed5b1c990fea4a7f37b39733099e5a05c419e48e62290a8c24",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@83.3",
+            84,
+            63
+          ],
+          [
+            "src/orders/checkout.ts#route@84.3",
+            85,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            85,
+            9
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            83,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            83,
+            21
+          ],
+          [
+            "src/orders/checkout.ts#collect@83.3",
+            84,
+            63
+          ],
+          [
+            "src/orders/checkout.ts#route@84.3",
+            85,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            85,
+            9
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramForwardPlain",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "0f93f77a5ddec6450f98cf5987b5c963d87cf4872d5e96b0cffa852d23f7df7f",
+      "runtime": [
+        12,
+        12
+      ],
+      "before": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@88.3",
+            89,
+            63
+          ],
+          [
+            "src/orders/checkout.ts#route@89.3",
+            90,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@88.3",
+            89,
+            63
+          ],
+          [
+            "src/orders/checkout.ts#route@89.3",
+            90,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramRepeat",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "985df38519b2c261c4f55aebbf8d57f4a4c9678b20c56161dcf03ec3d24a654e",
+      "runtime": [
+        10,
+        8
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@93.3",
+            94,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            94,
+            11
+          ],
+          [
+            "src/orders/checkout.ts#collect@93.3",
+            95,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            95,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            93,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@9.3",
+            93,
+            21
+          ],
+          [
+            "src/orders/checkout.ts#collect@93.3",
+            94,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            94,
+            11
+          ],
+          [
+            "src/orders/checkout.ts#collect@93.3",
+            95,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            95,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramDifferent",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "0953af7ffd3cde0a505505b4445c49ccb8e592c60315d4046bf95f916c0eafad",
+      "runtime": [
+        10,
+        8
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@98.3",
+            99,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            99,
+            11
+          ],
+          [
+            "src/orders/checkout.ts#collect@98.3",
+            100,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Panel",
+            100,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "review",
+        "gate": [
+          [
+            "UNRESOLVED",
+            "src/orders/checkout.ts",
+            98,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@98.3",
+            99,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            99,
+            11
+          ],
+          [
+            "src/orders/checkout.ts#collect@98.3",
+            100,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Panel",
+            100,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramMixed",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "e722eedfe5497833d0d141c5c47f281bf8ce4a4b08a6e073527f660765a01e7f",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@103.3",
+            104,
+            3
+          ],
+          [
+            "src/orders/checkout.ts#collect@103.3",
+            105,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            105,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "review",
+        "gate": [
+          [
+            "UNRESOLVED",
+            "src/orders/checkout.ts",
+            103,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@103.3",
+            104,
+            3
+          ],
+          [
+            "src/orders/checkout.ts#collect@103.3",
+            105,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            105,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramChoice",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "afa4ca936ceaf76f574e6c4fac3dc629d64fd05bfc459e6212dd0c78add88a26",
+      "runtime": [
+        11,
+        11
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@108.3",
+            109,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            109,
+            15
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "review",
+        "gate": [
+          [
+            "UNRESOLVED",
+            "src/orders/checkout.ts",
+            108,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@108.3",
+            109,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            109,
+            15
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramMaybeDefault",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "f6788b7c86a1acf0260712a666fdcfd089add042b554406f6186b42df26b99b8",
+      "runtime": [
+        11,
+        11
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.ts#Open",
+            112,
+            51
+          ],
+          [
+            "src/orders/checkout.ts#collect@112.3",
+            113,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "review",
+        "gate": [
+          [
+            "UNRESOLVED",
+            "src/orders/checkout.ts",
+            112,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#Open",
+            112,
+            51
+          ],
+          [
+            "src/orders/checkout.ts#collect@112.3",
+            113,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramNestedChoice",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "dc6a3a903e79b665073e90bf07a60ae51b239350c54f6a363f96d46aef8f4533",
+      "runtime": [
+        11,
+        11
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@116.3",
+            117,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            117,
+            23
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "review",
+        "gate": [
+          [
+            "UNRESOLVED",
+            "src/orders/checkout.ts",
+            116,
+            29
+          ]
+        ],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@116.3",
+            117,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            117,
+            23
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramRest",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "938b0c86aeb3ad204c4c980936a3789642d90741492260412a440e6f6b5aba1e",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@120.3",
+            121,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Panel",
+            121,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            120,
+            21
+          ],
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.ts",
+            120,
+            21
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.ts#charged@18.3",
+            120,
+            21
+          ],
+          [
+            "src/inventory/api.ts#units@16.3",
+            120,
+            21
+          ],
+          [
+            "src/orders/checkout.ts#collect@120.3",
+            121,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Panel",
+            121,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramRestClass",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "3227f11fcb906cdc66620f7176a0361f8ad3cabc2a45527598661a4aba8e79cb",
+      "runtime": [
+        12,
+        12
+      ],
+      "before": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@124.3",
+            125,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            125,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@124.3",
+            125,
+            3
+          ],
+          [
+            "src/inventory/api.ts#Open",
+            125,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramPlain",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "9d058cd83fd04b456a7d7e275c019637169ce0e6aeb247a3d341e2fde87763f4",
+      "runtime": [
+        12,
+        12
+      ],
+      "before": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@128.3",
+            129,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@128.3",
+            129,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "ts-paramFirstPlain",
+      "sourceSHA256": "850636daafdb3de5a25d3becf601e1ce374f34285850cdbc8ca5939e68b85d20",
+      "isolatedSHA256": "d4892308aec43c78efc2494ed0879a1d0c59969a3f906bf3bd19ccf0bc22ddec",
+      "runtime": [
+        12,
+        12
+      ],
+      "before": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@132.3",
+            134,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.ts#collect@132.3",
+            134,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramDirect",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "6ab5e2cee7404c271fbb0a6517243910ed0fc324853fa234048fb535bbac7481",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@4.40",
+            5,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            5,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            4,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            4,
+            58
+          ],
+          [
+            "src/orders/checkout.js#collect@4.40",
+            5,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            5,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramShorthand",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "80eecece77b439668907879b30d0861015cef0869f687619c74cc1e2c586579f",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@8.40",
+            9,
+            3
+          ],
+          [
+            "src/inventory/api.js#Panel",
+            9,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            8,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@18.3",
+            8,
+            58
+          ],
+          [
+            "src/orders/checkout.js#collect@8.40",
+            9,
+            3
+          ],
+          [
+            "src/inventory/api.js#Panel",
+            9,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramAlias",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "70e2c8040a8c29b3221c7280957d38b76487a98a09700e24f35655b0995f94fa",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.js#Open",
+            14,
+            11
+          ],
+          [
+            "src/orders/checkout.js#collect@12.40",
+            16,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            12,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            12,
+            58
+          ],
+          [
+            "src/inventory/api.js#Open",
+            14,
+            11
+          ],
+          [
+            "src/orders/checkout.js#collect@12.40",
+            16,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramLater",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "49e37e0e7d0016176c7e5841bcc05b9b221db660d61173964fb1a2c4b110ae9c",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@20.40",
+            19,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            19,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            20,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@20.40",
+            19,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            19,
+            11
+          ],
+          [
+            "src/inventory/api.js#charged@9.3",
+            20,
+            58
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramFieldDefault",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "47765f670c8d058a5acc64276d92486e9a9a3f1b7fc7e68fee2df40e911221ae",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@23.40",
+            24,
+            3
+          ],
+          [
+            "src/inventory/api.js#Panel",
+            24,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            23,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@18.3",
+            23,
+            58
+          ],
+          [
+            "src/orders/checkout.js#collect@23.40",
+            24,
+            3
+          ],
+          [
+            "src/inventory/api.js#Panel",
+            24,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramOmitted",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "e3b0fd79b6066923f7dd6e04f2f5ac5c9434dd417603233a22bee5df06d6b0c4",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.js#Open",
+            27,
+            73
+          ],
+          [
+            "src/orders/checkout.js#collect@27.42",
+            28,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            27,
+            60
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            27,
+            60
+          ],
+          [
+            "src/inventory/api.js#Open",
+            27,
+            73
+          ],
+          [
+            "src/orders/checkout.js#collect@27.42",
+            28,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramUndefined",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "0984af2d348c312124d835966518d4f49f655cc3c4d06a62fa4434a768a4899f",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.js#Open",
+            31,
+            73
+          ],
+          [
+            "src/orders/checkout.js#collect@31.42",
+            32,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            31,
+            60
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            31,
+            60
+          ],
+          [
+            "src/inventory/api.js#Open",
+            31,
+            73
+          ],
+          [
+            "src/orders/checkout.js#collect@31.42",
+            32,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramVoid",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "7b5e412e0a7f0f3ad10d7458d540502c0d03224c1b00b4f5301b7e709a9e65f8",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.js#Open",
+            35,
+            73
+          ],
+          [
+            "src/orders/checkout.js#collect@35.42",
+            36,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            35,
+            60
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            35,
+            60
+          ],
+          [
+            "src/inventory/api.js#Open",
+            35,
+            73
+          ],
+          [
+            "src/orders/checkout.js#collect@35.42",
+            36,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramOverride",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "197e73363173e4b5f9b0de41de0602be17e73b72cd2e50d4c79ab9562e065794",
+      "runtime": [
+        12,
+        12
+      ],
+      "before": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.js#Open",
+            39,
+            73
+          ],
+          [
+            "src/orders/checkout.js#collect@39.42",
+            40,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.js#Open",
+            39,
+            73
+          ],
+          [
+            "src/orders/checkout.js#collect@39.42",
+            40,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramNested",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "b8479bfdcf5ffb7c7fe9c1cf1d1096265a8f383eb88a475e16adcb917a7b26ab",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@43.49",
+            44,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            44,
+            19
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            43,
+            75
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            43,
+            75
+          ],
+          [
+            "src/orders/checkout.js#collect@43.49",
+            44,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            44,
+            19
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramNestedAlias",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "bf7dbad674a924b592f05b0a0d9b9d1eeede765fcea7bc10293ad192950baf86",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.js#Panel",
+            48,
+            16
+          ],
+          [
+            "src/orders/checkout.js#collect@47.49",
+            50,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            47,
+            75
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@18.3",
+            47,
+            75
+          ],
+          [
+            "src/inventory/api.js#Panel",
+            48,
+            16
+          ],
+          [
+            "src/orders/checkout.js#collect@47.49",
+            50,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramNestedDefault",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "77c59f6d2243111f3028e683d95c843c43afa2cdc058520dca184e05a0e65331",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.js#Open",
+            53,
+            89
+          ],
+          [
+            "src/orders/checkout.js#collect@53.50",
+            54,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            53,
+            76
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            53,
+            76
+          ],
+          [
+            "src/inventory/api.js#Open",
+            53,
+            89
+          ],
+          [
+            "src/orders/checkout.js#collect@53.50",
+            54,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramNestedPlain",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "322021e75068fa9d6d95402ef06c7732011cd10ec0563352e3cd19b4a8eca3a4",
+      "runtime": [
+        12,
+        12
+      ],
+      "before": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@57.49",
+            58,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@57.49",
+            58,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramErased",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "726dd0edb6a4b0f24a3c3b60918926f4fc5fa1dbabda3aa67f901c96abaffafb",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.js#Open",
+            62,
+            31
+          ],
+          [
+            "src/orders/checkout.js#collect@61.40",
+            63,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            61,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            61,
+            58
+          ],
+          [
+            "src/inventory/api.js#Open",
+            62,
+            31
+          ],
+          [
+            "src/orders/checkout.js#collect@61.40",
+            63,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramArrow",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "967767991dfc34eb4f1cbf35b79e181d6f8d8c5c81f145ce29a3c0791218dbd4",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@66.54",
+            67,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            67,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            66,
+            56
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            66,
+            56
+          ],
+          [
+            "src/orders/checkout.js#collect@66.54",
+            67,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            67,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramSecond",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "458487d5c4a9bbe92e8c686f5dc8996a96abd0112fcdf9ca86b7758513def00a",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@70.60",
+            71,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            71,
+            13
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            70,
+            82
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            70,
+            82
+          ],
+          [
+            "src/orders/checkout.js#collect@70.60",
+            71,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            71,
+            13
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramApply",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "dfbb049aa54be876bb176f6cd53f1a85f269255fbec7a3b82ff50e97dacddc1f",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@74.40",
+            75,
+            3
+          ],
+          [
+            "src/inventory/api.js#Panel",
+            75,
+            31
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            74,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@18.3",
+            74,
+            58
+          ],
+          [
+            "src/orders/checkout.js#collect@74.40",
+            75,
+            3
+          ],
+          [
+            "src/inventory/api.js#Panel",
+            75,
+            31
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramBound",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "4463dd4aaf60403171995969833cb445277966dd1d904dd5f10861ba5a9a40d4",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.js#Open",
+            79,
+            32
+          ],
+          [
+            "src/orders/checkout.js#collect@78.40",
+            80,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            78,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            78,
+            58
+          ],
+          [
+            "src/inventory/api.js#Open",
+            79,
+            32
+          ],
+          [
+            "src/orders/checkout.js#collect@78.40",
+            80,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramForward",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "47b4b369d6d9263e1c10a126820a2f84782dbbb398db24a46e5d9b245e1cc926",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@83.40",
+            84,
+            83
+          ],
+          [
+            "src/orders/checkout.js#route@84.40",
+            85,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            85,
+            9
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            83,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            83,
+            58
+          ],
+          [
+            "src/orders/checkout.js#collect@83.40",
+            84,
+            83
+          ],
+          [
+            "src/orders/checkout.js#route@84.40",
+            85,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            85,
+            9
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramForwardPlain",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "2abae4b6fb47c1674481954a962cd36318a702accd838ec0ead4d2bff67490db",
+      "runtime": [
+        12,
+        12
+      ],
+      "before": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@88.40",
+            89,
+            83
+          ],
+          [
+            "src/orders/checkout.js#route@89.40",
+            90,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@88.40",
+            89,
+            83
+          ],
+          [
+            "src/orders/checkout.js#route@89.40",
+            90,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramRepeat",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "e8b5251b03c1830944b4f960b32485d859f779e3a232f99075ea1b67c286ce96",
+      "runtime": [
+        10,
+        8
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@93.40",
+            94,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            94,
+            11
+          ],
+          [
+            "src/orders/checkout.js#collect@93.40",
+            95,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            95,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            93,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@9.3",
+            93,
+            58
+          ],
+          [
+            "src/orders/checkout.js#collect@93.40",
+            94,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            94,
+            11
+          ],
+          [
+            "src/orders/checkout.js#collect@93.40",
+            95,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            95,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramDifferent",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "b17bc96358730bf6e641b99f5592dc48bf9beb6eec3a6507c8248f0e5e1be868",
+      "runtime": [
+        10,
+        8
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@98.40",
+            99,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            99,
+            11
+          ],
+          [
+            "src/orders/checkout.js#collect@98.40",
+            100,
+            3
+          ],
+          [
+            "src/inventory/api.js#Panel",
+            100,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "review",
+        "gate": [
+          [
+            "UNRESOLVED",
+            "src/orders/checkout.js",
+            98,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@98.40",
+            99,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            99,
+            11
+          ],
+          [
+            "src/orders/checkout.js#collect@98.40",
+            100,
+            3
+          ],
+          [
+            "src/inventory/api.js#Panel",
+            100,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramMixed",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "1bf1422189f0d8438e745a5be8fb12452f88c73f8421a78395674bbf6a4ebec2",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@103.40",
+            104,
+            3
+          ],
+          [
+            "src/orders/checkout.js#collect@103.40",
+            105,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            105,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "review",
+        "gate": [
+          [
+            "UNRESOLVED",
+            "src/orders/checkout.js",
+            103,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@103.40",
+            104,
+            3
+          ],
+          [
+            "src/orders/checkout.js#collect@103.40",
+            105,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            105,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramChoice",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "8990f3d58f9b37bb32d199901a625a62087f1323ce5df846875563373375c0fb",
+      "runtime": [
+        11,
+        11
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@108.40",
+            109,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            109,
+            15
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "review",
+        "gate": [
+          [
+            "UNRESOLVED",
+            "src/orders/checkout.js",
+            108,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@108.40",
+            109,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            109,
+            15
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramMaybeDefault",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "285bd493f537737230ba75c8d86fd2381ae51a7a8cd48143b5f2ad08b926924f",
+      "runtime": [
+        11,
+        11
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/inventory/api.js#Open",
+            112,
+            73
+          ],
+          [
+            "src/orders/checkout.js#collect@112.42",
+            113,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "review",
+        "gate": [
+          [
+            "UNRESOLVED",
+            "src/orders/checkout.js",
+            112,
+            60
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#Open",
+            112,
+            73
+          ],
+          [
+            "src/orders/checkout.js#collect@112.42",
+            113,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramNestedChoice",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "e880401c14a52f93143bbdc7bd0abb8049fe869f3b0a1b2c854bb487b56e23e5",
+      "runtime": [
+        11,
+        11
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@116.49",
+            117,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            117,
+            23
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "review",
+        "gate": [
+          [
+            "UNRESOLVED",
+            "src/orders/checkout.js",
+            116,
+            75
+          ]
+        ],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@116.49",
+            117,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            117,
+            23
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramRest",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "adc5969869817342f18da976a869bf37f3e9d4d89fbafaa2fc151e68cb8ea725",
+      "runtime": [
+        11,
+        10
+      ],
+      "before": {
+        "exit": 0,
+        "category": "miss",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@120.40",
+            121,
+            3
+          ],
+          [
+            "src/inventory/api.js#Panel",
+            121,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 1,
+        "category": "precise",
+        "gate": [
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            120,
+            58
+          ],
+          [
+            "PRIVATE_ENTRY",
+            "src/orders/checkout.js",
+            120,
+            58
+          ]
+        ],
+        "sites": [
+          [
+            "src/inventory/api.js#charged@18.3",
+            120,
+            58
+          ],
+          [
+            "src/inventory/api.js#units@16.3",
+            120,
+            58
+          ],
+          [
+            "src/orders/checkout.js#collect@120.40",
+            121,
+            3
+          ],
+          [
+            "src/inventory/api.js#Panel",
+            121,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramRestClass",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "b2d38aabf968864e13c19d1cfee385d9cc409b8e71fe69ed6c1196527cb23558",
+      "runtime": [
+        12,
+        12
+      ],
+      "before": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@124.40",
+            125,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            125,
+            11
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@124.40",
+            125,
+            3
+          ],
+          [
+            "src/inventory/api.js#Open",
+            125,
+            11
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramPlain",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "476e26d5ac4aedfbd01fb726f58471b0ccae518d0ddefdc1a74455f4410bb5a6",
+      "runtime": [
+        12,
+        12
+      ],
+      "before": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@128.40",
+            129,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@128.40",
+            129,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    },
+    {
+      "id": "js-paramFirstPlain",
+      "sourceSHA256": "1d044cdd5fbe21e2e0dc55ef9561b0d14c70392e674ca78402c41d3d95edf44b",
+      "isolatedSHA256": "6698f0bff0f7fa02ef9db9440445a6e76bc61208e6806610768012a708ec2be8",
+      "runtime": [
+        12,
+        12
+      ],
+      "before": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@132.40",
+            134,
+            3
+          ]
+        ],
+        "accesses": []
+      },
+      "after": {
+        "exit": 0,
+        "category": "allowed",
+        "gate": [],
+        "sites": [
+          [
+            "src/orders/checkout.js#collect@132.40",
+            134,
+            3
+          ]
+        ],
+        "accesses": []
+      }
+    }
+  ]
+}

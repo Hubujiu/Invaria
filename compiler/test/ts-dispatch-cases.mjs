@@ -2,7 +2,8 @@
 // Public factories return objects. Their operations are not public entries.
 import {hash,json} from '../snapshot.mjs'
 
-export function dispatchFixture(ext,patterns=false){
+export const dispatchGroups=['','Patterns','Parameters']
+export function dispatchFixture(ext,suite=''){
   const ts=ext==='ts'
   const file='src/orders/checkout.'+ext,api='src/inventory/api.'+ext,ledger='src/ledger/data.'+ext
   const n=ts?'n:number':'n=3',value=ts?'n:number':'n'
@@ -31,7 +32,48 @@ export function Locked(){return Object.freeze({take(${n}){debit(n)}})}
 `
   const p='const p=Open()',o='const p=Panel()'
   const fee='let fee=0;',cart='const cart={writer:Open()}'
-  const rows=patterns?[
+  const typed=(spec,type='{charged:number}',fallback='')=>
+    (ts?'':'/** @param {'+type+'} '+(fallback?'[row]':'row')+' */ ')+
+    'function collect('+spec+(ts?':'+type:'')+fallback+'){return 1}'
+  const param=typed('{charged:fee}'),nested=typed('{writer:{charged:fee}}','{writer:{charged:number}}')
+  const defaultParam=typed('{charged:fee}','{charged:number}','=Open()')
+  const rest=typed('{...copy}')
+  const forward=ts?'function route(row:{charged:number}){const alias=row;return collect(alias)}':
+    '/** @param {{charged:number}} row */ function route(row){const alias=row;return collect(alias)}'
+  const rows=suite==='Parameters'?[
+    ['paramDirect','get charged','charge',param,'collect(Open())'],
+    ['paramShorthand','get charged','charge',typed('{charged}'),'collect(Panel())'],
+    ['paramAlias','get charged','charge',param,'const read=collect',p,'const same=p','read(same)'],
+    ['paramLater','get charged','charge','collect(Open())',param],
+    ['paramFieldDefault','get charged','charge',typed('{charged:fee=0}'),'collect(Panel())'],
+    ['paramOmitted','get charged','charge',defaultParam,'collect()'],
+    ['paramUndefined','get charged','charge',defaultParam,'collect(undefined)'],
+    ['paramVoid','get charged','charge',defaultParam,'collect(void 0)'],
+    ['paramOverride','plain','read',defaultParam,'collect({charged:n})'],
+    ['paramNested','get charged','charge',nested,'collect({writer:Open()})'],
+    ['paramNestedAlias','get charged','charge',nested,'const writer=Panel()','const cart={writer}','collect(cart)'],
+    ['paramNestedDefault','get charged','charge',typed('{writer:{charged:fee}=Open()}','{writer?:{charged:number}}'),'collect({writer:void 0})'],
+    ['paramNestedPlain','plain','read',nested,'collect({writer:{charged:n}})'],
+    ['paramErased','get charged','charge',param,'const p='+erase('Open()'),'collect(p)'],
+    ['paramArrow','get charged','charge',ts?'const collect=({charged:fee}:{charged:number})=>fee':
+      '/** @param {{charged:number}} row */ const collect=({charged:fee})=>fee','collect(Open())'],
+    ['paramSecond','get charged','charge',ts?'function collect(tag:number,{charged:fee}:{charged:number}){return fee}':
+      '/** @param {number} tag @param {{charged:number}} row */ function collect(tag,{charged:fee}){return fee}','collect(n,Open())'],
+    ['paramApply','get charged','charge',param,'Reflect.apply(collect,null,[Panel()])'],
+    ['paramBound','get charged','charge',param,'const send=collect.bind(null,Open())','send()'],
+    ['paramForward','get charged','charge',param,forward,'route(Open())'],
+    ['paramForwardPlain','plain','read',param,forward,'route({charged:n})'],
+    ['paramRepeat','get charged','twiceCharge',param,'collect(Open())','collect(Open())'],
+    ['paramDifferent','review','twiceCharge',param,'collect(Open())','collect(Panel())'],
+    ['paramMixed','review','charge',param,'collect({charged:n})','collect(Open())'],
+    ['paramChoice','review','maybe',param,'collect(n>0?Open():{charged:n})'],
+    ['paramMaybeDefault','review','maybe',defaultParam,'collect(n>0?undefined:{charged:n})'],
+    ['paramNestedChoice','review','maybe',nested,'collect({writer:n>0?Open():{charged:n}})'],
+    ['paramRest','rest','charge',rest,'collect(Panel())'],
+    ['paramRestClass','plain','read',rest,'collect(Open())'],
+    ['paramPlain','plain','read',param,'collect({charged:n})'],
+    ['paramFirstPlain','plain','read',param,'const p={charged:n}','collect(p)']
+  ]:suite?[
     ['bindingDefault','get charged','charge',p,'const {charged:fee=7}=p'],
     ['assignmentNamed','get charged','charge',p,fee,'({charged:fee}=p)'],
     ['assignmentShort','get charged','charge',p,'let charged=0;','({charged}=p)'],

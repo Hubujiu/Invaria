@@ -69,6 +69,8 @@ test('recomputing a checksum cannot bless a missed rule, wrong column, duplicate
     ['probe-javascript/reflectSetter',o=>{o.runtime[0]++}],
     ['probe-typescript/assignmentNamed',o=>{o.sites.pop()}],
     ['probe-javascript/nestedAssignment',o=>{o.gate=[]}],
+    ['probe-typescript/paramDirect',o=>{o.sites[0][2]='4:18'}],
+    ['probe-javascript/paramChoice',o=>{o.runtime[1]=10}],
     ['probe-csharp/BoundChoice',o=>{o.candidates.pop()}],
     ['probe-csharp/InjectedMethod',o=>{o.alternate[3]--}],
     ['probe-python/member',o=>{o.alternate[3]--}],

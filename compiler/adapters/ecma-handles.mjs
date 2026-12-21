@@ -4,7 +4,7 @@
 export function bindInvocations(ts,files,env){
   const {walk,at,problem,symbol,checker,program,unwrap,member,methodName,isConst,target,
     declarations,entities,consumed,reflective,forwarded,reflected,api,modified,unsafeNames,
-    constructions,stableValue,runtimeFunction,resolveMember}=env
+    constructions,stableValue,runtimeFunction,resolveMember,boundArgs}=env
   const calls=[],counts=new Map(),mapCalls=new Map()
   for(const file of files)walk(file,n=>{
     if(ts.isCallExpression(n)){calls.push(n);return}
@@ -100,6 +100,7 @@ export function bindInvocations(ts,files,env){
       if(destructured)consumed.add(destructured)
       if(destructured?.propertyName)consumed.add(destructured.propertyName)
       for(const ref of refs)consumed.add(ref)
+      if(bind&&effect.to)boundArgs.set(call,bind.arguments.slice(1))
       reflective.set(call,effect)
     }
     function unknown(){

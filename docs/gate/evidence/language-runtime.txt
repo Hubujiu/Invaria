@@ -177,31 +177,31 @@ private-cpp-unguarded {
   afterNegative: 11,
   candidates: []
 }
-✔ actual Rust trait object → expanded Rust macro → C++ vtable → linked C writes in both configurations (7913.78833ms)
-✔ rustc executes a repeated nested export from two different modules in the same crate (6661.133484ms)
-✔ Rust module macros create the inspected API, including private calls and repeated generated functions (2169.748094ms)
-✔ rustc dispatches a boxed trait object to macro-generated impls (3307.833648ms)
-✔ rustc dispatches a boxed trait object to generated receivers (2738.235412ms)
-✔ C designators select the real handler despite reversed source order and macro slot names (1424.016243ms)
-✔ JVM dispatches a reflected call, a reflected field write and a runtime-selected non-public architectural entry (8255.736687ms)
-✔ CPython executes ordinary method dispatch, exact getattr, and unresolved runtime selection (1068.401356ms)
-✔ Node executes a concrete TypeScript interface method and exact or runtime Map reflection (1498.208073ms)
-✔ Go SDK invokes the interface and the selected method or map effect through reflect.Value (3722.51599ms)
-✔ csharp reflective API vs private helper on a negative quantity (1282.513821ms)
-✔ ruby reflective API vs private helper on a negative quantity (203.296935ms)
-✔ php reflective API vs private helper on a negative quantity (195.895779ms)
-✔ JVM constructor injection, Object.getClass and prepacked reflection agree with the gate (5942.638369ms)
-✔ typed JVM handles use the actual descriptor across a private interface dispatcher (6275.45674ms)
-✔ kotlin indirect call, private target and real two-way selection (15382.020735ms)
-✔ scala indirect call, private target and real two-way selection (11249.094358ms)
-✔ swift indirect call, private target and real two-way selection (2639.570651ms)
-✔ dart indirect call, private target and real two-way selection (1151.035915ms)
-✔ lua indirect call, private target and real two-way selection (386.28244ms)
-✔ Lua exports are shared, even when the caller holds a separate require binding (116.508607ms)
-✔ typescript factory choices match direct and reflected execution (798.032033ms)
-✔ go factory choices match direct and reflected execution (1296.781927ms)
-✔ TypeScript erased function types allow an injected caller to substitute the private entry (497.478202ms)
-✔ C++ dispatch through variadic token pasting preserves base references and slices base values (1940.995703ms)
+✔ actual Rust trait object → expanded Rust macro → C++ vtable → linked C writes in both configurations (7016.253576ms)
+✔ rustc executes a repeated nested export from two different modules in the same crate (5837.384245ms)
+✔ Rust module macros create the inspected API, including private calls and repeated generated functions (1658.10004ms)
+✔ rustc dispatches a boxed trait object to macro-generated impls (1906.84906ms)
+✔ rustc dispatches a boxed trait object to generated receivers (2689.289283ms)
+✔ C designators select the real handler despite reversed source order and macro slot names (1269.14136ms)
+✔ JVM dispatches a reflected call, a reflected field write and a runtime-selected non-public architectural entry (12729.389044ms)
+✔ CPython executes ordinary method dispatch, exact getattr, and unresolved runtime selection (886.564048ms)
+✔ Node executes a concrete TypeScript interface method and exact or runtime Map reflection (1717.250807ms)
+✔ Go SDK invokes the interface and the selected method or map effect through reflect.Value (5761.462473ms)
+✔ csharp reflective API vs private helper on a negative quantity (1878.225214ms)
+✔ ruby reflective API vs private helper on a negative quantity (262.470839ms)
+✔ php reflective API vs private helper on a negative quantity (254.445124ms)
+✔ JVM constructor injection, Object.getClass and prepacked reflection agree with the gate (8804.934222ms)
+✔ typed JVM handles use the actual descriptor across a private interface dispatcher (10141.79248ms)
+✔ kotlin indirect call, private target and real two-way selection (16805.340142ms)
+✔ scala indirect call, private target and real two-way selection (15231.742074ms)
+✔ swift indirect call, private target and real two-way selection (4342.332722ms)
+✔ dart indirect call, private target and real two-way selection (2005.452686ms)
+✔ lua indirect call, private target and real two-way selection (421.604633ms)
+✔ Lua exports are shared, even when the caller holds a separate require binding (141.80688ms)
+✔ typescript factory choices match direct and reflected execution (903.483466ms)
+✔ go factory choices match direct and reflected execution (2181.756464ms)
+✔ TypeScript erased function types allow an injected caller to substitute the private entry (651.574055ms)
+✔ C++ dispatch through variadic token pasting preserves base references and slices base values (2216.268737ms)
 ℹ tests 25
 ℹ suites 0
 ℹ pass 25
@@ -209,7 +209,7 @@ private-cpp-unguarded {
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 88480.275674
+ℹ duration_ms 108217.509874
 PASS C/C++ Reserve good default 12 → 9 passed
 PASS C/C++ Reserve good fast 12 → 9 passed
 PASS C/C++ Reserve changed default 12 → 9 passed
@@ -348,20 +348,25 @@ PASS 60 C# probes, 240 invocations, Mono C# compiler version 6.12.0.199
 > invaria-demo@0.6.0 test:ts:dispatch
 > node --test --test-concurrency=1 compiler/test/ts-dispatch.mjs
 
-✔ reviewed TypeScript and checked JavaScript modules reproduce the measured stock for every probe (2102.208033ms)
-✔ the offline eval pins each call, including bound closure origins and both sides of a compound assignment (957.677062ms)
-✔ replacing a method or descriptor invalidates the target even with destructured intrinsics (95.687758ms)
-✔ ordinary fields and a local Reflect lookalike do not invoke project accessors (89.177203ms)
-✔ erasure does not hide project methods behind optional calls or repeated destructured handles (100.428755ms)
-✔ returning the mutable Map from a bound setter retains the escape warning and the write (116.570216ms)
-✔ PRs surface the implicit setter at the assignment, and replacing it with the entry fixes the same issue (267.778761ms)
-✔ a changed receiver makes an unchanged destructuring assignment a new PR violation (246.571658ms)
-✔ nested defaults respect a shadowed undefined and never turn an ordinary literal into a pattern (130.576389ms)
-ℹ tests 9
+✔ reviewed TypeScript and checked JavaScript modules reproduce the measured stock for every probe (5065.490253ms)
+✔ the offline eval pins each call, including bound closure origins and both sides of a compound assignment (2305.791064ms)
+✔ replacing a method or descriptor invalidates the target even with destructured intrinsics (165.459722ms)
+✔ ordinary fields and a local Reflect lookalike do not invoke project accessors (167.395668ms)
+✔ erasure does not hide project methods behind optional calls or repeated destructured handles (100.53672ms)
+✔ returning the mutable Map from a bound setter retains the escape warning and the write (136.181092ms)
+✔ PRs surface the implicit setter at the assignment, and replacing it with the entry fixes the same issue (394.868616ms)
+✔ a changed receiver makes an unchanged destructuring assignment a new PR violation (343.514842ms)
+✔ nested defaults respect a shadowed undefined and never turn an ordinary literal into a pattern (122.509292ms)
+✔ a parameter read belongs to its function, including an alias imported by another file (96.428494ms)
+✔ changed argument sources add a PR violation at an unchanged parameter declaration (343.664668ms)
+✔ mutable slots, recursive forwarding and opaque argument lists do not invent accessor targets (527.40417ms)
+✔ nested forwarded arguments, class methods, tuple spreads and erased this parameters follow actual slots (569.764234ms)
+✔ plain data, a misleading assertion or a skipped default cannot imply a getter (521.414724ms)
+ℹ tests 14
 ℹ suites 0
-ℹ pass 9
+ℹ pass 14
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 4622.664126
+ℹ duration_ms 11614.503029

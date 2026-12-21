@@ -59,7 +59,7 @@ node compiler/cli.mjs map --model output/mixed/model.json --out output/redrawn
 
 | 源码 | 成熟前端与状态识别 | 已验证的操作和限制 |
 | --- | --- | --- |
-| `.ts`、`.js`、`.mjs`、`.mts`、`.tsx`、`.jsx` | [TypeScript Compiler API](../../compiler/adapters/ecmascript.mjs)，共用 Program 和 TypeChecker。原生标量 Map、顶层 const | 相对 ESM 路径带扩展名。支持 TS 调用 JS、重导出、静态命名空间、局部不可变别名。JS 可用 JSDoc 确定 Map 类型。TS 严格检查，JS 仅豁免未标注形参的 TS7006。动态加载、抑制诊断、传出可写引用会阻断 |
+| `.ts`、`.js`、`.mjs`、`.mts`、`.tsx`、`.jsx` | [TypeScript Compiler API](../../compiler/adapters/ecmascript.mjs)，共用 Program 和 TypeChecker。原生标量 Map、顶层 const | 相对 ESM 路径带扩展名。支持 TS 调用 JS、重导出、静态命名空间、局部不可变别名。在实参可追溯时，能识别[函数参数解构触发的库存写入](ts-dispatch.md)。JS 可用 JSDoc 确定 Map 类型。TS 严格检查，JS 仅豁免未标注形参的 TS7006。动态加载、抑制诊断、传出可写引用会阻断 |
 | `.py` | [CPython AST 与现有作用域解析器](../../compiler/adapters/python_adapter.py)，模块级字典字面量或内建 dict | 显式模块导入、包转导出、局部与跨文件别名、下标赋值、删除、update 等。按标量库存维护，非完整 Python 类型分析。动态模块访问、装饰器、全局重绑定、类分派等保守阻断 |
 | `.java` | [JDK JavacTask、Trees](../../compiler/adapters/JavaAdapter.java)，静态 final 标量 Map，直接 new HashMap、TreeMap 或 ConcurrentHashMap | 静态方法、显式静态导入、局部别名、put、remove、compute 等。公开入口须为公开类的 public static 方法。[泛型分派与部分反射](boundaries.md)可解析，重载歧义、未知目标和可写视图阻断。禁用注解处理，目标 classpath 为空 |
 | `.go` | [go/parser 与 go/types](../../compiler/adapters/go/main.go)，包级标量 map | `src/` 作为虚拟导入根。支持快照内包、SDK 标准库、包函数、局部别名、索引更新、delete、clear。禁用模块下载和 cgo。支持稳定接收者和受限反射。外部模块、未知方法目标、编译指令、别名逃逸保守阻断 |

@@ -230,6 +230,11 @@ function extract(sources, profile) {
   }
   const dynamic=bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,outer,isConst,member,methodName,
     literal,declarations,functions,entities,namespaces,problem,common})
+  const bindingRefs=[]
+  function invocation(node,from,effect){
+    calls.push({...at(node),from,...effect})
+    dynamic.parameters?.observe(node,effect.to)
+  }
   // Passing a writer as a value is a reference, not evidence of a direct call.
   // Keep it until L1 knows whether this function reaches a protected entity.
   function indirect(n,to,from) {
@@ -375,11 +380,11 @@ function extract(sources, profile) {
           operation(n,binding,from,method,['get','has'].includes(method)?'read':'write',args,proof)
         } else {
           const resolved=dynamic.dispatch(n)
-          if(resolved?.to) calls.push({...at(n),from,...resolved})
+          if(resolved?.to) invocation(n,from,resolved)
           else if(!resolved) {
             const decl = checker.getResolvedSignature(n)?.declaration
             const to = dynamic.callable(n,n.expression,decl)
-            if (to) calls.push({ ...at(n), from, to })
+            if (to) invocation(n,from,{to})
             if(!knex.claimed(n,from,decl)&&!drizzle.claimed(n,decl))inspectClient(n,from,decl,to)
           }
         }
@@ -393,7 +398,8 @@ function extract(sources, profile) {
           const id = entities.get(key)
           if (id) recordAccess(n, id, from)
           const to=functions.get(key)
-          if(to)indirect(n,to,from)
+          if(to&&dynamic.parameters&&ts.isBindingElement(p)&&p.propertyName===n)bindingRefs.push([n,to,from])
+          else if(to)indirect(n,to,from)
           if (namespaces.has(key) && !(member(p) && p.expression === n && methodName(p)))
             problem(n, 'Cannot resolve namespace access')
         }
@@ -402,6 +408,9 @@ function extract(sources, profile) {
     }
     visit(file, file.fileName + '#<module>')
   }
+  // Destructured parameters can be declared before or after their callers.
+  dynamic.parameters?.finish(calls)
+  for(const [n,to,from] of bindingRefs)if(!dynamic.consumed.has(n))indirect(n,to,from)
   for(const fact of loads) if(nonScalarMaps.has(fact.binding)) {
     fact.kind='unknown'
     fact.method='get mutable value'

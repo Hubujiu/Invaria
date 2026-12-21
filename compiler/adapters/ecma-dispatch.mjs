@@ -55,7 +55,7 @@ export function memberKeys(ts,{symbol,isConst,unwrap}) {
 export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,outer,isConst,member,methodName,literal,
     declarations,functions,entities,namespaces,problem,common}) {
   const consumed=new Set(), reflective=new Map(), tables=new Map(), changed=new Set()
-  const unsafeNames=new Set(), methods=new Set(),objectMethods=new Set(),replaced=new Set()
+  const unsafeNames=new Set(), methods=new Set(),objectMethods=new Set(),replaced=new Set(),assignments=new Map()
   const project=d=>d && !program.isSourceFileDefaultLibrary(d.getSourceFile()) && !d.getSourceFile().isDeclarationFile
   const instance=d=>d?.parent && project(d) && (ts.isClassLike(d.parent)||ts.isInterfaceDeclaration(d.parent)) &&
     !d.modifiers?.some(m=>m.kind===ts.SyntaxKind.StaticKeyword)
@@ -131,7 +131,14 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
       invalidate(target(n))
       invalidateMembers(n.expression,methodName(n))
     }
-    if(ts.isIdentifier(n)&&!ts.isDeclarationName(n)&&ts.isWriteAccess(n))invalidate(symbol(n))
+    if(ts.isIdentifier(n)&&!ts.isDeclarationName(n)&&ts.isWriteAccess(n)){
+      const key=symbol(n),parent=n.parent
+      invalidate(key)
+      if(key&&ts.isBinaryExpression(parent)&&parent.left===n){
+        if(!assignments.has(key))assignments.set(key,[])
+        assignments.get(key).push(parent.right)
+      }
+    }
     if(!ts.isCallExpression(n)) return
     const f=builtinMember(n.expression)
     if(!f||!n.arguments.length)return
@@ -507,10 +514,19 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
       consumed.add(n)
     }
   }
-  const implicit=propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,outer,literal,
-    declarations,api,stableValue,constructions,consumed,replaced,possible,modified})
+  const boundArgs=new Map()
+  function argumentsOf(call){
+    if(boundArgs.has(call))return [...boundArgs.get(call),...call.arguments]
+    const via=reflective.has(call)&&forwarded(call)
+    if(!via)return call.arguments
+    if(!via.apply&&methodName(via.expr)==='call')return call.arguments.slice(1)
+    const list=call.arguments[via.apply?2:1]
+    if(list&&ts.isArrayLiteralExpression(unwrap(list)))return unwrap(list).elements
+  }
+  const {implicit,parameters}=propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,outer,literal,
+    declarations,api,stableValue,constructions,consumed,replaced,possible,modified,argumentsOf,assignments,symbol,isConst})
   const mapCalls=bindInvocations(ts,files,{walk,at,problem,symbol,checker,program,unwrap,member,methodName,
     isConst,target,declarations,entities,consumed,reflective,forwarded,reflected,api,modified,
-    unsafeNames,constructions,stableValue,runtimeFunction,resolveMember})
-  return {consumed,namespace,dispatch,reflectCall,escape,forwarded,reflected,callable,runtimeFunction,promiseConsumer,implicit}
+    unsafeNames,constructions,stableValue,runtimeFunction,resolveMember,boundArgs})
+  return {consumed,namespace,dispatch,reflectCall,escape,forwarded,reflected,callable,runtimeFunction,promiseConsumer,implicit,parameters}
 }
