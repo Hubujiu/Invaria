@@ -21,6 +21,8 @@
 
 [C++ 生命周期](cpp-lifetimes.md)对 44 个程序分别编译和实跑。13 个正常放行，13 个确认调用私有入口，18 个阻断待复核。[查看析构时的库存变化](evidence/eval-cpp.png)
 
+[C# 委托与反射](csharp-dispatch.md)用 Mono 6.12.0.199 重放 60 个方法共 240 次调用，13 个确认越过公开入口。[切换方法后的结果](evidence/eval-csharp.png)
+
 [Go 接口方法](boundaries.md#go-方法表达式和反射)用两个接收者重放 38 个独立方法。静态不确定时保留多种可能和实际执行结果。[查看反射位置](evidence/eval-go.png)
 
 Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSpot 分层编译。只有虚拟机明确拒绝该选项才使用普通启动参数重试。解析器错误、超时、输出损坏仍然报告失败。运行 `python3 -I compiler/test/java-startup.py` 在相同输入上比较两组启动选项，同时检查两份事实逐字节一致。测试包括 1,000 个额外订单调用方，计时不影响判定。

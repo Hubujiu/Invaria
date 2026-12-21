@@ -1,0 +1,908 @@
+{
+  "compiler": "Mono C# compiler version 6.12.0.199",
+  "engine": "Mono JIT compiler version 6.12.0.199 (tarball Thu Apr  3 15:13:01 UTC 2025)",
+  "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+  "driverSHA256": "6f5432ab772f9a54d956dd328ce48786aeb31970c5482a2b39bb07daa9856c46",
+  "records": [
+    {
+      "id": "Literal",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "LiteralWrite",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "MethodAlias",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "NameOf",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Signature",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "LookupAlias",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Packed",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "MethodChoice",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "MetadataChoice",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Flags",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Qualified",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "NameChoice",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedName",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedMethod",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedAlias",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "MethodArray",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedBase",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "MaybeMethod",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "ChangedMethod",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "ChangedArray",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ]
+    },
+    {
+      "id": "WrongArgument",
+      "runtime": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ],
+      "alternate": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ]
+    },
+    {
+      "id": "WrongArity",
+      "runtime": [
+        "TargetParameterCountException",
+        12,
+        "TargetParameterCountException",
+        12
+      ],
+      "alternate": [
+        "TargetParameterCountException",
+        12,
+        "TargetParameterCountException",
+        12
+      ]
+    },
+    {
+      "id": "Absent",
+      "runtime": [
+        "NullReferenceException",
+        12,
+        "NullReferenceException",
+        12
+      ],
+      "alternate": [
+        "NullReferenceException",
+        12,
+        "NullReferenceException",
+        12
+      ]
+    },
+    {
+      "id": "WrongSignature",
+      "runtime": [
+        "NullReferenceException",
+        12,
+        "NullReferenceException",
+        12
+      ],
+      "alternate": [
+        "NullReferenceException",
+        12,
+        "NullReferenceException",
+        12
+      ]
+    },
+    {
+      "id": "WrongFlags",
+      "runtime": [
+        "NullReferenceException",
+        12,
+        "NullReferenceException",
+        12
+      ],
+      "alternate": [
+        "NullReferenceException",
+        12,
+        "NullReferenceException",
+        12
+      ]
+    },
+    {
+      "id": "Widened",
+      "runtime": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ],
+      "alternate": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ]
+    },
+    {
+      "id": "TypeAlias",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Escaped",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "Bound",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "BoundPrivate",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "BoundAlias",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "BoundChoice",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "BoundInline",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "BoundIncoming",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "DelegateFactory",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "DelegateByName",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "WrongDelegate",
+      "runtime": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ],
+      "alternate": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ]
+    },
+    {
+      "id": "ReflectedDynamic",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "DynamicPacket",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "Direct",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "DirectPrivate",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Constructed",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "DirectCast",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "QualifiedFunc",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "DelegateAlias",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Alias",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "DirectChoice",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "SameTarget",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "InjectedDelegate",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedInvoke",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedDynamic",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedCopy",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedTyped",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "DelegateArray",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "NestedAlias",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "MaybeDelegate",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Erased",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Reassigned",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Multicast",
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        6,
+        "accepted",
+        8
+      ]
+    },
+    {
+      "id": "Shadow",
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    }
+  ]
+}

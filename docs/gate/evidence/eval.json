@@ -2,13 +2,13 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 548,
-    "sha256": "19c3ee5aaae3b4202064da8303c02e39503c75586dc2de4a159b69daf2c5d6f1",
-    "manifest": "f7c867367955ecdf097c1f48dd0f66d84b3daa137c9c912d4f5f0978ffd13eaf",
+    "files": 555,
+    "sha256": "ab74dc74537df78b99ed25e925912db71acea8aada3bd0992ad3e7cc84cf5ac1",
+    "manifest": "c955312b3273d7698a7ad80c6157bc7fd4476785aa4ab14a0bb2494df5ac7892",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
   "summary": {
-    "passed": 1094,
+    "passed": 1154,
     "failed": 0,
     "categories": {
       "jvm": 76,
@@ -16,6 +16,7 @@
       "drizzle-audit": 15,
       "native": 44,
       "probe-python": 20,
+      "probe-csharp": 60,
       "policy": 45,
       "navigation": 38,
       "stock": 8,
@@ -5047,6 +5048,1721 @@
           null,
           0,
           null
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Literal",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 7,
+        "end": 9,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@8:20"
+        ],
+        "gate": [],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/LiteralWrite",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 10,
+        "end": 12,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@11:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@11:20"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/MethodAlias",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 13,
+        "end": 16,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@15:20"
+        ],
+        "gate": [],
+        "lookup": "14:13",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/NameOf",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 17,
+        "end": 20,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@19:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@19:20"
+        ],
+        "lookup": "18:13",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Signature",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 21,
+        "end": 24,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@23:20"
+        ],
+        "gate": [],
+        "lookup": "22:13",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/LookupAlias",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 25,
+        "end": 30,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@29:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@29:20"
+        ],
+        "lookup": "28:20",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Packed",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 31,
+        "end": 36,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@35:20"
+        ],
+        "gate": [],
+        "lookup": "32:13",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/MethodChoice",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 37,
+        "end": 40,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@39:20"
+        ],
+        "lookup": "38:13",
+        "candidates": [
+          "src/inventory/Inventory.cs#Reserve@4:9:entry",
+          "src/inventory/Inventory.cs#Hold@8:9:private"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/MetadataChoice",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 41,
+        "end": 44,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@43:20"
+        ],
+        "lookup": "42:13",
+        "candidates": [
+          "src/inventory/Inventory.cs#Reserve@4:9:entry",
+          "src/inventory/Inventory.cs#Hold@8:9:private"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Flags",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 45,
+        "end": 48,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@47:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@47:20"
+        ],
+        "lookup": "46:13",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Qualified",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 49,
+        "end": 52,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@51:20"
+        ],
+        "gate": [],
+        "lookup": "50:13",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/NameChoice",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 53,
+        "end": 57,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@56:20"
+        ],
+        "lookup": "55:13",
+        "candidates": [
+          "src/inventory/Inventory.cs#Reserve@4:9:entry",
+          "src/inventory/Inventory.cs#Hold@8:9:private"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/InjectedName",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 58,
+        "end": 61,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@59:31",
+          "UNRESOLVED@60:20"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/InjectedMethod",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 62,
+        "end": 64,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@63:20"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/InjectedAlias",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 65,
+        "end": 68,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@67:20"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/MethodArray",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 69,
+        "end": 72,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@71:20"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/InjectedBase",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 73,
+        "end": 76,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@75:20"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/MaybeMethod",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 77,
+        "end": 79,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@78:21"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/ChangedMethod",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 80,
+        "end": 84,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@81:31",
+          "UNRESOLVED@83:20"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/ChangedArray",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 85,
+        "end": 90,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@89:20"
+        ],
+        "lookup": "88:13",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "ArgumentException",
+          12,
+          "ArgumentException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/WrongArgument",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 91,
+        "end": 94,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@93:20"
+        ],
+        "lookup": "92:13",
+        "runtime": [
+          "ArgumentException",
+          12,
+          "ArgumentException",
+          12
+        ],
+        "alternate": [
+          "ArgumentException",
+          12,
+          "ArgumentException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/WrongArity",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 95,
+        "end": 98,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@97:20"
+        ],
+        "lookup": "96:13",
+        "runtime": [
+          "TargetParameterCountException",
+          12,
+          "TargetParameterCountException",
+          12
+        ],
+        "alternate": [
+          "TargetParameterCountException",
+          12,
+          "TargetParameterCountException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Absent",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 99,
+        "end": 102,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@100:31",
+          "UNRESOLVED@101:20"
+        ],
+        "runtime": [
+          "NullReferenceException",
+          12,
+          "NullReferenceException",
+          12
+        ],
+        "alternate": [
+          "NullReferenceException",
+          12,
+          "NullReferenceException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/WrongSignature",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 103,
+        "end": 106,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@104:31",
+          "UNRESOLVED@105:20"
+        ],
+        "runtime": [
+          "NullReferenceException",
+          12,
+          "NullReferenceException",
+          12
+        ],
+        "alternate": [
+          "NullReferenceException",
+          12,
+          "NullReferenceException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/WrongFlags",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 107,
+        "end": 110,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@108:31",
+          "UNRESOLVED@109:20"
+        ],
+        "runtime": [
+          "NullReferenceException",
+          12,
+          "NullReferenceException",
+          12
+        ],
+        "alternate": [
+          "NullReferenceException",
+          12,
+          "NullReferenceException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Widened",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 111,
+        "end": 115,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@114:20"
+        ],
+        "lookup": "113:13",
+        "runtime": [
+          "ArgumentException",
+          12,
+          "ArgumentException",
+          12
+        ],
+        "alternate": [
+          "ArgumentException",
+          12,
+          "ArgumentException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/TypeAlias",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 116,
+        "end": 119,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@118:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@118:20"
+        ],
+        "lookup": "117:13",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Escaped",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 120,
+        "end": 124,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@121:31",
+          "UNRESOLVED@123:20"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Bound",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 125,
+        "end": 129,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "CreateDelegate · Delegate.Invoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@128:14"
+        ],
+        "gate": [],
+        "lookup": "126:13",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/BoundPrivate",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 130,
+        "end": 134,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "CreateDelegate · Delegate.Invoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@133:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@133:14"
+        ],
+        "lookup": "131:13",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/BoundAlias",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 135,
+        "end": 140,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "CreateDelegate · Delegate.Invoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@139:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@139:14"
+        ],
+        "lookup": "136:13",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/BoundChoice",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 141,
+        "end": 145,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "CreateDelegate · Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@144:14"
+        ],
+        "lookup": "142:13",
+        "candidates": [
+          "src/inventory/Inventory.cs#Reserve@4:9:entry",
+          "src/inventory/Inventory.cs#Hold@8:9:private"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/BoundInline",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 146,
+        "end": 148,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "CreateDelegate · Delegate.Invoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@147:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@147:14"
+        ],
+        "lookup": "147:35",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/BoundIncoming",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 149,
+        "end": 153,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@151:39",
+          "UNRESOLVED@152:14"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/DelegateFactory",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 154,
+        "end": 158,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "CreateDelegate · Delegate.Invoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@157:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@157:14"
+        ],
+        "lookup": "155:13",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/DelegateByName",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 159,
+        "end": 162,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "CreateDelegate · Delegate.Invoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@161:14"
+        ],
+        "gate": [],
+        "lookup": "160:37",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/WrongDelegate",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 163,
+        "end": 167,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@164:31",
+          "UNRESOLVED@165:42",
+          "UNRESOLVED@166:14"
+        ],
+        "runtime": [
+          "ArgumentException",
+          12,
+          "ArgumentException",
+          12
+        ],
+        "alternate": [
+          "ArgumentException",
+          12,
+          "ArgumentException",
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/ReflectedDynamic",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 168,
+        "end": 172,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "CreateDelegate · Delegate.DynamicInvoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@171:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@171:20"
+        ],
+        "lookup": "169:13",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/DynamicPacket",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 173,
+        "end": 177,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "CreateDelegate · Delegate.DynamicInvoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@176:20"
+        ],
+        "gate": [],
+        "lookup": "174:13",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Direct",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 178,
+        "end": 181,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@180:14"
+        ],
+        "gate": [],
+        "lookup": "179:32",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/DirectPrivate",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 182,
+        "end": 185,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@184:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@184:14"
+        ],
+        "lookup": "183:32",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Constructed",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 186,
+        "end": 189,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@188:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@188:14"
+        ],
+        "lookup": "187:40",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/DirectCast",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 190,
+        "end": 192,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@191:14"
+        ],
+        "gate": [],
+        "lookup": "191:35",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/QualifiedFunc",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 193,
+        "end": 196,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@195:14"
+        ],
+        "gate": [],
+        "lookup": "194:38",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/DelegateAlias",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 197,
+        "end": 200,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke · Hold",
+        "sites": [
+          "src/inventory/Inventory.cs#Hold@199:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@199:14"
+        ],
+        "lookup": "198:18",
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Alias",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 201,
+        "end": 205,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@204:14"
+        ],
+        "gate": [],
+        "lookup": "202:32",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/DirectChoice",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 206,
+        "end": 209,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@208:14"
+        ],
+        "lookup": "207:32",
+        "candidates": [
+          "src/inventory/Inventory.cs#Reserve@4:9:entry",
+          "src/inventory/Inventory.cs#Hold@8:9:private"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/SameTarget",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 210,
+        "end": 213,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke · Reserve",
+        "sites": [
+          "src/inventory/Inventory.cs#Reserve@212:14"
+        ],
+        "gate": [],
+        "lookup": "211:32",
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/InjectedDelegate",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 214,
+        "end": 216,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@215:14"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/InjectedInvoke",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 217,
+        "end": 219,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@218:14"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/InjectedDynamic",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 220,
+        "end": 222,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.DynamicInvoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@221:20"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/InjectedCopy",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 223,
+        "end": 226,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@225:14"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/InjectedTyped",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 227,
+        "end": 230,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@229:14"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/DelegateArray",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 231,
+        "end": 234,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@233:14"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/NestedAlias",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 235,
+        "end": 237,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@236:50"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/MaybeDelegate",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 238,
+        "end": 240,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@239:14"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Erased",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 241,
+        "end": 244,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.DynamicInvoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@243:20"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Reassigned",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 245,
+        "end": 249,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@246:32",
+          "UNRESOLVED@247:23",
+          "UNRESOLVED@248:14"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Multicast",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 250,
+        "end": 254,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "dispatch",
+        "detail": "Delegate.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@251:32",
+          "UNRESOLVED@252:24",
+          "UNRESOLVED@253:14"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "rejected",
+          9
+        ],
+        "alternate": [
+          "accepted",
+          6,
+          "accepted",
+          8
+        ]
+      }
+    },
+    {
+      "id": "probe-csharp/Shadow",
+      "observed": {
+        "file": "src/orders/Orders.cs",
+        "start": 255,
+        "end": 259,
+        "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+        "kind": "reflection",
+        "detail": "MethodInfo.Invoke",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@257:31",
+          "UNRESOLVED@257:41",
+          "UNRESOLVED@257:48",
+          "UNRESOLVED@258:20"
+        ],
+        "runtime": [
+          "accepted",
+          9,
+          "accepted",
+          11
+        ],
+        "alternate": [
+          "accepted",
+          9,
+          "accepted",
+          11
         ]
       }
     },
@@ -34382,5 +36098,5 @@
       }
     }
   ],
-  "sha256": "696a6af05508a387f6608414ae57f6becbf8ef5469d25711265efeecb5b6e9d5"
+  "sha256": "daf1ee61604e75f3556036b062c10f2cf7f503d8dde3d10213eeed4c03e81ff3"
 }

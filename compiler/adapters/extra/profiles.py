@@ -297,6 +297,9 @@ def analyze(g, roots, profile):
         methods.clear()
     for unit in units:
         unit.load(defs)
+    if profile == 'csharp':
+        from csharp_dispatch import catalog
+        catalog(units)
     if profile=='lua':
         lua_bindings.check(units,defs)
     for unit in units:

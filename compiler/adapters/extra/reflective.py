@@ -36,37 +36,6 @@ def args(n):
     return children(field(n, 'arguments'))
 
 
-def csharp(n):
-    selector = field(n, 'function')
-    if not selector or selector.type != 'member_access_expression' or text(field(selector, 'name')) != 'Invoke':
-        return
-    lookup = field(selector, 'expression')
-    if not lookup or lookup.type != 'invocation_expression' or len(args(lookup)) != 1:
-        return
-    operation = field(lookup, 'function')
-    if (
-        not operation
-        or operation.type != 'member_access_expression'
-        or text(field(operation, 'name')) != 'GetMethod'
-    ):
-        return
-    kind = field(operation, 'expression')
-    if not kind or kind.type != 'typeof_expression':
-        return
-    cls = field(kind, 'type')
-    if not cls or cls.type != 'identifier':
-        return
-    params = args(n)
-    if len(params) != 2 or text(single(params[0])) != 'null':
-        return
-    array = single(params[1])
-    if not array or array.type != 'array_creation_expression' or text(field(array, 'type')) != 'object[]':
-        return
-    entries = first(array, 'initializer_expression')
-    if entries and (name := literal(single(args(lookup)[0]))):
-        return (text(cls), name), children(entries), [selector], 'Type.GetMethod'
-
-
 def php(n):
     func = field(n, 'function')
     if text(func).lower() not in ('call_user_func', '\\call_user_func') or not args(n):
@@ -120,7 +89,7 @@ def signature(lang, definition, caller, actual):
         'static' not in flags
         or 'public' not in flags
         or container.type != 'class_declaration'
-        or ('static' if lang == 'csharp' else 'final') not in class_flags
+        or 'final' not in class_flags
     ):
         return False
     types = {text(field(p, 'name')): text(field(p, 'type')) for p in children(field(caller.node, 'parameters'))}
@@ -136,7 +105,6 @@ def signature(lang, definition, caller, actual):
 
 
 patterns = {
-    'csharp': ('invocation_expression', csharp),
     'php': ('function_call_expression', php),
     'ruby': ('call', ruby),
 }
@@ -144,6 +112,9 @@ patterns = {
 
 def bind(resolver, fn, body, context, skip, definitions):
     u = resolver.u
+    if u.lang == 'csharp' and fn:
+        import csharp_dispatch
+        return csharp_dispatch.bind(resolver, fn, context, skip)
     if u.lang not in patterns or not fn or (u.lang == 'php' and 'call_user_func' in u.imports):
         return
     kind, parse = patterns[u.lang]

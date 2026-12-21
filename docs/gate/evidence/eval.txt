@@ -5,13 +5,13 @@
   "mode": "check",
   "release": "0.6.0",
   "inputs": {
-    "files": 548,
-    "sha256": "19c3ee5aaae3b4202064da8303c02e39503c75586dc2de4a159b69daf2c5d6f1",
-    "manifest": "f7c867367955ecdf097c1f48dd0f66d84b3daa137c9c912d4f5f0978ffd13eaf",
+    "files": 555,
+    "sha256": "ab74dc74537df78b99ed25e925912db71acea8aada3bd0992ad3e7cc84cf5ac1",
+    "manifest": "c955312b3273d7698a7ad80c6157bc7fd4476785aa4ab14a0bb2494df5ac7892",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "696a6af05508a387f6608414ae57f6becbf8ef5469d25711265efeecb5b6e9d5",
-  "passed": 1094,
+  "sha256": "daf1ee61604e75f3556036b062c10f2cf7f503d8dde3d10213eeed4c03e81ff3",
+  "passed": 1154,
   "failed": 0,
   "categories": {
     "jvm": 76,
@@ -19,6 +19,7 @@
     "drizzle-audit": 15,
     "native": 44,
     "probe-python": 20,
+    "probe-csharp": 60,
     "policy": 45,
     "navigation": 38,
     "stock": 8,

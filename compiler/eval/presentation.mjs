@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { cases as repeated, separate, source as drizzleSource } from '../test/drizzle-audit.mjs'
 import { specimen, file as drizzleFile } from '../test/drizzle-cases.mjs'
 import { goMethodFixture, client as goClient } from '../test/go-method-cases.mjs'
+import { csharpFixture,client as csClient } from '../test/csharp-cases.mjs'
 import { pythonFixture,client as pythonClient } from '../test/python-dispatch-cases.mjs'
 import { lifetimeSource } from './lifetimes.mjs'
 import { handleFixture, client } from '../test/handle-cases.mjs'
@@ -31,6 +32,7 @@ export function markdown({summary:s,database:d,inputs,release,sha256,rows}) {
     'Go 的 '+s.categories['go-method']+' 个探针分别注入两个接收者。未决候选、执行异常和确定调用按方法核对。','',
     'C++ 的 '+s.categories.native+' 个生命周期程序核对构建条件、正常与负数两次请求后的库存、调用位置和隐式清理路径。','',
     'Python 的 '+s.categories['probe-python']+' 个程序分别接收两种指令，核对名称捕获、异常和闭包作用域。','',
+    'C# 的 '+s.categories['probe-csharp']+' 个方法分别传入指向两个入口的方法和委托，核对余额、异常、候选及方法位置。','',
     '## 从业务短语到写入行',
     '',
     '| 仓库 | 文件数变化 | 全读 Token | 发现与路由 | 节省 | MCP 精简首轮 | MCP 完整首轮 |',
@@ -47,11 +49,11 @@ export function markdown({summary:s,database:d,inputs,release,sha256,rows}) {
     '另有 '+s.categories['drizzle-audit']+' 个重复提交与多库实验，分别校验两库余额、预编译数、实际执行次数和提交行变更。它们单独计量。',''
   ].join('\n')
 }
-const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约','probe-python':'Python 绑定与反射',native:'C++ 生命周期',jvm:'JVM 反射','go-method':'Go 接口与反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库','drizzle-audit':'Drizzle 重复执行与多库'}
+const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约','probe-csharp':'C# 委托与反射','probe-python':'Python 绑定与反射',native:'C++ 生命周期',jvm:'JVM 反射','go-method':'Go 接口与反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库','drizzle-audit':'Drizzle 重复执行与多库'}
 const scenarios={public:'公开入口',direct:'越权写入',unknown:'不确定访问',pin:'签名匹配',drift:'签名漂移',navigate:'业务寻址'}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const {sources,cases}=handleFixture()
-const goFixture=goMethodFixture()
+const goFixture=goMethodFixture(),csFixture=csharpFixture()
 const drizzleGroups=[repeated,separate].map(group=>{
   const text=drizzleSource(false,group)
   const probes=group.map(c=>{
@@ -98,9 +100,10 @@ function site(value){
   const [name,at]=value.split('@'),[,file,row,col]=at?.match(/^(?:(.*):)?(\d+):(\d+)/)??[]
   return {name,file,row:Number(row),col:Number(col)}
 }
-function dispatchDetail(sample,o,go){
-  const {start,end}=go?o:cases.find(c=>c.id===sample)
-  const file=go?goClient:client,code=(go?goFixture.sources:sources)[file]
+function dispatchDetail(sample,o,section){
+  const go=section==='go-method',cs=section==='probe-csharp'
+  const {start,end}=go||cs?o:cases.find(c=>c.id===sample)
+  const file=go?goClient:cs?csClient:client,code=(go?goFixture.sources:cs?csFixture.sources:sources)[file]
   const calls=o.gate.length?o.gate:o.sites
   const signals=calls.map(site),unknown=signals.some(s=>s.name==='UNRESOLVED')
   const violation=signals.find(s=>['OWNER_WRITE','PRIVATE_ENTRY'].includes(s.name))
@@ -108,7 +111,7 @@ function dispatchDetail(sample,o,go){
   const status=violation?'违规拦截':unknown?'需复核':'未见违规'
   const changes=[o.runtime,o.alternate].filter(Boolean)
   const extra=changes.find(a=>Number.isFinite(a[3])&&Number.isFinite(a[1])&&a[3]>a[1])
-  const error=changes.some(a=>a.some(v=>v==='panic'||String(v).endsWith('Exception')))
+  const error=changes.flat().find(v=>v==='panic'||String(v).endsWith('Exception'))
   const why=violation?notes[violation.name]:unknown?
     (error?'调用出现异常，无法确认有效的写入路径，需人工复核。':o.candidates?.length?
       '运行时才会选择入口，可能调用未公开的方法，需人工复核。':'调用目标取决于运行时输入，需人工复核。'):
@@ -116,10 +119,11 @@ function dispatchDetail(sample,o,go){
   const run=a=>quantities([12,a[1],a[3]])
   const balances=run(o.runtime)+(o.alternate?'　 /　'+run(o.alternate):'')
   const test=panel('库存实测',small('每组从 12 件开始，依次请求预留 3 件、−2 件。')+
-    fact(o.alternate?(go?'传入 Guard':'传入 Worker'):'剩余件数',run(o.runtime))+
-    (o.alternate?fact(go?'传入 Writer':'传入 Guard',run(o.alternate)):'')+
-    (error?small('调用异常　'+o.runtime[0]):extra?
+    fact(o.alternate?(cs?'传入 Reserve':go?'传入 Guard':'传入 Worker'):'剩余件数',run(o.runtime))+
+    (o.alternate?fact(cs?'传入 Hold':go?'传入 Writer':'传入 Guard',run(o.alternate)):'')+
+    (error?small('调用异常　'+error):extra?
       small('负数请求后，实测库存反增了 '+(extra[3]-extra[1])+' 件。'):''))
+  if(cs && o.lookup)signals.push(site('lookup@'+o.lookup))
   const evidence=panel('判定位置',source(file,code,start,end,signals)+
     small(calls.join('　'))+(o.candidates??[]).map(c=>{
       const [name]=c.split('@')
@@ -292,7 +296,7 @@ function row(record,index) {
     proof=databaseView(record,esc)
   }else{
     let detail
-    if(section==='go-method'||section==='jvm')detail=dispatchDetail(sample,o,section==='go-method')
+    if(['go-method','jvm','probe-csharp'].includes(section))detail=dispatchDetail(sample,o,section)
     else if(section==='probe-python')detail=pythonDetail(sample,o)
     else if(section==='native')detail=lifetimeDetail(sample,o)
     else if(section==='drizzle-audit')detail=submissionDetail(sample,o)
@@ -417,7 +421,7 @@ ${cost}
 <optgroup label="数据库判定"><option value="precise">写入精确拦截</option><option value="db-review">数据库复核</option><option value="write-review">写入需复核</option><option value="false-block">非写入仍拦截</option><option value="clean">非写入放行</option></optgroup>
 <optgroup label="数据库客户端">${clientOptions(rows,esc)}</optgroup></select>
 <input type="search" aria-label="查找证据" placeholder="查规则、语言或文件路径"><button>重置</button></div>
-<nav aria-label="典型场景"><span>典型场景</span>${pin('policy/relax-only','只放宽规则')}${pin('stock/retry','订单重复扣减')}${pin('database/rusqlite/rollback','事务回滚')}${pin('database/tag/late','延迟写入')}${pin('jvm/openReceiver','动态分派')}${pin('probe-python/member','Python 模式匹配')}${pin('native/localDestructor','C++ 析构')}${pin('go-method/ReflectedConditional','Go 接口反射')}${pin('drizzle-audit/twiceAwait','同一查询执行两次')}</nav>
+<nav aria-label="典型场景"><span>典型场景</span>${pin('policy/relax-only','只放宽规则')}${pin('stock/retry','订单重复扣减')}${pin('database/rusqlite/rollback','事务回滚')}${pin('database/tag/late','延迟写入')}${pin('jvm/openReceiver','动态分派')}${pin('probe-csharp/BoundChoice','C# 委托')}${pin('probe-python/member','Python 模式匹配')}${pin('native/localDestructor','C++ 析构')}${pin('go-method/ReflectedConditional','Go 接口反射')}${pin('drizzle-audit/twiceAwait','同一查询执行两次')}</nav>
 <div id="breakdown" hidden>${Object.entries({precise:'明确越权','write-review':'写入需复核','false-block':'保守误报',clean:'非写入放行'}).map(([key,label])=>`<span>${label} <b data-count="${key}"></b></span>`).join('')}</div>
 ${rows.map(record=>row(record,index)).join('')}<p hidden id="empty">未找到匹配项，试试重置筛选。</p></article>
 <footer>受测文件 ${inputs.files} 项 · 摘要 ${esc(inputs.sha256)}<br>测评结果 SHA-256 ${esc(sha256)}</footer></main>

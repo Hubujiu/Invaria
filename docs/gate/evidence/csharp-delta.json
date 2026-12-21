@@ -1,0 +1,1770 @@
+{
+  "schema": 1,
+  "baseline": "64cace9c1649e543d22fc977706901b51b316db4",
+  "compiler": "Mono C# compiler version 6.12.0.199",
+  "engine": "Mono JIT compiler version 6.12.0.199 (tarball Thu Apr  3 15:13:01 UTC 2025)",
+  "sourceSHA256": "3853b589c6c6cbcca627577a09f166fb0d4148d51fa76f8a8876004f3a946887",
+  "driverSHA256": "6f5432ab772f9a54d956dd328ce48786aeb31970c5482a2b39bb07daa9856c46",
+  "policySHA256": "2cf890e35a2197c37435c99595f262cf6380221022c5c3ad4e3395eda7c31043",
+  "beforeAdapterSHA256": "d4634ab7e19e089898b6224aab4918c4fb108d651e7f51ade758bf1770e5bd1a",
+  "afterAdapterSHA256": "5ff5218073c515cf8abbe397b784f845d75a2be42bde73393e1451186fef0654",
+  "initial": 12,
+  "requests": [
+    3,
+    -2
+  ],
+  "before": {
+    "clear": 15,
+    "PRIVATE_ENTRY": 1,
+    "UNRESOLVED": 44
+  },
+  "after": {
+    "clear": 13,
+    "PRIVATE_ENTRY": 13,
+    "UNRESOLVED": 34
+  },
+  "records": [
+    {
+      "id": "Literal",
+      "expect": "guard",
+      "prior": {
+        "sites": [
+          "Reserve@8:20"
+        ],
+        "gate": []
+      },
+      "now": {
+        "sites": [
+          "Reserve@8:20"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "LiteralWrite",
+      "expect": "writer",
+      "prior": {
+        "sites": [
+          "Hold@11:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@11:20"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@11:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@11:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "MethodAlias",
+      "expect": "guard",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@14:31"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Reserve@15:20"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "NameOf",
+      "expect": "writer",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@18:31",
+          "UNRESOLVED@18:48"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@19:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@19:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Signature",
+      "expect": "guard",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@22:31",
+          "UNRESOLVED@22:48"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Reserve@23:20"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "LookupAlias",
+      "expect": "writer",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@28:22"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@29:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@29:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Packed",
+      "expect": "guard",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@32:31"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Reserve@35:20"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "MethodChoice",
+      "expect": "mixed",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@38:31"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@39:20"
+        ]
+      },
+      "candidates": [
+        "src/inventory/Inventory.cs#Reserve@4:9:entry",
+        "src/inventory/Inventory.cs#Hold@8:9:private"
+      ],
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "MetadataChoice",
+      "expect": "mixed",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@42:36",
+          "UNRESOLVED@42:75"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@43:20"
+        ]
+      },
+      "candidates": [
+        "src/inventory/Inventory.cs#Reserve@4:9:entry",
+        "src/inventory/Inventory.cs#Hold@8:9:private"
+      ],
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Flags",
+      "expect": "writer",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@46:31",
+          "UNRESOLVED@46:48"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@47:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@47:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Qualified",
+      "expect": "guard",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@50:20",
+          "UNRESOLVED@50:36"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Reserve@51:20"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "NameChoice",
+      "expect": "mixed",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@54:35",
+          "UNRESOLVED@54:61",
+          "UNRESOLVED@55:31"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@56:20"
+        ]
+      },
+      "candidates": [
+        "src/inventory/Inventory.cs#Reserve@4:9:entry",
+        "src/inventory/Inventory.cs#Hold@8:9:private"
+      ],
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedName",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@59:31"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@59:31",
+          "UNRESOLVED@60:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedMethod",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@63:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedAlias",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@67:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "MethodArray",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@71:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedBase",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@75:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "MaybeMethod",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@78:21"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "ChangedMethod",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@81:31"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@81:31",
+          "UNRESOLVED@83:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "ChangedArray",
+      "expect": "args",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@88:31"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@89:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ]
+    },
+    {
+      "id": "WrongArgument",
+      "expect": "ArgumentException",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@92:31"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@93:20"
+        ]
+      },
+      "runtime": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ],
+      "alternate": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ]
+    },
+    {
+      "id": "WrongArity",
+      "expect": "TargetParameterCountException",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@96:31"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@97:20"
+        ]
+      },
+      "runtime": [
+        "TargetParameterCountException",
+        12,
+        "TargetParameterCountException",
+        12
+      ],
+      "alternate": [
+        "TargetParameterCountException",
+        12,
+        "TargetParameterCountException",
+        12
+      ]
+    },
+    {
+      "id": "Absent",
+      "expect": "NullReferenceException",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@100:31"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@100:31",
+          "UNRESOLVED@101:20"
+        ]
+      },
+      "runtime": [
+        "NullReferenceException",
+        12,
+        "NullReferenceException",
+        12
+      ],
+      "alternate": [
+        "NullReferenceException",
+        12,
+        "NullReferenceException",
+        12
+      ]
+    },
+    {
+      "id": "WrongSignature",
+      "expect": "NullReferenceException",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@104:31"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@104:31",
+          "UNRESOLVED@105:20"
+        ]
+      },
+      "runtime": [
+        "NullReferenceException",
+        12,
+        "NullReferenceException",
+        12
+      ],
+      "alternate": [
+        "NullReferenceException",
+        12,
+        "NullReferenceException",
+        12
+      ]
+    },
+    {
+      "id": "WrongFlags",
+      "expect": "NullReferenceException",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@108:31"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@108:31",
+          "UNRESOLVED@109:20"
+        ]
+      },
+      "runtime": [
+        "NullReferenceException",
+        12,
+        "NullReferenceException",
+        12
+      ],
+      "alternate": [
+        "NullReferenceException",
+        12,
+        "NullReferenceException",
+        12
+      ]
+    },
+    {
+      "id": "Widened",
+      "expect": "ArgumentException",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@113:31"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@114:20"
+        ]
+      },
+      "runtime": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ],
+      "alternate": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ]
+    },
+    {
+      "id": "TypeAlias",
+      "expect": "writer",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@117:27"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@118:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@118:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Escaped",
+      "expect": "review",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@121:31"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@121:31",
+          "UNRESOLVED@123:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "Bound",
+      "expect": "guard",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@126:31",
+          "UNRESOLVED@127:39"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Reserve@128:14"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "BoundPrivate",
+      "expect": "writer",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@131:31",
+          "UNRESOLVED@131:48",
+          "UNRESOLVED@132:39"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@133:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@133:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "BoundAlias",
+      "expect": "writer",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@136:31",
+          "UNRESOLVED@137:39"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@139:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@139:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "BoundChoice",
+      "expect": "mixed",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@142:31",
+          "UNRESOLVED@143:39"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@144:14"
+        ]
+      },
+      "candidates": [
+        "src/inventory/Inventory.cs#Reserve@4:9:entry",
+        "src/inventory/Inventory.cs#Hold@8:9:private"
+      ],
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "BoundInline",
+      "expect": "writer",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@147:53",
+          "UNRESOLVED@147:70",
+          "UNRESOLVED@147:87"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@147:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@147:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "BoundIncoming",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@151:39"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@151:39",
+          "UNRESOLVED@152:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "DelegateFactory",
+      "expect": "writer",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@155:31",
+          "UNRESOLVED@155:48",
+          "UNRESOLVED@156:46"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@157:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@157:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "DelegateByName",
+      "expect": "guard",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@160:46"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Reserve@161:14"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "WrongDelegate",
+      "expect": "ArgumentException",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@164:31",
+          "UNRESOLVED@165:42"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@164:31",
+          "UNRESOLVED@165:42",
+          "UNRESOLVED@166:14"
+        ]
+      },
+      "runtime": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ],
+      "alternate": [
+        "ArgumentException",
+        12,
+        "ArgumentException",
+        12
+      ]
+    },
+    {
+      "id": "ReflectedDynamic",
+      "expect": "writer",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@169:31",
+          "UNRESOLVED@169:48",
+          "UNRESOLVED@170:19"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@171:20"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@171:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "DynamicPacket",
+      "expect": "guard",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@174:31",
+          "UNRESOLVED@175:26"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Reserve@176:20"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "Direct",
+      "expect": "guard",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@179:32"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Reserve@180:14"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "DirectPrivate",
+      "expect": "writer",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@183:32"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@184:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@184:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Constructed",
+      "expect": "writer",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@187:40"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@188:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@188:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "DirectCast",
+      "expect": "guard",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@191:35"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Reserve@191:14"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "QualifiedFunc",
+      "expect": "guard",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@194:38",
+          "UNRESOLVED@195:14"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Reserve@195:14"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "DelegateAlias",
+      "expect": "writer",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@198:18"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Hold@199:14"
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@199:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Alias",
+      "expect": "guard",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@202:32"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Reserve@204:14"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "DirectChoice",
+      "expect": "mixed",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@207:57",
+          "UNRESOLVED@207:75"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@208:14"
+        ]
+      },
+      "candidates": [
+        "src/inventory/Inventory.cs#Reserve@4:9:entry",
+        "src/inventory/Inventory.cs#Hold@8:9:private"
+      ],
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "SameTarget",
+      "expect": "guard",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@211:57",
+          "UNRESOLVED@211:75"
+        ]
+      },
+      "now": {
+        "sites": [
+          "Reserve@212:14"
+        ],
+        "gate": []
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ]
+    },
+    {
+      "id": "InjectedDelegate",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@215:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedInvoke",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@218:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedDynamic",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@221:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedCopy",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@225:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "InjectedTyped",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@229:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "DelegateArray",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@233:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "NestedAlias",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@236:50"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "MaybeDelegate",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@239:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Erased",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": []
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@243:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Reassigned",
+      "expect": "open",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@246:32",
+          "UNRESOLVED@247:23"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@246:32",
+          "UNRESOLVED@247:23",
+          "UNRESOLVED@248:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    },
+    {
+      "id": "Multicast",
+      "expect": "chain",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@251:32",
+          "UNRESOLVED@252:24"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@251:32",
+          "UNRESOLVED@252:24",
+          "UNRESOLVED@253:14"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "rejected",
+        9
+      ],
+      "alternate": [
+        "accepted",
+        6,
+        "accepted",
+        8
+      ]
+    },
+    {
+      "id": "Shadow",
+      "expect": "shadow",
+      "prior": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@257:31",
+          "UNRESOLVED@257:48"
+        ]
+      },
+      "now": {
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@257:31",
+          "UNRESOLVED@257:41",
+          "UNRESOLVED@257:48",
+          "UNRESOLVED@258:20"
+        ]
+      },
+      "runtime": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ],
+      "alternate": [
+        "accepted",
+        9,
+        "accepted",
+        11
+      ]
+    }
+  ]
+}

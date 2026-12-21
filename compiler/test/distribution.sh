@@ -188,6 +188,7 @@ PY
   npm run test:lifetimes
   npm run test:ownership
   npm run test:python:dispatch
+  npm run test:csharp
   npm run test:rusqlite
   npm run test:db:reports -- --live
   # Change a single observation while leaving all aggregate counts intact.
