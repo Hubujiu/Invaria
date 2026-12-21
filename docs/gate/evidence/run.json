@@ -3,9 +3,9 @@
   "repositories": 34,
   "isolatedCliPairs": 319,
   "mcpSamplePins": 10,
-  "evalCases": 786,
-  "evalSha256": "5c35a722e0905fafe15a8da0b059d59fc8577cba262fd9cd61b296ebd42ad6fd",
-  "evalPageSha256": "e2f969b7c332e13a7dfbcd54f920e4483b946e3717d7a8e7a893dd08677c631e",
+  "evalCases": 820,
+  "evalSha256": "3e64e4b2ba1b71c033bb5e150c5600d1789f8204d8d53401cdad29bf761fda29",
+  "evalPageSha256": "aa8228e2c8652340f358f3560021a39ab41608ff9fb0e516fee2db7866aac02d",
   "renderedViews": 220,
   "statuses": {
     "pass": 68,

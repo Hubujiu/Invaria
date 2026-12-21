@@ -10,9 +10,15 @@ function invoke(variable, fallback, args, input, extra = {}) {
   const env = { LC_ALL:'C.UTF-8', ...extra }
   for (const key of ['HOME','PATH','TMPDIR','TEMP','TMP','SystemRoot','USERPROFILE','LOCALAPPDATA','XDG_CACHE_HOME'])
     if (process.env[key]) env[key] = process.env[key]
-  const p = spawnSync(process.env[variable] || fallback, args, {
+  const run = argv => spawnSync(process.env[variable] || fallback, argv, {
     input, env, cwd: trusted, timeout: 120000, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024
   })
+  let p = run(args)
+  // Some non-HotSpot VMs lack this startup option. Retry only a rejection
+  // by the launcher, before the trusted adapter or javac can have run.
+  if (variable==='INVARIA_JAVA' && args[0]===tier1 && !p.error && p.status===1 &&
+      !p.stdout && /^(?:Unrecognized VM option 'TieredStopAtLevel=1'|Unrecognized option: -XX:TieredStopAtLevel=1)\r?(?:\n|$)/.test(p.stderr))
+    p = run(args.slice(1))
   if (p.status !== 0 && p.stderr?.trim().endsWith('RuntimeError: Unverified SQLite C API header'))
     throw Error('Unverified SQLite C API header')
   if (p.status !== 0)
@@ -26,12 +32,22 @@ export const python = {
   extract: sources => invoke('INVARIA_PYTHON','python3',['-I','-S','-B','-X','utf8','python_adapter.py'], JSON.stringify(sources))
 }
 
+// This is a single-use Java source launcher. For small inputs, optimizing
+// the launcher and the compiler itself costs more than the saved work.
+const tier1 = '-XX:TieredStopAtLevel=1'
+const javaArgs = ['-Duser.language=en','-Dfile.encoding=UTF-8','JavaAdapter.java']
 export const java = {
   id:'java', extensions:['.java'], resolver:'JavacTask + Trees + JDBC / SQLite',
   // One Base64 line per virtual file avoids a JSON parser dependency on the JDK.
-  extract: sources => invoke('INVARIA_JAVA','java',
-    ['-Duser.language=en','-Dfile.encoding=UTF-8','JavaAdapter.java'],
-    Object.entries(sources).map(([name, body])=>name+'\t'+Buffer.from(body).toString('base64')).join('\n'))
+  extract(sources) {
+    let bytes=0
+    const input=Object.entries(sources).map(([name, body])=>{
+      const code=Buffer.from(body)
+      bytes+=code.length
+      return name+'\t'+code.toString('base64')
+    }).join('\n')
+    return invoke('INVARIA_JAVA','java', bytes<=256*1024 ? [tier1,...javaArgs] : javaArgs, input)
+  }
 }
 
 const localGo = fileURLToPath(new URL('../../.invaria/go/bin/go', import.meta.url))

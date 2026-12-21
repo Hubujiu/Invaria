@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {compile} from '../model.mjs'
-import {client} from '../test/handle-cases.mjs'
+import {client,openReceivers} from '../test/handle-cases.mjs'
 import {handleObservations} from '../test/handle-runtime.mjs'
 import {sameMembers} from './oracle.mjs'
 
@@ -16,7 +16,7 @@ export function handles(record,gate) {
   const {input,cases,actual}=handleObservations()
   const model=compile(input)
   assert.equal(gate(model).exit,1)
-  sameMembers('JVM runtime methods',Object.keys(actual),[...cases.map(c=>c.id),'openReceiverGuard'])
+  sameMembers('JVM runtime methods',Object.keys(actual),[...cases.map(c=>c.id),...openReceivers.map(id=>id+'Guard')])
   const assigned=new Set()
   for(const {id,start,end} of cases) {
     const here=r=>r.file===client && r.line>=start && r.line<=end
@@ -42,7 +42,7 @@ export function handles(record,gate) {
     if(findings.some(k=>k.startsWith('UNRESOLVED')))assert.deepEqual(sites,[])
     const observed={sites,gate:findings,...(origins.size?{lookup:[...origins][0]}:{}),
       ...(choices.length?{candidates:choices.map(o=>api(o.target)+':'+o.surface)}:{}),
-      runtime:actual[id],...(id==='openReceiver'?{alternate:actual.openReceiverGuard}:{})}
+      runtime:actual[id],...(openReceivers.includes(id)?{alternate:actual[id+'Guard']}:{})}
     record('jvm/'+id,observed)
   }
   assert.equal(assigned.size,model.diagnostics.length,'Unattributed JVM diagnostics')

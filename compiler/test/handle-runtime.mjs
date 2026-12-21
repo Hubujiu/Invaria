@@ -6,7 +6,7 @@ import path from 'node:path'
 import os from 'node:os'
 import {execFileSync} from 'node:child_process'
 import {compilerDriver} from './drivers.mjs'
-import {handleFixture} from './handle-cases.mjs'
+import {handleFixture,openReceivers} from './handle-cases.mjs'
 import {snapshot} from '../snapshot.mjs'
 
 export function handleObservations() {
@@ -23,7 +23,8 @@ export function handleObservations() {
     fs.mkdirSync(path.join(cwd,'classes'))
     const invoke=cases.map(({id})=>`        check("${id}",orders.Checkout::${id},new Worker());`)
     // The same method can be reached with a different runtime receiver.
-    invoke.push('        check("openReceiverGuard",orders.Checkout::openReceiver,new Guard());')
+    for(const id of openReceivers)
+      invoke.push(`        check("${id}Guard",orders.Checkout::${id},new Guard());`)
     const body=`import inventory.*;
 import ledger.Data;
 class Check {

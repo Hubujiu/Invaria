@@ -15,7 +15,9 @@
 
 [条件构建与宏](evidence/native-pr.png)的违规只在 `fast` 出现。`default` 的库存为 9，`fast` 为 8。仅删去 `fast` 的 PR [仍被拦截](evidence/native-policy.png)。[跨框架写入](evidence/orm-pr.png)由 Kysely 执行，目标与 SQLAlchemy 声明的库存表相同。[四语言共享账本](evidence/jdbc-pr.png)中，Java 报表第 12 行执行的写入在第 10 行准备。详见[复现步骤、支持范围与限制](boundaries.md)。
 
-[JVM 方法句柄](boundaries.md#java-方法与字段句柄)的 42 个方法与上面的 Java 历史分开计量。额外对同一段代码注入两种接收者，[查看 11 件和 9 件的差异](evidence/eval-jvm.png)。`npm run eval:check` 会从同一份 Java 源码重新分析并验证 43 组真实执行。
+[JVM 方法句柄](boundaries.md#java-方法与字段句柄)的 76 个方法与上面的 Java 历史分开计量。额外对同一段代码注入两种接收者，[查看 11 件和 9 件的差异](evidence/eval-jvm.png)。`npm run eval:check` 会从同一份 Java 源码重新分析并验证 79 组真实执行。
+
+Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSpot 分层编译。只有虚拟机明确拒绝该选项才使用普通启动参数重试。解析器错误、超时、输出损坏仍然报告失败。运行 `python3 -I compiler/test/java-startup.py` 在相同输入上比较两组启动选项，同时检查两份事实逐字节一致。测试包括 1,000 个额外订单调用方，计时不影响判定。
 
 ## 怎样核对一次拦截
 

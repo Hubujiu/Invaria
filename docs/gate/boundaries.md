@@ -108,15 +108,17 @@ Java 的私有构造器和私有辅助方法只跟踪最多 16 个直接调用�
 
 ### Java 方法与字段句柄
 
-[受信样例](../../compiler/test/handle-cases.mjs)按同一文件中的 42 个方法取证。[JVM 执行程序](../../compiler/test/handle-runtime.mjs)先保存这些源码，校验供静态分析使用的快照，再以 `-proc:none` 编译、执行样例。对每种注入方式，库存重置到 12 件，依次申请预留 3 件和 −2 件。共实跑 43 组请求。
+[受信样例](../../compiler/test/handle-cases.mjs)按同一文件中的 76 个方法取证。[JVM 执行程序](../../compiler/test/handle-runtime.mjs)先保存这些源码，校验供静态分析使用的快照，再以 `-proc:none` 编译、执行样例。对每种注入方式，库存重置到 12 件，依次申请预留 3 件和 −2 件。共实跑 79 组请求。
 
 - 正常调用余 9 件。用 `bindTo` 绑定 `Worker` 后改调内部方法，余 11 件。调用 `Guard.apply` 时余额是 9，但这个方法没有被声明为公开入口，依然要报 `PRIVATE_ENTRY`。
 - `Checkout.java` 第 99 行的同一条指令接收外部对象，传入 `Worker` 和 `Guard` 时分别余 11 和 9。证据不足时保留复核，只有能穷尽候选时才显示方法清单。[看板实测](evidence/eval-jvm.png)
 - `findStaticGetter` 和 `findStaticVarHandle` 可以取出同一个库存对象。按 `get`、`getAcquire`、`getOpaque`、`getVolatile` 跟踪字段和别名。第 66 行的 `containsKey` 是读取，第 76 行的 `put` 和第 81 行的 `clear` 分别是改写和清空。
 
+[同源对照](evidence/jvm-delta.json)保留早期 42 个方法的观测，另对 34 个方法运行旧版 [ad9058a](https://github.com/Hubujiu/Invaria/commit/ad9058a) 和本次适配器。在新增组中，需复核的方法从 28 个降至 14 个。旧版有两处把泛型桥接方法内部的类型转换失败误判为已确认调用，本次交给复核。接口接收者若有唯一可证明的构造来源，可解析 `getMethod`、`Lookup.bind`、`unreflect` 与继承覆盖。还可跟踪反射取得静态字段后的读写。多个实际目标、开放接收者、无法证明的转换或被伪装成参数列表的对象不会产生确定调用边。
+
 javac 提供实际调用描述符。前端核对公开顶层类型的 `lookup()/publicLookup()`、`findStatic/findVirtual`、`unreflect`、`MethodType` 及接收者。可跟踪单次使用链中的 `bindTo`、`insertArguments`、`asType`，最多八步。`invokeExact` 必须匹配实际描述符。`invoke` 支持可证实的类型适配，包括基本类型拓宽、装箱和引用拓宽。`invokeWithArguments` 支持直接参数、新建且未被改写的数组与 `List.of`。无效签名、无法证明安全的窄化、可变容器和运行时生成类仍须复核。句柄传出时，其获取与未确定的调用分别保留诊断。
 
-[逐项测评](eval.md)复核 6 个未发现违规、15 个调用私有入口、3 个直接写入及 18 个待复核方法，逐个核对行列、查找位置、候选可见性、异常名、返回值和余额。这些方法共用一份受审测试程序，按方法记录证据。正式门禁只分析源码。
+[逐项测评](eval.md)复核 8 个未发现违规、31 个调用私有入口、5 个直接写入及 32 个待复核方法，逐个核对行列、查找位置、候选可见性、异常名、返回值和余额。这些方法共用一份受审测试程序，按方法记录证据。正式门禁只分析源码。
 
 ### 其他语言的反射和宏
 
