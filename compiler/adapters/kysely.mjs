@@ -143,6 +143,16 @@ export function kyselyBindings(ts,files,{symbol,at,walk,problem,isConst,outer,un
   // Reconstruct immutable builders in their lexical scope. A builder is
   // not a write. Only a supported execution terminal emits a table access.
   const resolving=new Set()
+  const factories=new Map(),factoryBodies=new Set()
+  function copy(n) {
+    return ts.isObjectLiteralExpression(n) && n.properties.length===1 &&
+      ts.isSpreadAssignment(n.properties[0]) ? n.properties[0].expression : undefined
+  }
+  function factory(n) {
+    if(!ts.isCallExpression(n) || n.arguments.length || n.questionDotToken)return
+    const name=unwrap(n.expression)
+    if(ts.isIdentifier(name))return factories.get(symbol(name))
+  }
   function builder(n,depth=0) {
     if(depth>80||!n)return
     n=unwrap(n)
@@ -157,10 +167,30 @@ export function kyselyBindings(ts,files,{symbol,at,walk,problem,isConst,outer,un
       if(handle)define(decl,handle)
       return handles.get(key)
     }
+    const spread=copy(n)
+    if(spread) {
+      const h=builder(spread,depth+1)
+      return h?.compiled?h:undefined
+    }
+    const made=factory(n)
+    if(made)return made
     if(ts.isCallExpression(n)&&ts.isPropertyAccessExpression(n.expression)&&!n.questionDotToken&&!n.expression.questionDotToken) {
       const h=builder(n.expression.expression,depth+1)
       if(h)return step(h,n,n.expression.name.text)
     }
+  }
+  // A local zero-argument expression arrow can only return its builder.
+  // Inspect every use of the function and attribute execution to the caller.
+  // Exports, passed callbacks and dynamic receiver escapes still need review.
+  for(const [key,d] of declarations) {
+    const fn=unwrap(d.initializer)
+    if(!ts.isArrowFunction(fn)||fn.parameters.length||fn.modifiers?.length||ts.isBlock(fn.body)||
+        !ts.isBlock(d.parent.parent.parent))continue
+    const handle=builder(fn.body)
+    if(!handle?.table)continue
+    factories.set(key,handle)
+    factoryBodies.add(fn)
+    accepted.add(d.name)
   }
   for(const d of declarations.values())builder(d.name)
 
@@ -192,10 +222,24 @@ export function kyselyBindings(ts,files,{symbol,at,walk,problem,isConst,outer,un
       return
     }
     let handle=handles.get(sym)
-    if(!handle)return
     let ref=outer(n)
+    if(factories.has(sym)) {
+      const call=ref.parent
+      if(!ts.isCallExpression(call) || call.expression!==ref || !factory(call)) {
+        problem(n,'Kysely builder factory escapes its local call')
+        return
+      }
+      handle=factories.get(sym)
+      ref=outer(call)
+    }
+    if(!handle)return
     while(true) {
       const prop=ref.parent
+      if(factoryBodies.has(prop) && prop.body===ref)return
+      if(handle.compiled && ts.isSpreadAssignment(prop) && copy(prop.parent)===ref) {
+        ref=outer(prop.parent)
+        continue
+      }
       if(isConst(prop)&&prop.initializer===ref&&ts.isIdentifier(prop.name)&&handles.has(symbol(prop.name)))return
       // A discarded compile result has not reached SQLite. Executing it
       // later is separately attributed to the client, once per execution.

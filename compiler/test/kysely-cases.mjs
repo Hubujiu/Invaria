@@ -17,7 +17,7 @@ export const cases=[
   ['noRows',`await db.deleteFrom('warehouse_stock').where('sku','=','missing').executeTakeFirst()`,'DELETE',12],
   ['runtimeName',`await db.updateTable(name).set({quantity:0}).execute()`,'UPDATE',0,'review'],
   ['escape',`const make=()=>db.deleteFrom('warehouse_stock')
-  await make().execute()`,'DELETE',null,'review'],
+  await make().execute()`,'DELETE',null],
   ['union',`const t=name==='warehouse_stock'?name:'fallback'
   await db.updateTable(t).set({quantity:4}).execute()`,'UPDATE',4,'review'],
   ['reassign',`let q=db.updateTable('warehouse_stock').set({quantity:1})
@@ -30,7 +30,19 @@ export const cases=[
   ['sentDirectly',`await db.executeQuery(db.deleteFrom('warehouse_stock'))`,'DELETE',null],
   ['compiledRead',`await db.executeQuery(db.selectFrom('warehouse_stock').selectAll().compile())`,'SELECT',12],
   ['copiedPlan',`const q=db.updateTable('warehouse_stock').set({quantity:5}).compile()
-  await db.executeQuery({...q})`,'UPDATE',5,'review']
+  await db.executeQuery({...q})`,'UPDATE',5],
+  ['spreadAlias',`const q=db.updateTable('warehouse_stock').set({quantity:6}).compile()
+  const next={...q}
+  await db.executeQuery(next)`,'UPDATE',6],
+  ['localFactory',`const make=()=>db.updateTable('warehouse_stock')
+  const change=make().set({quantity:8})
+  await change.executeTakeFirst()`,'UPDATE',8],
+  ['factoryUnused',`const draft=()=>db.deleteFrom('warehouse_stock')`,'',12],
+  ['factoryCallback',`const make=()=>db.deleteFrom('warehouse_stock')
+  const run=(choose:any)=>choose().execute()
+  await run(make)`,'DELETE',null,'review'],
+  ['changedPlan',`const q=db.selectFrom('warehouse_stock').selectAll().compile()
+  await db.executeQuery({...q,sql:"UPDATE warehouse_stock SET quantity=8"})`,'UPDATE',8,'review']
 ].map(([id,body,op,left,expect])=>({id,body,op,left,expect:expect??(!op?'none':op==='SELECT'?'read':'write')}))
 
 export const clientFile='src/catalog/view.ts'

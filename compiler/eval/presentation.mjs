@@ -26,22 +26,24 @@ export function markdown({summary:s,database:d,inputs,release,sha256}) {
     '',
     '## 独立数据库观测',
     '',
-    '本次核对归档中的 '+d.cases+' 条记录。'+d.writes+' 次写入尝试中 '+d.preciseWrites+' 次精确、'+d.uncertainWrites+' 次复核。'+d.nonWrites+' 个非写入样本有 '+d.reviewNonWrites+' 次保守拦截。实时重放另行执行。',''
+    '本次重新分析 '+d.cases+' 个样例并核对归档。'+d.writes+' 次写入尝试中 '+d.preciseWrites+' 次精确、'+d.uncertainWrites+' 次复核。'+d.nonWrites+' 个非写入样本有 '+d.reviewNonWrites+' 次保守拦截。实时重放另行执行。',
+    '同组对比保留 '+d.cohort.cases+' 个旧样例，原有 '+d.cohort.writes+' 次写入中精确定位从 '+d.cohort.before+' 次变为 '+d.cohort.after+' 次。新增 '+d.cohort.added+' 个样例。',''
   ].join('\n')
 }
-const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约',navigation:'导航',cli:'CLI',mcp:'MCP'}
+const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库'}
 const scenarios={public:'公开入口',direct:'越权写入',unknown:'不确定访问',pin:'签名匹配',drift:'签名漂移',navigate:'业务寻址'}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function row({id,observed:o,adapters}) {
   const [section,sample,scenario]=id.split('/')
-  const status=o.exit===undefined?'已验证':['放行','拦截','输入拒绝','独立审批'][o.exit]
+  const status=({review:'需复核',read:'读取',write:'写入拦截',none:'无表访问'})[o.classification]??
+    (o.exit===undefined?'已验证':['放行','拦截','输入拒绝','独立审批'][o.exit])
   const evidence=[...o.fail??[],...o.unknown??[],...o.proposal??[]]
-  const explanation=evidence[0]??(o.entry?o.entry+' → '+o.write:o.signature??o.query??o.tool??o.command??
+  const explanation=evidence[0]??o.gate?.[0]?.toString()??o.sites?.[0]?.toString()??(o.entry?o.entry+' → '+o.write:o.signature??o.query??o.tool??o.command??
     (adapters?'入口可达 · '+adapters.join(' / '):'查看详情'))
   const detail=JSON.stringify({...o,...(adapters?{adapters}:{})},null,2)
-  return `<details data-section="${section}" data-review="${o.unknown?.length?'unknown':o.review?'approval':''}"><summary>
-    <span>${sections[section]}</span><b>${esc(sample)}${scenario?' · '+scenarios[scenario]:''}</b>
-    <span class="result c${o.exit}">${status}</span><code>${esc(explanation)}</code><i aria-hidden="true">＋</i></summary>
+  return `<details data-section="${section}" data-review="${o.classification==='review'?'db-review':o.unknown?.length?'unknown':o.review?'approval':''}"><summary>
+    <span>${sections[section]}</span><b>${esc(sample)}${scenario?' · '+esc(section==='project'?scenarios[scenario]:scenario):''}</b>
+    <span class="result c${o.classification==='review'?1:o.exit}">${status}</span><code>${esc(explanation)}</code><i aria-hidden="true">＋</i></summary>
     <div class="detail"><b>${esc(id)}</b><pre>${esc(detail)}</pre></div></details>`
 }
 function controls(){
@@ -94,16 +96,16 @@ ${[['正常项目',p.pass,'通过公开入口写入'],['直接写入',p.direct,'
 ${cost}
 <p>MCP 精简模式首次调用含工具说明，三组依次为 ${channels.map(c=>c.compactFirst).join('、')} Token。完整模式为 ${channels.map(c=>c.fullFirst).join('、')} Token。</p>
 </article><article><h2>数据库写入判定</h2>
-<p>单独核对 ${d.cases} 条归档观测。保守拦截与精确定位分开计数。</p>
+<p>重新分析 ${d.cases} 个样例，与实际运行记录逐项核对。</p>
 <div class="db"><strong>${d.preciseWrites}<em> / ${d.writes} 次写入精确定位</em></strong>
 <div class="track"><div style="width:${d.preciseWrites*100/d.writes}%"></div></div></div>
 <div class="legend">${d.uncertainWrites} 次写入需复核</div>
 <div class="stat"><span>非写入样本</span><b>${d.nonWrites} 次</b></div>
 <div class="stat"><span>其中保守拦截</span><b>${d.reviewNonWrites} 次</b></div>
-<p>仅反映这些样例的结果。签名核验与写入定位不能证明所有业务行为。</p>
+<p>固定 ${d.cohort.cases} 个旧样例，精确写入从 ${d.cohort.before} 次提升至 ${d.cohort.after} 次。另有 ${d.cohort.added} 个新增样例。</p>
 </article></section>
 <article id="results"><div class="toolbar"><h2>逐项证据 <output aria-live="polite"></output></h2>
-<select aria-label="分类"><option value="">全部分类</option>${options}<option value="unknown">证据不足</option><option value="approval">涉及审批</option></select>
+<select aria-label="分类"><option value="">全部分类</option>${options}<option value="unknown">架构证据不足</option><option value="db-review">数据库复核</option><option value="approval">涉及审批</option></select>
 <input type="search" aria-label="查找证据" placeholder="查规则、语言或文件路径"><button>重置</button></div>
 <p>下表显示实测门禁决定。展开一行可核对诊断位置、PR 变化或导航证据。</p>
 ${rows.map(row).join('')}<p hidden id="empty">未找到匹配项，试试重置筛选。</p></article>

@@ -11,6 +11,7 @@ import { policyFields } from '../architecture.mjs'
 import { adapters } from '../facts.mjs'
 import { ruleIds } from '../report.mjs'
 import { capabilityCheck, validateReceipt } from './oracle.mjs'
+import { databaseCases } from './database-observations.mjs'
 
 export const root=fileURLToPath(new URL('../../',import.meta.url))
 export const archive='docs/gate/evidence/'
@@ -113,10 +114,16 @@ export function context(rev) {
       adapters,policyFields,rules:ruleIds,commands,projects,stock})
   }
   const db=config(source,database)
-  for(const {file,sha256} of Object.values(db.suites)){
+  const groups=Object.create(null)
+  for(const [name,{file,sha256}] of Object.entries(db.suites)){
     assert(/^[a-z0-9-]+-runtime\.json$/.test(file))
     assert.equal(hash(source.get(archive+file)),sha256,'Stale archived DB evidence '+file)
+    groups[name]=config(source,archive+file).records
   }
+  assert.deepEqual(Object.keys(groups).sort(),[...manifest.databaseSuites].sort(),'Database coverage changed')
+  const {expected,cohort}=databaseCases(config(source,'compiler/eval/database-baseline.json'),groups,db.totals)
+  manifest.observations=expected
+  const measurements={...db.totals,cohort}
   const inputs={...identity(source),manifest:hash(source.get('compiler/eval/manifest.json')),database:hash(source.get(database))}
-  return {manifest,inputs,database:db.totals,verify:()=>validateReceipt(config(source,reviewed),manifest,inputs,db.totals)}
+  return {manifest,inputs,database:measurements,verify:()=>validateReceipt(config(source,reviewed),manifest,inputs,measurements)}
 }

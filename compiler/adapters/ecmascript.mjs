@@ -294,7 +294,7 @@ function extract(sources, profile) {
       if(e===obj)return
     }
   }
-  const sqlite=sqliteBindings(ts,files,{symbol,at,walk,problem,isConst,outer,unwrap,checker,program,member,methodName,sdkReceiver})
+  const sqlite=sqliteBindings(ts,files,{symbol,at,walk,problem,isConst,outer,unwrap,checker,program,member,methodName,literal,sdkReceiver})
   const inspectClient=reviewClient(ts,{at,walk,unwrap,member,methodName,literal,prefix,symbol,target,isConst,
     dynamic,checker,program,declarations,queries:sqlite.queries,
     modeled:file=>file===sqliteDeclaration||kyselyDeclarations.has(file)})

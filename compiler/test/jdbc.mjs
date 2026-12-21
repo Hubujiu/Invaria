@@ -51,7 +51,19 @@ for(const c of suite.cases)test(suite.driver+' '+c.id+' → '+c.expect,()=>{
       const {line,column}=a.proof.origin
       assert.match(suite.probes.split('\n')[line-1].slice(column-1),/^sqlite3_prepare/)
     }
-  } else assert.match(terminal,/^[^;]+\.(?:execute|Exec|Query)/)
+  } else if (['Indirect','MethodAlias','PreparedMethod','InterfaceMethod'].includes(c.id)) {
+    assert.match(terminal,/^(?:invoke|action)\(/)
+    assert.match(a.proof.detail,/database\/sql/)
+  } else if (c.id==='indirect') {
+    assert.match(terminal,/^fn\.call\(\)/)
+    assert.match(a.proof.detail,/method reference/)
+  } else {
+    assert.match(terminal,/^[^;]+\.(?:execute|Exec|Query)/)
+    if(terminal.startsWith('s.executeBatch(') || terminal.startsWith('p.executeBatch(') || terminal.startsWith('alias.executeBatch(')) {
+      const {line,column}=a.proof.origin
+      assert.match(suite.probes.split('\n')[line-1].slice(column-1),/^[sp]\.addBatch\(/)
+    }
+  }
   if(kind==='write'){
     assert.equal(issues[0].line,a.line)
     assert.equal(issues[0].column,a.column)

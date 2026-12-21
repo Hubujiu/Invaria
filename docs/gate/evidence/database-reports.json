@@ -1,10 +1,10 @@
 {
   "totals": {
-    "cases": 320,
-    "writes": 255,
-    "preciseWrites": 138,
-    "uncertainWrites": 117,
-    "nonWrites": 65,
+    "cases": 345,
+    "writes": 277,
+    "preciseWrites": 161,
+    "uncertainWrites": 116,
+    "nonWrites": 68,
     "reviewNonWrites": 3
   },
   "suites": {
@@ -31,26 +31,26 @@
       "sha256": "cdca4c396fa298de49289598d130e5148bb76f7d02ddbf94a2fde9981d340819"
     },
     "kysely": {
-      "cases": 20,
-      "writes": 15,
-      "preciseWrites": 10,
+      "cases": 25,
+      "writes": 19,
+      "preciseWrites": 14,
       "uncertainWrites": 5,
-      "nonWrites": 5,
+      "nonWrites": 6,
       "reviewNonWrites": 0,
-      "caseSHA256": "8fd41ae38cfc160d8031941cb8a07b4a18b8c342ade282e7a378ba80b404e91b",
+      "caseSHA256": "829aaf62a03ae1680c3371bd1bc41f51a021b186997061ecf8c7baea55fcba9c",
       "file": "kysely-runtime.json",
-      "sha256": "9026c48bfb91aba59dd013041fc621aa41c72150a3edeed5bd3f7194c07d61a7"
+      "sha256": "da7f887b782e101b1b3305080573b8aa2975e07953c1aaedf16c19c9cdb3f6db"
     },
     "tag": {
-      "cases": 23,
-      "writes": 18,
-      "preciseWrites": 10,
-      "uncertainWrites": 8,
+      "cases": 28,
+      "writes": 23,
+      "preciseWrites": 16,
+      "uncertainWrites": 7,
       "nonWrites": 5,
       "reviewNonWrites": 0,
-      "caseSHA256": "2c91d7e76e91975ef51a2a7515cd0cb3c41f1b8848f24fb528dcb75f30ee3e84",
+      "caseSHA256": "e86b6033951c0a8cb1b95daa472abffb6fbfc71f49d0b38ac721d43dfc01d35b",
       "file": "tag-runtime.json",
-      "sha256": "da2597d9a124d187bb5f4b00e583eeb4c37283976a97ba2ffd29f62ef2f5a975"
+      "sha256": "7008213313dc8033f67e9160c880bcb89a4db4b62005cdfb942af7a34110715d"
     },
     "builder": {
       "cases": 80,
@@ -75,26 +75,26 @@
       "sha256": "96b8f74f4782936bac95c98f930fce374f187a433733f8d42f3ad58e88844374"
     },
     "jdbc": {
-      "cases": 25,
-      "writes": 20,
-      "preciseWrites": 13,
+      "cases": 34,
+      "writes": 27,
+      "preciseWrites": 20,
       "uncertainWrites": 7,
-      "nonWrites": 5,
+      "nonWrites": 7,
       "reviewNonWrites": 0,
-      "caseSHA256": "6c121b8567b2d53b58c1c9dd287d2df8f51e5697fe0e90c7740d69ba796447c4",
+      "caseSHA256": "2fe56a6ec0b5e0657ac8978775cf5755e89f458f28e7ccc76f4d9b798da6be34",
       "file": "jdbc-runtime.json",
-      "sha256": "bf49b7e3e5140ff75a8c315defab63b3d82d2dbd54a2da71178c75a95fadcbe4"
+      "sha256": "2b67f72d737fec63b0252f630b67f47610b1f389943653aa96a449eb92284e05"
     },
     "gosql": {
-      "cases": 23,
-      "writes": 19,
-      "preciseWrites": 13,
+      "cases": 29,
+      "writes": 25,
+      "preciseWrites": 19,
       "uncertainWrites": 6,
       "nonWrites": 4,
       "reviewNonWrites": 0,
-      "caseSHA256": "dba0570ebab99ccb61d5fb74770b77a41b5e00d9d38705536b265cee536d851d",
+      "caseSHA256": "c90d441e87a80c125744c2c6d59d7279c930e09221b7323018e99437a2e5a445",
       "file": "gosql-runtime.json",
-      "sha256": "e31c01f654ebde36790e6e702045076117d8d26581f32521ee5d46f65690ae3c"
+      "sha256": "e4a1e26e745d250538ca4913f8f90369e07b394b161141ae328922f4351fee89"
     },
     "c-sql": {
       "cases": 24,

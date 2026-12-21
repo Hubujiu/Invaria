@@ -48,7 +48,7 @@ details{border-top:1px solid #e3eaf7}
 summary{display:grid;grid-template-columns:98px minmax(216px,.56fr) 80px minmax(0,1fr) 20px;align-items:center;gap:12px;min-height:51px;padding:8px 4px;list-style:none}
 summary::-webkit-details-marker{display:none}
 summary>span,summary code{font-size:12px;color:var(--quiet)}
-summary b{font-weight:500}
+summary b{font-weight:500;overflow-wrap:anywhere}
 summary code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 summary i{font-style:normal;color:var(--blue);text-align:center}
 details[open] i{transform:rotate(45deg)}

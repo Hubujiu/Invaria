@@ -65,6 +65,7 @@ export function expectations(manifest) {
   for(const [group,ids] of Object.entries({cli:manifest.capabilities.commands,
     mcp:manifest.capabilities.mcpTools,navigation:manifest.navigation}))
     for(const key of ids)expect(group+'/'+key,null)
+  for(const [key,data] of Object.entries(manifest.observations))expect(key,data)
   return cases
 }
 

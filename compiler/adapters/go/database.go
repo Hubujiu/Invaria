@@ -73,7 +73,7 @@ func (d dispatch) unknownArgument(sel *ast.SelectorExpr, parents map[ast.Node]as
 
 // Index db, err := sql.Open(...) and analogous two-result declarations.
 // Reassignments, package globals and address-taken locals are not stable.
-func (d dispatch) database(file *ast.File, parents map[ast.Node]ast.Node, reassigned map[types.Object]bool) {
+func (d dispatch) database(file *ast.File, parents map[ast.Node]ast.Node, reassigned map[types.Object]bool) map[*ast.SelectorExpr]bool {
 	g := d.g
 	active := false
 	for node := range parents {
@@ -83,14 +83,25 @@ func (d dispatch) database(file *ast.File, parents map[ast.Node]ast.Node, reassi
 		}
 	}
 	if !active {
-		return
+		return nil
 	}
 	init := map[types.Object]ast.Expr{}
 	bound := map[ast.Expr]bool{}
+	concrete := map[types.Object]types.Type{}
+	resolved := map[*ast.SelectorExpr]bool{}
 	for obj, expr := range d.init {
 		if sqlHandle(obj.Type()) != "" {
 			init[obj] = expr
 			bound[ast.Unparen(expr)] = true
+		} else if contract, ok := obj.Type().Underlying().(*types.Interface); ok {
+			// Resolving a concrete implementation needs both assignment
+			// evidence and satisfaction of the complete interface.
+			t := g.info.TypeOf(expr)
+			if sqlHandle(t) != "" && types.Implements(t, contract) {
+				concrete[obj] = t
+				init[obj] = expr
+				bound[ast.Unparen(expr)] = true
+			}
 		}
 	}
 	for node := range parents {
@@ -117,8 +128,15 @@ func (d dispatch) database(file *ast.File, parents map[ast.Node]ast.Node, reassi
 		}
 	}
 	literal := func(arg ast.Expr) string {
-		if v := g.info.Types[arg].Value; v != nil && v.Kind() == constant.String {
-			return constant.StringVal(v)
+		for i := 0; arg != nil && i < 32; i++ {
+			if v := g.info.Types[arg].Value; v != nil && v.Kind() == constant.String {
+				return constant.StringVal(v)
+			}
+			id, ok := ast.Unparen(arg).(*ast.Ident)
+			if !ok {
+				break
+			}
+			arg = d.init[g.info.Uses[id]]
 		}
 		return ""
 	}
@@ -183,6 +201,73 @@ func (d dispatch) database(file *ast.File, parents map[ast.Node]ast.Node, reassi
 			expr = p
 		}
 	}
+	// Bound method values capture their receiver when constructed. Follow
+	// single-assignment aliases to their actual calls. Merely storing one is
+	// not a query. Passing it to another function still requires review.
+	terminals := map[string]bool{"Exec": true, "ExecContext": true, "Query": true, "QueryContext": true, "QueryRow": true, "QueryRowContext": true}
+	type methodValue struct {
+		receiver   ast.Expr
+		kind, name string
+	}
+	methods := map[types.Object]methodValue{}
+	selected := map[*ast.SelectorExpr]methodValue{}
+	for node := range parents {
+		sel, ok := node.(*ast.SelectorExpr)
+		if !ok || !terminals[sel.Sel.Name] {
+			continue
+		}
+		selection := g.info.Selections[sel]
+		if selection == nil || selection.Kind() != types.MethodVal {
+			continue
+		}
+		member := selection.Obj()
+		if t := concrete[g.object(sel.X)]; t != nil {
+			member, _, _ = types.LookupFieldOrMethod(t, false, g.pkg, sel.Sel.Name)
+		}
+		fn, ok := member.(*types.Func)
+		if !ok || !sqlObject(fn) {
+			continue
+		}
+		if kind := sqlHandle(receiver(fn)); kind != "" {
+			selected[sel] = methodValue{sel.X, kind, fn.Name()}
+			resolved[sel] = true
+		}
+	}
+	for obj, init := range d.init {
+		if _, ok := obj.Type().Underlying().(*types.Signature); !ok {
+			continue
+		}
+		expr := init
+		for i := 0; expr != nil && i < 32; i++ {
+			expr = ast.Unparen(expr)
+			if sel, ok := expr.(*ast.SelectorExpr); ok {
+				if fn, ok := selected[sel]; ok {
+					methods[obj] = fn
+					bound[ast.Unparen(init)] = true
+				}
+				break
+			}
+			if id, ok := expr.(*ast.Ident); ok {
+				expr = d.init[g.info.Uses[id]]
+			} else {
+				break
+			}
+		}
+	}
+	submit := func(call *ast.CallExpr, fn methodValue) {
+		client := resolve(fn.receiver, 0)
+		query := client.statement
+		if fn.kind != "Stmt" {
+			i := 0
+			if strings.HasSuffix(fn.name, "Context") {
+				i++
+			}
+			if i < len(call.Args) {
+				query = literal(call.Args[i])
+			}
+		}
+		emit(call, fn.kind+"."+fn.name, client, query, fn.kind != "Stmt" && strings.HasPrefix(fn.name, "Exec"))
+	}
 	ast.Inspect(file, func(node ast.Node) bool {
 		id, ok := node.(*ast.Ident)
 		if !ok {
@@ -197,11 +282,23 @@ func (d dispatch) database(file *ast.File, parents map[ast.Node]ast.Node, reassi
 			site = sel
 		}
 		expr := outer(site)
-		if v, ok := obj.(*types.Var); ok && sqlHandle(v.Type()) != "" && !bound[site] {
+		if v, ok := obj.(*types.Var); ok && (sqlHandle(v.Type()) != "" || concrete[obj] != nil) && !bound[site] {
 			sel, member := parents[expr].(*ast.SelectorExpr)
-			if !member || sel.X != expr || !sqlObject(g.info.Uses[sel.Sel]) {
+			if !member || sel.X != expr || !resolved[sel] && !sqlObject(g.info.Uses[sel.Sel]) {
 				unknown(site, "handle escapes or changes identity")
 			}
+		}
+		fnValue, hasMethod := methods[obj]
+		if sel, ok := site.(*ast.SelectorExpr); ok {
+			fnValue, hasMethod = selected[sel]
+		}
+		if hasMethod {
+			if call, ok := parents[expr].(*ast.CallExpr); ok && call.Fun == expr {
+				submit(call, fnValue)
+			} else if !bound[site] {
+				unknown(site, "indirect "+fnValue.name)
+			}
+			return true
 		}
 		fn, ok := obj.(*types.Func)
 		if !ok || !sqlObject(fn) {
@@ -223,23 +320,7 @@ func (d dispatch) database(file *ast.File, parents map[ast.Node]ast.Node, reassi
 				unknown(call, name+" result not locally bound")
 			}
 		case "Exec", "ExecContext", "Query", "QueryContext", "QueryRow", "QueryRowContext":
-			sel, ok := site.(*ast.SelectorExpr)
-			if !ok {
-				unknown(call, name)
-				return true
-			}
-			client := resolve(sel.X, 0)
-			query := client.statement
-			if handle != "Stmt" {
-				i := 0
-				if strings.HasSuffix(name, "Context") {
-					i++
-				}
-				if i < len(call.Args) {
-					query = literal(call.Args[i])
-				}
-			}
-			emit(call, handle+"."+name, client, query, handle != "Stmt" && strings.HasPrefix(name, "Exec"))
+			unknown(call, name)
 		case "Close", "Commit", "Rollback", "Ping", "PingContext", "Stats", "SetConnMaxIdleTime", "SetConnMaxLifetime", "SetMaxIdleConns", "SetMaxOpenConns":
 			// No SQL submission.
 		default:
@@ -247,4 +328,5 @@ func (d dispatch) database(file *ast.File, parents map[ast.Node]ast.Node, reassi
 		}
 		return true
 	})
+	return resolved
 }

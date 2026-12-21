@@ -55,11 +55,11 @@
     "remaining": 0
   },
   "summary": {
-    "cases": 25,
-    "writes": 20,
-    "preciseWrites": 13,
+    "cases": 34,
+    "writes": 27,
+    "preciseWrites": 20,
     "uncertainWrites": 7,
-    "nonWrites": 5
+    "nonWrites": 7
   },
   "records": [
     {
@@ -457,33 +457,175 @@
       "hook": "UPDATE",
       "operation": "UPDATE",
       "remaining": 0,
-      "sites": [],
-      "gate": [
+      "sites": [
         [
-          "UNRESOLVED",
+          "write",
+          "UPDATE",
           120,
           110
         ]
       ],
-      "classification": "review"
+      "gate": [
+        [
+          "OWNER_WRITE",
+          120,
+          110
+        ]
+      ],
+      "classification": "write"
     },
     {
       "id": "preparedBatch",
       "hook": "UPDATE",
       "operation": "UPDATE",
       "remaining": 0,
-      "sites": [],
-      "gate": [
+      "sites": [
         [
-          "UNRESOLVED",
+          "write",
+          "UPDATE",
           125,
           109
         ]
       ],
-      "classification": "review"
+      "gate": [
+        [
+          "OWNER_WRITE",
+          125,
+          109
+        ]
+      ],
+      "classification": "write"
     },
     {
       "id": "indirect",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          130,
+          157
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          130,
+          157
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "batchAlias",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          135,
+          142
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          135,
+          142
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "resourceBatch",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 5,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          141,
+          64
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          141,
+          64
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "batchAfterClear",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          147,
+          166
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          147,
+          166
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "stableText",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          152,
+          101
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          152,
+          101
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "clearedBatch",
+      "hook": "",
+      "operation": "",
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "emptyBatch",
+      "hook": "",
+      "operation": "",
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "dynamicBatch",
       "hook": "UPDATE",
       "operation": "UPDATE",
       "remaining": 0,
@@ -491,8 +633,38 @@
       "gate": [
         [
           "UNRESOLVED",
-          130,
-          139
+          167,
+          57
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "conditionalBatch",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          172,
+          127
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "loopBatch",
+      "hook": "UPDATE",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          177,
+          131
         ]
       ],
       "classification": "review"
@@ -506,22 +678,22 @@
       "gate": [
         [
           "UNRESOLVED",
-          135,
+          182,
           19
         ],
         [
           "UNRESOLVED",
-          135,
+          182,
           96
         ],
         [
           "UNRESOLVED",
-          135,
+          182,
           98
         ],
         [
           "UNRESOLVED",
-          135,
+          182,
           176
         ]
       ],

@@ -17,6 +17,9 @@ test('reviewed evaluation has the exact current package versions, surfaces, inpu
   assert.equal(report.summary.projects.direct,observed.projects.length)
   assert.equal(report.summary.projects.unknown,observed.projects.length)
   assert.equal(report.summary.categories.cli,observed.commands.length)
+  assert.equal(report.summary.categories.database,database.cases)
+  assert.equal(database.cohort.cases+database.cohort.added,database.cases)
+  assert(database.cohort.after>=database.cohort.before)
   assert.equal(report.summary.categories.mcp,c.mcpTools.length)
   assert(report.summary.cost.warehouse.compactFirst<report.summary.cost.warehouse.fullTokens)
 })
@@ -56,6 +59,8 @@ test('recomputing a checksum cannot bless a missed rule, wrong column, duplicate
     ['stock/retry',o=>{o.quantities[2]=9}],
     ['project/native/direct',o=>{o.fail[0]=o.fail[0].replace('#fast','#default')}],
     ['project/java/unknown',o=>{o.exit=0;o.unknown=[]}],
+    ['database/jdbc/statementBatch',o=>{o.classification='review'}],
+    ['database/tag/multiple',o=>{o.sites[0][3]++}],
     ['project/python/public',o=>{o.exit=1;o.unknown=['UNCERTAIN@src/orders/checkout.py:1:1']}]
   ]){
     const copy=structuredClone(rows)

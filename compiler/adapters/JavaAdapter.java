@@ -557,6 +557,10 @@ class JavaAdapter extends TreePathScanner<Void, String> {
         var types=task.getTypes();
         if(!(descriptor instanceof DeclaredType) ||
            !types.isSubtype(types.erasure(descriptor),types.erasure(owner.asType()))) return false;
+        // The functional descriptor and single-use handle have both been
+        // checked by javac. Attribute a JDBC submission to the invocation
+        // of the handle, never to taking the method reference.
+        if(jdbc.reference(n,ref,member,from)) return true;
         if(!member.getModifiers().contains(Modifier.STATIC)) {
             var bound=ref.getQualifierExpression();
             if(of(bound) instanceof TypeElement) return false; // unbound receiver
@@ -606,6 +610,28 @@ class JavaAdapter extends TreePathScanner<Void, String> {
             "java.sql.PreparedStatement","java.sql.CallableStatement");
         static final Set<String> terminals=Set.of("execute","executeQuery","executeUpdate","executeLargeUpdate");
         record Client(String db, String type, String sql, MethodInvocationTree creation) {}
+        final Map<MemberReferenceTree,String> indirect=new LinkedHashMap<>();
+        final class Batch {
+            final BlockTree block;
+            final Map<String,Tree> statements=new LinkedHashMap<>();
+            boolean branched,escaped;
+            Batch(BlockTree block) { this.block=block; }
+        }
+        final Map<Tree,Batch> batches=new IdentityHashMap<>();
+        String text(ExpressionTree n) {
+            for(int i=0;n!=null && i<24;i++) {
+                n=strip(n);
+                String value=constant(n,0);
+                if(value!=null) return value;
+                Element key=of(n);
+                if(!(key instanceof VariableElement) || rebound.contains(key)) return null;
+                n=initializers.get(key);
+            }
+            return null;
+        }
+        boolean usable(String sql) {
+            return sql!=null && !sql.isBlank() && sql.length()<=262144 && sql.indexOf(0)<0;
+        }
         boolean jdbc(String owner) {
             return handles.contains(owner) || owner.equals("java.sql.DriverManager") ||
                 owner.equals("java.sql.Driver") || owner.equals("javax.sql.DataSource");
@@ -623,7 +649,7 @@ class JavaAdapter extends TreePathScanner<Void, String> {
             var name=method.getSimpleName().toString();
             var args=call.getArguments();
             if(owner.equals("java.sql.DriverManager") && name.equals("getConnection") && args.size()==1) {
-                String url=constant(args.get(0),0);
+                String url=text(args.get(0));
                 if(url!=null && url.matches("jdbc:sqlite:[A-Za-z0-9_-]+\\.(db|sqlite|sqlite3)"))
                     return new Client(url.substring("jdbc:sqlite:".length()),"Connection",null,call);
             }
@@ -633,7 +659,7 @@ class JavaAdapter extends TreePathScanner<Void, String> {
             if(name.equals("createStatement") && args.isEmpty())
                 return new Client(db.db,"Statement",null,call);
             if(name.equals("prepareStatement") && args.size()==1)
-                return new Client(db.db,"PreparedStatement",constant(args.get(0),0),call);
+                return new Client(db.db,"PreparedStatement",text(args.get(0)),call);
             return null;
         }
         void uncertain(Tree n,String from,String detail) {
@@ -667,7 +693,77 @@ class JavaAdapter extends TreePathScanner<Void, String> {
                trees.getElement(parent) instanceof ExecutableElement member &&
                jdbc(member.getEnclosingElement().toString()))return;
             if(use instanceof ExpressionStatementTree)return;
+            if(n instanceof ExpressionTree expression) {
+                var client=resolve(expression,0);
+                if(client!=null && batches.containsKey(client.creation))
+                    batches.get(client.creation).escaped=true;
+            }
             uncertain(n,from,"handle escapes or is reassigned");
+        }
+        void openBatch(MethodInvocationTree creation) {
+            var parent=getCurrentPath().getParentPath();
+            if(!(parent.getLeaf() instanceof VariableTree decl) || decl.getInitializer()!=creation)return;
+            var scope=parent.getParentPath().getLeaf();
+            if(scope instanceof BlockTree block)batches.put(creation,new Batch(block));
+            if(scope instanceof TryTree resources && resources.getResources().contains(decl))
+                batches.put(creation,new Batch(resources.getBlock()));
+        }
+        String statement(MethodInvocationTree call,Client client) {
+            if(client==null)return null;
+            var args=call.getArguments();
+            if(client.type.equals("Statement") && args.size()==1)return text(args.get(0));
+            if(client.type.equals("PreparedStatement") && args.isEmpty())return client.sql;
+            return null;
+        }
+        void submit(MethodInvocationTree site,String from,Client client,String name,String sql,Tree origin) {
+            if(!usable(sql) || client==null) {
+                uncertain(site,from,name+" requires a bound client and constant SQL",client);
+                return;
+            }
+            var proof=row(new LinkedHashMap<>(),"kind","framework","detail","JDBC "+client.type+"."+name,
+                "origin",at(origin));
+            queries.add(at(site,"from",from,"database",client.db,"sql",sql,"multi",false,"proof",proof));
+        }
+        boolean reference(MethodInvocationTree call,MemberReferenceTree ref,ExecutableElement method,String from) {
+            var name=method.getSimpleName().toString();
+            if(!jdbc(method.getEnclosingElement().toString()) || !terminals.contains(name))return false;
+            var client=resolve(ref.getQualifierExpression(),0);
+            if(client==null)return false;
+            submit(call,from,client,name+" via method reference",statement(call,client),ref);
+            proved.add(ref);
+            return true;
+        }
+        // Only a fresh local Statement and a linear sequence in its own
+        // block can establish what is pending. A nested loop, branch, escape
+        // or nonconstant item prevents a definite batch effect. Clear cancels
+        // pending work and the terminal consumes it, including on aliases.
+        void batch(MethodInvocationTree call,String name,String from,Client client) {
+            boolean terminal=name.equals("executeBatch") || name.equals("executeLargeBatch");
+            var state=client==null?null:batches.get(client.creation);
+            if(state==null) {
+                if(terminal)uncertain(call,from,"unbound "+name,client);
+                return;
+            }
+            var path=getCurrentPath().getParentPath();
+            var enclosing=path.getLeaf();
+            boolean local=enclosing instanceof ExpressionStatementTree ||
+                (enclosing instanceof VariableTree v && v.getInitializer()==call) ||
+                (enclosing instanceof ReturnTree r && r.getExpression()==call);
+            boolean linear=local && path.getParentPath().getLeaf()==state.block;
+            if(!linear)state.branched=true;
+            if(name.equals("clearBatch") && linear) {
+                state.branched=false;
+                state.statements.clear();
+            }
+            if(name.equals("addBatch")) {
+                String sql=statement(call,client);
+                if(!usable(sql) || state.statements.size()>=128)state.branched=true;
+                if(!state.branched)state.statements.putIfAbsent(sql,call);
+            }
+            if(!terminal)return;
+            if(state.branched || state.escaped)uncertain(call,from,"uncertain contents of "+name,client);
+            else state.statements.forEach((sql,origin)->submit(call,from,client,name,sql,origin));
+            if(linear)state.statements.clear();
         }
         void inspect(MethodInvocationTree n, ExecutableElement method,String owner,String from) {
             String name=method.getSimpleName().toString();
@@ -678,33 +774,27 @@ class JavaAdapter extends TreePathScanner<Void, String> {
             }
             if(!jdbc(owner))return;
             if(name.equals("getConnection") || name.equals("prepareStatement") || name.equals("createStatement")) {
+                if(!name.equals("getConnection"))openBatch(n);
                 use(n,from);
+                return;
+            }
+            if(Set.of("addBatch","clearBatch","executeBatch","executeLargeBatch").contains(name)) {
+                batch(n,name,from,resolve(receiver(n),0));
                 return;
             }
             if(terminals.contains(name)) {
                 Client client=resolve(receiver(n),0);
-                String sql=null;
                 if(client!=null) {
-                    if(client.type.equals("Statement") && n.getArguments().size()==1)
-                        sql=constant(n.getArguments().get(0),0);
-                    if(client.type.equals("PreparedStatement") && n.getArguments().isEmpty())
-                        sql=client.sql;
+                    var queued=batches.get(client.creation);
+                    if(queued!=null && !queued.statements.isEmpty())queued.branched=true;
                 }
-                if(sql==null || sql.isBlank() || sql.length()>262144 || sql.indexOf(0)>=0) {
-                    uncertain(n,from,name+" requires a bound client and constant SQL",client);
-                    return;
-                }
-                var proof=row(new LinkedHashMap<>(),"kind","framework","detail","JDBC "+client.type+"."+name,
-                    "origin",at(client.creation));
-                queries.add(at(n,"from",from,"database",client.db,"sql",sql,"multi",false,"proof",proof));
+                submit(n,from,client,name,statement(n,client),client==null?n:client.creation);
                 return;
             }
-            // Binding parameters or adding to a batch is not an execution.
-            // A batch terminal, stored procedure or a custom driver needs
-            // separate evidence and cannot be silently treated as a read.
+            // Binding parameters does not submit a statement.
             if(owner.equals("java.sql.PreparedStatement") && name.startsWith("set"))return;
             if(!Set.of("close","commit","rollback","setAutoCommit","getAutoCommit","isClosed",
-                "isValid","getUpdateCount","getResultSet","clearParameters","addBatch","clearBatch").contains(name))
+                "isValid","getUpdateCount","getResultSet","clearParameters").contains(name))
                 uncertain(n,from,name,resolve(receiver(n),0));
         }
     }
@@ -762,7 +852,7 @@ class JavaAdapter extends TreePathScanner<Void, String> {
         if(!collecting && current() instanceof ExecutableElement e) {
             String owner=e.getEnclosingElement().toString();
             if(jdbc.jdbc(owner)||owner.equals("java.sql.ResultSet"))
-                jdbc.uncertain(n,from,"indirect method reference");
+                jdbc.indirect.put(n,from);
             if(projectMember(e) || owner.startsWith("java.lang.reflect.") || owner.startsWith("java.lang.invoke.") ||
                owner.equals("java.lang.Class"))
                 pending.put(n,at(n,"message","Indirect Java method reference"));
@@ -861,6 +951,9 @@ class JavaAdapter extends TreePathScanner<Void, String> {
         for(boolean first : List.of(true,false)) for(var a : units.values()) {
             a.collecting = first;
             a.scan(a.unit,a.file+"#<module>");
+            if(!first)a.jdbc.indirect.forEach((ref,from)->{
+                if(!proved.contains(ref))a.jdbc.uncertain(ref,from,"indirect method reference");
+            });
         }
         pending.forEach((node,diagnostic)->{ if(!proved.contains(node)) problems.add(diagnostic); });
         System.out.println(json(row(new LinkedHashMap<>(),"engine","javac@"+System.getProperty("java.version"),

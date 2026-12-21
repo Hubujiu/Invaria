@@ -40,9 +40,20 @@ export const cases=[
   review('dynamicText',statement+'s.executeUpdate(sql);'),
   review('dynamicPrepared','db.prepareStatement(sql).execute();'),
   review('unknownClient',`try(var other=DriverManager.getConnection(url)){other.createStatement().execute(${reset});}`),
-  review('statementBatch',statement+`s.addBatch(${reset}); s.executeBatch();`),
-  review('preparedBatch',`var p=db.prepareStatement(${reset});p.addBatch();p.executeBatch();`),
-  review('indirect',`var p=db.prepareStatement(${reset}); java.util.concurrent.Callable<Integer> fn=p::executeUpdate; fn.call();`),
+  change('statementBatch',statement+`s.addBatch(${reset}); s.executeBatch();`),
+  change('preparedBatch',`var p=db.prepareStatement(${reset});p.addBatch();p.executeBatch();`),
+  change('indirect',`var p=db.prepareStatement(${reset}); java.util.concurrent.Callable<Integer> fn=p::executeUpdate; fn.call();`),
+  change('batchAlias',statement+`Statement alias=s; s.addBatch(${reset}); int[] result=alias.executeBatch();`),
+  change('resourceBatch',`try(var p=db.prepareStatement(${parameterized})) {
+            p.setInt(1,5); p.setString(2,"tea"); p.addBatch(); p.executeBatch();
+        }`,5),
+  change('batchAfterClear',statement+`s.addBatch("DELETE FROM warehouse_stock");s.clearBatch();s.addBatch(${reset});s.executeBatch();`),
+  change('stableText',`String text=${reset}; String other=text; db.createStatement().executeUpdate(other);`),
+  idle('clearedBatch',statement+`s.addBatch(${reset});s.clearBatch();s.executeBatch();`),
+  idle('emptyBatch',statement+`s.executeBatch();`),
+  review('dynamicBatch',statement+'s.addBatch(sql);s.executeBatch();'),
+  review('conditionalBatch',statement+`if(!sql.isEmpty())s.addBatch(${reset});s.executeBatch();`),
+  review('loopBatch',statement+`for(int i=0;i<1;i++){s.addBatch(${reset});}s.executeBatch();`),
   review('rebound',`var p=db.prepareStatement(${read}); p=db.prepareStatement(${reset}); p.execute();`)
 ]
 

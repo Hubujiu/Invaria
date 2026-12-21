@@ -141,11 +141,11 @@ Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod chil
 
 - **SQLAlchemy 2.0.59** 支持受限的声明式映射与 Core 表、局部 Session/Connection、常见 DML、批量写、查询更新、持久对象字段和静态 SQL。轻量 `table()` 只有匹配唯一物理声明时才会绑定。`expunge` 后连续的常量字段赋值可以确认只改本地对象。随后 `add` 或 `merge` 会重新产生写入依据。条件脱离和未确认的生命周期继续复核。
 - **SQLAlchemy 异步接口** 跟踪 `sqlite+aiosqlite` 的 `AsyncSession`、`async_sessionmaker` 和 `AsyncConnection`。`await` 行标明执行点，`proof.origin` 保留协程创建位置。`Session.add` 等同步操作按自身调用行归类。别名必须可追溯。未知执行器、`run_sync`、重复使用协程或无法核实的生命周期交给复核。
-- **Kysely 0.28.21** 使用受限虚拟声明，支持 `kysely-node-sqlite` 的本地 `DatabaseSync`、链式构造与不可变别名。单独编译查询不会计作写入。`execute*` 或 `executeQuery` 才产生终端操作。动态表名、替换的客户端及失去来源的编译结果保留复核。
+- **Kysely 0.28.21** 使用受限虚拟声明，支持 `kysely-node-sqlite` 的本地 `DatabaseSync`、链式构造、不可变别名、局部无参表达式工厂和单次展开复制的编译计划。重写计划字段或将工厂交给其他函数须复核。单独编译查询不会计作写入。`execute*` 或 `executeQuery` 才产生终端操作。动态表名、替换的客户端及失去来源的编译结果保留复核。
 - **aiosqlite 0.22.1** 跟踪直接连接、局部游标、`async with`、`await` 和单次使用的协程别名。只构造或主动关闭不会触发执行。`execute_fetchall` 也能发出带 `RETURNING` 的更新。`execute_insert` 在写入后还查询 `last_insert_rowid()`，这次附加查询没有读取库存表。连接过期、动态语句、未知调度器和句柄传出要求复核。
-- **Node.js SQLTagStore** 通过 `node:sqlite` 的 `DatabaseSync.createTagStore()` 绑定客户端。模板插值按参数检查，SQLGlot 核对语句和占位符。`run`、`get`、`all` 均按实际 SQL 判定。`iterate` 延迟到消费时执行。一次 `next()`、展开和 `for…of` 可以定位到消费点，复用或传出迭代器需要复核。
-- **JDBC** 依赖 javac 的 SDK 符号，跟踪 `DriverManager.getConnection("jdbc:sqlite:warehouse.db")`、局部别名和资源声明、普通或预编译语句。只在可核实的执行点记录操作。预编译、设置参数或添加批次本身不算执行。动态文本、未绑定连接、批量执行或句柄被间接调用时要求复核。
-- **Go database/sql** 依据 `go/types` 识别 `sql.Open("sqlite3", "warehouse.db")`、局部双返回值、事务、独占连接和预编译语句。跟踪 `Exec`、`Query`、`QueryRow` 及其 Context 版本。直接执行的批语句逐条解析，预编译语句只接受单条。分析器为 `github.com/mattn/go-sqlite3` 的空白导入提供无成员声明。自定义注册、运行时选择驱动、无法证明来源的句柄和其他数据库身份需要复核。
+- **Node.js SQLTagStore** 通过 `node:sqlite` 的 `DatabaseSync.createTagStore()` 绑定客户端。模板插值按参数检查，SQLGlot 核对语句和占位符。`run`、`get`、`all` 均按实际 SQL 判定。`iterate` 延迟到消费时执行。在同一代码块连续调用 `next()`，仅在第一次取值计入。展开和 `for…of` 也能定位到消费点。条件分支、多处消费与迭代器逃逸须复核。支持局部别名和所有候选都立即执行的动态选择。
+- **JDBC** 依赖 javac 的 SDK 符号，跟踪 `DriverManager.getConnection("jdbc:sqlite:warehouse.db")`、局部别名和资源声明、普通或预编译语句。只在可核实的执行点记录操作。预编译、设置参数或添加批次本身不算执行。支持同一作用域顺序添加、清空和执行批次，识别绑定到单次调用的局部方法引用。条件批次、循环添加、动态文本和来源不明的句柄仍需复核。
+- **Go database/sql** 依据 `go/types` 识别 `sql.Open("sqlite3", "warehouse.db")`、局部双返回值、事务、独占连接和预编译语句。跟踪 `Exec`、`Query`、`QueryRow` 及其 Context 版本。局部绑定的方法值、未改写的别名和有唯一赋值证据的接口变量可以定位到执行点。直接执行的批语句逐条解析，预编译语句只接受单条。分析器为 `github.com/mattn/go-sqlite3` 的空白导入提供无成员声明。自定义注册、运行时选择驱动、无法证明来源的句柄和其他数据库身份需要复核。
 - **C / C++ SQLite** 经 libclang 绑定随工具分发的 SQLite 3.55.0 头文件声明，支持受限的 `sqlite3_exec`、`prepare_v2/v3` 和 `step`，核对句柄、语句长度及局部别名。仅准备或绑定参数不生成写入。头文件与可信运行测试使用同一份锁定源码。运行测试记录执行轨迹、更新通知和最终库存。
 - **Django 5.2.20** 的查询集经过常量反射也能分类。实跑中同一条件调用对正数仅计数，遇到负数会先删除记录，即使业务入口随后拒绝请求。`delete` 在默认 Manager 上不可用，无法当作已确认的查询集写入。
 
@@ -153,15 +153,17 @@ Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod chil
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [SQLAlchemy](evidence/sqlalchemy-runtime.json) | 45 | 35 | 30 | 5 | 10 | 0 |
 | [SQLAlchemy 与 aiosqlite](evidence/async-sqlalchemy-runtime.json) | 30 | 24 | 18 | 6 | 6 | 0 |
-| [Kysely](evidence/kysely-runtime.json) | 20 | 15 | 10 | 5 | 5 | 0 |
+| [Kysely](evidence/kysely-runtime.json) | 25 | 19 | 14 | 5 | 6 | 0 |
 | [直接使用 aiosqlite](evidence/aiosqlite-runtime.json) | 26 | 20 | 14 | 6 | 6 | 0 |
-| [Node 标签模板与注入客户端](evidence/tag-runtime.json) | 23 | 18 | 10 | 8 | 5 | 0 |
+| [Node 标签模板与注入客户端](evidence/tag-runtime.json) | 28 | 23 | 16 | 7 | 5 | 0 |
 | [注入的 Knex 客户端](evidence/builder-runtime.json) | 80 | 64 | 0 | 64 | 13 | 3 |
-| [JDBC](evidence/jdbc-runtime.json) | 25 | 20 | 13 | 7 | 5 | 0 |
-| [Go database/sql](evidence/gosql-runtime.json) | 23 | 19 | 13 | 6 | 4 | 0 |
+| [JDBC](evidence/jdbc-runtime.json) | 34 | 27 | 20 | 7 | 7 | 0 |
+| [Go database/sql](evidence/gosql-runtime.json) | 29 | 25 | 19 | 6 | 4 | 0 |
 | [C](evidence/c-sql-runtime.json) | 24 | 20 | 15 | 5 | 4 | 0 |
 | [C++](evidence/cpp-sql-runtime.json) | 24 | 20 | 15 | 5 | 4 | 0 |
-| 合计 | 320 | 255 | 138 | 117 | 62 | 3 |
+| 合计 | 345 | 277 | 161 | 116 | 65 | 3 |
+
+[同组对照](../../compiler/eval/database-baseline.json)保留 0.5.0 的 320 个案例。SQL、行事件和最终库存保持一致。原来 255 次写入中精确定位从 138 次增加到 148 次，另有 107 次保守拦截。变化来自 JDBC 3 例、Go 2 例、Node 标签 3 例、Kysely 2 例。表中还包括 25 个新案例。
 
 上述结果来自维护的 [Python](../../compiler/test/sqlalchemy-cases.mjs)、[异步 Python](../../compiler/test/async-sqlalchemy-cases.mjs)、[TypeScript](../../compiler/test/kysely-cases.mjs)、[aiosqlite](../../compiler/test/aiosqlite-cases.mjs)、[Node 标签模板](../../compiler/test/tag-cases.mjs)、[Knex](../../compiler/test/builder-cases.mjs)、[Java](../../compiler/test/jdbc-cases.mjs)、[Go](../../compiler/test/gosql-cases.mjs) 和 [C / C++](../../compiler/test/native-sql-cases.mjs) 用例。测试对照 SQLite 语句、更新通知和最终余额。执行后回滚、更新未匹配任何行，仍属于写入尝试。无条件删除可能不触发逐行通知，因此 JDBC 测试还会核实数据行是否消失，保留原始通知。不能据此估算任意仓库的准确率。
 

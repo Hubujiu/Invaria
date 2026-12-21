@@ -58,10 +58,12 @@ async function evaluate() {
     const {matrix}=await import('./matrix.mjs')
     const {interfaces}=await import('./interfaces.mjs')
     const {navigation}=await import('./navigation.mjs')
+    const {database:checkDatabase}=await import('./database.mjs')
     const {dashboard,markdown}=await import('./presentation.mjs')
     const models=matrix(manifest,record)
     await interfaces(manifest,record,work)
     await navigation(models,record,work)
+    checkDatabase(record)
     active='coverage'
     assert.deepEqual([...expected.keys()],[],'Unexecuted cases')
     assert.deepEqual(context().inputs,inputs,'Evaluation inputs changed during execution. Retry with a stable tree.')

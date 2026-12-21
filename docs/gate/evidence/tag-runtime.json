@@ -334,15 +334,22 @@
         "operation": "UPDATE",
         "remaining": 9
       },
-      "sites": [],
-      "gate": [
+      "sites": [
         [
-          "UNRESOLVED",
+          "write",
+          "UPDATE",
           112,
-          12
+          78
         ]
       ],
-      "classification": "review"
+      "gate": [
+        [
+          "OWNER_WRITE",
+          112,
+          78
+        ]
+      ],
+      "classification": "write"
     },
     {
       "id": "escape",
@@ -352,23 +359,125 @@
         "operation": "UPDATE",
         "remaining": 9
       },
-      "sites": [],
-      "gate": [
+      "sites": [
         [
-          "UNRESOLVED",
-          119,
-          17
-        ],
-        [
-          "UNRESOLVED",
+          "write",
+          "UPDATE",
           119,
           22
         ]
       ],
-      "classification": "review"
+      "gate": [
+        [
+          "OWNER_WRITE",
+          119,
+          22
+        ]
+      ],
+      "classification": "write"
     },
     {
       "id": "computed",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "otherConnection": {
+        "operation": "UPDATE",
+        "remaining": 9
+      },
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          126,
+          35
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          126,
+          35
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "secondAlias",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "otherConnection": {
+        "operation": "UPDATE",
+        "remaining": 9
+      },
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          133,
+          33
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          133,
+          33
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "localQuery",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "otherConnection": {
+        "operation": "UPDATE",
+        "remaining": 9
+      },
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          140,
+          60
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          140,
+          60
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "branchReadback",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "otherConnection": {
+        "operation": "UPDATE",
+        "remaining": 9
+      },
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          147,
+          35
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          147,
+          35
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "delayedOrEager",
       "operation": "UPDATE",
       "remaining": 9,
       "otherConnection": {
@@ -379,8 +488,26 @@
       "gate": [
         [
           "UNRESOLVED",
-          126,
-          35
+          154,
+          39
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "laterStep",
+      "operation": "UPDATE",
+      "remaining": 9,
+      "otherConnection": {
+        "operation": "UPDATE",
+        "remaining": 9
+      },
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          161,
+          12
         ]
       ],
       "classification": "review"
@@ -397,7 +524,7 @@
       "gate": [
         [
           "UNRESOLVED",
-          133,
+          168,
           3
         ]
       ],
@@ -415,7 +542,7 @@
       "gate": [
         [
           "UNRESOLVED",
-          140,
+          175,
           3
         ]
       ],
@@ -433,7 +560,7 @@
       "gate": [
         [
           "UNRESOLVED",
-          147,
+          182,
           36
         ]
       ],
@@ -451,7 +578,7 @@
       "gate": [
         [
           "UNRESOLVED",
-          154,
+          189,
           3
         ]
       ],
@@ -469,7 +596,7 @@
       "gate": [
         [
           "UNRESOLVED",
-          161,
+          196,
           3
         ]
       ],
@@ -477,10 +604,10 @@
     }
   ],
   "summary": {
-    "cases": 23,
-    "writes": 18,
-    "preciseWrites": 10,
-    "uncertainWrites": 8,
+    "cases": 28,
+    "writes": 23,
+    "preciseWrites": 16,
+    "uncertainWrites": 7,
     "nonWrites": 5
   }
 }

@@ -36,10 +36,16 @@ export const cases=[
   review('Dynamic','exec(db.Exec(command))'),
   review('UnknownPrepared','stmt,err:=db.Prepare(command); must(err); defer stmt.Close(); exec(stmt.Exec())'),
   review('FileName',`other,err:=sql.Open("sqlite3",name);must(err);defer other.Close();exec(other.Exec(${reset}))`),
-  review('Indirect',`action:=db.Exec; exec(action(${reset}))`),
+  change('Indirect',`action:=db.Exec; exec(action(${reset}))`),
+  change('MethodAlias',`action:=db.ExecContext; invoke:=action; exec(invoke(${context},${reset}))`),
+  change('PreparedMethod',prepared+`invoke:=stmt.Exec; exec(invoke(6,"tea"))`,6),
+  change('InterfaceMethod',`var r interface{Exec(string,...any)(sql.Result,error)}=db; invoke:=r.Exec;exec(invoke(${reset}))`),
+  change('TextAlias',`cmd:=${reset}; query:=cmd; exec(db.Exec(query))`),
+  review('ChangedCommand',`cmd:=${read};cmd=${reset};exec(db.Exec(cmd))`),
+  review('FuncParam',`action:=db.Exec; f:=func(fn func(string,...any)(sql.Result,error)){exec(fn(${reset}))}; f(action)`),
   review('Reassigned',`s,err:=db.Prepare(${read});must(err);must(s.Close())
     s,err=db.Prepare(${reset});must(err);defer s.Close();exec(s.Exec())`),
-  review('Interface',`var runner interface{Exec(string,...any)(sql.Result,error)}=db;exec(runner.Exec(${reset}))`)
+  change('Interface',`var runner interface{Exec(string,...any)(sql.Result,error)}=db;exec(runner.Exec(${reset}))`)
 ]
 
 export const probes=`package catalog

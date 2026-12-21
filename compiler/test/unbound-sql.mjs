@@ -23,7 +23,10 @@ test('SQLite tags require store identity, bound slots and a real execution point
       assert.equal(effects.length,1,c.id)
       const [a]=effects
       assert.equal(a.binding,table,c.id)
-      assert.match(a.proof.detail,/^node:sqlite SQLTagStore\./)
+      if(c.id==='localQuery')assert.equal(a.resolution,'sqlite')
+      else assert.match(a.proof.detail,/^node:sqlite SQLTagStore\./)
+      if(c.id==='multiple')assert.equal(a.column,tags.probes.split('\n')[a.line-1].indexOf('it.next')+1)
+      if(c.id==='computed')assert.match(a.proof.detail,/all \| run/)
       if(c.id==='late')assert.equal(tags.probes.split('\n')[a.line-1].trim(),'it.next()')
       assert.deepEqual(issues.map(d=>d.rule),c.expect==='write'?['OWNER_WRITE']:[],c.id)
     }else{

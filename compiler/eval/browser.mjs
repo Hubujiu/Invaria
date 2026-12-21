@@ -37,6 +37,8 @@ try {
     await page.locator('button').click()
     await page.locator('select').selectOption('unknown')
     await count(result.summary.states.unknown)
+    await page.locator('select').selectOption('db-review')
+    await count(result.database.uncertainWrites+result.database.reviewNonWrites)
     await page.locator('input').fill('not-in-evidence')
     await count(0)
     assert(await page.locator('#empty').isVisible())

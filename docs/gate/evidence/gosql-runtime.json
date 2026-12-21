@@ -4,9 +4,9 @@
   "sqlite": "3.55.0",
   "fromJDBC": 9,
   "summary": {
-    "cases": 23,
-    "writes": 19,
-    "preciseWrites": 13,
+    "cases": 29,
+    "writes": 25,
+    "preciseWrites": 19,
     "uncertainWrites": 6,
     "nonWrites": 4
   },
@@ -376,12 +376,131 @@
       "id": "Indirect",
       "operation": "UPDATE",
       "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          115,
+          27
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          115,
+          27
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "MethodAlias",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          120,
+          50
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          120,
+          50
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "PreparedMethod",
+      "operation": "UPDATE",
+      "remaining": 6,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          125,
+          135
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          125,
+          135
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "InterfaceMethod",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          130,
+          84
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          130,
+          84
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "TextAlias",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          135,
+          84
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          135,
+          84
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "ChangedCommand",
+      "operation": "UPDATE",
+      "remaining": 0,
       "sites": [],
       "gate": [
         [
           "UNRESOLVED",
-          115,
-          13
+          140,
+          130
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "FuncParam",
+      "operation": "UPDATE",
+      "remaining": 0,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          145,
+          142
         ]
       ],
       "classification": "review"
@@ -394,22 +513,22 @@
       "gate": [
         [
           "UNRESOLVED",
-          120,
+          150,
           12
         ],
         [
           "UNRESOLVED",
-          121,
+          151,
           5
         ],
         [
           "UNRESOLVED",
-          121,
+          151,
           11
         ],
         [
           "UNRESOLVED",
-          121,
+          151,
           110
         ]
       ],
@@ -419,25 +538,22 @@
       "id": "Interface",
       "operation": "UPDATE",
       "remaining": 0,
-      "sites": [],
-      "gate": [
+      "sites": [
         [
-          "UNRESOLVED",
-          126,
-          65
-        ],
-        [
-          "UNRESOLVED",
-          126,
-          73
-        ],
-        [
-          "UNRESOLVED",
-          126,
+          "write",
+          "UPDATE",
+          156,
           73
         ]
       ],
-      "classification": "review"
+      "gate": [
+        [
+          "OWNER_WRITE",
+          156,
+          73
+        ]
+      ],
+      "classification": "write"
     }
   ]
 }

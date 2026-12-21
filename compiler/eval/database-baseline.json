@@ -1,0 +1,460 @@
+{
+  "release": "0.5.0",
+  "source": "bcd61ae73303582839be793a165f3f5c8065cf35",
+  "totals": {
+    "cases": 320,
+    "writes": 255,
+    "preciseWrites": 138,
+    "uncertainWrites": 117,
+    "nonWrites": 65,
+    "reviewNonWrites": 3
+  },
+  "suites": {
+    "sqlalchemy": {
+      "group": {
+        "none": [
+          "statement_only",
+          "unused_select"
+        ],
+        "write": [
+          "session_execute",
+          "named_arg",
+          "connection",
+          "core_update",
+          "rollback",
+          "getattr_constant",
+          "getattr_connection",
+          "getattr_query",
+          "bound_method",
+          "scalar_dml",
+          "scalars_dml",
+          "wrapped_dml",
+          "bulk_execute",
+          "bulk_update",
+          "bulk_insert",
+          "query_update",
+          "query_delete",
+          "text_write",
+          "driver_sql",
+          "merge",
+          "delete",
+          "add",
+          "add_all",
+          "row_update",
+          "row_setattr",
+          "first",
+          "row_alias",
+          "reattach",
+          "named_table",
+          "table_delete"
+        ],
+        "read": [
+          "getattr_query_read",
+          "scalar_read",
+          "select_execution",
+          "query_count",
+          "text_read",
+          "detached",
+          "detached_alias",
+          "table_read"
+        ],
+        "review": [
+          "getattr_dynamic",
+          "conditional_detach",
+          "dynamic_statement",
+          "dynamic_text",
+          "table_dynamic"
+        ]
+      },
+      "observationSHA": "2ba603994867089f1de0b08f884c253ebe9aac0286e8129fb552da5cb45e11a1"
+    },
+    "async-sqlalchemy": {
+      "group": {
+        "none": [
+          "probe_build",
+          "probe_closed"
+        ],
+        "read": [
+          "probe_read",
+          "probe_read_many",
+          "probe_read_driver",
+          "probe_detached"
+        ],
+        "write": [
+          "probe_debit",
+          "probe_stored",
+          "probe_alias",
+          "probe_reflected",
+          "probe_wrapped",
+          "probe_returned",
+          "probe_many",
+          "probe_unit",
+          "probe_get_one",
+          "probe_add",
+          "probe_merge",
+          "probe_delete_row",
+          "probe_rollback",
+          "probe_raw",
+          "probe_connection",
+          "probe_driver",
+          "probe_factory",
+          "probe_factory_call"
+        ],
+        "review": [
+          "probe_submit",
+          "probe_handoff",
+          "probe_runtime",
+          "probe_bridge",
+          "probe_dynamic",
+          "probe_late_choice"
+        ]
+      },
+      "observationSHA": "51adbf47b5f518ba2a5b45a1b2fc9839bf622be5f4e287b50c2a6c8c21741f5a"
+    },
+    "kysely": {
+      "group": {
+        "read": [
+          "read",
+          "columns",
+          "compiledRead"
+        ],
+        "none": [
+          "unused",
+          "compiled"
+        ],
+        "write": [
+          "update",
+          "debit",
+          "deleteOne",
+          "insertOne",
+          "batch",
+          "replaceOne",
+          "returning",
+          "noRows",
+          "compiledThenSent",
+          "sentDirectly"
+        ],
+        "review": [
+          "runtimeName",
+          "escape",
+          "union",
+          "reassign",
+          "copiedPlan"
+        ]
+      },
+      "observationSHA": "3e6b22a38ea9af09fbad59fde501ed97e086bb253e3ec09b3d05d00c2ebe8f15"
+    },
+    "tag": {
+      "group": {
+        "read": [
+          "select",
+          "all"
+        ],
+        "none": [
+          "cache",
+          "text",
+          "pending"
+        ],
+        "write": [
+          "run",
+          "unicode",
+          "get",
+          "allWrite",
+          "del",
+          "insert",
+          "step",
+          "spread",
+          "loop",
+          "late"
+        ],
+        "review": [
+          "multiple",
+          "escape",
+          "computed",
+          "external",
+          "query",
+          "alias",
+          "callback",
+          "sql"
+        ]
+      },
+      "observationSHA": "3eb5928be7d3c3783ba1e6b9c74c786d5f49043ee408a63e1f2d27833d98c743"
+    },
+    "builder": {
+      "group": {
+        "none": [
+          "read",
+          "unused",
+          "similar",
+          "post",
+          "uninvoked",
+          "boundLogger",
+          "localLogger",
+          "memberRead",
+          "boundIdle",
+          "boundRead",
+          "userObject",
+          "inactive",
+          "runtimeOther"
+        ],
+        "review": [
+          "compiled",
+          "lazy",
+          "direct",
+          "quoted",
+          "steps",
+          "increment",
+          "alias",
+          "del",
+          "remove",
+          "insert",
+          "batch",
+          "inTransaction",
+          "dynamic",
+          "apply",
+          "call",
+          "list",
+          "mutated",
+          "escaped",
+          "spread",
+          "get",
+          "bind",
+          "delegate",
+          "renamed",
+          "dynamicTable",
+          "tableMethod",
+          "orderWhere",
+          "condition",
+          "clearWhere",
+          "boundStatement",
+          "inlineBind",
+          "boundBuilder",
+          "rawArrow",
+          "rawLocal",
+          "rawMethod",
+          "returnedBuilder",
+          "nestedChain",
+          "boundList",
+          "dynamicRaw",
+          "fromParam",
+          "member",
+          "scope",
+          "service",
+          "querySlot",
+          "computed",
+          "callBuilder",
+          "applyBuilder",
+          "reflectBuilder",
+          "getBuilder",
+          "passTable",
+          "passClient",
+          "passBoth",
+          "column",
+          "as",
+          "dynamicUpdate",
+          "mutable",
+          "late",
+          "chooser",
+          "chooseName",
+          "dynamicApply",
+          "mutableBound",
+          "chained",
+          "tagged",
+          "dynamicSelector",
+          "dynamicHandle",
+          "unknownArgs",
+          "unknownList",
+          "runtimeRead"
+        ]
+      },
+      "observationSHA": "91c5fbb1db4ce16fc7fe86e65980800cc83010402c1d614eb319876503d712a2"
+    },
+    "aiosqlite": {
+      "group": {
+        "none": [
+          "open_only",
+          "closed",
+          "alias_closed"
+        ],
+        "read": [
+          "read",
+          "fetch",
+          "scan"
+        ],
+        "write": [
+          "execute",
+          "delayed",
+          "context",
+          "open_cursor",
+          "await_cursor",
+          "delete",
+          "insert",
+          "fetch_update",
+          "many",
+          "script",
+          "rollback",
+          "reflected",
+          "named",
+          "await_connect"
+        ],
+        "review": [
+          "unknown_sql",
+          "unknown_method",
+          "injected",
+          "scheduled",
+          "dynamic_db",
+          "escaped"
+        ]
+      },
+      "observationSHA": "e1a1b40711dc28b1851d5dda6cd61d01271ccabcb0ab29a6915c032f6a509d20"
+    },
+    "jdbc": {
+      "group": {
+        "read": [
+          "read",
+          "query"
+        ],
+        "none": [
+          "prepare",
+          "addOnly",
+          "cancel"
+        ],
+        "write": [
+          "statement",
+          "execute",
+          "insert",
+          "remove",
+          "removeOne",
+          "parameterized",
+          "alias",
+          "chained",
+          "commit",
+          "rollback",
+          "constant",
+          "textBlock",
+          "localConnection"
+        ],
+        "review": [
+          "dynamicText",
+          "dynamicPrepared",
+          "unknownClient",
+          "statementBatch",
+          "preparedBatch",
+          "indirect",
+          "rebound"
+        ]
+      },
+      "observationSHA": "d3512092b0f4dc8c88c4fb3e6434f368ab8bc8f70ec534999364d6195324a481"
+    },
+    "gosql": {
+      "group": {
+        "read": [
+          "Row",
+          "ReadPrepared"
+        ],
+        "none": [
+          "Prepare",
+          "NoSQL"
+        ],
+        "write": [
+          "Reset",
+          "Replace",
+          "Delete",
+          "Placeholder",
+          "Constant",
+          "Multiple",
+          "Statement",
+          "Alias",
+          "Transaction",
+          "Rollback",
+          "InTransaction",
+          "Connection",
+          "Returning"
+        ],
+        "review": [
+          "Dynamic",
+          "UnknownPrepared",
+          "FileName",
+          "Indirect",
+          "Reassigned",
+          "Interface"
+        ]
+      },
+      "observationSHA": "0dac4b9b46abb122d5f4ac53d978fe67cdea0b3c33af7867c91055fa00d5c75a"
+    },
+    "c-sql": {
+      "group": {
+        "read": [
+          "c_select",
+          "c_readColumn"
+        ],
+        "none": [
+          "c_build",
+          "c_openOnly"
+        ],
+        "write": [
+          "c_reset",
+          "c_replace",
+          "c_remove",
+          "c_concatenated",
+          "c_macro",
+          "c_miss",
+          "c_returning",
+          "c_bound",
+          "c_preparedV3",
+          "c_multiple",
+          "c_flags",
+          "c_explicitSpan",
+          "c_alias",
+          "c_statementAlias",
+          "c_rollback"
+        ],
+        "review": [
+          "c_dynamic",
+          "c_database",
+          "c_preparedInput",
+          "c_reassigned",
+          "c_escaped"
+        ]
+      },
+      "observationSHA": "4c2319fdd91698e5635a6191b9b3043fed4bbac3054efacaa82a4a69e47d377e"
+    },
+    "cpp-sql": {
+      "group": {
+        "read": [
+          "cpp_select",
+          "cpp_readColumn"
+        ],
+        "none": [
+          "cpp_build",
+          "cpp_openOnly"
+        ],
+        "write": [
+          "cpp_reset",
+          "cpp_replace",
+          "cpp_remove",
+          "cpp_concatenated",
+          "cpp_macro",
+          "cpp_miss",
+          "cpp_returning",
+          "cpp_bound",
+          "cpp_preparedV3",
+          "cpp_multiple",
+          "cpp_flags",
+          "cpp_explicitSpan",
+          "cpp_alias",
+          "cpp_statementAlias",
+          "cpp_rollback"
+        ],
+        "review": [
+          "cpp_dynamic",
+          "cpp_database",
+          "cpp_preparedInput",
+          "cpp_reassigned",
+          "cpp_escaped"
+        ]
+      },
+      "observationSHA": "23394a4bebb516e2ba8ed812f9f631dd079a5ec26b405938e88b7f7c0630cd99"
+    }
+  }
+}

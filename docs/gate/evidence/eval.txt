@@ -5,13 +5,13 @@
   "mode": "check",
   "release": "0.6.0",
   "inputs": {
-    "files": 476,
-    "sha256": "bd23be078db277a8408c20053ebd932aca2d9371f1e5e61d2b48adfa39c41b3e",
-    "manifest": "0b24b2a0257cff641878563c3976d2b8e43615a9f4e9fba0d2829a8410319bb0",
-    "database": "1033071c99a26b0fe4bcbe4ead00dd299927fbab3cdc9301cb76bce0b12ee10d"
+    "files": 479,
+    "sha256": "a73834f7f4214c4421474b016bff9b7e38dfefc0ebf033469deb74b8f4e1e48a",
+    "manifest": "f037f6813c159df363a8aa2d3900d4db55a4220c23f59a07bc9ee9aff8b0a051",
+    "database": "edf9af869904ca1838ebb09225cbd7b19e837723f3d649f8afb27275219139f6"
   },
-  "sha256": "98c2ef7b927acc811d807e14d6764fc03ca77eb59fdd50411f7c9ef92f6d5d58",
-  "passed": 246,
+  "sha256": "aaadbafdff12790687fbe934008dd5700ce926f6c40eb917eeb96d0ae49f6fcf",
+  "passed": 591,
   "failed": 0,
   "categories": {
     "policy": 31,
@@ -19,7 +19,8 @@
     "project": 156,
     "cli": 23,
     "mcp": 11,
-    "navigation": 17
+    "navigation": 17,
+    "database": 345
   },
   "states": {
     "pass": 57,
@@ -63,3 +64,8 @@
     }
   }
 }
+
+> invaria-demo@0.6.0 test:map:eval
+> node compiler/eval/browser.mjs
+
+PASS offline evaluation dashboard, desktop, mobile, filtering, PR evidence, reset

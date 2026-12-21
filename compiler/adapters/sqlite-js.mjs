@@ -39,10 +39,10 @@ function templateSQL(ts,template) {
 const nativeTags=new Set(['all','get','run','iterate'])
 const opaqueTags=new Set([...nativeTags,'sql','raw','query','execute','$queryraw','$executeraw'])
 
-export function sqliteBindings(ts,files,{symbol,at,walk,problem,isConst,outer,unwrap,checker,program,member,methodName,sdkReceiver}) {
+export function sqliteBindings(ts,files,{symbol,at,walk,problem,isConst,outer,unwrap,checker,program,member,methodName,literal:constant,sdkReceiver}) {
   const accepted=new Set(), constructors=new Set(), handles=new Map(), queries=[]
   const cursors=new Map()
-  const literal=n=>n && ts.isStringLiteralLike(n)?n.text:undefined
+  const literal=n=>n && ts.isStringLiteralLike(n)?n.text:constant(n)
   const method=(expr,name)=>ts.isPropertyAccessExpression(expr) && expr.name.text===name
   const register=(n,handle)=>{
     if(!ts.isIdentifier(n.name))return
@@ -99,6 +99,14 @@ export function sqliteBindings(ts,files,{symbol,at,walk,problem,isConst,outer,un
     walk(file,n=>{
       if(!isConst(n)||!n.initializer||!ts.isIdentifier(n.name))return
       const call=unwrap(n.initializer)
+      if(ts.isIdentifier(call)){
+        const other=handles.get(symbol(call))
+        if(other){
+          register(n,other)
+          accepted.add(call)
+        }
+        return
+      }
       if(ts.isTaggedTemplateExpression(call) && method(unwrap(call.tag),'iterate') &&
         !n.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)){
         const key=symbol(n.name)
@@ -126,23 +134,58 @@ export function sqliteBindings(ts,files,{symbol,at,walk,problem,isConst,outer,un
     if(cursors.size)walk(file,n=>{
       if(!ts.isIdentifier(n))return
       const cursor=cursors.get(symbol(n))
-      if(cursor && cursor.decl.name!==n && cursor.refs.length<2)cursor.refs.push(n)
+      if(cursor && cursor.decl.name!==n && cursor.refs.length<=32)cursor.refs.push(n)
     })
   }
   function step(iterator) {
     let value=outer(iterator)
     if(isConst(value.parent)) {
       const cursor=cursors.get(symbol(value.parent.name))
-      if(!cursor || cursor.decl.initializer!==value || cursor.refs.length!==1)return
+      if(!cursor || cursor.decl.initializer!==value || !cursor.refs.length || cursor.refs.length>32)return
       const use=cursor.refs[0]
       const scope=n=>ts.findAncestor(n,x=>ts.isFunctionLike(x)||ts.isSourceFile(x))
       if(scope(use)!==scope(value) || use.pos<value.end)return
+      // Iteration starts on the first next(). Subsequent calls on the
+      // same iterator advance it without submitting the SQL again.
+      if(cursor.refs.length>1) {
+        const block=cursor.decl.parent.parent.parent
+        if(!ts.isBlock(block))return
+        for(const ref of cursor.refs) {
+          const prop=outer(ref).parent,call=prop.parent
+          if(!method(prop,'next') || !ts.isCallExpression(call) || call.arguments.length ||
+            call.expression!==prop || !ts.isExpressionStatement(call.parent) || call.parent.parent!==block)return
+        }
+      }
       value=outer(use)
     }
     const p=value.parent
     if(method(p,'next') && ts.isCallExpression(p.parent) &&
         p.parent.expression===p && !p.parent.arguments.length)return p.parent
     if((ts.isForOfStatement(p) && p.expression===value) || ts.isSpreadElement(p))return value
+  }
+  // A runtime selector may choose among methods with the same submission
+  // semantics. Enumerate literal values only, never infer from a type cast.
+  function eagerChoices(expr) {
+    const names=new Set(),pending=[expr],seen=new Set()
+    for(let budget=0;pending.length;budget++) {
+      if(budget>=32)return
+      const next=pending.pop()
+      if(!next)return
+      const n=unwrap(next)
+      const name=constant(n)
+      if(name!==undefined) {
+        if(!nativeTags.has(name) || name==='iterate')return
+        names.add(name)
+      }else if(ts.isConditionalExpression(n)){
+        pending.push(n.whenTrue,n.whenFalse)
+      }else if(ts.isIdentifier(n)){
+        const decl=symbol(n)?.valueDeclaration
+        if(!decl || seen.has(decl) || !isConst(decl) || !ts.isIdentifier(decl.name))return
+        seen.add(decl)
+        pending.push(decl.initializer)
+      }else return
+    }
+    return [...names].sort().join(' | ')
   }
   function inspectTag(n,from) {
     const tag=unwrap(n.tag)
@@ -152,7 +195,8 @@ export function sqliteBindings(ts,files,{symbol,at,walk,problem,isConst,outer,un
     if(handle?.store) {
       accepted.add(base)
       const query=templateSQL(ts,n.template)
-      if(!nativeTags.has(name) || !query ||
+      const choices=name===undefined && ts.isElementAccessExpression(tag)?eagerChoices(tag.argumentExpression):undefined
+      if((!nativeTags.has(name) && !choices) || !query ||
         (query.templateParameters && query.sql.split('?').length-1!==query.templateParameters))
         return problem(n,'Dynamic SQLite template requires review')
       let site=n
@@ -162,7 +206,7 @@ export function sqliteBindings(ts,files,{symbol,at,walk,problem,isConst,outer,un
         if(!site)return problem(n,'SQLite iterator may be consumed elsewhere')
       }
       queries.push({...at(site),from,...query,multi:false,database:handle.database,
-        proof:{kind:'framework',detail:'node:sqlite SQLTagStore.'+name,origin:at(handle.store)}})
+        proof:{kind:'framework',detail:'node:sqlite SQLTagStore.'+(choices??name),origin:at(handle.store)}})
       return
     }
     let source=tag

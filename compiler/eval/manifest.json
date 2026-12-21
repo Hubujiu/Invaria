@@ -2,6 +2,7 @@
   "schema": 2,
   "release": "0.6.0",
   "modelSchema": 2,
+  "databaseSuites": ["sqlalchemy","async-sqlalchemy","kysely","tag","builder","aiosqlite","jdbc","gosql","c-sql","cpp-sql"],
   "capabilities": {
     "commands": ["languages","doctor","scan","draft","contracts","index","check","pr","verify","route","find","search","impact","changes","trace","deps","coverage","findings","explain","read","notes","map","reference"],
     "rules": ["OWNER_WRITE","UNCERTAIN","PRIVATE_ENTRY","ENTRY_SCOPE","LOST_WRITE_PATH","UNRESOLVED","UNOWNED","EMPTY","BINDING","ENTRY","POLICY_INVALID","POLICY_REVIEW","DEPENDENCY","LAYER","CYCLE","SIGNATURE","SIGNATURE_UNKNOWN","TEST_REQUIRED","TEST_FAILED"],

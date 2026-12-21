@@ -2,13 +2,13 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 476,
-    "sha256": "bd23be078db277a8408c20053ebd932aca2d9371f1e5e61d2b48adfa39c41b3e",
-    "manifest": "0b24b2a0257cff641878563c3976d2b8e43615a9f4e9fba0d2829a8410319bb0",
-    "database": "1033071c99a26b0fe4bcbe4ead00dd299927fbab3cdc9301cb76bce0b12ee10d"
+    "files": 479,
+    "sha256": "a73834f7f4214c4421474b016bff9b7e38dfefc0ebf033469deb74b8f4e1e48a",
+    "manifest": "f037f6813c159df363a8aa2d3900d4db55a4220c23f59a07bc9ee9aff8b0a051",
+    "database": "edf9af869904ca1838ebb09225cbd7b19e837723f3d649f8afb27275219139f6"
   },
   "summary": {
-    "passed": 246,
+    "passed": 591,
     "failed": 0,
     "categories": {
       "policy": 31,
@@ -16,7 +16,8 @@
       "project": 156,
       "cli": 23,
       "mcp": 11,
-      "navigation": 17
+      "navigation": 17,
+      "database": 345
     },
     "states": {
       "pass": 57,
@@ -61,12 +62,34 @@
     }
   },
   "database": {
-    "cases": 320,
-    "writes": 255,
-    "preciseWrites": 138,
-    "uncertainWrites": 117,
-    "nonWrites": 65,
-    "reviewNonWrites": 3
+    "cases": 345,
+    "writes": 277,
+    "preciseWrites": 161,
+    "uncertainWrites": 116,
+    "nonWrites": 68,
+    "reviewNonWrites": 3,
+    "cohort": {
+      "release": "0.5.0",
+      "source": "bcd61ae73303582839be793a165f3f5c8065cf35",
+      "cases": 320,
+      "writes": 255,
+      "before": 138,
+      "after": 148,
+      "reviewNonWrites": 3,
+      "improvements": [
+        "gosql/Indirect",
+        "gosql/Interface",
+        "jdbc/indirect",
+        "jdbc/preparedBatch",
+        "jdbc/statementBatch",
+        "kysely/copiedPlan",
+        "kysely/escape",
+        "tag/computed",
+        "tag/escape",
+        "tag/multiple"
+      ],
+      "added": 25
+    }
   },
   "rows": [
     {
@@ -2696,7 +2719,5823 @@
           }
         }
       }
+    },
+    {
+      "id": "database/sqlalchemy/statement_only",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/sqlalchemy/unused_select",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/sqlalchemy/session_execute",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/named_arg",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            8,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/connection",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            7,
+            24
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/core_update",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/rollback",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/getattr_constant",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            8,
+            9
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/getattr_connection",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            7,
+            9
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/getattr_query",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "delete",
+            7,
+            9
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/getattr_query_read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "count",
+            7,
+            9
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/sqlalchemy/getattr_dynamic",
+      "observed": {
+        "classification": "review",
+        "sites": [
+          [
+            "unknown",
+            "unresolved or escaped statement",
+            7,
+            70
+          ]
+        ],
+        "gate": [
+          "UNRESOLVED",
+          "UNCERTAIN"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/bound_method",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            8,
+            9
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/scalar_read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "select",
+            7,
+            11
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/sqlalchemy/select_execution",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "select",
+            7,
+            11
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/sqlalchemy/scalar_dml",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/scalars_dml",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/wrapped_dml",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/bulk_execute",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/bulk_update",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "bulk_update_mappings",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/bulk_insert",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "bulk_insert_mappings",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/query_update",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            7,
+            49
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/query_delete",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "delete",
+            7,
+            45
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/query_count",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "count",
+            7,
+            24
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/sqlalchemy/text_write",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/driver_sql",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            7,
+            24
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/text_read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            7,
+            11
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/sqlalchemy/merge",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "merge",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/delete",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "delete",
+            7,
+            11
+          ],
+          [
+            "read",
+            "get",
+            7,
+            20
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/add",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "add",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/add_all",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "add_all",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/row_update",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "read",
+            "get",
+            7,
+            15
+          ],
+          [
+            "write",
+            "quantity",
+            8,
+            13
+          ],
+          [
+            "read",
+            "select",
+            9,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/row_setattr",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "read",
+            "select",
+            8,
+            15
+          ],
+          [
+            "write",
+            "quantity",
+            9,
+            9
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/first",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "read",
+            "select",
+            7,
+            15
+          ],
+          [
+            "write",
+            "quantity",
+            8,
+            13
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/row_alias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "read",
+            "get",
+            7,
+            15
+          ],
+          [
+            "write",
+            "quantity",
+            9,
+            15
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/detached",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "get",
+            7,
+            15
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/sqlalchemy/detached_alias",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "get",
+            7,
+            15
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/sqlalchemy/reattach",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "read",
+            "get",
+            7,
+            15
+          ],
+          [
+            "write",
+            "add",
+            10,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/conditional_detach",
+      "observed": {
+        "classification": "review",
+        "sites": [
+          [
+            "read",
+            "get",
+            7,
+            15
+          ],
+          [
+            "unknown",
+            "detached row lifecycle requires review",
+            10,
+            13
+          ]
+        ],
+        "gate": [
+          "UNCERTAIN"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/dynamic_statement",
+      "observed": {
+        "classification": "review",
+        "sites": [
+          [
+            "unknown",
+            "unresolved or escaped statement",
+            7,
+            58
+          ],
+          [
+            "unknown",
+            "unresolved or escaped statement",
+            7,
+            110
+          ]
+        ],
+        "gate": [
+          "UNCERTAIN",
+          "UNCERTAIN",
+          "UNRESOLVED"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/dynamic_text",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED",
+          "UNRESOLVED"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/named_table",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            8,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/table_delete",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "delete",
+            7,
+            11
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/sqlalchemy/table_read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "select",
+            8,
+            11
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/sqlalchemy/table_dynamic",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED",
+          "UNRESOLVED"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_build",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_closed",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "select",
+            21,
+            9,
+            21
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_read_many",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "select",
+            26,
+            9,
+            26
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_read_driver",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            31,
+            9,
+            31
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_detached",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "get",
+            35,
+            13,
+            35
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_debit",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            42,
+            9,
+            42
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            42,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_stored",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            48,
+            9,
+            47
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            48,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_alias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            56,
+            9,
+            54
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            56,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_reflected",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            61,
+            9,
+            61
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            61,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_wrapped",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            66,
+            9,
+            66
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            66,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_returned",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            71,
+            9,
+            71
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            71,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_many",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            76,
+            9,
+            76
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            76,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_unit",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "read",
+            "get",
+            81,
+            13,
+            81
+          ],
+          [
+            "write",
+            "quantity",
+            82,
+            13,
+            null
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            82,
+            13
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_get_one",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "read",
+            "get_one",
+            87,
+            13,
+            87
+          ],
+          [
+            "write",
+            "quantity",
+            88,
+            9,
+            null
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            88,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_add",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "add",
+            93,
+            11,
+            null
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            93,
+            11
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_merge",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "merge",
+            98,
+            9,
+            98
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            98,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_delete_row",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "read",
+            "get",
+            103,
+            13,
+            103
+          ],
+          [
+            "write",
+            "delete",
+            104,
+            9,
+            104
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            104,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_rollback",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            109,
+            9,
+            109
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            109,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_raw",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            115,
+            9,
+            115
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            115,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_connection",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            121,
+            9,
+            121
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            121,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_driver",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            126,
+            9,
+            126
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            126,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_factory",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            130,
+            9,
+            130
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            130,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_factory_call",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            134,
+            9,
+            134
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            134,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_submit",
+      "observed": {
+        "classification": "review",
+        "sites": [
+          [
+            "unknown",
+            "unresolved or escaped coroutine",
+            139,
+            24,
+            null
+          ]
+        ],
+        "gate": [
+          [
+            "UNCERTAIN",
+            139,
+            24
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_handoff",
+      "observed": {
+        "classification": "review",
+        "sites": [
+          [
+            "unknown",
+            "unresolved or escaped coroutine",
+            145,
+            22,
+            null
+          ]
+        ],
+        "gate": [
+          [
+            "UNCERTAIN",
+            145,
+            22
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_runtime",
+      "observed": {
+        "classification": "review",
+        "sites": [
+          [
+            "unknown",
+            "unresolved or escaped statement",
+            150,
+            77,
+            null
+          ]
+        ],
+        "gate": [
+          [
+            "UNRESOLVED",
+            150,
+            23
+          ],
+          [
+            "UNCERTAIN",
+            150,
+            77
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge",
+      "observed": {
+        "classification": "review",
+        "sites": [
+          [
+            "unknown",
+            "unresolved or escaped statement",
+            155,
+            92,
+            null
+          ]
+        ],
+        "gate": [
+          [
+            "UNRESOLVED",
+            155,
+            15
+          ],
+          [
+            "UNRESOLVED",
+            155,
+            38
+          ],
+          [
+            "UNCERTAIN",
+            155,
+            92
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_dynamic",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            160,
+            15
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_late_choice",
+      "observed": {
+        "classification": "review",
+        "sites": [
+          [
+            "unknown",
+            "unresolved or escaped coroutine",
+            165,
+            19,
+            null
+          ]
+        ],
+        "gate": [
+          [
+            "UNCERTAIN",
+            165,
+            19
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "select",
+            23,
+            77
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/kysely/columns",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "select",
+            23,
+            104
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/kysely/unused",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/kysely/update",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            23,
+            84
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/debit",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            26,
+            36
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/deleteOne",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "delete",
+            23,
+            65
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/insertOne",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "insert",
+            23,
+            75
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/batch",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "insert",
+            24,
+            93
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/replaceOne",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "replace",
+            23,
+            74
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/returning",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            23,
+            83
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/noRows",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "delete",
+            23,
+            69
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/runtimeName",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/escape",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "delete",
+            24,
+            16
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/union",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/reassign",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/compiled",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/kysely/compiledThenSent",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            25,
+            12
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/sentDirectly",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "delete",
+            23,
+            12
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/compiledRead",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "select",
+            23,
+            12
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/kysely/copiedPlan",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            24,
+            12
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/spreadAlias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            25,
+            12
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/localFactory",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            25,
+            16
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/factoryUnused",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/kysely/factoryCallback",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED"
+        ]
+      }
+    },
+    {
+      "id": "database/kysely/changedPlan",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED",
+          "UNRESOLVED"
+        ]
+      }
+    },
+    {
+      "id": "database/tag/select",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            6,
+            3
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/tag/all",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            13,
+            3
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/tag/cache",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/tag/text",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/tag/pending",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/tag/run",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            41,
+            3
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            41,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/unicode",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            48,
+            3
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            48,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/get",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            55,
+            3
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            55,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/allWrite",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            62,
+            3
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            62,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/del",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            69,
+            3
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            69,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/insert",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            76,
+            3
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            76,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/step",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            83,
+            3
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            83,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/spread",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            90,
+            12
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            90,
+            12
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/loop",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            97,
+            19
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            97,
+            19
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/late",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            105,
+            3
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            105,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/multiple",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            112,
+            78
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            112,
+            78
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/escape",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            119,
+            22
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            119,
+            22
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/computed",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            126,
+            35
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            126,
+            35
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/secondAlias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            133,
+            33
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            133,
+            33
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/localQuery",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            140,
+            60
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            140,
+            60
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/branchReadback",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            147,
+            35
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            147,
+            35
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/delayedOrEager",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            154,
+            39
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/laterStep",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            161,
+            12
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/external",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            168,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/query",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            175,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/alias",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            182,
+            36
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/callback",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            189,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/tag/sql",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            196,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/read",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/builder/unused",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/builder/similar",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/builder/post",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/builder/compiled",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            19,
+            25
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/lazy",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            23,
+            52
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/direct",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            27,
+            50
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/quoted",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            31,
+            55
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/steps",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            38,
+            16
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/increment",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            42,
+            54
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/alias",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            46,
+            22
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/del",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            50,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/remove",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            54,
+            50
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/insert",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            58,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/batch",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            62,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/inTransaction",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            66,
+            69
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/dynamic",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            70,
+            38
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/apply",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            74,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/call",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            78,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/list",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            82,
+            81
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/mutated",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            86,
+            103
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/escaped",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            90,
+            122
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/spread",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            94,
+            81
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/get",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            98,
+            46
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/bind",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            102,
+            37
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/delegate",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            106,
+            29
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/renamed",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            110,
+            54
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/dynamicTable",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            114,
+            19
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/tableMethod",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            118,
+            25
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/orderWhere",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            122,
+            49
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/condition",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            126,
+            61
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/clearWhere",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            130,
+            64
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/uninvoked",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/builder/boundLogger",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/builder/localLogger",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/builder/boundStatement",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            147,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/inlineBind",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            151,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/boundBuilder",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            155,
+            78
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/rawArrow",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            159,
+            27
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/rawLocal",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            163,
+            37
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/rawMethod",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            168,
+            34
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/returnedBuilder",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            172,
+            60
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/nestedChain",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            176,
+            91
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/boundList",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            180,
+            35
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/dynamicRaw",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            184,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/fromParam",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            188,
+            20
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/member",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            192,
+            35
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/scope",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            196,
+            35
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/service",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            200,
+            62
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/querySlot",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            204,
+            38
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/computed",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            208,
+            57
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/callBuilder",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            212,
+            41
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/applyBuilder",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            216,
+            63
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/reflectBuilder",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            220,
+            64
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/getBuilder",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            224,
+            50
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/passTable",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            229,
+            16
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/passClient",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            233,
+            42
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/passBoth",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            239,
+            47
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/column",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            243,
+            50
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/as",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            247,
+            59
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/dynamicUpdate",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            251,
+            19
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/mutable",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            257,
+            11
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/late",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            261,
+            65
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/chooser",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            266,
+            14
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/chooseName",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            270,
+            63
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/dynamicApply",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            274,
+            56
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/mutableBound",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            279,
+            58
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/chained",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            284,
+            55
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/tagged",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            288,
+            52
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/memberRead",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/builder/boundIdle",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/builder/boundRead",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/builder/userObject",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/builder/inactive",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/builder/dynamicSelector",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            314,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/dynamicHandle",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            319,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/unknownArgs",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            324,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/unknownList",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            329,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/runtimeRead",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            333,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/builder/runtimeOther",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/aiosqlite/open_only",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/aiosqlite/closed",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/aiosqlite/alias_closed",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/aiosqlite/read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            22,
+            9
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/aiosqlite/fetch",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            27,
+            20
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/aiosqlite/scan",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            33,
+            13
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/aiosqlite/execute",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            41,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            41,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/delayed",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            48,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            48,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/context",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            53,
+            20
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            53,
+            20
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/open_cursor",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            60,
+            13
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            60,
+            13
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/await_cursor",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            66,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            66,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/delete",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            72,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            72,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/insert",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            77,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            77,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/fetch_update",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            82,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            82,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/many",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            87,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            87,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/script",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            92,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            92,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/rollback",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            97,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            97,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/reflected",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            103,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            103,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/named",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            109,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            109,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/await_connect",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            115,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            115,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/unknown_sql",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            122,
+            15
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/unknown_method",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            127,
+            23
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/injected",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            132,
+            23
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/scheduled",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            137,
+            15
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/dynamic_db",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            142,
+            16
+          ],
+          [
+            "UNRESOLVED",
+            143,
+            15
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/escaped",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            148,
+            17
+          ],
+          [
+            "UNRESOLVED",
+            149,
+            15
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            7,
+            51
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/jdbc/query",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            15,
+            23
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/jdbc/prepare",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/jdbc/addOnly",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/jdbc/cancel",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/jdbc/statement",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            36,
+            41
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            36,
+            41
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/execute",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            41,
+            13
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            41,
+            13
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/insert",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            46,
+            41
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            46,
+            41
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/remove",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            51,
+            41
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            51,
+            41
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/removeOne",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            56,
+            41
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            56,
+            41
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/parameterized",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            61,
+            130
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            61,
+            130
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/alias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            66,
+            156
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            66,
+            156
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/chained",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            71,
+            13
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            71,
+            13
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/commit",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            76,
+            155
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            76,
+            155
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/rollback",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            81,
+            155
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            81,
+            155
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/constant",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            87,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            87,
+            9
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/textBlock",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            95,
+            21
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            95,
+            21
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/localConnection",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            100,
+            35
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            100,
+            35
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/dynamicText",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            105,
+            41
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/dynamicPrepared",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            110,
+            13
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/unknownClient",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            115,
+            61
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/statementBatch",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            120,
+            110
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            120,
+            110
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/preparedBatch",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            125,
+            109
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            125,
+            109
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/indirect",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            130,
+            157
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            130,
+            157
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/batchAlias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            135,
+            142
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            135,
+            142
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/resourceBatch",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            141,
+            64
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            141,
+            64
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/batchAfterClear",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            147,
+            166
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            147,
+            166
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/stableText",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            152,
+            101
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            152,
+            101
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/clearedBatch",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/jdbc/emptyBatch",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/jdbc/dynamicBatch",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            167,
+            57
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/conditionalBatch",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            172,
+            127
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/loopBatch",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            177,
+            131
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/jdbc/rebound",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            182,
+            19
+          ],
+          [
+            "UNRESOLVED",
+            182,
+            96
+          ],
+          [
+            "UNRESOLVED",
+            182,
+            98
+          ],
+          [
+            "UNRESOLVED",
+            182,
+            176
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Row",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            10,
+            21
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/gosql/ReadPrepared",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            16,
+            21
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/gosql/Prepare",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/gosql/NoSQL",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/gosql/Reset",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            31,
+            10
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            31,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Replace",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            36,
+            10
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            36,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Delete",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            41,
+            10
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            41,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Placeholder",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            46,
+            10
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            46,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Constant",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            52,
+            10
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            52,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Multiple",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            57,
+            10
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            57,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Statement",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            62,
+            116
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            62,
+            116
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Alias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            67,
+            125
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            67,
+            125
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Transaction",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            72,
+            62
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            72,
+            62
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Rollback",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            77,
+            62
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            77,
+            62
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/InTransaction",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            84,
+            10
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            84,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Connection",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            90,
+            10
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            90,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Returning",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            95,
+            21
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            95,
+            21
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Dynamic",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            100,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/UnknownPrepared",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            105,
+            72
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/FileName",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            110,
+            76
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Indirect",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            115,
+            27
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            115,
+            27
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/MethodAlias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            120,
+            50
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            120,
+            50
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/PreparedMethod",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            125,
+            135
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            125,
+            135
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/InterfaceMethod",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            130,
+            84
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            130,
+            84
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/TextAlias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            135,
+            84
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            135,
+            84
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/ChangedCommand",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            140,
+            130
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/FuncParam",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            145,
+            142
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Reassigned",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            150,
+            12
+          ],
+          [
+            "UNRESOLVED",
+            151,
+            5
+          ],
+          [
+            "UNRESOLVED",
+            151,
+            11
+          ],
+          [
+            "UNRESOLVED",
+            151,
+            110
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/gosql/Interface",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            156,
+            73
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            156,
+            73
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_select",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            7,
+            5
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/c-sql/c_readColumn",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            14,
+            94
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/c-sql/c_build",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/c-sql/c_openOnly",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/c-sql/c_reset",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            33,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            33,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_replace",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            39,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            39,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_remove",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            45,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            45,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_concatenated",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            51,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            51,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_macro",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            57,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            57,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_miss",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            63,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            63,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_returning",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            70,
+            117
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            70,
+            117
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_bound",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            79,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            79,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_preparedV3",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            86,
+            97
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            86,
+            97
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_multiple",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            92,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            92,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_flags",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            98,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            98,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_dynamic",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            104,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_database",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            109,
+            5
+          ],
+          [
+            "UNRESOLVED",
+            110,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_preparedInput",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            117,
+            47
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_explicitSpan",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            124,
+            156
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            124,
+            156
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_alias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            130,
+            22
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            130,
+            22
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_statementAlias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            137,
+            116
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            137,
+            116
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_rollback",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            143,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            143,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_reassigned",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            149,
+            22
+          ],
+          [
+            "UNRESOLVED",
+            149,
+            27
+          ],
+          [
+            "UNRESOLVED",
+            149,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/c-sql/c_escaped",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            156,
+            117
+          ],
+          [
+            "UNRESOLVED",
+            156,
+            119
+          ],
+          [
+            "UNRESOLVED",
+            156,
+            125
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_select",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            7,
+            5
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_readColumn",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            14,
+            94
+          ]
+        ],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_build",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_openOnly",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_reset",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            33,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            33,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_replace",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            39,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            39,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_remove",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            45,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            45,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_concatenated",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            51,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            51,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_macro",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            57,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            57,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_miss",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            63,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            63,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_returning",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            70,
+            117
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            70,
+            117
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_bound",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            79,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            79,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_preparedV3",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            86,
+            97
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            86,
+            97
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_multiple",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            92,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            92,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_flags",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            98,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            98,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_dynamic",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            104,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_database",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            109,
+            5
+          ],
+          [
+            "UNRESOLVED",
+            110,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_preparedInput",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            117,
+            47
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_explicitSpan",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            124,
+            156
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            124,
+            156
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_alias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            130,
+            22
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            130,
+            22
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_statementAlias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            137,
+            116
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            137,
+            116
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_rollback",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            143,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            143,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_reassigned",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            149,
+            22
+          ],
+          [
+            "UNRESOLVED",
+            149,
+            27
+          ],
+          [
+            "UNRESOLVED",
+            149,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "database/cpp-sql/cpp_escaped",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            156,
+            117
+          ],
+          [
+            "UNRESOLVED",
+            156,
+            119
+          ],
+          [
+            "UNRESOLVED",
+            156,
+            125
+          ]
+        ]
+      }
     }
   ],
-  "sha256": "98c2ef7b927acc811d807e14d6764fc03ca77eb59fdd50411f7c9ef92f6d5d58"
+  "sha256": "aaadbafdff12790687fbe934008dd5700ce926f6c40eb917eeb96d0ae49f6fcf"
 }
