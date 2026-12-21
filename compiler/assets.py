@@ -23,7 +23,7 @@ root = Path(__file__).resolve().parents[1]
 def npm_locks():
     seen = set()
     groups = {'npm': {}, 'build': {}}
-    for sub in ('.', 'integrations/mcp'):
+    for sub in ('.', 'integrations/mcp', 'compiler/test/drizzle'):
         lock = json.loads((root / sub / 'package-lock.json').read_text())
         for path, entry in lock['packages'].items():
             if not path:

@@ -1,5 +1,7 @@
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
+import { cases as repeated, separate } from '../test/drizzle-audit.mjs'
+import { specimen, file as drizzleFile } from '../test/drizzle-cases.mjs'
 import { goMethodFixture, client as goClient } from '../test/go-method-cases.mjs'
 import { handleFixture, client } from '../test/handle-cases.mjs'
 import { databaseTable, clientOptions, databaseView, classification } from './database-view.mjs'
@@ -33,10 +35,11 @@ export function markdown({summary:s,database:d,inputs,release,sha256,rows}) {
     '',
     '本次重新分析 '+d.cases+' 个样例并核对归档。'+d.writes+' 次写入尝试中 '+d.preciseWrites+' 次精确、'+d.uncertainWrites+' 次复核。'+d.nonWrites+' 个非写入样本有 '+d.reviewNonWrites+' 次保守拦截。实时重放另行执行。',
     '同组对比保留 '+d.cohort.cases+' 个旧样例，原有 '+d.cohort.writes+' 次写入中精确定位从 '+d.cohort.before+' 次变为 '+d.cohort.after+' 次。新增 '+d.cohort.added+' 个样例。','',
-    ...databaseTable(rows),''
+    ...databaseTable(rows),'',
+    '另有 '+s.categories['drizzle-audit']+' 个重复提交与多库实验，分别校验两库余额、预编译数、实际执行次数和提交行变更。它们单独计量。',''
   ].join('\n')
 }
-const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约',jvm:'JVM 反射','go-method':'Go 接口与反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库'}
+const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约',jvm:'JVM 反射','go-method':'Go 接口与反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库','drizzle-audit':'Drizzle 重复执行与多库'}
 const scenarios={public:'公开入口',direct:'越权写入',unknown:'不确定访问',pin:'签名匹配',drift:'签名漂移',navigate:'业务寻址'}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const {sources,cases}=handleFixture()
@@ -50,25 +53,34 @@ function handleDetail(id,o,go){
     ${o.alternate?'换用另一接收者后为 <b>'+esc(balance(o.alternate))+'</b>。':''}</p>
     <code>${go?goClient:client}</code><pre>${esc(code)}</pre>`
 }
+function submissionDetail(id,o){
+  const [stock,archive,prepared,submitted,committed]=o.runtime
+  const statement=specimen([...repeated,...separate].find(c=>c.id===id))
+  return `<p>库存库 <b>12 → ${esc(stock)} 件</b>，归档库 <b>12 → ${esc(archive)} 件</b>。</p>
+    <p>准备 UPDATE ${esc(prepared)} 次，实际执行 ${esc(submitted)} 次，库存库提交 ${esc(committed)} 次行变更。
+    执行次数包含两个库。回滚前的操作仍要检查。</p>
+    <code>${esc(drizzleFile)}</code><pre>${esc(statement.trim())}</pre>`
+}
 function row(record) {
   const {id,observed:o,adapters,runtime}=record
   const [section,sample,scenario]=id.split('/')
   const go=section==='go-method',dispatch=go||section==='jvm'
   const bucket=section==='database'?classification(o,runtime):''
-  const status=dispatch?(o.gate.length?(o.gate[0].startsWith('UNRESOLVED')?'需复核':'违规'):'无违规'):
+  const multi=section==='drizzle-audit'
+  const status=multi?(o.gate.some(g=>g[0]==='OWNER_WRITE')?'写入拦截':'需复核'):dispatch?(o.gate.length?(o.gate[0].startsWith('UNRESOLVED')?'需复核':'违规'):'无违规'):
     ({review:bucket==='false-block'?'保守误报':'需复核',read:'读取',write:'写入拦截',none:'无写入'})[o.classification]??
     (o.exit===undefined?'已验证':['放行','拦截','输入拒绝','独立审批'][o.exit])
   const evidence=[...o.fail??[],...o.unknown??[],...o.proposal??[]]
   const mark=record.snippet?.marks[0]
-  const explanation=bucket?((mark?mark[0]+' · '+mark[1]+':'+mark[2]:(o.sites[0]?.[1]??'未发现写入'))+
+  const explanation=multi?'UPDATE × '+o.runtime[3]+'　库存 12 → '+o.runtime[0]+'　归档 12 → '+o.runtime[1]:bucket?((mark?mark[0]+' · '+mark[1]+':'+mark[2]:(o.sites[0]?.[1]??'未发现写入'))+
     '　库存 12 → '+(runtime.remaining??'无记录')):
     evidence[0]??o.gate?.[0]?.toString()??o.sites?.[0]?.toString()??(o.entry?o.entry+' → '+o.write:o.signature??o.query??o.tool??o.command??
       (adapters?'入口可达 · '+adapters.join(' / '):'查看详情'))
   const detail=JSON.stringify({...o,...(adapters?{adapters}:{})},null,2)
-  const proof=bucket?databaseView(record,esc):`${dispatch?handleDetail(sample,o,go):''}<pre>${esc(detail)}</pre>`
+  const proof=bucket?databaseView(record,esc):`${dispatch?handleDetail(sample,o,go):multi?submissionDetail(sample,o):''}<pre>${esc(detail)}</pre>`
   return `<details id="case/${esc(id)}" data-section="${esc(section)}" data-client="${bucket?'client-'+esc(sample):''}" data-bucket="${bucket}" data-review="${o.classification==='review'?'db-review':o.unknown?.length?'unknown':o.review?'approval':''}"><summary>
     <span>${sections[section]}</span><b>${esc(sample)}${scenario?' · '+esc(section==='project'?scenarios[scenario]:scenario):''}</b>
-    <span class="result c${o.classification==='review'||dispatch&&o.gate.length?1:o.exit}">${status}</span><code>${esc(explanation)}</code><i aria-hidden="true">＋</i></summary>
+    <span class="result c${o.classification==='review'||multi||dispatch&&o.gate.length?1:o.exit}">${status}</span><code>${esc(explanation)}</code><i aria-hidden="true">＋</i></summary>
     <div class="detail"><b>${esc(id)}</b>${proof}</div></details>`
 }
 function controls(){
@@ -173,7 +185,7 @@ ${cost}
 <optgroup label="数据库判定"><option value="precise">写入精确拦截</option><option value="db-review">数据库复核</option><option value="write-review">写入需复核</option><option value="false-block">非写入仍拦截</option><option value="clean">非写入放行</option></optgroup>
 <optgroup label="数据库客户端">${clientOptions(rows,esc)}</optgroup></select>
 <input type="search" aria-label="查找证据" placeholder="查规则、语言或文件路径"><button>重置</button></div>
-<p>展开查看源码、运行结果与判定。试试 <a href="#case/database/rusqlite/rollback">事务回滚</a>、<a href="#case/database/tag/late">延迟写入</a> 或 <a href="#case/jvm/openReceiver">动态分派</a>、<a href="#case/go-method/ReflectedConditional">Go 接口反射</a>。</p>
+<p>展开查看源码、运行结果与判定。试试 <a href="#case/database/rusqlite/rollback">事务回滚</a>、<a href="#case/database/tag/late">延迟写入</a> 或 <a href="#case/jvm/openReceiver">动态分派</a>、<a href="#case/go-method/ReflectedConditional">Go 接口反射</a>、<a href="#case/drizzle-audit/twiceAwait">两次等待同一查询</a>。</p>
 <div id="breakdown" hidden>${Object.entries({precise:'明确越权','write-review':'写入需复核','false-block':'保守误报',clean:'非写入放行'}).map(([key,label])=>`<span>${label} <b data-count="${key}"></b></span>`).join('')}</div>
 ${rows.map(row).join('')}<p hidden id="empty">未找到匹配项，试试重置筛选。</p></article>
 <footer>受测文件 ${inputs.files} 项 · 摘要 ${esc(inputs.sha256)}<br>测评结果 SHA-256 ${esc(sha256)}</footer></main>

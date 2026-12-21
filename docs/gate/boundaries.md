@@ -167,6 +167,7 @@ Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod chil
 - **SQLAlchemy 异步接口** 跟踪 `sqlite+aiosqlite` 的 `AsyncSession`、`async_sessionmaker` 和 `AsyncConnection`。`await` 行标明执行点，`proof.origin` 保留协程创建位置。`Session.add` 等同步操作按自身调用行归类。可追溯的 `run_sync` 单参内联 lambda 可将同步句柄传入已知调用链，`proof.spelling` 标出链内实际方法的位置。未知执行器、无法证明的回调、重复使用协程或无法核实的生命周期交给复核。
 - **Kysely 0.28.21** 使用受限虚拟声明，支持 `kysely-node-sqlite` 的本地 `DatabaseSync`、链式构造、不可变别名、局部无参表达式工厂和单次展开复制的编译计划。重写计划字段或将工厂交给其他函数须复核。单独编译查询不会计作写入。`execute*` 或 `executeQuery` 才产生终端操作。动态表名、替换的客户端及失去来源的编译结果保留复核。
 - **aiosqlite 0.22.1** 跟踪直接连接、局部游标、`async with`、`await` 和单次使用的协程别名。可识别未被改写的连接、游标、绑定方法别名，核对显式 `sql`、`parameters` 与 `sql_script` 关键字。未知 `**kwargs` 仍需复核。只构造或主动关闭不会触发执行。`execute_fetchall` 也能发出带 `RETURNING` 的更新。`execute_insert` 在写入后还查询 `last_insert_rowid()`，这次附加查询没有读取库存表。连接过期、动态语句、未知调度器和句柄传出要求复核。
+- **Drizzle ORM** 支持 SQLite 具体连接和可确认的 `sqliteTable` 绑定。根据 `run`、`execute`、`await`、事务、反射传递和 `$client` 的实际操作定位。`prepare` 和 `toSQL` 不等于执行。重复提交分别定位。多库同名表、未知接收者、可变或逃逸的构造器均需复核。
 - **Knex** 根据默认导入、局部初始化、SQLite 方言和固定文件名关联到同一张库存表。`await`、异步返回、thenable 消费、内联异步事务回调和内置 Promise 组合器可触发执行。对复用的可变构造器、动态表名、改写的参数数组和传出句柄要求复核。
 - **Node.js SQLTagStore** 通过 `node:sqlite` 的 `DatabaseSync.createTagStore()` 绑定客户端。模板插值按参数检查，SQLGlot 核对语句和占位符。`run`、`get`、`all` 均按实际 SQL 判定。`iterate` 延迟到消费时执行。在同一代码块连续调用 `next()`，仅在第一次取值计入。展开和 `for…of` 也能定位到消费点。条件分支、多处消费与迭代器逃逸须复核。支持局部别名和所有候选都立即执行的动态选择。
 - **JDBC** 依赖 javac 的 SDK 符号，跟踪 `DriverManager.getConnection("jdbc:sqlite:warehouse.db")`、局部别名和资源声明、普通或预编译语句。只在可核实的执行点记录操作。预编译、设置参数或添加批次本身不算执行。支持同一作用域顺序添加、清空和执行批次，识别绑定到单次调用的局部方法引用。条件批次、循环添加、动态文本和来源不明的句柄仍需复核。
@@ -182,6 +183,7 @@ Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod chil
 | [Kysely](evidence/kysely-runtime.json) | 25 | 19 | 14 | 5 | 6 | 0 |
 | [直接使用 aiosqlite](evidence/aiosqlite-runtime.json) | 43 | 33 | 24 | 9 | 10 | 0 |
 | [Node 标签模板与注入客户端](evidence/tag-runtime.json) | 28 | 23 | 16 | 7 | 5 | 0 |
+| [Drizzle SQLite](evidence/drizzle-runtime.json) | 69 | 52 | 41 | 11 | 17 | 0 |
 | [直接初始化的 Knex](evidence/knex-runtime.json) | 51 | 37 | 24 | 13 | 14 | 0 |
 | [注入的 Knex 客户端](evidence/builder-runtime.json) | 80 | 64 | 0 | 64 | 13 | 3 |
 | [JDBC](evidence/jdbc-runtime.json) | 34 | 27 | 20 | 7 | 7 | 0 |
@@ -189,11 +191,11 @@ Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod chil
 | [C](evidence/c-sql-runtime.json) | 24 | 20 | 15 | 5 | 4 | 0 |
 | [Rust rusqlite](evidence/rusqlite-runtime.json) | 123 | 98 | 71 | 27 | 25 | 0 |
 | [C++](evidence/cpp-sql-runtime.json) | 24 | 20 | 15 | 5 | 4 | 0 |
-| 合计 | 549 | 436 | 275 | 161 | 110 | 3 |
+| 合计 | 618 | 488 | 316 | 172 | 127 | 3 |
 
-[同组对照](../../compiler/eval/database-baseline.json)保留 0.5.0 的 320 个案例。SQL、行事件和最终库存保持一致。原来 255 次写入中精确定位从 138 次增加到 150 次，另有 105 次保守拦截。变化来自 JDBC 3 例、Go 2 例、Node 标签 3 例、Kysely 2 例、SQLAlchemy 异步接口与 aiosqlite 各 1 例。表中还包括 229 个新案例，其中 51 个来自独立的 Knex 客户端组，123 个来自 Rust。
+[同组对照](../../compiler/eval/database-baseline.json)保留 0.5.0 的 320 个案例。SQL、行事件和最终库存保持一致。原来 255 次写入中精确定位从 138 次增加到 150 次，另有 105 次保守拦截。变化来自 JDBC 3 例、Go 2 例、Node 标签 3 例、Kysely 2 例、SQLAlchemy 异步接口与 aiosqlite 各 1 例。表中还包括 298 个新案例，其中 51 个来自独立的 Knex 客户端组，123 个来自 Rust。
 
-上述结果来自维护的 [Python](../../compiler/test/sqlalchemy-cases.mjs)、[异步 Python](../../compiler/test/async-sqlalchemy-cases.mjs)、[TypeScript](../../compiler/test/kysely-cases.mjs)、[aiosqlite](../../compiler/test/aiosqlite-cases.mjs)、[Node 标签模板](../../compiler/test/tag-cases.mjs)、[Knex](../../compiler/test/builder-cases.mjs)、[Java](../../compiler/test/jdbc-cases.mjs)、[Go](../../compiler/test/gosql-cases.mjs)、[Rust](../../compiler/test/rusqlite-cases.mjs) 和 [C / C++](../../compiler/test/native-sql-cases.mjs) 用例。测试对照 SQLite 语句、更新通知和最终余额。执行后回滚、更新未匹配任何行，仍属于写入尝试。无条件删除可能不触发逐行通知，因此 JDBC 测试还会核实数据行是否消失，保留原始通知。不能据此估算任意仓库的准确率。
+上述结果来自维护的 [Python](../../compiler/test/sqlalchemy-cases.mjs)、[异步 Python](../../compiler/test/async-sqlalchemy-cases.mjs)、[TypeScript](../../compiler/test/kysely-cases.mjs)、[aiosqlite](../../compiler/test/aiosqlite-cases.mjs)、[Node 标签模板](../../compiler/test/tag-cases.mjs)、[Knex](../../compiler/test/builder-cases.mjs)、[Drizzle](../../compiler/test/drizzle-cases.mjs)、[Java](../../compiler/test/jdbc-cases.mjs)、[Go](../../compiler/test/gosql-cases.mjs)、[Rust](../../compiler/test/rusqlite-cases.mjs) 和 [C / C++](../../compiler/test/native-sql-cases.mjs) 用例。测试对照 SQLite 语句、更新通知和最终余额。执行后回滚、更新未匹配任何行，仍属于写入尝试。无条件删除可能不触发逐行通知，因此 JDBC 测试还会核实数据行是否消失，保留原始通知。不能据此估算任意仓库的准确率。
 
 [异步 Python 的同源对照](evidence/python-async-delta.json)对两组各 43 个样本使用相同的 SQL 和执行结果。相对于 [ad9058a](https://github.com/Hubujiu/Invaria/commit/ad9058a)，68 个写入尝试中，精确定位从 32 个提高到 51 个，剩余 17 个要求复核。18 个非写入样本的误拦从 6 个降到 0。原有 56 个样例的运行观测均保留。统计只覆盖这里的受信程序。
 
@@ -210,6 +212,22 @@ Rust 先验证唯一的 `src/lib.rs` 或 `src/main.rs` 及无歧义的 `mod chil
 另测 7 条异步业务路径，结果在异步记录的 `callers` 中。立即等待、常量反射和局部别名都能确认公开入口，库存从 12 扣至 11。两次关闭未启动的协程都保持 12。未知调度器在实验中执行了写入，静态门禁保留待复核的引用和写入证据。反射绕到内部 `Hold` 的调用触发 `PRIVATE_ENTRY`。
 
 [四语言样例](../../examples/boundaries/jdbc/src)的实际数据库由 SQLAlchemy 创建。Java 反射调用 `Reserve`，将 12 件扣至 9 件，TypeScript 与 Go 随后都读到 9。绕写报表把 12 清零，条件式语句两条分支分别保留 12 和清零。另在 SQLAlchemy 和 Java 两套独立并发测试中，各有 8 个工作线程请求 32 次，初始 12 件，各成功 12 次，拒绝 20 次。测试仅对可信示例编译和加载驱动。正式检查使用受限的单文件 SQLite 身份，不连接数据库，不检查生产环境中替换的驱动、触发器或应用外写入。
+
+### Drizzle 的准备、执行与提交
+
+`const q = db.update(stock).set({quantity: 9})` 只是构造查询。`await q; await q` 提交两次，余额最终为 9，行触发器记录两次。若先调用 `q.execute()` 得到同一个 Promise，再等待两次，底层只执行一次。[看板](evidence/eval-drizzle.png)展示了第一个案例的两个精确位置。
+
+[内置驱动](evidence/drizzle-runtime.json)使用 Drizzle ORM 1.0.0-rc.6、`node:sqlite` 与 SQLite 3.54.1。[稳定版](evidence/drizzle-native.json)使用 Drizzle ORM 0.45.4、better-sqlite3 12.6.2 与 SQLite 3.51.2。两端以真实声明检查 TypeScript 并运行相同的 69 个场景。52 次写入尝试中 41 次精确定位，11 次要求复核。17 个非写入场景全部通过。49 个场景触发已提交的写变更，另 3 个涉及回滚、无匹配行或忽略冲突。稳定版的事务指令由原生驱动执行，JavaScript 观察点看不到 BEGIN 和 COMMIT，测试通过另一连接复核终值。
+
+[额外 15 例](../../compiler/eval/drizzle-audit-runtime.json)及其[原生驱动实测](evidence/drizzle-audit-native.json)按语句计量，单独列入评测。共 20 次库存更新，19 次提交，1 次回滚。17 次能定位到执行点，3 次因客户端重赋值、传参或反射接收者不一致而复核。另有两次改动归档库的同名表。两者均提示多库复核，库存库未产生越权写入结论。[逐次对照](evidence/drizzle-delta.json)保留早期适配器将另一库误记为库存的那次误报。该表的 `before` 包含这次误报。
+
+从源码检出后先安装[固定的测试依赖](../../compiler/test/drizzle/package-lock.json)，也可使用已装好依赖的完整离线包。第二条命令为内置驱动。最后一条为可选的原生驱动复验，需要本机与当前 Node ABI 匹配的可信安装，目录必须为绝对路径。两次验证按顺序分别启动进程，避免在同一进程混用不同 SQLite 引擎操作相同文件。
+
+```sh
+npm ci --prefix compiler/test/drizzle --ignore-scripts --no-audit
+npm run test:drizzle
+node compiler/test/drizzle-runtime.mjs --native /absolute/path/to/node_modules/better-sqlite3
+```
 
 ### 可确认的 Knex 客户端
 

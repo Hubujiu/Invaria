@@ -12,6 +12,7 @@
 ```sh
 npm ci --ignore-scripts --no-audit
 npm ci --prefix integrations/mcp --ignore-scripts --no-audit
+npm ci --prefix compiler/test/drizzle --ignore-scripts --no-audit
 python3 -I compiler/assets.py --fetch
 python3 -I compiler/setup.py --offline --assets .invaria/assets
 node compiler/cli.mjs doctor
@@ -29,15 +30,15 @@ node compiler/cli.mjs doctor
 | [rusqlite](../../compiler/test/rusqlite/Cargo.lock) | 14 个源码包逐一按 Cargo.lock 核对 SHA-256。仅供可信测试在空 Cargo 缓存中使用 SQLite 3.53.2 |
 | [Linux 头文件](../../compiler/adapters/headers.lock) | 4 个 Debian 包，仅提取文件，不运行安装脚本 |
 | [上游样本](../../compiler/test/holdouts.lock) | 3 个固定版本的上游源码归档，不执行上游构建 |
-| [项目锁](../../package-lock.json)和 [MCP 锁](../../integrations/mcp/package-lock.json) | 4 个生产包与 118 个构建、验证和 MCP 归档，按 SHA-512 去重，禁止安装钩子 |
+| [项目锁](../../package-lock.json)、[MCP 锁](../../integrations/mcp/package-lock.json)和 [Drizzle 锁](../../compiler/test/drizzle/package-lock.json) | 4 个生产包与 120 个构建、验证和 MCP 归档，按 SHA-512 去重，禁止安装钩子 |
 
-Rust 声明宏的 WASM 引擎随工具提供。[固定工具链、源码及重建步骤](boundaries.md#复现工具与运行测试)独立于上面的 165 个归档。`test:install -- --full` 会分别损坏临时安装中的模块和 SQLite 头文件，确认 `doctor` 以工具错误拒绝。
+Rust 声明宏的 WASM 引擎随工具提供。[固定工具链、源码及重建步骤](boundaries.md#复现工具与运行测试)独立于上面的 167 个归档。`test:install -- --full` 会分别损坏临时安装中的模块和 SQLite 头文件，确认 `doctor` 以工具错误拒绝。
 
 ## 核验数据库证据
 
 `test:orm` 中的 SQLTagStore 实验需要提供 `DatabaseSync.createTagStore` 的 Node.js 版本。验证机和 CI 使用 24.22.3。CLI 做静态检查时不启动 SQLite。
 
-`npm run test:db:reports` 逐行核对[十二组数据库记录](evidence/database-reports.json)与当前用例，检查编号、实际 SQL 或操作、余额、静态分类、门禁结论与定位，再从原始行重新计数。完整打包和 `test:reports` 会自动核对归档。这个核验不启动数据库。使用与记录相同的运行环境，可以重新生成数据并逐字节比较。
+`npm run test:db:reports` 逐行核对[十三组数据库记录](evidence/database-reports.json)与当前用例，检查编号、实际 SQL 或操作、余额、静态分类、门禁结论与定位，再从原始行重新计数。完整打包和 `test:reports` 会自动核对归档。这个核验不启动数据库。使用与记录相同的运行环境，可以重新生成数据并逐字节比较。
 
 ```sh
 unshare -Ucn npm run test:orm
@@ -45,7 +46,7 @@ unshare -Ucn npm run test:rusqlite
 unshare -Ucn npm run test:db:reports -- --live
 ```
 
-只有修改受信用例或工具并审阅了实际行为后，才由维护者执行 `npm run test:db:reports -- --record` 来替换这十二份报告与摘要。该命令仍逐条核对预期操作和结果。在临时解压目录中，`distribution.sh --full` 还会保持计数不变，单独篡改一条余额并确认审核拒绝。
+只有修改受信用例或工具并审阅了实际行为后，才由维护者执行 `npm run test:db:reports -- --record` 来替换这十三份报告与摘要。该命令仍逐条核对预期操作和结果。额外 15 个 Drizzle 实验的记录在 [独立归档](../../compiler/eval/drizzle-audit-runtime.json)，`--live` 和 `--record` 都会与 `output/boundary/drizzle-audit.json` 逐字节比对。在临时解压目录中，`distribution.sh --full` 还会保持计数不变，单独篡改一条余额并确认审核拒绝。
 
 ## 从源码生成发行物
 

@@ -5,24 +5,25 @@
   "mode": "check",
   "release": "0.6.0",
   "inputs": {
-    "files": 519,
-    "sha256": "2df018c212cdc5d6b9a4f44cb237a29ab87914273079f6f476b15f0c959603c4",
-    "manifest": "2ec10326e355fc6888855ce57f42b7acf8f319896ff7260ac6ef16600db6740d",
-    "database": "0f265586bfde2b6b517b20f3513277b5b92b0116d248bca50f6067abfd04c588"
+    "files": 530,
+    "sha256": "ff2cb9536b0a0d2d5448e0e03c418341eb8fb8599b573133071932596f61318d",
+    "manifest": "854dafdd04bf31054430be90960db5efaa9e202233b45c2c61862faea20fd74c",
+    "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
-  "sha256": "244dd058a17d1c3026bc2636632f5f5795635a3327c5af3ac0f682f3d79d4f7d",
-  "passed": 942,
+  "sha256": "5a7e9dac5102c1567668e696abe1f4976300c156b112476f9855e909e28717e2",
+  "passed": 1026,
   "failed": 0,
   "categories": {
     "jvm": 76,
     "go-method": 38,
+    "drizzle-audit": 15,
     "policy": 43,
     "navigation": 36,
     "stock": 8,
     "project": 156,
     "cli": 24,
     "mcp": 12,
-    "database": 549
+    "database": 618
   },
   "states": {
     "pass": 59,

@@ -2,7 +2,7 @@
   "schema": 2,
   "release": "0.6.0",
   "modelSchema": 2,
-  "databaseSuites": ["sqlalchemy","async-sqlalchemy","kysely","tag","builder","knex","aiosqlite","jdbc","gosql","rusqlite","c-sql","cpp-sql"],
+  "databaseSuites": ["sqlalchemy","async-sqlalchemy","kysely","tag","builder","knex","drizzle","aiosqlite","jdbc","gosql","rusqlite","c-sql","cpp-sql"],
   "capabilities": {
     "commands": ["languages","doctor","scan","draft","contracts","index","check","pr","verify","route","find","search","refs","impact","changes","trace","deps","coverage","findings","explain","read","notes","map","reference"],
     "rules": ["OWNER_WRITE","UNCERTAIN","PRIVATE_ENTRY","ENTRY_SCOPE","LOST_WRITE_PATH","UNRESOLVED","UNOWNED","EMPTY","BINDING","ENTRY","POLICY_INVALID","POLICY_REVIEW","DEPENDENCY","LAYER","CYCLE","SIGNATURE","SIGNATURE_UNKNOWN","TEST_REQUIRED","TEST_FAILED"],
@@ -140,6 +140,23 @@
       "SliceOnFixed": {"file":"src/orders/methods.go","start":166,"end":169,"sourceSHA256":"5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd","kind":"reflection","detail":"reflect.Value.CallSlice · orders.Port.Take","sites":[],"gate":["UNRESOLVED@168:10"],"runtime":["panic",12,"panic",12],"alternate":["panic",12,"panic",12]},
       "BadBatchSlice": {"file":"src/orders/methods.go","start":170,"end":173,"sourceSHA256":"5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd","kind":"reflection","detail":"reflect.Value.CallSlice · orders.Port.Batch","sites":[],"gate":["UNRESOLVED@172:10","UNRESOLVED@172:64"],"runtime":["panic",12,"panic",12],"alternate":["panic",12,"panic",12]},
       "BadBatchExtra": {"file":"src/orders/methods.go","start":174,"end":177,"sourceSHA256":"5dd3191f3a9b9efa832c51f25322197e254188bd2306b4e62e93f06243cb5fcd","kind":"reflection","detail":"reflect.Value.Call · orders.Port.Batch","sites":[],"gate":["UNRESOLVED@176:10"],"runtime":["panic",12,"panic",12],"alternate":["panic",12,"panic",12]}
+    },
+    "drizzle-audit": {
+      "twiceAwait": {"sourceSHA256":"18db6e057df3716926f0467901c873dc9734544081d561f2e8597987000eaa95","traceSHA256":"c0bc7ae70eac4c3d9bd8f2392c607297ca354dfa54a27dc929e6cdb1632b1644","runtime":[9,12,2,2,2],"sites":[["write","UPDATE",14,9],["write","UPDATE",14,18]],"gate":[["OWNER_WRITE",14,9],["OWNER_WRITE",14,18]]},
+      "parallel": {"sourceSHA256":"3c26c2efab1e79375567e8ffdeb24d8f1c7380ee9ee3374b8a33bc5762ee29ce","traceSHA256":"c0bc7ae70eac4c3d9bd8f2392c607297ca354dfa54a27dc929e6cdb1632b1644","runtime":[9,12,2,2,2],"sites":[["write","UPDATE",19,22],["write","UPDATE",19,24]],"gate":[["OWNER_WRITE",19,22],["OWNER_WRITE",19,24]]},
+      "thenAgain": {"sourceSHA256":"0013573e1d7476b621db7de43574be34e2e63cd27d52b1515a54b8c391436a4b","traceSHA256":"c0bc7ae70eac4c3d9bd8f2392c607297ca354dfa54a27dc929e6cdb1632b1644","runtime":[9,12,2,2,2],"sites":[["write","UPDATE",24,11],["write","UPDATE",24,31]],"gate":[["OWNER_WRITE",24,11],["OWNER_WRITE",24,31]]},
+      "recovery": {"sourceSHA256":"5459f6e2f532417efa0a438ef6c2a888efbd87ae0774094e5ae3bd57bea48950","traceSHA256":"c0bc7ae70eac4c3d9bd8f2392c607297ca354dfa54a27dc929e6cdb1632b1644","runtime":[9,12,2,2,2],"sites":[["write","UPDATE",29,11],["write","UPDATE",29,34]],"gate":[["OWNER_WRITE",29,11],["OWNER_WRITE",29,34]]},
+      "oncePromise": {"sourceSHA256":"500917752fa66f49bfcb34e7289914ef0d3be562b23d1919444f762296d70a7b","traceSHA256":"a4e981db651b103b125b2635321fd13698c718da677a59c61eec8c134a5217c6","runtime":[9,12,1,1,1],"sites":[["write","UPDATE",33,46]],"gate":[["OWNER_WRITE",33,46]]},
+      "twicePrepared": {"sourceSHA256":"3860a537359e261b03340de6c6cfc7955e7fcbb2322ffc35d8742b2a7d0ee3e7","traceSHA256":"ffcd6f8488587456b167d9adde70979c663e0715052ea386a15e692391e3a170","runtime":[9,12,1,2,2],"sites":[["write","UPDATE",37,59],["write","UPDATE",37,68]],"gate":[["OWNER_WRITE",37,59],["OWNER_WRITE",37,68]]},
+      "twicePending": {"sourceSHA256":"7abf35c2eefe2b686d81069ecc915afd0898d55235bfa40f0cbaf59e84d86089","traceSHA256":"ffcd6f8488587456b167d9adde70979c663e0715052ea386a15e692391e3a170","runtime":[9,12,1,2,2],"sites":[["write","UPDATE",41,69],["write","UPDATE",41,83]],"gate":[["OWNER_WRITE",41,69],["OWNER_WRITE",41,83]]},
+      "reusedClosure": {"sourceSHA256":"8f8b3cd663f6c00444b94e693805bfafe12e1b77cdf2b378a11dfd14b89f940f","traceSHA256":"c0bc7ae70eac4c3d9bd8f2392c607297ca354dfa54a27dc929e6cdb1632b1644","runtime":[9,12,2,2,2],"sites":[["write","UPDATE",45,68],["write","UPDATE",45,92]],"gate":[["OWNER_WRITE",45,68],["OWNER_WRITE",45,92]]},
+      "rolledBack": {"sourceSHA256":"b461324186b105b190648d2fc5ec6dc1ba3445dcf0d113778df60c7d0ef9a886","traceSHA256":"6de062ee377184befe3f01d57b4f08ab9c3fdf0a22c308da1fdc05c225b6970d","runtime":[12,12,1,1,0],"sites":[["write","UPDATE",49,62]],"gate":[["OWNER_WRITE",49,62]]},
+      "reassigned": {"sourceSHA256":"ae5df18649e499ea54c95bd9158447b7d3dd23bb995095de8a3f357344cd0046","traceSHA256":"a4e981db651b103b125b2635321fd13698c718da677a59c61eec8c134a5217c6","runtime":[9,12,1,1,1],"sites":[],"gate":[["UNRESOLVED",53,14],["UNRESOLVED",53,30],["UNRESOLVED",53,34],["UNRESOLVED",53,48]]},
+      "parameter": {"sourceSHA256":"6424a2d60805e397168ad9bde5cc7dae2aa866a76e910532536a551d8f10477f","traceSHA256":"a4e981db651b103b125b2635321fd13698c718da677a59c61eec8c134a5217c6","runtime":[9,12,1,1,1],"sites":[],"gate":[["UNRESOLVED",57,33],["UNRESOLVED",57,47],["UNRESOLVED",58,23]]},
+      "differentThis": {"sourceSHA256":"ac75189c1dd97664f96af83d364a960c6b3b2a0c2f3d1e80a53dc0364c7bc062","traceSHA256":"a4e981db651b103b125b2635321fd13698c718da677a59c61eec8c134a5217c6","runtime":[9,12,1,1,1],"sites":[],"gate":[["UNRESOLVED",62,3],["UNRESOLVED",62,3],["UNRESOLVED",62,17],["UNRESOLVED",62,32],["UNRESOLVED",62,36]]},
+      "retained": {"sourceSHA256":"31d6c4c07b492a11b9330eeb405c07a9476fa4b96547ef9f17c613fd03a46a8b","traceSHA256":"a4e981db651b103b125b2635321fd13698c718da677a59c61eec8c134a5217c6","runtime":[9,12,1,1,1],"sites":[["write","UPDATE",13,38]],"gate":[["OWNER_WRITE",13,38],["UNRESOLVED",13,38]]},
+      "elsewhere": {"sourceSHA256":"52539c441b0a3b4cbeba598a419055952297414d74e830ba1f4fefd2742ff714","traceSHA256":"bc82173b03c79e5b3c44ac6128d1f1dd774c41b9a794baa26c57505f9b4ba727","runtime":[12,6,1,1,0],"sites":[],"gate":[["UNRESOLVED",17,43]]},
+      "elsewhereRaw": {"sourceSHA256":"fd94ce54b776642cfa059d9fe6f349d09a396e4b9898e1d44e90686c5a9987c7","traceSHA256":"b40a7486878fc97c24bad7c60b2d96ec416b0804243eef0cc7ea71c09fb3fe8d","runtime":[12,4,1,1,0],"sites":[],"gate":[["UNRESOLVED",21,11]]}
     }
   },
   "jvm": {

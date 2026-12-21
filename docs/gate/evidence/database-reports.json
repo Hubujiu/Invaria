@@ -1,10 +1,10 @@
 {
   "totals": {
-    "cases": 549,
-    "writes": 436,
-    "preciseWrites": 275,
-    "uncertainWrites": 161,
-    "nonWrites": 113,
+    "cases": 618,
+    "writes": 488,
+    "preciseWrites": 316,
+    "uncertainWrites": 172,
+    "nonWrites": 130,
     "reviewNonWrites": 3
   },
   "suites": {
@@ -73,6 +73,17 @@
       "caseSHA256": "6049aa2e5898714dc6fb9b302487deb956cc082b01fde0ec2dda82f846c829b9",
       "file": "knex-runtime.json",
       "sha256": "bc66244a8457019240c8583cb0720f4fdae43541a6d4b12098da999a9072d8be"
+    },
+    "drizzle": {
+      "cases": 69,
+      "writes": 52,
+      "preciseWrites": 41,
+      "uncertainWrites": 11,
+      "nonWrites": 17,
+      "reviewNonWrites": 0,
+      "caseSHA256": "4623d5888270644585da0d8efce61d344e2ebc88c8def94a93d85f0e0ac5c95f",
+      "file": "drizzle-runtime.json",
+      "sha256": "03be945e145e2c966d533562f73cedb43850fdedeea4a51ef9b6ea37bd8957fc"
     },
     "aiosqlite": {
       "cases": 43,

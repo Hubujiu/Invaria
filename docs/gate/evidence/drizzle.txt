@@ -1,0 +1,38 @@
+wheels 12 pinned archives
+django 3 pinned archives
+sqlalchemy 4 pinned archives
+jdbc 2 pinned archives
+gosql 1 pinned archives
+rusqlite 14 pinned archives
+headers 4 pinned archives
+holdouts 3 pinned archives
+npm 4 pinned archives
+build 120 pinned archives
+
+added 2 packages in 1s
+PASS Drizzle supplemental execution cases 15
+PASS Drizzle 1.0.0-rc.6 node:sqlite SQLite 3.54.1 independent observer 3.54.1 statement steps and committed row triggers {
+  "cases": 69,
+  "writes": 52,
+  "preciseWrites": 41,
+  "uncertainWrites": 11,
+  "nonWrites": 17
+}
+PASS Drizzle supplemental execution cases 15
+PASS Drizzle 0.45.4 better-sqlite3 12.6.2 SQLite 3.51.2 independent observer 3.54.1 statement steps and committed row triggers {
+  "cases": 69,
+  "writes": 52,
+  "preciseWrites": 41,
+  "uncertainWrites": 11,
+  "nonWrites": 17
+}
+
+> invaria-demo@0.6.0 test:db:reports
+> node compiler/test/database-reports.mjs --record
+
+PASS database evidence --record {"cases":618,"writes":488,"preciseWrites":316,"uncertainWrites":172,"nonWrites":130,"reviewNonWrites":3}
+
+> invaria-demo@0.6.0 test:db:reports
+> node compiler/test/database-reports.mjs --live
+
+PASS database evidence --live {"cases":618,"writes":488,"preciseWrites":316,"uncertainWrites":172,"nonWrites":130,"reviewNonWrites":3}

@@ -1,0 +1,10 @@
+{
+  "name": "invaria-drizzle-probes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "drizzle-orm": "1.0.0-rc.6",
+    "drizzle-stable": "npm:drizzle-orm@0.45.4"
+  }
+}

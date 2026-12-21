@@ -1,0 +1,1850 @@
+{
+  "node": "v24.22.3",
+  "drizzle": "1.0.0-rc.6",
+  "driver": "node:sqlite",
+  "sqlite": "3.54.1",
+  "observer": "3.54.1",
+  "lockSHA256": "e1994e030a76bd5cc4880d0b412fa748b36a3ebbe886973f79165538f2c7664c",
+  "records": [
+    {
+      "id": "unused",
+      "prepared": [],
+      "sql": [],
+      "operation": "",
+      "rows": [],
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "read",
+      "prepared": [
+        "select \"sku\", \"quantity\" from \"warehouse_stock\""
+      ],
+      "sql": [
+        "select \"sku\", \"quantity\" from \"warehouse_stock\""
+      ],
+      "operation": "SELECT",
+      "rows": [],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          15,
+          34
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "find",
+      "prepared": [
+        "select \"quantity\" from \"warehouse_stock\" where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "sql": [
+        "select \"quantity\" from \"warehouse_stock\" where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "operation": "SELECT",
+      "rows": [],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          19,
+          87
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "readAlias",
+      "prepared": [
+        "select \"sku\", \"quantity\" from \"warehouse_stock\" limit ?"
+      ],
+      "sql": [
+        "select \"sku\", \"quantity\" from \"warehouse_stock\" limit ?"
+      ],
+      "operation": "SELECT",
+      "rows": [],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          25,
+          24
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "readPrepare",
+      "prepared": [
+        "select \"sku\", \"quantity\" from \"warehouse_stock\""
+      ],
+      "sql": [
+        "select \"sku\", \"quantity\" from \"warehouse_stock\""
+      ],
+      "operation": "SELECT",
+      "rows": [],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          30,
+          15
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "readAwait",
+      "prepared": [
+        "select \"sku\", \"quantity\" from \"warehouse_stock\""
+      ],
+      "sql": [
+        "select \"sku\", \"quantity\" from \"warehouse_stock\""
+      ],
+      "operation": "SELECT",
+      "rows": [],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          34,
+          12
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "lazyUpdate",
+      "prepared": [],
+      "sql": [],
+      "operation": "",
+      "rows": [],
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "discardDelete",
+      "prepared": [],
+      "sql": [],
+      "operation": "",
+      "rows": [],
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "compiled",
+      "prepared": [],
+      "sql": [],
+      "operation": "",
+      "rows": [],
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "prepared",
+      "prepared": [
+        "delete from \"warehouse_stock\""
+      ],
+      "sql": [],
+      "operation": "",
+      "rows": [],
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "deferredResult",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [],
+      "operation": "",
+      "rows": [],
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "direct",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          58,
+          38
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          58,
+          38
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "where",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 8,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          62,
+          65
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          62,
+          65
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "decrement",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = \"warehouse_stock\".\"quantity\" - ? where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = \"warehouse_stock\".\"quantity\" - ? where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          66,
+          95
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          66,
+          95
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "noRows",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [],
+      "remaining": 12,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          70,
+          69
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          70,
+          69
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "clientAlias",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          76,
+          46
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          76,
+          46
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "columnAlias",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          81,
+          36
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          81,
+          36
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "immutablePath",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          88,
+          10
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          88,
+          10
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "returning",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ? returning \"sku\", \"quantity\""
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ? returning \"sku\", \"quantity\""
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 4,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          92,
+          57
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          92,
+          57
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "returningOne",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ? returning \"sku\""
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ? returning \"sku\""
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 2,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          96,
+          72
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          96,
+          72
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "preparedRun",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          101,
+          8
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          101,
+          8
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "preparedAwait",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          105,
+          54
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          105,
+          54
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "preparedSync",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          109,
+          58
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          109,
+          58
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "execute",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          113,
+          44
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          113,
+          44
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "consume",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          117,
+          12
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          117,
+          12
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "consumeAlias",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          122,
+          9
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          122,
+          9
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "asyncReturn",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          126,
+          13
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          126,
+          13
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "resolve",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          130,
+          28
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          130,
+          28
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "chained",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          134,
+          44
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          134,
+          44
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "method",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          139,
+          49
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          139,
+          49
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "deleteRow",
+      "prepared": [
+        "delete from \"warehouse_stock\" where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "sql": [
+        "delete from \"warehouse_stock\" where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "operation": "DELETE",
+      "rows": [
+        "DELETE"
+      ],
+      "remaining": null,
+      "sites": [
+        [
+          "write",
+          "DELETE",
+          143,
+          47
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          143,
+          47
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "deletePrepared",
+      "prepared": [
+        "delete from \"warehouse_stock\""
+      ],
+      "sql": [
+        "delete from \"warehouse_stock\""
+      ],
+      "operation": "DELETE",
+      "rows": [
+        "DELETE"
+      ],
+      "remaining": null,
+      "sites": [
+        [
+          "write",
+          "DELETE",
+          147,
+          30
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          147,
+          30
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "insert",
+      "prepared": [
+        "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?)"
+      ],
+      "sql": [
+        "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?)"
+      ],
+      "operation": "INSERT",
+      "rows": [
+        "INSERT"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "write",
+          "INSERT",
+          151,
+          52
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          151,
+          52
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "insertBatch",
+      "prepared": [
+        "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?), (?, ?)"
+      ],
+      "sql": [
+        "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?), (?, ?)"
+      ],
+      "operation": "INSERT",
+      "rows": [
+        "INSERT",
+        "INSERT"
+      ],
+      "remaining": 12,
+      "sites": [
+        [
+          "write",
+          "INSERT",
+          155,
+          12
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          155,
+          12
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "upsert",
+      "prepared": [
+        "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?) on conflict (\"warehouse_stock\".\"sku\") do update set \"quantity\" = ?"
+      ],
+      "sql": [
+        "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?) on conflict (\"warehouse_stock\".\"sku\") do update set \"quantity\" = ?"
+      ],
+      "operation": "INSERT",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "INSERT",
+          159,
+          107
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          159,
+          107
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "ignore",
+      "prepared": [
+        "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?) on conflict do nothing"
+      ],
+      "sql": [
+        "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?) on conflict do nothing"
+      ],
+      "operation": "INSERT",
+      "rows": [],
+      "remaining": 12,
+      "sites": [
+        [
+          "write",
+          "INSERT",
+          163,
+          73
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          163,
+          73
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "inTransaction",
+      "prepared": [
+        "begin",
+        "update \"warehouse_stock\" set \"quantity\" = ?",
+        "commit"
+      ],
+      "sql": [
+        "begin",
+        "update \"warehouse_stock\" set \"quantity\" = ?",
+        "commit"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          167,
+          57
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          167,
+          57
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "transactionDelete",
+      "prepared": [
+        "begin",
+        "delete from \"warehouse_stock\"",
+        "commit"
+      ],
+      "sql": [
+        "begin",
+        "delete from \"warehouse_stock\"",
+        "commit"
+      ],
+      "operation": "DELETE",
+      "rows": [
+        "DELETE"
+      ],
+      "remaining": null,
+      "sites": [
+        [
+          "write",
+          "DELETE",
+          171,
+          48
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          171,
+          48
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "transactionRead",
+      "prepared": [
+        "begin",
+        "select \"sku\", \"quantity\" from \"warehouse_stock\"",
+        "commit"
+      ],
+      "sql": [
+        "begin",
+        "select \"sku\", \"quantity\" from \"warehouse_stock\"",
+        "commit"
+      ],
+      "operation": "SELECT",
+      "rows": [],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          175,
+          46
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "transactionIdle",
+      "prepared": [
+        "begin",
+        "commit"
+      ],
+      "sql": [
+        "begin",
+        "commit"
+      ],
+      "operation": "",
+      "rows": [],
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "rollback",
+      "prepared": [
+        "begin",
+        "update \"warehouse_stock\" set \"quantity\" = ?",
+        "rollback"
+      ],
+      "sql": [
+        "begin",
+        "update \"warehouse_stock\" set \"quantity\" = ?",
+        "rollback"
+      ],
+      "operation": "UPDATE",
+      "rows": [],
+      "remaining": 12,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          184,
+          40
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          184,
+          40
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "rawRead",
+      "prepared": [
+        "SELECT quantity FROM warehouse_stock"
+      ],
+      "sql": [
+        "SELECT quantity FROM warehouse_stock"
+      ],
+      "operation": "SELECT",
+      "rows": [],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          190,
+          6
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "tagRead",
+      "prepared": [
+        "SELECT quantity FROM \"warehouse_stock\" WHERE sku=?"
+      ],
+      "sql": [
+        "SELECT quantity FROM \"warehouse_stock\" WHERE sku=?"
+      ],
+      "operation": "SELECT",
+      "rows": [],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          194,
+          6
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "raw",
+      "prepared": [
+        "UPDATE warehouse_stock SET quantity=9"
+      ],
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=9"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          198,
+          6
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          198,
+          6
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "rawStatic",
+      "prepared": [
+        "UPDATE warehouse_stock SET quantity=9"
+      ],
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=9"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          203,
+          6
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          203,
+          6
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "tag",
+      "prepared": [
+        "UPDATE warehouse_stock SET quantity=quantity-? WHERE sku=?"
+      ],
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-? WHERE sku=?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          207,
+          6
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          207,
+          6
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "tagTable",
+      "prepared": [
+        "UPDATE \"warehouse_stock\" SET quantity=?"
+      ],
+      "sql": [
+        "UPDATE \"warehouse_stock\" SET quantity=?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          211,
+          6
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          211,
+          6
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "computed",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          216,
+          4
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "escaped",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          221,
+          11
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "tableChoice",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          225,
+          21
+        ],
+        [
+          "UNRESOLVED",
+          226,
+          6
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "unknownTable",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          231,
+          6
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "reused",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          237,
+          5
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          237,
+          5
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "escapedClient",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          242,
+          9
+        ],
+        [
+          "UNRESOLVED",
+          242,
+          12
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "rawDynamic",
+      "prepared": [
+        "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'"
+      ],
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          246,
+          6
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "unsafeFragment",
+      "prepared": [
+        "UPDATE warehouse_stock SET quantity=9"
+      ],
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=9"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          250,
+          6
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "unknownConnection",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          254,
+          21
+        ],
+        [
+          "UNRESOLVED",
+          255,
+          3
+        ],
+        [
+          "UNRESOLVED",
+          255,
+          22
+        ],
+        [
+          "UNRESOLVED",
+          256,
+          3
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "mutablePlan",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          260,
+          14
+        ],
+        [
+          "UNRESOLVED",
+          261,
+          3
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "reflectApply",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          265,
+          57
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          265,
+          57
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "reflectCall",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          269,
+          61
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          269,
+          61
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "detached",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          274,
+          42
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          274,
+          42
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "forwardDelete",
+      "prepared": [
+        "delete from \"warehouse_stock\""
+      ],
+      "sql": [
+        "delete from \"warehouse_stock\""
+      ],
+      "operation": "DELETE",
+      "rows": [
+        "DELETE"
+      ],
+      "remaining": null,
+      "sites": [
+        [
+          "write",
+          "DELETE",
+          278,
+          39
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          278,
+          39
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "all",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          282,
+          25
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          282,
+          25
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "clientExec",
+      "prepared": [],
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=9"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          286,
+          14
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          286,
+          14
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "clientPrepared",
+      "prepared": [
+        "DELETE FROM warehouse_stock"
+      ],
+      "sql": [],
+      "operation": "",
+      "rows": [],
+      "remaining": 12,
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "clientRead",
+      "prepared": [
+        "SELECT * FROM warehouse_stock"
+      ],
+      "sql": [
+        "SELECT * FROM warehouse_stock"
+      ],
+      "operation": "SELECT",
+      "rows": [],
+      "remaining": 12,
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          294,
+          55
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "physicalAlias",
+      "prepared": [
+        "UPDATE warehouse_stock SET quantity=?"
+      ],
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          300,
+          8
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          300,
+          8
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "clientUnknown",
+      "prepared": [],
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          304,
+          14
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "mutated",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          310,
+          5
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          310,
+          5
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "uncertainVector",
+      "prepared": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "sql": [
+        "update \"warehouse_stock\" set \"quantity\" = ?"
+      ],
+      "operation": "UPDATE",
+      "rows": [
+        "UPDATE"
+      ],
+      "remaining": 9,
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          314,
+          15
+        ],
+        [
+          "UNRESOLVED",
+          315,
+          3
+        ],
+        [
+          "UNRESOLVED",
+          315,
+          17
+        ],
+        [
+          "UNRESOLVED",
+          315,
+          27
+        ]
+      ],
+      "classification": "review"
+    }
+  ],
+  "summary": {
+    "cases": 69,
+    "writes": 52,
+    "preciseWrites": 41,
+    "uncertainWrites": 11,
+    "nonWrites": 17
+  }
+}

@@ -1,6 +1,8 @@
 // Model the callable SQLite client, not methods sharing an ORM spelling.
 // These declarations are virtual. No package, driver or plugin from a
 // candidate repository is ever loaded by the compiler.
+import {builderUses,returnedAsync,transactionCallback} from './sqlite-builders.mjs'
+
 export const knexDeclaration='__invaria__/knex.d.ts'
 export const knexDefinitions=`
 type Cell = number|string|bigint|boolean|null
@@ -49,8 +51,8 @@ const valid=name=>typeof name==='string' && /^[a-zA-Z_]\w*$/.test(name) && name!
 const comparators=new Set(['=','==','!=','<>','>','<','>=','<=','is','is not','like','not like'])
 const mutation={update:'UPDATE',increment:'UPDATE',decrement:'UPDATE',del:'DELETE',delete:'DELETE',insert:'INSERT'}
 
-export function knexBindings(ts,files,{symbol,at,walk,problem,isConst,outer,unwrap,literal,scalar,
-    sqlite,checker,member,methodName,paths,dynamic}) {
+export function knexBindings(ts,files,env) {
+  const {symbol,at,problem,isConst,outer,unwrap,literal,scalar,sqlite,checker,member,methodName,paths,dynamic}=env
   const accepted=new Set(),consumed=new Set(),reviewed=new Set(),fact=new Map(),tables=[]
   const constructors=new Set()
   const ambiguous=Object.keys(paths??{}).some(pattern=>{
@@ -97,47 +99,9 @@ export function knexBindings(ts,files,{symbol,at,walk,problem,isConst,outer,unwr
   const adapter={accepted,inspect,claimed,tables,callbacks}
   if(!constructors.size)return adapter
 
-  const uses=new Map(),queue=[],forwarded=new Map(),thisArgs=new Set(),invocations=[]
-  for(const file of files)walk(file,n=>{
-    if(ts.isCallExpression(n)&&!n.questionDotToken) {
-      const f=dynamic.forwarded(n)
-      if(f)invocations.push([n,f])
-      return
-    }
-    if(!ts.isIdentifier(n))return
-    const p=n.parent
-    if(ts.isImportClause(p)||ts.isImportSpecifier(p)||ts.isTypeQueryNode(p)||ts.isTypeReferenceNode(p)||
-       p.name===n && !ts.isShorthandPropertyAssignment(p) && !ts.isExportSpecifier(p))return
-    const key=ts.isExportSpecifier(p)?checker.getExportSpecifierLocalTargetSymbol(p):symbol(n)
-    if(!key)return
-    if(constructors.has(key))queue.push([n,{factory:true}])
-    if(!uses.has(key))uses.set(key,[])
-    uses.get(key).push(n)
-  })
-  function methodOf(f) {
-    if(f.access)return f.access
-    if(!ts.isIdentifier(f.fn))return
-    const key=symbol(f.fn),d=key?.valueDeclaration
-    if(!d || !isConst(d)||!d.initializer||!ts.isIdentifier(d.name)||d.parent.parent.modifiers?.length||
-        uses.get(key)?.length!==1)return
-    const fn=unwrap(d.initializer)
-    return dynamic.reflected(fn) ?? (member(fn)&&!fn.questionDotToken?
-      {receiver:unwrap(fn.expression),name:methodName(fn)}:undefined)
-  }
-  for(const [call,f] of invocations) {
-    // Only a fixed vector and the same receiver can transport a method.
-    // A detached method may flow through a single-use const binding.
-    const access=methodOf(f)
-    if(!access||!ts.isIdentifier(access.receiver)||!ts.isIdentifier(f.obj)||
-        symbol(access.receiver)!==symbol(f.obj)||!['raw','table','from'].includes(access.name))continue
-    const arg=call.arguments[f.apply?2:1]
-    const direct=!f.apply&&methodName(f.expr)==='call'
-    const args=direct?call.arguments.slice(1):
-      call.arguments.length===(f.apply?3:2)&&arg&&ts.isArrayLiteralExpression(arg)?arg.elements:null
-    if(!args||args.some(ts.isSpreadElement))continue
-    forwarded.set(access.receiver,{call,name:access.name,args})
-    thisArgs.add(f.obj)
-  }
+  const queue=[]
+  const {uses,forwarded,thisArgs}=builderUses(ts,files,env,['raw','table','from'])
+  for(const [key,refs] of uses)if(constructors.has(key))for(const n of refs)queue.push([n,{factory:true}])
   function options(expr,keys) {
     if(!expr)return
     const obj=unwrap(expr),values=Object.create(null)
@@ -201,26 +165,12 @@ export function knexBindings(ts,files,{symbol,at,walk,problem,isConst,outer,unwr
        (name==='increment'||name==='decrement') && column(a) && (size===1||size===2&&scalar(b)))
       return {...h,method:mutation[name],site}
   }
-  function returnedAsync(n) {
-    if(ts.isReturnStatement(n.parent)) {
-      while(n && !ts.isFunctionLike(n))n=n.parent
-    }else if(ts.isArrowFunction(n.parent)&&n.parent.body===n)n=n.parent
-    else return false
-    return !n?.asteriskToken && n?.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)
-  }
   // A transaction invokes this inline callback with a connection to the
   // same database. Do not use a callback's parameter annotation as evidence.
   function transaction(call,site,h) {
-    if(call.arguments.length!==1)return
-    const fn=unwrap(call.arguments[0])
-    if(!ts.isArrowFunction(fn)&&!ts.isFunctionExpression(fn) || fn.asteriskToken || fn.name ||
-        fn.parameters.length!==1 || !fn.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword))return
-    const param=fn.parameters[0]
-    if(!ts.isIdentifier(param.name)||param.dotDotDotToken||param.initializer)return
-    const key=symbol(param.name)
-    if(!key)return
-    const refs=uses.get(key)??[]
-    if(refs.some(n=>ts.isWriteAccess(outer(n))))return
+    const callback=transactionCallback(ts,call,true,uses,env)
+    if(!callback)return
+    const {fn,param,refs}=callback
     callbacks.set(fn,{...at(site),proof:{kind:'framework',detail:'Knex · transaction',origin:at(param.name)}})
     for(const use of refs)queue.push([use,h])
     return true
@@ -263,7 +213,7 @@ export function knexBindings(ts,files,{symbol,at,walk,problem,isConst,outer,unwr
       if(plan) {
         if(ts.isExpressionStatement(p))break
         const promise=dynamic.promiseConsumer(ref)
-        if(ts.isAwaitExpression(p)||promise||returnedAsync(ref)) {
+        if(ts.isAwaitExpression(p)||promise||returnedAsync(ts,ref)) {
           fact.set(ref,{...h,terminal:promise||(ts.isAwaitExpression(p)?'await':'async return')})
           break
         }

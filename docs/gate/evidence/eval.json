@@ -2,24 +2,25 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 519,
-    "sha256": "2df018c212cdc5d6b9a4f44cb237a29ab87914273079f6f476b15f0c959603c4",
-    "manifest": "2ec10326e355fc6888855ce57f42b7acf8f319896ff7260ac6ef16600db6740d",
-    "database": "0f265586bfde2b6b517b20f3513277b5b92b0116d248bca50f6067abfd04c588"
+    "files": 530,
+    "sha256": "ff2cb9536b0a0d2d5448e0e03c418341eb8fb8599b573133071932596f61318d",
+    "manifest": "854dafdd04bf31054430be90960db5efaa9e202233b45c2c61862faea20fd74c",
+    "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
   "summary": {
-    "passed": 942,
+    "passed": 1026,
     "failed": 0,
     "categories": {
       "jvm": 76,
       "go-method": 38,
+      "drizzle-audit": 15,
       "policy": 43,
       "navigation": 36,
       "stock": 8,
       "project": 156,
       "cli": 24,
       "mcp": 12,
-      "database": 549
+      "database": 618
     },
     "states": {
       "pass": 59,
@@ -71,11 +72,11 @@
     }
   },
   "database": {
-    "cases": 549,
-    "writes": 436,
-    "preciseWrites": 275,
-    "uncertainWrites": 161,
-    "nonWrites": 113,
+    "cases": 618,
+    "writes": 488,
+    "preciseWrites": 316,
+    "uncertainWrites": 172,
+    "nonWrites": 130,
     "reviewNonWrites": 3,
     "cohort": {
       "release": "0.5.0",
@@ -99,7 +100,7 @@
         "tag/escape",
         "tag/multiple"
       ],
-      "added": 229
+      "added": 298
     }
   },
   "rows": [
@@ -2489,6 +2490,533 @@
           12,
           "panic",
           12
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/twiceAwait",
+      "observed": {
+        "sourceSHA256": "18db6e057df3716926f0467901c873dc9734544081d561f2e8597987000eaa95",
+        "traceSHA256": "c0bc7ae70eac4c3d9bd8f2392c607297ca354dfa54a27dc929e6cdb1632b1644",
+        "runtime": [
+          9,
+          12,
+          2,
+          2,
+          2
+        ],
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            14,
+            9
+          ],
+          [
+            "write",
+            "UPDATE",
+            14,
+            18
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            14,
+            9
+          ],
+          [
+            "OWNER_WRITE",
+            14,
+            18
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/parallel",
+      "observed": {
+        "sourceSHA256": "3c26c2efab1e79375567e8ffdeb24d8f1c7380ee9ee3374b8a33bc5762ee29ce",
+        "traceSHA256": "c0bc7ae70eac4c3d9bd8f2392c607297ca354dfa54a27dc929e6cdb1632b1644",
+        "runtime": [
+          9,
+          12,
+          2,
+          2,
+          2
+        ],
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            19,
+            22
+          ],
+          [
+            "write",
+            "UPDATE",
+            19,
+            24
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            19,
+            22
+          ],
+          [
+            "OWNER_WRITE",
+            19,
+            24
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/thenAgain",
+      "observed": {
+        "sourceSHA256": "0013573e1d7476b621db7de43574be34e2e63cd27d52b1515a54b8c391436a4b",
+        "traceSHA256": "c0bc7ae70eac4c3d9bd8f2392c607297ca354dfa54a27dc929e6cdb1632b1644",
+        "runtime": [
+          9,
+          12,
+          2,
+          2,
+          2
+        ],
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            24,
+            11
+          ],
+          [
+            "write",
+            "UPDATE",
+            24,
+            31
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            24,
+            11
+          ],
+          [
+            "OWNER_WRITE",
+            24,
+            31
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/recovery",
+      "observed": {
+        "sourceSHA256": "5459f6e2f532417efa0a438ef6c2a888efbd87ae0774094e5ae3bd57bea48950",
+        "traceSHA256": "c0bc7ae70eac4c3d9bd8f2392c607297ca354dfa54a27dc929e6cdb1632b1644",
+        "runtime": [
+          9,
+          12,
+          2,
+          2,
+          2
+        ],
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            29,
+            11
+          ],
+          [
+            "write",
+            "UPDATE",
+            29,
+            34
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            29,
+            11
+          ],
+          [
+            "OWNER_WRITE",
+            29,
+            34
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/oncePromise",
+      "observed": {
+        "sourceSHA256": "500917752fa66f49bfcb34e7289914ef0d3be562b23d1919444f762296d70a7b",
+        "traceSHA256": "a4e981db651b103b125b2635321fd13698c718da677a59c61eec8c134a5217c6",
+        "runtime": [
+          9,
+          12,
+          1,
+          1,
+          1
+        ],
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            33,
+            46
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            33,
+            46
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/twicePrepared",
+      "observed": {
+        "sourceSHA256": "3860a537359e261b03340de6c6cfc7955e7fcbb2322ffc35d8742b2a7d0ee3e7",
+        "traceSHA256": "ffcd6f8488587456b167d9adde70979c663e0715052ea386a15e692391e3a170",
+        "runtime": [
+          9,
+          12,
+          1,
+          2,
+          2
+        ],
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            37,
+            59
+          ],
+          [
+            "write",
+            "UPDATE",
+            37,
+            68
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            37,
+            59
+          ],
+          [
+            "OWNER_WRITE",
+            37,
+            68
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/twicePending",
+      "observed": {
+        "sourceSHA256": "7abf35c2eefe2b686d81069ecc915afd0898d55235bfa40f0cbaf59e84d86089",
+        "traceSHA256": "ffcd6f8488587456b167d9adde70979c663e0715052ea386a15e692391e3a170",
+        "runtime": [
+          9,
+          12,
+          1,
+          2,
+          2
+        ],
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            41,
+            69
+          ],
+          [
+            "write",
+            "UPDATE",
+            41,
+            83
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            41,
+            69
+          ],
+          [
+            "OWNER_WRITE",
+            41,
+            83
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/reusedClosure",
+      "observed": {
+        "sourceSHA256": "8f8b3cd663f6c00444b94e693805bfafe12e1b77cdf2b378a11dfd14b89f940f",
+        "traceSHA256": "c0bc7ae70eac4c3d9bd8f2392c607297ca354dfa54a27dc929e6cdb1632b1644",
+        "runtime": [
+          9,
+          12,
+          2,
+          2,
+          2
+        ],
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            45,
+            68
+          ],
+          [
+            "write",
+            "UPDATE",
+            45,
+            92
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            45,
+            68
+          ],
+          [
+            "OWNER_WRITE",
+            45,
+            92
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/rolledBack",
+      "observed": {
+        "sourceSHA256": "b461324186b105b190648d2fc5ec6dc1ba3445dcf0d113778df60c7d0ef9a886",
+        "traceSHA256": "6de062ee377184befe3f01d57b4f08ab9c3fdf0a22c308da1fdc05c225b6970d",
+        "runtime": [
+          12,
+          12,
+          1,
+          1,
+          0
+        ],
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            49,
+            62
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            49,
+            62
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/reassigned",
+      "observed": {
+        "sourceSHA256": "ae5df18649e499ea54c95bd9158447b7d3dd23bb995095de8a3f357344cd0046",
+        "traceSHA256": "a4e981db651b103b125b2635321fd13698c718da677a59c61eec8c134a5217c6",
+        "runtime": [
+          9,
+          12,
+          1,
+          1,
+          1
+        ],
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            53,
+            14
+          ],
+          [
+            "UNRESOLVED",
+            53,
+            30
+          ],
+          [
+            "UNRESOLVED",
+            53,
+            34
+          ],
+          [
+            "UNRESOLVED",
+            53,
+            48
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/parameter",
+      "observed": {
+        "sourceSHA256": "6424a2d60805e397168ad9bde5cc7dae2aa866a76e910532536a551d8f10477f",
+        "traceSHA256": "a4e981db651b103b125b2635321fd13698c718da677a59c61eec8c134a5217c6",
+        "runtime": [
+          9,
+          12,
+          1,
+          1,
+          1
+        ],
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            57,
+            33
+          ],
+          [
+            "UNRESOLVED",
+            57,
+            47
+          ],
+          [
+            "UNRESOLVED",
+            58,
+            23
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/differentThis",
+      "observed": {
+        "sourceSHA256": "ac75189c1dd97664f96af83d364a960c6b3b2a0c2f3d1e80a53dc0364c7bc062",
+        "traceSHA256": "a4e981db651b103b125b2635321fd13698c718da677a59c61eec8c134a5217c6",
+        "runtime": [
+          9,
+          12,
+          1,
+          1,
+          1
+        ],
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            62,
+            3
+          ],
+          [
+            "UNRESOLVED",
+            62,
+            3
+          ],
+          [
+            "UNRESOLVED",
+            62,
+            17
+          ],
+          [
+            "UNRESOLVED",
+            62,
+            32
+          ],
+          [
+            "UNRESOLVED",
+            62,
+            36
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/retained",
+      "observed": {
+        "sourceSHA256": "31d6c4c07b492a11b9330eeb405c07a9476fa4b96547ef9f17c613fd03a46a8b",
+        "traceSHA256": "a4e981db651b103b125b2635321fd13698c718da677a59c61eec8c134a5217c6",
+        "runtime": [
+          9,
+          12,
+          1,
+          1,
+          1
+        ],
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            13,
+            38
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            13,
+            38
+          ],
+          [
+            "UNRESOLVED",
+            13,
+            38
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/elsewhere",
+      "observed": {
+        "sourceSHA256": "52539c441b0a3b4cbeba598a419055952297414d74e830ba1f4fefd2742ff714",
+        "traceSHA256": "bc82173b03c79e5b3c44ac6128d1f1dd774c41b9a794baa26c57505f9b4ba727",
+        "runtime": [
+          12,
+          6,
+          1,
+          1,
+          0
+        ],
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            17,
+            43
+          ]
+        ]
+      }
+    },
+    {
+      "id": "drizzle-audit/elsewhereRaw",
+      "observed": {
+        "sourceSHA256": "fd94ce54b776642cfa059d9fe6f349d09a396e4b9898e1d44e90686c5a9987c7",
+        "traceSHA256": "b40a7486878fc97c24bad7c60b2d96ec416b0804243eef0cc7ea71c09fb3fe8d",
+        "runtime": [
+          12,
+          4,
+          1,
+          1,
+          0
+        ],
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            21,
+            11
+          ]
         ]
       }
     },
@@ -16884,6 +17412,3255 @@
       }
     },
     {
+      "id": "database/drizzle/unused",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 10,
+        "code": "export async function unused(group:string,command:string,qty:number){\n  const alias=db\n}",
+        "sha256": "b9493fb8c0996d420a3895e6eb35d2d0b8d35c78199714982fc602b9a3f57b13",
+        "marks": []
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": [],
+        "rows": [],
+        "prepared": []
+      }
+    },
+    {
+      "id": "database/drizzle/read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            15,
+            34
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 14,
+        "code": "export async function read(group:string,command:string,qty:number){\n  return db.select().from(stock).all()\n}",
+        "sha256": "7eacbae3cd6bdb989fb3e6bf76396b87dc593c91461236a95f689bde59338045",
+        "marks": [],
+        "detail": "Drizzle · SELECT warehouse_stock · all",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "SELECT",
+        "remaining": 12,
+        "sql": [
+          "select \"sku\", \"quantity\" from \"warehouse_stock\""
+        ],
+        "rows": [],
+        "prepared": [
+          "select \"sku\", \"quantity\" from \"warehouse_stock\""
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/find",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            19,
+            87
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 18,
+        "code": "export async function find(group:string,command:string,qty:number){\n  return db.select({remaining:stock.quantity}).from(stock).where(eq(stock.sku,'tea')).get()\n}",
+        "sha256": "ccf2dc808d88073fa0add6eb179a6425075135572a67ffc0cd545c7ef62e06f1",
+        "marks": [],
+        "detail": "Drizzle · SELECT warehouse_stock · get",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "SELECT",
+        "remaining": 12,
+        "sql": [
+          "select \"quantity\" from \"warehouse_stock\" where \"warehouse_stock\".\"sku\" = ?"
+        ],
+        "rows": [],
+        "prepared": [
+          "select \"quantity\" from \"warehouse_stock\" where \"warehouse_stock\".\"sku\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/readAlias",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            25,
+            24
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 22,
+        "code": "export async function readAlias(group:string,command:string,qty:number){\n  const source=stock\n  const rows=db.select().from(source)\n  return rows.limit(1).all()\n}",
+        "sha256": "fcae47d2ca642f49cce4d6f6cdcd900636a40b34e3475c121ae93e9c4764f713",
+        "marks": [],
+        "detail": "Drizzle · SELECT warehouse_stock · all",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "SELECT",
+        "remaining": 12,
+        "sql": [
+          "select \"sku\", \"quantity\" from \"warehouse_stock\" limit ?"
+        ],
+        "rows": [],
+        "prepared": [
+          "select \"sku\", \"quantity\" from \"warehouse_stock\" limit ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/readPrepare",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            30,
+            15
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 28,
+        "code": "export async function readPrepare(group:string,command:string,qty:number){\n  const read=db.select().from(stock).prepare()\n  return read.get()\n}",
+        "sha256": "30a3dad17d1a34992d46fe98458efeb45e898878a8abbb8fa59abda1bbffeeb1",
+        "marks": [],
+        "detail": "Drizzle · SELECT warehouse_stock · get",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "SELECT",
+        "remaining": 12,
+        "sql": [
+          "select \"sku\", \"quantity\" from \"warehouse_stock\""
+        ],
+        "rows": [],
+        "prepared": [
+          "select \"sku\", \"quantity\" from \"warehouse_stock\""
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/readAwait",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            34,
+            12
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 33,
+        "code": "export async function readAwait(group:string,command:string,qty:number){\n  await db.select().from(stock)\n}",
+        "sha256": "ad089f90170d9ae73dea824c8f2f4e39dbcc394bab5cdd0f18de2e955bf2909d",
+        "marks": [],
+        "detail": "Drizzle · SELECT warehouse_stock · await",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "SELECT",
+        "remaining": 12,
+        "sql": [
+          "select \"sku\", \"quantity\" from \"warehouse_stock\""
+        ],
+        "rows": [],
+        "prepared": [
+          "select \"sku\", \"quantity\" from \"warehouse_stock\""
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/lazyUpdate",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 37,
+        "code": "export async function lazyUpdate(group:string,command:string,qty:number){\n  const q=db.update(stock).set({quantity:9})\n}",
+        "sha256": "db579d603334087d7976b4bbe97975b965946395ab9c1877ad833ff2ebe7be60",
+        "marks": []
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": [],
+        "rows": [],
+        "prepared": []
+      }
+    },
+    {
+      "id": "database/drizzle/discardDelete",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 41,
+        "code": "export async function discardDelete(group:string,command:string,qty:number){\n  db.delete(stock)\n}",
+        "sha256": "b10208bc85a4a9a911e812477051f933ab172c3ae3ba470b57892c7bff0f826e",
+        "marks": []
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": [],
+        "rows": [],
+        "prepared": []
+      }
+    },
+    {
+      "id": "database/drizzle/compiled",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 45,
+        "code": "export async function compiled(group:string,command:string,qty:number){\n  db.update(stock).set({quantity:9}).toSQL()\n}",
+        "sha256": "3b72f1bb4c5c862913bada8a9dea8ff96d9ca4c286d2473e17a927305449e813",
+        "marks": []
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": [],
+        "rows": [],
+        "prepared": []
+      }
+    },
+    {
+      "id": "database/drizzle/prepared",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 49,
+        "code": "export async function prepared(group:string,command:string,qty:number){\n  const statement=db.delete(stock).prepare()\n}",
+        "sha256": "3b5719dc18e4c9b56acd4b7d2254c8c4ac039fc3cd417a5c12513d3e059e49c8",
+        "marks": []
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": [],
+        "rows": [],
+        "prepared": [
+          "delete from \"warehouse_stock\""
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/deferredResult",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 53,
+        "code": "export async function deferredResult(group:string,command:string,qty:number){\n  db.update(stock).set({quantity:9}).prepare().execute()\n}",
+        "sha256": "17a4e7dae43f6e7ee4c51f7407256dbf68fca1403e8c0ee3e7fd92430383d25c",
+        "marks": []
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": [],
+        "rows": [],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/direct",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            58,
+            38
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            58,
+            38
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 57,
+        "code": "export async function direct(group:string,command:string,qty:number){\n  db.update(stock).set({quantity:9}).run()\n}",
+        "sha256": "002bba19d0a1500d754a581726557cecbfa190f4ce750efa70928f516a1e675e",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            58,
+            38
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/where",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            62,
+            65
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            62,
+            65
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 61,
+        "code": "export async function where(group:string,command:string,qty:number){\n  db.update(stock).set({quantity:8}).where(eq(stock.sku,'tea')).run()\n}",
+        "sha256": "a41724303cd370612e0ee5d0b50c6008c7a0c720b0708da1d3517ae22e12298a",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            62,
+            65
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 8,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/decrement",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            66,
+            95
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            66,
+            95
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 65,
+        "code": "export async function decrement(group:string,command:string,qty:number){\n  db.update(stock).set({quantity:sql`${stock.quantity} - ${qty}`}).where(eq(stock.sku,'tea')).run()\n}",
+        "sha256": "cf35b87c1120172656c9793f26178e506ab838b5479121356fa9ca9b13209b59",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            66,
+            95
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = \"warehouse_stock\".\"quantity\" - ? where \"warehouse_stock\".\"sku\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = \"warehouse_stock\".\"quantity\" - ? where \"warehouse_stock\".\"sku\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/noRows",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            70,
+            69
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            70,
+            69
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 69,
+        "code": "export async function noRows(group:string,command:string,qty:number){\n  db.update(stock).set({quantity:0}).where(eq(stock.sku,'missing')).run()\n}",
+        "sha256": "10e94e8987079c8b4a4981d2a97b46fc3514f5f1db6cdb475ce8cc6d98e6254c",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            70,
+            69
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 12,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+        ],
+        "rows": [],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/clientAlias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            76,
+            46
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            76,
+            46
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 73,
+        "code": "export async function clientAlias(group:string,command:string,qty:number){\n  const connection=db\n  const table=stock\n  connection.update(table).set({quantity:9}).run()\n}",
+        "sha256": "9a8f97e8d0489151112004ca03ab81ff8e4cf5e5d2d9c0e645ad90e964967dea",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            76,
+            46
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/columnAlias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            81,
+            36
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            81,
+            36
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 79,
+        "code": "export async function columnAlias(group:string,command:string,qty:number){\n  const quantity=9\n  db.update(stock).set({quantity}).run()\n}",
+        "sha256": "08520ab632b46360ed9411899b4a5feaceafbacf21d150f4d18da63356bf9c7e",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            81,
+            36
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/immutablePath",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            88,
+            10
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            88,
+            10
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 84,
+        "code": "export async function immutablePath(group:string,command:string,qty:number){\n  const writer=db.update(stock)\n  const q=writer.set({quantity:9})\n  const scoped=q.where(eq(stock.sku,'tea'))\n  scoped.run()\n}",
+        "sha256": "cc576512e432fa7d1e21b6d110b0ab1e56141b7c4ce7eec59193b870119ba278",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            88,
+            10
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/returning",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            92,
+            57
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            92,
+            57
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 91,
+        "code": "export async function returning(group:string,command:string,qty:number){\n  return db.update(stock).set({quantity:4}).returning().all()\n}",
+        "sha256": "63f794af3333f48d130165ed722593ec448494f593dc8548dea79e56c201da8e",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            92,
+            57
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · all",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 4,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ? returning \"sku\", \"quantity\""
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ? returning \"sku\", \"quantity\""
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/returningOne",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            96,
+            72
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            96,
+            72
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 95,
+        "code": "export async function returningOne(group:string,command:string,qty:number){\n  return db.update(stock).set({quantity:2}).returning({sku:stock.sku}).get()\n}",
+        "sha256": "5f26e92e3792c247279e96f9bb7e94907c88f2eb6fdee04ff3ec9a6afe73bc68",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            96,
+            72
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · get",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 2,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ? returning \"sku\""
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ? returning \"sku\""
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/preparedRun",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            101,
+            8
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            101,
+            8
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 99,
+        "code": "export async function preparedRun(group:string,command:string,qty:number){\n  const stmt=db.update(stock).set({quantity:9}).prepare()\n  stmt.run()\n}",
+        "sha256": "ebcd320f459729b80d3f067b4aef6511730815524a7899be2bd6a8a809759cae",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            101,
+            8
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/preparedAwait",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            105,
+            54
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            105,
+            54
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 104,
+        "code": "export async function preparedAwait(group:string,command:string,qty:number){\n  await db.update(stock).set({quantity:9}).prepare().execute()\n}",
+        "sha256": "d5824549dfdf33a4bcbaeef6086fd606066743fb9b4f2d603efea53a354166b3",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            105,
+            54
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · await",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/preparedSync",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            109,
+            58
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            109,
+            58
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 108,
+        "code": "export async function preparedSync(group:string,command:string,qty:number){\n  db.update(stock).set({quantity:9}).prepare().execute().sync()\n}",
+        "sha256": "a17f6720563a2fa69fd21b3b9e2ee4c82e4707d4917c74eac1860292549b4b04",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            109,
+            58
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · sync",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/execute",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            113,
+            44
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            113,
+            44
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 112,
+        "code": "export async function execute(group:string,command:string,qty:number){\n  await db.update(stock).set({quantity:9}).execute()\n}",
+        "sha256": "57b9fd50992f75d0386e591438e1bc9062e85c1247adab91e766ed08c66f5447",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            113,
+            44
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · execute",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/consume",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            117,
+            12
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            117,
+            12
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 116,
+        "code": "export async function consume(group:string,command:string,qty:number){\n  await db.update(stock).set({quantity:9})\n}",
+        "sha256": "dcbcbc8e5594f64662cb7572d4337f1f660edf9074cee2f64d5f5d9fcd93443a",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            117,
+            12
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · await",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/consumeAlias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            122,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            122,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 120,
+        "code": "export async function consumeAlias(group:string,command:string,qty:number){\n  const q=db.update(stock).set({quantity:9})\n  await q\n}",
+        "sha256": "79db2c539623ebbc15978d7e792223d77edd197f1b46f07e5c5a751dbdab199a",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            122,
+            9
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · await",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/asyncReturn",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            126,
+            13
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            126,
+            13
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 125,
+        "code": "export async function asyncReturn(group:string,command:string,qty:number){\n  return db.update(stock).set({quantity:9})\n}",
+        "sha256": "bd5cc686cd0a3b67bb0457d4b573ec0f06e3fe87265896ae3c4b3137237f1f43",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            126,
+            13
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · async return",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/resolve",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            130,
+            28
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            130,
+            28
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 129,
+        "code": "export async function resolve(group:string,command:string,qty:number){\n  await Promise.resolve(db.update(stock).set({quantity:9}))\n}",
+        "sha256": "61ba3890755bc02cbdec21a60e92ec9826e4241ba649aed5420c8ed96ef4d5ba",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            130,
+            28
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · Promise.resolve",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/chained",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            134,
+            44
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            134,
+            44
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 133,
+        "code": "export async function chained(group:string,command:string,qty:number){\n  await db.update(stock).set({quantity:9}).then(()=>{})\n}",
+        "sha256": "3e246f1436aab8e917f0b56029a9d9c45c44a131cf2dd5efcceed9d4c41a20dc",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            134,
+            44
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · then",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/method",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            139,
+            49
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            139,
+            49
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 137,
+        "code": "export async function method(group:string,command:string,qty:number){\n  const action='up'+'date'\n  ;(db as any)[action](stock).set({quantity:9}).run()\n}",
+        "sha256": "20e47117bb5cb102663acc3cfeef996877d666752c9a2f5b65c991abbd12bd65",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            139,
+            49
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/deleteRow",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            143,
+            47
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            143,
+            47
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 142,
+        "code": "export async function deleteRow(group:string,command:string,qty:number){\n  db.delete(stock).where(eq(stock.sku,'tea')).run()\n}",
+        "sha256": "243e92daeeb191278d7b97cf563aa546c676867efe55daab168907509991d18e",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            143,
+            47
+          ]
+        ],
+        "detail": "Drizzle · DELETE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "DELETE",
+        "remaining": null,
+        "sql": [
+          "delete from \"warehouse_stock\" where \"warehouse_stock\".\"sku\" = ?"
+        ],
+        "rows": [
+          "DELETE"
+        ],
+        "prepared": [
+          "delete from \"warehouse_stock\" where \"warehouse_stock\".\"sku\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/deletePrepared",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            147,
+            30
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            147,
+            30
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 146,
+        "code": "export async function deletePrepared(group:string,command:string,qty:number){\n  db.delete(stock).prepare().run()\n}",
+        "sha256": "d46805106f0f05f6af457492ccd1154c9ffd75e2389d48950f37fc224fb47678",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            147,
+            30
+          ]
+        ],
+        "detail": "Drizzle · DELETE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "DELETE",
+        "remaining": null,
+        "sql": [
+          "delete from \"warehouse_stock\""
+        ],
+        "rows": [
+          "DELETE"
+        ],
+        "prepared": [
+          "delete from \"warehouse_stock\""
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/insert",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            151,
+            52
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            151,
+            52
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 150,
+        "code": "export async function insert(group:string,command:string,qty:number){\n  db.insert(stock).values({sku:'milk',quantity:3}).run()\n}",
+        "sha256": "16867559a70253d4d3aa23aa1e7f933bc8f72ea50e56a76a185843540f7a34d8",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            151,
+            52
+          ]
+        ],
+        "detail": "Drizzle · INSERT warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "INSERT",
+        "remaining": 12,
+        "sql": [
+          "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?)"
+        ],
+        "rows": [
+          "INSERT"
+        ],
+        "prepared": [
+          "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?)"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/insertBatch",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            155,
+            12
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            155,
+            12
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 154,
+        "code": "export async function insertBatch(group:string,command:string,qty:number){\n  await db.insert(stock).values([{sku:'milk',quantity:4},{sku:'bread',quantity:6}])\n}",
+        "sha256": "a105c544827db22663c9de00e620925da96470b03f311fbf64e76118a4a95878",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            155,
+            12
+          ]
+        ],
+        "detail": "Drizzle · INSERT warehouse_stock · await",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "INSERT",
+        "remaining": 12,
+        "sql": [
+          "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?), (?, ?)"
+        ],
+        "rows": [
+          "INSERT",
+          "INSERT"
+        ],
+        "prepared": [
+          "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?), (?, ?)"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/upsert",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            159,
+            107
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            159,
+            107
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 158,
+        "code": "export async function upsert(group:string,command:string,qty:number){\n  db.insert(stock).values({sku:'tea',quantity:4}).onConflictDoUpdate({target:stock.sku,set:{quantity:9}}).run()\n}",
+        "sha256": "ae13a419611195f03eb6c42ed71e4204c29d4e64599f7a72bbbad653ef6f95f0",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            159,
+            107
+          ]
+        ],
+        "detail": "Drizzle · INSERT warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "INSERT",
+        "remaining": 9,
+        "sql": [
+          "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?) on conflict (\"warehouse_stock\".\"sku\") do update set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?) on conflict (\"warehouse_stock\".\"sku\") do update set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/ignore",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "INSERT",
+            163,
+            73
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            163,
+            73
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 162,
+        "code": "export async function ignore(group:string,command:string,qty:number){\n  db.insert(stock).values({sku:'tea',quantity:0}).onConflictDoNothing().run()\n}",
+        "sha256": "354da6ae235bbad809f89f7cb392df8c984f2c8d5cf325588eed84bad934279d",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            163,
+            73
+          ]
+        ],
+        "detail": "Drizzle · INSERT warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "INSERT",
+        "remaining": 12,
+        "sql": [
+          "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?) on conflict do nothing"
+        ],
+        "rows": [],
+        "prepared": [
+          "insert into \"warehouse_stock\" (\"sku\", \"quantity\") values (?, ?) on conflict do nothing"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/inTransaction",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            167,
+            57
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            167,
+            57
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 166,
+        "code": "export async function inTransaction(group:string,command:string,qty:number){\n  db.transaction(tx=>tx.update(stock).set({quantity:9}).run())\n}",
+        "sha256": "cdca8f580dd5335c4405dcf2f87ae3f6a3ddab7c8527f6b68a7c924784438f80",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            167,
+            57
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "begin",
+          "update \"warehouse_stock\" set \"quantity\" = ?",
+          "commit"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "begin",
+          "update \"warehouse_stock\" set \"quantity\" = ?",
+          "commit"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/transactionDelete",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            171,
+            48
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            171,
+            48
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 170,
+        "code": "export async function transactionDelete(group:string,command:string,qty:number){\n  db.transaction(function(tx){tx.delete(stock).run()})\n}",
+        "sha256": "93840b6bedb40888d9489e9638260780fab0cadd414481aa9cee0f1d88e19b9a",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            171,
+            48
+          ]
+        ],
+        "detail": "Drizzle · DELETE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "DELETE",
+        "remaining": null,
+        "sql": [
+          "begin",
+          "delete from \"warehouse_stock\"",
+          "commit"
+        ],
+        "rows": [
+          "DELETE"
+        ],
+        "prepared": [
+          "begin",
+          "delete from \"warehouse_stock\"",
+          "commit"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/transactionRead",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            175,
+            46
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 174,
+        "code": "export async function transactionRead(group:string,command:string,qty:number){\n  db.transaction(tx=>tx.select().from(stock).get())\n}",
+        "sha256": "a178e8a40227ddb6428dd3604771748ac9d954baa6c0771b14188f339510763d",
+        "marks": [],
+        "detail": "Drizzle · SELECT warehouse_stock · get",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "SELECT",
+        "remaining": 12,
+        "sql": [
+          "begin",
+          "select \"sku\", \"quantity\" from \"warehouse_stock\"",
+          "commit"
+        ],
+        "rows": [],
+        "prepared": [
+          "begin",
+          "select \"sku\", \"quantity\" from \"warehouse_stock\"",
+          "commit"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/transactionIdle",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 178,
+        "code": "export async function transactionIdle(group:string,command:string,qty:number){\n  db.transaction(tx=>{const pending=tx.delete(stock)})\n}",
+        "sha256": "561d2199f508e23acfd0e9759a89507b0f3b8b53fb46f9c5cebd7f183f762f07",
+        "marks": []
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": [
+          "begin",
+          "commit"
+        ],
+        "rows": [],
+        "prepared": [
+          "begin",
+          "commit"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/rollback",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            184,
+            40
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            184,
+            40
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 182,
+        "code": "export async function rollback(group:string,command:string,qty:number){\n  try{db.transaction(tx=>{\n    tx.update(stock).set({quantity:9}).run()\n    tx.rollback()\n  })} catch {}\n}",
+        "sha256": "bedd8bc46081ec4f4e355bb62a1eda072168e551532fbc18c8ec037747b0c085",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            184,
+            40
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 12,
+        "sql": [
+          "begin",
+          "update \"warehouse_stock\" set \"quantity\" = ?",
+          "rollback"
+        ],
+        "rows": [],
+        "prepared": [
+          "begin",
+          "update \"warehouse_stock\" set \"quantity\" = ?",
+          "rollback"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/rawRead",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            190,
+            6
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 189,
+        "code": "export async function rawRead(group:string,command:string,qty:number){\n  db.all(\"SELECT quantity FROM warehouse_stock\")\n}",
+        "sha256": "df15a85405885a1ca846390750a634fe7d650d5809b928b734d5745464d96dae",
+        "marks": [],
+        "detail": "Drizzle · SQL · all",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 190,
+          "column": 10
+        }
+      },
+      "runtime": {
+        "operation": "SELECT",
+        "remaining": 12,
+        "sql": [
+          "SELECT quantity FROM warehouse_stock"
+        ],
+        "rows": [],
+        "prepared": [
+          "SELECT quantity FROM warehouse_stock"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/tagRead",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            194,
+            6
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 193,
+        "code": "export async function tagRead(group:string,command:string,qty:number){\n  db.get(sql`SELECT quantity FROM ${stock} WHERE sku=${'tea'}`)\n}",
+        "sha256": "5aa2967d7862d4b18872f31501e11338eeaca06f2ee95483c4e5120f5abb74c8",
+        "marks": [],
+        "detail": "Drizzle · SQL · get",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 194,
+          "column": 10
+        }
+      },
+      "runtime": {
+        "operation": "SELECT",
+        "remaining": 12,
+        "sql": [
+          "SELECT quantity FROM \"warehouse_stock\" WHERE sku=?"
+        ],
+        "rows": [],
+        "prepared": [
+          "SELECT quantity FROM \"warehouse_stock\" WHERE sku=?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/raw",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            198,
+            6
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            198,
+            6
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 197,
+        "code": "export async function raw(group:string,command:string,qty:number){\n  db.run(\"UPDATE warehouse_stock SET quantity=9\")\n}",
+        "sha256": "8919a12591b5e8ddf856852d21cf43f58d0f41cf664ed2ec68572f5eac0b6044",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            198,
+            6
+          ]
+        ],
+        "detail": "Drizzle · SQL · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 198,
+          "column": 10
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=9"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "UPDATE warehouse_stock SET quantity=9"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/rawStatic",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            203,
+            6
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            203,
+            6
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 201,
+        "code": "export async function rawStatic(group:string,command:string,qty:number){\n  const statement='UPDATE warehouse_stock SET quantity=9'\n  db.run(sql.raw(statement))\n}",
+        "sha256": "dc0518087ab09f7919adfa37bd564a4e6202a9d3928b45c27612abf020573469",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            203,
+            6
+          ]
+        ],
+        "detail": "Drizzle · SQL · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 203,
+          "column": 10
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=9"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "UPDATE warehouse_stock SET quantity=9"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/tag",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            207,
+            6
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            207,
+            6
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 206,
+        "code": "export async function tag(group:string,command:string,qty:number){\n  db.run(sql`UPDATE warehouse_stock SET quantity=quantity-${qty} WHERE sku=${'tea'}`)\n}",
+        "sha256": "5d109a8bddfe672b51566238bf110b994372180cc44d0b1f6a8c9d6ec0de7068",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            207,
+            6
+          ]
+        ],
+        "detail": "Drizzle · SQL · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 207,
+          "column": 10
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-? WHERE sku=?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "UPDATE warehouse_stock SET quantity=quantity-? WHERE sku=?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/tagTable",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            211,
+            6
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            211,
+            6
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 210,
+        "code": "export async function tagTable(group:string,command:string,qty:number){\n  db.run(sql`UPDATE ${stock} SET quantity=${9}`)\n}",
+        "sha256": "44489708f264328a46af0b468758be60f885eec0acac434721d6105cb35d66dd",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            211,
+            6
+          ]
+        ],
+        "detail": "Drizzle · SQL · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 211,
+          "column": 10
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE \"warehouse_stock\" SET quantity=?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "UPDATE \"warehouse_stock\" SET quantity=?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/computed",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            216,
+            4
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 214,
+        "code": "export async function computed(group:string,command:string,qty:number){\n  const method=group?'update':'delete'\n  ;(db as any)[method](stock).set({quantity:9}).run()\n}",
+        "sha256": "3a7068f39fdd06af5abb9034f4b06d2117adbd5efa6038570ccecf6c82fcc51f",
+        "marks": [
+          [
+            "UNRESOLVED",
+            216,
+            4
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/escaped",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            221,
+            11
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 219,
+        "code": "export async function escaped(group:string,command:string,qty:number){\n  const forward=(input:any)=>input.run()\n  forward(db.update(stock).set({quantity:9}))\n}",
+        "sha256": "9dbba3f089181cd78fa80ae2cc0c8a80a6afbb5ef20b894b57802afc9fbf5ae1",
+        "marks": [
+          [
+            "UNRESOLVED",
+            221,
+            11
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/tableChoice",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            225,
+            21
+          ],
+          [
+            "UNRESOLVED",
+            226,
+            6
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 224,
+        "code": "export async function tableChoice(group:string,command:string,qty:number){\n  const table=group?stock:undefined\n  db.update(table!).set({quantity:9}).run()\n}",
+        "sha256": "55cfb7d8fb2fb447bc8b8b4e0cd26d3a280ef25ae265778296ac11d5b743a7f9",
+        "marks": [
+          [
+            "UNRESOLVED",
+            225,
+            21
+          ],
+          [
+            "UNRESOLVED",
+            226,
+            6
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/unknownTable",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            231,
+            6
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 229,
+        "code": "export async function unknownTable(group:string,command:string,qty:number){\n  const dynamic=sqliteTable(group,{sku:text('sku'),quantity:integer('quantity')})\n  db.update(dynamic).set({quantity:9}).run()\n}",
+        "sha256": "0c5ab63da4ad408577d83a959745915a37f8459b78cfaee65042155187ffa592",
+        "marks": [
+          [
+            "UNRESOLVED",
+            231,
+            6
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/reused",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            237,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            237,
+            5
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 234,
+        "code": "export async function reused(group:string,command:string,qty:number){\n  const q=db.update(stock).set({quantity:9})\n  q.toSQL()\n  q.run()\n}",
+        "sha256": "1419401f335d9aa7506bc66e1c099a2e1fe8d1c5058d958d6da5f0bd1a8a38c9",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            237,
+            5
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/escapedClient",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            242,
+            9
+          ],
+          [
+            "UNRESOLVED",
+            242,
+            12
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 240,
+        "code": "export async function escapedClient(group:string,command:string,qty:number){\n  const apply=(client:any,table:any)=>client.update(table).set({quantity:9}).run()\n  apply(db,stock)\n}",
+        "sha256": "e2c2f898d9feb535185e545e132bf9edd13f2a52cad8a754faaa5c3cfce1c325",
+        "marks": [
+          [
+            "UNRESOLVED",
+            242,
+            9
+          ],
+          [
+            "UNRESOLVED",
+            242,
+            12
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/rawDynamic",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            246,
+            6
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 245,
+        "code": "export async function rawDynamic(group:string,command:string,qty:number){\n  db.run(sql.raw(command))\n}",
+        "sha256": "62b3d71b251754dceceefd64fbac35e8de01f469e812c118154ca184a6d0b25e",
+        "marks": [
+          [
+            "UNRESOLVED",
+            246,
+            6
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/unsafeFragment",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            250,
+            6
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 249,
+        "code": "export async function unsafeFragment(group:string,command:string,qty:number){\n  db.run(sql`UPDATE ${sql.raw(group)} SET quantity=9`)\n}",
+        "sha256": "59cee502928672503821f810c1835bd87236d932f11cf7d79c2fc57b09d50acb",
+        "marks": [
+          [
+            "UNRESOLVED",
+            250,
+            6
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=9"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "UPDATE warehouse_stock SET quantity=9"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/unknownConnection",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            254,
+            21
+          ],
+          [
+            "UNRESOLVED",
+            255,
+            3
+          ],
+          [
+            "UNRESOLVED",
+            255,
+            22
+          ],
+          [
+            "UNRESOLVED",
+            256,
+            3
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 253,
+        "code": "export async function unknownConnection(group:string,command:string,qty:number){\n  const alternative=drizzle(group?'warehouse.db':'archive.db')\n  alternative.update(stock).set({quantity:9}).run()\n  alternative.$client.close()\n}",
+        "sha256": "74aefbc2b6429ca0a7a894b059a92ca553979765f72d262c81c93b1693c6f0d5",
+        "marks": [
+          [
+            "UNRESOLVED",
+            254,
+            21
+          ],
+          [
+            "UNRESOLVED",
+            255,
+            3
+          ],
+          [
+            "UNRESOLVED",
+            255,
+            22
+          ],
+          [
+            "UNRESOLVED",
+            256,
+            3
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/mutablePlan",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            260,
+            14
+          ],
+          [
+            "UNRESOLVED",
+            261,
+            3
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 259,
+        "code": "export async function mutablePlan(group:string,command:string,qty:number){\n  let action=db.update(stock).set({quantity:9})\n  action.run()\n}",
+        "sha256": "5587c623a15657d8b4893b48473a25c064641ab4b1b5ae3a41cfc55326f358f7",
+        "marks": [
+          [
+            "UNRESOLVED",
+            260,
+            14
+          ],
+          [
+            "UNRESOLVED",
+            261,
+            3
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/reflectApply",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            265,
+            57
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            265,
+            57
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 264,
+        "code": "export async function reflectApply(group:string,command:string,qty:number){\n  Reflect.apply(db.update,db,[stock]).set({quantity:9}).run()\n}",
+        "sha256": "2705fc59d64dc328ba50dd5c3cdf97b14e0f392cc451aa8558372ff3f9407f70",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            265,
+            57
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/reflectCall",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            269,
+            61
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            269,
+            61
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 268,
+        "code": "export async function reflectCall(group:string,command:string,qty:number){\n  Reflect.get(db,'update').call(db,stock).set({quantity:9}).run()\n}",
+        "sha256": "18306069732dfdeb67d6ad05a8f6ca2a52ffc97a444fb0f33ec08a6a0ef14b08",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            269,
+            61
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/detached",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            274,
+            42
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            274,
+            42
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 272,
+        "code": "export async function detached(group:string,command:string,qty:number){\n  const write=db.update\n  write.call(db,stock).set({quantity:9}).run()\n}",
+        "sha256": "bc4322fbf95c6e704fe8b1f300b8f7cb65ba9a9e7ec5390d6cdbafec5d3497a1",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            274,
+            42
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/forwardDelete",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "DELETE",
+            278,
+            39
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            278,
+            39
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 277,
+        "code": "export async function forwardDelete(group:string,command:string,qty:number){\n  Reflect.apply(db.delete,db,[stock]).run()\n}",
+        "sha256": "e2182bb13d6cfd49226449c614a76db34aad9f7eccc8b1c1328b06cb0cd27be2",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            278,
+            39
+          ]
+        ],
+        "detail": "Drizzle · DELETE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "DELETE",
+        "remaining": null,
+        "sql": [
+          "delete from \"warehouse_stock\""
+        ],
+        "rows": [
+          "DELETE"
+        ],
+        "prepared": [
+          "delete from \"warehouse_stock\""
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/all",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            282,
+            25
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            282,
+            25
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 281,
+        "code": "export async function all(group:string,command:string,qty:number){\n  await Promise.all([db.update(stock).set({quantity:9})])\n}",
+        "sha256": "7241a54548eb6f0227b3ecf006ef3386f8619c1787667ede6f59603ddf5e361c",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            282,
+            25
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · Promise.all",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/clientExec",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            286,
+            14
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            286,
+            14
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 285,
+        "code": "export async function clientExec(group:string,command:string,qty:number){\n  db.$client.exec('UPDATE warehouse_stock SET quantity=9')\n}",
+        "sha256": "3aad3a6b4ce949838152b08faec2a61f26b3c4c331f884a12de1663d81bf6b6b",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            286,
+            14
+          ]
+        ],
+        "detail": "Drizzle · SQL · $client.exec",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 286,
+          "column": 19
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=9"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": []
+      }
+    },
+    {
+      "id": "database/drizzle/clientPrepared",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 289,
+        "code": "export async function clientPrepared(group:string,command:string,qty:number){\n  db.$client.prepare('DELETE FROM warehouse_stock')\n}",
+        "sha256": "fab2a7184f5d2c75a2fc5a794b6016052d5ce49292950ad4192a9662363eacf3",
+        "marks": []
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": [],
+        "rows": [],
+        "prepared": [
+          "DELETE FROM warehouse_stock"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/clientRead",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            294,
+            55
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 293,
+        "code": "export async function clientRead(group:string,command:string,qty:number){\n  db.$client.prepare('SELECT * FROM warehouse_stock').get()\n}",
+        "sha256": "36d916c6839b16286f5acbbd7504714cec5d6a27f9a560999e9d51d703e0dabc",
+        "marks": [],
+        "detail": "Drizzle · SQL · $client.get",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 294,
+          "column": 22
+        }
+      },
+      "runtime": {
+        "operation": "SELECT",
+        "remaining": 12,
+        "sql": [
+          "SELECT * FROM warehouse_stock"
+        ],
+        "rows": [],
+        "prepared": [
+          "SELECT * FROM warehouse_stock"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/physicalAlias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            300,
+            8
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            300,
+            8
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 297,
+        "code": "export async function physicalAlias(group:string,command:string,qty:number){\n  const client=db.$client\n  const stmt=client.prepare('UPDATE warehouse_stock SET quantity=?')\n  stmt.run(9)\n}",
+        "sha256": "b13fc2f42f3f3b761abaec962f345c7ccffcc1f1703dd84810c54d7a1785f06c",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            300,
+            8
+          ]
+        ],
+        "detail": "Drizzle · SQL · $client.run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 299,
+          "column": 29
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "UPDATE warehouse_stock SET quantity=?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/clientUnknown",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            304,
+            14
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 303,
+        "code": "export async function clientUnknown(group:string,command:string,qty:number){\n  db.$client.exec(command)\n}",
+        "sha256": "6d3e190497a3c406db54e3014639dc1c4a7990a8bb3a9b6f5fe6fa3547893a7c",
+        "marks": [
+          [
+            "UNRESOLVED",
+            304,
+            14
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": []
+      }
+    },
+    {
+      "id": "database/drizzle/mutated",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            310,
+            5
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            310,
+            5
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 307,
+        "code": "export async function mutated(group:string,command:string,qty:number){\n  const q=db.update(stock).set({quantity:9})\n  q.where(eq(stock.sku,'tea'))\n  q.run()\n}",
+        "sha256": "4319e446e3526bcc0079247050a2412c06fcbc30211a74029a9c1369d19438a6",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            310,
+            5
+          ]
+        ],
+        "detail": "Drizzle · UPDATE warehouse_stock · run",
+        "origin": {
+          "file": "src/catalog/drizzle.ts",
+          "line": 4,
+          "column": 25
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ? where \"warehouse_stock\".\"sku\" = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/drizzle/uncertainVector",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            314,
+            15
+          ],
+          [
+            "UNRESOLVED",
+            315,
+            3
+          ],
+          [
+            "UNRESOLVED",
+            315,
+            17
+          ],
+          [
+            "UNRESOLVED",
+            315,
+            27
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/drizzle.ts",
+        "line": 313,
+        "code": "export async function uncertainVector(group:string,command:string,qty:number){\n  const args=[stock]\n  Reflect.apply(db.update,db,args).set({quantity:9}).run()\n}",
+        "sha256": "2f689980c07a7320948b6fa6aeef5d480a97aa851f1a287eed25d01d2ec50256",
+        "marks": [
+          [
+            "UNRESOLVED",
+            314,
+            15
+          ],
+          [
+            "UNRESOLVED",
+            315,
+            3
+          ],
+          [
+            "UNRESOLVED",
+            315,
+            17
+          ],
+          [
+            "UNRESOLVED",
+            315,
+            27
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ],
+        "rows": [
+          "UPDATE"
+        ],
+        "prepared": [
+          "update \"warehouse_stock\" set \"quantity\" = ?"
+        ]
+      }
+    },
+    {
       "id": "database/aiosqlite/open_only",
       "observed": {
         "classification": "none",
@@ -28493,5 +32270,5 @@
       }
     }
   ],
-  "sha256": "244dd058a17d1c3026bc2636632f5f5795635a3327c5af3ac0f682f3d79d4f7d"
+  "sha256": "5a7e9dac5102c1567668e696abe1f4976300c156b112476f9855e909e28717e2"
 }

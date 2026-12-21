@@ -185,3 +185,12 @@ test('changing a method probe cannot drop a receiver or promote candidates to ce
   assert.deepEqual(compareEvaluations(base,other).regressions.map(r=>r.reason).sort(),
     ['language-evidence-changed','runtime-replaced','source-replaced'])
 })
+
+test('retained builder preparation, execution and committed effects are compared independently',()=>{
+  const other=copy()
+  other.get('database/drizzle/clientPrepared').runtime.prepared=[]
+  other.get('drizzle-audit/rolledBack').observed.runtime[4]++
+  other.get('drizzle-audit/twiceAwait').observed.sites.pop()
+  assert.deepEqual(compareEvaluations(base,other).regressions.map(r=>r.reason).sort(),
+    ['language-evidence-changed','runtime-replaced','runtime-replaced'])
+})

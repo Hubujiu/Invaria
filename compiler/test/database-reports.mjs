@@ -11,6 +11,7 @@ import {cases as kysely,specimen} from './kysely-cases.mjs'
 import * as tags from './tag-cases.mjs'
 import * as builders from './builder-cases.mjs'
 import * as knex from './knex-cases.mjs'
+import * as drizzle from './drizzle-cases.mjs'
 import * as aio from './aiosqlite-cases.mjs'
 import * as jdbc from './jdbc-cases.mjs'
 import * as go from './gosql-cases.mjs'
@@ -24,6 +25,7 @@ const suites=[
   ['tag',tags.cases,tags.probes],
   ['builder',builders.cases,builders.probes],
   ['knex',knex.cases,knex.probes],
+  ['drizzle',drizzle.cases,drizzle.probes],
   ['aiosqlite',aio.cases,[aio.probes,aio.actual]],
   ['jdbc',jdbc.cases,jdbc.probes],['gosql',go.cases,go.probes],
   ['rusqlite',rust.cases,rust.probes],
@@ -91,6 +93,11 @@ for(const [name,cases,source] of suites){
   const bytes=fs.readFileSync(path.join(input,file))
   const data=JSON.parse(bytes)
   const summary=check(data,cases)
+  if(name==='drizzle'){
+    drizzle.verifyEvidence(data)
+    if(mode!=='--verify')assert.deepEqual(fs.readFileSync(path.join(input,'drizzle-audit.json')),
+      fs.readFileSync(path.join(root,'compiler/eval/drizzle-audit-runtime.json')),'Drizzle supplemental runtime changed')
+  }
   if(name==='knex'||name==='builder')
     assert.equal(data.knex,JSON.parse(fs.readFileSync(path.join(root,'package.json'))).devDependencies.knex)
   if(name==='rusqlite'){

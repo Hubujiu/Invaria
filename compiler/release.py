@@ -259,6 +259,7 @@ def full(dest,assets,tarball):
     (dest/'package.json').write_text(json.dumps(p,ensure_ascii=False,indent=2)+'\n')
     js(dest,'ci')
     js(dest/'integrations/mcp','ci')
+    js(dest/'compiler/test/drizzle','ci')
     check_evaluation(dest,outputs=False)
     vendor(dest,assets)
     reports(dest)

@@ -13,6 +13,7 @@
 ```sh
 # 源码检出后安装
 npm ci --ignore-scripts
+npm ci --prefix compiler/test/drizzle --ignore-scripts --no-audit
 python3 -I compiler/setup.py
 
 # 完整离线包已附 npm 依赖。解压后用下面一行替代上面两行

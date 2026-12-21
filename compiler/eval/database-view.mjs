@@ -1,7 +1,7 @@
 import { attempts, summarize } from './database-observations.mjs'
 
 const labels={sqlalchemy:'SQLAlchemy','async-sqlalchemy':'SQLAlchemy 异步',kysely:'Kysely',tag:'Node SQLTagStore',
-  builder:'Knex 注入',knex:'Knex 直连',aiosqlite:'aiosqlite',jdbc:'Java JDBC',gosql:'Go database/sql',
+  builder:'Knex 注入',knex:'Knex 直连',drizzle:'Drizzle SQLite',aiosqlite:'aiosqlite',jdbc:'Java JDBC',gosql:'Go database/sql',
   rusqlite:'Rust rusqlite','c-sql':'C SQLite','cpp-sql':'C++ SQLite'}
 const title=name=>Object.hasOwn(labels,name)?labels[name]:name
 const stats=rows=>Array.from(summarize(rows).groups).sort(([a],[b])=>a<b?-1:a>b?1:0)
@@ -46,6 +46,7 @@ function source(s,sites,esc) {
 const quantity=n=>n===null?'无记录':n+' 件'
 function trace(r,esc) {
   const parts=[]
+  if(r.prepared!==undefined)parts.push(`<small>已准备 ${r.prepared.length} 条语句。下方只列实际执行的 SQL。</small>`)
   if(r.sql!==undefined){
     const commands=r.sql.map(x=>Array.isArray(x)?x[0]+'  '+JSON.stringify(x[1]):x)
     parts.push(commands.length?`<ol class="statements">${commands.map(sql=>`<li><code>${esc(sql)}</code></li>`).join('')}</ol>`:

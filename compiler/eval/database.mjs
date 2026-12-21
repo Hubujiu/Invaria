@@ -10,6 +10,7 @@ import * as kysely from '../test/kysely-cases.mjs'
 import * as tags from '../test/tag-cases.mjs'
 import * as builder from '../test/builder-cases.mjs'
 import * as knex from '../test/knex-cases.mjs'
+import * as drizzle from '../test/drizzle-cases.mjs'
 import * as aio from '../test/aiosqlite-cases.mjs'
 import * as jdbc from '../test/jdbc-cases.mjs'
 import * as go from '../test/gosql-cases.mjs'
@@ -82,6 +83,7 @@ export function database(record) {
   shared('tag',tags)
   shared('builder',builder)
   shared('knex',knex)
+  shared('drizzle',drizzle)
   shared('aiosqlite',aio)
   const mixed=reader(fixture('jdbc').input)({...injected,...nativeSources,
     [jdbc.file]:jdbc.probes,[go.file]:go.probes,[rust.file]:rust.probes})

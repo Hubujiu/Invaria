@@ -73,10 +73,10 @@ export function linkSQLite(facts,tables,queries) {
       problem(site,(targets?'Ambiguous':'Unresolved')+' SQLite table '+table)
       return
     }
+    if(ambiguous&&database&&databases.get(targets[0].id)!==database)return
     facts.accesses.push({file,line,column,end,from,binding:targets[0].id,kind,method,
       resolution:'sqlite',...(database?{database}:{}),...(site.proof?{proof:site.proof}:{})})
   }
-  for(const t of tables)resolve(t,t)
   const reviewed=new Set()
   reviewArguments(queries,index,(q,message)=>{
     reviewed.add(location(q))
@@ -87,11 +87,22 @@ export function linkSQLite(facts,tables,queries) {
     problem(q,'Unbound database client in a SQLite source group requires review')
   }
   queries=queries.filter(q=>!q.unbound)
-  const clients=[...facts.symbols.filter(s=>s.storage==='sqlalchemy-engine'),...facts.accesses.filter(a=>a.database)]
+  const bound=facts.accesses.filter(a=>a.database)
+  const clients=[...facts.symbols.filter(s=>s.storage==='sqlalchemy-engine'),...bound,...tables.filter(t=>t.database)]
   const domains=new Set([...queries,...clients].map(q=>q.database))
-  if(domains.size>1 || clients.filter(s=>s.storage==='sqlalchemy-engine' && s.database===':memory:').length>1) {
+  const ambiguous=domains.size>1 || clients.filter(s=>s.storage==='sqlalchemy-engine' && s.database===':memory:').length>1
+  if(ambiguous) {
     for(const client of clients)problem(client,'Multiple SQLite databases require review')
   }
+  // A builder's table spelling cannot identify one of two physical files.
+  // Keep a known write if a direct ORM binding independently establishes
+  // the same database. Adding a second file must not erase that evidence.
+  const databases=new Map()
+  if(ambiguous)for(const {binding,database} of bound){
+    if(!databases.has(binding))databases.set(binding,database)
+    else if(databases.get(binding)!==database)databases.set(binding,null)
+  }
+  for(const t of tables)resolve(t,t)
   if(!queries.length) return
   if(domains.size!==1 || !index.size) {
     const reason=domains.size!==1?'Multiple SQLite databases require review':'Missing SQLite table declarations'
