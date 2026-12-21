@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { root } from '../lib/repository.mjs';
+import { checkout,inspect,root,withArchive } from '../lib/repository.mjs';
 import { regressionEngine,runRegressions } from '../lib/regression-runner.mjs';
 import { readRecipeFile,normalizeRecipes,recipeOracle,executeRecipes,validRecipeReport,regressionFile } from '../lib/regression.mjs';
-import { createShop } from '../orbit-shop/src/shop.mjs';
-import { memoryStock } from '../orbit-shop/src/inventory/memory.mjs';
 
 const cases=readRecipeFile(JSON.parse(readFileSync(join(root,'examples/quality-policy.json'))));
 test('handoff accepts only bounded inputs, no imported program, pass state, duplicate or impossible cancellation',()=>{
@@ -20,6 +19,14 @@ test('handoff accepts only bounded inputs, no imported program, pass state, dupl
     assert.throws(()=>normalizeRecipes([{...cases[0],...field}]));
 });
 test('regression observations check balances, payment, quantities and idempotence under a range of inputs',async()=>{
+  // Load the pinned modules synchronously before withArchive removes its temporary clone.
+  const {createShop,memoryStock}=withArchive(dir=>{
+    const {base}=JSON.parse(readFileSync(join(root,'vendor/orbit-evidence.json'))).revisions;
+    checkout(dir,base.commit);
+    assert.equal(inspect(dir,base.commit).fingerprint,base.fingerprint);
+    const load=createRequire(join(dir,'package.json'));
+    return {createShop:load('./src/shop.mjs').createShop,memoryStock:load('./src/inventory/memory.mjs').memoryStock};
+  });
   const inputs=[];
   for(const stock of [0,1,2,3,5,8,999])for(const qty of [1,2,3,5,999]){
     for(const {scenario} of cases){

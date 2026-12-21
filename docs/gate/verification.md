@@ -175,4 +175,12 @@ unshare -Ucn npm run benchmark
 
 `test:reports` 内置哈希、场景、图和结果一致性检查。要额外复验 SARIF，准备 `jsonschema` 与上述官方 schema，运行 `python3 -I compiler/test/reports.py --sarif-schema /path/to/sarif-schema-2.1.0.json`。`--record` 专供维护者在确认可信输出后刷新证据，会替换现有记录。[离线发行物](release.md)的复验从包含项目源码的工作目录执行 `unshare -Ucn bash compiler/test/distribution.sh /path/to/releases --full`，参数目录应包含校验清单和四件发行物。
 
-单独复验 552 项源码仓回归时，请从源码仓库运行 `npm test`。完整离线包的 `npm test` 仅包含编译器核心测试。历史测试用到旧项目和额外的冻结样本，需要把 `INVARIA_TEST_PYTHON` 和 `INVARIA_UNIVERSAL_PYTHON` 指向安装了 `skills/invaria-flow/requirements-universal.txt` 的 CPython 3.12，`INVARIA_GO` 指向 Go SDK 中的 `go`。隔离环境还要启用本地回环接口。没有选中这套 Python 依赖时，本次初跑通过 395 项、跳过 71 项。指定依赖后重跑，466 项通过、零跳过。检查结果时请同时核对 `fail` 和 `skipped`。
+## 在新克隆和带历史样本的目录中重跑
+
+源码仓中的 `npm test` 同时覆盖编译器和历史工作台。它需要上文的编译器依赖，历史解析器另需安装了 `skills/invaria-flow/requirements-universal.txt` 的 CPython 3.12，将 `INVARIA_TEST_PYTHON` 和 `INVARIA_UNIVERSAL_PYTHON` 都指向该解释器，`INVARIA_GO` 指向 Go SDK 中的 `go`。本地服务测试用回环接口。完整离线发行包中同名的 `npm test` 只运行编译器核心测试。
+
+- [新克隆](evidence/regression-clean.txt)没有 Orbit Shop 工作目录、Saleor 历史和外部 HTTP 样本。552 项中 540 项通过，12 项因缺少外部样本跳过，零失败。锁与事务的行号、摘要检查复用随仓提供的两份 Saleor 源码归档，Orbit Shop 回归从本地 Git 包临时检出指定提交并核对指纹。
+- [完整样本](evidence/regression.txt)通过 552 项，零失败、零跳过。增加的 12 项中，6 项直接核对 Saleor 固定提交、历史差异和源位置，另 6 项对照外部 HTTP 源码。两轮均在只保留回环接口的网络隔离环境下执行。
+- 最初在 `e190af7` 从空目录运行时有四项失败。三项只读取了精简索引，另一项在加载时依赖本地 Orbit Shop 目录，导致该测试文件的三条用例只记为一次加载失败。修复后沿用原断言，错误版本、内容冲突和源码缺失仍会使测试失败。
+
+若要重跑全部 552 项，在可信工具仓根目录执行 `node scripts/restore-demo.mjs --saleor` 准备历史示例。首次准备 Saleor 会访问 GitHub，已有固定副本时脚本保留该目录。按 `model/interface-cases.json` 的版本、文件相对路径和摘要，在 `output/holdouts/` 或 `INVARIA_HTTP_COPIES` 指定的目录中放置 `mdn-library`、`node-cloud`、`go-cloud`、`go-wiki`、`go-outyet`、`fastapi` 六组源码共 22 份文件。无需安装或执行这些外部项目。准备好后再断网运行 `npm test`，同时核对 `fail` 和 `skipped`。复验现行库存编译器与地图使用 `npm run verify:all`，无需这些历史项目。

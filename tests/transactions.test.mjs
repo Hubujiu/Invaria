@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
 import { project } from '../model/saleor.mjs';
 import { transactions, transactionReferences } from '../model/transactions.mjs';
 import { root } from '../lib/repository.mjs';
+import { saleorSnapshot } from './saleor-snapshot.mjs';
 
-const snapshot=JSON.parse(gunzipSync(readFileSync(join(root,'vendor/saleor-index.json.gz'))));
+const snapshot=saleorSnapshot();
 const repo=join(root,'output','sources','saleor');
 const haveGit=existsSync(join(repo,'.git'));
 const paths=Object.values(transactions).flatMap(c=>c.paths);

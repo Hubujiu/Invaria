@@ -8,6 +8,7 @@ import { gunzipSync } from 'node:zlib';
 import { root } from '../lib/repository.mjs';
 import { project } from '../model/saleor.mjs';
 import { transactions } from '../model/transactions.mjs';
+import { saleorSnapshot } from './saleor-snapshot.mjs';
 
 // Deterministic artifact checks for the normal offline test suite. The live
 // two-session experiment is deliberately an explicit scripts/prove-locks.py run.
@@ -26,7 +27,7 @@ const newRows = [1, 1, 1];
 
 test('lock proof uses the pinned migrations, source files, runner and disposable cluster helper', () => {
   const db = archive('saleor-postgres.json.gz');
-  const index = archive('saleor-index.json.gz');
+  const index = saleorSnapshot();
   assert.equal(proof.ok, true);
   assert.equal(proof.pin, project.pin);
   assert.equal(proof.pin, index.rev);
