@@ -1,0 +1,478 @@
+{
+  "typescript": "5.9.3",
+  "node": "v24.22.3",
+  "ts": {
+    "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+    "balances": {
+      "aliasMethod": [
+        9,
+        11
+      ],
+      "aliasReceiver": [
+        9,
+        11
+      ],
+      "applyAlias": [
+        9,
+        11
+      ],
+      "assign": [
+        3,
+        -2
+      ],
+      "bind": [
+        9,
+        11
+      ],
+      "bindAlias": [
+        9,
+        11
+      ],
+      "bindClosure": [
+        9,
+        11
+      ],
+      "bindInherited": [
+        9,
+        11
+      ],
+      "bindLookup": [
+        9,
+        11
+      ],
+      "bindNow": [
+        9,
+        11
+      ],
+      "bindOptional": [
+        9,
+        11
+      ],
+      "boundObject": [
+        9,
+        11
+      ],
+      "conditionalRead": [
+        11,
+        11
+      ],
+      "conditionalSetter": [
+        3,
+        3
+      ],
+      "destructure": [
+        11,
+        10
+      ],
+      "destructuredMethod": [
+        9,
+        11
+      ],
+      "detached": [
+        9,
+        11
+      ],
+      "direct": [
+        9,
+        11
+      ],
+      "entry": [
+        9,
+        9
+      ],
+      "entryBind": [
+        9,
+        9
+      ],
+      "entryWrapped": [
+        9,
+        9
+      ],
+      "erasedGetter": [
+        11,
+        10
+      ],
+      "erasedSetter": [
+        3,
+        -2
+      ],
+      "frozen": [
+        9,
+        11
+      ],
+      "getter": [
+        11,
+        10
+      ],
+      "getterOptional": [
+        11,
+        10
+      ],
+      "getterReflect": [
+        11,
+        10
+      ],
+      "lookup": [
+        9,
+        11
+      ],
+      "mapBound": [
+        3,
+        -2
+      ],
+      "mapLookup": [
+        3,
+        -2
+      ],
+      "mapPartial": [
+        3,
+        -2
+      ],
+      "mapPrototype": [
+        3,
+        -2
+      ],
+      "mapRead": [
+        12,
+        12
+      ],
+      "mapReadLookup": [
+        12,
+        12
+      ],
+      "mutable": [
+        9,
+        11
+      ],
+      "nested": [
+        9,
+        11
+      ],
+      "objectErased": [
+        9,
+        11
+      ],
+      "objectGetter": [
+        11,
+        10
+      ],
+      "objectLookupErased": [
+        9,
+        11
+      ],
+      "objectMethod": [
+        9,
+        11
+      ],
+      "objectOptional": [
+        9,
+        11
+      ],
+      "objectSetter": [
+        3,
+        -2
+      ],
+      "optional": [
+        9,
+        11
+      ],
+      "otherReceiver": [
+        9,
+        11
+      ],
+      "readModifyWrite": [
+        15,
+        13
+      ],
+      "reflectAlias": [
+        11,
+        10
+      ],
+      "reflectBuiltin": [
+        11,
+        10
+      ],
+      "reflectOwner": [
+        3,
+        -2
+      ],
+      "reflectSetter": [
+        3,
+        -2
+      ],
+      "reflected": [
+        9,
+        11
+      ],
+      "repeatBound": [
+        6,
+        10
+      ],
+      "repeatLookup": [
+        6,
+        10
+      ],
+      "repeatMethod": [
+        6,
+        10
+      ],
+      "selector": [
+        9,
+        9
+      ],
+      "setter": [
+        3,
+        -2
+      ],
+      "spread": [
+        11,
+        10
+      ],
+      "thirdReceiver": [
+        9,
+        11
+      ],
+      "unknownGetter": [
+        11,
+        11
+      ]
+    }
+  },
+  "js": {
+    "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+    "balances": {
+      "aliasMethod": [
+        9,
+        11
+      ],
+      "aliasReceiver": [
+        9,
+        11
+      ],
+      "applyAlias": [
+        9,
+        11
+      ],
+      "assign": [
+        3,
+        -2
+      ],
+      "bind": [
+        9,
+        11
+      ],
+      "bindAlias": [
+        9,
+        11
+      ],
+      "bindClosure": [
+        9,
+        11
+      ],
+      "bindInherited": [
+        9,
+        11
+      ],
+      "bindLookup": [
+        9,
+        11
+      ],
+      "bindNow": [
+        9,
+        11
+      ],
+      "bindOptional": [
+        9,
+        11
+      ],
+      "boundObject": [
+        9,
+        11
+      ],
+      "conditionalRead": [
+        11,
+        11
+      ],
+      "conditionalSetter": [
+        3,
+        3
+      ],
+      "destructure": [
+        11,
+        10
+      ],
+      "destructuredMethod": [
+        9,
+        11
+      ],
+      "detached": [
+        9,
+        11
+      ],
+      "direct": [
+        9,
+        11
+      ],
+      "entry": [
+        9,
+        9
+      ],
+      "entryBind": [
+        9,
+        9
+      ],
+      "entryWrapped": [
+        9,
+        9
+      ],
+      "erasedGetter": [
+        11,
+        10
+      ],
+      "erasedSetter": [
+        3,
+        -2
+      ],
+      "frozen": [
+        9,
+        11
+      ],
+      "getter": [
+        11,
+        10
+      ],
+      "getterOptional": [
+        11,
+        10
+      ],
+      "getterReflect": [
+        11,
+        10
+      ],
+      "lookup": [
+        9,
+        11
+      ],
+      "mapBound": [
+        3,
+        -2
+      ],
+      "mapLookup": [
+        3,
+        -2
+      ],
+      "mapPartial": [
+        3,
+        -2
+      ],
+      "mapPrototype": [
+        3,
+        -2
+      ],
+      "mapRead": [
+        12,
+        12
+      ],
+      "mapReadLookup": [
+        12,
+        12
+      ],
+      "mutable": [
+        9,
+        11
+      ],
+      "nested": [
+        9,
+        11
+      ],
+      "objectErased": [
+        9,
+        11
+      ],
+      "objectGetter": [
+        11,
+        10
+      ],
+      "objectLookupErased": [
+        9,
+        11
+      ],
+      "objectMethod": [
+        9,
+        11
+      ],
+      "objectOptional": [
+        9,
+        11
+      ],
+      "objectSetter": [
+        3,
+        -2
+      ],
+      "optional": [
+        9,
+        11
+      ],
+      "otherReceiver": [
+        9,
+        11
+      ],
+      "readModifyWrite": [
+        15,
+        13
+      ],
+      "reflectAlias": [
+        11,
+        10
+      ],
+      "reflectBuiltin": [
+        11,
+        10
+      ],
+      "reflectOwner": [
+        3,
+        -2
+      ],
+      "reflectSetter": [
+        3,
+        -2
+      ],
+      "reflected": [
+        9,
+        11
+      ],
+      "repeatBound": [
+        6,
+        10
+      ],
+      "repeatLookup": [
+        6,
+        10
+      ],
+      "repeatMethod": [
+        6,
+        10
+      ],
+      "selector": [
+        9,
+        9
+      ],
+      "setter": [
+        3,
+        -2
+      ],
+      "spread": [
+        11,
+        10
+      ],
+      "thirdReceiver": [
+        9,
+        11
+      ],
+      "unknownGetter": [
+        11,
+        11
+      ]
+    }
+  }
+}

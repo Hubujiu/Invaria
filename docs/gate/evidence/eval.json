@@ -2,13 +2,13 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 555,
-    "sha256": "ab74dc74537df78b99ed25e925912db71acea8aada3bd0992ad3e7cc84cf5ac1",
-    "manifest": "c955312b3273d7698a7ad80c6157bc7fd4476785aa4ab14a0bb2494df5ac7892",
+    "files": 564,
+    "sha256": "cc0695b0acfb76fc24ac09470518af1fda7a65af28406a6d37f3de21df696963",
+    "manifest": "637aa8b413b82b49b10a9c3b4df99cc0deefabfb96b8f0642e66d0a366b66f9c",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
   "summary": {
-    "passed": 1154,
+    "passed": 1270,
     "failed": 0,
     "categories": {
       "jvm": 76,
@@ -17,6 +17,8 @@
       "native": 44,
       "probe-python": 20,
       "probe-csharp": 60,
+      "probe-typescript": 58,
+      "probe-javascript": 58,
       "policy": 45,
       "navigation": 38,
       "stock": 8,
@@ -6762,6 +6764,2808 @@
           "accepted",
           9,
           "accepted",
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/entry",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 3,
+        "end": 5,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#entry",
+            "src/inventory/api.ts#Reserve",
+            "4:3",
+            "direct",
+            null,
+            null
+          ]
+        ],
+        "gate": [],
+        "runtime": [
+          9,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/entryBind",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 6,
+        "end": 9,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#entryBind",
+            "src/inventory/api.ts#Reserve",
+            "8:3",
+            "reflection",
+            "Function.bind · Reserve",
+            "src/orders/checkout.ts:7:11"
+          ]
+        ],
+        "gate": [],
+        "runtime": [
+          9,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/entryWrapped",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 10,
+        "end": 14,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#run@12.13",
+            "src/inventory/api.ts#Reserve",
+            "12:17",
+            "reflection",
+            "Function.bind · Reserve",
+            "src/orders/checkout.ts:11:11"
+          ]
+        ],
+        "gate": [],
+        "runtime": [
+          9,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/direct",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 15,
+        "end": 18,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#direct",
+            "src/inventory/api.ts#take@11.28",
+            "17:3",
+            "dispatch",
+            "Writer.take",
+            null
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@17:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/optional",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 19,
+        "end": 22,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#optional",
+            "src/inventory/api.ts#take@11.28",
+            "21:3",
+            "dispatch",
+            "Writer.take",
+            null
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@21:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/reflected",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 23,
+        "end": 26,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#reflected",
+            "src/inventory/api.ts#take@11.28",
+            "25:3",
+            "reflection",
+            "Reflect.apply · Writer.take",
+            null
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@25:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/aliasReceiver",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 27,
+        "end": 31,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#aliasReceiver",
+            "src/inventory/api.ts#take@11.28",
+            "30:3",
+            "reflection",
+            "Reflect.apply · Writer.take",
+            "src/orders/checkout.ts:30:17"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@30:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/aliasMethod",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 32,
+        "end": 36,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#aliasMethod",
+            "src/inventory/api.ts#take@11.28",
+            "35:3",
+            "reflection",
+            "Reflect.apply · Writer.take",
+            "src/orders/checkout.ts:34:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@35:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/lookup",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 37,
+        "end": 41,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#lookup",
+            "src/inventory/api.ts#take@11.28",
+            "40:3",
+            "reflection",
+            "Function.call · Writer.take",
+            "src/orders/checkout.ts:39:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@40:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/bind",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 42,
+        "end": 46,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#bind",
+            "src/inventory/api.ts#take@11.28",
+            "45:3",
+            "reflection",
+            "Function.bind · Writer.take",
+            "src/orders/checkout.ts:44:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@45:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/bindOptional",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 47,
+        "end": 51,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#bindOptional",
+            "src/inventory/api.ts#take@11.28",
+            "50:3",
+            "reflection",
+            "Function.bind · Writer.take",
+            "src/orders/checkout.ts:49:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@50:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/bindNow",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 52,
+        "end": 55,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#bindNow",
+            "src/inventory/api.ts#take@11.28",
+            "54:3",
+            "reflection",
+            "Function.bind · Writer.take",
+            "src/orders/checkout.ts:54:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@54:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/bindLookup",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 56,
+        "end": 60,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#bindLookup",
+            "src/inventory/api.ts#take@11.28",
+            "59:3",
+            "reflection",
+            "Function.bind · Writer.take",
+            "src/orders/checkout.ts:58:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@59:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/bindAlias",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 61,
+        "end": 66,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#bindAlias",
+            "src/inventory/api.ts#take@11.28",
+            "65:3",
+            "reflection",
+            "Function.bind · Writer.take",
+            "src/orders/checkout.ts:63:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@65:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/bindClosure",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 67,
+        "end": 72,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#run@70.13",
+            "src/inventory/api.ts#take@11.28",
+            "70:17",
+            "reflection",
+            "Function.bind · Writer.take",
+            "src/orders/checkout.ts:69:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@70:17"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/bindInherited",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 73,
+        "end": 77,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#bindInherited",
+            "src/inventory/api.ts#inherited@6.3",
+            "76:3",
+            "reflection",
+            "Function.bind · Base.inherited",
+            "src/orders/checkout.ts:75:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@76:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/boundObject",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 78,
+        "end": 82,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#boundObject",
+            "src/inventory/api.ts#withdraw@14.3",
+            "81:3",
+            "reflection",
+            "Function.bind · object.withdraw",
+            "src/orders/checkout.ts:80:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@81:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/objectMethod",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 83,
+        "end": 86,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#objectMethod",
+            "src/inventory/api.ts#withdraw@14.3",
+            "85:3",
+            "reflection",
+            "Reflect.apply · object.withdraw",
+            "src/orders/checkout.ts:85:17"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@85:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/objectOptional",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 87,
+        "end": 90,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#objectOptional",
+            "src/inventory/api.ts#withdraw@14.3",
+            "89:3",
+            "reflection",
+            "Reflect.get · object.withdraw",
+            "src/orders/checkout.ts:89:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@89:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/objectErased",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 91,
+        "end": 94,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#objectErased",
+            "src/inventory/api.ts#withdraw@14.3",
+            "93:3",
+            "dispatch",
+            "object.withdraw",
+            "src/orders/checkout.ts:93:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@93:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/objectLookupErased",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 95,
+        "end": 98,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#objectLookupErased",
+            "src/inventory/api.ts#withdraw@14.3",
+            "97:3",
+            "reflection",
+            "Reflect.get · object.withdraw",
+            "src/orders/checkout.ts:97:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@97:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/nested",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 99,
+        "end": 102,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#nested",
+            "src/inventory/api.ts#take@20.39",
+            "101:3",
+            "reflection",
+            "Reflect.apply · object.take",
+            "src/orders/checkout.ts:101:17"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@101:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/setter",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 103,
+        "end": 106,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#setter",
+            "src/inventory/api.ts#units@8.3",
+            "105:3",
+            "dispatch",
+            "set units",
+            "src/inventory/api.ts:8:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@105:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/reflectSetter",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 107,
+        "end": 110,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#reflectSetter",
+            "src/inventory/api.ts#units@8.3",
+            "109:3",
+            "reflection",
+            "Reflect.set · set units",
+            "src/inventory/api.ts:8:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@109:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/erasedSetter",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 111,
+        "end": 114,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#erasedSetter",
+            "src/inventory/api.ts#units@8.3",
+            "113:3",
+            "dispatch",
+            "set units",
+            "src/inventory/api.ts:8:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@113:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/objectSetter",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 115,
+        "end": 118,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#objectSetter",
+            "src/inventory/api.ts#units@17.3",
+            "117:3",
+            "reflection",
+            "Reflect.set · set units",
+            "src/inventory/api.ts:17:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@117:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/getter",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 119,
+        "end": 122,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#getter",
+            "src/inventory/api.ts#charged@9.3",
+            "121:8",
+            "dispatch",
+            "get charged",
+            "src/inventory/api.ts:9:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@121:8"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/getterOptional",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 123,
+        "end": 126,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#getterOptional",
+            "src/inventory/api.ts#charged@9.3",
+            "125:8",
+            "dispatch",
+            "get charged",
+            "src/inventory/api.ts:9:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@125:8"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/getterReflect",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 127,
+        "end": 130,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#getterReflect",
+            "src/inventory/api.ts#charged@9.3",
+            "129:3",
+            "reflection",
+            "Reflect.get · get charged",
+            "src/inventory/api.ts:9:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@129:3"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/erasedGetter",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 131,
+        "end": 134,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#erasedGetter",
+            "src/inventory/api.ts#charged@9.3",
+            "133:8",
+            "dispatch",
+            "get charged",
+            "src/inventory/api.ts:9:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@133:8"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/objectGetter",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 135,
+        "end": 138,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#objectGetter",
+            "src/inventory/api.ts#charged@18.3",
+            "137:3",
+            "reflection",
+            "Reflect.get · get charged",
+            "src/inventory/api.ts:18:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@137:3"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/readModifyWrite",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 139,
+        "end": 142,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#readModifyWrite",
+            "src/inventory/api.ts#units@7.3",
+            "141:3",
+            "dispatch",
+            "get units",
+            "src/inventory/api.ts:7:3"
+          ],
+          [
+            "src/orders/checkout.ts#readModifyWrite",
+            "src/inventory/api.ts#units@8.3",
+            "141:3",
+            "dispatch",
+            "set units",
+            "src/inventory/api.ts:8:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@141:3",
+          "PRIVATE_ENTRY@141:3"
+        ],
+        "runtime": [
+          15,
+          13
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/mapBound",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 143,
+        "end": 146,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#mapBound",
+            "write.set",
+            "145:3",
+            "reflection",
+            "Function.bind · Map.set",
+            "src/orders/checkout.ts:144:14"
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE@145:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/mapPartial",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 147,
+        "end": 151,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#mapPartial",
+            "write.set",
+            "150:3",
+            "reflection",
+            "Function.bind · Map.set",
+            "src/orders/checkout.ts:148:14"
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE@150:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/mapPrototype",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 152,
+        "end": 155,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#mapPrototype",
+            "write.set",
+            "154:3",
+            "reflection",
+            "Function.bind · Map.set",
+            "src/orders/checkout.ts:153:14"
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE@154:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/mapLookup",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 156,
+        "end": 159,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#mapLookup",
+            "write.set",
+            "158:3",
+            "reflection",
+            "Reflect.apply · Map.set",
+            "src/orders/checkout.ts:157:14"
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE@158:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/mapRead",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 160,
+        "end": 163,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#mapRead",
+            "read.get",
+            "162:3",
+            "reflection",
+            "Function.bind · Map.get",
+            "src/orders/checkout.ts:161:14"
+          ]
+        ],
+        "gate": [],
+        "runtime": [
+          12,
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/mapReadLookup",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 164,
+        "end": 167,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#mapReadLookup",
+            "read.get",
+            "166:3",
+            "reflection",
+            "Reflect.apply · Map.get",
+            "src/orders/checkout.ts:165:14"
+          ]
+        ],
+        "gate": [],
+        "runtime": [
+          12,
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/otherReceiver",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 168,
+        "end": 172,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@171:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/mutable",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 173,
+        "end": 177,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@175:12",
+          "UNRESOLVED@176:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/detached",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 178,
+        "end": 182,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@180:14",
+          "UNRESOLVED@181:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/selector",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 183,
+        "end": 186,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@185:3"
+        ],
+        "runtime": [
+          9,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/unknownGetter",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 187,
+        "end": 190,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@189:3"
+        ],
+        "runtime": [
+          11,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/destructure",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 191,
+        "end": 194,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#destructure",
+            "src/inventory/api.ts#charged@9.3",
+            "193:10",
+            "dispatch",
+            "get charged",
+            "src/inventory/api.ts:9:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@193:10"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/destructuredMethod",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 195,
+        "end": 199,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#destructuredMethod",
+            "src/inventory/api.ts#take@11.28",
+            "198:3",
+            "reflection",
+            "Function.call · Writer.take",
+            "src/orders/checkout.ts:197:10"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@198:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/reflectAlias",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 200,
+        "end": 204,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#reflectAlias",
+            "src/inventory/api.ts#charged@9.3",
+            "203:3",
+            "reflection",
+            "Reflect.get · get charged",
+            "src/inventory/api.ts:9:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@203:3"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/reflectOwner",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 205,
+        "end": 209,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#reflectOwner",
+            "src/inventory/api.ts#units@8.3",
+            "208:3",
+            "reflection",
+            "Reflect.set · set units",
+            "src/inventory/api.ts:8:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@208:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/reflectBuiltin",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 210,
+        "end": 214,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#reflectBuiltin",
+            "src/inventory/api.ts#charged@18.3",
+            "213:3",
+            "reflection",
+            "Reflect.get · get charged",
+            "src/inventory/api.ts:18:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@213:3"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/applyAlias",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 215,
+        "end": 219,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#applyAlias",
+            "src/inventory/api.ts#take@11.28",
+            "218:3",
+            "reflection",
+            "Reflect.apply · Writer.take",
+            null
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@218:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/assign",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 220,
+        "end": 223,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#assign",
+            "src/inventory/api.ts#units@17.3",
+            "222:3",
+            "reflection",
+            "Object.assign · set units",
+            "src/inventory/api.ts:17:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@222:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/frozen",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 224,
+        "end": 227,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [
+          [
+            "src/orders/checkout.ts#frozen",
+            "src/inventory/api.ts#take@21.48",
+            "226:3",
+            "reflection",
+            "Reflect.apply · object.take",
+            "src/orders/checkout.ts:226:17"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@226:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/spread",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 228,
+        "end": 231,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@230:15"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/repeatLookup",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 232,
+        "end": 237,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@234:14"
+        ],
+        "runtime": [
+          6,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/repeatBound",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 238,
+        "end": 243,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@240:14"
+        ],
+        "runtime": [
+          6,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/repeatMethod",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 244,
+        "end": 249,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@246:14"
+        ],
+        "runtime": [
+          6,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/thirdReceiver",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 250,
+        "end": 253,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@252:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/conditionalSetter",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 254,
+        "end": 257,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@256:3"
+        ],
+        "runtime": [
+          3,
+          3
+        ]
+      }
+    },
+    {
+      "id": "probe-typescript/conditionalRead",
+      "observed": {
+        "file": "src/orders/checkout.ts",
+        "start": 258,
+        "end": 261,
+        "sourceSHA256": "e540caf4b87e03d6d5f5e285ee8768f31e3726b0db5f186fc23dd16c7e6af0c9",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@260:3"
+        ],
+        "runtime": [
+          11,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/entry",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 3,
+        "end": 5,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#entry",
+            "src/inventory/api.js#Reserve",
+            "4:3",
+            "direct",
+            null,
+            null
+          ]
+        ],
+        "gate": [],
+        "runtime": [
+          9,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/entryBind",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 6,
+        "end": 9,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#entryBind",
+            "src/inventory/api.js#Reserve",
+            "8:3",
+            "reflection",
+            "Function.bind · Reserve",
+            "src/orders/checkout.js:7:11"
+          ]
+        ],
+        "gate": [],
+        "runtime": [
+          9,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/entryWrapped",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 10,
+        "end": 14,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#run@12.13",
+            "src/inventory/api.js#Reserve",
+            "12:17",
+            "reflection",
+            "Function.bind · Reserve",
+            "src/orders/checkout.js:11:11"
+          ]
+        ],
+        "gate": [],
+        "runtime": [
+          9,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/direct",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 15,
+        "end": 18,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#direct",
+            "src/inventory/api.js#take@11.28",
+            "17:3",
+            "dispatch",
+            "Writer.take",
+            null
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@17:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/optional",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 19,
+        "end": 22,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#optional",
+            "src/inventory/api.js#take@11.28",
+            "21:3",
+            "dispatch",
+            "Writer.take",
+            null
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@21:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/reflected",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 23,
+        "end": 26,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#reflected",
+            "src/inventory/api.js#take@11.28",
+            "25:3",
+            "reflection",
+            "Reflect.apply · Writer.take",
+            null
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@25:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/aliasReceiver",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 27,
+        "end": 31,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#aliasReceiver",
+            "src/inventory/api.js#take@11.28",
+            "30:3",
+            "reflection",
+            "Reflect.apply · Writer.take",
+            "src/orders/checkout.js:30:17"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@30:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/aliasMethod",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 32,
+        "end": 36,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#aliasMethod",
+            "src/inventory/api.js#take@11.28",
+            "35:3",
+            "reflection",
+            "Reflect.apply · Writer.take",
+            "src/orders/checkout.js:34:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@35:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/lookup",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 37,
+        "end": 41,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#lookup",
+            "src/inventory/api.js#take@11.28",
+            "40:3",
+            "reflection",
+            "Function.call · Writer.take",
+            "src/orders/checkout.js:39:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@40:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/bind",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 42,
+        "end": 46,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#bind",
+            "src/inventory/api.js#take@11.28",
+            "45:3",
+            "reflection",
+            "Function.bind · Writer.take",
+            "src/orders/checkout.js:44:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@45:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/bindOptional",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 47,
+        "end": 51,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#bindOptional",
+            "src/inventory/api.js#take@11.28",
+            "50:3",
+            "reflection",
+            "Function.bind · Writer.take",
+            "src/orders/checkout.js:49:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@50:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/bindNow",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 52,
+        "end": 55,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#bindNow",
+            "src/inventory/api.js#take@11.28",
+            "54:3",
+            "reflection",
+            "Function.bind · Writer.take",
+            "src/orders/checkout.js:54:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@54:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/bindLookup",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 56,
+        "end": 60,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#bindLookup",
+            "src/inventory/api.js#take@11.28",
+            "59:3",
+            "reflection",
+            "Function.bind · Writer.take",
+            "src/orders/checkout.js:58:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@59:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/bindAlias",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 61,
+        "end": 66,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#bindAlias",
+            "src/inventory/api.js#take@11.28",
+            "65:3",
+            "reflection",
+            "Function.bind · Writer.take",
+            "src/orders/checkout.js:63:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@65:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/bindClosure",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 67,
+        "end": 72,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#run@70.13",
+            "src/inventory/api.js#take@11.28",
+            "70:17",
+            "reflection",
+            "Function.bind · Writer.take",
+            "src/orders/checkout.js:69:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@70:17"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/bindInherited",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 73,
+        "end": 77,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#bindInherited",
+            "src/inventory/api.js#inherited@6.3",
+            "76:3",
+            "reflection",
+            "Function.bind · Base.inherited",
+            "src/orders/checkout.js:75:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@76:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/boundObject",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 78,
+        "end": 82,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#boundObject",
+            "src/inventory/api.js#withdraw@14.3",
+            "81:3",
+            "reflection",
+            "Function.bind · object.withdraw",
+            "src/orders/checkout.js:80:14"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@81:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/objectMethod",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 83,
+        "end": 86,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#objectMethod",
+            "src/inventory/api.js#withdraw@14.3",
+            "85:3",
+            "reflection",
+            "Reflect.apply · object.withdraw",
+            "src/orders/checkout.js:85:17"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@85:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/objectOptional",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 87,
+        "end": 90,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#objectOptional",
+            "src/inventory/api.js#withdraw@14.3",
+            "89:3",
+            "reflection",
+            "Reflect.get · object.withdraw",
+            "src/orders/checkout.js:89:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@89:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/objectErased",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 91,
+        "end": 94,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#objectErased",
+            "src/inventory/api.js#withdraw@14.3",
+            "93:3",
+            "dispatch",
+            "object.withdraw",
+            "src/orders/checkout.js:93:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@93:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/objectLookupErased",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 95,
+        "end": 98,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#objectLookupErased",
+            "src/inventory/api.js#withdraw@14.3",
+            "97:3",
+            "reflection",
+            "Reflect.get · object.withdraw",
+            "src/orders/checkout.js:97:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@97:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/nested",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 99,
+        "end": 102,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#nested",
+            "src/inventory/api.js#take@20.39",
+            "101:3",
+            "reflection",
+            "Reflect.apply · object.take",
+            "src/orders/checkout.js:101:17"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@101:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/setter",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 103,
+        "end": 106,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#setter",
+            "src/inventory/api.js#units@8.3",
+            "105:3",
+            "dispatch",
+            "set units",
+            "src/inventory/api.js:8:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@105:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/reflectSetter",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 107,
+        "end": 110,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#reflectSetter",
+            "src/inventory/api.js#units@8.3",
+            "109:3",
+            "reflection",
+            "Reflect.set · set units",
+            "src/inventory/api.js:8:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@109:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/erasedSetter",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 111,
+        "end": 114,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#erasedSetter",
+            "src/inventory/api.js#units@8.3",
+            "113:3",
+            "dispatch",
+            "set units",
+            "src/inventory/api.js:8:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@113:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/objectSetter",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 115,
+        "end": 118,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#objectSetter",
+            "src/inventory/api.js#units@17.3",
+            "117:3",
+            "reflection",
+            "Reflect.set · set units",
+            "src/inventory/api.js:17:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@117:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/getter",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 119,
+        "end": 122,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#getter",
+            "src/inventory/api.js#charged@9.3",
+            "121:8",
+            "dispatch",
+            "get charged",
+            "src/inventory/api.js:9:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@121:8"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/getterOptional",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 123,
+        "end": 126,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#getterOptional",
+            "src/inventory/api.js#charged@9.3",
+            "125:8",
+            "dispatch",
+            "get charged",
+            "src/inventory/api.js:9:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@125:8"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/getterReflect",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 127,
+        "end": 130,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#getterReflect",
+            "src/inventory/api.js#charged@9.3",
+            "129:3",
+            "reflection",
+            "Reflect.get · get charged",
+            "src/inventory/api.js:9:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@129:3"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/erasedGetter",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 131,
+        "end": 134,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#erasedGetter",
+            "src/inventory/api.js#charged@9.3",
+            "133:8",
+            "dispatch",
+            "get charged",
+            "src/inventory/api.js:9:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@133:8"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/objectGetter",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 135,
+        "end": 138,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#objectGetter",
+            "src/inventory/api.js#charged@18.3",
+            "137:3",
+            "reflection",
+            "Reflect.get · get charged",
+            "src/inventory/api.js:18:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@137:3"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/readModifyWrite",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 139,
+        "end": 142,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#readModifyWrite",
+            "src/inventory/api.js#units@7.3",
+            "141:3",
+            "dispatch",
+            "get units",
+            "src/inventory/api.js:7:3"
+          ],
+          [
+            "src/orders/checkout.js#readModifyWrite",
+            "src/inventory/api.js#units@8.3",
+            "141:3",
+            "dispatch",
+            "set units",
+            "src/inventory/api.js:8:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@141:3",
+          "PRIVATE_ENTRY@141:3"
+        ],
+        "runtime": [
+          15,
+          13
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/mapBound",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 143,
+        "end": 146,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#mapBound",
+            "write.set",
+            "145:3",
+            "reflection",
+            "Function.bind · Map.set",
+            "src/orders/checkout.js:144:14"
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE@145:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/mapPartial",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 147,
+        "end": 151,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#mapPartial",
+            "write.set",
+            "150:3",
+            "reflection",
+            "Function.bind · Map.set",
+            "src/orders/checkout.js:148:14"
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE@150:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/mapPrototype",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 152,
+        "end": 155,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#mapPrototype",
+            "write.set",
+            "154:3",
+            "reflection",
+            "Function.bind · Map.set",
+            "src/orders/checkout.js:153:14"
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE@154:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/mapLookup",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 156,
+        "end": 159,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#mapLookup",
+            "write.set",
+            "158:3",
+            "reflection",
+            "Reflect.apply · Map.set",
+            "src/orders/checkout.js:157:14"
+          ]
+        ],
+        "gate": [
+          "OWNER_WRITE@158:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/mapRead",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 160,
+        "end": 163,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#mapRead",
+            "read.get",
+            "162:3",
+            "reflection",
+            "Function.bind · Map.get",
+            "src/orders/checkout.js:161:14"
+          ]
+        ],
+        "gate": [],
+        "runtime": [
+          12,
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/mapReadLookup",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 164,
+        "end": 167,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#mapReadLookup",
+            "read.get",
+            "166:3",
+            "reflection",
+            "Reflect.apply · Map.get",
+            "src/orders/checkout.js:165:14"
+          ]
+        ],
+        "gate": [],
+        "runtime": [
+          12,
+          12
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/otherReceiver",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 168,
+        "end": 172,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@171:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/mutable",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 173,
+        "end": 177,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@175:12",
+          "UNRESOLVED@176:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/detached",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 178,
+        "end": 182,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@180:14",
+          "UNRESOLVED@181:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/selector",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 183,
+        "end": 186,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@185:3"
+        ],
+        "runtime": [
+          9,
+          9
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/unknownGetter",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 187,
+        "end": 190,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@189:3"
+        ],
+        "runtime": [
+          11,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/destructure",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 191,
+        "end": 194,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#destructure",
+            "src/inventory/api.js#charged@9.3",
+            "193:10",
+            "dispatch",
+            "get charged",
+            "src/inventory/api.js:9:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@193:10"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/destructuredMethod",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 195,
+        "end": 199,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#destructuredMethod",
+            "src/inventory/api.js#take@11.28",
+            "198:3",
+            "reflection",
+            "Function.call · Writer.take",
+            "src/orders/checkout.js:197:10"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@198:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/reflectAlias",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 200,
+        "end": 204,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#reflectAlias",
+            "src/inventory/api.js#charged@9.3",
+            "203:3",
+            "reflection",
+            "Reflect.get · get charged",
+            "src/inventory/api.js:9:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@203:3"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/reflectOwner",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 205,
+        "end": 209,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#reflectOwner",
+            "src/inventory/api.js#units@8.3",
+            "208:3",
+            "reflection",
+            "Reflect.set · set units",
+            "src/inventory/api.js:8:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@208:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/reflectBuiltin",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 210,
+        "end": 214,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#reflectBuiltin",
+            "src/inventory/api.js#charged@18.3",
+            "213:3",
+            "reflection",
+            "Reflect.get · get charged",
+            "src/inventory/api.js:18:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@213:3"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/applyAlias",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 215,
+        "end": 219,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#applyAlias",
+            "src/inventory/api.js#take@11.28",
+            "218:3",
+            "reflection",
+            "Reflect.apply · Writer.take",
+            null
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@218:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/assign",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 220,
+        "end": 223,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#assign",
+            "src/inventory/api.js#units@17.3",
+            "222:3",
+            "reflection",
+            "Object.assign · set units",
+            "src/inventory/api.js:17:3"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@222:3"
+        ],
+        "runtime": [
+          3,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/frozen",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 224,
+        "end": 227,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [
+          [
+            "src/orders/checkout.js#frozen",
+            "src/inventory/api.js#take@21.48",
+            "226:3",
+            "reflection",
+            "Reflect.apply · object.take",
+            "src/orders/checkout.js:226:17"
+          ]
+        ],
+        "gate": [
+          "PRIVATE_ENTRY@226:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/spread",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 228,
+        "end": 231,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@230:15"
+        ],
+        "runtime": [
+          11,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/repeatLookup",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 232,
+        "end": 237,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@234:14"
+        ],
+        "runtime": [
+          6,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/repeatBound",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 238,
+        "end": 243,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@240:14"
+        ],
+        "runtime": [
+          6,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/repeatMethod",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 244,
+        "end": 249,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@246:14"
+        ],
+        "runtime": [
+          6,
+          10
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/thirdReceiver",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 250,
+        "end": 253,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@252:3"
+        ],
+        "runtime": [
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/conditionalSetter",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 254,
+        "end": 257,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@256:3"
+        ],
+        "runtime": [
+          3,
+          3
+        ]
+      }
+    },
+    {
+      "id": "probe-javascript/conditionalRead",
+      "observed": {
+        "file": "src/orders/checkout.js",
+        "start": 258,
+        "end": 261,
+        "sourceSHA256": "011452bf4eb457b5204a251b2c1aae691095b9d73e33a8d78720ba2085b87f7c",
+        "sites": [],
+        "gate": [
+          "UNRESOLVED@260:3"
+        ],
+        "runtime": [
+          11,
           11
         ]
       }
@@ -36098,5 +38902,5 @@
       }
     }
   ],
-  "sha256": "daf1ee61604e75f3556036b062c10f2cf7f503d8dde3d10213eeed4c03e81ff3"
+  "sha256": "b9cea72e4ae494c7e2b1a0737ddd6d38cffcf0625fd0948000b8bcb2a99da0be"
 }

@@ -21,6 +21,8 @@
 
 [C++ 生命周期](cpp-lifetimes.md)对 44 个程序分别编译和实跑。13 个正常放行，13 个确认调用私有入口，18 个阻断待复核。[查看析构时的库存变化](evidence/eval-cpp.png)
 
+[TypeScript、JavaScript 成对执行](ts-dispatch.md)在 58 对样本中，82 项确认调用未授权入口或直接改写，24 项需复核，10 项正常通过。每对共用业务预期，分别编译并核对源码证据。
+
 [C# 委托与反射](csharp-dispatch.md)用 Mono 6.12.0.199 重放 60 个方法共 240 次调用，13 个确认越过公开入口。[切换方法后的结果](evidence/eval-csharp.png)
 
 [Go 接口方法](boundaries.md#go-方法表达式和反射)用两个接收者重放 38 个独立方法。静态不确定时保留多种可能和实际执行结果。[查看反射位置](evidence/eval-go.png)

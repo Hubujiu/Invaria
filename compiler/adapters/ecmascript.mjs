@@ -337,6 +337,8 @@ function extract(sources, profile) {
       kysely.inspect(n,from)
       knex.inspect(n,from)
       drizzle.inspect(n,from)
+      const implicit=dynamic.implicit(n)
+      if(implicit)for(const effect of implicit)calls.push({...at(n),from,...effect})
       dynamic.escape(n)
       if (ts.isImportDeclaration(n) || (ts.isExportDeclaration(n) && n.moduleSpecifier)) {
         const mod = symbol(n.moduleSpecifier)?.valueDeclaration

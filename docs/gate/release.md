@@ -36,7 +36,7 @@ Rust 声明宏的 WASM 引擎随工具提供。[固定工具链、源码及重�
 
 ## 核验数据库证据
 
-`npm run test:runtime:boundaries` 额外运行 `test:lifetimes`、`test:ownership`、`test:python:dispatch` 和 `test:csharp`。安装 C/C++ 编译器、`nm`、Rust 标准库、Python 3.12 和 Mono 的 `mcs`、`mono` 后，可离线核对真实执行值。门禁和 C# 静态评测无需 Mono。
+`npm run test:runtime:boundaries` 额外运行 `test:lifetimes`、`test:ownership`、`test:python:dispatch`、`test:csharp` 和 `test:ts:dispatch`。安装 C/C++ 编译器、`nm`、Rust 标准库、Python 3.12 和 Mono 的 `mcs`、`mono` 后，可离线核对真实执行值。门禁和 C# 静态评测无需 Mono。
 
 `test:orm` 中的 SQLTagStore 实验需要提供 `DatabaseSync.createTagStore` 的 Node.js 版本。验证机和 CI 使用 24.22.3。CLI 做静态检查时不启动 SQLite。
 

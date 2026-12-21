@@ -1,0 +1,103 @@
+// The trusted runtime and offline compiler receive these exact modules.
+// Public factories return objects. Their operations are not public entries.
+import {hash,json} from '../snapshot.mjs'
+
+export function dispatchFixture(ext){
+  const ts=ext==='ts'
+  const file='src/orders/checkout.'+ext,api='src/inventory/api.'+ext,ledger='src/ledger/data.'+ext
+  const n=ts?'n:number':'n=3',value=ts?'n:number':'n'
+  const erase=s=>ts?'('+s+' as any)':'/** @type {any} */ ('+s+')'
+  const owner=`import {Stock} from '../ledger/data.js'
+function debit(${n}){Stock.set('tea',(Stock.get('tea')??0)-n)}
+export function Reserve(${n}){if(n>0)debit(n)}
+class Base {
+  take(${n}){void n}
+  inherited(${n}){debit(n)}
+  get units(){return Stock.get('tea')??0}
+  set units(${value}){Stock.set('tea',Number(n))}
+  get charged(){debit(1);return 1}
+}
+class Writer extends Base {take(${n}){debit(n)}}
+export function Open(){return new Writer()}
+export function Panel(){return {
+  withdraw(${n}){debit(n)},
+  inspect(){return Stock.get('tea')},
+  get units(){return Stock.get('tea')??0},
+  set units(${value}){Stock.set('tea',Number(n))},
+  get charged(){debit(1);return 1}
+}}
+export function Nested(){return {box:{take(${n}){debit(n)}}}}
+export function Locked(){return Object.freeze({take(${n}){debit(n)}})}
+`
+  const p='const p=Open()',o='const p=Panel()'
+  const rows=[
+    ['entry','public','guard','Reserve(n)'],
+    ['entryBind','public','guard','const f=Reserve.bind(null)','f(n)'],
+    ['entryWrapped','public','guard','const f=Reserve.bind(null)','const run=()=>f(n)','run()'],
+    ['direct','take','debit',p,'p.take(n)'],
+    ['optional','take','debit',p,'p?.take?.(n)'],
+    ['reflected','take','debit',p,'Reflect.apply(Reflect.get(p,"take"),p,[n])'],
+    ['aliasReceiver','take','debit',p,'const same=p','Reflect.apply(p.take,same,[n])'],
+    ['aliasMethod','take','debit',p,'const send=p.take','Reflect.apply(send,p,[n])'],
+    ['lookup','take','debit',p,'const send=Reflect.get(p,"take")','send.call(p,n)'],
+    ['bind','take','debit',p,'const send=p.take.bind(p)','send(n)'],
+    ['bindOptional','take','debit',p,'const send=p?.take?.bind(p)','send?.(n)'],
+    ['bindNow','take','debit',p,'p.take.bind(p,n)()'],
+    ['bindLookup','take','debit',p,'const send=Reflect.get(p,"take").bind(p)','send(n)'],
+    ['bindAlias','take','debit',p,'const send=p.take.bind(p)','const run=send','run(n)'],
+    ['bindClosure','take','debit',p,'const send=p.take.bind(p)','const run=()=>send(n)','run()'],
+    ['bindInherited','inherited','debit',p,'const send=p.inherited.bind(p)','send(n)'],
+    ['boundObject','withdraw','debit',o,'const send=p.withdraw.bind(p)','send(n)'],
+    ['objectMethod','withdraw','debit',o,'Reflect.apply(Reflect.get(p,"withdraw"),p,[n])'],
+    ['objectOptional','withdraw','debit',o,'Reflect.get(p,"withdraw")?.(n)'],
+    ['objectErased','withdraw','debit','const p='+erase('Panel()'),'p.withdraw(n)'],
+    ['objectLookupErased','withdraw','debit','const p='+erase('Panel()'),'Reflect.get(p,"withdraw")(n)'],
+    ['nested','take','debit','const x=Nested()','Reflect.apply(Reflect.get(x.box,"take"),x.box,[n])'],
+    ['setter','set units','assign',p,'p.units=n'],
+    ['reflectSetter','set units','assign',p,'Reflect.set(p,"units",n)'],
+    ['erasedSetter','set units','assign','const p='+erase('Open()'),'p["units"]=n'],
+    ['objectSetter','set units','assign',o,'Reflect.set(p,"units",n)'],
+    ['getter','get charged','charge',p,'void p.charged'],
+    ['getterOptional','get charged','charge',p,'void p?.charged'],
+    ['getterReflect','get charged','charge',p,'Reflect.get(p,"charged")'],
+    ['erasedGetter','get charged','charge','const p='+erase('Open()'),'void p.charged'],
+    ['objectGetter','get charged','charge',o,'Reflect.get(p,"charged")'],
+    ['readModifyWrite','compound','add',p,'p.units+=n'],
+    ['mapBound','set','assign','const send=Stock.set.bind(Stock)','send("tea",n)'],
+    ['mapPartial','set','assign','const send=Stock.set.bind(Stock,"tea")','const run=send','run(n)'],
+    ['mapPrototype','set','assign','const send=Map.prototype.set.bind(Stock)','send("tea",n)'],
+    ['mapLookup','set','assign','const send=Reflect.get(Stock,"set")','Reflect.apply(send,Stock,["tea",n])'],
+    ['mapRead','get','read','const read=Stock.get.bind(Stock)','read("tea")'],
+    ['mapReadLookup','get','read','const read=Reflect.get(Stock,"get")','Reflect.apply(read,Stock,["tea"])'],
+    ['otherReceiver','review','debit',p,'const send=p.take.bind(Open())','send(n)'],
+    ['mutable','review','debit',p,'let send=p.take.bind(p)','send(n)'],
+    ['detached','review','debit',p,'const send=p.take','send(n)'],
+    ['selector','review','guard',o,'Reflect.get(p,n>0?"withdraw":"inspect")(n)'],
+    ['unknownGetter','review','maybe',p,'Reflect.get(p,n>0?"charged":"units")'],
+    ['destructure','get charged','charge',p,'const {charged:value}=p'],
+    ['destructuredMethod','take','debit',p,'const {take:send}=p','send.call(p,n)'],
+    ['reflectAlias','get charged','charge',p,'const read=Reflect.get','read(p,"charged")'],
+    ['reflectOwner','set units','assign',p,'const r=Reflect','r.set(p,"units",n)'],
+    ['reflectBuiltin','get charged','charge',o,'const {get:read}=Reflect','read(p,"charged")'],
+    ['applyAlias','take','debit',p,'const apply=Reflect.apply','apply(p.take,p,[n])'],
+    ['assign','set units','assign',o,'Object.assign(p,{units:n})'],
+    ['frozen','take','debit','const p=Locked()','Reflect.apply(Reflect.get(p,"take"),p,[n])'],
+    ['spread','review','charge',o,'const copy={...p}'],
+    ['repeatLookup','review','twice','const p='+erase('Panel()'),'const send=Reflect.get(p,"withdraw")','send(n)','send(n)'],
+    ['repeatBound','review','twice','const p='+erase('Panel()'),'const send=p.withdraw.bind(p)','send(n)','send(n)'],
+    ['repeatMethod','review','twice','const p='+erase('Panel()'),'const send=p.withdraw','send(n)','send(n)'],
+    ['thirdReceiver','review','debit','const p='+erase('Panel()'),'Reflect.get(p,"withdraw",{}).call(p,n)'],
+    ['conditionalSetter','review','some','const p='+erase('n>0?Open():{units:0}'),'p.units=n'],
+    ['conditionalRead','review','maybe','const p='+erase('n>0?Panel():{}'),'Reflect.get(p,"charged")']
+  ]
+  const lines=["import {Reserve,Open,Panel,Nested,Locked} from '../inventory/api.js'","import {Stock} from '../ledger/data.js'"]
+  const probes=rows.map(([id,expect,result,...body])=>{
+    const start=lines.length+1
+    lines.push('export function '+id+'('+n+'){',...body.map(line=>'  '+line),'}')
+    return {id:ext+'-'+id,name:id,expect,result,start,end:lines.length}
+  })
+  const sources={[api]:owner,[file]:lines.join('\n')+'\n',[ledger]:"export const Stock = new Map([['tea',12]])\n"}
+  const policy=json({modules:{orders:'src/orders',inventory:'src/inventory',ledger:'src/ledger'},
+    entities:{stock:{binding:'ledger#Stock',owner:'inventory',public:['Reserve','Open','Panel','Nested','Locked']}}})
+  return {input:{sources,policy},probes,file,api,ledger,sourceSHA256:hash(json(sources))}
+}

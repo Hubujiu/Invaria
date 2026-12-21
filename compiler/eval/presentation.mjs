@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { cases as repeated, separate, source as drizzleSource } from '../test/drizzle-audit.mjs'
 import { specimen, file as drizzleFile } from '../test/drizzle-cases.mjs'
 import { goMethodFixture, client as goClient } from '../test/go-method-cases.mjs'
+import { dispatchFixture } from '../test/ts-dispatch-cases.mjs'
 import { csharpFixture,client as csClient } from '../test/csharp-cases.mjs'
 import { pythonFixture,client as pythonClient } from '../test/python-dispatch-cases.mjs'
 import { lifetimeSource } from './lifetimes.mjs'
@@ -33,6 +34,7 @@ export function markdown({summary:s,database:d,inputs,release,sha256,rows}) {
     'C++ 的 '+s.categories.native+' 个生命周期程序核对构建条件、正常与负数两次请求后的库存、调用位置和隐式清理路径。','',
     'Python 的 '+s.categories['probe-python']+' 个程序分别接收两种指令，核对名称捕获、异常和闭包作用域。','',
     'C# 的 '+s.categories['probe-csharp']+' 个方法分别传入指向两个入口的方法和委托，核对余额、异常、候选及方法位置。','',
+    'TypeScript 与 JavaScript 共 '+(s.categories['probe-typescript']+s.categories['probe-javascript'])+' 个程序，逐对核对真实余额和各自的定位。','',
     '## 从业务短语到写入行',
     '',
     '| 仓库 | 文件数变化 | 全读 Token | 发现与路由 | 节省 | MCP 精简首轮 | MCP 完整首轮 |',
@@ -49,7 +51,7 @@ export function markdown({summary:s,database:d,inputs,release,sha256,rows}) {
     '另有 '+s.categories['drizzle-audit']+' 个重复提交与多库实验，分别校验两库余额、预编译数、实际执行次数和提交行变更。它们单独计量。',''
   ].join('\n')
 }
-const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约','probe-csharp':'C# 委托与反射','probe-python':'Python 绑定与反射',native:'C++ 生命周期',jvm:'JVM 反射','go-method':'Go 接口与反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库','drizzle-audit':'Drizzle 重复执行与多库'}
+const sections={project:'语言与框架',policy:'架构规则',stock:'库存契约','probe-typescript':'TypeScript 动态调用','probe-javascript':'JavaScript 动态调用','probe-csharp':'C# 委托与反射','probe-python':'Python 绑定与反射',native:'C++ 生命周期',jvm:'JVM 反射','go-method':'Go 接口与反射',navigation:'导航',cli:'CLI',mcp:'MCP',database:'数据库','drizzle-audit':'Drizzle 重复执行与多库'}
 const scenarios={public:'公开入口',direct:'越权写入',unknown:'不确定访问',pin:'签名匹配',drift:'签名漂移',navigate:'业务寻址'}
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const {sources,cases}=handleFixture()
@@ -130,6 +132,34 @@ function dispatchDetail(sample,o,section){
       return small((c.endsWith(':entry')?'可能的公开入口　':'可能的内部方法　')+name.split('/').at(-1).split(':')[0])
     }).join(''))
   return {why,status,summary:'库存 '+balances,body:test+evidence}
+}
+const scripts={'probe-typescript':dispatchFixture('ts'),'probe-javascript':dispatchFixture('js')}
+function scriptDetail(id,o,section){
+  const {file,start,end,runtime,sites,gate}=o
+  const {input,api}=scripts[section]
+  const signals=gate.length?gate.map(site):sites.map(row=>site('site@'+row[2]))
+  const targets=sites.flatMap(row=>row[5]?[site('origin@'+row[5])]:[])
+  const violations=signals.filter(s=>['OWNER_WRITE','PRIVATE_ENTRY'].includes(s.name))
+  const review=gate.length && !violations.length
+  const status=violations.length?'违规拦截':review?'需复核':'未见违规'
+  const reading=sites.some(([,to])=>to.startsWith('read.'))
+  const why=review?'运行时选择的对象、绑定或执行次数尚不明确，需人工复核。':
+    violations.length?signals.some(s=>s.name==='OWNER_WRITE')?notes.OWNER_WRITE:
+      sites.some(row=>row[4]?.includes('set units'))?'给对象赋值触发了库存内部的写入方法。':
+      sites.some(row=>row[4]?.includes('get charged'))?'读取属性时触发了会扣减库存的内部方法。':notes.PRIVATE_ENTRY:
+    reading?'本次操作只读取库存。':'订单通过库存公开入口提交请求。'
+  const sibling=section==='probe-typescript'?'probe-javascript':'probe-typescript'
+  const amounts=quantities([12,...runtime])
+  const test=panel('库存实测',small('从 12 件开始，依次传入 3 和 −2。')+
+    fact('剩余件数',amounts)+small(gate.join('　'))+
+    sites.map(([,,at,kind,detail])=>small(at+'　'+(detail??kind))).join('')+
+    pin(sibling+'/'+id,'查看 '+(sibling==='probe-javascript'?'JavaScript':'TypeScript')+' 对照'))
+  const origin=targets.filter(s=>s.file===api)
+  const owner=origin.length?source(api,input.sources[api],Math.min(...origin.map(s=>s.row)),
+    Math.max(...origin.map(s=>s.row)),origin):''
+  const evidence=panel('判定位置',source(file,input.sources[file],start,end,
+      [...signals,...targets.filter(s=>s.file===file)])+owner)
+  return {why,status,summary:'库存 '+amounts,body:test+evidence}
 }
 function pythonDetail(id,o){
   const text=pythonFixture(id).sources[pythonClient]
@@ -297,6 +327,7 @@ function row(record,index) {
   }else{
     let detail
     if(['go-method','jvm','probe-csharp'].includes(section))detail=dispatchDetail(sample,o,section)
+    else if(Object.hasOwn(scripts,section))detail=scriptDetail(sample,o,section)
     else if(section==='probe-python')detail=pythonDetail(sample,o)
     else if(section==='native')detail=lifetimeDetail(sample,o)
     else if(section==='drizzle-audit')detail=submissionDetail(sample,o)
@@ -421,7 +452,7 @@ ${cost}
 <optgroup label="数据库判定"><option value="precise">写入精确拦截</option><option value="db-review">数据库复核</option><option value="write-review">写入需复核</option><option value="false-block">非写入仍拦截</option><option value="clean">非写入放行</option></optgroup>
 <optgroup label="数据库客户端">${clientOptions(rows,esc)}</optgroup></select>
 <input type="search" aria-label="查找证据" placeholder="查规则、语言或文件路径"><button>重置</button></div>
-<nav aria-label="典型场景"><span>典型场景</span>${pin('policy/relax-only','只放宽规则')}${pin('stock/retry','订单重复扣减')}${pin('database/rusqlite/rollback','事务回滚')}${pin('database/tag/late','延迟写入')}${pin('jvm/openReceiver','动态分派')}${pin('probe-csharp/BoundChoice','C# 委托')}${pin('probe-python/member','Python 模式匹配')}${pin('native/localDestructor','C++ 析构')}${pin('go-method/ReflectedConditional','Go 接口反射')}${pin('drizzle-audit/twiceAwait','同一查询执行两次')}</nav>
+<nav aria-label="典型场景"><span>典型场景</span>${pin('policy/relax-only','只放宽规则')}${pin('stock/retry','订单重复扣减')}${pin('database/rusqlite/rollback','事务回滚')}${pin('database/tag/late','延迟写入')}${pin('jvm/openReceiver','动态分派')}${pin('probe-typescript/reflectSetter','TS 与 JS')}${pin('probe-csharp/BoundChoice','C# 委托')}${pin('probe-python/member','Python 模式匹配')}${pin('native/localDestructor','C++ 析构')}${pin('go-method/ReflectedConditional','Go 接口反射')}${pin('drizzle-audit/twiceAwait','同一查询执行两次')}</nav>
 <div id="breakdown" hidden>${Object.entries({precise:'明确越权','write-review':'写入需复核','false-block':'保守误报',clean:'非写入放行'}).map(([key,label])=>`<span>${label} <b data-count="${key}"></b></span>`).join('')}</div>
 ${rows.map(record=>row(record,index)).join('')}<p hidden id="empty">未找到匹配项，试试重置筛选。</p></article>
 <footer>受测文件 ${inputs.files} 项 · 摘要 ${esc(inputs.sha256)}<br>测评结果 SHA-256 ${esc(sha256)}</footer></main>

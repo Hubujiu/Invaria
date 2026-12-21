@@ -57,7 +57,7 @@ async function evaluate() {
   }
   fs.mkdirSync(out,{recursive:true})
   for(const name of ['result.json','summary.md','index.html','failure.json','browser.json','eval.png','eval-mobile.png',
-    'eval-jvm.png','eval-csharp.png','eval-python.png','eval-cpp.png','eval-drizzle.png','eval-go.png','eval-database.png','eval-database-mobile.png'])
+    'eval-jvm.png','eval-javascript.png','eval-typescript.png','eval-csharp.png','eval-python.png','eval-cpp.png','eval-drizzle.png','eval-go.png','eval-database.png','eval-database-mobile.png'])
     fs.rmSync(path.join(out,name),{force:true})
   const work=fs.mkdtempSync(path.join(os.tmpdir(),'invaria-eval-'))
   const rows=[]

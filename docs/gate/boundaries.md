@@ -86,7 +86,7 @@ node compiler/cli.mjs explain "$id" --model "$m"
 | 场景 | 可以确认 | 仍然复核 |
 | --- | --- | --- |
 | Java | javac 绑定泛型接口、继承覆盖、稳定的构造与别名。可跟踪直接初始化或经构造器赋值的私有 final 字段，核对私有辅助方法和构造器的实参。所有候选共享一个实际实现时可合并。支持闭合的 sealed 层级、单次使用的静态或已绑定方法引用、精确的反射签名、方法句柄、静态字段句柄和部分虚调用 | non-sealed 子树、接收者被重新赋值、方法引用外传、改变可访问性、参数数量或类型不符 |
-| TypeScript / JavaScript | TypeChecker 与源码中的实际构造、不可变函数别名、常量键、冻结调用表、条件工厂、`Reflect.get/apply` 和 Map 方法 | 仅有类型断言或函数签名、原型被替换、动态键、不可跟踪的接收者或调用表逃逸 |
+| TypeScript / JavaScript | TypeChecker 与源码中的实际构造、不可变函数别名、常量键、冻结调用表、条件工厂、`Reflect.get/apply/set`、[对象访问器与句柄](ts-dispatch.md)和 Map 方法 | 仅有类型断言或函数签名、原型被替换、动态键、不可跟踪的接收者或调用表逃逸 |
 | Go | `go/types` 的接口实现、方法集、稳定的接口转换、所有返回值可验证的有限工厂、SDK `reflect.Value` 的单次使用别名、常量方法名、字面量实参列表和 Map 操作 | 接口实参没有构造来源，反射参数、目标或句柄用途不清，Map 键值类型不兼容 |
 | Python | 作用域内未被覆盖的 `getattr/setattr`，局部常量及简单拼接，普通实例、`self`、不可变别名和查询链。可定位协程的 `await` 和生成器迭代，条件式模块选择可附候选位置 | 魔术方法、装饰器改变绑定、继承、猴子补丁、实例或方法外传、用户输入的方法名、未知调度器 |
 | C# | [类型查找与委托](csharp-dispatch.md)、`nameof`、受限参数类型、`MethodInfo.Invoke` 与 `CreateDelegate` | 注入的接收者、可变参数、外部程序集和复杂泛型 |
@@ -108,6 +108,8 @@ TypeScript 跟踪条件表达式中的构造及受限的工厂，最多访问 64
 [八个实跑变体](evidence/language-runtime.json)分别用 TypeScript、Go 做直接调用和反射。检查继承或嵌入方法后，多个接收者落到同一个方法才记为确定调用。Go 的 `MethodByName` 还要核对参数。库存初始 12 件，申请 3 件后均余 9 件。再申请 −2 件，守住校验的路径仍余 9 件，切换到另一种实现时余 11 件。有两种实现的四例只把定义位置列入 `proof.candidates`，没有把可能调用当成实际调用。
 
 Java 的私有构造器和私有辅助方法只跟踪最多 16 个直接调用点。委托构造器也要核对。新建对象的 `getClass()`、一次使用的 `Class<?>[]` 与 `Object[]` 可以提供反射证据。运行中改写数组、把构造器作为函数值传出，或从公开构造器接收未知实现，均不能按唯一目标放行。[JVM 实跑](evidence/language-runtime.json)中，`good-java-injection` 连续处理 3 和 −2 的请求后余额为 9，`private-java-injection` 经内部入口后为 11。`unknown-java-injection` 在反射前把数量加一，先余 8 再余 9。
+
+[TS 和 JS 成对实测](ts-dispatch.md)让工厂返回带有属性访问器的对象。看似读取属性却触发扣减、给字段赋值却写进库存、提取绑定方法后调用等操作均按真实声明定位。展开[同一项 TypeScript 实测](evidence/eval-typescript.png)，可以跳到[对应的 JavaScript 样本](evidence/eval-javascript.png)。两端分别提取源码和门禁，另由受信测试对照实际运行余额。
 
 ### Python 名称捕获与反射
 

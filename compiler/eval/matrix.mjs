@@ -15,6 +15,7 @@ import { policies } from './policies.mjs'
 import { trustedFixtures, observeFixture, sourcePatches } from './stock/cases.mjs'
 import { sameMembers } from './oracle.mjs'
 import { handles } from './handles.mjs'
+import { tsDispatch } from './ts-dispatch.mjs'
 import { csharp } from './csharp.mjs'
 import { pythonDispatch } from './python-dispatch.mjs'
 import { lifetimes } from './lifetimes.mjs'
@@ -131,6 +132,7 @@ export function matrix(manifest,record) {
   lifetimes(record)
   pythonDispatch(record,gate)
   csharp(record,gate)
+  tsDispatch(record)
   for(const [name,samples] of Object.entries(buildChanges)){
     const m=review(...samples())
     record('policy/'+name,gate(m))

@@ -88,6 +88,19 @@ try {
     await go.scrollIntoViewIfNeeded()
     await focused('eval-go.png')
     await page.locator('button').click()
+    await page.locator('select').selectOption('probe-typescript')
+    await count(result.summary.categories['probe-typescript'])
+    await page.locator('nav a[href="#case/probe-typescript/reflectSetter"]').click()
+    for(const lang of ['typescript','javascript']){
+      const id='probe-'+lang+'/reflectSetter'
+      await page.locator('details[open][id="case/'+id+'"]').waitFor({state:'visible'})
+      await count(1)
+      assert.match(await opened.innerText(),/违规拦截.*12 → 3 → -2.*Reflect\.set.*set units/s)
+      assert.equal(await opened.locator('.source').count(),2)
+      await focused('eval-'+lang+'.png')
+      if(lang==='typescript')await opened.locator('a[href="#case/probe-javascript/reflectSetter"]').click()
+    }
+    await page.locator('button').click()
     await page.locator('select').selectOption('probe-csharp')
     await count(result.summary.categories['probe-csharp'])
     await page.locator('nav a[href="#case/probe-csharp/BoundChoice"]').click()

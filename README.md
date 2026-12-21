@@ -8,11 +8,11 @@
 
 <!-- invaria:eval -->
 
-Invaria 0.6.0 的 1154 项测评结果符合预期。正确拦截违规和要求复核也计入通过。
+Invaria 0.6.0 的 1270 项测评结果符合预期。正确拦截违规和要求复核也计入通过。
 
 <!-- /invaria:eval -->
 
-打开完整版根目录的 `Invaria-16.html`，或在源码仓库完成 `npm run verify:all` 后打开 `output/Invaria-16.html`。可以切换 34 个 Git 项目、220 份场景地图，在业务说明、源码位置、PR 差异与 Agent 片段间下钻。
+打开完整版根目录的 `Invaria-16.html`，或在源码仓库[安装完整验收依赖](#覆盖与复验)并完成 `npm run verify:all` 后打开 `output/Invaria-16.html`。可以切换 34 个 Git 项目、220 份场景地图，在业务说明、源码位置、PR 差异与 Agent 片段间下钻。
 
 ![五语言链路的写入路径与实际来源](docs/gate/evidence/hybrid-path.png)
 
@@ -57,6 +57,13 @@ node compiler/cli.mjs pr --root output/sqlite-history --base bad --head fixed --
 ```
 
 ## 覆盖与复验
+
+从源码执行完整验收时，先按上文安装根目录依赖与分析器，再单独安装 MCP 客户端的依赖。仅运行 TypeScript 快速示例无需此步骤。执行真实 ORM 重放和离线打包前还需[准备运行资产](docs/gate/release.md#准备依赖)。
+
+```sh
+npm ci --prefix integrations/mcp --ignore-scripts --no-audit
+npm run verify:all
+```
 
 16 种编程语言为 TypeScript、JavaScript、Python、Java、Go、Rust、C、C++、C#、Kotlin、Scala、Swift、PHP、Ruby、Lua 和 Dart。另支持限定的 SQLite 语法。不同语言的语义解析深度不同。未知项阻断复核，静态证据无法替代数据库权限和业务正确性测试。
 

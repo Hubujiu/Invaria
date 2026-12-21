@@ -12,11 +12,13 @@
 
 ```sh
 # 源码检出后安装
-npm ci --ignore-scripts
-npm ci --prefix compiler/test/drizzle --ignore-scripts --no-audit
+npm ci --ignore-scripts --no-audit
+npm ci --prefix integrations/mcp --ignore-scripts --no-audit
 python3 -I compiler/setup.py
+# 仅在额外运行 Drizzle 数据库实测时安装
+# npm ci --prefix compiler/test/drizzle --ignore-scripts --no-audit
 
-# 完整离线包已附 npm 依赖。解压后用下面一行替代上面两行
+# 完整离线包已附 npm 依赖。解压后用下面一行替代上面的安装命令
 # python3 -I compiler/setup.py --offline
 
 node compiler/cli.mjs languages

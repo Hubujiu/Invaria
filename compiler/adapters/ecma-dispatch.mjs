@@ -1,4 +1,6 @@
 import {compare} from '../snapshot.mjs'
+import {propertyEffects} from './ecma-properties.mjs'
+import {bindInvocations} from './ecma-handles.mjs'
 
 // All identity checks use the same closed TypeScript Program. In particular,
 // a literal *type* (including an assertion) cannot establish a runtime key.
@@ -53,7 +55,7 @@ export function memberKeys(ts,{symbol,isConst,unwrap}) {
 export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,outer,isConst,member,methodName,literal,
     declarations,functions,entities,namespaces,problem,common}) {
   const consumed=new Set(), reflective=new Map(), tables=new Map(), changed=new Set()
-  const unsafeNames=new Set(), methods=new Set()
+  const unsafeNames=new Set(), methods=new Set(),objectMethods=new Set(),replaced=new Set()
   const project=d=>d && !program.isSourceFileDefaultLibrary(d.getSourceFile()) && !d.getSourceFile().isDeclarationFile
   const instance=d=>d?.parent && project(d) && (ts.isClassLike(d.parent)||ts.isInterfaceDeclaration(d.parent)) &&
     !d.modifiers?.some(m=>m.kind===ts.SyntaxKind.StaticKeyword)
@@ -74,12 +76,35 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
       invalidate(field)
     }
   }
+  function builtinSource(n){
+    for(let i=0;i<16;i++){
+      n=unwrap(n)
+      if(!ts.isIdentifier(n))return n
+      const key=symbol(n), d=key?.valueDeclaration
+      if(!d||!isConst(d)||!ts.isIdentifier(d.name)||!d.initializer||modified(key))return n
+      n=d.initializer
+    }
+    return n
+  }
   function intrinsic(n,name) {
-    const s=symbol(unwrap(n))
-    return s?.name===name && s.declarations?.length &&
+    const s=symbol(builtinSource(n))
+    return !modified(s) && s?.name===name && s.declarations?.length &&
       s.declarations.every(d=>program.isSourceFileDefaultLibrary(d.getSourceFile()))
   }
-  const api=(n,owner,key)=>member(n) && methodName(n)===key && intrinsic(n.expression,owner) && !modified(target(n))
+  function builtinMember(expr){
+    const n=builtinSource(expr)
+    if(member(n))return {receiver:n.expression,name:methodName(n),key:target(n)}
+    if(!ts.isIdentifier(n))return
+    const ident=symbol(n),d=ident?.valueDeclaration
+    if(!d||!ts.isBindingElement(d)||!ts.isObjectBindingPattern(d.parent)||d.dotDotDotToken||d.initializer||
+        !isConst(d.parent.parent)||modified(ident))return
+    const receiver=d.parent.parent.initializer,name=(d.propertyName??d.name).text
+    if(receiver&&name)return {receiver,name,key:checker.getTypeAtLocation(receiver).getProperty(name)}
+  }
+  function api(expr,owner,key){
+    const ref=builtinMember(expr)
+    return ref?.name===key&&intrinsic(ref.receiver,owner)&&!modified(ref.key)
+  }
   function promiseConsumer(ref) {
     const array=ts.isArrayLiteralExpression(ref.parent)
     const arg=array?outer(ref.parent):ref,n=arg.parent
@@ -99,19 +124,29 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
     if(common.accepted.has(n))return
     if((ts.isMethodDeclaration(n)||ts.isMethodSignature(n)||ts.isPropertyDeclaration(n))&&instance(n)&&n.name?.text)
       methods.add(n.name.text)
+    if(ts.isMethodDeclaration(n)&&ts.isObjectLiteralExpression(n.parent)&&n.name.text)
+      objectMethods.add(n.name.text)
     if(member(n) && (ts.isWriteAccess(outer(n)) || ts.isDeleteExpression(outer(n).parent))) {
+      if(ts.isDeleteExpression(outer(n).parent))replaced.add(methodName(n)??'*')
       invalidate(target(n))
       invalidateMembers(n.expression,methodName(n))
     }
     if(ts.isIdentifier(n)&&!ts.isDeclarationName(n)&&ts.isWriteAccess(n))invalidate(symbol(n))
     if(!ts.isCallExpression(n)) return
-    const f=unwrap(n.expression)
-    if(!member(f)||!n.arguments.length)return
+    const f=builtinMember(n.expression)
+    if(!f||!n.arguments.length)return
     const [obj,key]=n.arguments
-    if(['Object','Reflect'].some(owner=>intrinsic(f.expression,owner))) {
-      const method=methodName(f)
+    if(['Object','Reflect'].some(owner=>intrinsic(f.receiver,owner))) {
+      const method=f.name
+      if(['defineProperty','deleteProperty'].includes(method))replaced.add(literal(key)??'*')
+      if(['defineProperties','setPrototypeOf'].includes(method))replaced.add('*')
       if(['defineProperty','set','deleteProperty'].includes(method))invalidateMembers(obj,literal(key))
-      if(['assign','defineProperties','setPrototypeOf'].includes(method))invalidateMembers(obj)
+      if(method==='assign')for(const source of n.arguments.slice(1)){
+        const value=unwrap(source)
+        if(ts.isObjectLiteralExpression(value))for(const prop of value.properties)invalidateMembers(obj,prop.name?.text)
+        else invalidateMembers(obj)
+      }
+      if(['defineProperties','setPrototypeOf'].includes(method))invalidateMembers(obj)
     }
   })
 
@@ -122,11 +157,17 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
     if(!expr||depth>32)return
     const n=unwrap(expr)
     if(ts.isCallExpression(n)){
+      if(n.arguments.length===1&&api(n.expression,'Object','freeze')&&ts.isObjectLiteralExpression(unwrap(n.arguments[0])))
+        return unwrap(n.arguments[0])
       const d=checker.getResolvedSignature(n)?.declaration
       const stmt=d?.body?.statements?.[0]
-      if(stmt && d.body.statements.length===1 && ts.isReturnStatement(stmt) && stmt.expression &&
-         ts.isObjectLiteralExpression(unwrap(stmt.expression)) && declarations.has(d) &&
-         runtimeFunction(n.expression,depth+1)===declarations.get(d))return unwrap(stmt.expression)
+      if(stmt && !d.asteriskToken && !d.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword) &&
+         d.body.statements.length===1 && ts.isReturnStatement(stmt) && stmt.expression &&
+         declarations.has(d)&&runtimeFunction(n.expression,depth+1)===declarations.get(d)){
+        const result=unwrap(stmt.expression)
+        if(ts.isObjectLiteralExpression(result))return result
+        if(ts.isCallExpression(result)&&api(result.expression,'Object','freeze'))return stableValue(result,depth+1)
+      }
       return
     }
     if(member(n)){
@@ -149,7 +190,7 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
     const key=target(n), d=key?.valueDeclaration
     if(!key || modified(key))return
     if(common.resolved(n))return functions.get(key)
-    if(!d)return
+    if(!d||ts.isAccessor(d))return
     if(member(n)){
       const receiver=unwrap(n.expression)
       const direct=namespaces.has(target(receiver)) || receiver.kind===ts.SyntaxKind.SuperKeyword ||
@@ -248,7 +289,7 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
       }else if(ts.isConditionalExpression(n)){
         work.push(n.whenTrue,n.whenFalse)
       }else if(ts.isNewExpression(n)){
-        const cls=symbol(unwrap(n.expression))
+        const cls=symbol(builtinSource(n.expression))
         if(modified(cls)||!normalConstructor(cls?.valueDeclaration))return
         if(checker.getTypeAtLocation(n).getSymbol()!==cls)return
         result.add(n)
@@ -278,6 +319,28 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
       candidates.some(original=>name?original.getProperty(name)?.declarations?.some(instance):
         original.getProperties().some(s=>s.declarations?.some(instance)))
   }
+  // An erased or conditional initializer may retain evidence of a project
+  // member. Such evidence can request review, never establish a call.
+  function possible(receiver,name,match){
+    const work=[receiver],seen=new Set()
+    while(work.length&&seen.size<32){
+      const n=unwrap(work.pop())
+      if(seen.has(n))continue
+      seen.add(n)
+      const type=checker.getTypeAtLocation(n)
+      for(const t of type.isUnionOrIntersection()?type.types:[type]){
+        const props=name?[t.getProperty(name)]:t.getProperties()
+        if(props.some(p=>p?.declarations?.some(d=>declarations.has(d)&&match(d))))return true
+      }
+      if(ts.isConditionalExpression(n))work.push(n.whenTrue,n.whenFalse)
+      if(ts.isIdentifier(n)){
+        const d=symbol(n)?.valueDeclaration
+        if(d&&ts.isVariableDeclaration(d)&&d.initializer)work.push(d.initializer)
+      }
+    }
+    return false
+  }
+  const possibleMethod=(obj,key)=>(!key||objectMethods.has(key)||methods.has(key))&&possible(obj,key,ts.isMethodDeclaration)
   function resolveMember(n,receiver,name,declared,via) {
     const unknown=proof=>{
       problem(n,'Dynamic ECMAScript dispatch requires a concrete receiver and method',proof)
@@ -292,7 +355,7 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
       const method=actual?.valueDeclaration
       const node=declarations.has(method)?method:method?.initializer
       const to=declarations.get(node)
-      if(!to||!instance(method)||modified(actual))return unknown()
+      if(!to||!instance(method)||ts.isAccessor(method)||modified(actual))return unknown()
       const cls=method.parent.name?.getText()??'<class>'
       matches.set(to,{name:cls+'.'+name,...at(node)})
     }
@@ -319,7 +382,13 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
     const receiver=unwrap(expr.expression)
     const declared=target(expr), sig=checker.getResolvedSignature(n)?.declaration
     const name=methodName(expr)
-    if(!projectReceiver(receiver,name,declared,sig))return
+    if(!projectReceiver(receiver,name,declared,sig)){
+      if(!declared&&possibleMethod(receiver,name)){
+        problem(n,'ECMAScript method has an unverified receiver')
+        return {}
+      }
+      return
+    }
     if(receiver.kind===ts.SyntaxKind.SuperKeyword || (ts.isPropertyAccessExpression(expr) && ts.isPrivateIdentifier(expr.name)))return
     return resolveMember(n,receiver,name,declared)
   }
@@ -350,6 +419,7 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
     return {expr,apply,fn,obj,access}
   }
   function reflectCall(n) {
+    if(reflective.has(n))return mapCalls.get(n)
     const invocation=forwarded(n)
     if(!invocation)return
     const {expr,apply,fn,obj,access}=invocation
@@ -410,11 +480,20 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
   }
   function escape(n) {
     dynamicCode(n)
-    if(!methods.size || consumed.has(n))return
+    if(!methods.size&&!objectMethods.size || consumed.has(n))return
     if(ts.isCallExpression(n)) {
-      const access=reflected(n)
-      if(access && projectReceiver(access.receiver,access.name))
+      if(n.arguments.length<2||!api(n.expression,'Reflect','get'))return
+      const receiver=unwrap(n.arguments[0]),key=literal(n.arguments[1])
+      if(projectReceiver(receiver,key)||possibleMethod(receiver,key))
         problem(n,'Reflective ECMAScript method escapes its receiver')
+      return
+    }
+    if(ts.isBindingElement(n)&&ts.isObjectBindingPattern(n.parent)&&ts.isVariableDeclaration(n.parent.parent)){
+      const receiver=n.parent.parent.initializer
+      const key=n.propertyName??n.name
+      const name=n.dotDotDotToken?undefined:ts.isComputedPropertyName(key)?literal(key.expression):key.text
+      if(receiver&&possibleMethod(receiver,name))
+        problem(n,'Destructured ECMAScript method escapes its receiver')
       return
     }
     if(!member(n))return
@@ -422,10 +501,16 @@ export function bindings(ts,files,{at,checker,program,symbol,target,walk,unwrap,
     if(ts.isCallExpression(p) && p.expression===value || ts.isWriteAccess(value) || ts.isDeleteExpression(p))return
     const declared=target(n)
     const method=declared?.declarations?.some(d=>instance(d)&&(ts.isMethodDeclaration(d)||ts.isMethodSignature(d)))
-    if(method||(!declared&&projectReceiver(unwrap(n.expression),methodName(n)))) {
+    if(method||(!declared&&(projectReceiver(unwrap(n.expression),methodName(n))||
+        possibleMethod(n.expression,methodName(n))))) {
       problem(n,'Detached ECMAScript method requires review')
       consumed.add(n)
     }
   }
-  return {consumed,namespace,dispatch,reflectCall,escape,forwarded,reflected,callable,runtimeFunction,promiseConsumer}
+  const implicit=propertyEffects(ts,{checker,at,problem,member,methodName,unwrap,outer,literal,
+    declarations,api,stableValue,constructions,consumed,replaced,possible})
+  const mapCalls=bindInvocations(ts,files,{walk,at,problem,symbol,checker,program,unwrap,member,methodName,
+    isConst,target,declarations,entities,consumed,reflective,forwarded,reflected,api,modified,
+    unsafeNames,constructions,stableValue,runtimeFunction,resolveMember})
+  return {consumed,namespace,dispatch,reflectCall,escape,forwarded,reflected,callable,runtimeFunction,promiseConsumer,implicit}
 }
