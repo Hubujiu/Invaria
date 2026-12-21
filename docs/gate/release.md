@@ -71,6 +71,12 @@ unshare -Ucn bash compiler/test/distribution.sh output --full
 
 有全套分析工具和依赖归档时，运行 `unshare -Ucn npm run test:install -- --full`。它从空 npm 缓存安装实际发布包，用安装目录里的 `invaria doctor` 执行全部探测，克隆十六语仓库的 Git 包后，核对绕写与修复的退出码、标准输出及每份报告的 SHA-256。依赖 `docs/gate/evidence/` 的已审摘要与该版本一致。
 
+## Git 样例的复现
+
+Git 在并行选择增量压缩对象时，可能给相同提交和标签生成字节不同的 `.bundle` 文件。[Git 2.56.1 对照](evidence/bundle-repeat.json)中，同一个库存重试样例用默认参数打包 20 次产生两种摘要。测试夹具现在只在新建的临时仓库内设置 `pack.threads=1`。固定后 20 次摘要相同。34 个归档分别还原对象并重打包 3 次，每个项目的 3 份结果完全相同。仅 `contracts.bundle` 对应的归档摘要有变动。原仓库配置保持不变。
+
+运行 `node --test compiler/test/bundle-stability.test.mjs` 可独立创建两个带有写入、修复历史的仓库，比较归档字节。可复现范围限定在相同平台、Git 和依赖版本。若升级工具链导致归档改变，应先复核对象、引用和报告，再由维护者更新记录。
+
 ## 接收方复验
 
 从可信的工具副本运行 `bash compiler/test/distribution.sh 发行目录`。先经独立渠道确认清单摘要或签名，再使用脚本。脚本会核对发行清单，解压两个 ZIP 到临时目录，核对包内 `SHA256SUMS`，清空 HOME 和缓存，禁用网络依赖。它使用禁用工具搜索路径的 Node 运行精简包，核对十一个项目的正常路由与违规 PR，以及四份未知模型的解释，还验证 6 份契约模型、索引与审批状态。精简包共 32 份模型。随后核验本地 MCP、安装包与 HTML。还会复测两种 MCP 模式的实际输入输出长度，逐字节核对计量记录。用 `unshare -Ucn` 或同等隔离机制从操作系统层断网。

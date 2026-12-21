@@ -1,0 +1,271 @@
+{
+  "environment": {
+    "head": "a6266a27efcef3fe64e1a359ff6d169d0c0538fe",
+    "git": "git version 2.56.1",
+    "node": "v24.22.3"
+  },
+  "baseline": "original fixtures from the named Git revision",
+  "modes": {
+    "ordinary": {
+      "byteIdentical": 102,
+      "files": 104,
+      "reports": [
+        {
+          "name": "native-report.json",
+          "isolated": false,
+          "pairs": 7,
+          "sha256": "c3690fdcac4a31a6672afe48cbfc22777b5296ca45f5261e63a166b10a14c0a0"
+        },
+        {
+          "name": "report.json",
+          "isolated": false,
+          "pairs": 16,
+          "sha256": "6c2f7d9c41ede1789a97aca35e67e7f33817a6c33ca22b9a6bbc979e9e7201c2"
+        }
+      ]
+    },
+    "default": {
+      "byteIdentical": 104,
+      "files": 104,
+      "reports": [
+        {
+          "name": "native-report.json",
+          "isolated": true,
+          "pairs": 7,
+          "sha256": "f8ecc2f9e09581beeb19e6932c7c139ff6467562100fa9e1d122f76dc759432d"
+        },
+        {
+          "name": "report.json",
+          "isolated": true,
+          "pairs": 16,
+          "sha256": "ba2a2f1fbf8b9cfb0019f20e072c34d40d4f131b0c0b5213bb7918395cc2a34f"
+        }
+      ]
+    }
+  },
+  "repack": {
+    "source": {
+      "1": {
+        "7b20f3af051eec2b132a75d87a4a1ee543ce25d7610df1b7c1a938fba3b105f3": 20
+      },
+      "None": {
+        "11689ac70017189df4f68b8e3288ac0956fc42f6a2e8b81d99bd70639501ce26": 14,
+        "7b20f3af051eec2b132a75d87a4a1ee543ce25d7610df1b7c1a938fba3b105f3": 6
+      }
+    },
+    "verification": {
+      "git": "git version 2.56.1",
+      "projects": 34,
+      "checks": 102,
+      "changed": [
+        "contracts"
+      ]
+    }
+  },
+  "projects": {
+    "market": {
+      "file": "market.bundle",
+      "pinned": "80b5c32ba4e35e1d7c443381a1a3c1ecb6ad0263d1b96115ed6a1187fe12dd5f",
+      "original": "80b5c32ba4e35e1d7c443381a1a3c1ecb6ad0263d1b96115ed6a1187fe12dd5f",
+      "changed": false
+    },
+    "typescript": {
+      "file": "typescript.bundle",
+      "pinned": "231049f7a25b02197a6cb36594e6f292d403adfea622e5d4553ed0fbff639d97",
+      "original": "231049f7a25b02197a6cb36594e6f292d403adfea622e5d4553ed0fbff639d97",
+      "changed": false
+    },
+    "javascript": {
+      "file": "javascript.bundle",
+      "pinned": "98059796ed81e91883dc7c7634481f8ba3aafe0d900cf833e2dbbf7e348f6b0b",
+      "original": "98059796ed81e91883dc7c7634481f8ba3aafe0d900cf833e2dbbf7e348f6b0b",
+      "changed": false
+    },
+    "python": {
+      "file": "python.bundle",
+      "pinned": "f93dc4c17c3f89aff8d5169c2448d99de6ab422886798a8cc5e0a6b2d6ba41c8",
+      "original": "f93dc4c17c3f89aff8d5169c2448d99de6ab422886798a8cc5e0a6b2d6ba41c8",
+      "changed": false
+    },
+    "java": {
+      "file": "java.bundle",
+      "pinned": "fa98d7e66eadb317566d971cd6c4d5edd5708504e254499a6fd0ceabcd635116",
+      "original": "fa98d7e66eadb317566d971cd6c4d5edd5708504e254499a6fd0ceabcd635116",
+      "changed": false
+    },
+    "go": {
+      "file": "go.bundle",
+      "pinned": "d658d8c67a52972b9259f9642c37cb850d32ac3c092cf1bb8d991a34d8d34af1",
+      "original": "d658d8c67a52972b9259f9642c37cb850d32ac3c092cf1bb8d991a34d8d34af1",
+      "changed": false
+    },
+    "mixed": {
+      "file": "mixed.bundle",
+      "pinned": "2402c60dc54477d0959fe47487bbf6bf607df178f252fb6668f0ba31b7c6f302",
+      "original": "2402c60dc54477d0959fe47487bbf6bf607df178f252fb6668f0ba31b7c6f302",
+      "changed": false
+    },
+    "c": {
+      "file": "c.bundle",
+      "pinned": "3fc0dca0e52369473fa62f9d56a134acfa3d50f0abcf96a18f8cd840b5a09574",
+      "original": "3fc0dca0e52369473fa62f9d56a134acfa3d50f0abcf96a18f8cd840b5a09574",
+      "changed": false
+    },
+    "cpp": {
+      "file": "cpp.bundle",
+      "pinned": "7b18c9f9fbd9d95d7d028ced00e115b8e160591275094b88547a75069109de55",
+      "original": "7b18c9f9fbd9d95d7d028ced00e115b8e160591275094b88547a75069109de55",
+      "changed": false
+    },
+    "rust": {
+      "file": "rust.bundle",
+      "pinned": "4affcdcbf62576044e9a136fd59e7ce7ea7e3f3b51f5bb214abdf92c63280c9b",
+      "original": "4affcdcbf62576044e9a136fd59e7ce7ea7e3f3b51f5bb214abdf92c63280c9b",
+      "changed": false
+    },
+    "csharp": {
+      "file": "csharp.bundle",
+      "pinned": "78690bbd5892ba00f8f46bed2a0a3c1cfc3960e97af7c7e439c2ea524cde98d5",
+      "original": "78690bbd5892ba00f8f46bed2a0a3c1cfc3960e97af7c7e439c2ea524cde98d5",
+      "changed": false
+    },
+    "kotlin": {
+      "file": "kotlin.bundle",
+      "pinned": "03e0db70bcf5e7a2e898758c01ebb5b195ee40c4b2723ca2c327aac666719e24",
+      "original": "03e0db70bcf5e7a2e898758c01ebb5b195ee40c4b2723ca2c327aac666719e24",
+      "changed": false
+    },
+    "scala": {
+      "file": "scala.bundle",
+      "pinned": "bc1038d73b8cfa855b0dcfba6651a1a0181dcadfbc83a9cce23e40cade382118",
+      "original": "bc1038d73b8cfa855b0dcfba6651a1a0181dcadfbc83a9cce23e40cade382118",
+      "changed": false
+    },
+    "swift": {
+      "file": "swift.bundle",
+      "pinned": "9ea0760d35dfce3c7e6c0de6cbc76f5f1ddeb927d7cfefa4ccf26dabf6b02bf7",
+      "original": "9ea0760d35dfce3c7e6c0de6cbc76f5f1ddeb927d7cfefa4ccf26dabf6b02bf7",
+      "changed": false
+    },
+    "php": {
+      "file": "php.bundle",
+      "pinned": "4d9d9d5d58ade914e14bb07076e608b3110038626d1207ffb3d4e159255118f0",
+      "original": "4d9d9d5d58ade914e14bb07076e608b3110038626d1207ffb3d4e159255118f0",
+      "changed": false
+    },
+    "ruby": {
+      "file": "ruby.bundle",
+      "pinned": "ae4f4160f0c59a6e4304f0021b075dc37ea094b5813dd7b7690d06c491b0dcc6",
+      "original": "ae4f4160f0c59a6e4304f0021b075dc37ea094b5813dd7b7690d06c491b0dcc6",
+      "changed": false
+    },
+    "lua": {
+      "file": "lua.bundle",
+      "pinned": "a80d9e0a0bafae9d76a29112babf9c1c0a1a6752b91b945ce4a81fef9c3fb1ef",
+      "original": "a80d9e0a0bafae9d76a29112babf9c1c0a1a6752b91b945ce4a81fef9c3fb1ef",
+      "changed": false
+    },
+    "dart": {
+      "file": "dart.bundle",
+      "pinned": "0ac15d0bc3f6d00df0be2b424222d65e5b90615394c268809575cccd2c027a00",
+      "original": "0ac15d0bc3f6d00df0be2b424222d65e5b90615394c268809575cccd2c027a00",
+      "changed": false
+    },
+    "interop": {
+      "file": "interop.bundle",
+      "pinned": "73fdd8268faed17bf8777a3e4e98de822ea48b80788c919ed3c600022e521876",
+      "original": "73fdd8268faed17bf8777a3e4e98de822ea48b80788c919ed3c600022e521876",
+      "changed": false
+    },
+    "bridge": {
+      "file": "bridge.bundle",
+      "pinned": "d2de50519342d421122a06c750be57c0f1ea963a97fc5201ba676eb144444ea4",
+      "original": "d2de50519342d421122a06c750be57c0f1ea963a97fc5201ba676eb144444ea4",
+      "changed": false
+    },
+    "django": {
+      "file": "django.bundle",
+      "pinned": "af3a1b9d05de6beb98fc2426f4fcd8c0ce1e1ef121fb589b89a0fe7a213f5d9c",
+      "original": "af3a1b9d05de6beb98fc2426f4fcd8c0ce1e1ef121fb589b89a0fe7a213f5d9c",
+      "changed": false
+    },
+    "hybrid": {
+      "file": "hybrid.bundle",
+      "pinned": "0583384fc67db9cc5dfea9037b25cc395d589319991cb924ba326abadb3077b0",
+      "original": "0583384fc67db9cc5dfea9037b25cc395d589319991cb924ba326abadb3077b0",
+      "changed": false
+    },
+    "sqlite": {
+      "file": "sqlite.bundle",
+      "pinned": "43eff33fe4492499a784267380a0431aad74a7e1cc70497d9d1f323383a7e5bb",
+      "original": "43eff33fe4492499a784267380a0431aad74a7e1cc70497d9d1f323383a7e5bb",
+      "changed": false
+    },
+    "cgo": {
+      "file": "cgo.bundle",
+      "pinned": "af2f097d46ea86f3db948b5b2bcdb5e25f468fe6e5a90aae68ac6bd52db584a4",
+      "original": "af2f097d46ea86f3db948b5b2bcdb5e25f468fe6e5a90aae68ac6bd52db584a4",
+      "changed": false
+    },
+    "warehouse": {
+      "file": "warehouse.bundle",
+      "pinned": "b3a0c4e69e6ff717368e1db12c1545a841594753f1b9a79d00685f1b2e7e5c45",
+      "original": "b3a0c4e69e6ff717368e1db12c1545a841594753f1b9a79d00685f1b2e7e5c45",
+      "changed": false
+    },
+    "native": {
+      "file": "native.bundle",
+      "pinned": "1dcfdeff2c29493b47592d9812b1fc74a814787e38a04f3f33cc934665f4d7b9",
+      "original": "1dcfdeff2c29493b47592d9812b1fc74a814787e38a04f3f33cc934665f4d7b9",
+      "changed": false
+    },
+    "dispatch": {
+      "file": "dispatch.bundle",
+      "pinned": "18f857aa348594b30cb1fb46403c5814060d1245cd49580773c4021c7a75fbb9",
+      "original": "18f857aa348594b30cb1fb46403c5814060d1245cd49580773c4021c7a75fbb9",
+      "changed": false
+    },
+    "sqlalchemy": {
+      "file": "sqlalchemy.bundle",
+      "pinned": "c5e7b0dde1b8c371606906a0f99e93fef690fbd12fabe5ea0ebc36da95059838",
+      "original": "c5e7b0dde1b8c371606906a0f99e93fef690fbd12fabe5ea0ebc36da95059838",
+      "changed": false
+    },
+    "jdbc": {
+      "file": "jdbc.bundle",
+      "pinned": "8aef692867826d49cdb77b4d027e14922504d5ea5efbca879ad019ca4d9e0f4d",
+      "original": "8aef692867826d49cdb77b4d027e14922504d5ea5efbca879ad019ca4d9e0f4d",
+      "changed": false
+    },
+    "contracts": {
+      "file": "contracts.bundle",
+      "pinned": "7b20f3af051eec2b132a75d87a4a1ee543ce25d7610df1b7c1a938fba3b105f3",
+      "original": "11689ac70017189df4f68b8e3288ac0956fc42f6a2e8b81d99bd70639501ce26",
+      "changed": true
+    },
+    "variants": {
+      "file": "native-contracts.bundle",
+      "pinned": "d28aefa44e457ab3d11aee33bcb5586ee56772c99ef3091e8e126b7e4ab70268",
+      "original": "d28aefa44e457ab3d11aee33bcb5586ee56772c99ef3091e8e126b7e4ab70268",
+      "changed": false
+    },
+    "focused-cpp": {
+      "file": "focused-cpp.bundle",
+      "pinned": "659828262b95a7747b95d7cf796ab41c80f7ca734c2a64a22d3be88270cf3273",
+      "original": "659828262b95a7747b95d7cf796ab41c80f7ca734c2a64a22d3be88270cf3273",
+      "changed": false
+    },
+    "focused-knex": {
+      "file": "focused-knex.bundle",
+      "pinned": "f6e930de6ce061b4ff7bde1121a78bbe784c626993b77f0fe8c5faf52a215eca",
+      "original": "f6e930de6ce061b4ff7bde1121a78bbe784c626993b77f0fe8c5faf52a215eca",
+      "changed": false
+    },
+    "focused-reflect": {
+      "file": "focused-reflect.bundle",
+      "pinned": "f533fcfac2de5085b96143262d1c75039999382bd09ebd9fc4e12467136e4964",
+      "original": "f533fcfac2de5085b96143262d1c75039999382bd09ebd9fc4e12467136e4964",
+      "changed": false
+    }
+  }
+}

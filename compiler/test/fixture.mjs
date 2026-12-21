@@ -38,6 +38,9 @@ export function repository(dir, source = sample) {
   git('init', '-q', '-b', 'main', '--object-format=sha1')
   // Temp repositories are removed immediately. Avoid detached Git jobs in CI.
   git('config', 'maintenance.auto', 'false')
+  // Reviewed bundles are compared byte for byte. Parallel delta selection
+  // can produce different packs of the same objects and refs.
+  git('config', '--local', 'pack.threads', '1')
   git('config', 'user.name', 'Invaria acceptance')
   git('config', 'user.email', 'test@example.invalid')
   return { git, commit }
