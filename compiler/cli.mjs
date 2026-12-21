@@ -7,12 +7,13 @@ import { verdict, readModel, release, selectVariant } from './verdict.mjs'
 import { route, routeData } from './route.mjs'
 
 const readerOnly = !existsSync(new URL('./model.mjs',import.meta.url))
-const queries=['find','search','impact','changes','trace','deps','coverage','findings','explain','read']
+const queries=['find','search','refs','impact','changes','trace','deps','coverage','findings','explain','read']
 const readerCommands=new Set([...queries,'route','index','contracts','notes','verify'])
 const help = readerOnly ? `Invaria reader · node cli.mjs <command> [--model FILE] [--sha256 HEX]
   route ENTITY [ENTRY]       --caller FILE[#SYMBOL] --locations --format json
   find [QUERY]               entries, notes, identifiers and literal text
   search TEXT                --module NAME --locations --index DIR
+  refs TARGET                --direction in|out --kind call|reference|read|write|unknown --module PEER
   index                      --index DIR builds a private literal-search index
   deps [MODULE]              direct dependencies
   changes                    PR changes and affected tests
@@ -44,6 +45,8 @@ Exit 0 pass, 1 blocked, 2 input/tool error, 3 separate policy review required.
   find [QUERY]               find entries, notes, identifiers or literal text in --model FILE
   search TEXT                literal source locations, optionally --locations to omit snippets
                              both accept --module NAME and a private --index DIR
+  refs TARGET                each use of a symbol, entity binding or file, --direction in|out
+                             --kind call|reference|read|write|unknown --module PEER
   impact TARGET              affected readers and callers, --depth 1..12, with --model FILE
                              --possible shows only unresolved alternatives
   changes                    file impact before and after a PR, with affected tests
@@ -72,6 +75,7 @@ async function run() {
     allowPositionals: true, tokens:true,
     options: { ...Object.fromEntries(['root','head','base','out','model','sha256','format','prefix','limit','offset','lines','depth','column','caller','sources','variant','index','module'].map(k => [k, { type: 'string' }])),
       locations:{type:'boolean'},'group-callbacks':{type:'boolean'},related:{type:'string'},
+      direction:{type:'string'},kind:{type:'string'},
       possible:{type:'boolean'},full:{type:'boolean'}, help: { type: 'boolean', short: 'h' } }
   })
   if (v.help) { process.stdout.write(help); return 0 }
@@ -109,7 +113,9 @@ async function run() {
   }
   const report = ['check','pr','map'].includes(cmd)
   const query = queries.includes(cmd)
-  if((v.index || v.module) && !['find','search'].includes(cmd))throw Error('Use --index and --module with find or search')
+  if(v.index && !['find','search'].includes(cmd))throw Error('Use --index with find or search')
+  if(v.module && !['find','search','refs'].includes(cmd))throw Error('Use --module with find, search or refs')
+  if((v.direction || v.kind) && cmd!=='refs')throw Error('Use --direction and --kind with refs')
   if(v.variant && !query && cmd!=='route')throw Error('--variant is only valid for navigation')
   if (!report && (v.out || v.prefix || v.format && cmd!=='route')) throw Error('Invalid output options')
   if (v.format && !['json','sarif','text'].includes(v.format)) throw Error('Invalid --format')
@@ -132,7 +138,7 @@ async function run() {
     return 0
   }
   const [min,max]=new Map([['route',[1,2]],['reference',[2,2]],['read',[2,2]],
-    ['find',[0,1]],['search',[1,1]],['trace',[2,2]],['deps',[0,1]],
+    ['find',[0,1]],['search',[1,1]],['refs',[1,1]],['trace',[2,2]],['deps',[0,1]],
     ['findings',[0,1]],['explain',[1,1]],['impact',[1,1]]]).get(cmd)??[0,0]
   if(args.length<min || args.length>max) throw Error(help)
   if (v.base !== undefined && !['pr','contracts'].includes(cmd)) throw Error('--base requires pr or contracts')
@@ -190,6 +196,7 @@ async function run() {
       const request={
         find:{...opts,query:args[0],module:v.module},
         search:{...opts,query:args[0],module:v.module,includeSource:!v.locations},
+        refs:{...opts,target:args[0],direction:v.direction,kind:v.kind,module:v.module},
         deps:{...opts,module:args[0]},changes:opts,coverage:opts,
         trace:{...opts,start:args[0],end:args[1],depth:v.depth},
         findings:{...opts,entity:args[0],groupCallbacks:v['group-callbacks'],related:v.related},

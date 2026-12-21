@@ -9,6 +9,7 @@ import { root } from './fixture.mjs'
 import { snapshot,hash,json } from '../snapshot.mjs'
 import { compile } from '../model.mjs'
 import { review } from '../pr.mjs'
+import { navigatorFor } from '../query.mjs'
 import { variations } from './variations.mjs'
 const sample=path.join(root,'examples/polyglot/hybrid')
 const input=snapshot(sample)
@@ -72,6 +73,45 @@ test('pin-only reader locates two clients, selects one path and returns bounded 
   assert(evidence.selectedFiles<evidence.files)
   console.log('hybrid selected C#',JSON.stringify(evidence))
 })
+test('refs pages both clients of a Rust export, keeps ABI evidence and filters on the peer module',t=>{
+  const {ok}=reader(t)
+  const entry='src/inventory/mod.rs#Reserve'
+  const refs=(...args)=>JSON.parse(ok('refs',...args))
+  const first=refs(entry,'--limit','1','--module','orders')
+  assert.deepEqual([first.total,first.next,first.direction],[2,1,'in'])
+  const second=refs(entry,'--offset',String(first.next),'--limit','1')
+  assert.equal(second.next,undefined)
+  const all=[...first.rows,...second.rows]
+  assert.deepEqual(all,refs(entry,'--kind','call').rows)
+  assert.deepEqual(all.map(r=>[r.from,r.line,r.column,r.peer]),[
+    [py+'#Checkout',11,12,'orders'],[terminal+'#Place',12,16,'orders']])
+  for(const row of all){
+    assert.equal(row.library,'libwarehouse.so')
+    assert.deepEqual(row.via,{abi:'C',name:'Reserve',signature:'i32(i32,i32)'})
+    assert(!('source' in row))
+    for(const target of [row.file,row.from])
+      assert.deepEqual(refs(target,'--direction','out','--module','inventory').rows,[{...row,peer:'inventory'}])
+  }
+  assert.equal(refs(entry,'--module','inventory').total,0)
+  assert.equal(refs(entry,'--offset','2').rows.length,0)
+  assert.equal(refs(terminal+'#<module>','--direction','out').total,0)
+  const stock=refs('stock')
+  assert.deepEqual(stock.rows,refs(stock.binding).rows)
+  assert.deepEqual(stock.rows,refs(stock.binding.split('#')[0]).rows)
+  assert.deepEqual(refs('stock','--module','inventory').rows,stock.rows.filter(r=>r.peer==='inventory'))
+  assert.equal(stock.owner,'inventory')
+})
+test('reference pages isolate repeated macro occurrences and bound diagnostic IDs at a shared site',()=>{
+  const seed=model.facts.accesses.find(s=>s.kind==='write')
+  const repeat=occurrence=>({...seed,proof:{kind:'macro',detail:'DEBIT',occurrence}})
+  const diagnostics=Array.from({length:100},(_,i)=>({...repeat(1),id:String(i)}))
+  const m={...model,diagnostics,facts:{...model.facts,accesses:[repeat(1),repeat(2)]}}
+  const page=navigatorFor(m).refs({target:'stock'})
+  assert.equal(page.total,2)
+  assert.deepEqual(page.rows[0].findings,diagnostics.slice(0,8).map(d=>d.id))
+  assert.equal(page.rows[0].findingCount,100)
+  assert(!('findings' in page.rows[1]))
+})
 test('reader refuses incorrect callers, traversal, excessive reads, flags and out of range requests',t=>{
   const {run}=reader(t)
   const deep=run('search','Reserve','--offset','1000001')
@@ -82,7 +122,10 @@ test('reader refuses incorrect callers, traversal, excessive reads, flags and ou
     ['find','--caller',py],['impact','stock','--depth','13'],['impact','missing'],['read','/etc/hosts','1'],
     ['read','src/../compiler/cli.mjs','1'],['read',terminal,'0x2'],['read',terminal,'0'],['read',terminal,'4000'],
     ['read',terminal,'1','--lines','13'],['read',terminal,'1','--column','0'],['find','--limit','10000'],
-    ['find','--offset','1000001'],['search','Reserve','--offset','67108865'],['findings','typo']]){
+    ['find','--offset','1000001'],['search','Reserve','--offset','67108865'],['findings','typo'],
+    ['refs'],['refs','Reserve'],['refs','../x#<module>'],['refs','constructor'],['refs','stock','--limit','31'],
+    ['refs','stock','--direction','both'],['refs','stock','--kind','invoke'],['refs','stock','--module','other'],
+    ['refs','stock','--index','/tmp/x'],['search','x','--kind','read'],['impact','stock','--direction','out']]){
     const result=run(...args)
     assert.equal(result.status,2,args.join(' '))
     assert.equal(result.stdout,'')
@@ -93,7 +136,7 @@ test('the reader returns evidence and still exits blocked for violations or appr
   const diff={...input,sources:{...input.sources,[py]:change.direct}}
   const m=review(input,diff)
   const {run}=reader(t,m)
-  for(const args of [['find'],['impact','stock'],['findings','stock'],['read',py,'12'],['route','stock','Reserve']]) {
+  for(const args of [['find'],['impact','stock'],['refs','stock'],['findings','stock'],['read',py,'12'],['route','stock','Reserve']]) {
     const result=run(...args)
     assert.equal(result.status,1,result.stderr)
     if(args[0]==='findings') assert.equal(JSON.parse(result.stdout).rows[0].rule,'OWNER_WRITE')

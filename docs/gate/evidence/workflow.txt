@@ -3,31 +3,32 @@
 
 Seeded an empty npm cache from local production archives
 
-added 4 packages in 642ms
+added 4 packages in 655ms
 
 > invaria-demo@0.6.0 eval:sync
-> node compiler/eval/run.mjs --sync --candidate f9809e02226a885906d830f7c602fd134ad57c89
+> node compiler/eval/run.mjs --sync --candidate 6832a4e98bd4a75427c8e3966398df8dfa9fc647
 
 {
   "mode": "sync",
   "release": "0.6.0",
   "inputs": {
-    "files": 492,
-    "sha256": "10e92ba732c80da4b8ae9d46c6798c61df6d3bda7c5e2f2b6da19e1d07e1d368",
-    "manifest": "9a676ebd8582c3137c5c1efea2c734b6a5dbdbaeff7fc5df587cb72f053bb361",
-    "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
+    "files": 505,
+    "sha256": "173ff15ed5f9bf567caa1ebf800cbdfc6f9978d70d089f043480ba4806f9ce71",
+    "manifest": "5a46bed6d015886d0f000da3264b75582ed1d716d7c504df5cfe6a9fdca8dacc",
+    "database": "f4071763567d67124e23abf02c5e08a34d78ccf7e67db793e7dde4e79024c202"
   },
-  "sha256": "407b0bd281e16b9694fd55e18386721c15d167a44a4c7ed18ba0d148a7179d9a",
-  "passed": 656,
+  "sha256": "0fdb0c71b31c00a89165b269a7ce6d78449eb7a66bd0bfefa313993a659f451d",
+  "passed": 777,
   "failed": 0,
   "categories": {
+    "jvm": 42,
     "policy": 41,
     "stock": 8,
     "project": 156,
-    "cli": 23,
-    "mcp": 11,
-    "navigation": 21,
-    "database": 396
+    "cli": 24,
+    "mcp": 12,
+    "navigation": 25,
+    "database": 469
   },
   "states": {
     "pass": 59,
@@ -44,6 +45,13 @@ added 4 packages in 642ms
     "syntax": 16,
     "top1": 26
   },
+  "jvm": {
+    "runs": 43,
+    "clear": 6,
+    "private": 15,
+    "writes": 3,
+    "unresolved": 18
+  },
   "cost": {
     "market": {
       "files": 12,
@@ -51,7 +59,7 @@ added 4 packages in 642ms
       "fullTokens": 1452,
       "routeTokens": 302,
       "compactFirst": 474,
-      "fullFirst": 2137
+      "fullFirst": 2335
     },
     "mixed": {
       "files": 12,
@@ -59,7 +67,7 @@ added 4 packages in 642ms
       "fullTokens": 611,
       "routeTokens": 230,
       "compactFirst": 401,
-      "fullFirst": 2067
+      "fullFirst": 2265
     },
     "warehouse": {
       "files": 50,
@@ -67,29 +75,30 @@ added 4 packages in 642ms
       "fullTokens": 2663,
       "routeTokens": 261,
       "compactFirst": 433,
-      "fullFirst": 2100
+      "fullFirst": 2298
     }
   },
   "candidate": {
     "mode": "merge-tree",
     "release": "0.6.0",
     "inputs": {
-      "files": 492,
-      "sha256": "10e92ba732c80da4b8ae9d46c6798c61df6d3bda7c5e2f2b6da19e1d07e1d368",
-      "manifest": "9a676ebd8582c3137c5c1efea2c734b6a5dbdbaeff7fc5df587cb72f053bb361",
-      "database": "2ca11e279fc96387f59ca7403ea722edf73bed211444d238f833ef77764aeee7"
+      "files": 505,
+      "sha256": "173ff15ed5f9bf567caa1ebf800cbdfc6f9978d70d089f043480ba4806f9ce71",
+      "manifest": "5a46bed6d015886d0f000da3264b75582ed1d716d7c504df5cfe6a9fdca8dacc",
+      "database": "f4071763567d67124e23abf02c5e08a34d78ccf7e67db793e7dde4e79024c202"
     },
-    "sha256": "407b0bd281e16b9694fd55e18386721c15d167a44a4c7ed18ba0d148a7179d9a",
-    "passed": 656,
+    "sha256": "0fdb0c71b31c00a89165b269a7ce6d78449eb7a66bd0bfefa313993a659f451d",
+    "passed": 777,
     "failed": 0,
     "categories": {
+      "jvm": 42,
       "policy": 41,
       "stock": 8,
       "project": 156,
-      "cli": 23,
-      "mcp": 11,
-      "navigation": 21,
-      "database": 396
+      "cli": 24,
+      "mcp": 12,
+      "navigation": 25,
+      "database": 469
     },
     "states": {
       "pass": 59,
@@ -106,6 +115,13 @@ added 4 packages in 642ms
       "syntax": 16,
       "top1": 26
     },
+    "jvm": {
+      "runs": 43,
+      "clear": 6,
+      "private": 15,
+      "writes": 3,
+      "unresolved": 18
+    },
     "cost": {
       "market": {
         "files": 12,
@@ -113,7 +129,7 @@ added 4 packages in 642ms
         "fullTokens": 1452,
         "routeTokens": 302,
         "compactFirst": 474,
-        "fullFirst": 2137
+        "fullFirst": 2335
       },
       "mixed": {
         "files": 12,
@@ -121,7 +137,7 @@ added 4 packages in 642ms
         "fullTokens": 611,
         "routeTokens": 230,
         "compactFirst": 401,
-        "fullFirst": 2067
+        "fullFirst": 2265
       },
       "warehouse": {
         "files": 50,
@@ -129,7 +145,7 @@ added 4 packages in 642ms
         "fullTokens": 2663,
         "routeTokens": 261,
         "compactFirst": 433,
-        "fullFirst": 2100
+        "fullFirst": 2298
       }
     }
   }

@@ -96,12 +96,13 @@ node compiler/cli.mjs findings --group-callbacks --model "$model"
 }
 ```
 
-默认注册 11 个只读工具，名称统一以 `invaria_` 开头。
+默认注册 12 个只读工具，名称统一以 `invaria_` 开头。
 
 | 任务 | 工具 |
 | --- | --- |
 | 用业务解说、名称或源码字面量定位 | `find`、`search` |
 | 沿着允许的入口写入、跟踪已证实路径或查看局部源码 | `route`、`trace`、`read` |
+| 按符号、文件或实体逐处查询，区分取址、调用及状态访问 | `refs` |
 | 查模块依赖、上游影响或本次 PR 影响的测试 | `deps`、`impact`、`changes` |
 | 查分析范围、违规点和诊断依据 | `coverage`、`findings`、`explain` |
 
@@ -113,7 +114,7 @@ node compiler/cli.mjs findings --group-callbacks --model "$model"
 
 ## 仅需写入路径的 Agent
 
-在上面的服务启动参数中追加 `--compact`。该模式只注册 `invaria_route`。使用同一份模型、摘要校验、工作区过期检查和响应上限。完整路径与 CLI 返回逐字节相同的纯文本，包括门禁和审批警告。需要影响面分析、逐行读取或结构化诊断时使用默认的 11 工具模式。
+在上面的服务启动参数中追加 `--compact`。该模式只注册 `invaria_route`。使用同一份模型、摘要校验、工作区过期检查和响应上限。完整路径与 CLI 返回逐字节相同的纯文本，包括门禁和审批警告。需要影响面分析、逐行读取或结构化诊断时使用默认的 12 工具模式。
 
 | 传入参数 | 返回结果 |
 | --- | --- |

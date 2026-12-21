@@ -13,6 +13,7 @@ import { root } from './inputs.mjs'
 import { api, base, helper, verifier } from './stock/cases.mjs'
 import { tokens } from './interfaces.mjs'
 import { warehouse } from '../test/warehouse.mjs'
+import { checkout, direct, uncertain } from '../test/fixture.mjs'
 
 const target=api+'#reserve'
 const query='同一订单重试'
@@ -110,6 +111,38 @@ function readerControls(record,work) {
   }finally{previous.close()}
 }
 
+function referenceControls(models,record) {
+  const changed=body=>navigatorFor(review(base,{...base,sources:{...base.sources,[checkout]:body}}))
+  const nav=changed(direct), arg={target:'stock',module:'orders'}
+  const page=nav.refs({...arg,limit:1})
+  assert.equal(page.next,1)
+  const last=nav.refs({...arg,limit:1,offset:page.next})
+  assert.equal(last.next,undefined)
+  const uses=page.rows.concat(last.rows)
+  assert.deepEqual(uses,nav.refs(arg).rows)
+  assert.deepEqual(uses,nav.refs({...arg,target:'src/ledger/index.ts'}).rows)
+  const ids=nav.findings({entity:'stock'}).rows.map(s=>s.id)
+  assert.equal(ids.length,1)
+  assert.deepEqual(uses[1].findings,ids)
+  const out=nav.refs({target:checkout+'#checkout',direction:'out',module:'ledger'})
+  assert.deepEqual(out.rows,uses.map(r=>({...r,peer:'ledger'})))
+  const sites=v=>v.map(r=>[r.kind,r.line,r.column,r.findings?.length??0])
+  record('navigation/graph-refs',{total:page.total,sites:sites(uses),reverse:out.total,exit:page.exit})
+  const unknown=changed(uncertain)
+  const dynamic=unknown.refs({...arg,kind:'unknown'})
+  record('navigation/graph-unknown',{sites:sites(dynamic.rows),writes:unknown.refs({...arg,kind:'write'}).total,exit:dynamic.exit})
+  const products='src/catalog/products.ts'
+  const [reference]=nav.refs({target:products,direction:'out',kind:'reference'}).rows
+  assert.deepEqual(nav.refs({target:reference.to,kind:'reference'}).rows,[reference])
+  record('navigation/graph-address',{context:reference.context,sites:sites([reference]),
+    calls:nav.refs({target:reference.to,kind:'call'}).total})
+  const dispatch=navigatorFor(models.possible)
+  const candidates=['Hold','Reserve'].map(name=>dispatch.refs({
+    target:'src/inventory/Api.java#'+name,module:'orders',kind:'call'
+  }).total)
+  record('navigation/graph-candidates',{candidates,possible:dispatch.impact({target:'stock',possible:true}).total})
+}
+
 function graphControls(models,record) {
   const nav=navigatorFor(models.helper)
   const change=nav.changes()
@@ -162,6 +195,7 @@ export async function navigation(models,record,work) {
   record('navigation/stale-guide',{query:phrase,before:1,after:0})
   indexControls(record,path.join(work,'fts'),models.public,changed)
   readerControls(record,work)
+  referenceControls(models,record)
   graphControls(models,record)
   record('navigation/documentation',await measure(models.public,query,'stock',target,work))
   const mixed=compile(snapshot(path.join(root,'examples/polyglot/mixed')))

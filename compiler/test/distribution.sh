@@ -59,6 +59,14 @@ for id in warehouse interop bridge hybrid django sqlite cgo native dispatch sqla
 done
 run_reader 1 route stock Reserve --model native-pr.json --variant fast
 cmp "$work/result" "$dist/reports/native/fast.txt"
+run_reader 1 refs stock --model native-pr.json --variant fast --kind write --module catalog
+"$node_exe" -e '
+  const data = JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8"))
+  require("node:assert/strict").deepEqual(data.rows.map(r=>[r.file,r.line,r.column,r.proof.detail,r.findings.length]),
+    [["src/catalog/available.c",6,5,"DEBIT",1]])' "$work/result"
+run_reader 1 refs stock --model native-pr.json --variant default --kind write --module catalog
+grep -q '"total": 0' "$work/result"
+echo 'PASS reader keeps macro evidence and build selection separate from aggregate status'
 for id in native dispatch sqlalchemy jdbc; do
   run_reader 1 findings --model "$id-unknown.json"
   finding=$("$node_exe" -p "JSON.parse(require('node:fs').readFileSync(process.argv[1])).rows[0].id" "$work/result")

@@ -1,18 +1,18 @@
-> invaria-demo@0.5.0 test:mcp
+> invaria-demo@0.6.0 test:mcp
 > npm test --prefix integrations/mcp
 
 
-> invaria-mcp@0.5.0 test
+> invaria-mcp@0.6.0 test
 > node --test test.mjs
 
-✔ official MCP stdio transport discovers six read-only tools, routes and traces four languages (643.810614ms)
-✔ MCP gate returns real blocked status, does not expose write APIs and rejects stale workspace queries (984.339171ms)
-✔ select one channel in the five-language hybrid without exposing the other channel source (609.957018ms)
-✔ server refuses a wrong pin before starting the protocol (199.781326ms)
-✔ compact discovery and routes use one read-only schema and exactly the CLI text (853.102331ms)
-✔ compact mode keeps blocked diagnostics, refuses stale models, and cannot expose other tools (669.356792ms)
-✔ build-specific MCP navigation keeps aggregate status and exact macro origin, compact or full (3053.576005ms)
-✔ callback groups retain both build obligations and every original diagnostic ID (1346.96335ms)
+✔ official MCP stdio transport discovers read-only tools, routes and traces four languages (555.874037ms)
+✔ MCP gate returns real blocked status, does not expose write APIs and rejects stale workspace queries (536.289419ms)
+✔ select one channel in the five-language hybrid without exposing the other channel source (602.069541ms)
+✔ server refuses a wrong pin before starting the protocol (181.274042ms)
+✔ compact discovery and routes use one read-only schema and exactly the CLI text (630.563605ms)
+✔ compact mode keeps blocked diagnostics, refuses stale models, and cannot expose other tools (538.212864ms)
+✔ build-specific MCP navigation keeps aggregate status and exact macro origin, compact or full (2076.085623ms)
+✔ callback groups retain both build obligations and every original diagnostic ID (841.576611ms)
 ℹ tests 8
 ℹ suites 0
 ℹ pass 8
@@ -20,19 +20,19 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 8644.492955
+ℹ duration_ms 6177.460226
 
-> invaria-demo@0.5.0 test:mcp:tokens
+> invaria-demo@0.6.0 test:mcp:tokens
 > node integrations/mcp/measure.mjs
 
-warehouse full 2663 default 245 compact 148 locations 74 first-known 365
-market full 1452 default 280 compact 189 locations 80 first-known 405
-hybrid full 481 default 316 compact 185 locations 98 first-known 409
-cgo full 356 default 313 compact 179 locations 86 first-known 395
-sqlite full 268 default 257 compact 156 locations 72 first-known 372
-typescript full 198 default 196 compact 112 locations 71 first-known 328
-native full 592 default 471 compact 244 locations 145 first-known 473
-dispatch full 358 default 294 compact 171 locations 101 first-known 387
-sqlalchemy full 488 default 237 compact 136 locations 79 first-known 352
-jdbc full 761 default 269 compact 143 locations 95 first-known 359
-PASS MCP tool lists and instructions { tools: 958, instructions: 53 } { tools: 177, instructions: 21 } 13 entities and two policy states
+warehouse full 2663 default 245 compact 148 locations 74 first-known 376
+market full 1452 default 280 compact 189 locations 80 first-known 416
+hybrid full 481 default 316 compact 185 locations 98 first-known 420
+cgo full 356 default 313 compact 179 locations 86 first-known 406
+sqlite full 268 default 257 compact 156 locations 72 first-known 383
+typescript full 198 default 196 compact 112 locations 71 first-known 339
+native full 592 default 471 compact 244 locations 145 first-known 484
+dispatch full 358 default 294 compact 171 locations 101 first-known 398
+sqlalchemy full 488 default 237 compact 136 locations 79 first-known 363
+jdbc full 761 default 269 compact 143 locations 95 first-known 370
+PASS MCP tool lists and instructions { tools: 1870, instructions: 53 } { tools: 188, instructions: 21 } 13 entities and two policy states

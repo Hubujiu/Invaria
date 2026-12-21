@@ -6,21 +6,21 @@
   "release": "0.6.0",
   "inputs": {
     "files": 505,
-    "sha256": "c4289dec7048beaed4eefd7777c5245587b7b56dfa509c138c152932973602bc",
-    "manifest": "f4b4dd1ea1ead76ffd38a167fe424d56f2dae4d8a54e7f048a29609e326939c6",
+    "sha256": "173ff15ed5f9bf567caa1ebf800cbdfc6f9978d70d089f043480ba4806f9ce71",
+    "manifest": "5a46bed6d015886d0f000da3264b75582ed1d716d7c504df5cfe6a9fdca8dacc",
     "database": "f4071763567d67124e23abf02c5e08a34d78ccf7e67db793e7dde4e79024c202"
   },
-  "sha256": "a762919b0bafd6d9273a853374fec3a04e7a5eb5bde7feed3bca4d24e1b4199b",
-  "passed": 771,
+  "sha256": "0fdb0c71b31c00a89165b269a7ce6d78449eb7a66bd0bfefa313993a659f451d",
+  "passed": 777,
   "failed": 0,
   "categories": {
     "jvm": 42,
     "policy": 41,
     "stock": 8,
     "project": 156,
-    "cli": 23,
-    "mcp": 11,
-    "navigation": 21,
+    "cli": 24,
+    "mcp": 12,
+    "navigation": 25,
     "database": 469
   },
   "states": {
@@ -52,7 +52,7 @@
       "fullTokens": 1452,
       "routeTokens": 302,
       "compactFirst": 474,
-      "fullFirst": 2137
+      "fullFirst": 2335
     },
     "mixed": {
       "files": 12,
@@ -60,7 +60,7 @@
       "fullTokens": 611,
       "routeTokens": 230,
       "compactFirst": 401,
-      "fullFirst": 2067
+      "fullFirst": 2265
     },
     "warehouse": {
       "files": 50,
@@ -68,7 +68,7 @@
       "fullTokens": 2663,
       "routeTokens": 261,
       "compactFirst": 433,
-      "fullFirst": 2100
+      "fullFirst": 2298
     }
   }
 }

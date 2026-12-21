@@ -26,6 +26,11 @@ function queries(id){
     search:[{query,includeSource:false},[query,'--locations'],r=>{
       assert.deepEqual(r.rows,[{file:api,line:4,column:10,module:'inventory'}])
     }],
+    refs:[{target:end,module:'catalog',kind:'write'},[end,'--module','catalog','--kind','write'],r=>{
+      assert.equal(r.total,1)
+      assert.deepEqual(r.rows.map(s=>[s.kind,s.file,s.line,s.method,s.findings]),[['write',catalog,6,'set',[id]]])
+      assert.equal(r.owner,'inventory')
+    }],
     route:[{entity:end,entry:'reserve'},[end,'reserve','--format','json'],r=>{
       assert.equal(r.owner,'inventory')
       assert.equal(r.sites.at(-1).file,'src/inventory/balance.ts')

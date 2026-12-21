@@ -4,7 +4,7 @@
   "modelSchema": 2,
   "databaseSuites": ["sqlalchemy","async-sqlalchemy","kysely","tag","builder","knex","aiosqlite","jdbc","gosql","rusqlite","c-sql","cpp-sql"],
   "capabilities": {
-    "commands": ["languages","doctor","scan","draft","contracts","index","check","pr","verify","route","find","search","impact","changes","trace","deps","coverage","findings","explain","read","notes","map","reference"],
+    "commands": ["languages","doctor","scan","draft","contracts","index","check","pr","verify","route","find","search","refs","impact","changes","trace","deps","coverage","findings","explain","read","notes","map","reference"],
     "rules": ["OWNER_WRITE","UNCERTAIN","PRIVATE_ENTRY","ENTRY_SCOPE","LOST_WRITE_PATH","UNRESOLVED","UNOWNED","EMPTY","BINDING","ENTRY","POLICY_INVALID","POLICY_REVIEW","DEPENDENCY","LAYER","CYCLE","SIGNATURE","SIGNATURE_UNKNOWN","TEST_REQUIRED","TEST_FAILED"],
     "adapters": {
       "ecmascript": [["TypeScript","JavaScript"],[".ts",".js",".mjs",".cjs",".tsx",".jsx",".mts"]],
@@ -24,7 +24,7 @@
       "sql": [["SQL (SQLite)"],[".sql"]]
     },
     "policyFields": ["modules","entities","dependencies","layers","acyclic","contracts"],
-    "mcpTools": ["find","search","route","impact","changes","deps","trace","coverage","findings","explain","read"],
+    "mcpTools": ["find","search","refs","route","impact","changes","deps","trace","coverage","findings","explain","read"],
     "compactTools": ["route"]
   },
   "projects": {
@@ -168,6 +168,10 @@
     "compact-discovery":{"query":"同一订单重试","first":"src/inventory/index.ts#reserve","exit":1},
     "graph":{"changed":"src/inventory/receipts.ts","reachable":5,"affected":[{"contract":"retry","test":"invaria.tests/retry.mjs","state":"failed"}],"confirmed":3},
     "graph-possible":{"certain":4,"possible":1,"targets":["src/inventory/Api.java#Hold","src/inventory/Api.java#Reserve"]},
+    "graph-refs":{"total":2,"sites":[["read",7,16,0],["write",9,17,1]],"reverse":2,"exit":1},
+    "graph-address":{"context":"callback","sites":[["reference",8,33,0]],"calls":0},
+    "graph-unknown":{"sites":[["unknown",8,3,1]],"writes":0,"exit":1},
+    "graph-candidates":{"candidates":[0,0],"possible":1},
     "graph-delete":{"file":"src/catalog/promo.ts","change":"removed","entities":["stock"]},
     "graph-new":{"file":"src/catalog/promo.ts","change":"added","entities":["stock"]}
   },

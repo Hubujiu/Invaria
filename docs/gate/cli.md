@@ -78,12 +78,16 @@ model=build/invaria/model.json
 "$bin" search '预留库存' --locations --model "$model"
 "$bin" contracts --root "$sample"
 "$bin" contracts --model "$model"
+"$bin" refs stock --kind write --module inventory --model "$model"
+"$bin" refs src/inventory/api.ts --direction out --model "$model"
 "$bin" deps inventory --model "$model"
 "$bin" trace 'src/inventory/api.ts#Reserve' stock --model "$model"
 "$bin" coverage --model "$model"
 ```
 
-`find` 返回匹配的实体、符号、受信契约意图、有效解说和源码命中。入口行的 `routes` 可以直接传给 `route`。`search` 查找字面量，每个源代码行返回首个位置。两者支持 `--module`、`--limit` 和 `--offset`。字面量仅折叠 ASCII 大小写，列号从 1 开始，按 UTF-16 计数。`search` 支持通过 `next` 翻到整个快照的最后一个命中行，其他查询的偏移上限为 100 万。
+`find` 返回匹配的实体、符号、受信契约意图、有效解说和源码命中。入口行的 `routes` 可以直接传给 `route`。`search` 查找字面量，每个源代码行返回首个位置。两者支持 `--module`、`--limit` 和 `--offset`。字面量仅折叠 ASCII 大小写，列号从 1 开始，按 UTF-16 计数。`search` 和 `refs` 支持通过 `next` 继续翻页，偏移上限为 67,108,864。
+
+`refs` 按源码位置列出每一次使用，保留同一函数内多次访问。参数接受实体名、精确文件名或 `find` 返回的完整符号 ID。默认 `in` 查谁使用目标，`out` 查该文件或函数使用了谁。`--module` 限定另一端所属模块。`--kind` 可以选择 `call`、`reference`（取得函数地址）、`read`、`write` 或 `unknown`（已定位状态，操作未确定）。未决分派的候选不会计入调用。宏展开和跨语言位置会携带已有的来源或 ABI。`findings` 至多列出同一构建、位置和展开序号下 8 个基线诊断 ID，更多时 `findingCount` 给出总数。用 `explain ID` 核实原因。
 
 `trace` 只遍历能确认的调用和末端状态访问。用 `impact stock --possible` 单查未决分派。`changes --model build/review/model.json` 读取 PR 变更前后的文件依赖，能找回已删除文件的调用者和受影响的验证测试。它采用保守的文件粒度，不能替代完整测试。
 

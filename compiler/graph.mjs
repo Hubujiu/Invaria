@@ -5,6 +5,71 @@ import { moduleLinks, describeLink } from './dependencies.mjs'
 import { indexModel } from './route.mjs'
 
 const current=(model,d)=>!d.variant || d.variant===model.variant
+
+// These three lists are ordered by physical location by the fact compiler.
+// Merge their cursors so a high-fanout query holds only its requested page.
+function* references(facts,kind) {
+  const lists=[]
+  if(!kind || kind==='call')lists.push({sites:facts.calls,index:0,as:'call'})
+  if(!kind || kind==='reference')lists.push({sites:facts.references??[],index:0,as:'reference'})
+  if(!kind || !['call','reference'].includes(kind))lists.push({sites:facts.accesses,index:0})
+  const order=(a,b)=>compare(a.file,b.file)||a.line-b.line||a.column-b.column||
+    (a.proof?.occurrence??1)-(b.proof?.occurrence??1)
+  while(true){
+    let source,site
+    for(const group of lists) {
+      const row=group.sites[group.index]
+      if(row && (!site || order(row,site)<0)){ source=group; site=row }
+    }
+    if(!site)return
+    source.index++
+    const type=source.as??site.kind
+    if(!kind||type===kind)yield [type,site]
+  }
+}
+
+export function referenceSites(model,{target,direction='in',kind,module,offset,limit}) {
+  const {symbols,files}=indexModel(model)
+  const entity=model.entities.find(e=>e.id===target)
+  const file=typeof target==='string' && Object.hasOwn(model.sources,target)
+  const moduleScope=typeof target==='string' && target.endsWith('#<module>') &&
+    Object.hasOwn(model.sources,target.slice(0,-9))
+  if(!file && !entity && !moduleScope && !symbols.has(target))
+    throw Error('Use an exact entity, source path or symbol ID from find')
+  if(!['in','out'].includes(direction))throw Error('Use direction in or out')
+  if(kind!==undefined && !['call','reference','write','read','unknown'].includes(kind))
+    throw Error('Use kind call, reference, write, read or unknown')
+  if(module!==undefined && !model.modules.some(m=>m.id===module))throw Error('Unknown module')
+  const inbound=direction==='in', anchor=entity?.binding??target
+  const rows=[]
+  let total=0
+  for(const [type,site] of references(model.facts,kind)) {
+    const to=site.to??site.binding
+    if(file?(inbound?symbols.get(to)?.file:site.file)!==target:(inbound?to:site.from)!==anchor)continue
+    const peer=files.get(inbound?site.file:symbols.get(to)?.file)
+    if(module!==undefined && peer!==module)continue
+    if(total++<offset || rows.length===limit)continue
+    const {from,file:src,line,column,method,resolution,context,via,library,database,proof}=site
+    rows.push({kind:type,from,to,file:src,line,column,peer,method,context,resolution,via,library,database,
+      ...(proof ? {proof}:{})})
+  }
+  // A diagnostic can refer to a call, access, or an enclosing declaration.
+  // Report co-located findings only. Never infer an extra edge from one.
+  const key=s=>s.file+'#'+s.line+'.'+s.column+'.'+(s.proof?.occurrence??1)
+  const positions=new Map(rows.map(r=>[key(r),{ids:[],count:0}]))
+  if(rows.length)for(const d of model.diagnostics)if(current(model,d)){
+    const match=positions.get(key(d))
+    if(match && ++match.count<=8)match.ids.push(d.id)
+  }
+  for(const row of rows){
+    const {ids,count}=positions.get(key(row))
+    if(ids.length)row.findings=ids
+    if(count>ids.length)row.findingCount=count
+  }
+  return {target,direction,...(entity?{binding:entity.binding,owner:entity.owner}:{}),
+    total,offset,next:offset+limit<total?offset+limit:undefined,rows}
+}
+
 export function moduleDependencies(model,module) {
   if(module!==undefined && !model.modules.some(m=>m.id===module))throw Error('Unknown module')
   const {files,symbols}=indexModel(model)

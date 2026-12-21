@@ -7,6 +7,8 @@ sha256sum --check --quiet SHA256SUMS
 node cli.mjs find --model hybrid.json
 node cli.mjs route stock Reserve --caller src/orders/terminal.cs --locations --model hybrid.json
 node cli.mjs read src/orders/terminal.cs 12 --lines 1 --model hybrid.json
+node cli.mjs refs 'src/inventory/mod.rs#Reserve' --module orders --model hybrid.json
+node cli.mjs refs src/orders/terminal.cs --direction out --model hybrid.json
 node cli.mjs impact stock --depth 4 --model hybrid.json
 node cli.mjs route stock Reserve --model sqlite.json
 node cli.mjs route bulk ReserveBulk --model model.json
@@ -15,6 +17,8 @@ node cli.mjs route bulk ReserveBulk --model model.json
 打开随包的 `eval.html`，能按架构规则、语言和数据库场景筛选测评，看见每个场景的实际结果和预期阻断。
 
 先用 `find` 取得实体名、入口或符号 ID，再用 `route` 读取一条路径。`--caller` 接受调用点文件或 `文件#函数`。`impact` 向上游逐层追溯，每个受影响符号保留一条最短见证。`--offset` 和 `--limit` 控制分页，结果中的 `next` 给出下一页起点。
+
+`refs` 保留每个使用位置。上例会查到 Python 的 `checkout.py:11:12` 和 C# 的 `terminal.cs:12:16` 都调用同一 Rust 导出。反向从 C# 文件出发只返回后一处。`node cli.mjs refs stock --kind write --module catalog --variant fast --model native-pr.json` 可查看宏 `DEBIT` 在第 6 行的写入、宏定义和诊断 ID。默认构建没有这次写入，但整份 PR 仍退出 1。
 
 调用方很多时，`node cli.mjs findings --group-callbacks --model native-unknown.json` 会按实际回调声明汇总。`sites` 是原始位置数，`total` 是汇总后条数。选取含 `contract` 的一行，将它的 `id` 传给 `findings --related ID`，即可逐页找出同组所有调用。`explain ID` 列出单个现场的证据。所有查询仍返回整个模型的门禁状态，因此这个未知样例退出 1。
 

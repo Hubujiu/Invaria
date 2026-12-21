@@ -2,7 +2,7 @@ import { excerpt, indexModel, routeData } from './route.mjs'
 import { selectVariant, verdict } from './verdict.mjs'
 import { literal, term } from './search.mjs'
 import { limits } from './snapshot.mjs'
-import { moduleDependencies, possibleCalls, coverageRows, tracePath, testHints } from './graph.mjs'
+import { moduleDependencies, possibleCalls, coverageRows, tracePath, testHints, referenceSites } from './graph.mjs'
 
 function integer(value,fallback,min,max) {
   if (value===undefined) return fallback
@@ -95,6 +95,10 @@ export function navigatorFor(model,{textIndex}={}) {
   function search({query,limit,offset,module,includeSource=true}) {
     return {...stamp,...literal(model,files,textIndex,{query,first:integer(offset,0,0,limits.bytes),
       count:integer(limit,8,1,30),module,includeSource})}
+  }
+  function refs({target,direction,kind,module,limit,offset}) {
+    return {...stamp,...referenceSites(model,{target,direction,kind,module,
+      offset:integer(offset,0,0,limits.bytes),limit:integer(limit,8,1,30)})}
   }
   function impact({target,depth,limit,offset,possible=false}) {
     const max=integer(depth,4,1,12)
@@ -232,5 +236,5 @@ export function navigatorFor(model,{textIndex}={}) {
     const source=excerpt(model,file,start,start+count-1,integer(column,1,1,20000000))
     return {...stamp,file,line:start,source}
   }
-  return {find,search,impact,changes,trace,deps,coverage,findings,explain,route,read}
+  return {find,search,refs,impact,changes,trace,deps,coverage,findings,explain,route,read}
 }

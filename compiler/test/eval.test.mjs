@@ -75,6 +75,10 @@ test('recomputing a checksum cannot bless a missed rule, wrong column, duplicate
     ['navigation/fts-unicode',o=>{o.rows[0][2]--}],
     ['navigation/fts-rename',o=>{o.counts.removed=0}],
     ['navigation/graph-possible',o=>{o.certain++}],
+    ['navigation/graph-refs',o=>{o.sites.pop()}],
+    ['navigation/graph-address',o=>{o.calls++}],
+    ['navigation/graph-unknown',o=>{o.writes++}],
+    ['navigation/graph-candidates',o=>{o.candidates[0]++}],
     ['project/python/public',o=>{o.exit=1;o.unknown=['UNCERTAIN@src/orders/checkout.py:1:1']}]
   ]){
     const copy=structuredClone(rows)
