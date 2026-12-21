@@ -111,6 +111,12 @@ try {
     await twice.scrollIntoViewIfNeeded()
     await focused('eval-drizzle.png')
     await page.locator('button').click()
+    await page.locator('input').fill('policy/private-reference')
+    await count(1)
+    await page.locator('details[data-section]:visible > summary').click()
+    assert.match(await opened.innerText(),/快速构建.*回调表.*独立审批/s)
+    assert.equal(await opened.locator('mark').innerText(),'Inspect')
+    await page.locator('button').click()
     for(const key of ['policy/lost-build-path','drizzle-audit/elsewhereRaw','go-method/WrongReceiver']){
       await page.locator('input').fill(key)
       await count(1)

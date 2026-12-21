@@ -166,6 +166,7 @@ function submissionDetail(id,o){
 const gateLabels={
   'relax-only':'订单模块直接改写库存。仅放宽规则不会消除原有违规。',
   'clean-rule-edit':'源码检查通过，扩大库存所有者的范围仍须独立审批。',
+  'private-reference':'快速构建的商品回调表暴露了未公开的库存查询。把它列为公开入口仍须独立审批。',
   'moved-write':'切换构建参数后，两个不同位置都能看到越权写入。',
   'lost-build-path':'切换构建参数后，原先可确认的写入路径消失，需复核。',
   'stricter-proposal':'收紧规则后，订单模块的一项依赖不再被允许。',

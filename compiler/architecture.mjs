@@ -252,6 +252,7 @@ function projectBuild(input, facts, baseline, variant) {
     const allowed = allowedByOwner.get(owner)
     const allowedTargets = new Set(rules.flatMap(e => e.targets)
       .filter(t=>home.get(symbols.get(t)?.file)===owner))
+    const linkedReferences = new Set()
     for (const e of rules) {
       const pathFor = paths(e)
       const old = previous.get(e.id)
@@ -273,6 +274,7 @@ function projectBuild(input, facts, baseline, variant) {
         const d=report('UNCERTAIN',ref,label+' '+ref.container+' 指向可写入 '+e.id+' 的函数，需核实实际入口',e.id)
         d.trace=[ref,...witness(facts,trace)]
         link(home.get(ref.file),owner,'reference',{...ref,breach:true,diagnostic:d.id})
+        linkedReferences.add(ref)
       }
       for (const target of allowedTargets) {
         if (e.targets.includes(target)) continue
@@ -302,12 +304,19 @@ function projectBuild(input, facts, baseline, variant) {
         link(home.get(dep.file), owner, 'import', { ...dep, breach: true })
       }
     }
-    // Some front ends bind fully qualified calls without a separate import.
-    // Enforce the same surface on such calls. Avoid duplicating import findings.
+    // A resolved address can expose a private function even if it never
+    // writes. Check the same surface as a call, without inventing a call or
+    // repeating a rejected import. A possible write remains a separate issue.
+    const privateUse = site => home.get(symbols.get(site.to).file) === owner &&
+      home.get(site.file) !== owner && !allowedTargets.has(site.to) && !rejected.has(site.file + ':' + site.to)
+    for (const ref of facts.references ?? []) {
+      if (!privateUse(ref)) continue
+      const d = report('PRIVATE_ENTRY', ref, '未通过公开入口引用 ' + ref.to, rules[0].id, 'violation')
+      if (!linkedReferences.has(ref))
+        link(home.get(ref.file), owner, 'reference', { ...ref, breach: true, diagnostic: d.id })
+    }
     for (const call of facts.calls) {
-      const target = symbols.get(call.to)
-      if (home.get(target.file) !== owner || home.get(call.file) === owner ||
-          allowedTargets.has(call.to) || rejected.has(call.file + ':' + call.to)) continue
+      if (!privateUse(call)) continue
       report('PRIVATE_ENTRY', call, '未通过公开入口调用 ' + call.to, rules[0].id, 'violation')
       const evidence = callEvidence.get(call)
       if (evidence) evidence.breach = true

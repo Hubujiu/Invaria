@@ -89,6 +89,8 @@ test('recomputing a checksum cannot bless a missed rule, wrong column, duplicate
     ['navigation/graph-address',o=>{o.calls++}],
     ['navigation/graph-unknown',o=>{o.writes++}],
     ['navigation/graph-candidates',o=>{o.candidates[0]++}],
+    ['policy/private-reference',o=>{o.fail[0]=o.fail[0].replace('#fast','#default')}],
+    ['navigation/policy-private-reference',o=>{o.unmatched=[]}],
     ['policy/lost-build-path',o=>{o.proposal.shift();o.exit=3}],
     ['navigation/policy-moved-write',o=>{o.baselineOnly=0}],
     ['navigation/policy-sdk',o=>{o.review=false}],

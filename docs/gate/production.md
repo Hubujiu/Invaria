@@ -128,6 +128,20 @@ node compiler/cli.mjs changes --policy --model output/accept/relaxed/model.json
 - 跨提交对比允许代码移行。基线和提案作用于同一份候选源码时，按构建、物理位置、展开序号与实际证据一一匹配。同一反射候选仅有可见性标签变化时保留双方证据，不重复计数。入口写入历史按同名构建、实体和入口关联，重新排列入口不丢历史。原有写入路径因构建选项而消失时会报告 `LOST_WRITE_PATH`，即使只有规则变化，退出码也为 1。
 - 比较结果最多保留 256 行，优先列出放宽项。`omitted` 标示另有多少项。若模块对数与规则数量的乘积预算超过 100 万，则以 `pairsOmitted` 标示省去逐对比较，仍列出规则变化。只有解释视图设此上限，门禁仍检查实际依赖。任何规则、构建或测试差异都要独立审批。
 
+### 回调地址也受入口约束
+
+[跨语言订单](../../compiler/test/policy-builds.mjs)经 Rust → C++ → C 预留 3 件，库存从 12 降到 9。默认构建的商品回调表只提供公开的 `Quote`，回答库存是否充足。快速构建把回调换成未公开的 `Inspect`，外部调用方直接得知剩余 9 件。两者都只读库存。门禁仍在 `src/catalog/table.c:6:6#fast` 标出 `PRIVATE_ENTRY`。静态模型记录对函数地址的引用，未凭取地址的动作添加调用。引用可写函数时，是否实际写入仍可能需要复核。
+
+在可信工具目录运行 `npm run test:ownership`，需安装 `rustc`、`cc`、`c++` 和 `nm`。脚本逐个核对符号表、实际返回值、库存与诊断，覆盖两个构建的 8 组程序。另含仅在快速构建出现的依赖环、分层及两条依赖限制同时生效、库存入口改写退货数量，以及绕过所有者多扣一件。[16 个二进制的结果](evidence/native-l1-runtime.json)
+
+[独立 Git 样本](evidence/ownership-callback.bundle)里，`clean → private` 引入违规，`private → grant` 仅公开内部函数，`private → drop` 仅移除快速构建，`private → repair` 恢复原回调。四次门禁分别退出 1、1、1、0。中间两次规则或构建变更均保留已有违规并要求独立审批。[增量与全量对照](evidence/ownership-callback.json)独立于地图合集统计。
+
+```sh
+git clone -q -b main docs/gate/evidence/ownership-callback.bundle output/ownership-history
+node compiler/cli.mjs pr --root output/ownership-history --base private --head grant --out output/ownership-change
+node compiler/cli.mjs changes --policy --model output/ownership-change/model.json
+```
+
 ## 仅需写入路径的 Agent
 
 在上面的服务启动参数中追加 `--compact`。该模式只注册 `invaria_route`。使用同一份模型、摘要校验、工作区过期检查和响应上限。完整路径与 CLI 返回逐字节相同的纯文本，包括门禁和审批警告。需要影响面分析、逐行读取或结构化诊断时使用默认的 12 工具模式。

@@ -17,6 +17,8 @@
 
 [JVM 方法句柄](boundaries.md#java-方法与字段句柄)的 76 个方法与上面的 Java 历史分开计量。额外对同一段代码注入两种接收者，[查看 11 件和 9 件的差异](evidence/eval-jvm.png)。`npm run eval:check` 会从同一份 Java 源码重新分析并验证 79 组真实执行。
 
+[跨模块回调表](production.md#回调地址也受入口约束)验证只读私有方法、写入方法与公开入口。16 个二进制和 4 笔 Git 对比单独计量。
+
 [C++ 生命周期](cpp-lifetimes.md)对 44 个程序分别编译和实跑。13 个正常放行，13 个确认调用私有入口，18 个阻断待复核。[查看析构时的库存变化](evidence/eval-cpp.png)
 
 [Go 接口方法](boundaries.md#go-方法表达式和反射)用两个接收者重放 38 个独立方法。静态不确定时保留多种可能和实际执行结果。[查看反射位置](evidence/eval-go.png)

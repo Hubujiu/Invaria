@@ -2,21 +2,21 @@
   "schema": 2,
   "release": "0.6.0",
   "inputs": {
-    "files": 542,
-    "sha256": "5ba44e34928afb198d95f46b1d4c70ddc7434b9ecf8ac760b4c0e2d0762ace99",
-    "manifest": "5d588dc9939179402cd0c17dc47704dbe6cd46db967ea7e8fae98a44f4eb7dbb",
+    "files": 543,
+    "sha256": "f57b9b3909cdf4ab0545c6bd3d163aa47e9fa48e9a9483f6a80779f74c252119",
+    "manifest": "1841a2f41be463a52d0d1e99bb8094808c202e9dae09aca3477b2b4554d01c1b",
     "database": "29c23025ba6e25924eb989eedd9177400ef97ebabcf2d34290c3863e1726057c"
   },
   "summary": {
-    "passed": 1070,
+    "passed": 1072,
     "failed": 0,
     "categories": {
       "jvm": 76,
       "go-method": 38,
       "drizzle-audit": 15,
       "native": 44,
-      "policy": 43,
-      "navigation": 36,
+      "policy": 44,
+      "navigation": 37,
       "stock": 8,
       "project": 156,
       "cli": 24,
@@ -25,7 +25,7 @@
     },
     "states": {
       "pass": 72,
-      "violation": 81,
+      "violation": 82,
       "unknown": 67,
       "review": 2,
       "proposalBlocked": 3
@@ -4566,6 +4566,48 @@
           [
             "analysis",
             "default / clang / defines"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "policy/private-reference",
+      "observed": {
+        "exit": 1,
+        "fail": [
+          "PRIVATE_ENTRY@src/catalog/table.c:6:6#fast"
+        ],
+        "unknown": [],
+        "pr": [
+          0,
+          1,
+          0
+        ],
+        "files": [],
+        "review": true,
+        "proposal": [
+          "POLICY_REVIEW@invaria.json:1:1"
+        ]
+      }
+    },
+    {
+      "id": "navigation/policy-private-reference",
+      "observed": {
+        "exit": 1,
+        "valid": true,
+        "baselineOnly": 1,
+        "unmatched": [
+          "PRIVATE_ENTRY"
+        ],
+        "counts": [
+          1,
+          0,
+          0
+        ],
+        "rows": [
+          [
+            "entry",
+            "stock"
           ]
         ]
       }
@@ -33738,5 +33780,5 @@
       }
     }
   ],
-  "sha256": "e3c0bb8b6376e063370c471d304575be47fae7d22e04ed31129fd439c7313cfe"
+  "sha256": "79e9b49424415746622b601cb3f597edbbbd35453a304d772f7a8033a0a0bdf9"
 }

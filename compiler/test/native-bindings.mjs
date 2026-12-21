@@ -46,6 +46,8 @@ static const struct Entry table[]={{Hold}};
   assert.deepEqual(m.facts.references.map(r=>[r.file,r.line,r.to,r.container]),[
     [file,3,'src/inventory/api.c#Hold','table']])
   assert(!m.facts.calls.some(x=>x.file===file))
+  assert.deepEqual(m.diagnostics.map(d=>d.rule).sort(),['PRIVATE_ENTRY','UNCERTAIN'])
+  assert.equal(m.edges.flatMap(e=>e.evidence).filter(e=>e.kind==='reference').length,1)
   const d=m.diagnostics.find(d=>d.rule==='UNCERTAIN')
   assert.deepEqual(d.trace.map(t=>t.line),[3,11])
   assert(m.edges.flatMap(e=>e.evidence).some(e=>e.kind==='reference'&&e.diagnostic===d.id))

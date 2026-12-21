@@ -186,6 +186,7 @@ PY
   npm run test:orm
   python3 -I compiler/test/native-sql-header.py
   npm run test:lifetimes
+  npm run test:ownership
   npm run test:rusqlite
   npm run test:db:reports -- --live
   # Change a single observation while leaving all aggregate counts intact.
