@@ -517,16 +517,361 @@
       ],
       "remaining": 9,
       "operation": "UPDATE",
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          149,
+          9
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          149,
+          9
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "alias_open",
+      "sql": [],
+      "remaining": 12,
+      "operation": "",
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "bound_close",
+      "sql": [],
+      "remaining": 12,
+      "operation": "",
+      "sites": [],
+      "gate": [],
+      "classification": "none"
+    },
+    {
+      "id": "bound_read",
+      "sql": [
+        "SELECT quantity FROM warehouse_stock WHERE sku='tea'"
+      ],
+      "remaining": 12,
+      "operation": "SELECT",
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          168,
+          9
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "bound_cursor",
+      "sql": [
+        "SELECT quantity FROM warehouse_stock WHERE sku='tea'"
+      ],
+      "remaining": 12,
+      "operation": "SELECT",
+      "sites": [
+        [
+          "read",
+          "SELECT",
+          174,
+          20
+        ]
+      ],
+      "gate": [],
+      "classification": "read"
+    },
+    {
+      "id": "local_alias",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          182,
+          9
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          182,
+          9
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "bound_write",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          190,
+          9
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          190,
+          9
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "bound_context",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          196,
+          20
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          196,
+          20
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "bound_cursor_write",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          205,
+          13
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          205,
+          13
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "bound_reflect",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          211,
+          9
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          211,
+          9
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "bound_fetch",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea' RETURNING quantity"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          217,
+          9
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          217,
+          9
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "named_sql",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          222,
+          9
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          222,
+          9
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "named_many",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          228,
+          9
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          228,
+          9
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "named_script",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
+      "sites": [
+        [
+          "write",
+          "UPDATE",
+          234,
+          9
+        ]
+      ],
+      "gate": [
+        [
+          "OWNER_WRITE",
+          234,
+          9
+        ]
+      ],
+      "classification": "write"
+    },
+    {
+      "id": "bound_dynamic",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
       "sites": [],
       "gate": [
         [
           "UNRESOLVED",
-          148,
-          17
+          240,
+          15
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "bound_transport",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          246,
+          23
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "bound_reassigned",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          251,
+          16
         ],
         [
           "UNRESOLVED",
-          149,
+          253,
+          20
+        ]
+      ],
+      "classification": "review"
+    },
+    {
+      "id": "opaque_keywords",
+      "sql": [
+        "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+      ],
+      "remaining": 9,
+      "operation": "UPDATE",
+      "sites": [],
+      "gate": [
+        [
+          "UNRESOLVED",
+          259,
           15
         ]
       ],
@@ -534,10 +879,10 @@
     }
   ],
   "summary": {
-    "cases": 26,
-    "writes": 20,
-    "preciseWrites": 14,
-    "uncertainWrites": 6,
-    "nonWrites": 6
+    "cases": 43,
+    "writes": 33,
+    "preciseWrites": 24,
+    "uncertainWrites": 9,
+    "nonWrites": 10
   }
 }

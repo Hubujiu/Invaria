@@ -115,7 +115,7 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 
 ## 外部样本和实际执行
 
-- [25 组运行时验证](evidence/language-runtime.txt)执行 92 个程序变体，覆盖动态调用、配置切换、反射及回调。[十二组数据库测试](boundaries.md#数据库框架实测)共 469 例。370 个有库存写入尝试的场景中 228 个精确定位，142 个要求复核。99 个未写库存的场景中 96 个通过。三个保守误报都出现在无法确认实现的注入客户端，分别只编译查询、未消费惰性查询及运行时才选中读取方法。直接初始化的 Knex 客户端另有 [51 项原生驱动复核](evidence/knex-native.json)。还验证了 7 条异步业务路径和[16 种语言的外部调用重放](evidence/client-replay.json)，其中两条还在[单独的外部客户端测试](evidence/opaque-runtime.json)中访问同一个 SQLite 文件。
+- [25 组运行时验证](evidence/language-runtime.txt)执行 92 个程序变体，覆盖动态调用、配置切换、反射及回调。[十二组数据库测试](boundaries.md#数据库框架实测)共 499 例。370 个有库存写入尝试的场景中 228 个精确定位，142 个要求复核。99 个未写库存的场景中 96 个通过。三个保守误报都出现在无法确认实现的注入客户端，分别只编译查询、未消费惰性查询及运行时才选中读取方法。直接初始化的 Knex 客户端另有 [51 项原生驱动复核](evidence/knex-native.json)。还验证了 7 条异步业务路径和[16 种语言的外部调用重放](evidence/client-replay.json)，其中两条还在[单独的外部客户端测试](evidence/opaque-runtime.json)中访问同一个 SQLite 文件。
 - Django 和共享 SQLite 的两组真实事务各并发 8 个工作线程、32 个请求，库存 12，成功 12 次，余量 0。负数绕行、直接置零与未知操作分开记录。[Django](evidence/django-runtime.txt) · [SQLite](evidence/sqlite-runtime.txt)
 - [Saleor](evidence/saleor.json)三个固定版本的源文件产生 15 条库存写事实，测试逐点核对其中六处数据库操作。部分依赖缺失和动态行为留下 162 项未解析。[原生代码](evidence/native-holdouts.json)中，zlib 的 28 个文件识别出 341 次调用、7 条跨 ABI 调用和 10 处函数地址引用，加入受审 Linux 参数后仍有 57 项未解析。未在这些上游项目宣称全部合规或存在违规。
 - AEL 和 Codebase Memory 的版本、命令、原始结果和限制见[真实对照](comparison.md)。主要实测集中于库存所有权，其他架构约束、通用语言完备性和任意动态分派均不在本次结论内。

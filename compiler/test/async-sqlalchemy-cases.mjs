@@ -32,9 +32,22 @@ const casesList=[
   ['submit',`await runner(s.execute(${change}))`,'UPDATE',11,'review'],
   ['handoff',`job=s.execute(${change})\nawait runner(job)`,'UPDATE',11,'review'],
   ['runtime',`await getattr(s,operation)(${change})`,'UPDATE',11,'review'],
-  ['bridge',`await s.run_sync(lambda sync:sync.execute(${change}))`,'UPDATE',11,'review'],
+  ['bridge',`await s.run_sync(lambda sync:sync.execute(${change}))`,'UPDATE',11],
   ['dynamic','await c.exec_driver_sql(command)','UPDATE',9,'review',connection],
-  ['late_choice',`if operation:\n    job=s.execute(${change})\n    await job`,'UPDATE',11,'review']
+  ['late_choice',`if operation:\n    job=s.execute(${change})\n    await job`,'UPDATE',11,'review'],
+  ['bridge_closed',`job=s.run_sync(lambda db: db.execute(${change}))\njob.close()`,'',12],
+  ['bridge_read','await s.run_sync(lambda db: db.scalar(sa.select(Stock.quantity)))','SELECT',12],
+  ['bridge_row','row=await s.run_sync(lambda sync: sync.get(Stock,"tea"))\nrow.quantity=5','SELECT UPDATE',5],
+  ['bridge_query','await s.run_sync(lambda db: db.query(Stock).filter_by(sku="tea").update({"quantity":4}))','UPDATE',4],
+  ['bridge_insert','await s.run_sync(lambda db: db.add(Stock(sku="cake",quantity=5)))','INSERT',12],
+  ['bridge_shadow',`await s.run_sync(lambda s: s.execute(${change}))`,'UPDATE',11],
+  ['bridge_later',`cmd=${change}\njob=s.run_sync(lambda db: db.execute(cmd))\ncopy=job\nawait copy`,'UPDATE',11],
+  ['bridge_driver',`await c.run_sync(lambda conn: conn.exec_driver_sql(${raw}))`,'UPDATE',9,'write',connection],
+  ['bridge_factory',`await s.run_sync(lambda db: db.connection().exec_driver_sql(${raw}))`,'UPDATE',9],
+  ['bridge_reflected',`await getattr(s,"run"+"_sync")(lambda db: db.execute(${change}))`,'UPDATE',11],
+  ['bridge_handoff',`await runner(s.run_sync(lambda db: db.execute(${change})))`,'UPDATE',11,'review'],
+  ['bridge_open',`await s.run_sync(lambda db: getattr(db,operation)(${change}))`,'UPDATE',11,'review'],
+  ['bridge_argument',`await s.run_sync(lambda db,stmt: db.execute(stmt), ${change})`,'UPDATE',11,'review']
 ]
 export const asyncIntro=`import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker

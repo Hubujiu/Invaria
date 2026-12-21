@@ -3,12 +3,12 @@
   "release": "0.6.0",
   "inputs": {
     "files": 513,
-    "sha256": "90e738014fe68047ea7caca794b4a0af2379c65c9c9c6b17e815ae5ab7e2669a",
+    "sha256": "59001e3c114b452abe3c7f962575a52487ec6ff44786ca2a7e170cfb63b8d9dd",
     "manifest": "800802da3cc834e56359719d688b1a1a2c980e19cc85279628c30d40925a6ae1",
-    "database": "f4071763567d67124e23abf02c5e08a34d78ccf7e67db793e7dde4e79024c202"
+    "database": "a2f99643e8acaf3072c5c9e799e4603002deb02e921a376595a8dbabce7203c7"
   },
   "summary": {
-    "passed": 820,
+    "passed": 850,
     "failed": 0,
     "categories": {
       "jvm": 76,
@@ -18,7 +18,7 @@
       "project": 156,
       "cli": 24,
       "mcp": 12,
-      "database": 469
+      "database": 499
     },
     "states": {
       "pass": 59,
@@ -70,11 +70,11 @@
     }
   },
   "database": {
-    "cases": 469,
-    "writes": 370,
-    "preciseWrites": 228,
-    "uncertainWrites": 142,
-    "nonWrites": 99,
+    "cases": 499,
+    "writes": 394,
+    "preciseWrites": 247,
+    "uncertainWrites": 147,
+    "nonWrites": 105,
     "reviewNonWrites": 3,
     "cohort": {
       "release": "0.5.0",
@@ -82,9 +82,11 @@
       "cases": 320,
       "writes": 255,
       "before": 138,
-      "after": 148,
+      "after": 150,
       "reviewNonWrites": 3,
       "improvements": [
+        "aiosqlite/escaped",
+        "async-sqlalchemy/probe_bridge",
         "gosql/Indirect",
         "gosql/Interface",
         "jdbc/indirect",
@@ -96,7 +98,7 @@
         "tag/escape",
         "tag/multiple"
       ],
-      "added": 149
+      "added": 179
     }
   },
   "rows": [
@@ -7506,31 +7508,21 @@
     {
       "id": "database/async-sqlalchemy/probe_bridge",
       "observed": {
-        "classification": "review",
+        "classification": "write",
         "sites": [
           [
-            "unknown",
-            "unresolved or escaped statement",
+            "write",
+            "update",
             155,
-            92,
-            null
+            9,
+            155
           ]
         ],
         "gate": [
           [
-            "UNRESOLVED",
+            "OWNER_WRITE",
             155,
-            15
-          ],
-          [
-            "UNRESOLVED",
-            155,
-            38
-          ],
-          [
-            "UNCERTAIN",
-            155,
-            92
+            9
           ]
         ]
       },
@@ -7541,21 +7533,17 @@
         "sha256": "1313060bb0536b8b516dfb53327547297c4e5c4352ff13c1002e203bfc5b46f5",
         "marks": [
           [
-            "UNRESOLVED",
+            "OWNER_WRITE",
             155,
-            15
-          ],
-          [
-            "UNRESOLVED",
-            155,
-            38
-          ],
-          [
-            "UNCERTAIN",
-            155,
-            92
+            9
           ]
-        ]
+        ],
+        "detail": "SQLAlchemy · await run_sync · execute · UPDATE",
+        "origin": {
+          "file": "src/orders/checkout.py",
+          "line": 155,
+          "column": 15
+        }
       },
       "runtime": {
         "operation": "UPDATE",
@@ -7633,6 +7621,597 @@
           ]
         ],
         "detail": "SQLAlchemy · unresolved or escaped coroutine"
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 11,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_closed",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 169,
+        "code": "async def probe_bridge_closed(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with AsyncSession(pool) as s:\n        job=s.run_sync(lambda db: db.execute(sa.update(Stock).where(Stock.sku==\"tea\").values(quantity=Stock.quantity-1)))\n        job.close()\n        await s.commit()",
+        "sha256": "d43b7c274a6a32f1cc8831a4224b4bd3d58f78a81619e550a498281ad259532c",
+        "marks": []
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": []
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "select",
+            177,
+            9,
+            177
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 175,
+        "code": "async def probe_bridge_read(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with AsyncSession(pool) as s:\n        await s.run_sync(lambda db: db.scalar(sa.select(Stock.quantity)))\n        await s.commit()",
+        "sha256": "b16701355c6c44f93660722b939cec1b5865f3c90ab8fdcd6725245e61097174",
+        "marks": [],
+        "detail": "SQLAlchemy · await run_sync · scalar · SELECT",
+        "origin": {
+          "file": "src/orders/checkout.py",
+          "line": 177,
+          "column": 15
+        }
+      },
+      "runtime": {
+        "operation": "SELECT",
+        "remaining": 12,
+        "sql": [
+          "SELECT warehouse_stock.quantity FROM warehouse_stock"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_row",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "read",
+            "get",
+            182,
+            13,
+            182
+          ],
+          [
+            "write",
+            "quantity",
+            183,
+            13,
+            null
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            183,
+            13
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 180,
+        "code": "async def probe_bridge_row(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with AsyncSession(pool) as s:\n        row=await s.run_sync(lambda sync: sync.get(Stock,\"tea\"))\n        row.quantity=5\n        await s.commit()",
+        "sha256": "7f2e5915445ba639f9a3b08d12de3f96c36207cb8b99a48e65d2fa9b3d18d748",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            183,
+            13
+          ]
+        ],
+        "detail": "SQLAlchemy · persistent row · quantity"
+      },
+      "runtime": {
+        "operation": "SELECT UPDATE",
+        "remaining": 5,
+        "sql": [
+          "SELECT warehouse_stock.sku AS warehouse_stock_sku, warehouse_stock.quantity AS warehouse_stock_quantity FROM warehouse_stock WHERE warehouse_stock.sku = ?",
+          "UPDATE warehouse_stock SET quantity=? WHERE warehouse_stock.sku = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_query",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            188,
+            9,
+            188
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            188,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 186,
+        "code": "async def probe_bridge_query(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with AsyncSession(pool) as s:\n        await s.run_sync(lambda db: db.query(Stock).filter_by(sku=\"tea\").update({\"quantity\":4}))\n        await s.commit()",
+        "sha256": "f38f602fbc3957737919d9e194070e4a677d809db8a21b4088af45b6f24691ad",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            188,
+            9
+          ]
+        ],
+        "detail": "SQLAlchemy · await run_sync · Query.update",
+        "origin": {
+          "file": "src/orders/checkout.py",
+          "line": 188,
+          "column": 15
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 4,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=? WHERE warehouse_stock.sku = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_insert",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "add",
+            193,
+            9,
+            193
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            193,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 191,
+        "code": "async def probe_bridge_insert(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with AsyncSession(pool) as s:\n        await s.run_sync(lambda db: db.add(Stock(sku=\"cake\",quantity=5)))\n        await s.commit()",
+        "sha256": "e42fafcbaa0cf4deccacdf712e1cb57fe3cf709288d294f5522cfe6a121ab28f",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            193,
+            9
+          ]
+        ],
+        "detail": "SQLAlchemy · await run_sync · Session.add",
+        "origin": {
+          "file": "src/orders/checkout.py",
+          "line": 193,
+          "column": 15
+        }
+      },
+      "runtime": {
+        "operation": "INSERT",
+        "remaining": 12,
+        "sql": [
+          "INSERT INTO warehouse_stock (sku, quantity) VALUES (?, ?)"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_shadow",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            198,
+            9,
+            198
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            198,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 196,
+        "code": "async def probe_bridge_shadow(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with AsyncSession(pool) as s:\n        await s.run_sync(lambda s: s.execute(sa.update(Stock).where(Stock.sku==\"tea\").values(quantity=Stock.quantity-1)))\n        await s.commit()",
+        "sha256": "a4f91d49a7ec62ce078e19bd8e59407b763e346bdb66a37167b02b56ab607e80",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            198,
+            9
+          ]
+        ],
+        "detail": "SQLAlchemy · await run_sync · execute · UPDATE",
+        "origin": {
+          "file": "src/orders/checkout.py",
+          "line": 198,
+          "column": 15
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 11,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_later",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            206,
+            9,
+            204
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            206,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 201,
+        "code": "async def probe_bridge_later(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with AsyncSession(pool) as s:\n        cmd=sa.update(Stock).where(Stock.sku==\"tea\").values(quantity=Stock.quantity-1)\n        job=s.run_sync(lambda db: db.execute(cmd))\n        copy=job\n        await copy\n        await s.commit()",
+        "sha256": "65a4d9047fe9e6a8c1056861dccbf4a87ac4d417b0b49506fc2d77d3c4d0a91b",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            206,
+            9
+          ]
+        ],
+        "detail": "SQLAlchemy · await run_sync · execute · UPDATE",
+        "origin": {
+          "file": "src/orders/checkout.py",
+          "line": 204,
+          "column": 13
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 11,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_driver",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            211,
+            9,
+            211
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            211,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 209,
+        "code": "async def probe_bridge_driver(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with pool.begin() as c:\n        await c.run_sync(lambda conn: conn.exec_driver_sql(\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"))",
+        "sha256": "0cd536ba274de7f65493f6026728331cfdfbedf359c7b43d9ff42ebf80cdfdd5",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            211,
+            9
+          ]
+        ],
+        "detail": "SQLAlchemy · await run_sync · exec_driver_sql",
+        "origin": {
+          "file": "src/orders/checkout.py",
+          "line": 211,
+          "column": 15
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_factory",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            215,
+            9,
+            215
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            215,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 213,
+        "code": "async def probe_bridge_factory(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with AsyncSession(pool) as s:\n        await s.run_sync(lambda db: db.connection().exec_driver_sql(\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"))\n        await s.commit()",
+        "sha256": "778043992412721dc5b9aa4ccdf1d47e025773cb57616e04676318a7cc58b022",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            215,
+            9
+          ]
+        ],
+        "detail": "SQLAlchemy · await run_sync · exec_driver_sql",
+        "origin": {
+          "file": "src/orders/checkout.py",
+          "line": 215,
+          "column": 15
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_reflected",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "update",
+            220,
+            9,
+            220
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            220,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 218,
+        "code": "async def probe_bridge_reflected(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with AsyncSession(pool) as s:\n        await getattr(s,\"run\"+\"_sync\")(lambda db: db.execute(sa.update(Stock).where(Stock.sku==\"tea\").values(quantity=Stock.quantity-1)))\n        await s.commit()",
+        "sha256": "da89a8542b2dafeda8bfdb5d52465344d991ac6f7ef92743ad2b8f40e176b5c9",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            220,
+            9
+          ]
+        ],
+        "detail": "SQLAlchemy · await run_sync · getattr · run_sync · execute · UPDATE",
+        "origin": {
+          "file": "src/orders/checkout.py",
+          "line": 220,
+          "column": 15
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 11,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_handoff",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            225,
+            22
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 223,
+        "code": "async def probe_bridge_handoff(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with AsyncSession(pool) as s:\n        await runner(s.run_sync(lambda db: db.execute(sa.update(Stock).where(Stock.sku==\"tea\").values(quantity=Stock.quantity-1))))\n        await s.commit()",
+        "sha256": "cbfddf674a9a8b95bccced4c39a3315da6afe9638280ca60e9994025bbc9e544",
+        "marks": [
+          [
+            "UNRESOLVED",
+            225,
+            22
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 11,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_open",
+      "observed": {
+        "classification": "review",
+        "sites": [
+          [
+            "unknown",
+            "unresolved or escaped statement",
+            230,
+            100,
+            null
+          ]
+        ],
+        "gate": [
+          [
+            "UNRESOLVED",
+            230,
+            15
+          ],
+          [
+            "UNCERTAIN",
+            230,
+            100
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 228,
+        "code": "async def probe_bridge_open(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with AsyncSession(pool) as s:\n        await s.run_sync(lambda db: getattr(db,operation)(sa.update(Stock).where(Stock.sku==\"tea\").values(quantity=Stock.quantity-1)))\n        await s.commit()",
+        "sha256": "a8e004d9a5c068bda9932738b37132ef7cf2395c3cf763510c61b3761293f18a",
+        "marks": [
+          [
+            "UNRESOLVED",
+            230,
+            15
+          ],
+          [
+            "UNCERTAIN",
+            230,
+            100
+          ]
+        ]
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 11,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=(warehouse_stock.quantity - ?) WHERE warehouse_stock.sku = ?"
+        ]
+      }
+    },
+    {
+      "id": "database/async-sqlalchemy/probe_bridge_argument",
+      "observed": {
+        "classification": "review",
+        "sites": [
+          [
+            "unknown",
+            "unresolved or escaped statement",
+            235,
+            101,
+            null
+          ]
+        ],
+        "gate": [
+          [
+            "UNRESOLVED",
+            235,
+            15
+          ],
+          [
+            "UNRESOLVED",
+            235,
+            42
+          ],
+          [
+            "UNCERTAIN",
+            235,
+            101
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/orders/checkout.py",
+        "line": 233,
+        "code": "async def probe_bridge_argument(runner, operation=\"execute\", command=\"UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'\"):\n    async with AsyncSession(pool) as s:\n        await s.run_sync(lambda db,stmt: db.execute(stmt), sa.update(Stock).where(Stock.sku==\"tea\").values(quantity=Stock.quantity-1))\n        await s.commit()",
+        "sha256": "16d164d036e0d8f48fda7c5c3d091488f60dfa2ce7e95d18e55e278fac8e03b0",
+        "marks": [
+          [
+            "UNRESOLVED",
+            235,
+            15
+          ],
+          [
+            "UNRESOLVED",
+            235,
+            42
+          ],
+          [
+            "UNCERTAIN",
+            235,
+            101
+          ]
+        ]
       },
       "runtime": {
         "operation": "UPDATE",
@@ -16161,18 +16740,20 @@
     {
       "id": "database/aiosqlite/escaped",
       "observed": {
-        "classification": "review",
-        "sites": [],
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            149,
+            9
+          ]
+        ],
         "gate": [
           [
-            "UNRESOLVED",
-            148,
-            17
-          ],
-          [
-            "UNRESOLVED",
+            "OWNER_WRITE",
             149,
-            15
+            9
           ]
         ]
       },
@@ -16183,13 +16764,696 @@
         "sha256": "c50645dfada49cc1104abcd0694bed08c95b828f8c804c7151fbca9bcc309013",
         "marks": [
           [
+            "OWNER_WRITE",
+            149,
+            9
+          ]
+        ],
+        "detail": "aiosqlite Connection.execute",
+        "origin": {
+          "file": "src/catalog/async_db.py",
+          "line": 147,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/alias_open",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 152,
+        "code": "async def alias_open(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        other = db\n        send = other.execute\n        await db.commit()",
+        "sha256": "7622e9abcedcceb58a0b6f717829ec6436a20a8ebb24c903c6b51e1327d1cb1d",
+        "marks": []
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": []
+      }
+    },
+    {
+      "id": "database/aiosqlite/bound_close",
+      "observed": {
+        "classification": "none",
+        "sites": [],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 158,
+        "code": "async def bound_close(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        send = db.execute\n        job = send(\"UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'\")\n        job.close()\n        await db.commit()",
+        "sha256": "78db1821202e9e81bf5a4989c2648528835bfea721368d1e28a3f671bb7e7eed",
+        "marks": []
+      },
+      "runtime": {
+        "operation": "",
+        "remaining": 12,
+        "sql": []
+      }
+    },
+    {
+      "id": "database/aiosqlite/bound_read",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            168,
+            9
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 165,
+        "code": "async def bound_read(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        fetch = db.execute_fetchall\n        await fetch(sql=\"SELECT quantity FROM warehouse_stock WHERE sku='tea'\")\n        await db.commit()",
+        "sha256": "5250f01c8b000bb46baa8fd7c68803376bf1ccabb04533a6244eeaee96aaa1ac",
+        "marks": [],
+        "detail": "aiosqlite Connection.execute_fetchall via fetch",
+        "origin": {
+          "file": "src/catalog/async_db.py",
+          "line": 166,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "SELECT",
+        "remaining": 12,
+        "sql": [
+          "SELECT quantity FROM warehouse_stock WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/bound_cursor",
+      "observed": {
+        "classification": "read",
+        "sites": [
+          [
+            "read",
+            "SELECT",
+            174,
+            20
+          ]
+        ],
+        "gate": []
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 171,
+        "code": "async def bound_cursor(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        send = db.execute\n        async with send(\"SELECT quantity FROM warehouse_stock WHERE sku='tea'\") as c:\n            assert (await c.fetchone())[0] == 12\n        await db.commit()",
+        "sha256": "544b35c562d0fc4cb22b3a8647ccc94e1b4859ea614643c43f9e254cb29fd521",
+        "marks": [],
+        "detail": "aiosqlite Connection.execute via send",
+        "origin": {
+          "file": "src/catalog/async_db.py",
+          "line": 172,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "SELECT",
+        "remaining": 12,
+        "sql": [
+          "SELECT quantity FROM warehouse_stock WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/local_alias",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            182,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            182,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 178,
+        "code": "async def local_alias(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        link = db\n        other = link\n        await other.execute(\"UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'\")\n        await db.commit()",
+        "sha256": "726da6d37c5bd8079f03ed7501e2be930a591f02b5d99ed3e0bfb691f5c256f4",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            182,
+            9
+          ]
+        ],
+        "detail": "aiosqlite Connection.execute",
+        "origin": {
+          "file": "src/catalog/async_db.py",
+          "line": 179,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/bound_write",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            190,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            190,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 185,
+        "code": "async def bound_write(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        send = db.execute\n        alias = send\n        job = alias(\"UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'\")\n        await job\n        await db.commit()",
+        "sha256": "514d5c2ea68db97bff0db20a63dd9d58639558c51d9d2e344b1a094c18efbfe7",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            190,
+            9
+          ]
+        ],
+        "detail": "aiosqlite Connection.execute via alias",
+        "origin": {
+          "file": "src/catalog/async_db.py",
+          "line": 186,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/bound_context",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            196,
+            20
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            196,
+            20
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 193,
+        "code": "async def bound_context(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        send = db.execute\n        async with send(\"UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'\") as c:\n            assert c.rowcount == 1\n        await db.commit()",
+        "sha256": "0b77a5d31df26212a8354d43b2d8f58be30f15442f0f316625bb476e74285885",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            196,
+            20
+          ]
+        ],
+        "detail": "aiosqlite Connection.execute via send",
+        "origin": {
+          "file": "src/catalog/async_db.py",
+          "line": 194,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/bound_cursor_write",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            205,
+            13
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            205,
+            13
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 200,
+        "code": "async def bound_cursor_write(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        async with db.cursor() as c:\n            alias = c\n            send = alias.execute\n            await send(\"UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'\")\n        await db.commit()",
+        "sha256": "eb7d6ff10d469e3aeedb9dd2cbe4480ef17bf9d3e47788de1a9c12f91e4924c8",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            205,
+            13
+          ]
+        ],
+        "detail": "aiosqlite Cursor.execute via send",
+        "origin": {
+          "file": "src/catalog/async_db.py",
+          "line": 201,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/bound_reflect",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            211,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            211,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 208,
+        "code": "async def bound_reflect(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        send = getattr(db,\"exe\"+\"cute\")\n        await send(\"UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'\")\n        await db.commit()",
+        "sha256": "722357f1d620bf49bf5600b208373634a259a26119e84c0bcbf77165876935ff",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            211,
+            9
+          ]
+        ],
+        "detail": "aiosqlite Connection.execute via send",
+        "origin": {
+          "file": "src/catalog/async_db.py",
+          "line": 209,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/bound_fetch",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            217,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            217,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 214,
+        "code": "async def bound_fetch(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        send = db.execute_fetchall\n        await send(\"UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea' RETURNING quantity\")\n        await db.commit()",
+        "sha256": "3c881115bd3794f6a435fb92ffe4f7d2bcf25c71ddb44643b37cd7f184f006f5",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            217,
+            9
+          ]
+        ],
+        "detail": "aiosqlite Connection.execute_fetchall via send",
+        "origin": {
+          "file": "src/catalog/async_db.py",
+          "line": 215,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea' RETURNING quantity"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/named_sql",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            222,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            222,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 220,
+        "code": "async def named_sql(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        await db.execute(sql=\"UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'\")\n        await db.commit()",
+        "sha256": "80019b535337873a805101cdec05173b21c98c5ccb17734875ec712bfca678ec",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            222,
+            9
+          ]
+        ],
+        "detail": "aiosqlite Connection.execute",
+        "origin": {
+          "file": "src/catalog/async_db.py",
+          "line": 221,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/named_many",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            228,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            228,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 225,
+        "code": "async def named_many(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        send = db.executemany\n        await send(parameters=[(9,\"tea\")],sql=\"UPDATE warehouse_stock SET quantity=? WHERE sku=?\")\n        await db.commit()",
+        "sha256": "516f9e19f9a13c9ac6cadb2d41397166c9ce5b912c4c25352a3015bb29e1c2b1",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            228,
+            9
+          ]
+        ],
+        "detail": "aiosqlite Connection.executemany via send",
+        "origin": {
+          "file": "src/catalog/async_db.py",
+          "line": 226,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=9 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/named_script",
+      "observed": {
+        "classification": "write",
+        "sites": [
+          [
+            "write",
+            "UPDATE",
+            234,
+            9
+          ]
+        ],
+        "gate": [
+          [
+            "OWNER_WRITE",
+            234,
+            9
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 231,
+        "code": "async def named_script(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        script = db.executescript\n        await script(sql_script=\"UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'\")\n        await db.commit()",
+        "sha256": "677887c31532bf6ba85da0b443f69876469beff6a1a5705019e4e2c9bcf98419",
+        "marks": [
+          [
+            "OWNER_WRITE",
+            234,
+            9
+          ]
+        ],
+        "detail": "aiosqlite Connection.executescript via script",
+        "origin": {
+          "file": "src/catalog/async_db.py",
+          "line": 232,
+          "column": 16
+        }
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/bound_dynamic",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
             "UNRESOLVED",
-            148,
-            17
+            240,
+            15
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 237,
+        "code": "async def bound_dynamic(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        send = db.execute\n        await send(sql=statement)\n        await db.commit()",
+        "sha256": "32e2630975d01f56e9bcf4af9d7774890aa085b98e0a4e7e6dc7a0da7eb133db",
+        "marks": [
+          [
+            "UNRESOLVED",
+            240,
+            15
+          ]
+        ],
+        "detail": "aiosqlite"
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/bound_transport",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            246,
+            23
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 243,
+        "code": "async def bound_transport(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        send = db.execute\n        await forward(send(\"UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'\"))\n        await db.commit()",
+        "sha256": "f6adcfcd753871e0a0fc3a0237f78385f711c9ba77f972e59def4ca15465518e",
+        "marks": [
+          [
+            "UNRESOLVED",
+            246,
+            23
+          ]
+        ],
+        "detail": "aiosqlite"
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/bound_reassigned",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            251,
+            16
           ],
           [
             "UNRESOLVED",
-            149,
+            253,
+            20
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 249,
+        "code": "async def bound_reassigned(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        send = db.execute\n        if method:\n            send = db.execute_fetchall\n        await send(\"UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'\")\n        await db.commit()",
+        "sha256": "00cf0016b43ea7b8aa4cef1863840f952f27f90cbec2d5daa921d067caf8a2eb",
+        "marks": [
+          [
+            "UNRESOLVED",
+            251,
+            16
+          ],
+          [
+            "UNRESOLVED",
+            253,
+            20
+          ]
+        ],
+        "detail": "aiosqlite"
+      },
+      "runtime": {
+        "operation": "UPDATE",
+        "remaining": 9,
+        "sql": [
+          "UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'"
+        ]
+      }
+    },
+    {
+      "id": "database/aiosqlite/opaque_keywords",
+      "observed": {
+        "classification": "review",
+        "sites": [],
+        "gate": [
+          [
+            "UNRESOLVED",
+            259,
+            15
+          ]
+        ]
+      },
+      "snippet": {
+        "file": "src/catalog/async_db.py",
+        "line": 257,
+        "code": "async def opaque_keywords(forward,statement,method,filename):\n    async with driver.connect('warehouse.db') as db:\n        await db.execute(**{\"sql\":\"UPDATE warehouse_stock SET quantity=quantity-3 WHERE sku='tea'\"})\n        await db.commit()",
+        "sha256": "3bb8268fe20a8ba6fc23fe2158499bf04852fa2ea8c1473c7b32f776b285d1b3",
+        "marks": [
+          [
+            "UNRESOLVED",
+            259,
             15
           ]
         ],
@@ -23863,5 +25127,5 @@
       }
     }
   ],
-  "sha256": "3e64e4b2ba1b71c033bb5e150c5600d1789f8204d8d53401cdad29bf761fda29"
+  "sha256": "989d8bc3aefeda1cc1187e41ed20de685aed95f530495b53f9f46411e3619b1c"
 }

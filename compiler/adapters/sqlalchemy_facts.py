@@ -336,6 +336,8 @@ class Flow(ast.NodeVisitor):
         self.parents = context.parents
         self.values, self.pending = {}, {}
         self.deferred = {}
+        self.bridges = {}
+        self.active_bridge = None
         self.awaited = None
         self.detached = []
         self.detached_stores = {}
@@ -383,12 +385,22 @@ class Flow(ast.NodeVisitor):
         if proof(where):
             detail = proof(where)['detail'] + ' · ' + detail
         pos['proof'] = dict(kind='framework', detail='SQLAlchemy · ' + detail)
-        if self.awaited and self.awaited[0] is n:
+        if self.awaited and (self.awaited[0] is n or self.active_bridge):
             # A stored coroutine can run much later. Point to the await
             # expression and keep the location at which it was created.
             origin = {k: pos[k] for k in ('file', 'line', 'column', 'end')}
             pos = self.ctx.at(self.scope.src, self.awaited[1])
-            pos['proof'] = dict(kind='framework', detail='SQLAlchemy · await ' + detail, origin=origin)
+            spelling = {}
+            if self.active_bridge:
+                # The coroutine is created at run_sync. The underlying SQL or
+                # unit-of-work call inside the lambda has its own location.
+                bridge = self.ctx.at(self.scope.src, self.active_bridge.func)
+                if dispatch := bridge.pop('proof', None):
+                    detail = dispatch['detail'] + ' · ' + detail
+                detail = 'run_sync · ' + detail
+                spelling = dict(spelling=origin)
+                origin = bridge
+            pos['proof'] = dict(kind='framework', detail='SQLAlchemy · await ' + detail, origin=origin, **spelling)
         pos['from'] = self.caller
         return pos
 
@@ -430,6 +442,9 @@ class Flow(ast.NodeVisitor):
             self.generic_visit(n)
 
     def visit_Name(self, n):
+        if self.active_bridge and self.bridges[self.active_bridge] is n:
+            # Only this exact lambda parameter shadows the enclosing name.
+            return
         if not isinstance(n.ctx, ast.Load):
             return
         current = self.scope
@@ -577,6 +592,47 @@ class Flow(ast.NodeVisitor):
         self.deferred[n] = (value, method)
         self.put(n, Value('coroutine', db=value.db, key=payload.key if payload else '', suspended=n))
 
+    def visit_Lambda(self, n):
+        # SQLAlchemy injects exactly one synchronous handle when an awaited
+        # Async{Session,Connection}.run_sync invokes its callback. Do not
+        # inspect an inline callback as if it had already run on construction.
+        call = self.parents.get(n)
+        if (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+                and call.func.attr == 'run_sync' and call.args == [n] and not call.keywords):
+            owner = self.value(call.func.value)
+            if owner and owner.tag in HANDLE and owner.asynchronous:
+                bridge = self.bridge_receiver(n)
+                if bridge:
+                    self.bridges[call], chain = bridge
+                    # The independent sqlite3 pass must not treat this proven
+                    # handle as an injected client, even for an unopened job.
+                    self.ctx.sqlite.reviewed.update(chain)
+                    return
+        self.generic_visit(n)
+
+    @staticmethod
+    def bridge_receiver(callback):
+        args = callback.args
+        required = args.posonlyargs + args.args
+        if (len(required) != 1 or args.defaults or args.kwonlyargs or args.vararg or args.kwarg
+                or not isinstance(callback.body, ast.Call)):
+            return
+        # Accept one fluent call chain rooted at the first argument. Default
+        # arguments execute at construction time and generators may never run.
+        node, chain = callback.body, []
+        while isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            chain.append(node)
+            node = node.func.value
+        if not isinstance(node, ast.Name) or node.id != required[0].arg:
+            return
+        for expr in ast.walk(callback.body):
+            if isinstance(expr, (ast.Lambda, ast.NamedExpr, ast.Yield, ast.YieldFrom, ast.GeneratorExp,
+                                 ast.ListComp, ast.DictComp, ast.SetComp)):
+                return
+            if isinstance(expr, ast.Name) and expr.id == node.id and expr is not node:
+                return
+        return node, chain
+
     def visit_Await(self, n):
         self.visit(n.value)
         value = self.value(n.value)
@@ -593,6 +649,14 @@ class Flow(ast.NodeVisitor):
         self.awaited = (call, n)
         if executor.tag == 'executor':
             self.execute(call, executor)
+        elif method == 'run_sync':
+            body = call.args[0].body
+            self.active_bridge = call
+            self.put(self.bridges[call], replace(executor, asynchronous=False))
+            self.visit(body)
+            self.active_bridge = None
+            if result := self.take(body):
+                self.put(call, result)
         else:
             # Reopen the ordinary handle obligation at execution. An
             # unrecognized overload (e.g. dynamic driver SQL) must survive.
@@ -623,7 +687,7 @@ class Flow(ast.NodeVisitor):
                 self.deferred.pop(self.take(attr.value).suspended, None)
                 return
             if owner.asynchronous:
-                if attr.attr in COROUTINES.get(owner.tag, ()):
+                if n in self.bridges or attr.attr in COROUTINES.get(owner.tag, ()):
                     self.suspend(n, attr.value, attr.attr)
                     return
                 if owner.tag in HANDLE and (attr.attr == 'query' or attr.attr.startswith('bulk_')):

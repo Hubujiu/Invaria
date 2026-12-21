@@ -35,7 +35,24 @@ export const cases=[
   review('injected',`await forward(db.execute(${query}))`),
   review('scheduled',`job = db.execute(${query})\nawait forward(job)`),
   review('dynamic_db',`await db.execute(${query})`),
-  review('escaped',`other = db\nawait other.execute(${query})`)
+  write('escaped',`other = db\nawait other.execute(${query})`),
+  idle('alias_open','other = db\nsend = other.execute'),
+  idle('bound_close',`send = db.execute\njob = send(${query})\njob.close()`),
+  idle('bound_read',`fetch = db.execute_fetchall\nawait fetch(sql=${select})`,'SELECT'),
+  idle('bound_cursor',`send = db.execute\nasync with send(${select}) as c:\n    assert (await c.fetchone())[0] == 12`,'SELECT'),
+  write('local_alias',`link = db\nother = link\nawait other.execute(${query})`),
+  write('bound_write',`send = db.execute\nalias = send\njob = alias(${query})\nawait job`),
+  write('bound_context',`send = db.execute\nasync with send(${query}) as c:\n    assert c.rowcount == 1`),
+  write('bound_cursor_write',`async with db.cursor() as c:\n    alias = c\n    send = alias.execute\n    await send(${query})`),
+  write('bound_reflect',`send = getattr(db,"exe"+"cute")\nawait send(${query})`),
+  write('bound_fetch',`send = db.execute_fetchall\nawait send("${update} RETURNING quantity")`),
+  write('named_sql',`await db.execute(sql=${query})`),
+  write('named_many',`send = db.executemany\nawait send(parameters=[(9,"tea")],sql="UPDATE warehouse_stock SET quantity=? WHERE sku=?")`),
+  write('named_script',`script = db.executescript\nawait script(sql_script="${update}")`),
+  review('bound_dynamic','send = db.execute\nawait send(sql=statement)'),
+  review('bound_transport',`send = db.execute\nawait forward(send(${query}))`),
+  review('bound_reassigned',`send = db.execute\nif method:\n    send = db.execute_fetchall\nawait send(${query})`),
+  review('opaque_keywords',`await db.execute(**{"sql":${query}})`)
 ]
 export const probes=`import aiosqlite as driver
 from aiosqlite import connect as open_db

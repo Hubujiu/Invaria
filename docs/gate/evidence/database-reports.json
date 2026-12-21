@@ -1,10 +1,10 @@
 {
   "totals": {
-    "cases": 469,
-    "writes": 370,
-    "preciseWrites": 228,
-    "uncertainWrites": 142,
-    "nonWrites": 99,
+    "cases": 499,
+    "writes": 394,
+    "preciseWrites": 247,
+    "uncertainWrites": 147,
+    "nonWrites": 105,
     "reviewNonWrites": 3
   },
   "suites": {
@@ -20,15 +20,15 @@
       "sha256": "feb8a514e3a910714d93e7e61383987d7ee8b3d0fefa571d117c3c20848a3e22"
     },
     "async-sqlalchemy": {
-      "cases": 30,
-      "writes": 24,
-      "preciseWrites": 18,
-      "uncertainWrites": 6,
-      "nonWrites": 6,
+      "cases": 43,
+      "writes": 35,
+      "preciseWrites": 27,
+      "uncertainWrites": 8,
+      "nonWrites": 8,
       "reviewNonWrites": 0,
-      "caseSHA256": "86630d983ca61eb327b5289df9b394a0c171781541c972ce1aba17addbfe6dc6",
+      "caseSHA256": "80a770f2bc855f2af4382c1dad084f04b105d306f259a409a0b226e85725ecb5",
       "file": "async-sqlalchemy-runtime.json",
-      "sha256": "cdca4c396fa298de49289598d130e5148bb76f7d02ddbf94a2fde9981d340819"
+      "sha256": "e3a68ffe95b16c5d36f72f844c1c560fe691ee4c2893ec8957bd15332f1c3cba"
     },
     "kysely": {
       "cases": 25,
@@ -75,15 +75,15 @@
       "sha256": "bc66244a8457019240c8583cb0720f4fdae43541a6d4b12098da999a9072d8be"
     },
     "aiosqlite": {
-      "cases": 26,
-      "writes": 20,
-      "preciseWrites": 14,
-      "uncertainWrites": 6,
-      "nonWrites": 6,
+      "cases": 43,
+      "writes": 33,
+      "preciseWrites": 24,
+      "uncertainWrites": 9,
+      "nonWrites": 10,
       "reviewNonWrites": 0,
-      "caseSHA256": "b5d32741b06088c4c9d55c77078c553d5c19095d456138b94a0544730105ec75",
+      "caseSHA256": "aac7eb76e04761ee5f98688b025d79052fb94749b96bacbaa43eb4f77634b40c",
       "file": "aiosqlite-runtime.json",
-      "sha256": "96b8f74f4782936bac95c98f930fce374f187a433733f8d42f3ad58e88844374"
+      "sha256": "65826b8c441262fa47f4c529b1dd66da59f1014aad06f272e0d4214e3d9735ff"
     },
     "jdbc": {
       "cases": 34,
