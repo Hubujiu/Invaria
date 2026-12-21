@@ -21,3 +21,5 @@ cat "$out/summary.json"
 - `relaxBlocked` 把订单划入库存模块。仅按候选规则检查得到 0，按基线比较 PR 仍返回 1 并保留原违规。`relaxClean` 在合规源码上做相同规则变更，PR 返回 3。
 - `paramRest` 有两个访问器在同一行列触发不同的越界行为，需要保留两条诊断。
 - `sealedBalance` 来自[单独编译执行的余额记录](../../../docs/gate/ts-dispatch.md)。CLI 只分析所给源码。由本地清单计算的摘要用来核对一致性，跨信任域验证需要独立的可信摘要。
+
+另有[双进程 SQLite 事务实验](sqlite/README.md)，可选，需要可信的原生驱动。

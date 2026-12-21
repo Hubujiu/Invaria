@@ -1,0 +1,248 @@
+{
+  "drivers": [
+    "node",
+    "better"
+  ],
+  "summary": [
+    {
+      "mode": "delete",
+      "requests": 8,
+      "round": 1,
+      "stock": 5,
+      "versions": [
+        {
+          "driver": "v24.22.3",
+          "sqlite": "3.54.1",
+          "mode": "delete"
+        },
+        {
+          "driver": "12.6.2",
+          "sqlite": "3.51.2",
+          "mode": "delete"
+        }
+      ],
+      "holder": "node",
+      "lock": "SQLITE_BUSY",
+      "unique": "SQLITE_CONSTRAINT_UNIQUE",
+      "quantity": "SQLITE_CONSTRAINT_CHECK",
+      "final": 0,
+      "integrity": [
+        "ok",
+        "ok"
+      ],
+      "denied": 3,
+      "reserved": 5,
+      "bothWrote": true
+    },
+    {
+      "mode": "delete",
+      "requests": 8,
+      "round": 2,
+      "stock": 5,
+      "versions": [
+        {
+          "driver": "v24.22.3",
+          "sqlite": "3.54.1",
+          "mode": "delete"
+        },
+        {
+          "driver": "12.6.2",
+          "sqlite": "3.51.2",
+          "mode": "delete"
+        }
+      ],
+      "holder": "better",
+      "lock": "SQLITE_BUSY",
+      "unique": "SQLITE_CONSTRAINT_UNIQUE",
+      "quantity": "SQLITE_CONSTRAINT_CHECK",
+      "final": 0,
+      "integrity": [
+        "ok",
+        "ok"
+      ],
+      "denied": 3,
+      "reserved": 5,
+      "bothWrote": true
+    },
+    {
+      "mode": "delete",
+      "requests": 64,
+      "round": 1,
+      "stock": 33,
+      "versions": [
+        {
+          "driver": "v24.22.3",
+          "sqlite": "3.54.1",
+          "mode": "delete"
+        },
+        {
+          "driver": "12.6.2",
+          "sqlite": "3.51.2",
+          "mode": "delete"
+        }
+      ],
+      "holder": "node",
+      "lock": "SQLITE_BUSY",
+      "unique": "SQLITE_CONSTRAINT_UNIQUE",
+      "quantity": "SQLITE_CONSTRAINT_CHECK",
+      "final": 0,
+      "integrity": [
+        "ok",
+        "ok"
+      ],
+      "denied": 31,
+      "reserved": 33,
+      "bothWrote": true
+    },
+    {
+      "mode": "delete",
+      "requests": 64,
+      "round": 2,
+      "stock": 33,
+      "versions": [
+        {
+          "driver": "v24.22.3",
+          "sqlite": "3.54.1",
+          "mode": "delete"
+        },
+        {
+          "driver": "12.6.2",
+          "sqlite": "3.51.2",
+          "mode": "delete"
+        }
+      ],
+      "holder": "better",
+      "lock": "SQLITE_BUSY",
+      "unique": "SQLITE_CONSTRAINT_UNIQUE",
+      "quantity": "SQLITE_CONSTRAINT_CHECK",
+      "final": 0,
+      "integrity": [
+        "ok",
+        "ok"
+      ],
+      "denied": 31,
+      "reserved": 33,
+      "bothWrote": true
+    },
+    {
+      "mode": "wal",
+      "requests": 8,
+      "round": 1,
+      "stock": 5,
+      "versions": [
+        {
+          "driver": "v24.22.3",
+          "sqlite": "3.54.1",
+          "mode": "wal"
+        },
+        {
+          "driver": "12.6.2",
+          "sqlite": "3.51.2",
+          "mode": "wal"
+        }
+      ],
+      "holder": "node",
+      "lock": "SQLITE_BUSY",
+      "unique": "SQLITE_CONSTRAINT_UNIQUE",
+      "quantity": "SQLITE_CONSTRAINT_CHECK",
+      "final": 0,
+      "integrity": [
+        "ok",
+        "ok"
+      ],
+      "denied": 3,
+      "reserved": 5,
+      "bothWrote": true
+    },
+    {
+      "mode": "wal",
+      "requests": 8,
+      "round": 2,
+      "stock": 5,
+      "versions": [
+        {
+          "driver": "v24.22.3",
+          "sqlite": "3.54.1",
+          "mode": "wal"
+        },
+        {
+          "driver": "12.6.2",
+          "sqlite": "3.51.2",
+          "mode": "wal"
+        }
+      ],
+      "holder": "better",
+      "lock": "SQLITE_BUSY",
+      "unique": "SQLITE_CONSTRAINT_UNIQUE",
+      "quantity": "SQLITE_CONSTRAINT_CHECK",
+      "final": 0,
+      "integrity": [
+        "ok",
+        "ok"
+      ],
+      "denied": 3,
+      "reserved": 5,
+      "bothWrote": true
+    },
+    {
+      "mode": "wal",
+      "requests": 64,
+      "round": 1,
+      "stock": 33,
+      "versions": [
+        {
+          "driver": "v24.22.3",
+          "sqlite": "3.54.1",
+          "mode": "wal"
+        },
+        {
+          "driver": "12.6.2",
+          "sqlite": "3.51.2",
+          "mode": "wal"
+        }
+      ],
+      "holder": "node",
+      "lock": "SQLITE_BUSY",
+      "unique": "SQLITE_CONSTRAINT_UNIQUE",
+      "quantity": "SQLITE_CONSTRAINT_CHECK",
+      "final": 0,
+      "integrity": [
+        "ok",
+        "ok"
+      ],
+      "denied": 31,
+      "reserved": 33,
+      "bothWrote": true
+    },
+    {
+      "mode": "wal",
+      "requests": 64,
+      "round": 2,
+      "stock": 33,
+      "versions": [
+        {
+          "driver": "v24.22.3",
+          "sqlite": "3.54.1",
+          "mode": "wal"
+        },
+        {
+          "driver": "12.6.2",
+          "sqlite": "3.51.2",
+          "mode": "wal"
+        }
+      ],
+      "holder": "better",
+      "lock": "SQLITE_BUSY",
+      "unique": "SQLITE_CONSTRAINT_UNIQUE",
+      "quantity": "SQLITE_CONSTRAINT_CHECK",
+      "final": 0,
+      "integrity": [
+        "ok",
+        "ok"
+      ],
+      "denied": 31,
+      "reserved": 33,
+      "bothWrote": true
+    }
+  ]
+}
