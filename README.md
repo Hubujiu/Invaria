@@ -14,7 +14,7 @@ Invaria 0.6.0 的 1520 项测评结果符合预期。正确拦截违规和要求
 
 打开完整版根目录的 `Invaria-16.html`，或在源码仓库[安装完整验收依赖](#覆盖与复验)并完成 `npm run verify:all` 后打开 `output/Invaria-16.html`。可以切换 34 个 Git 项目、220 份场景地图，在业务说明、源码位置、PR 差异与 Agent 片段间下钻。
 
-第一次查看时，可在上述验收完成后运行 `node scripts/review/build.mjs`，打开 `output/Invaria-review.html`。用同一个离线页面切换[库存绕写的 PR](docs/gate/evidence/review-pr.png)、全景地图、测评看板和[实测对照](docs/gate/evidence/review-stats.png)。[生成、导出和复验](scripts/review/README.md)
+第一次查看时，可在上述验收完成后运行 `node scripts/review/build.mjs`，打开 `output/Invaria-review.html`。用同一个离线页面切换[库存绕写的 PR](docs/gate/evidence/review-pr.png)、全景地图、测评看板和[实测对照](docs/gate/evidence/review-stats.png)。浏览器若限制直接打开本地文件，运行 `node scripts/review/serve.mjs output/Invaria-review.html`，在同一台电脑打开终端打印的地址。[本机查看、导出和复验](scripts/review/README.md)
 
 [实测终端导航成本](scripts/releases/0.6.0/README.md)覆盖十六语言仓库的 13 个库存入口。从业务词开始查一次，计入两条命令和原始输出，中位数是 314 Token。批发预留路径从 Rust 进入 C++，最终在 C 扣减库存，共读 3 份源码片段，用 328 Token。逐一查询全部 13 条路径会超过直接读一次该仓库的 2,663 Token。
 
@@ -35,7 +35,7 @@ node compiler/cli.mjs route stock reserve --model output/gate/model.json --root 
 
 ## 跑真实的跨语言路径
 
-先在源码仓执行上面的 `npm ci`。在 Linux x86-64 上准备 CPython 3.12、pip 和 dpkg-deb。`demo:cgo` 需要 Go SDK，`demo:dispatch` 需要 JDK 21，`demo:jdbc` 两者都需要。完整验收另需 Chromium 和 Linux 网络命名空间。首次安装需联网或使用[离线包](docs/gate/offline.md)。
+先在源码仓执行上面的 `npm ci`。在 Linux x86-64 上准备 CPython 3.12、pip 和 dpkg-deb。`demo:cgo` 需要 Go SDK（[本次实测为 Go 1.26.12](docs/gate/interop.md#运行与复验)），`demo:dispatch` 需要 JDK 21，`demo:jdbc` 两者都需要。完整验收另需 Chromium 和 Linux 网络命名空间。首次安装需联网或使用[离线包](docs/gate/offline.md)。
 
 ```sh
 python3 -I compiler/setup.py
@@ -69,7 +69,7 @@ npm ci --prefix integrations/mcp --ignore-scripts --no-audit
 npm run verify:all
 ```
 
-16 种编程语言为 TypeScript、JavaScript、Python、Java、Go、Rust、C、C++、C#、Kotlin、Scala、Swift、PHP、Ruby、Lua 和 Dart。另支持限定的 SQLite 语法。不同语言的语义解析深度不同。未知项阻断复核，静态证据无法替代数据库权限和业务正确性测试。
+16 种编程语言为 TypeScript、JavaScript、Python、Java、Go、Rust、C、C++、C#、Kotlin、Scala、Swift、PHP、Ruby、Lua 和 Dart。另支持限定的 SQLite 语法。不同语言的语义解析深度不同。一旦识别出受保护的操作却不能确认调用目标，门禁会阻断并要求复核。未建模的动态行为仍可能漏检，静态证据无法替代数据库权限和业务正确性测试。
 
 - `npm run verify:all` 从空索引执行合规、绕写、修复、未知、私有入口与规则审批场景并验证浏览器渲染。
 - `npm run test:reports` 检查地图、摘要和诊断是否与当前工具和模型一致。`npm run test:capacity` 实测 10,000 个文件的上限及超限退出。

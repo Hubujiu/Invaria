@@ -10,6 +10,8 @@
 
 使用 Node 24、Git、Linux x86-64、CPython 3.12、pip 和 dpkg-deb。Java 项目另需含 `jdk.compiler` 的 JDK 21，Go 项目需 Go SDK。全量验收另需 Chromium 和允许创建用户及网络命名空间的 Linux。首次安装从可信锁文件获取依赖。正式分析不访问网络、不调用大模型，不执行被查项目的构建脚本。
 
+Go 静态分析用到 Go 1.22 新增的 [`ast.Unparen`](../../compiler/adapters/go/foreign.go#L148) 和 [`types.Unalias`](../../compiler/adapters/go/database.go#L29)。`npm run test:runtime:clients` 的 [Go 客户端样例](../../compiler/test/opaque-runtime.mjs#L97-L105) 在 `go.mod` 中声明 `go 1.23`，运行时只用本地工具链。复验时建议使用[本次实测的 Go 1.26.12](evidence/doctor.json#L37)。
+
 ```sh
 # 源码检出后安装
 npm ci --ignore-scripts --no-audit
@@ -76,7 +78,7 @@ L1 只处理逻辑名称、所有权、入口和事实。`src/*` 可显式接收
 
 [注册表](evidence/languages.json)中有 15 个前端，ECMAScript 和 Clang 分别覆盖两种语言。C、C++、Java、Go、TS、JS 有编译器语义支持。Python、Rust 及其余八种语言依靠 AST 或 CST 的源码绑定。[共享声明索引](../../compiler/adapters/extra/declarations.py)和[访问分类](../../compiler/adapters/extra/profiles.py)处理已覆盖的语法形态。它们无法替代完整的类型检查和别名分析。样例通过不能证明其他项目零漏报或零误报。
 
-[安装器](../../compiler/setup.py)使用 [wheel 哈希锁](../../compiler/adapters/analysis.lock) 和 [Debian 头文件锁](../../compiler/adapters/headers.lock)。Clang 只看到快照和固定的头文件，不读取宿主机头文件、项目的 `compile_commands.json`、额外宏定义或插件。不同目标、构建标志、条件编译、动态生成源码、函数指针、复杂指针运算、运行时反射、任意 ORM 或 RPC 需额外证据。未知扩展名或工具故障退出 2。已识别的未知访问和未解析问题均阻断。未建模的写入仍可能逃过静态检查，接入新仓库前需先实测本地反例。
+[安装器](../../compiler/setup.py)使用 [wheel 哈希锁](../../compiler/adapters/analysis.lock) 和 [Debian 头文件锁](../../compiler/adapters/headers.lock)。Clang 使用源码快照和固定的头文件，不读取宿主机头文件、项目的 `compile_commands.json` 或插件。受审的 [`invaria.analysis.json`](boundaries.md#多种构建配置) 可通过 `clang.defines` 和 `clang.variants` 指定整数宏，例如为两套构建分别设置 `FAST=0` 和 `FAST=1`。不同目标、构建标志、条件编译、动态生成源码、函数指针、复杂指针运算、运行时反射、任意 ORM 或 RPC 需额外证据。未知扩展名或工具故障退出 2。已识别的未知访问和未解析问题均阻断。未建模的写入仍可能逃过静态检查，接入新仓库前需先实测本地反例。
 
 ## 跨语言证据
 

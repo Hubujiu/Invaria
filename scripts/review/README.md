@@ -6,6 +6,16 @@
 - 「测评看板」可按语言和证据筛选。展开案例可以看到分析结果、真实运行观测或归档记录。预期拦截也计入通过。
 - 「实测对照」列出导航成本、首次 MCP 通信、数据库误拦和同源 AEL 对照。「导出当前页」保存对应的独立 HTML 原件。
 
+## 浏览器限制直接打开本地文件时
+
+把从可信渠道获取的 `Invaria-review.html` 和 [serve.mjs](serve.mjs) 放在同一文件夹，在该目录用 Node.js 24 运行 `node serve.mjs`。也可在源码仓指定生成的文件。
+
+```sh
+node scripts/review/serve.mjs output/Invaria-review.html
+```
+
+用浏览器打开终端打印的 `http://127.0.0.1:端口/`。服务只监听本机的临时端口，只提供启动时读入的单个页面，没有目录列表，不依赖 npm 包或外网。浏览结束按 Ctrl+C 停止。若重新生成页面，请重启服务。脚本只做文件类型检查，不会替你验证发布者身份。请先核对可信摘要，在私人设备上使用，同一台机器的其他用户也可能连接此端口。
+
 ## 在 Git 源码仓生成
 
 按[仓库说明](../../README.md#覆盖与复验)准备工具链，在受信任的检出目录完成 `npm run verify:all`。此脚本是演示仓交付入口，使用已审阅的固定样例和汇总，不读取个人业务仓。下面从仓库根目录执行。输出目录请用一个新目录，以免误覆盖已有的验收记录。
@@ -22,6 +32,20 @@ printf '%s\n' "$page"
 ```
 
 生成前对照当前版本、测评输入和页面摘要、六组门禁退出码、诊断位置及审批状态。运行 `--check` 会按本地数据重新生成并比对完整字节。自动测试在临时副本中改变 HTML 和失败标记，确认过期产物被拒绝。浏览器验收分别使用内存提供的测试地址和无域名页面，在断网环境核对交互和导出文件，产出 `checks/review.json` 与三张截图。浏览器测试不修改管理策略，也不代表已测过每台电脑的本地文件权限。
+
+## 用本机 HTTP 复验
+
+从源码仓运行以下测试。命令会创建一个只启用本地回环接口的网络命名空间。下例沿用上方的 `page` 与 `dir`，需要 `ip` 和 `setpriv`。测试先单独比对完整的 HTTP 响应正文，再让浏览器直接打开同一地址，依次查看订单违规、[批发库存的写入路径](../../docs/gate/evidence/review-path.png)和重复扣减的测评。输出目录须是新路径。省略最后的输出目录时只做检查。
+
+```sh
+unshare -Ucn --keep-caps --pid --fork --mount-proc bash -ec '
+  ip link set lo up
+  setpriv --ambient-caps=-all --inh-caps=-all node --test scripts/review/serve-test.mjs
+  exec setpriv --ambient-caps=-all --inh-caps=-all node scripts/review/loopback-test.mjs "$1" "$2"
+' _ "$page" "$dir/loopback"
+```
+
+浏览器使用真实回环请求。测试完成后进程关闭端口。[实测记录](../../docs/gate/evidence/loopback.json)与上面的断网导出验证分开保存。
 
 ## 使用条件
 

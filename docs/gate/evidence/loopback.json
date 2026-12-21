@@ -1,0 +1,12 @@
+{
+  "browser": "156.0.8078.79",
+  "sha256": "7ef56c7a138044c374e6c56d6e31d9aa491f24a06c5561b3a65074f72c3a2502",
+  "transport": "loopback HTTP",
+  "browserRequests": 1,
+  "externalRequests": 0,
+  "checks": [
+    "PR diff and checkout.ts:9:17",
+    "ReserveBulk to hold.c:6:5",
+    "stock/retry 12 → 9 → 6 → 9"
+  ]
+}

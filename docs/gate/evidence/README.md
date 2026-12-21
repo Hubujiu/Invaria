@@ -9,10 +9,10 @@
 | 参考项目实测 | [七组源码](market-comparison.json) · [AEL 严格检查](market-ael.txt) · [跨语言对照](reference-matrix.json) · [口径与取舍](../comparison.md) |
 | 行为验证 | [重试](contracts-report.json) · [分构建验证](contracts-native-report.json) · [原生 PR](contract-fast.png) · [重放](contracts.txt) · [浏览器](contracts-browser.json) |
 | 版本同步评测 | [评测结果](eval.json) · [评测日志](eval.txt) · [35 组 Git 数据变更](eval-mutations.json) · [逐项变更程序、位置与实测值](program-controls.json) · [双向引用上线前后](eval-diff-refs.json) |
-| 独立复现 | [安装](install.txt) · [工具链](doctor.json) · [适配器](languages.json) · [Java 冷启动](java-startup.json) · [工具仓合并演练](workflow.txt) · [业务仓合并演练](consumer-workflow.txt) · [Git 重放](bundle-replay.txt) · [归档确定性](bundle-repeat.json) · [源码和 PR 负向测试](history-test.txt) · [MCP](mcp.txt) · [仓库历史回归](regression.txt) |
+| 独立复现 | [安装](install.txt) · [工具链](doctor.json) · [适配器](languages.json) · [Java 冷启动](java-startup.json) · [工具仓合并演练](workflow.txt) · [业务仓合并演练](consumer-workflow.txt) · [Git 重放](bundle-replay.txt) · [归档确定性](bundle-repeat.json) · [源码和 PR 负向测试](history-test.txt) · [MCP](mcp.txt) · [新克隆回归](regression-clean.txt) · [带历史样本回归](regression.txt) |
 | 安装包的 60 个形参样本 | [两次安装对照](release-ts-params-summary.json) · [逐项检查](release-ts-params.json) · [精简重放](release-ts-params-focused.json) · 对应源码仓 `scripts/releases/0.6.0/` |
 | 运行与外部样本 | [编译链接](runtime-extended.txt) · [Django](django-runtime.txt) · [SQLite](sqlite-runtime.txt) · [Saleor](saleor.json) · [原生源码](native-holdouts.json) |
-| 独立离线验收入口 | [PR 违规](review-pr.png) · [手机](review-mobile.png) · [成本与对照](review-stats.png) · [离线浏览器及导出摘要](review.json) · [生成及过期检查](review.txt) · 对应 Git 源码仓 `scripts/review/` |
+| 独立离线验收入口 | [PR 违规](review-pr.png) · [本机 HTTP](loopback.json) · [批发写入路径](review-path.png) · [手机](review-mobile.png) · [成本与对照](review-stats.png) · [离线浏览器及导出摘要](review.json) · [生成及过期检查](review.txt) · 对应 Git 源码仓 `scripts/review/` |
 | 浏览器实测 | [原始商店](browser.json) · [规则影响](policy-effects.png) · [规则影响手机版](policy-effects-mobile.png) · [混合](multi-browser.json) · [扩展](extended-browser.json) · [压力和交互](production-browser.json) · [合集](showcase-browser.json) · [测评筛选](eval-browser.json) |
 | 路由和规模 | [仓库导航](warehouse-bulk.txt) · [跨语言导航](hybrid-navigation.json) · [MCP 计量](mcp-tokens.json) · [增量与全量](benchmark.json) · [合成大图](scale.json) · [10,000 个文件](capacity.json) |
 | 多构建、分派与反射 | [场景](boundary-report.json) · [浏览器](boundary-browser.json) · [真实程序](language-runtime.json) · [运行日志](language-runtime.txt) · [宏模块重建](wasm-rebuild.txt) · [平台明细](rust-platforms.json) · [对照日志](rust-platforms.txt) |

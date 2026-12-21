@@ -148,7 +148,9 @@ Java 源文件合计不超过 256 KiB 时，单次源码启动优先限制 HotSp
 
 ## 复验命令
 
-先按[安装说明](interop.md#运行与复验)准备工具，以下命令从可信项目根目录运行。`unshare -Ucn` 用于 Linux 网络隔离，需宿主启用用户命名空间。可在隔离容器内使用同等设置。受限主机可按[单独重放说明](contracts.md#用库存案例重放)验证普通重复性。`verify:all` 和发行审核仍要求实际隔离。
+先按[安装说明](interop.md#运行与复验)准备分析器。若要从源码运行下列全部测试，断网前还需[安装 Drizzle 依赖并下载固定的运行资产](release.md#准备依赖)，按[原生工具清单](release.md#接收方复验)和[多语言运行环境](release.md#从发行包重放所有语言)准备工具链。[`test:rust:targets`](../../compiler/test/rust-targets.mjs#L10-L12) 要求 `PATH` 中的 `rustc` 为 1.85.1。仅静态检查 Rust 源码无需安装 Rust 工具链。
+
+以下命令从可信项目根目录运行。`unshare -Ucn` 用于 Linux 网络隔离，需宿主启用用户命名空间。可在隔离容器内使用同等设置。受限主机可按[单独重放说明](contracts.md#用库存案例重放)验证普通重复性。`verify:all` 和发行审核仍要求实际隔离。
 
 ```sh
 unshare -Ucn npm run verify:all
