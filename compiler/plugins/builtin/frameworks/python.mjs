@@ -1,4 +1,6 @@
 import { calls, declarations, framework, literal, method } from './lift.mjs'
+import { bindFileFields, declareStores } from './django-storage.mjs'
+import { bindManagerEvidence, forwardedNames, indexDjangoDeclarations, inheritedCall, inheritedModels, replacedORM } from './django-inheritance.mjs'
 import { siteOf } from '../../../core/util.mjs'
 
 const python = ['lang-python']
@@ -41,7 +43,7 @@ function managerConstructor(value) {
 // A subclass may add application methods without changing inherited ones.
 // Do not assume that get_queryset(), cloning or attribute lookup still use
 // Django's implementation if any of those hooks is replaced.
-function managerOf(model,classes,values,mutated) {
+function managerOf(model,classes,values,mutated,providers) {
   const simple = d => d?.bases.length===1 && d.members && !d.dynamicClass && !mutated.has(d.symbolId)
   if (!simple(model)) return
   if (!model.members.includes('objects')) {
@@ -59,6 +61,9 @@ function managerOf(model,classes,values,mutated) {
   function subclass(ref,base) {
     const d = classes.get(ref?.target)
     if (!simple(d) || !base(djangoPath(d.bases[0].genericOrigin ?? d.bases[0]))) return
+    // A hook can prevent us from proving the receiver. The directly named
+    // implementation is still a dependency of any review of that call.
+    providers.add(d.symbolId)
     if (d.members.some(name=>constructionHooks.has(name))) return
     return d
   }
@@ -73,6 +78,8 @@ function managerOf(model,classes,values,mutated) {
     chain.length===1 && constructor.rootCall ? values.get(value.target) : undefined
   if (origin?.chain?.at(-1)?.name==='from_queryset' &&
       managerBase(djangoPath(origin,origin.chain.slice(0,-1)))) {
+    const binding = value.aliasTarget ?? value.target
+    if (values.has(binding)) providers.add(binding)
     const factory = origin.chain.at(-1)
     if (factory.args?.length===1 && !Object.keys(factory.kwargs).length && !factory.args[0].chain?.length)
       queryset = subclass(factory.args[0],querysetBase)
@@ -95,7 +102,7 @@ function returnedQueryset(queryset,name,returns) {
     if (proven.has(id)) return true
     if (!paths || visiting.has(id) || visiting.size>=16) return false
     visiting.add(id)
-    if (!paths.every(path=>path.every(check))) return false
+    if (!paths.every(path=>path && path.every(check))) return false
     visiting.delete(id)
     proven.add(id)
     return true
@@ -103,8 +110,52 @@ function returnedQueryset(queryset,name,returns) {
   if (check(name)) return proven
 }
 
+// A direct literal or an unmodified chain ending in an ORM terminal
+// excludes a second QuerySet evaluation. The method call itself stays open.
+function terminalResult(receiver,name,returns) {
+  const paths = returns.get(receiver.symbolId+'.'+name)
+  return paths?.every(path=>path===null || !changesEvaluation(receiver) &&
+    (reads.has(path.at(-1)) || writes.has(path.at(-1))) &&
+    path.slice(0,-1).every(step=>builders.has(step)))
+}
+
+// A subclass may replace the manager. Keep a class-relative query open
+// even when the declaring model would have provided a static edge. A
+// standard terminal (unless overridden) has no second evaluation site.
+function classQueryEffect(a,profile,returns) {
+  if (!a.evaluation) return {kind:'uncertain',reason:'open-class-manager'}
+  const verb = method(a)
+  const receiver = profile?.queryset ?? (a.chain.length===2 ? profile?.manager : undefined)
+  if (receiver?.members.includes(verb)) {
+    if (terminalResult(receiver,verb,returns)) return
+  } else if (reads.has(verb) || writes.has(verb)) return
+  return {kind:'uncertain',reason:'open-class-evaluation'}
+}
+
+// A method producing this receiver and a hook evaluating it can each
+// depend on helpers outside the class body. Keep those dependencies local
+// to this evaluation, without claiming which hook runs at runtime.
+function evaluationProviders(a,receiver,methods) {
+  const names = new Set(a.chain.slice(1).filter(step=>step.args).map(step=>step.name))
+  const op = a.evaluation
+  if (op==='bool' || op==='__bool__') names.add('__bool__')
+  else if (op==='__aiter__' || op==='__getitem__') names.add(op)
+  else if (op!=='len') names.add('__iter__')
+  if (['bool','__bool__','len','list','tuple','sorted'].includes(op)) names.add('__len__')
+  names.add('_fetch_all')
+  return [...names].map(name=>receiver+'.'+name).filter(id=>methods.has(id)).sort()
+}
+
 function queryEffect(a,profile,returns,via) {
-  const unknown = reason => a.evaluation ? undefined : {kind:'uncertain',reason}
+  // The expression which produces a value and the later evaluation of
+  // that value can each have effects. Keep the latter open if a tracked
+  // QuerySet chain loses its return proof. An ordinary terminal result
+  // (a scalar, iterator, dict, etc.) has no second ORM evaluation site.
+  function unknown(reason,receiver,verb) {
+    if (!a.evaluation) return {kind:'uncertain',reason}
+    if (receiver && !terminalResult(receiver,verb,returns))
+      return {kind:'uncertain',reason:'unverified-queryset-return'}
+  }
   if (!profile) return unknown('unverified-manager')
   const {manager,queryset} = profile
   const chain = a.chain
@@ -115,12 +166,17 @@ function queryEffect(a,profile,returns,via) {
     if (!builders.has(verb) && !reads.has(verb) && !writes.has(verb)) {
       if (i===chain.length-1 && !a.evaluation || i===1 && verb.startsWith('_')) return unknown('unmodeled-method')
       const proof = returnedQueryset(queryset,verb,returns)
-      if (!proof) return unknown('unmodeled-method')
+      if (!proof) {
+        const receiver = queryset ?? (i===1 && manager?.members.includes(verb) ? manager : undefined)
+        return unknown('unmodeled-method',receiver,verb)
+      }
       for (const id of proof) via.add(id)
       continue
     }
-    if ((i===1 && manager?.members.includes(verb)) || queryset?.members.includes(verb))
-      return unknown('overridden-method')
+    // An override can return self even when Django's own method returns
+    // a count or a model instance.
+    if (i===1 && manager?.members.includes(verb)) return unknown('overridden-method',manager,verb)
+    if (queryset?.members.includes(verb)) return unknown('overridden-method',queryset,verb)
     if (i===1 && ['_raw_delete','delete'].includes(verb)) return unknown('queryset-only-method')
     if (builders.has(verb)) continue
     if (changesEvaluation(queryset)) return unknown('overridden-hook')
@@ -142,11 +198,13 @@ function queryEffect(a,profile,returns,via) {
 // Follow just the manager (or QuerySet) selected by each referenced model.
 // These are parser-resolved import paths, never arbitrary source reads.
 export function djangoDependencies({anchors,imported}) {
-  const receivers = new Set(anchors.filter(a=>a.chain?.[0]?.name==='objects').map(a=>a.target))
+  const receivers = new Set(anchors.filter(a=>a.chain?.[0]?.name==='objects').map(a=>a.classReceiver ?? a.target))
   if (!receivers.size) return []
   const direct = new Set([...anchors,...imported].map(a=>a.file))
   const requested = new Set()
   for (const d of declarations({anchors,imported})) {
+    if (d.starSources && anchors.some(a=>a.targetFile===d.file && a.chain?.[0]?.name==='objects'))
+      for (const source of d.starSources) if (!direct.has(source)) requested.add(source)
     if (!receivers.has(d.symbolId) || !d.bases?.some(modelBase)) continue
     const value = d.attributes.objects
     const arg = value?.chain?.find(s=>s.name==='from_queryset')?.args?.[0]
@@ -156,29 +214,91 @@ export function djangoDependencies({anchors,imported}) {
   return [...requested]
 }
 
+// A pure star re-export gives a search path, not a Python name binding.
+// Require a unique directly declared model and retain an open call. Do not
+// follow another star, a private name or a conflicting/excluding __all__.
+function forwardedModels(decls,models,mutated,imports) {
+  if (!decls.some(d=>d.starSources)) return ()=>undefined
+  const modules = new Map(), filters = new Map(), occupied = new Set(), aliases = new Map()
+  for (const d of decls) {
+    if (d.starSources) modules.set(d.file,d.starSources)
+    if (d.from!==d.file+'#<module>') continue
+    const key = d.file+'#'+d.name
+    if (d.symbolId && d.symbolId!==key && !d.symbolId.startsWith(key+'@')) continue
+    if (d.name==='__all__') filters.set(d.file,d)
+    const entry = models.get(key)
+    if (!entry || entry.ancestors || d.symbolId!==key || d.dynamicClass) occupied.add(key)
+  }
+  for (const a of imports) if (a.kind==='import-anchor') {
+    const key = a.file+'#'+a.local
+    if (a.forwardedSymbol && !aliases.has(key) && !['__all__','*'].includes(a.local)) aliases.set(key,a.forwardedSymbol)
+    else occupied.add(key)
+  }
+  return a=>{
+    const name = a.imported, sources = modules.get(a.targetFile)
+    if (!sources || !name || name.startsWith('_') || a.target!==a.targetFile+'#'+name ||
+        mutated.has(a.target) || mutated.has(a.targetFile+'#*')) return
+    const ids = new Set()
+    let declared
+    for (const file of sources) {
+      const filter = filters.get(file)
+      if (filter) {
+        if (!filter.moduleBinding || !filter.value?.items?.every(v=>typeof literal(v)==='string')) return
+        if (!filter.value.items.some(v=>literal(v)===name)) continue
+      } else if (occupied.has(file+'#__all__')) return
+      const id = file+'#'+name
+      if (occupied.has(id) || occupied.has(file+'#*') || mutated.has(id) || mutated.has(file+'#*')) return
+      if (aliases.has(id)) ids.add(aliases.get(id))
+      if (models.has(id)) {
+        declared = id
+        ids.add(id)
+      }
+    }
+    if (ids.size===1) return declared
+  }
+}
+
 function inspectDjango(input) {
   const decls = declarations(input)
   const classes = new Map(decls.filter(d=>d.bases).map(d=>[d.symbolId,d]))
   const values = new Map(decls.filter(d=>d.moduleBinding).map(d=>[d.symbolId,d.value]))
   const returns = new Map(decls.filter(d=>d.receiverReturns).map(d=>[d.symbolId,d.receiverReturns]))
   const mutated = new Set(decls.flatMap(d=>d.mutates ?? []))
-  const models = new Map(), decisions = []
-  for (const d of classes.values()) if (d.bases.some(modelBase))
-    models.set(d.symbolId,{model:d,profile:managerOf(d,classes,values,mutated)})
+  for (const d of decls) if (d.symbolId && mutated.has(d.file+'#*')) mutated.add(d.symbolId)
+  const models = inheritedModels(classes,mutated,modelBase), decisions = []
+  const replaced = replacedORM(mutated)
+  for (const d of classes.values()) if (d.bases.some(modelBase)) {
+    const providers = new Set()
+    const profile = !replaced && managerOf(d,classes,values,mutated,providers)
+    models.set(d.symbolId,{model:d,profile,providers})
+  }
+  const forwarded = forwardedModels(decls,models,mutated,input.imported)
   for (const a of input.anchors) {
     if (a.kind!=='call-anchor' && !a.evaluation || a.chain?.[0]?.name!=='objects') continue
-    const origin = models.get(a.target)
+    const handoff = !a.classReceiver && !models.has(a.target) && forwarded(a)
+    const target = handoff || a.classReceiver || a.target
+    const origin = models.get(target)
     if (!origin) continue
+    // A class method can bind a subclass with a different manager. An
+    // open candidate belongs to the declaration, never to its subclasses.
+    // Do not carry that candidate past a terminal or opaque return.
+    if (a.classReceiver && (origin.model.dynamicClass || mutated.has(target) ||
+        mutated.has('import:builtins#classmethod') || mutated.has('import:builtins#*') ||
+        a.chain.slice(1,-1).some(step=>!builders.has(step.name)))) continue
+    if ((origin.ancestors || handoff) && !inheritedCall(a,builders,mutated)) continue
     const via = new Set()
-    let verdict = queryEffect(a,origin.profile,returns,via)
+    let verdict = handoff ? {kind:'uncertain',reason:'star-import-manager'} :
+      origin.ancestors ? {kind:'uncertain',reason:'inherited-manager'} :
+      a.classReceiver ? classQueryEffect(a,origin.profile,returns) :
+      queryEffect(a,origin.profile,returns,via)
     if (!verdict) continue
     if (a.receiverBindings?.some(key=>mutated.has(key))) verdict = {kind:'uncertain',reason:'modified-receiver'}
     decisions.push({anchorId:a.id,site:siteOf(a),memberSite:siteOf(a.memberSite ?? a),
-      enclosing:a.from,target:a.target,method:a.evaluation ?? method(a),expression:a.expression,
-      chain:a.chain.map(step=>step.name),manager:origin.profile?.source ?? null,
+      enclosing:a.from,target,method:a.evaluation ?? method(a),expression:a.expression,
+      chain:a.chain.map(step=>step.name),manager:a.classReceiver || handoff ? null : origin.profile?.source ?? null,
       ...(via.size && {receiverMethods:[...via]}),...verdict})
   }
-  return {models,decisions}
+  return {models,decisions,classes,decls}
 }
 
 // Replay the same decisions on language anchors, including lazy builders
@@ -186,22 +306,61 @@ function inspectDjango(input) {
 // that a reviewer sees and the precise member token used for the access.
 export const djangoDecisions = input => inspectDjango(input).decisions
 export const django = framework('fw-django-orm',python,(input,out) => {
-  const {models,decisions} = inspectDjango(input)
-  for (const {model} of models.values()) out.resource(model,model.name)
+  const analysis = inspectDjango(input)
+  const {models,decisions} = analysis
+  for (const {model,ancestors} of models.values()) {
+    if (ancestors) out.declareResource(model,{inherited:true})
+    else out.resource(model,model.name)
+  }
+  declareStores(input,out,analysis,djangoPath)
   const byId = new Map(input.anchors.map(a=>[a.id,a]))
+  let methods
   for (const row of decisions) {
     const a = byId.get(row.anchorId)
+    const {model,providers,profile} = models.get(row.target)
+    let issue
     if (row.kind==='lazy' || row.kind==='local') out.consume(a)
-    else if (row.kind==='uncertain') {
+    else if (row.reason==='star-import-manager') {
+      issue = out.uncertain(a,'framework-lifecycle','Star imports do not establish a unique runtime manager',
+        {targetSymbol:row.target,viaModule:a.targetFile},'DJANGO_STAR_MANAGER')
+    } else if (row.reason==='inherited-manager') {
+      issue = out.uncertain(a,'framework-lifecycle','Django model inheritance does not prove manager dispatch',
+        {targetSymbol:row.target},'DJANGO_INHERITED_MANAGER')
+    } else if (row.reason==='open-class-manager') {
+      issue = out.uncertain(a,'framework-lifecycle','Class method may dispatch through a subclass or a different manager',
+        {targetSymbol:row.target},'DJANGO_CLASS_MANAGER')
+    } else if (row.kind==='uncertain' && a.evaluation) {
+      // A loop over a call can share its coordinates and expression with
+      // the call. Distinct codes keep their identities and reviews apart.
+      const receiverSymbol = (profile?.queryset ?? profile?.manager)?.symbolId
+      issue = out.uncertain(a,'framework-lifecycle','Unverified Django evaluation ('+row.method+'): '+row.reason,
+        {targetSymbol:row.target,evaluation:a.evaluation,...(receiverSymbol && {receiverSymbol})},
+        'DJANGO_QUERYSET_EVALUATION')
+      if (receiverSymbol) {
+        methods ??= new Set(analysis.decls.filter(d=>d.annotations && !d.bases).map(d=>d.symbolId))
+        const selected = evaluationProviders(a,receiverSymbol,methods)
+        if (selected.length) issue.evaluationProviders = selected
+      }
+    } else if (row.kind==='uncertain') {
       const summary = row.reason==='unmodeled-method' ? 'Unmodeled query set method' : 'Unverified Django query: '+row.reason
-      out.uncertain(a,'framework-lifecycle',summary,{targetSymbol:row.target})
+      issue = out.uncertain(a,'framework-lifecycle',summary,{targetSymbol:row.target})
     }
-    else out.use({...a,...row.memberSite},models.get(row.target).model.name,row.kind,row.method)
+    else out.use({...a,...row.memberSite},model.name,row.kind,row.method)
+    // Track implementation drift separately from possible access targets.
+    if (issue && a.classReceiver) issue.classReceiver = true
+    if (issue && providers?.size) issue.providerSymbols = [...providers].sort()
   }
   for (const a of calls(input.anchors))
     if (established(a,'django') && ['F','Q','Value','Count','Sum','Avg'].includes(method(a))) out.consume(a)
 })
 django.declarationDependencies = djangoDependencies
+django.indexDeclarations = indexDjangoDeclarations
+django.bindResources = (facts,roots)=>{
+  if (!facts.resources.some(r=>r.plugin==='fw-django-orm')) return
+  const forwarded = forwardedNames(facts)
+  bindManagerEvidence(facts,modelBase,forwarded)
+  bindFileFields(facts,roots,djangoPath,forwarded)
+}
 
 export const sqlalchemy = framework('fw-sqlalchemy',python,(input,out) => {
   const decls = declarations(input)

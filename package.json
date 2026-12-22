@@ -16,6 +16,8 @@
     "test:consumer": "python3 -I compiler/test/consumer-workflow.py",
     "test:business": "node compiler/test/validate-business.mjs",
     "test:saleor-ai": "node --max-old-space-size=8192 compiler/test/validate-saleor-ai.mjs",
+    "test:saleor-stock": "node --max-old-space-size=8192 compiler/test/validate-saleor-stock.mjs",
+    "test:django-holdout": "node compiler/test/validate-django-holdout.mjs",
     "test:incremental": "node compiler/eval/suites/incremental-properties.mjs",
     "test:workflow": "node --test compiler/test/workflow.test.mjs",
     "test:mcp": "node --test compiler/test/live.test.mjs",

@@ -1,6 +1,6 @@
 import { ensure, group, unique, bySite, position, digest, hash, compare, siteOf, canonical, isObject } from './util.mjs'
 import { lineIndex, excerpt } from './snapshot.mjs'
-import { Site, Uncertainty, validate, LanguageIR, FrameworkIR, LinkedFacts } from './schema.mjs'
+import { Site, Uncertainty, Resource, validate, LanguageIR, FrameworkIR, LinkedFacts } from './schema.mjs'
 
 const types = { language:LanguageIR, framework:FrameworkIR, linker:LinkedFacts }
 export const collections = ['symbols','imports','reexports','calls','accesses','references','anchors','resources','operations',
@@ -169,12 +169,32 @@ export function validateFacts(facts) {
   return symbols
 }
 
+// The same field syntax can bind a different imported store. Keep the
+// resolved identity and its provider separate from the source AST hash.
+// Do not invalidate unrelated decisions that predate these optional facts.
+export function resourceEvidence(s,symbols) {
+  if (!s?.fileFields && !s?.storageClass && !s?.storageType && !s?.storageConfig) return []
+  const definition = id=>[id,symbols.get(id)?.astDigest]
+  const describe = id => {
+    const service = symbols.get(id)
+    const {key,selectors,defaults,assignments,settingsFiles,incomplete} = service?.storageConfig ?? {}
+    const config = service?.storageConfig && [key,incomplete,settingsFiles,selectors.map(definition),defaults.map(d=>[d.file,d.module]),
+      assignments.map(d=>[d.file,d.path,definition(d.symbol)])]
+    return [id,service?.kind,service?.astDigest,service?.storageType,service?.storageBasis,definition(service?.storageClass),
+      service?.storageInputs?.map(definition),service?.storageInputsIncomplete,config,
+      service?.storageProviders?.map(p=>[definition(p.id),p.bases,p.methods])]
+  }
+  return [s.fileFields?.map(({name,storage,incomplete})=>[name,describe(storage),...(incomplete ? ['open'] : [])]),
+    (s.storageType || s.storageClass || s.storageConfig) && describe(s.id)]
+}
+
 // Include signatures for both the candidate set and any manually supplied
 // target. Moving a declaration without changing its identity is harmless.
 export function evidenceDigest(u, supplemental, symbols, structural=!!u.astDigest) {
   const describe = id => {
     const s = symbols.get(id)
-    return s ? [id,s.kind,s.signature,s.table,...(structural ? [s.astDigest,s.database] : [])] : [id,null]
+    return s ? [id,s.kind,s.signature,s.table,...(structural ? [s.astDigest,s.database] : []),
+      ...resourceEvidence(s,symbols)] : [id,null]
   }
   // expression is an excerpt, including comments and whitespace. When
   // syntax is available its tokens are already covered by the scope digest.
@@ -185,6 +205,10 @@ export function evidenceDigest(u, supplemental, symbols, structural=!!u.astDiges
   return digest([u.subject,structural ? reason : u.reason,location(u.evidence.origin),location(u.evidence.spelling),
     u.evidence.setDigest,u.evidence.candidateSetClosed,
     u.evidence.candidates.map(c => c.symbolId ? describe(c.symbolId) : [c.file,c.name,c.line,c.column]),
+    ...(u.subject.receiverSymbol ? [describe(u.subject.receiverSymbol)] : []),
+    ...(u.classReceiver ? ['class-receiver'] : []),
+    ...(u.providerSymbols ?? []).map(describe),
+    ...(u.storageUses ?? []).map(h=>[describe(h.from),h.method,describe(h.storage),h.incomplete]),
     ...(u.evidence.symbolHints ?? []).map(h=>[h.provider,describe(h.symbolId)]),
     ...(supplemental.calls ?? []).map(c => describe(c.to)),
     ...(supplemental.accesses ?? []).map(c => describe(c.binding))])
@@ -197,7 +221,7 @@ export function staticCandidates(view,u) {
 
 export function candidateIds(view,u) {
   return [...new Set([...staticCandidates(view,u),...(u.evidence.symbolHints ?? []).map(h=>h.symbolId),
-    ...(u.businessTargets ?? [])])]
+    ...(u.relatedResources ?? []),...(u.businessTargets ?? [])])]
 }
 
 // Distinguish two sites with the same reason in one unchanged scope, even
@@ -205,7 +229,9 @@ export function candidateIds(view,u) {
 // from the language IR before any framework consumes an anchor.
 function syntaxLocations(ir) {
   const scopes = new Map()
-  const locations = [...ir.anchors,...(ir.consumers ?? []),...(ir.uncertainties ?? [])]
+  // Mutation metadata is not an expression to be adjudicated. Adding it
+  // must not renumber the locations of unrelated existing decisions.
+  const locations = [...ir.anchors.filter(a=>!a.mutationOnly),...(ir.consumers ?? []),...(ir.uncertainties ?? [])]
   locations.sort((a,b)=>position(a.site ?? a,b.site ?? b))
   for (const row of locations) {
     const site = row.site ?? row
@@ -233,7 +259,7 @@ export function dependencyDigests(facts,lexical) {
       signatures.set(key,targets.length ? digest(targets.map(id=>{
         const target = facts.exports[id] ?? id
         const s = symbols.get(target)
-        return [id,target,s?.kind,s?.signature,s?.astDigest,s?.table,s?.database]
+        return [id,target,s?.kind,s?.signature,s?.astDigest,s?.table,s?.database,...resourceEvidence(s,symbols)]
       })) : undefined)
     }
     return signatures.get(key)
@@ -248,6 +274,26 @@ function bindSyntax(facts,language) {
     if (sha) s.astDigest = sha
     else delete s.astDigest
   }
+  // A backend class can be textually unchanged when a method imports a
+  // different helper or the helper body changes. Resolve dependencies only
+  // after all ASTs are bound and before writing any provider digests.
+  const stores = facts.resources.filter(r=>r.storageProviders || r.storageConfig)
+  if (stores.length) {
+    const direct = dependencyDigests(facts,file=>syntax(file)?.dependencies)
+    const bases = stores.map(s=>{
+      const config = s.storageConfig
+      const files = config ? unique([...config.settingsFiles,...config.defaults.map(d=>d.file)]) : []
+      const scopes = unique([...(config?.selectors ?? []),...(s.storageProviders ?? []).flatMap(p=>p.methods)])
+      // A guard may itself import the switch. Its source is deliberately
+      // withheld from AI excerpts, so bind its direct dependencies locally.
+      return digest([files.map(name=>{
+        const scope = name+'#<module>'
+        return [name,syntax(name)?.scopes[scope],direct(scope,name)]
+      }),
+        scopes.map(id=>[id,direct(id,id.split('#')[0])])])
+    })
+    for (const [i,s] of stores.entries()) s.storageBasis = bases[i]
+  }
   if (!facts.uncertainties.length) return
   const dependency = dependencyDigests(facts,file=>syntax(file)?.dependencies)
   const locations = new Map()
@@ -261,12 +307,29 @@ function bindSyntax(facts,language) {
       // supplied no matching anchor, retain exact text and position checks.
       u.astDigest = digest([tree.scopes[key],ordinal ?? [u.codeDigest,line,column]])
     }
-    const signature = dependency(key,u.site.file)
+    const via = u.subject.viaModule, extra = []
+    const caller = dependency(key,u.site.file)
+    if (via) extra.push(syntax(via)?.scopes[via+'#<module>'])
+    // A writer can replace the selected implementation without changing
+    // either the calling function or its provider's class body. Likewise
+    // an evaluation hook can delegate to a changed external helper.
+    for (const file of [...(u.providerWrites ?? []),...(u.providerModules ?? [])]) {
+      const scope = file+'#<module>'
+      extra.push([file,syntax(file)?.scopes[scope],dependency(scope,file)])
+    }
+    if (u.subject.evaluation) for (const id of u.evaluationProviders ?? []) {
+      const inputs = dependency(id,id.split('#')[0])
+      if (inputs) extra.push([id,inputs])
+    }
+    const signature = extra.length ? digest([caller,...extra]) : caller
     if (signature) u.dependencyDigest = signature
   }
 }
 
 export function sealFacts(facts,language) {
+  // The snapshot-wide binding pass enriches resource rows after the
+  // per-file framework contract. Check its output before hashing it.
+  for (const row of facts.resources) validate(Resource,row,'resource','PLUGIN_CONTRACT')
   bindSyntax(facts,language)
   // Resolve syntactic alternatives against the complete snapshot. These are
   // review hints only and never become edges through candidate selection.

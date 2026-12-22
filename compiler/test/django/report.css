@@ -1,0 +1,26 @@
+.case b {font-size:13px;display:block;margin-bottom:2px;color:var(--ink)}
+.case small {display:block;white-space:normal}
+.case .where {min-width:0;flex:1;overflow-wrap:anywhere}
+.case-detail {overflow-wrap:anywhere}
+.case-detail .metric {margin-top:8px}
+.case-detail h2 {font-family:var(--mono);font-size:18px}
+.case-detail p {font-size:13px}
+.case-detail section {border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
+.case-detail summary {cursor:pointer;color:var(--sub);margin-top:8px;font-size:12px}
+.case-detail details {margin-top:10px}
+.case-detail .wrap {margin-bottom:8px}
+.case-detail .notice {margin-top:8px}
+.case-detail .footnote {padding-top:12px}
+.round {min-width:0;max-width:100%;font-size:14px;height:38px}
+.select {max-width:100%}
+.eval-grid {grid-template-columns: minmax(0,2fr) minmax(0,3fr)}
+@media(min-width:781px) {
+  .summary {grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-width:780px) {
+  .eval-grid {grid-template-columns:1fr}
+  .case .tag {font-size:10px}
+  .brandbar {padding-inline:14px;gap:10px}
+  .brandbar .repo {display:none}
+  .round {width:100%}
+}

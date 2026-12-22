@@ -27,16 +27,21 @@ function edgeList(model,facts,home,symbols) {
   const result = []
   const connected = new Set()
   const violations = new Map()
+  const writes = new Map()
+  const bindings = new Map(model.entities.map(e=>[e.id,e.binding]))
   const risks = new Map()
   for (const d of model.diagnostics) {
     if (d.action !== 'block' || d.rule === 'UNCERTAINTY') continue
     if (d.rule==='CONFIRMED_RISK') risks.set(d.uncertaintyId,d)
+    else if (d.rule==='OWNER_WRITE') writes.set([d.file,d.line,d.column,bindings.get(d.entity)].join(':'),d.id)
     else violations.set([d.file,d.line,d.column].join(':'),d.id)
   }
   function add(row,kind,target,index) {
     const source = home.get(row.file)
     const dest = home.get(symbols.get(target)?.file ?? target)
-    const diagnostic = violations.get([row.file,row.line,row.column].join(':'))
+    // Two writes may share the same call site but violate different owners.
+    const owner = kind==='write' && writes.get([row.file,row.line,row.column,target].join(':'))
+    const diagnostic = owner || violations.get([row.file,row.line,row.column].join(':'))
     if (source === dest && !diagnostic && (row.provenance ?? 'static') === 'static') return
     connected.add(source + '\0' + dest)
     result.push({ ...siteOf(row),source,dest,kind,index,from:row.from,target,

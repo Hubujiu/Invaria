@@ -1,0 +1,742 @@
+{
+  "protocolDigest": "1eb5e53fbb49bd3e9d7b2c48b7f1f542aa0ad44589bfcf776d815a30fd172e0f",
+  "answers": [
+    {
+      "id": "unc_3d0b296a586133b4",
+      "contextDigest": "fda900d6eaf6bac6ed58d1ae0514a42d9ad5e273af675fd4c80e8cefcac2e6e1",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/checkout/complete_checkout.py#_reserve_stocks_without_availability_check",
+          "saleor/checkout/fetch.py#CheckoutInfo.get_country",
+          "saleor/warehouse/models.py#Stock",
+          "saleor/warehouse/models.py#StockManager",
+          "saleor/warehouse/models.py#StockQuerySet.get_variants_stocks",
+          "saleor/warehouse/models.py#StockQuerySet.for_channel_and_country",
+          "saleor/warehouse/models.py#StockQuerySet.for_channel"
+        ],
+        "complete": false,
+        "rationale": "国家参数只读取地址或结账信息。无论是否启用配送区域，库存查询集都只构造渠道和仓库筛选条件，再按商品变体过滤。批量写入预留记录发生在后续独立调用中。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/checkout/complete_checkout.py#_reserve_stocks_without_availability_check",
+          "saleor/checkout/fetch.py#CheckoutInfo.get_country",
+          "saleor/warehouse/models.py#Stock",
+          "saleor/warehouse/models.py#StockManager",
+          "saleor/warehouse/models.py#StockQuerySet.get_variants_stocks",
+          "saleor/warehouse/models.py#StockQuerySet.for_channel_and_country",
+          "saleor/warehouse/models.py#StockQuerySet.for_channel"
+        ],
+        "complete": false,
+        "rationale": "国家参数只读取地址或结账信息。库存管理器转发到查询集，配送区域开关的两个分支都只构造渠道、仓库和商品变体的筛选条件，涉及国家或自提点时也只增加子查询。批量创建预留记录发生在随后独立的调用中。"
+      }
+    },
+    {
+      "id": "unc_5c7ed59bf46936ef",
+      "contextDigest": "f007c5f9b5de1802fdaf380aa5ed02aa5693dd778d26273322d87d93268f737e",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "saleor/checkout/models.py#Checkout"
+        ],
+        "evidence": [
+          "saleor/core/development/random_data.py#prepare_checkout_info",
+          "saleor/checkout/models.py#Checkout",
+          "saleor/checkout/models.py#Checkout.set_country"
+        ],
+        "complete": true,
+        "rationale": "接收者是刚创建的 Checkout 实例。调用沿用允许替换国家的默认值并显式要求提交，因此会跳过提前返回分支，调用模型保存方法，仅更新该结账记录的国家字段。"
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "saleor/checkout/models.py#Checkout"
+        ],
+        "evidence": [
+          "saleor/core/development/random_data.py#prepare_checkout_info",
+          "saleor/checkout/models.py#Checkout",
+          "saleor/checkout/models.py#Checkout.set_country"
+        ],
+        "complete": true,
+        "rationale": "接收者是刚创建的 Checkout 实例。默认允许替换已有国家，调用方又明确要求提交，因此方法会保存该实例的国家字段。模型沿用 Django 的保存方法，更新范围仅含该字段。"
+      }
+    },
+    {
+      "id": "unc_b4e85621c052d681",
+      "contextDigest": "ef0e7e3df7e309d0b8b3a4edf627bead3b07018f740db6418d87485c8b9ff7bf",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/discount/utils/promotion.py#_get_best_gift_reward",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.sellable",
+          "saleor/product/managers.py#sellable_listing_q"
+        ],
+        "complete": false,
+        "rationale": "指定数据库后，查询集的 sellable 方法仅用价格非空且允许购买的条件构造筛选查询。条件函数只生成查询表达式，整个调用没有持久化操作。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/discount/utils/promotion.py#_get_best_gift_reward",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.sellable",
+          "saleor/product/managers.py#sellable_listing_q"
+        ],
+        "complete": false,
+        "rationale": "选择数据库后，模型管理器提供的查询集方法仅添加价格非空且允许购买的筛选条件。辅助函数只构造条件对象，调用本身不执行持久化，后续才对结果求值。"
+      }
+    },
+    {
+      "id": "unc_d3e1b122614ed1bc",
+      "contextDigest": "fb9a138da87bf611d9b5359cb121dd30c600567a6b956c17274a8f0bde945acf",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/core/validators/__init__.py#get_not_available_variants_in_channel",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.sellable",
+          "saleor/product/managers.py#sellable_listing_q"
+        ],
+        "complete": false,
+        "rationale": "该查询集方法只添加价格非空且允许购买的筛选条件。条件构造和筛选都不写入持久化数据。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/core/validators/__init__.py#get_not_available_variants_in_channel",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.sellable",
+          "saleor/product/managers.py#sellable_listing_q",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet"
+        ],
+        "complete": false,
+        "rationale": "选择数据库后，查询集仅用价格非空且允许购买的条件构造筛选查询。条件函数只生成查询表达式，查询集也未重写筛选方法，不会修改渠道商品记录。"
+      }
+    },
+    {
+      "id": "unc_b0d5716e9bb4a9c3",
+      "contextDigest": "14b415a7de3eb259181079527afea475b76d2b49e0047181c14fe78c0c631214",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/product/dataloaders/products.py#AvailableProductVariantsByProductIdAndChannel.get_variants_filter",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.sellable",
+          "saleor/product/managers.py#sellable_listing_q"
+        ],
+        "complete": false,
+        "rationale": "模型管理器由该查询集生成。其 sellable 方法仅按价格非空且允许购买的条件筛选并返回查询集，供调用方构造存在性子查询。这一步没有写入操作。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/product/dataloaders/products.py#AvailableProductVariantsByProductIdAndChannel.get_variants_filter",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.sellable",
+          "saleor/product/managers.py#sellable_listing_q"
+        ],
+        "complete": false,
+        "rationale": "管理器将调用转给查询集方法，后者仅按价格非空和允许购买两个条件筛选并返回惰性查询集。调用方随后用它构造存在性子查询，此处没有写入操作。"
+      }
+    },
+    {
+      "id": "unc_821fb2baf0306580",
+      "contextDigest": "75eed5023eb713e0466ffadbaef773b842117ab6f7ee3d1221dbe6865dbf7bf9",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/product/dataloaders/products.py#VariantChannelListingByVariantIdLoader.batch_load",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.annotate_preorder_quantity_allocated"
+        ],
+        "complete": false,
+        "rationale": "此调用只在按变体编号筛选的查询集上添加预售分配量的求和表达式，无分配时取零。该值随查询结果返回，不会写回渠道记录或分配记录。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/product/dataloaders/products.py#VariantChannelListingByVariantIdLoader.batch_load",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.annotate_preorder_quantity_allocated"
+        ],
+        "complete": false,
+        "rationale": "加载器选择数据库并按变体编号筛选。管理器对应的查询集方法只为查询结果添加预购分配量合计，空值按零处理，不回写模型。后续分批读取和分组仅用于生成返回列表。"
+      }
+    },
+    {
+      "id": "unc_273e1d05b2593b71",
+      "contextDigest": "b7739eed017b19a671529054cb1d77c146f1c1ed1009fa496cc727ab3b699c63",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/product/dataloaders/products.py#VariantChannelListingByVariantIdAndChannelIdLoader.batch_load_channel",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.annotate_preorder_quantity_allocated"
+        ],
+        "complete": false,
+        "rationale": "该方法只为筛选后的查询集添加计算列，汇总关联的预购分配数量，空值按零处理。结果仅用于查询，不会回写渠道商品变体记录或预购分配记录。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/product/dataloaders/products.py#VariantChannelListingByVariantIdAndChannelIdLoader.batch_load_channel",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.annotate_preorder_quantity_allocated"
+        ],
+        "complete": false,
+        "rationale": "该方法只在已筛选的查询集上添加计算列，汇总关联的预购分配数量，并将空结果按零处理。汇总值仅用于查询结果，渠道记录和预购分配记录均未被修改。"
+      }
+    },
+    {
+      "id": "unc_14ca4155feb3c573",
+      "contextDigest": "a153e9f0105d9d86441992dad6139ed41bc61fea6b12fbc4c2793a453450074a",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/product/dataloaders/products.py",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.sellable",
+          "saleor/product/managers.py#sellable_listing_q"
+        ],
+        "complete": false,
+        "rationale": "渠道商品变体的查询集方法仅应用辅助函数构造的筛选条件，保留价格非空且允许购买的记录。条件构造和筛选均不修改数据。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/product/dataloaders/products.py",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.sellable",
+          "saleor/product/managers.py#sellable_listing_q"
+        ],
+        "complete": false,
+        "rationale": "辅助函数仅构造价格非空且允许购买的筛选条件。查询集据此返回过滤后的查询，不修改价格、购买状态或关联记录。"
+      }
+    },
+    {
+      "id": "unc_43824ead60108b67",
+      "contextDigest": "34b4bad7a9215210f482c6732b3431cf6c06d3565196c48aec042a24798f34e6",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/product/dataloaders/products.py#VariantsChannelListingByProductIdAndChannelSlugLoader.batch_load_channel",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.sellable",
+          "saleor/product/managers.py#sellable_listing_q"
+        ],
+        "complete": false,
+        "rationale": "管理器绑定的查询集方法只添加价格非空且允许购买的筛选条件。辅助函数只构造查询谓词，选择数据库和应用筛选均不写入数据。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/product/dataloaders/products.py#VariantsChannelListingByProductIdAndChannelSlugLoader.batch_load_channel",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.sellable",
+          "saleor/product/managers.py#sellable_listing_q"
+        ],
+        "complete": false,
+        "rationale": "模型管理器提供的查询集仅用价格非空且允许购买这两个条件过滤渠道记录。辅助函数只构造查询条件，选择数据库和追加筛选均不写入数据。"
+      }
+    },
+    {
+      "id": "unc_d74f8226dc82084a",
+      "contextDigest": "876b2f40f44267ef45a03815d7ab2ad425916d76d39205dacc691831a7450ca3",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/product/filters/product_helpers.py#filter_products_is_published",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.sellable",
+          "saleor/product/managers.py#sellable_listing_q"
+        ],
+        "complete": false,
+        "rationale": "辅助函数仅构造价格非空且允许购买的筛选条件。查询集方法将该条件用于过滤并返回新查询集，不会更改渠道记录或商品的发布状态。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/product/filters/product_helpers.py#filter_products_is_published",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.sellable",
+          "saleor/product/managers.py#sellable_listing_q"
+        ],
+        "complete": false,
+        "rationale": "辅助函数只构造价格非空且允许购买的条件。渠道记录的查询集方法把该条件用于筛选，返回供后续存在性判断使用的查询集，全程没有持久化操作。"
+      }
+    },
+    {
+      "id": "unc_205c08b612325ae0",
+      "contextDigest": "8e3cfee639b4a979934a12256db4c74c2ec8e94b90f9f7223e0f91a411a11608",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/warehouse/dataloaders.py#AvailableQuantityByProductVariantIdCountryCodeAndChannelSlugLoader.prepare_stocks_reservations_map",
+          "saleor/warehouse/models.py#Stock",
+          "saleor/warehouse/models.py#StockManager",
+          "saleor/warehouse/models.py#StockQuerySet.annotate_reserved_quantity"
+        ],
+        "complete": false,
+        "rationale": "库存管理器绑定的查询集方法仅为查询添加未过期预留数量的求和表达式，空值按零处理。选择数据库、筛选变体和构造该表达式均不会写入库存或预留记录。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/warehouse/dataloaders.py",
+          "saleor/warehouse/models.py#Stock",
+          "saleor/warehouse/models.py#StockManager",
+          "saleor/warehouse/models.py#StockQuerySet.annotate_reserved_quantity"
+        ],
+        "complete": false,
+        "rationale": "库存管理器绑定的查询集只用当前时间筛选未过期的预留量，构造求和及空值补零的查询表达式。该调用不会保存库存或预留记录，随后遍历结果也只填充内存字典。"
+      }
+    },
+    {
+      "id": "unc_4f9898750fce65ca",
+      "contextDigest": "f7d1f5607fbe3d049eec85e92f715a38e45dc713e2c3cb14ea14f843e27b7811",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/warehouse/dataloaders.py",
+          "saleor/warehouse/models.py#Stock",
+          "saleor/warehouse/models.py#StockManager",
+          "saleor/warehouse/models.py#StockQuerySet.annotate_reserved_quantity"
+        ],
+        "complete": false,
+        "rationale": "启用预留功能时，该方法仅按当前时间筛选未过期的预留量，构造求和并将空值替换为零的查询注解。计算结果没有写回库存或预留记录。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/warehouse/dataloaders.py",
+          "saleor/warehouse/models.py#StockManager",
+          "saleor/warehouse/models.py#StockQuerySet.annotate_reserved_quantity"
+        ],
+        "complete": false,
+        "rationale": "启用预留功能时，该方法仅为库存查询添加计算列，汇总尚未到期的预留数量，空值按零处理。后续遍历结果只填充内存字典，未写回库存或预留记录。"
+      }
+    },
+    {
+      "id": "unc_cf8babdce4c0a9fb",
+      "contextDigest": "6f78355ee2999c4c26e8fc4aa12b26bae9fa524fa038e21f0761b2f977086483",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/warehouse/dataloaders.py",
+          "saleor/warehouse/models.py#Stock",
+          "saleor/warehouse/models.py#StockManager",
+          "saleor/warehouse/models.py#StockQuerySet.annotate_available_quantity",
+          "saleor/warehouse/models.py#Allocation"
+        ],
+        "complete": false,
+        "rationale": "库存管理器提供的查询集方法只构造按库存汇总已分配数量的子查询，并将库存量减去该总量作为查询结果的计算列。筛选和注解均不改写库存或分配记录。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/warehouse/dataloaders.py",
+          "saleor/warehouse/models.py#StockManager",
+          "saleor/warehouse/models.py#StockQuerySet.annotate_available_quantity",
+          "saleor/warehouse/models.py#Allocation"
+        ],
+        "complete": false,
+        "rationale": "StockManager 提供的查询集按库存编号构造分配量求和子查询，将库存量减去分配量作为查询结果的计算列。该调用只构造查询，未修改库存或分配记录。"
+      }
+    },
+    {
+      "id": "unc_a4bc8b816d76185b",
+      "contextDigest": "e47422f3b394b8d24b7e9cf333ac3eb6cbe235379b7344eb26c1359a8126828f",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/warehouse/dataloaders.py",
+          "saleor/warehouse/models.py#Reservation",
+          "saleor/warehouse/models.py#ReservationManager",
+          "saleor/warehouse/models.py#ReservationQuerySet.not_expired"
+        ],
+        "complete": false,
+        "rationale": "预留记录的查询集方法只获取当前时间，并添加截止时间晚于当前时间的筛选条件。它不会延长预留期限、删除过期记录或执行其他持久化操作。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/warehouse/dataloaders.py",
+          "saleor/warehouse/models.py#ReservationManager",
+          "saleor/warehouse/models.py#ReservationQuerySet.not_expired"
+        ],
+        "complete": false,
+        "rationale": "该方法获取当前时间，返回仅保留截止时间晚于此刻的预留记录的查询集。它不会删除过期记录或更新有效期，后续预售预留查询属于另一调用。"
+      }
+    },
+    {
+      "id": "unc_2f1a37246f8d9ee9",
+      "contextDigest": "2d96b0a1b7c15fd921bd4ab65be4b5f5d871aac586c0830c851e9477eb53b362",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/warehouse/dataloaders.py#ActiveReservationsByCheckoutLineIdLoader.batch_load",
+          "saleor/warehouse/models.py#PreorderReservation",
+          "saleor/warehouse/models.py#ReservationManager",
+          "saleor/warehouse/models.py#ReservationQuerySet.not_expired"
+        ],
+        "complete": false,
+        "rationale": "预购预留模型使用的查询集只取当前时间，筛选截止时间晚于此刻的记录。此调用不会更新或删除预留记录。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/graphql/warehouse/dataloaders.py#ActiveReservationsByCheckoutLineIdLoader.batch_load",
+          "saleor/warehouse/models.py#PreorderReservation",
+          "saleor/warehouse/models.py#ReservationManager",
+          "saleor/warehouse/models.py#ReservationQuerySet.not_expired",
+          "saleor/warehouse/models.py#ReservationQuerySet"
+        ],
+        "complete": false,
+        "rationale": "预购预留记录使用的查询集只在结账行筛选条件上追加到期时间晚于当前时间的条件，不会删除或续期记录。之后的遍历仅将结果按结账行归入内存列表。"
+      }
+    },
+    {
+      "id": "unc_4b55c8eb16a01843",
+      "contextDigest": "22cbc64641241dc332aa51e95e527b7b672f8643753ce8617bd4389c2f98c2ad",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/order/actions.py#_create_fulfillment_lines",
+          "saleor/warehouse/models.py#Stock",
+          "saleor/warehouse/models.py#StockManager",
+          "saleor/warehouse/models.py#StockQuerySet.for_channel_or_country",
+          "saleor/warehouse/models.py#StockQuerySet.for_channel_and_country",
+          "saleor/warehouse/models.py#StockQuerySet.for_channel"
+        ],
+        "complete": false,
+        "rationale": "库存管理器将此调用交给库存查询集。无论是否考虑配送区域，两条分支都只构造关联查询和筛选条件。库存扣减是调用方后续单独执行的操作。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/order/actions.py#_create_fulfillment_lines",
+          "saleor/warehouse/models.py#Stock",
+          "saleor/warehouse/models.py#StockManager",
+          "saleor/warehouse/models.py#StockQuerySet.for_channel_or_country",
+          "saleor/warehouse/models.py#StockQuerySet.for_channel_and_country",
+          "saleor/warehouse/models.py#StockQuerySet.for_channel"
+        ],
+        "complete": false,
+        "rationale": "库存管理器将调用转给库存查询集。配送区域开关的两个分支都只构造渠道、仓库及相关条件的查询，未传国家代码时也只加入自提仓库筛选。扣减库存和更新订单行发生在后续独立调用中。"
+      }
+    },
+    {
+      "id": "unc_c83de42196d18b2f",
+      "contextDigest": "4a94dd2110a150e95c431391ffde1ea202f4a31e46cd5e793483e7c807a5e6fd",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/warehouse/availability.py#_get_variants_channel_availability_info",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.annotate_preorder_quantity_allocated",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet"
+        ],
+        "complete": false,
+        "rationale": "该方法只给查询结果添加预购分配数量的汇总列，合计为空时取零。计算值仅用于查询，不会写回渠道商品记录或预购分配记录。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/warehouse/availability.py#_get_variants_channel_availability_info",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.annotate_preorder_quantity_allocated"
+        ],
+        "complete": false,
+        "rationale": "该查询集方法只为筛选后的结果添加预购分配量的求和表达式，并将空值按零处理。计算值仅作为查询结果的注解，不会回写渠道商品记录或分配记录。"
+      }
+    },
+    {
+      "id": "unc_4a47e885925b77bc",
+      "contextDigest": "960b1e73500e2d6682e7680df30462bc1d002c60e344466bb4cfe3a4643a9b5e",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/warehouse/reservations.py#reserve_preorders",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.annotate_preorder_quantity_allocated"
+        ],
+        "complete": false,
+        "rationale": "此处按变体筛选渠道记录，仅为查询结果添加预售已分配数量的合计值，空值按零处理。预留记录的删除与批量创建发生在后续独立分支中。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "saleor/warehouse/reservations.py#reserve_preorders",
+          "saleor/product/models.py#ProductVariantChannelListing",
+          "saleor/product/managers.py#ProductVariantChannelListingManager",
+          "saleor/product/managers.py#ProductVariantChannelListingQuerySet.annotate_preorder_quantity_allocated"
+        ],
+        "complete": false,
+        "rationale": "此处按变体筛选渠道记录，查询集方法只添加已分配预购数量的求和表达式，并将空值按零处理。外层函数在后续校验后才可能删除和批量创建预留记录，这些写入不属于此调用。"
+      }
+    },
+    {
+      "id": "unc_d2cbf8b3582f21fc",
+      "contextDigest": "fbe87cf1834f7de3494f242cb4a55d4f8ab4a1c3d7f57a467a69c772e0b20db0",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/__init__.py#private_storage"
+        ],
+        "evidence": [
+          "saleor/webhook/transport/asynchronous/transport.py",
+          "saleor/core/models.py#EventPayloadManager.bulk_create_with_payload_files",
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/models.py#EventPayload.save_payload_file",
+          "saleor/core/__init__.py#private_storage",
+          "saleor/core/__init__.py#PrivateStorage._setup",
+          "saleor/core/__init__.py#_get_private_storage_class",
+          "saleor/settings.py"
+        ],
+        "complete": false,
+        "rationale": "管理器批量插入事件载荷记录，逐项将配对的载荷文件写入私有存储，再批量更新文件字段。关闭单个实例的保存仍会写入文件。存储后端由运行时配置动态加载，无法穷尽其写入效果。随后创建投递记录是另一次调用。"
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/__init__.py#private_storage"
+        ],
+        "evidence": [
+          "saleor/webhook/transport/asynchronous/transport.py",
+          "saleor/core/models.py#EventPayloadManager.bulk_create_with_payload_files",
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/models.py#EventPayload.save_payload_file",
+          "saleor/core/__init__.py#PrivateStorage._setup",
+          "saleor/core/__init__.py#_get_private_storage_class",
+          "saleor/settings.py"
+        ],
+        "complete": false,
+        "rationale": "管理器批量插入 EventPayload，逐对将载荷文件写入私有存储，再批量更新文件字段。关闭逐个实例保存仍会写文件。存储后端按配置动态加载，无法穷尽其副作用。后续创建投递记录属于另一调用。"
+      }
+    },
+    {
+      "id": "unc_e84bc449a4e04078",
+      "contextDigest": "67160557a987c84aeb9d69f40d4e4f1b84b8e33e457b2503274146ea725a37d0",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/__init__.py#private_storage"
+        ],
+        "evidence": [
+          "saleor/webhook/transport/asynchronous/transport.py#create_deliveries_for_multiple_subscription_objects.process_webhook_payloads",
+          "saleor/core/models.py#EventPayloadManager.bulk_create_with_payload_files",
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/models.py#EventPayload.save_payload_file",
+          "saleor/core/__init__.py#private_storage",
+          "saleor/core/__init__.py#PrivateStorage._setup",
+          "saleor/core/__init__.py#_get_private_storage_class",
+          "saleor/settings.py"
+        ],
+        "complete": false,
+        "rationale": "剩余批次有数据时，管理器批量插入 EventPayload，将配对的载荷写入私有文件存储，再批量更新文件字段。关闭单个实例的保存仍会写文件。存储后端由配置动态加载，无法穷尽后端的写入效果。后续创建投递记录是独立操作。"
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/__init__.py#private_storage"
+        ],
+        "evidence": [
+          "saleor/webhook/transport/asynchronous/transport.py#create_deliveries_for_multiple_subscription_objects.process_webhook_payloads",
+          "saleor/core/models.py#EventPayloadManager.bulk_create_with_payload_files",
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/models.py#EventPayload.save_payload_file",
+          "saleor/core/__init__.py#private_storage",
+          "saleor/core/__init__.py#PrivateStorage._setup",
+          "saleor/core/__init__.py#_get_private_storage_class",
+          "saleor/settings.py"
+        ],
+        "complete": false,
+        "rationale": "尾批有数据时，管理器批量插入 EventPayload，将配对的载荷写入私有存储，再批量更新文件路径。关闭逐个实例保存仍会写文件。存储后端按配置动态加载，现有证据无法穷尽其副作用。后续创建投递记录属于另一次调用。"
+      }
+    },
+    {
+      "id": "unc_a3d482d18bce69d2",
+      "contextDigest": "378f0031881abe829840c73b114a652ddc4eb6f3ad2a1b9e37119a0cebe94bab",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/__init__.py#private_storage"
+        ],
+        "evidence": [
+          "saleor/webhook/transport/asynchronous/transport.py#trigger_webhooks_async_for_multiple_objects",
+          "saleor/core/models.py#EventPayloadManager.create_with_payload_file",
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/models.py#EventPayload.save_payload_file",
+          "saleor/core/__init__.py#private_storage",
+          "saleor/core/__init__.py#PrivateStorage._setup",
+          "saleor/core/__init__.py#_get_private_storage_class",
+          "saleor/settings.py"
+        ],
+        "complete": false,
+        "rationale": "管理器先创建事件载荷记录，再通过文件字段将内容写入私有存储，并按默认参数把文件路径保存到该记录。存储后端由运行时配置动态加载，无法穷尽其内部写入。后续创建投递记录属于另一次调用。"
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/__init__.py#private_storage"
+        ],
+        "evidence": [
+          "saleor/core/models.py#EventPayloadManager.create_with_payload_file",
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/models.py#EventPayload.save_payload_file",
+          "saleor/core/__init__.py#private_storage",
+          "saleor/core/__init__.py#PrivateStorage._setup",
+          "saleor/core/__init__.py#_get_private_storage_class",
+          "saleor/settings.py"
+        ],
+        "complete": false,
+        "rationale": "管理器先插入事件载荷记录，再通过文件字段将内容写入私有存储，默认还会保存实例以回写文件路径。私有存储按运行时配置动态加载，现有证据无法排除后端的额外写入。后续创建投递记录属于另一次调用。"
+      }
+    },
+    {
+      "id": "unc_6993f42b74fd99a6",
+      "contextDigest": "108d3cc572919077ffbde452c1dd2f8c0f7b1c3628d9f1933ed47e20b822441e",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/__init__.py#private_storage"
+        ],
+        "evidence": [
+          "saleor/webhook/transport/asynchronous/transport.py#_generate_deferred_payloads.with_subscription_payload",
+          "saleor/core/models.py#EventPayloadManager.bulk_create_with_payload_files",
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/models.py#EventPayload.save_payload_file",
+          "saleor/core/__init__.py#private_storage",
+          "saleor/core/__init__.py#PrivateStorage._setup",
+          "saleor/core/__init__.py#_get_private_storage_class",
+          "saleor/settings.py"
+        ],
+        "complete": false,
+        "rationale": "管理器批量创建载荷记录，将配对的内容写入私有存储，再批量更新文件引用。跳过逐条保存实例仍会写入文件。存储后端由配置动态加载，现有证据无法穷尽其写入效果。"
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/__init__.py#private_storage"
+        ],
+        "evidence": [
+          "saleor/webhook/transport/asynchronous/transport.py#_generate_deferred_payloads.with_subscription_payload",
+          "saleor/core/models.py#EventPayloadManager.bulk_create_with_payload_files",
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/models.py#EventPayload.save_payload_file",
+          "saleor/core/__init__.py#private_storage",
+          "saleor/core/__init__.py#PrivateStorage._setup",
+          "saleor/core/__init__.py#_get_private_storage_class",
+          "saleor/settings.py"
+        ],
+        "complete": false,
+        "rationale": "管理器批量插入事件载荷，向私有存储写入配对的文件，再批量更新文件路径。关闭逐个实例保存仍会写文件。存储后端按运行时配置动态加载，无法穷尽其写入副作用。投递记录由下一条调用更新。"
+      }
+    },
+    {
+      "id": "unc_12dfbfba32845871",
+      "contextDigest": "8f19f7cc637a2f6b937975ba9deb6184ffc91e9a24d08638a4fc235eaa95acdf",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/__init__.py#private_storage"
+        ],
+        "evidence": [
+          "saleor/webhook/transport/synchronous/transport.py#trigger_transaction_request",
+          "saleor/core/models.py#EventPayloadManager.create_with_payload_file",
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/models.py#EventPayload.save_payload_file",
+          "saleor/core/__init__.py#private_storage",
+          "saleor/core/__init__.py#PrivateStorage._setup",
+          "saleor/core/__init__.py#_get_private_storage_class",
+          "saleor/settings.py"
+        ],
+        "complete": false,
+        "rationale": "管理器先创建事件载荷记录，再通过文件字段将内容写入私有存储，默认还会将文件路径保存到该记录。存储后端按运行时配置动态加载，现有证据无法穷尽后端写入。投递记录由下一次调用创建。"
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/__init__.py#private_storage"
+        ],
+        "evidence": [
+          "saleor/webhook/transport/synchronous/transport.py#trigger_transaction_request",
+          "saleor/core/models.py#EventPayloadManager.create_with_payload_file",
+          "saleor/core/models.py#EventPayload",
+          "saleor/core/models.py#EventPayload.save_payload_file",
+          "saleor/core/__init__.py#private_storage",
+          "saleor/core/__init__.py#PrivateStorage._setup",
+          "saleor/core/__init__.py#_get_private_storage_class",
+          "saleor/settings.py"
+        ],
+        "complete": false,
+        "rationale": "管理器先插入事件载荷记录，再通过文件字段将内容写入私有存储，并默认将文件路径保存回该记录。存储后端按运行时配置动态加载，现有证据无法穷尽后端的写入效果。投递记录由下一次调用创建。"
+      }
+    }
+  ]
+}

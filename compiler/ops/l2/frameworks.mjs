@@ -9,6 +9,7 @@ import { builtin } from '../../plugins/builtin/index.mjs'
 // recursive expansion or language-specific import rules live in this stage.
 const dependencies = new Map(builtin.filter(p=>p.declarationDependencies)
   .map(p=>[p.manifest.id,p.declarationDependencies]))
+const supplemental = new Map(builtin.filter(p=>p.indexDeclarations).map(p=>[p.manifest.id,p.indexDeclarations]))
 
 // Dynamic argument excerpts are for display. Built-ins and pure anchor
 // rules inspect the argument kind and literal value, never that excerpt.
@@ -29,6 +30,13 @@ export const lift = eachBuild('l2.liftFrameworks', async (build,work,{store}) =>
   const cache = layerCache(store,'framework_facts',build,work.full)
   const { facts, symbols, variant } = build
   build.chunks = []
+  // Some declarations can change a receiver without an import back to
+  // their writer. Index the snapshot once and read only matching anchors.
+  const indexes = new Map()
+  for (const plugin of work.catalog.frameworks) {
+    const index = plugin.builtin && supplemental.get(plugin.id)
+    if (index) indexes.set(plugin.id,index(facts))
+  }
   // The reverse index covers imported declarations, including producers
   // deleted since the previous build. A clean LOW query has no input left
   // to verify. All other queries compare their actual normalized inputs.
@@ -50,14 +58,15 @@ export const lift = eachBuild('l2.liftFrameworks', async (build,work,{store}) =>
     const unchanged = low && !dirty.has(file)
     const all = [...ir.anchors,...imported]
     let relative, absolute
-    function logicalSites(extra) {
-      if (!extra.length && relative) return relative
-      const selected = extra.length ? [...imported,...extra.flatMap(declarations)] : imported
+    function logicalSites(extra,additional) {
+      const shared = !extra.length && !additional.length
+      if (shared && relative) return relative
+      const selected = shared ? imported : [...imported,...extra.flatMap(declarations),...additional]
       const sites = coordinates()
       const anchors = ir.anchors.map(sites.anchor), shapes = selected.map(sites.anchor)
       const input = {sites,params:{file,language,anchors:ir.anchors,imported:selected},
         sha:anchorSha([language,anchors,shapes])}
-      if (!extra.length) relative = input
+      if (shared) relative = input
       return input
     }
     for (const plugin of work.catalog.frameworks) {
@@ -65,21 +74,24 @@ export const lift = eachBuild('l2.liftFrameworks', async (build,work,{store}) =>
       const { id } = plugin
       const q = cache.query(id,file)
       const extra = dependencies.get(id)?.({file,anchors:ir.anchors,imported}) ?? []
+      const additional = indexes.get(id)?.({file,anchors:ir.anchors,imported,extra,declarations}) ?? []
       let output
-      if (unchanged && q.previous) {
+      // A newly introduced writer has no previous reverse read. Compare
+      // the selected input on a hit too. Observed paths cover its removal.
+      if (unchanged && q.previous && !additional.length) {
         output = q.get(true)
         build.stats.skippedFrameworkChecks++
         if (plugin.relative && Object.values(output).some(rows=>rows.length))
-          output = logicalSites(extra).sites.materialize(output)
+          output = logicalSites(extra,additional).sites.materialize(output)
         q.keep()
       } else {
         const options = readPlugin(q,plugin,build)
-        const input = plugin.relative ? logicalSites(extra) : (absolute ??= {
+        const input = plugin.relative ? logicalSites(extra,additional) : (absolute ??= {
           params:{file,language,ir,anchors:ir.anchors,imported},sha:digest([language,ir,imported])
         })
         // Equal shapes can come from different modules, including modules
         // with no declarations yet. A hit must keep the same reverse reads.
-        const paths = [...(ir.imports ?? []).map(dep=>dep.target),...extra]
+        const paths = [...(ir.imports ?? []).map(dep=>dep.target),...extra,...new Set(additional.map(a=>a.file))]
         const params = q.read('anchors',file,input.params,'LOW',digest([input.sha,paths]))
         for (const target of paths) q.observe('declarations',target)
         const source = plugin.sourceInput ? q.read('source',file,work.sources[file],'LOW',work.hashes[file]) : undefined

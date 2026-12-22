@@ -1,0 +1,349 @@
+{
+  "inputs": "83fb0f44958da9775ef71e64be24d5a3f97336600811c4f517354a693874de47",
+  "source": "saleor-prompt.json",
+  "roleVotesDigest": "0afbcefa90bff14b42c9a6f100ce2c63d765c5552910bc9f1be5fc50cc91fc17",
+  "bindingsSha256": "2e5033e5f02859cf7844b0d109470fc3d58fdde7f4ab906bcbb59293cc2ca896",
+  "simulated": true,
+  "live": false,
+  "initialRevision": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+  "initialFiles": 1145,
+  "earlierRevision": "62c1fd378587345ab245bc242baf52456cde7f51",
+  "earlierFiles": 1140,
+  "initialToEarlier": {
+    "M": 165,
+    "D": 7,
+    "A": 2
+  },
+  "initial": {
+    "generation": 2,
+    "factsSha": "19e88419f7e1c4c85e486007e8a5ba9da64b3cffb156e72bc30d8257578713e1",
+    "uncertainties": 26919,
+    "diagnostics": 26918,
+    "bindings": {
+      "resolved": 1,
+      "partial": 5
+    },
+    "activeSupplementalWriteSites": [
+      "unc_5c7ed59bf46936ef"
+    ],
+    "reanalysisQueue": []
+  },
+  "earlier": {
+    "generation": 3,
+    "factsSha": "c5554fcb1ac46c91ac5f2d2d8e7df04c8eaaede8148ae0d6e01ca8ce1b926960",
+    "uncertainties": 26853,
+    "diagnostics": 26853,
+    "bindings": {
+      "stale": 5
+    },
+    "activeSupplementalWriteSites": [],
+    "reanalysisQueue": [
+      "unc_d2cbf8b3582f21fc",
+      "unc_e84bc449a4e04078",
+      "unc_a3d482d18bce69d2",
+      "unc_6993f42b74fd99a6",
+      "unc_12dfbfba32845871",
+      "unc_3d0b296a586133b4",
+      "unc_821fb2baf0306580",
+      "unc_273e1d05b2593b71",
+      "unc_c83de42196d18b2f",
+      "unc_4a47e885925b77bc"
+    ]
+  },
+  "earlierIncrementalMatchesFull": true,
+  "restored": {
+    "generation": 5,
+    "factsSha": "19e88419f7e1c4c85e486007e8a5ba9da64b3cffb156e72bc30d8257578713e1",
+    "uncertainties": 26919,
+    "diagnostics": 26919,
+    "bindings": {
+      "stale": 5
+    },
+    "activeSupplementalWriteSites": [],
+    "reanalysisQueue": []
+  },
+  "restoredStaticHashMatches": true,
+  "positions": [
+    {
+      "id": "unc_3d0b296a586133b4",
+      "originalId": "unc_3d0b296a586133b4",
+      "file": "saleor/checkout/complete_checkout.py",
+      "method": "get_variants_stocks",
+      "initialLine": 2013,
+      "earlierLine": 2001,
+      "initial": "pending",
+      "earlier": "pending",
+      "queued": true,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_5c7ed59bf46936ef",
+      "originalId": "unc_5c7ed59bf46936ef",
+      "file": "saleor/core/development/random_data.py",
+      "method": "set_country",
+      "initialLine": 2282,
+      "earlierLine": null,
+      "initial": "resolved",
+      "earlier": "absent",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_b4e85621c052d681",
+      "originalId": "unc_b4e85621c052d681",
+      "file": "saleor/discount/utils/promotion.py",
+      "method": "sellable",
+      "initialLine": 376,
+      "earlierLine": null,
+      "initial": "pending",
+      "earlier": "absent",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_d3e1b122614ed1bc",
+      "originalId": "unc_d3e1b122614ed1bc",
+      "file": "saleor/graphql/core/validators/__init__.py",
+      "method": "sellable",
+      "initialLine": 146,
+      "earlierLine": null,
+      "initial": "pending",
+      "earlier": "absent",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_b0d5716e9bb4a9c3",
+      "originalId": "unc_b0d5716e9bb4a9c3",
+      "file": "saleor/graphql/product/dataloaders/products.py",
+      "method": "sellable",
+      "initialLine": 266,
+      "earlierLine": null,
+      "initial": "pending",
+      "earlier": "absent",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_821fb2baf0306580",
+      "originalId": "unc_821fb2baf0306580",
+      "file": "saleor/graphql/product/dataloaders/products.py",
+      "method": "annotate_preorder_quantity_allocated",
+      "initialLine": 288,
+      "earlierLine": 286,
+      "initial": "pending",
+      "earlier": "pending",
+      "queued": true,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_273e1d05b2593b71",
+      "originalId": "unc_273e1d05b2593b71",
+      "file": "saleor/graphql/product/dataloaders/products.py",
+      "method": "annotate_preorder_quantity_allocated",
+      "initialLine": 369,
+      "earlierLine": 367,
+      "initial": "pending",
+      "earlier": "pending",
+      "queued": true,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_14ca4155feb3c573",
+      "originalId": "unc_14ca4155feb3c573",
+      "file": "saleor/graphql/product/dataloaders/products.py",
+      "method": "sellable",
+      "initialLine": 397,
+      "earlierLine": null,
+      "initial": "pending",
+      "earlier": "absent",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_43824ead60108b67",
+      "originalId": "unc_43824ead60108b67",
+      "file": "saleor/graphql/product/dataloaders/products.py",
+      "method": "sellable",
+      "initialLine": 447,
+      "earlierLine": null,
+      "initial": "pending",
+      "earlier": "absent",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_d74f8226dc82084a",
+      "originalId": "unc_d74f8226dc82084a",
+      "file": "saleor/graphql/product/filters/product_helpers.py",
+      "method": "sellable",
+      "initialLine": 258,
+      "earlierLine": null,
+      "initial": "pending",
+      "earlier": "absent",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_205c08b612325ae0",
+      "originalId": "unc_205c08b612325ae0",
+      "file": "saleor/graphql/warehouse/dataloaders.py",
+      "method": "annotate_reserved_quantity",
+      "initialLine": 244,
+      "earlierLine": 244,
+      "initial": "pending",
+      "earlier": "pending",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_4f9898750fce65ca",
+      "originalId": "unc_4f9898750fce65ca",
+      "file": "saleor/graphql/warehouse/dataloaders.py",
+      "method": "annotate_reserved_quantity",
+      "initialLine": 589,
+      "earlierLine": 589,
+      "initial": "pending",
+      "earlier": "pending",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_cf8babdce4c0a9fb",
+      "originalId": "unc_cf8babdce4c0a9fb",
+      "file": "saleor/graphql/warehouse/dataloaders.py",
+      "method": "annotate_available_quantity",
+      "initialLine": 669,
+      "earlierLine": 669,
+      "initial": "pending",
+      "earlier": "pending",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_a4bc8b816d76185b",
+      "originalId": "unc_a4bc8b816d76185b",
+      "file": "saleor/graphql/warehouse/dataloaders.py",
+      "method": "not_expired",
+      "initialLine": 755,
+      "earlierLine": 755,
+      "initial": "pending",
+      "earlier": "pending",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_2f1a37246f8d9ee9",
+      "originalId": "unc_32b1344f90c0cb0d",
+      "file": "saleor/graphql/warehouse/dataloaders.py",
+      "method": "not_expired",
+      "initialLine": 764,
+      "earlierLine": 764,
+      "initial": "pending",
+      "earlier": "pending",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_4b55c8eb16a01843",
+      "originalId": "unc_aa80fd1c400a236d",
+      "file": "saleor/order/actions.py",
+      "method": "for_channel_or_country",
+      "initialLine": 1145,
+      "earlierLine": 1145,
+      "initial": "pending",
+      "earlier": "pending",
+      "queued": false,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_c83de42196d18b2f",
+      "originalId": "unc_79a994ce3bc71eaf",
+      "file": "saleor/warehouse/availability.py",
+      "method": "annotate_preorder_quantity_allocated",
+      "initialLine": 353,
+      "earlierLine": 353,
+      "initial": "pending",
+      "earlier": "pending",
+      "queued": true,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_4a47e885925b77bc",
+      "originalId": "unc_c4befce7961cb6cb",
+      "file": "saleor/warehouse/reservations.py",
+      "method": "annotate_preorder_quantity_allocated",
+      "initialLine": 262,
+      "earlierLine": 262,
+      "initial": "pending",
+      "earlier": "pending",
+      "queued": true,
+      "restored": "pending"
+    },
+    {
+      "id": "unc_d2cbf8b3582f21fc",
+      "originalId": "unc_d2cbf8b3582f21fc",
+      "file": "saleor/webhook/transport/asynchronous/transport.py",
+      "method": "bulk_create_with_payload_files",
+      "initialLine": 199,
+      "earlierLine": 197,
+      "initial": "partial",
+      "earlier": "stale",
+      "staleReason": "business-evidence-changed",
+      "queued": true,
+      "restored": "stale"
+    },
+    {
+      "id": "unc_e84bc449a4e04078",
+      "originalId": "unc_e84bc449a4e04078",
+      "file": "saleor/webhook/transport/asynchronous/transport.py",
+      "method": "bulk_create_with_payload_files",
+      "initialLine": 214,
+      "earlierLine": 212,
+      "initial": "partial",
+      "earlier": "stale",
+      "staleReason": "business-evidence-changed",
+      "queued": true,
+      "restored": "stale"
+    },
+    {
+      "id": "unc_a3d482d18bce69d2",
+      "originalId": "unc_a3d482d18bce69d2",
+      "file": "saleor/webhook/transport/asynchronous/transport.py",
+      "method": "create_with_payload_file",
+      "initialLine": 411,
+      "earlierLine": 390,
+      "initial": "partial",
+      "earlier": "stale",
+      "staleReason": "code-changed",
+      "queued": true,
+      "restored": "stale"
+    },
+    {
+      "id": "unc_6993f42b74fd99a6",
+      "originalId": "unc_6993f42b74fd99a6",
+      "file": "saleor/webhook/transport/asynchronous/transport.py",
+      "method": "bulk_create_with_payload_files",
+      "initialLine": 745,
+      "earlierLine": 702,
+      "initial": "partial",
+      "earlier": "stale",
+      "staleReason": "business-evidence-changed",
+      "queued": true,
+      "restored": "stale"
+    },
+    {
+      "id": "unc_12dfbfba32845871",
+      "originalId": "unc_12dfbfba32845871",
+      "file": "saleor/webhook/transport/synchronous/transport.py",
+      "method": "create_with_payload_file",
+      "initialLine": 503,
+      "earlierLine": 505,
+      "initial": "partial",
+      "earlier": "stale",
+      "staleReason": "business-evidence-changed",
+      "queued": true,
+      "restored": "stale"
+    }
+  ]
+}

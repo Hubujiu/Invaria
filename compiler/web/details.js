@@ -70,6 +70,20 @@ function issueLink(u) {
   return mark(button(u.reason.summary,'list-row',()=>openIssue(u.id),tag(label,label==='?'?'amber':'violet'),
     el('span','clip',u.kind),el('span','spring'),el('small','',start(u.site))),'issue',u.id)
 }
+// Entry cards use the original access objects. Reuse the projection's
+// target-specific diagnostic even when two writes share a source location.
+const diagnosticIndexes = new WeakMap()
+function edgeDiagnostic(edge) {
+  if (!edge.diagnostic && edge.kind!=='write') return
+  let index = diagnosticIndexes.get(p)
+  if (!index) {
+    index = new Map(p.diagnostics.map(d=>[d.id,d]))
+    for (const e of p.topology.edges) if (e.kind==='write' && e.diagnostic)
+      index.set(p.accesses[e.index],index.get(e.diagnostic))
+    diagnosticIndexes.set(p,index)
+  }
+  return index.get(edge.diagnostic ?? edge)
+}
 function segment(edge) {
   const target = edge.target ?? edge.to ?? edge.binding
   const kind = edge.kind ?? 'call'
@@ -80,7 +94,7 @@ function segment(edge) {
       tag(provenance[edge.provenance] ?? '静态',edge.provenance==='static'?'':'violet'))),'provenance',edge.provenance)
   if (u) item.append(resolutionInfo(u),button('查看复核详情','text-link',()=>openIssue(u.id),'复核详情',icon('arrow-right',13)))
   if (edge.proof?.origin) item.append(el('div','inline','展开自',siteLink(edge.proof.origin)))
-  const d = p.diagnostics.find(d=>d.id===edge.diagnostic)
+  const d = edgeDiagnostic(edge)
   if (d) item.append(el('div','alert',d.rule+' · '+d.message))
   return item
 }
@@ -117,12 +131,51 @@ function resolutionInfo(u) {
         row('独立复核者',binding.analysis.reviewer),
         el('strong','','采纳时的复核意见'),el('p','',binding.analysis.reviewRationale)),
       binding.condition && row('声明条件',JSON.stringify(binding.condition)),
-      u.status==='partial' && el('p','','仅补充候选，仍需复核其余可能。'),
-      el('strong','','绑定目标'),[...(r.supplementalFacts.calls ?? []),...(r.supplementalFacts.accesses ?? [])]
+      u.status==='partial' && el('p','','仅补充候选，未加入已确认关系。'),
+      el('strong','',binding.complete?'绑定目标':'候选目标'),[...(r.supplementalFacts.calls ?? []),...(r.supplementalFacts.accesses ?? [])]
         .map(e=>evidence(e.to ?? e.binding)),el('strong','','业务依据'),binding.evidence.map(evidence)),
     el('small','mono','裁决时原文 '+r.boundCodeDigest.slice(0,14)+
       (r.boundAstDigest ? ' · 绑定语法结构 '+r.boundAstDigest.slice(0,14) : '')),
     r.staleReason ? el('p','',(reasons[r.staleReason] ?? '候选目标或签名已变化')+'，原补充关系已停用。'):null)
+}
+function linkedRow(label,value,site=symbols.get(value)) {
+  return el('div','kv',el('small','',label),el('div','wrap linked-value',el('span','mono',value),siteLink(site)))
+}
+function storageEvidence(u) {
+  const model = symbols.get(u.subject.targetSymbol)
+  if (!model?.fileFields && !u.relatedResources?.length) return null
+  const fields = model?.fileFields ?? []
+  const names = id=>fields.filter(f=>f.storage===id).map(f=>model.name+'.'+f.name).join('、')
+  const unknown = unresolved(u) && u.subject.effectBound==='may-write' && names(null)
+  if (!u.relatedResources?.length && !unknown) return null
+  const body = section('模型关联的存储 · 尚未确认访问')
+  for (const id of u.relatedResources ?? []) {
+    const store = symbols.get(id), config = store?.storageConfig
+    const field = names(id)
+    if (field) body.append(linkedRow('模型字段',field,model))
+    for (const use of u.storageUses ?? []) if (use.storage===id)
+      body.append(linkedRow('相关方法',use.from+' · '+use.method,symbols.get(use.from)))
+    body.append(linkedRow('逻辑存储',id))
+    if (store?.storageClass) body.append(linkedRow('存储类',store.storageClass))
+    else if (store?.storageType) body.append(row('声明类型',store.storageType))
+    if (config?.key) body.append(linkedRow('配置项',config.key,symbols.get(config.selectors.at(-1))))
+    const implementations = new Set()
+    if (config?.assignments.length) {
+      body.append(el('p','subtle','源码列出了以下候选，运行时后端尚未确定。'))
+      for (const choice of config.assignments) {
+        body.append(linkedRow('后端候选',choice.path,choice))
+        if (choice.symbol) implementations.add(choice.symbol)
+      }
+    }
+    for (const provider of store?.storageProviders ?? []) implementations.add(provider.id)
+    implementations.delete(store?.storageClass)
+    for (const symbol of implementations) body.append(linkedRow('实现声明',symbol))
+    if (config?.incomplete || store?.storageInputsIncomplete) body.append(el('div','wrap',
+      config?.incomplete && tag('后端配置依据不完整','amber'),
+      store?.storageInputsIncomplete && tag('存储实现依据不完整','amber')))
+  }
+  if (unknown) body.append(linkedRow('存储未确定',unknown,model))
+  return body
 }
 function commandHint(text) {
   const copy = button('复制命令','icon-btn',async ()=>{
@@ -142,9 +195,15 @@ function issueDetail(u,compact=false) {
   const children = el('div','issue-detail',el('div','inline',tag(statusLabels[u.status],u.status==='stale'?'amber':u.status),
     tag(scopes[u.scope]),tag(actionLabels[u.action],u.action)),el('h2','mono',u.kind),el('p','',u.reason.summary),
     siteLink(u.site,false,true),u.reason.expression ? el('pre','code',u.reason.expression):null,
-    row('包围符号',u.enclosing),row('来源插件',u.plugin),row('影响范围',u.subject.effectBound),resolutionInfo(u))
+    row('包围符号',u.enclosing),row('来源插件',u.plugin),row('影响范围',u.subject.effectBound))
   if (!compact) children.append(row('代码摘要',u.codeDigest.slice(0,16)),row('目标模块',u.targetModules.join(' · ') || '尚未确定'))
   if (u.scopeBeforeBinding) children.append(row('补充候选前的范围',scopes[u.scopeBeforeBinding]))
+  if (u.scopeBeforeResources) children.append(row('关联文件资源前的范围',scopes[u.scopeBeforeResources]))
+  if (u.scopeBeforeBoth) children.append(row('未关联文件资源和补充候选时的范围',scopes[u.scopeBeforeBoth]))
+  if (u.subject.evaluation) children.append(row('求值操作',u.subject.evaluation))
+  if (u.subject.receiverSymbol) children.append(linkedRow('求值接收者',u.subject.receiverSymbol))
+  for (const id of u.evaluationProviders ?? []) children.append(linkedRow('求值相关方法',id))
+  children.append(...[storageEvidence(u),resolutionInfo(u)].filter(Boolean))
   if (!compact && u.astDigest) children.append(row('语法结构',u.astDigest.slice(0,16)))
   if (!compact && u.dependencyDigest) children.append(row('直接依赖',u.dependencyDigest.slice(0,16)))
   if (u.evidence.symbolHints?.length) children.append(section('符号服务候选 · 需复核',

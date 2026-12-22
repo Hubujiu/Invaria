@@ -58,7 +58,23 @@ export function reconcile(context,votes,u,facts,symbols,business) {
   const known = staticCandidates(facts,u)
   // Require both readers to claim completeness, and refuse to drop any
   // machine-known alternative, even when a set was marked open.
-  const complete = matchesEffect && a.complete && b.complete && !context.truncated && known.every(id=>targets.includes(id))
+  const resource = symbols.get(u.subject.targetSymbol)
+  const fields = resource?.fileFields
+  const hints = context.issue.storageHints ?? []
+  const storageCovered = hints.every(({storage,incomplete})=>
+    storage && !incomplete && a.effect==='write' && targets.includes(storage)) &&
+    targets.every(id=>{
+      const target = symbols.get(id)
+      if (target?.storage!=='django-file') return true
+      if (target.storageConfig?.incomplete || target.storageInputsIncomplete) return false
+      return hints.some(h=>h.storage===id)
+    })
+  // A star import or class-relative manager can dispatch elsewhere. A
+  // subclass may also replace an inherited file field or its descriptor.
+  const open = u.subject.viaModule || u.classReceiver || u.providerWrites?.length || u.providerModules?.length ||
+    resource?.inherited && fields?.length
+  const complete = matchesEffect && a.complete && b.complete && !context.truncated && !open && storageCovered &&
+    known.every(id=>targets.includes(id))
   const rule = {id:'ai.'+u.id,variant:facts.variant,from:u.enclosing,uncertaintyId:u.id,
     kind:a.effect,targets,evidence,complete,rationale:a.rationale}
   const meta = {proposer,reviewer,reviewRationale:b.rationale,answersDigest:digest([a,b]),

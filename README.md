@@ -57,7 +57,9 @@ node compiler/cli.mjs check --root "$PROJECT" --out output/invaria
 
 先运行 `sync`，再用 `bindings context` 查看单个疑点会附带的源码。按[模型配置和复核指南](docs/ai-provider.md)配置两个独立会话后，`bindings generate` 并行分析同一份静态证据，把一致的正向候选写进同一个业务文件。生成不会自动批准。用 `bindings reviews` 查看两份意见，用 `bindings preview` 核对关系，再按预览摘要显式导入。默认关闭模型调用，`watch --reanalyze` 可在依据变化后重新分析。
 
-[Saleor 写入实验](docs/saleor-ai.md)固定了原来的 223 个疑点。Django 静态规则判明其中 200 处，两路 AI 为余下 23 处生成 [6 条写入候选](docs/gate/evidence/saleor-bindings.json)。其中 5 处文件存储目标仍不完整，17 条无写入意见继续待审。
+[Saleor 写入实验](docs/saleor-ai.md)固定了原来的 223 个疑点。Django 静态规则判明 200 处，对余下 23 处回放两路独立意见，生成 [6 条写入候选](docs/gate/evidence/saleor-resource-bindings.json)。5 处同时识别到模型和逻辑文件存储，后端仍有多个可能，均保留为部分候选。模拟批准后完整写入关系覆盖 19/24，17 条无写入意见继续待审。
+
+[跨项目验证](docs/django-validation.md)从 8 个仓库的源码独立抽取 237 个调用位置。最后一组留出的 21 个写入位置初次只识别到 8 个，补入两个模型文件后识别到 14 个。新增的 6 处均漏掉了信号触发的历史表写入。可下载[离线复核表](docs/gate/evidence/django-review.html)检查明确漏判、目标多报、漏报和未匹配的位置。
 
 ## 验证改动
 

@@ -1,5 +1,6 @@
 """Bind lexical names in the input snapshot. Emit shapes for unbound calls."""
 import ast
+import builtins
 from hashlib import sha256
 from .lib.facts_python import Scope, Source, module_index, dotted, FUNCTIONS, parameters
 
@@ -82,6 +83,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
     def anchor(n, kind, caller, **values):
         ident = f'{file}:{n.lineno}.{n.col_offset}:{kind}:{len(out["anchors"])}'
         out['anchors'].append({**at(n), 'kind':kind+'-anchor','id':ident,'from':caller,**values})
+        return out['anchors'][-1]
 
     def problem(n, caller, kind, summary, target=None, effect='may-call', alternatives=None):
         category = 'symbol' if kind=='callback-escape' else 'access' if effect!='may-call' else 'call'
@@ -146,25 +148,58 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             self.parent = parent
             self.scope = Scope(src,node)
             self.is_class = isinstance(node,ast.ClassDef)
+            self.class_owner = self.class_receiver = self.returned_call = None
+            self.none_defaults = set()
+            self.parameter_defaults = {}
             self.bindings, self.initializers, self.defs = {}, {}, {}
+            self.dict_sources = {}
             self.receiver_names = {}
+            self.member_aliases, self.member_writes = {}, set()
             self.masked = set()
             # Keep both arms of a local dispatch visible to reviewers. These
             # are candidates only, never synthetic calls or a closed set.
             self.alternatives = {}
+            self.receiver_branches = {}
             if isinstance(node,FUNCTIONS):
+                self.positions = {a.arg:i for i,a in enumerate(node.args.posonlyargs + node.args.args)}
                 def named_assignments(body):
-                    return {s.targets[0].id:s.value.id for s in body
-                            if isinstance(s,ast.Assign) and len(s.targets)==1
-                            and isinstance(s.targets[0],ast.Name) and isinstance(s.value,ast.Name)}
+                    assignments = {}
+                    for stmt in body:
+                        if isinstance(stmt,ast.AnnAssign):
+                            target = stmt.target
+                        elif isinstance(stmt,ast.Assign) and len(stmt.targets)==1:
+                            target = stmt.targets[0]
+                        else:
+                            continue
+                        if isinstance(target,ast.Name):
+                            assignments[target.id] = stmt
+                    return assignments
+                defaults = named_assignments(node.body)
                 for statement in node.body:
-                    if not isinstance(statement,ast.If) or not statement.orelse:
+                    if not isinstance(statement,ast.If):
                         continue
                     yes, no = named_assignments(statement.body), named_assignments(statement.orelse)
-                    for key in yes.keys() & no.keys():
-                        if len(self.scope.names[key])==2 and key not in outer_writes:
-                            self.alternatives[key] = (statement.end_lineno,yes[key],no[key])
+                    for key in yes.keys() | no.keys():
+                        # Only a straight-line default followed by one if
+                        # may supply a missing arm. Account for every store
+                        # in this scope, including deletes and parameters.
+                        default = defaults.get(key)
+                        if key in outer_writes or (default and default.lineno>=statement.lineno):
+                            continue
+                        count = (key in yes) + (key in no) + (default is not None)
+                        if len(self.scope.names[key])!=count:
+                            continue
+                        arms = yes.get(key,default),no.get(key,default)
+                        self.receiver_branches[key] = (statement.end_lineno,*(s.value if s else None for s in arms))
+                        if not default and all(isinstance(s,ast.Assign) and isinstance(s.value,ast.Name) for s in arms):
+                            self.alternatives[key] = (statement.end_lineno,yes[key].value.id,no[key].value.id)
             counts = {k:len(v) for k,v in self.scope.names.items()}
+            # A dictionary union writes through the old value even though
+            # the augmented assignment also binds the variable again.
+            sources = counts.copy()
+            for stmt in node.body:
+                if isinstance(stmt,ast.AugAssign) and isinstance(stmt.op,ast.BitOr) and isinstance(stmt.target,ast.Name):
+                    sources[stmt.target.id] -= 1
             occurrences = {}
             for n in node.body:
                 if isinstance(n, (*FUNCTIONS,ast.ClassDef)):
@@ -178,7 +213,11 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 if not isinstance(n,(ast.Assign,ast.AnnAssign)) or n.value is None:
                     continue
                 for name,value in assignment_pairs(n,self.initializers):
-                    if value is None or not isinstance(name,ast.Name) or counts[name.id] != 1 or name.id in outer_writes:
+                    if value is None or not isinstance(name,ast.Name) or name.id in outer_writes:
+                        continue
+                    if not self.scope.star and sources[name.id]==1 and isinstance(value,(ast.Name,ast.Attribute,ast.Call)):
+                        self.dict_sources[name.id] = value
+                    if counts[name.id] != 1:
                         continue
                     self.initializers[name.id] = value
                     # a = b = build() evaluates build() once. Separate calls,
@@ -236,7 +275,18 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 return dict(kind='list',items=[self.argument(x,depth+1) for x in n.elts])
             if isinstance(n,(ast.Attribute,ast.Name,ast.Call)) and depth<12:
                 return {**self.shape(n,depth+1),'kind':'binding'}
-            return dict(kind='dynamic',expr=src.expr(n)[:200])
+            result = dict(kind='dynamic',expr=src.expr(n)[:200])
+            if (depth<12 and isinstance(n,ast.BoolOp) and isinstance(n.op,ast.Or)
+                    and isinstance(n.values[-1],ast.Attribute)):
+                # A fallback is a possible input, not the resolved value.
+                fallback = self.shape(n.values[-1],depth+1)
+                if fallback.get('module') and not fallback.get('targetFile'):
+                    result['fallback'] = fallback
+                    first = n.values[0]
+                    if (len(n.values)==2 and isinstance(first,ast.Name) and first.id in self.none_defaults
+                            and self.resolve(first.id,depth+1).get('parameter')):
+                        result['fallbackParameter'] = first.id
+            return result
 
         def shape(self,n,depth=0):
             if depth > 14:
@@ -266,6 +316,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                     chain.append(op)
                 chain[-1].update(args=[self.argument(a,depth+1) for a in n.args],
                                  kwargs={k.arg or '**': self.argument(k.value,depth+1) for k in n.keywords})
+                if len(chain[-1]['kwargs']) < len(n.keywords):
+                    chain[-1]['repeatedKeywords'] = True
                 return value
             if isinstance(n,ast.Await):
                 return self.shape(n.value,depth+1)
@@ -285,6 +337,10 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             for stmt in ast.walk(n):
                 if stmt is not n and isinstance(stmt,(*FUNCTIONS,ast.ClassDef,ast.Yield,ast.YieldFrom)):
                     return
+                # A comprehension binds a named expression in the outer
+                # scope, unlike the iteration variable.
+                if isinstance(stmt,ast.NamedExpr) and dotted(stmt.target)==receiver:
+                    return
                 if isinstance(stmt,ast.Attribute) and not isinstance(stmt.ctx,ast.Load) and dotted(stmt).startswith(receiver+'.'):
                     return
                 if not isinstance(stmt,ast.Return):
@@ -295,6 +351,11 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                     if (fn.get('module')=='typing' and not fn.get('targetFile') and
                         (fn.get('imported'),fn['chain']) in [('cast',[]),('typing',[dict(name='cast')])]):
                         value = value.args[1]
+                # A literal result is a terminal value, even if computing
+                # its elements had side effects. [] as a path means self.
+                if value is None or isinstance(value,(ast.Constant,ast.Dict,ast.List,ast.Tuple,ast.Set)):
+                    paths.append(None)
+                    continue
                 chain = []
                 while isinstance(value,ast.Call) and isinstance(value.func,ast.Attribute):
                     chain.append(value.func.attr)
@@ -304,23 +365,135 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 paths.append(chain[::-1])
             return paths
 
+        def direct_return(self,n):
+            # A zero-argument call enters this body without a supplied
+            # parameter. Only the outer returned call gets the marker.
+            args = n.args.posonlyargs + n.args.args + n.args.kwonlyargs
+            defaults = n.args.defaults + n.args.kw_defaults
+            body = n.body[1:] if ast.get_docstring(n) is not None else n.body
+            if (not isinstance(n,ast.FunctionDef) or n.decorator_list or len(args)!=len(defaults)
+                    or None in defaults or len(body)!=1 or not isinstance(body[0],ast.Return)
+                    or not isinstance(body[0].value,ast.Call)
+                    or any(isinstance(x,(ast.Yield,ast.YieldFrom,ast.NamedExpr)) for x in ast.walk(body[0]))):
+                return
+            self.returned_call = body[0].value
+            self.none_defaults = {arg.arg for arg,default in zip(args,defaults)
+                                  if isinstance(default,ast.Constant) and default.value is None}
+
+        def bind_class_receiver(self,n,child):
+            # Only the built-in descriptor supplies the first parameter.
+            # It can receive a subclass, so this is not a lexical target.
+            args = n.args.posonlyargs + n.args.args
+            if not args or len(n.decorator_list)!=1 or len(self.scope.names[n.name])!=1:
+                return
+            ref = self.shape(n.decorator_list[0])
+            builtin = (ref.get('module')=='builtins' and not ref.get('targetFile') and not ref.get('alias')
+                       and (ref.get('imported'),ref['chain']) in
+                       [('classmethod',[]),('builtins',[dict(name='classmethod')])])
+            if not builtin and ref!=dict(root='classmethod',chain=[]):
+                return
+            receiver = args[0].arg
+            if len(child.scope.names[receiver])!=1 or receiver in outer_writes:
+                return
+            changed = set()
+            for node in ast.walk(n):
+                # Assignment expressions inside comprehensions bind outside.
+                if isinstance(node,ast.NamedExpr) and dotted(node.target)==receiver:
+                    return
+                if isinstance(node,ast.Attribute) and not isinstance(node.ctx,ast.Load):
+                    path = dotted(node).split('.')
+                    if path[0]==receiver:
+                        changed.add(path[1])
+                if isinstance(node,ast.Call) and len(node.args)>=2:
+                    path = dotted(node.args[0]).split('.')
+                    if path[0]==receiver and child.attribute_mutator(node):
+                        if len(path)>1:
+                            changed.add(path[1])
+                            continue
+                        name = node.args[1]
+                        if not isinstance(name,ast.Constant) or not isinstance(name.value,str):
+                            return
+                        changed.add(name.value)
+            child.class_receiver = receiver,self.class_owner,changed
+
+        def mark_class_receiver(self,n,ref):
+            if not (self.class_receiver and ref.get('parameter') and isinstance(n,ast.Call)
+                    and isinstance(n.func,ast.Attribute)):
+                return
+            name,owner,changed = self.class_receiver
+            base = n.func.value
+            while isinstance(base,ast.Call) and isinstance(base.func,ast.Attribute):
+                base = base.func.value
+            if (isinstance(base,ast.Attribute) and isinstance(base.value,ast.Name)
+                    and base.value.id==name and base.attr not in changed):
+                ref['classReceiver'] = owner
+
+        def initializes_receiver(self,n):
+            # A simple synchronous instance method may initialize one member
+            # from a factory call. Record the assignment, not a return type.
+            args = n.args.posonlyargs + n.args.args
+            if (not isinstance(n,ast.FunctionDef) or n.decorator_list or len(args)!=1 or
+                    n.args.vararg or n.args.kwarg or n.args.kwonlyargs or n.args.defaults):
+                return
+            receiver = args[0].arg
+            if len(self.scope.names[receiver])!=1 or receiver in outer_writes:
+                return
+            body = n.body[1:] if ast.get_docstring(n) is not None else n.body
+            if not body or not isinstance(body[-1],(ast.Assign,ast.AnnAssign)):
+                return
+            # Permit straight-line local setup, not conditional, delegated
+            # or nested writes, early exits, yields or replacement receivers.
+            if any(not isinstance(s,ast.Assign) or len(s.targets)!=1 or not isinstance(s.targets[0],ast.Name)
+                   for s in body[:-1]) or any(isinstance(s,(ast.Yield,ast.YieldFrom)) for s in ast.walk(n)):
+                return
+            stmt = body[-1]
+            targets = stmt.targets if isinstance(stmt,ast.Assign) else [stmt.target]
+            if isinstance(stmt.value,ast.Call) and isinstance(stmt.value.func,ast.Name):
+                name = stmt.value.func.id
+                if name in vars(builtins) and self.resolve(name,0)==dict(root=name,chain=[]):
+                    return
+            if (len(targets)==1 and isinstance(targets[0],ast.Attribute) and
+                    isinstance(targets[0].value,ast.Name) and targets[0].value.id==receiver and
+                    isinstance(stmt.value,ast.Call) and isinstance(stmt.value.func,(ast.Name,ast.Attribute,ast.Call))):
+                return targets[0].attr
+
         def visit_FunctionDef(self,n):
             if n not in self.defs:
                 problem(n,self.caller,'dynamic-dispatch','Conditional declaration')
                 return
             decl = self.defs[n]
             child = Inspect(n,decl['id'],self.parent if self.is_class else self,decl['name']+'.')
+            if self.is_class:
+                self.bind_class_receiver(n,child)
+            elif not self.parent and n.name in self.bindings:
+                child.direct_return(n)
             paths = child.receiver_returns(n) if self.is_class else None
-            anchor(n,'decl',self.caller,name=n.name,symbolId=decl['id'],annotations=[src.expr(a) for a in n.decorator_list],
-                   **({'receiverReturns':paths} if paths else {}))
+            initialized = child.initializes_receiver(n) if self.is_class else None
+            row = anchor(n,'decl',self.caller,name=n.name,symbolId=decl['id'],annotations=[src.expr(a) for a in n.decorator_list],
+                         **({'initializedAttribute':initialized} if initialized else {}),
+                         **({'receiverReturns':paths} if paths else {}))
             for decorator in n.decorator_list:
                 if dotted(decorator) not in ('staticmethod','classmethod','property'):
                     problem(decorator,self.caller,'framework-lifecycle','Decorator can replace this declaration')
-            for default in [*n.args.defaults,*n.args.kw_defaults]:
+            # A default is evaluated in the defining scope. Preserve only
+            # named origins for parameter receivers, never an inferred value.
+            positional = n.args.posonlyargs + n.args.args
+            params = positional[len(positional)-len(n.args.defaults):] + n.args.kwonlyargs
+            for arg,default in zip(params,n.args.defaults+n.args.kw_defaults):
                 if default is not None:
+                    if isinstance(default,(ast.Name,ast.Attribute)):
+                        ref = self.shape(default)
+                        if ref.get('target') or ref.get('aliasTarget'):
+                            child.parameter_defaults[arg.arg] = ref
                     self.visit(default)
             for stmt in n.body:
                 child.visit(stmt)
+            if child.member_writes:
+                row['memberWrites'] = sorted(child.member_writes)
+                # Aliases, setattr and dictionary stores can replace a method
+                # on a returned receiver. A literal result remains terminal.
+                if paths and any(path is not None for path in paths):
+                    row.pop('receiverReturns')
 
         visit_AsyncFunctionDef = visit_FunctionDef
 
@@ -329,6 +502,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 return
             decl = self.defs[n]
             child = Inspect(n,self.caller,self,decl['name']+'.')
+            child.class_owner = decl['id']
             # Keep class-local rebindings and method overrides visible to
             # consumers of this declaration, including in other modules.
             attrs = {}
@@ -338,6 +512,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 for target,value in assignment_pairs(stmt,child.initializers):
                     if value is not None and isinstance(target,ast.Name) and len(child.scope.names[target.id]) == 1:
                         attrs[target.id] = child.argument(value,0)
+                        if isinstance(stmt,ast.Assign) and len(stmt.targets)>1:
+                            attrs[target.id]['sharedValue'] = True
             bases = []
             for b in n.bases:
                 base = self.shape(b)
@@ -351,6 +527,27 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             for stmt in n.body:
                 if isinstance(stmt,FUNCTIONS):
                     child.visit(stmt)
+                else:
+                    child.class_body_writes(stmt)
+
+        def class_body_writes(self,n):
+            # Class bodies run in their own namespace. Keep possible patches
+            # of other declarations without lifting every field initializer
+            # into the caller or treating nested method bodies as executed.
+            pending = [n]
+            while pending:
+                node = pending.pop()
+                if isinstance(node,(*FUNCTIONS,ast.Lambda,ast.ClassDef)):
+                    continue
+                if isinstance(node,ast.Attribute) and not isinstance(node.ctx,ast.Load):
+                    self.mutation(node,self.attribute_writes(node))
+                elif isinstance(node,ast.AugAssign):
+                    self.dict_union(node)
+                elif isinstance(node,ast.Call):
+                    self.call_write(node)
+                elif isinstance(node,ast.Subscript) and not isinstance(node.ctx,ast.Load):
+                    self.subscript_write(node,self.shape(node.value))
+                pending.extend(ast.iter_child_nodes(node))
 
         def visit_Import(self,n):
             for alias in n.names:
@@ -367,27 +564,186 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
         visit_ImportFrom = visit_Import
 
+        @staticmethod
+        def attribute_key(key):
+            return key.value if isinstance(key,ast.Constant) and isinstance(key.value,str) and key.value.isidentifier() else '*'
+
+        def attribute_dict(self,node):
+            # Resolve direct aliases where they were bound. The writer's
+            # local names can shadow the original dictionary owner.
+            scope = self
+            for _ in range(14):
+                if not isinstance(node,ast.Name):
+                    break
+                while (scope.parent and node.id not in scope.scope.names and
+                        node.id not in scope.masked and not scope.scope.star):
+                    scope = scope.parent
+                value = scope.dict_sources.get(node.id)
+                if (node.id in scope.masked or value is None or
+                        (value.lineno,value.col_offset)>=(node.lineno,node.col_offset)):
+                    return
+                node = value
+            if isinstance(node,ast.Attribute) and node.attr=='__dict__':
+                return scope,node.value
+            if isinstance(node,ast.Call) and len(node.args)==1 and not node.keywords and scope.builtin_call(node,('vars',)):
+                return scope,node.args[0]
+
+        def member_paths(self,node,depth=0):
+            """Bounded attribute suffixes for review only. No receiver or call is inferred."""
+            if depth>12:
+                return {()}
+            if isinstance(node,ast.Name) and node.id not in self.masked:
+                return self.member_aliases.get(node.id,{()})
+            if isinstance(node,(ast.IfExp,ast.BoolOp)):
+                paths = set()
+                values = (node.body,node.orelse) if isinstance(node,ast.IfExp) else node.values
+                for value in values:
+                    paths.update(self.member_paths(value,depth+1))
+                    if len(paths)>16:
+                        return {('*','*')}
+                return paths
+            scope = self
+            if isinstance(node,ast.Attribute):
+                base, name = node.value,node.attr
+            elif isinstance(node,ast.Call) and len(node.args) in (2,3) and self.builtin_call(node,('getattr',)):
+                base, name = node.args[0],self.attribute_key(node.args[1])
+            elif isinstance(node,ast.Subscript) and (source:=self.attribute_dict(node.value)):
+                scope, base = source
+                name = self.attribute_key(node.slice)
+            else:
+                return {()}
+            paths = {(*p[-3:],name) for p in scope.member_paths(base,depth+1)}
+            if isinstance(node,ast.Call) and len(node.args)==3:
+                paths.update(self.member_paths(node.args[2],depth+1))
+            return paths if len(paths)<=16 else {('*','*')}
+
+        def attribute_writes(self,target):
+            if not isinstance(target,ast.Attribute):
+                return []
+            if self.parent and not self.is_class:
+                self.member_writes.update(self.member_paths(target))
+            writes = []
+            # This normalization is restricted to potential mutations. It
+            # never proves a binding on the read side of a reflective lookup.
+            def mutation_path(node,scope=self,depth=0):
+                if depth>=14:
+                    return scope,node
+                if isinstance(node,ast.Attribute):
+                    obj, name = node.value,node.attr
+                elif isinstance(node,ast.Call) and len(node.args) in (2,3) and scope.builtin_call(node,('getattr',)):
+                    obj, name = node.args[0],self.attribute_key(node.args[1])
+                elif isinstance(node,ast.Subscript) and (source:=scope.attribute_dict(node.value)):
+                    scope, obj = source
+                    name = self.attribute_key(node.slice)
+                else:
+                    return scope,node
+                scope, base = mutation_path(obj,scope,depth+1)
+                return scope,ast.Attribute(value=base,attr=name,ctx=getattr(node,'ctx',ast.Load()))
+            scope, path = mutation_path(target)
+            ref = scope.shape(path)
+            if ref.get('receiverBindings'):
+                writes.append(ref['receiverBindings'][-1])
+            if ref.get('aliasTarget'):
+                writes.extend(module_aliases.get(ref['aliasTarget'],[ref['aliasTarget']]))
+            if not any('args' in part for part in ref['chain']):
+                if ref.get('target'):
+                    writes.append(ref['target'])
+                if ref.get('module'):
+                    path = [] if ref['imported']==ref['module'] else [ref['imported']]
+                    path.extend(part['name'] for part in ref['chain'])
+                    if not ref.get('targetFile'):
+                        writes.append('import:'+ref['module']+'#'+'.'.join(path))
+                    # Plain 'import pkg.sub' binds pkg, including when it
+                    # is a namespace package. Resolve a write through the
+                    # full path as well as the package-level binding.
+                    if len(path)>1:
+                        symbol = imported('.'.join([ref['module'],*path])).get('target')
+                        if symbol and symbol not in writes:
+                            writes.append(symbol)
+            elif ref.get('target'):
+                # The result of a method may itself expose mutable state.
+                # Keep this path separate from a replacement of its owner.
+                parts = []
+                for step in ref['chain']:
+                    parts.append(step['name'])
+                    if 'args' in step:
+                        if len(parts)>1 and not ref['chain'][0].get('rootCall'):
+                            writes.append(ref['target']+'.'+'.'.join(parts)+'()')
+                        break
+            return writes
+
+        def builtin_call(self,n,names):
+            return self.builtin(n.func,names)
+
+        def builtin(self,node,names):
+            if isinstance(node,ast.Name):
+                ref = self.resolve(node.id,0)
+                if ref.get('root') in names and not ref['chain'] and set(ref)<={
+                        'root','chain','alias','aliasTarget'}:
+                    return True
+                return (ref.get('module')=='builtins' and not ref.get('targetFile')
+                        and ref.get('imported') in names and not ref['chain'])
+            if isinstance(node,ast.Attribute) and node.attr in names:
+                ref = self.shape(node.value)
+                return (ref.get('module')=='builtins' and not ref.get('targetFile')
+                        and ref.get('imported')=='builtins' and not ref['chain'])
+            return False
+
+        def attribute_mutator(self,n):
+            return self.builtin_call(n,('setattr','delattr'))
+
+        def mutation(self,n,writes):
+            # Imported framework inputs include declaration anchors only.
+            # This metadata is neither a new symbol nor a review location.
+            if writes:
+                anchor(n,'decl',self.caller,name='<attribute-write>',mutates=writes,mutationOnly=True)
+
+        def visit_Delete(self,n):
+            if isinstance(n,ast.AugAssign):
+                self.dict_union(n)
+            targets = (a for a in ast.walk(n) if isinstance(a,ast.Attribute) and isinstance(a.ctx,ast.Del))
+            for target in [n.target] if isinstance(n,ast.AugAssign) else targets:
+                self.mutation(target,self.attribute_writes(target))
+            self.generic_visit(n)
+
+        visit_AugAssign = visit_Delete
+
         def visit_Assign(self,n):
             for target,value in assignment_pairs(n,self.initializers):
                 if n.value is None or not isinstance(target,(ast.Name,ast.Attribute)):
                     continue
                 if value is None and isinstance(target,ast.Name):
                     continue
+                if self.parent and not self.is_class and isinstance(target,ast.Name):
+                    # A later rebind can erase the exact receiver. Preserve
+                    # earlier possibilities without selecting one branch.
+                    paths = self.member_paths(value) - {()}
+                    if paths:
+                        choices = self.member_aliases.setdefault(target.id,set())
+                        choices.update(paths)
+                        if len(choices)>16:
+                            self.member_aliases[target.id] = {('*','*')}
                 name = dotted(target)
-                writes = []
-                if isinstance(target,ast.Attribute):
-                    ref = self.shape(target)
-                    if ref.get('receiverBindings'):
-                        writes.append(ref['receiverBindings'][-1])
-                    if ref.get('aliasTarget'):
-                        writes.extend(module_aliases.get(ref['aliasTarget'],[ref['aliasTarget']]))
-                    if ref.get('target') and not any('args' in part for part in ref['chain']):
-                        writes.append(ref['target'])
+                writes = self.attribute_writes(target)
+                binding = {}
+                if not self.parent and isinstance(target,ast.Name):
+                    # Account for deletes, augmented stores and other forms
+                    # of rebinding not represented by initializer anchors.
+                    if len(self.scope.names[name])>1:
+                        binding['bindingCount'] = len(self.scope.names[name])
+                    if name in outer_writes:
+                        binding['outerWrite'] = True
+                if not self.parent and not self.scope.star and value is not None and self.initializers.get(name) is value:
+                    binding['moduleBinding'] = True
+                    if isinstance(n,ast.Assign) and len(n.targets)>1:
+                        binding['sharedValue'] = True
+                    # Retain resolved, non-executable annotations. A type
+                    # hint is declaration evidence, never a runtime type.
+                    if isinstance(n,ast.AnnAssign) and isinstance(n.annotation,(ast.Name,ast.Attribute)):
+                        binding['declaredType'] = self.shape(n.annotation)
                 anchor(n,'decl',self.caller,name=name,symbolId=file+'#'+name,
                        value=self.argument(value,0),expression=src.expr(n)[:360],
-                       **({'moduleBinding':True} if not self.parent and not self.scope.star and
-                          value is not None and self.initializers.get(name) is value else {}),
-                       **({'mutates':writes} if writes else {}))
+                       **binding,**({'mutates':writes} if writes else {}))
             self.generic_visit(n)
 
         visit_AnnAssign = visit_Assign
@@ -420,9 +776,34 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             if target and target != self.caller:
                 dependencies.setdefault(self.caller,set()).add(target)
 
+        def attribute_module(self,value):
+            if isinstance(value,ast.Name):
+                return self.resolve(value.id,0)
+            # A bare import of pkg.sub binds pkg. Only record a dependency
+            # on pkg.sub.member when this exact submodule was imported in
+            # the visible binding scope. Do not infer a call or an access.
+            path = dotted(value)
+            root = path.partition('.')[0]
+            current = self
+            while current and root and root not in outer_writes:
+                if root in current.masked or current.scope.star:
+                    break
+                bindings = current.scope.names.get(root)
+                if bindings:
+                    if any(binding!=('import',root) for binding in bindings):
+                        break
+                    if not hasattr(current,'dotted_imports'):
+                        current.dotted_imports = {a.name for stmt in current.scope.direct if isinstance(stmt,ast.Import)
+                                                  for a in stmt.names if not a.asname and '.' in a.name}
+                    if path in current.dotted_imports:
+                        return imported(path)
+                    break
+                current = current.parent
+            return {}
+
         def visit_Attribute(self,n):
-            if isinstance(n.value,ast.Name) and isinstance(n.ctx,ast.Load):
-                ref = self.resolve(n.value.id,0)
+            if isinstance(n.ctx,ast.Load):
+                ref = self.attribute_module(n.value)
                 if ref.get('namespace') and ref.get('targetFile'):
                     dependencies.setdefault(self.caller,set()).add(ref['targetFile']+'#'+n.attr)
             self.generic_visit(n)
@@ -433,7 +814,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             if not isinstance(n,(ast.Name,ast.Attribute,ast.Call)):
                 return
             ref = self.shape(n)
-            if not ref.get('target') or not ref['chain']:
+            self.mark_class_receiver(n,ref)
+            if not (ref.get('target') or ref.get('classReceiver')) or not ref['chain']:
                 return
             ref.pop('kind',None)
             anchor(n,'access',self.caller,evaluation=operation,effect='read',expression=src.expr(n)[:360],**ref)
@@ -471,8 +853,48 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 self.truth(value)
             self.generic_visit(n)
 
+        def receiver_options(self,value):
+            # A local copy may retain a choice made before the copy. Never
+            # follow a name into an enclosing function or past a shadow.
+            for _ in range(14):
+                if isinstance(value,ast.IfExp):
+                    return value.body,value.orelse
+                if not isinstance(value,ast.Name) or value.id in self.masked:
+                    break
+                branch = self.receiver_branches.get(value.id)
+                if branch and value.lineno>branch[0]:
+                    return branch[1:]
+                value = self.initializers.get(value.id)
+            return ()
+
         def visit_Call(self,n):
             data = self.shape(n)
+            # A conditional choice is never a resolved receiver. Retain
+            # named alternatives for review without joining their methods.
+            if (data.get('dynamic') or data.get('local')) and isinstance(n.func,ast.Attribute):
+                choices = set()
+                for branch in self.receiver_options(n.func.value):
+                    if not isinstance(branch,(ast.Name,ast.Attribute)):
+                        continue
+                    candidate = self.shape(branch)
+                    if not candidate['chain'] and candidate.get('target'):
+                        choices.add(candidate['target'])
+                    if isinstance(branch,ast.Name) and candidate.get('aliasTarget'):
+                        choices.add(candidate['aliasTarget'])
+                if choices:
+                    data['receiverChoices'] = sorted(choices)
+            if self.parent and not self.is_class:
+                if data.get('parameter') and data['root'] in self.positions:
+                    data['parameterIndex'] = self.positions[data['root']]
+                if data.get('parameter') and data['root'] in self.parameter_defaults:
+                    data['parameterDefault'] = self.parameter_defaults[data['root']]
+                chain = tuple(step['name'] for step in data['chain'])
+                alternatives = sorted(p for p in self.member_paths(n.func) if p and chain[-len(p):]!=p)
+                if alternatives:
+                    data['memberAlternatives'] = alternatives
+            self.mark_class_receiver(n,data)
+            if n is self.returned_call and data.get('module') and not data.get('targetFile'):
+                data['returned'] = True
             if isinstance(n.func,ast.Attribute):
                 suffix = n.func.attr.encode()
                 end = n.func.end_col_offset
@@ -492,6 +914,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 else:
                     self.evaluation(n.args[0],root)
             direct = len(data['chain']) == 1 and (isinstance(n.func,ast.Name) or data.get('imported') == method)
+            self.call_write(n)
             if not target and not data.get('local') and root in ('getattr','setattr','delattr','eval','exec','__import__','globals','locals','vars','hasattr'):
                 if isinstance(n.func,ast.Name):
                     subject = self.shape(n.args[0]).get('target') if n.args else None
@@ -539,8 +962,89 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             anchor(n,'call',self.caller,expression=src.expr(n)[:360],**data)
             self.generic_visit(n)
 
+        def call_write(self,n,arguments=None):
+            # An immediately invoked lambda may apply a mutator directly to
+            # its argument. Match the actual parameter slot before masking
+            # lambda locals. Never turn the application into a call edge.
+            if (arguments is None and isinstance(n.func,ast.Lambda) and isinstance(n.func.body,ast.Call)
+                    and not any(isinstance(a,ast.Starred) for a in n.args)):
+                params = n.func.args
+                actuals = {p.arg:v for p,v in zip(params.posonlyargs+params.args,n.args)}
+                actuals.update({kw.arg:kw.value for kw in n.keywords if kw.arg})
+                self.call_write(n.func.body,actuals)
+                return
+            mutation = None
+            if len(n.args)>=2 and self.attribute_mutator(n):
+                mutation = n.args[:2]
+            elif isinstance(n.func,ast.Attribute) and n.func.attr in ('__setattr__','__delattr__'):
+                size = 2 if n.func.attr=='__setattr__' else 1
+                if len(n.args)==size:
+                    mutation = n.func.value,n.args[0]
+                elif len(n.args)==size+1:
+                    mutation = n.args[:2]
+            if mutation:
+                obj, key = mutation
+                if arguments is not None:
+                    if not isinstance(obj,ast.Name) or obj.id not in arguments:
+                        return
+                    obj = arguments[obj.id]
+                self.mutation(n,self.attribute_writes(ast.Attribute(value=obj,attr=self.attribute_key(key),ctx=ast.Store())))
+            elif isinstance(n.func,ast.Attribute) and n.func.attr in (
+                    'update','__ior__','__init__','setdefault','pop','popitem','clear','__setitem__','__delitem__'):
+                receiver, args = n.func.value,n.args
+                if args and self.builtin(receiver,('dict',)):
+                    receiver, args = args[0],args[1:]
+                if arguments is not None and isinstance(receiver,ast.Name):
+                    source = self.attribute_dict(arguments.get(receiver.id))
+                else:
+                    source = self.attribute_dict(receiver)
+                    if source and arguments is not None:
+                        obj = source[1]
+                        source = (self,arguments[obj.id]) if isinstance(obj,ast.Name) and obj.id in arguments else None
+                if not source:
+                    return
+                if n.func.attr in ('update','__ior__','__init__'):
+                    keys = [name for arg in args for name in self.update_keys(arg)]
+                    for kw in n.keywords:
+                        keys.extend([kw.arg] if kw.arg else self.update_keys(kw.value))
+                elif n.func.attr in ('clear','popitem'):
+                    keys = ['*']
+                else:
+                    keys = [self.attribute_key(args[0])] if args else []
+                self.dict_write(n,source,keys)
+
+        def update_keys(self,value):
+            # Preserve exact keys on module namespaces and field objects.
+            # An opaque mapping or iterable may replace any attribute.
+            if isinstance(value,ast.Dict):
+                return [self.attribute_key(k) for k in value.keys]
+            if isinstance(value,(ast.List,ast.Tuple)):
+                return [self.attribute_key(p.elts[0]) if isinstance(p,(ast.List,ast.Tuple)) and len(p.elts)==2
+                        else '*' for p in value.elts]
+            return ['*']
+
+        def dict_union(self,n):
+            if isinstance(n.op,ast.BitOr) and (source:=self.attribute_dict(n.target)):
+                self.dict_write(n,source,self.update_keys(n.value))
+
+        def dict_write(self,n,source,keys):
+            scope, obj = source
+            writes = []
+            for name in dict.fromkeys(keys):
+                writes.extend(scope.attribute_writes(ast.Attribute(value=obj,attr=name,ctx=ast.Store())))
+            self.mutation(n,list(dict.fromkeys(writes)))
+
+        def subscript_write(self,n,data):
+            if source:=self.attribute_dict(n.value):
+                self.dict_write(n,source,[self.attribute_key(n.slice)])
+            elif data.get('module') and not data.get('targetFile'):
+                target = ast.Attribute(value=n.value,attr=self.attribute_key(n.slice),ctx=n.ctx)
+                self.mutation(n,self.attribute_writes(target))
+
         def visit_Subscript(self,n):
             data = self.shape(n.value)
+            if not isinstance(n.ctx,ast.Load):
+                self.subscript_write(n,data)
             if isinstance(n.ctx,ast.Load) and (not isinstance(n.slice,ast.Slice) or n.slice.step):
                 self.evaluation(n.value,'__getitem__')
             if data.get('target') and (data.get('targetFile') or data.get('kind')=='state') and not data['chain']:
@@ -577,6 +1081,21 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
     visitor = Inspect(tree,module)
     visitor.visit(tree)
+    # A module consisting exclusively of star imports can supply possible
+    # declaration sources. Keep each ambiguous import and never put a name
+    # in exports based on this hint. A mixed or unresolved module stays open.
+    body = tree.body[1:] if ast.get_docstring(tree) is not None else tree.body
+    if 0 < len(body) <= 16 and all(isinstance(n,ast.ImportFrom) and n.module and
+            n.level <= len(src.package) and len(n.names)==1 and n.names[0].name=='*' for n in body):
+        sources = []
+        for n in body:
+            prefix = src.package[:len(src.package)+1-n.level] if n.level else ()
+            entry = imported('.'.join((*prefix,n.module)))
+            if not entry.get('namespace') or entry.get('targetFile')==file:
+                break
+            sources.append(entry['targetFile'])
+        else:
+            anchor(body[0],'decl',module,name='*',starSources=sources)
     out['syntax']['dependencies'] = {key: sorted(ids) for key, ids in dependencies.items()}
     out['dependencies'] = sorted(set(out['dependencies']))
     return out

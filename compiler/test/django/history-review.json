@@ -1,0 +1,721 @@
+[
+  {
+    "file": "reversion/admin.py",
+    "line": 261,
+    "column": 13,
+    "end": 261,
+    "method": "select_related",
+    "effect": "conditional-write",
+    "writeTargets": [
+      "django/contrib/contenttypes/models.py#ContentType"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "reversion/admin.py:261-261",
+      "reversion/models.py:211-215",
+      "django/db/models/query.py:312-318",
+      "django/db/models/manager.py:82-88",
+      "reversion/models.py:172-200",
+      "django/db/models/query.py:1599-1621",
+      "reversion/models.py:124-130",
+      "reversion/revisions.py:439-445",
+      "django/contrib/contenttypes/models.py:134-142",
+      "django/contrib/contenttypes/models.py:35-61",
+      "django/db/models/query.py:946-955",
+      "django/db/models/query.py:663-666"
+    ],
+    "reason": "get_deleted 的各数据库分支都调用 get_for_model，后者经 _get_content_type 查找内容类型。缓存和数据库均未命中时，get_or_create 可插入 ContentType。末尾 select_related 只配置关联查询。"
+  },
+  {
+    "file": "reversion/admin.py",
+    "line": 301,
+    "column": 55,
+    "end": 304,
+    "method": "select_related",
+    "effect": "conditional-write",
+    "writeTargets": [
+      "django/contrib/contenttypes/models.py#ContentType"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "reversion/admin.py:301-304",
+      "reversion/models.py:211-215",
+      "django/db/models/query.py:312-318",
+      "django/db/models/manager.py:82-88",
+      "django/contrib/admin/utils.py:97-99",
+      "reversion/models.py:132-135",
+      "django/db/models/query.py:1599-1621",
+      "reversion/models.py:124-130",
+      "reversion/revisions.py:439-445",
+      "django/contrib/contenttypes/models.py:134-142",
+      "django/contrib/contenttypes/models.py:35-61",
+      "django/db/models/query.py:946-955",
+      "django/db/models/query.py:663-666"
+    ],
+    "reason": "unquote 仅还原对象编号。get_for_object_reference 先调用 get_for_model，内容类型缺失时可经 get_or_create 补建。关联 revision__user 仅扩展查询。"
+  },
+  {
+    "file": "reversion/management/commands/createinitialrevisions.py",
+    "line": 70,
+    "column": 21,
+    "end": 73,
+    "method": "get_for_model",
+    "effect": "conditional-write",
+    "writeTargets": [
+      "django/contrib/contenttypes/models.py#ContentType"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "reversion/management/commands/createinitialrevisions.py:70-73",
+      "reversion/models.py:211-215",
+      "django/db/models/query.py:312-318",
+      "django/db/models/manager.py:82-88",
+      "django/db/models/query.py:1806-1810",
+      "reversion/models.py:124-130",
+      "reversion/revisions.py:439-445",
+      "django/contrib/contenttypes/models.py:134-142",
+      "django/contrib/contenttypes/models.py:35-61",
+      "django/db/models/query.py:946-955",
+      "django/db/models/query.py:663-666"
+    ],
+    "reason": "using 选择版本库。get_for_model 在构造过滤条件前先取内容类型，缓存和表内都找不到时可创建 ContentType。后续创建初始修订属于另一条调用。"
+  },
+  {
+    "file": "reversion/management/commands/deleterevisions.py",
+    "line": 47,
+    "column": 31,
+    "end": 50,
+    "method": "get_for_model",
+    "effect": "conditional-write",
+    "writeTargets": [
+      "django/contrib/contenttypes/models.py#ContentType"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "reversion/management/commands/deleterevisions.py:47-50",
+      "reversion/models.py:211-215",
+      "django/db/models/query.py:312-318",
+      "django/db/models/manager.py:82-88",
+      "django/db/models/query.py:1806-1810",
+      "reversion/models.py:124-130",
+      "reversion/revisions.py:439-445",
+      "django/contrib/contenttypes/models.py:134-142",
+      "django/contrib/contenttypes/models.py:35-61",
+      "django/db/models/query.py:946-955",
+      "django/db/models/query.py:663-666"
+    ],
+    "reason": "按库筛选版本前，get_for_model 同步调用 _get_content_type。类型缺失时可经 get_or_create 插入，后面的修订删除在此链外。"
+  },
+  {
+    "file": "reversion/management/commands/deleterevisions.py",
+    "line": 52,
+    "column": 48,
+    "end": 59,
+    "method": "iterator",
+    "effect": "conditional-write",
+    "writeTargets": [
+      "django/contrib/contenttypes/models.py#ContentType"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "reversion/management/commands/deleterevisions.py:52-59",
+      "reversion/models.py:211-215",
+      "django/db/models/query.py:312-318",
+      "django/db/models/manager.py:82-88",
+      "django/db/models/query.py:1806-1810",
+      "django/db/models/query.py:512-529",
+      "reversion/models.py:124-130",
+      "reversion/revisions.py:439-445",
+      "django/contrib/contenttypes/models.py:134-142",
+      "django/contrib/contenttypes/models.py:35-61",
+      "django/db/models/query.py:946-955",
+      "django/db/models/query.py:663-666"
+    ],
+    "reason": "统计超出保留数的对象前，链首 get_for_model 通过 _get_content_type 解析模型。通常会命中已有缓存，若缓存和表中均缺失则可补建类型。聚合与迭代本身不修改版本。"
+  },
+  {
+    "file": "reversion/management/commands/deleterevisions.py",
+    "line": 69,
+    "column": 50,
+    "end": 73,
+    "method": "values_list",
+    "effect": "conditional-write",
+    "writeTargets": [
+      "django/contrib/contenttypes/models.py#ContentType"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "reversion/management/commands/deleterevisions.py:69-73",
+      "reversion/models.py:211-215",
+      "django/db/models/query.py:312-318",
+      "django/db/models/manager.py:82-88",
+      "reversion/models.py:132-135",
+      "django/db/models/query.py:1411-1417",
+      "reversion/models.py:124-130",
+      "reversion/revisions.py:439-445",
+      "django/contrib/contenttypes/models.py:134-142",
+      "django/contrib/contenttypes/models.py:35-61",
+      "django/db/models/query.py:946-955",
+      "django/db/models/query.py:663-666"
+    ],
+    "reason": "get_for_object_reference 先经 get_for_model 查找内容类型，只有缓存未命中且记录缺失时才可能插入 ContentType。values_list 只选取 revision_id。"
+  },
+  {
+    "file": "reversion/management/commands/deleterevisions.py",
+    "line": 81,
+    "column": 39,
+    "end": 86,
+    "method": "order_by",
+    "effect": "query",
+    "writeTargets": [],
+    "targetsComplete": true,
+    "evidence": [
+      "reversion/management/commands/deleterevisions.py:81-86",
+      "reversion/management/commands/deleterevisions.py:88-94",
+      "django/utils/timezone.py:200-204",
+      "django/db/models/query.py:1806-1810",
+      "django/db/models/query.py:1489-1523",
+      "django/db/models/query.py:1721-1728"
+    ],
+    "reason": "时间参数由当前时间和天数计算。using、filter、exclude、order_by 只生成修订查询集，删除发生在后面的独立语句。"
+  },
+  {
+    "file": "reversion/management/commands/deleterevisions.py",
+    "line": 88,
+    "column": 39,
+    "end": 88,
+    "method": "none",
+    "effect": "query",
+    "writeTargets": [],
+    "targetsComplete": true,
+    "evidence": [
+      "reversion/management/commands/deleterevisions.py:88-88",
+      "reversion/management/commands/deleterevisions.py:89-94",
+      "django/db/models/query.py:1806-1810",
+      "django/db/models/query.py:1472-1476"
+    ],
+    "reason": "using 选库，none 在查询副本上设置空结果并返回。此处尚未调用后续的 delete。"
+  },
+  {
+    "file": "reversion/models.py",
+    "line": 236,
+    "column": 16,
+    "end": 236,
+    "method": "get_for_id",
+    "effect": "read",
+    "writeTargets": [],
+    "targetsComplete": true,
+    "evidence": [
+      "reversion/models.py:236-236",
+      "reversion/models.py:9-9",
+      "django/db/models/manager.py:136-140",
+      "django/contrib/contenttypes/models.py:104-116",
+      "django/contrib/contenttypes/models.py:124-137",
+      "django/db/models/query.py:621-637"
+    ],
+    "reason": "db_manager 复制管理器并选择数据库。get_for_id 未命中缓存时按主键 get，找不到会抛异常。_add_to_cache 只更新进程内字典。"
+  },
+  {
+    "file": "reversion/revisions.py",
+    "line": 194,
+    "column": 28,
+    "end": 194,
+    "method": "first",
+    "effect": "conditional-write",
+    "writeTargets": [
+      "django/contrib/contenttypes/models.py#ContentType"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "reversion/revisions.py:194-194",
+      "reversion/models.py:211-215",
+      "django/db/models/query.py:312-318",
+      "django/db/models/manager.py:82-88",
+      "reversion/revisions.py:164-170",
+      "reversion/models.py:132-138",
+      "django/db/models/query.py:1099-1107",
+      "reversion/models.py:124-130",
+      "reversion/revisions.py:439-445",
+      "django/contrib/contenttypes/models.py:134-142",
+      "django/contrib/contenttypes/models.py:35-61",
+      "django/db/models/query.py:946-955",
+      "django/db/models/query.py:663-666"
+    ],
+    "reason": "get_for_object 经 get_for_object_reference 转入 get_for_model。此前已取过同一内容类型，通常命中缓存。单独考察本链，缓存和表中均缺失时仍有创建该类型的分支。first 只读取首条版本。"
+  },
+  {
+    "file": "reversion/revisions.py",
+    "line": 261,
+    "column": 9,
+    "end": 261,
+    "method": "bulk_create",
+    "effect": "write",
+    "writeTargets": [
+      "reversion/models.py#Version"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "reversion/revisions.py:261-261",
+      "reversion/revisions.py:230-236",
+      "reversion/revisions.py:249-261",
+      "reversion/models.py:211-215",
+      "django/db/models/query.py:1806-1810",
+      "django/db/models/query.py:784-785",
+      "django/db/models/query.py:801-832",
+      "django/db/models/query.py:1863-1873",
+      "django/db/models/query.py:1895-1920"
+    ],
+    "reason": "空版本列表已提前返回。进入支持批量插入的分支后，bulk_create 分批执行 Version 插入。Revision 的保存发生于此前独立语句。"
+  },
+  {
+    "file": "reversion/revisions.py",
+    "line": 442,
+    "column": 12,
+    "end": 445,
+    "method": "get_for_model",
+    "effect": "conditional-write",
+    "writeTargets": [
+      "django/contrib/contenttypes/models.py#ContentType"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "reversion/revisions.py:442-445",
+      "reversion/revisions.py:439-441",
+      "django/db/models/manager.py:136-140",
+      "django/contrib/contenttypes/models.py:134-142",
+      "django/contrib/contenttypes/models.py:35-61",
+      "django/db/models/query.py:946-955",
+      "django/db/models/query.py:663-666"
+    ],
+    "reason": "db_manager 选择库，get_for_model 按注册配置解析模型。缓存未命中且数据库缺行时通过 get_or_create 补建 ContentType。"
+  },
+  {
+    "file": "simple_history/admin.py",
+    "line": 92,
+    "column": 24,
+    "end": 94,
+    "method": "get_for_model",
+    "effect": "conditional-write",
+    "writeTargets": [
+      "django/contrib/contenttypes/models.py#ContentType"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/admin.py:92-94",
+      "simple_history/admin.py:320-323",
+      "django/contrib/auth/__init__.py:278-283",
+      "django/apps/registry.py:188-213",
+      "django/contrib/contenttypes/models.py:134-142",
+      "django/contrib/contenttypes/models.py:35-61",
+      "django/db/models/query.py:946-955",
+      "django/db/models/query.py:663-666"
+    ],
+    "reason": "content_type_model_cls 从应用注册表取出 ContentType。参数 get_user_model 仅解析用户类，缺失时补建的是该类对应的内容类型。"
+  },
+  {
+    "file": "simple_history/admin.py",
+    "line": 291,
+    "column": 32,
+    "end": 293,
+    "method": "get_for_model",
+    "effect": "conditional-write",
+    "writeTargets": [
+      "django/contrib/contenttypes/models.py#ContentType"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/admin.py:291-293",
+      "simple_history/admin.py:320-323",
+      "django/apps/registry.py:188-213",
+      "django/contrib/contenttypes/models.py:134-142",
+      "django/contrib/contenttypes/models.py:35-61",
+      "django/db/models/query.py:946-955",
+      "django/db/models/query.py:663-666"
+    ],
+    "reason": "属性解析到 ContentType，self.model 作为待查类型。get_for_model 在缓存和表中都查不到时可创建对应记录，随后读取其 id。"
+  },
+  {
+    "file": "simple_history/management/commands/populate_history.py",
+    "line": 158,
+    "column": 16,
+    "end": 158,
+    "method": "exists",
+    "effect": "read",
+    "writeTargets": [],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/management/commands/populate_history.py:158-158",
+      "simple_history/management/commands/populate_history.py:156-169",
+      "simple_history/utils.py:48-50",
+      "django/db/models/base.py:413-421",
+      "django/db/models/query.py:1293-1299",
+      "django/db/models/sql/query.py:673-676",
+      "django/db/models/sql/compiler.py:1586-1591"
+    ],
+    "reason": "exists 读取缓存或执行有无记录的查询。判断为假后才可能执行另一个批量建档调用，该调用在本链之外。"
+  },
+  {
+    "file": "simple_history/manager.py",
+    "line": 257,
+    "column": 16,
+    "end": 259,
+    "method": "bulk_create",
+    "effect": "conditional-write",
+    "writeTargets": [],
+    "targetsComplete": false,
+    "evidence": [
+      "simple_history/manager.py:257-259",
+      "simple_history/manager.py:232-255",
+      "simple_history/manager.py:262-271",
+      "simple_history/models.py:212-219",
+      "simple_history/models.py:236-242",
+      "simple_history/models.py:293-301",
+      "simple_history/models.py:326-331",
+      "simple_history/management/commands/populate_history.py:120-150",
+      "django/db/models/base.py:413-421",
+      "django/db/models/query.py:784-785",
+      "django/db/models/query.py:801-832",
+      "django/db/models/query.py:1863-1873",
+      "django/db/models/query.py:1895-1920"
+    ],
+    "reason": "管理器绑定运行时生成的历史模型，具体类取决于被跟踪模型。传入的历史列表可能为空，空列表直接返回，非空时 bulk_create 向相应历史表批量插入。"
+  },
+  {
+    "file": "simple_history/models.py",
+    "line": 76,
+    "column": 16,
+    "end": 76,
+    "method": "get",
+    "effect": "read",
+    "writeTargets": [],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/models.py:76-76",
+      "simple_history/models.py:71-78",
+      "django/contrib/auth/__init__.py:278-283",
+      "runtests.py:103-107",
+      "simple_history/tests/custom_user/models.py:1-5",
+      "django/contrib/auth/models.py:484-486",
+      "django/db/models/manager.py:82-88",
+      "django/db/models/query.py:611-637"
+    ],
+    "reason": "按历史记录中的用户主键调用 get。标准查询仅取回匹配用户，缺失时捕获 DoesNotExist 并返回空值。"
+  },
+  {
+    "file": "simple_history/models.py",
+    "line": 526,
+    "column": 25,
+    "end": 528,
+    "method": "get",
+    "effect": "read",
+    "writeTargets": [],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/models.py:526-528",
+      "simple_history/models.py:512-537",
+      "simple_history/tests/models.py:50-55",
+      "django/db/models/base.py:413-421",
+      "django/db/models/query.py:1489-1495",
+      "django/db/models/query.py:1360-1372",
+      "django/db/models/query.py:611-637"
+    ],
+    "reason": "从历史对象取出主键后按主键过滤，values 指定被排除的字段，get 读取一条结果。随后仅合并字典并构造内存对象。"
+  },
+  {
+    "file": "simple_history/models.py",
+    "line": 720,
+    "column": 20,
+    "end": 720,
+    "method": "filter",
+    "effect": "query",
+    "writeTargets": [],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/models.py:720-720",
+      "simple_history/models.py:707-727",
+      "simple_history/models.py:736-736",
+      "django/db/models/base.py:413-421",
+      "django/db/models/query.py:1489-1495",
+      "django/db/models/query.py:1505-1523"
+    ],
+    "reason": "通过中间表管理器把关联字段和当前实例作为筛选条件，只构造查询集。迭代与向历史表批量插入都是后续操作。"
+  },
+  {
+    "file": "simple_history/models.py",
+    "line": 736,
+    "column": 28,
+    "end": 736,
+    "method": "bulk_create",
+    "effect": "conditional-write",
+    "writeTargets": [],
+    "targetsComplete": false,
+    "evidence": [
+      "simple_history/models.py:736-736",
+      "simple_history/models.py:244-250",
+      "simple_history/models.py:277-291",
+      "simple_history/models.py:707-735",
+      "django/db/models/base.py:413-421",
+      "django/db/models/query.py:784-785",
+      "django/db/models/query.py:801-832",
+      "django/db/models/query.py:1863-1873",
+      "django/db/models/query.py:1895-1920"
+    ],
+    "reason": "中间表历史模型由字段对应的 through 模型动态生成，不能确定单一类名。没有关联行时列表可为空，非空时对该历史模型批量执行插入。"
+  },
+  {
+    "file": "simple_history/registry_tests/tests.py",
+    "line": 44,
+    "column": 16,
+    "end": 44,
+    "method": "create",
+    "effect": "write",
+    "writeTargets": [
+      "simple_history/tests/models.py#Poll",
+      "simple_history/tests/models.py#HistoricalPoll"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/registry_tests/tests.py:44-44",
+      "simple_history/registry_tests/tests.py:21-23",
+      "simple_history/tests/models.py:25-32",
+      "django/db/models/base.py:413-421",
+      "django/db/models/query.py:649-666",
+      "django/db/models/base.py:1008-1030",
+      "simple_history/models.py:169-174",
+      "django/db/models/base.py:430-430",
+      "simple_history/models.py:86-87",
+      "simple_history/models.py:212-223",
+      "simple_history/models.py:255-257",
+      "simple_history/models.py:326-331",
+      "simple_history/models.py:655-662",
+      "simple_history/models.py:752-762",
+      "simple_history/models.py:780-781"
+    ],
+    "reason": "create 强制插入 Poll。模型上的 HistoricalRecords 连接 post_save，启用追踪时还会保存挂在测试模型模块下的 HistoricalPoll。"
+  },
+  {
+    "file": "simple_history/registry_tests/tests.py",
+    "line": 45,
+    "column": 18,
+    "end": 45,
+    "method": "create",
+    "effect": "write",
+    "writeTargets": [
+      "simple_history/tests/models.py#Choice",
+      "simple_history/tests/models.py#HistoricalChoice"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/registry_tests/tests.py:45-45",
+      "simple_history/registry_tests/tests.py:13-15",
+      "simple_history/tests/models.py:312-318",
+      "django/db/models/base.py:413-421",
+      "django/db/models/query.py:649-666",
+      "django/db/models/base.py:1008-1030",
+      "simple_history/__init__.py:28-39",
+      "simple_history/models.py:86-87",
+      "simple_history/models.py:212-223",
+      "simple_history/models.py:255-257",
+      "simple_history/models.py:326-331",
+      "simple_history/models.py:655-662",
+      "simple_history/models.py:752-762",
+      "simple_history/models.py:780-781"
+    ],
+    "reason": "create 插入 Choice，传入的 poll 是已有外键。register(Choice) 注册的 post_save 在追踪开启时保存生成的 HistoricalChoice。"
+  },
+  {
+    "file": "simple_history/registry_tests/tests.py",
+    "line": 54,
+    "column": 16,
+    "end": 54,
+    "method": "create",
+    "effect": "write",
+    "writeTargets": [
+      "simple_history/tests/custom_user/models.py#CustomUser",
+      "simple_history/tests/models.py#HistoricalCustomUser"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/registry_tests/tests.py:54-54",
+      "simple_history/registry_tests/tests.py:34-35",
+      "django/contrib/auth/__init__.py:278-283",
+      "runtests.py:16-19",
+      "runtests.py:103-110",
+      "runtests.py:172-184",
+      "simple_history/tests/custom_user/models.py:1-5",
+      "django/contrib/auth/models.py:484-486",
+      "django/contrib/auth/base_user.py:64-68",
+      "simple_history/tests/models.py:19-19",
+      "simple_history/tests/models.py:491-491",
+      "django/db/models/query.py:649-666",
+      "django/db/models/base.py:1008-1030",
+      "simple_history/__init__.py:28-39",
+      "simple_history/models.py:86-87",
+      "simple_history/models.py:212-223",
+      "simple_history/models.py:255-257",
+      "simple_history/models.py:326-331",
+      "simple_history/models.py:655-662",
+      "simple_history/models.py:752-762",
+      "simple_history/models.py:780-781"
+    ],
+    "reason": "测试配置将 User 解析为 CustomUser，create 强制插入该用户。注册时指定 simple_history.tests，启用追踪时 post_save 还会在该应用中写入 HistoricalCustomUser。"
+  },
+  {
+    "file": "simple_history/registry_tests/tests.py",
+    "line": 64,
+    "column": 16,
+    "end": 64,
+    "method": "create",
+    "effect": "write",
+    "writeTargets": [
+      "simple_history/tests/models.py#Poll",
+      "simple_history/tests/models.py#HistoricalPoll"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/registry_tests/tests.py:64-64",
+      "simple_history/registry_tests/tests.py:21-23",
+      "simple_history/tests/models.py:25-32",
+      "django/db/models/base.py:413-421",
+      "django/db/models/query.py:649-666",
+      "django/db/models/base.py:1008-1030",
+      "simple_history/models.py:169-174",
+      "django/db/models/base.py:430-430",
+      "simple_history/models.py:86-87",
+      "simple_history/models.py:212-223",
+      "simple_history/models.py:255-257",
+      "simple_history/models.py:326-331",
+      "simple_history/models.py:655-662",
+      "simple_history/models.py:752-762",
+      "simple_history/models.py:780-781"
+    ],
+    "reason": "传入日期后 create 插入 Poll。声明的 HistoricalRecords 为 Poll 接入 post_save，启用时追加 HistoricalPoll，后续创建选项不属于此链。"
+  },
+  {
+    "file": "simple_history/registry_tests/tests.py",
+    "line": 65,
+    "column": 18,
+    "end": 65,
+    "method": "create",
+    "effect": "write",
+    "writeTargets": [
+      "simple_history/tests/models.py#Choice",
+      "simple_history/tests/models.py#HistoricalChoice"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/registry_tests/tests.py:65-65",
+      "simple_history/registry_tests/tests.py:13-15",
+      "simple_history/tests/models.py:312-318",
+      "django/db/models/base.py:413-421",
+      "django/db/models/query.py:649-666",
+      "django/db/models/base.py:1008-1030",
+      "simple_history/__init__.py:28-39",
+      "simple_history/models.py:86-87",
+      "simple_history/models.py:212-223",
+      "simple_history/models.py:255-257",
+      "simple_history/models.py:326-331",
+      "simple_history/models.py:655-662",
+      "simple_history/models.py:752-762",
+      "simple_history/models.py:780-781"
+    ],
+    "reason": "create 强制插入引用已有 Poll 的 Choice。该类经 register 注册，启用追踪时保存信号还会写入 HistoricalChoice。"
+  },
+  {
+    "file": "simple_history/registry_tests/tests.py",
+    "line": 66,
+    "column": 16,
+    "end": 66,
+    "method": "create",
+    "effect": "write",
+    "writeTargets": [
+      "simple_history/tests/custom_user/models.py#CustomUser",
+      "simple_history/tests/models.py#HistoricalCustomUser"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/registry_tests/tests.py:66-66",
+      "simple_history/registry_tests/tests.py:34-35",
+      "django/contrib/auth/__init__.py:278-283",
+      "runtests.py:16-19",
+      "runtests.py:103-110",
+      "runtests.py:172-184",
+      "simple_history/tests/custom_user/models.py:1-5",
+      "django/contrib/auth/models.py:484-486",
+      "django/contrib/auth/base_user.py:64-68",
+      "simple_history/tests/models.py:19-19",
+      "simple_history/tests/models.py:491-491",
+      "django/db/models/query.py:649-666",
+      "django/db/models/base.py:1008-1030",
+      "simple_history/__init__.py:28-39",
+      "simple_history/models.py:86-87",
+      "simple_history/models.py:212-223",
+      "simple_history/models.py:255-257",
+      "simple_history/models.py:326-331",
+      "simple_history/models.py:655-662",
+      "simple_history/models.py:752-762",
+      "simple_history/models.py:780-781"
+    ],
+    "reason": "User 来源于测试配置指定的 CustomUser，create 插入该模型。注册代码指定历史模型所在应用为 simple_history.tests，开启追踪时另存 HistoricalCustomUser。"
+  },
+  {
+    "file": "simple_history/registry_tests/tests.py",
+    "line": 67,
+    "column": 17,
+    "end": 67,
+    "method": "create",
+    "effect": "write",
+    "writeTargets": [
+      "simple_history/tests/models.py#Voter",
+      "simple_history/tests/models.py#HistoricalVoter"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/registry_tests/tests.py:67-67",
+      "simple_history/registry_tests/tests.py:30-32",
+      "simple_history/tests/models.py:321-343",
+      "django/db/models/base.py:413-421",
+      "django/db/models/query.py:649-666",
+      "django/db/models/base.py:1008-1030",
+      "simple_history/__init__.py:28-39",
+      "simple_history/models.py:86-87",
+      "simple_history/models.py:212-223",
+      "simple_history/models.py:255-257",
+      "simple_history/models.py:326-331",
+      "simple_history/models.py:655-662",
+      "simple_history/models.py:752-762",
+      "simple_history/models.py:780-781"
+    ],
+    "reason": "传入已有选项和用户后，create 插入 Voter。注册的 HistoricalRecordsVerbose 仅定制显示文本，仍通过 post_save 在追踪开启时保存 HistoricalVoter。"
+  },
+  {
+    "file": "simple_history/registry_tests/tests.py",
+    "line": 74,
+    "column": 17,
+    "end": 74,
+    "method": "create",
+    "effect": "write",
+    "writeTargets": [
+      "simple_history/tests/models.py#UUIDRegisterModel",
+      "simple_history/tests/models.py#HistoricalUUIDRegisterModel"
+    ],
+    "targetsComplete": true,
+    "evidence": [
+      "simple_history/registry_tests/tests.py:74-74",
+      "simple_history/registry_tests/tests.py:29-31",
+      "simple_history/tests/models.py:785-789",
+      "django/db/models/base.py:413-421",
+      "django/db/models/query.py:649-666",
+      "django/db/models/base.py:1008-1030",
+      "simple_history/__init__.py:28-39",
+      "simple_history/models.py:86-87",
+      "simple_history/models.py:212-223",
+      "simple_history/models.py:255-257",
+      "simple_history/models.py:326-331",
+      "simple_history/models.py:655-662",
+      "simple_history/models.py:752-762",
+      "simple_history/models.py:780-781"
+    ],
+    "reason": "模型和历史记录的主键均有 UUID 默认值。create 插入 UUIDRegisterModel，其注册的 post_save 在启用时另存 HistoricalUUIDRegisterModel。"
+  }
+]

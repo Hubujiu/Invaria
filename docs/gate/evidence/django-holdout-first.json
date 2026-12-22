@@ -1,0 +1,627 @@
+{
+  "mode": "replay",
+  "runs": [
+    {
+      "name": "django-allauth",
+      "revision": "0770788e9dc68a65a94262e5cbf90fce8ee73c5a",
+      "directory": "allauth/account",
+      "sourceSha": "e7cc6a7a66a866412d9acbd59c7094315a7daffa9c0f45a6c25ac1d420919f28",
+      "files": 46,
+      "sites": 45,
+      "sitesSha": "b4cfabab6fddce73ee013556f364e03ce79dd4d2d4d09522cd53791dec35f23d",
+      "factsSha": "d2f53e80a32ece1a3747b1dd6275b3a2c1a6a129ec66bf85ee34d3d5c67e0866",
+      "static": {
+        "read": 12,
+        "unknown": 24,
+        "query": 8,
+        "write": 1
+      },
+      "missing": [
+        "allauth/account/forms.py:673:20-673#get",
+        "allauth/account/utils.py:274:19-274#filter"
+      ],
+      "results": {
+        "abstained": 3,
+        "no-write": 16,
+        "partial": 3
+      }
+    },
+    {
+      "name": "django-celery-beat",
+      "revision": "2a20e5a9d2233236af73a4058cb140a733bbf5d3",
+      "directory": "django_celery_beat",
+      "sourceSha": "70a1d0314d36f00c816b0b03c5bfc2c805a7a4f428459e1248ef31894d87cfab",
+      "files": 11,
+      "sites": 13,
+      "sitesSha": "6b01eff2ce915feb13221fda796cbe2193533c93de7d307aca2de2a9f99e98cb",
+      "factsSha": "f64eecf4d5329bcb147685698fae8c5314fb3e4507026c349a91f9c42b5c756a",
+      "static": {
+        "query": 2,
+        "unknown": 11
+      },
+      "missing": [
+        "django_celery_beat/models.py:129:20-129#get",
+        "django_celery_beat/models.py:188:20-188#get",
+        "django_celery_beat/models.py:192:20-192#first",
+        "django_celery_beat/models.py:240:20-240#get",
+        "django_celery_beat/models.py:244:20-244#first",
+        "django_celery_beat/models.py:387:20-387#get",
+        "django_celery_beat/models.py:391:20-391#first",
+        "django_celery_beat/models.py:422:9-422#update_or_create",
+        "django_celery_beat/models.py:427:20-427#get",
+        "django_celery_beat/schedulers.py:296:16-296#exclude"
+      ],
+      "results": {
+        "no-write": 1
+      }
+    }
+  ],
+  "baseline": [
+    {
+      "id": "allauth/account/adapter.py:132:13-134#exists",
+      "effect": "read"
+    },
+    {
+      "id": "allauth/account/adapter.py:762:17-762#get_primary_email",
+      "effect": "unknown",
+      "issueId": "unc_646c1426d4c5c11f"
+    },
+    {
+      "id": "allauth/account/adapter.py:860:21-860#get_primary_email",
+      "effect": "unknown",
+      "issueId": "unc_48c217996b3b0026"
+    },
+    {
+      "id": "allauth/account/decorators.py:40:20-42#exists",
+      "effect": "read"
+    },
+    {
+      "id": "allauth/account/forms.py:46:13-46#values_list",
+      "effect": "query"
+    },
+    {
+      "id": "allauth/account/forms.py:559:16-559#can_add_email",
+      "effect": "unknown",
+      "issueId": "unc_ab523ce3e92f5fbb"
+    },
+    {
+      "id": "allauth/account/forms.py:581:20-583#add_new_email",
+      "effect": "unknown",
+      "issueId": "unc_5398ae9152ed737a"
+    },
+    {
+      "id": "allauth/account/forms.py:584:16-586#add_email",
+      "effect": "unknown",
+      "issueId": "unc_438e339db1bea67b"
+    },
+    {
+      "id": "allauth/account/forms.py:673:20-673#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "allauth/account/internal/flows/email_verification.py:28:25-28#get_for_user",
+      "effect": "unknown",
+      "issueId": "unc_ced57a02fe66bee9"
+    },
+    {
+      "id": "allauth/account/internal/flows/email_verification.py:53:9-55#first",
+      "effect": "read"
+    },
+    {
+      "id": "allauth/account/internal/flows/email_verification.py:80:25-82#exclude",
+      "effect": "query"
+    },
+    {
+      "id": "allauth/account/internal/flows/email_verification.py:192:9-194#first",
+      "effect": "read"
+    },
+    {
+      "id": "allauth/account/internal/flows/email_verification.py:205:20-205#get_for_user",
+      "effect": "unknown",
+      "issueId": "unc_1a32fd0aac15b666"
+    },
+    {
+      "id": "allauth/account/internal/flows/email_verification.py:345:25-345#get_for_user",
+      "effect": "unknown",
+      "issueId": "unc_4a7b4722a4ea3414"
+    },
+    {
+      "id": "allauth/account/internal/flows/email_verification_by_code.py:63:29-63#get_for_user",
+      "effect": "unknown",
+      "issueId": "unc_c90bb18b30195676"
+    },
+    {
+      "id": "allauth/account/internal/flows/email_verification_by_code.py:119:13-121#add_new_email",
+      "effect": "unknown",
+      "issueId": "unc_d298a35794225b62"
+    },
+    {
+      "id": "allauth/account/internal/flows/manage_email.py:76:16-78#exists",
+      "effect": "read"
+    },
+    {
+      "id": "allauth/account/internal/flows/manage_email.py:99:30-101#first",
+      "effect": "read"
+    },
+    {
+      "id": "allauth/account/internal/flows/manage_email.py:189:22-189#filter",
+      "effect": "query"
+    },
+    {
+      "id": "allauth/account/internal/flows/manage_email.py:246:12-246#exists",
+      "effect": "read"
+    },
+    {
+      "id": "allauth/account/internal/flows/manage_email.py:248:22-250#get_or_create",
+      "effect": "write",
+      "writeTargets": [
+        "allauth/account/models.py#EmailAddress"
+      ]
+    },
+    {
+      "id": "allauth/account/internal/flows/password_reset.py:46:24-46#filter",
+      "effect": "query"
+    },
+    {
+      "id": "allauth/account/management/commands/account_unsetmultipleprimaryemails.py:17:13-20#filter",
+      "effect": "query"
+    },
+    {
+      "id": "allauth/account/management/commands/account_unsetmultipleprimaryemails.py:26:35-26#filter",
+      "effect": "query"
+    },
+    {
+      "id": "allauth/account/models.py:69:17-71#exists",
+      "effect": "read"
+    },
+    {
+      "id": "allauth/account/models.py:90:23-90#get_primary",
+      "effect": "unknown",
+      "issueId": "unc_b693a0221f0e57cd"
+    },
+    {
+      "id": "allauth/account/models.py:113:17-115#first",
+      "effect": "read"
+    },
+    {
+      "id": "allauth/account/models.py:162:14-162#all_valid",
+      "effect": "unknown",
+      "issueId": "unc_4c6e71bdd13218e3"
+    },
+    {
+      "id": "allauth/account/models.py:203:41-203#get",
+      "effect": "read"
+    },
+    {
+      "id": "allauth/account/stages.py:182:41-184#get_primary_email",
+      "effect": "unknown",
+      "issueId": "unc_7ba24c15bbcbb3ee"
+    },
+    {
+      "id": "allauth/account/utils.py:73:28-73#get_for_user",
+      "effect": "unknown",
+      "issueId": "unc_3413e4ca0e46bc98"
+    },
+    {
+      "id": "allauth/account/utils.py:78:15-78#exists",
+      "effect": "read"
+    },
+    {
+      "id": "allauth/account/utils.py:138:17-138#lookup",
+      "effect": "unknown",
+      "issueId": "unc_4cb654829e58dc6f"
+    },
+    {
+      "id": "allauth/account/utils.py:146:17-146#is_verified",
+      "effect": "unknown",
+      "issueId": "unc_d783a48e33c8df53"
+    },
+    {
+      "id": "allauth/account/utils.py:193:16-193#exists",
+      "effect": "read"
+    },
+    {
+      "id": "allauth/account/utils.py:215:5-215#fill_cache_for_user",
+      "effect": "unknown",
+      "issueId": "unc_ecbd075b4e8103d6"
+    },
+    {
+      "id": "allauth/account/utils.py:261:18-261#select_related",
+      "effect": "query"
+    },
+    {
+      "id": "allauth/account/utils.py:274:19-274#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "allauth/account/views.py:308:14-308#all_valid",
+      "effect": "unknown",
+      "issueId": "unc_4fc6d39312ece443"
+    },
+    {
+      "id": "allauth/account/views.py:404:20-404#get_for_user",
+      "effect": "unknown",
+      "issueId": "unc_2cc5068488a01cec"
+    },
+    {
+      "id": "allauth/account/views.py:437:13-437#order_by",
+      "effect": "query"
+    },
+    {
+      "id": "allauth/account/views.py:451:34-451#can_add_email",
+      "effect": "unknown",
+      "issueId": "unc_969af5070c810e1e"
+    },
+    {
+      "id": "allauth/account/views.py:457:41-457#get_new",
+      "effect": "unknown",
+      "issueId": "unc_6f6ac2faf0194a49"
+    },
+    {
+      "id": "allauth/account/views.py:458:45-460#get_verified",
+      "effect": "unknown",
+      "issueId": "unc_2131e9771b8812b1"
+    },
+    {
+      "id": "django_celery_beat/admin.py:154:20-154#all",
+      "effect": "query"
+    },
+    {
+      "id": "django_celery_beat/models.py:129:20-129#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "django_celery_beat/models.py:188:20-188#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "django_celery_beat/models.py:192:20-192#first",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "django_celery_beat/models.py:240:20-240#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "django_celery_beat/models.py:244:20-244#first",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "django_celery_beat/models.py:387:20-387#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "django_celery_beat/models.py:391:20-391#first",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "django_celery_beat/models.py:422:9-422#update_or_create",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "django_celery_beat/models.py:427:20-427#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "django_celery_beat/schedulers.py:296:16-296#exclude",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "django_celery_beat/schedulers.py:322:30-324#filter",
+      "effect": "query"
+    },
+    {
+      "id": "django_celery_beat/schedulers.py:364:16-366#distinct",
+      "effect": "unknown",
+      "issueId": "unc_9714f2df75527003"
+    }
+  ],
+  "predictionsDigest": "e414fb9e569655fce0e1ee57fbf28d22c9c2a33e32192f4c21b848acca4cfce4",
+  "results": {
+    "abstained": 3,
+    "no-write": 17,
+    "partial": 3
+  },
+  "answerSha": "4c38dd5f72590aa1c1e11d355e78af643f8dc1eae62b534282bb861dd56cf76e",
+  "verifiedContexts": 23,
+  "votesDigest": "a96084e839a110731ca3b4a3e7251a60f3647cfd103a7be35542b18a51b1d761",
+  "reviewSha": "1ef3fc3d52d6f5b619c12d18f291f1f22a4bb4e77d57b4af678c881c258dbf87",
+  "reference": {
+    "write": 5,
+    "nonWrite": 53,
+    "unknown": 0
+  },
+  "scores": {
+    "l2": {
+      "effects": {
+        "read": 12,
+        "unknown": 35,
+        "query": 10,
+        "write": 1
+      },
+      "decisions": {
+        "tp": 1,
+        "fp": 0,
+        "tn": 22,
+        "fn": 0,
+        "abstained": 35,
+        "abstainedWrites": 4,
+        "abstainedNonWrites": 31,
+        "coverage": 0.39655172413793105,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.2
+      },
+      "targets": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 6,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 0,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.14285714285714285
+      },
+      "negativeDecisions": 22,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "allauth/account/forms.py:581:20-583#add_new_email",
+        "allauth/account/forms.py:584:16-586#add_email",
+        "allauth/account/internal/flows/email_verification_by_code.py:119:13-121#add_new_email",
+        "django_celery_beat/models.py:422:9-422#update_or_create"
+      ],
+      "targetErrors": []
+    },
+    "proposer": {
+      "effects": {
+        "read": 12,
+        "unknown": 15,
+        "query": 10,
+        "no-write": 17,
+        "write": 4
+      },
+      "decisions": {
+        "tp": 4,
+        "fp": 0,
+        "tn": 39,
+        "fn": 0,
+        "abstained": 15,
+        "abstainedWrites": 1,
+        "abstainedNonWrites": 14,
+        "coverage": 0.7413793103448276,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.8
+      },
+      "targets": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 3,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 3,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.5714285714285714
+      },
+      "negativeDecisions": 39,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "django_celery_beat/models.py:422:9-422#update_or_create"
+      ],
+      "targetErrors": [
+        {
+          "id": "allauth/account/forms.py:581:20-583#add_new_email",
+          "decision": "tp",
+          "unreported": [
+            "allauth/account/models.py#EmailConfirmation"
+          ],
+          "extra": []
+        },
+        {
+          "id": "allauth/account/forms.py:584:16-586#add_email",
+          "decision": "tp",
+          "unreported": [
+            "allauth/account/models.py#EmailConfirmation"
+          ],
+          "extra": []
+        }
+      ]
+    },
+    "reviewer": {
+      "effects": {
+        "read": 12,
+        "unknown": 15,
+        "query": 10,
+        "no-write": 17,
+        "write": 4
+      },
+      "decisions": {
+        "tp": 4,
+        "fp": 0,
+        "tn": 39,
+        "fn": 0,
+        "abstained": 15,
+        "abstainedWrites": 1,
+        "abstainedNonWrites": 14,
+        "coverage": 0.7413793103448276,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.8
+      },
+      "targets": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 3,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 3,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.5714285714285714
+      },
+      "negativeDecisions": 39,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "django_celery_beat/models.py:422:9-422#update_or_create"
+      ],
+      "targetErrors": [
+        {
+          "id": "allauth/account/forms.py:581:20-583#add_new_email",
+          "decision": "tp",
+          "unreported": [
+            "allauth/account/models.py#EmailConfirmation"
+          ],
+          "extra": []
+        },
+        {
+          "id": "allauth/account/forms.py:584:16-586#add_email",
+          "decision": "tp",
+          "unreported": [
+            "allauth/account/models.py#EmailConfirmation"
+          ],
+          "extra": []
+        }
+      ]
+    },
+    "consensusTriage": {
+      "effects": {
+        "read": 12,
+        "unknown": 15,
+        "query": 10,
+        "no-write": 17,
+        "write": 4
+      },
+      "decisions": {
+        "tp": 4,
+        "fp": 0,
+        "tn": 39,
+        "fn": 0,
+        "abstained": 15,
+        "abstainedWrites": 1,
+        "abstainedNonWrites": 14,
+        "coverage": 0.7413793103448276,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.8
+      },
+      "targets": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 3,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 3,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.5714285714285714
+      },
+      "negativeDecisions": 39,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "django_celery_beat/models.py:422:9-422#update_or_create"
+      ],
+      "targetErrors": [
+        {
+          "id": "allauth/account/forms.py:581:20-583#add_new_email",
+          "decision": "tp",
+          "unreported": [
+            "allauth/account/models.py#EmailConfirmation"
+          ],
+          "extra": []
+        },
+        {
+          "id": "allauth/account/forms.py:584:16-586#add_email",
+          "decision": "tp",
+          "unreported": [
+            "allauth/account/models.py#EmailConfirmation"
+          ],
+          "extra": []
+        }
+      ]
+    },
+    "writeCandidates": {
+      "effects": {
+        "read": 12,
+        "unknown": 32,
+        "query": 10,
+        "write": 4
+      },
+      "decisions": {
+        "tp": 4,
+        "fp": 0,
+        "tn": 22,
+        "fn": 0,
+        "abstained": 32,
+        "abstainedWrites": 1,
+        "abstainedNonWrites": 31,
+        "coverage": 0.4482758620689655,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.8
+      },
+      "targets": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 3,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 3,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.5714285714285714
+      },
+      "negativeDecisions": 22,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "django_celery_beat/models.py:422:9-422#update_or_create"
+      ],
+      "targetErrors": [
+        {
+          "id": "allauth/account/forms.py:581:20-583#add_new_email",
+          "decision": "tp",
+          "unreported": [
+            "allauth/account/models.py#EmailConfirmation"
+          ],
+          "extra": []
+        },
+        {
+          "id": "allauth/account/forms.py:584:16-586#add_email",
+          "decision": "tp",
+          "unreported": [
+            "allauth/account/models.py#EmailConfirmation"
+          ],
+          "extra": []
+        }
+      ]
+    }
+  }
+}

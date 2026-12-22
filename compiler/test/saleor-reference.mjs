@@ -3,14 +3,13 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import { parseArgs } from 'node:util'
+import { effects, scoreReferences, writes } from './write-score.mjs'
+export { scoreReferences } from './write-score.mjs'
 
 // The benchmark is independent of the analyzer. Never select the test cohort
 // from the predictions (in particular, a missing site must stay in the count).
 const sha = data => createHash('sha256').update(data).digest('hex')
 const fixture = name => fs.readFileSync(new URL('./saleor/'+name,import.meta.url))
-const writes = effect => effect==='write' || effect==='conditional-write'
-const effects = ['query','read','lock','write','conditional-write','unknown']
-const ratio = (a,b) => b ? a/b : null
 const reviewFile = fixture('may-write-review.json')
 const review = JSON.parse(reviewFile)
 const positions = fixture('may-write-sites.json')
@@ -65,85 +64,19 @@ function reference() {
 
 export const saleorReference = reference()
 
-function predictionIndex(predictions,sites) {
-  assert(Array.isArray(predictions),'Expected an array of predictions')
-  const ids = new Set(sites.map(row=>row.id))
-  const index = new Map()
-  for (const row of predictions) {
-    const {id,effect,writeTargets=[],targetsComplete} = row
-    assert(ids.has(id),'ID outside the frozen cohort: '+id)
-    assert(!index.has(id),'Duplicate prediction: '+id)
-    assert(effects.includes(effect),'Unknown predicted effect: '+effect)
-    assert(Array.isArray(writeTargets) && writeTargets.every(t=>typeof t==='string' && t.trim()) &&
-      writeTargets.length===new Set(writeTargets).size,'Invalid writeTargets: '+id)
-    assert(writes(effect) || !writeTargets.length,'Only positive decisions can claim writes: '+id)
-    assert(targetsComplete===undefined || typeof targetsComplete==='boolean','Invalid targetsComplete: '+id)
-    assert(!writes(effect) || !targetsComplete || writeTargets.length,'Missing claimed write target: '+id)
-    index.set(id,{effect,writeTargets,targetsComplete:targetsComplete ?? (!writes(effect) || !!writeTargets.length)})
-  }
-  return index
-}
-
-// Score the write decision and (site, model) pairs separately. A correct yes
-// with the wrong model earns no credit for the affected resource.
-export function scoreReferences(sites,predictions) {
-  const index = predictionIndex(predictions,sites)
-  const reference = {write:0,nonWrite:0,unknown:0}
-  const decisions = {tp:0,fp:0,tn:0,fn:0,abstained:0,abstainedWrites:0,abstainedNonWrites:0}
-  const targets = {tp:0,fp:0,fn:0,abstained:0,exact:0,wrong:0,incomplete:0,unverified:0}
-  const errors = [], byEffect = {}
-  for (const row of sites) {
-    const {id,effect,writeTargets:expected,targetsComplete=true} = row
-    const predicted = index.get(id) ?? {effect:'unknown',writeTargets:[],targetsComplete:false}
-    const actual = predicted.effect
-    const bucket = byEffect[effect] ??= {}
-    bucket[actual] = (bucket[actual] ?? 0)+1
-    if (effect==='unknown') {
-      reference.unknown++
-      errors.push({id,reason:'unverified-reference'})
-      continue
-    }
-    const positive = writes(effect), claimed = writes(actual)
-    reference[positive?'write':'nonWrite']++
-    if (actual==='unknown') {
-      decisions.abstained++
-      decisions[positive?'abstainedWrites':'abstainedNonWrites']++
-      targets.abstained += expected.length
-      errors.push({id,reason:index.has(id)?'abstained':'missing-prediction',expected})
-      continue
-    }
-    const decision = positive ? (claimed?'tp':'fn') : (claimed?'fp':'tn')
-    decisions[decision]++
-    const missing = expected.filter(t=>!predicted.writeTargets.includes(t))
-    const extra = predicted.writeTargets.filter(t=>!expected.includes(t))
-    targets.tp += expected.length-missing.length
-    if (targetsComplete) targets.fp += extra.length
-    else targets.unverified += extra.length
-    const incomplete = claimed && !predicted.targetsComplete
-    if (incomplete) targets.abstained += missing.length
-    else targets.fn += missing.length
-    if (positive && claimed) {
-      if (incomplete || !targetsComplete) targets.incomplete++
-      else if (missing.length || extra.length) targets.wrong++
-      else targets.exact++
-    }
-    if (positive!==claimed || incomplete || !targetsComplete || missing.length || extra.length) {
-      errors.push({id,decision,...(incomplete ? {unreported:missing}:{missing}),
-        ...(targetsComplete ? {extra}:{unverified:extra})})
-    }
-  }
-  const known = reference.write+reference.nonWrite
-  decisions.coverage = ratio(known-decisions.abstained,known)
-  for (const counts of [decisions,targets]) {
-    counts.precision = ratio(counts.tp,counts.tp+counts.fp)
-    counts.recall = ratio(counts.tp,counts.tp+counts.fn)
-  }
-  decisions.overallRecall = ratio(decisions.tp,reference.write)
-  targets.overallRecall = ratio(targets.tp,targets.tp+targets.fn+targets.abstained)
-  return {total:sites.length,reference,decisions,targets,byEffect,errors}
-}
-
 export const scoreSaleor = predictions => scoreReferences(saleorReference.sites,predictions)
+
+// Keep the original model-only scorer for archived runs. The independent
+// reference already enumerated external writes. Resolve that vocabulary to
+// the annotated logical object in the pinned source, never a deployment URI.
+const resources = saleorReference.sites.map(row=>({...row,
+  writeTargets:[...row.writeTargets,...row.externalWrites.map(name=>{
+    assert.equal(name,'private-storage')
+    return 'saleor/core/__init__.py#private_storage'
+  })]
+}))
+assert.equal(resources.flatMap(row=>row.writeTargets).length,29)
+export const scoreSaleorResources = predictions => scoreReferences(resources,predictions)
 
 // Optional independent check against the upstream Git object. The isolated
 // Python process parses source as data. It never imports Saleor or Django.
@@ -212,15 +145,32 @@ for row in data["sites"]:
     assert module.replace(".","/")+".py#"+symbol == row["receiver"], row["id"]
     assert (row["receiver"], row["receiverLine"]) in classes, row["id"]
     assert all(any(symbol==target for symbol, _ in classes) for target in row["writeTargets"]), row["id"]
+
+# Cross-check the external label against the same independently hashed
+# sources as the model labels. The class implementing the proxy is not the
+# resource, and the backend selected at deployment remains unknown.
+core = ast.parse(data["sources"]["saleor/core/__init__.py"])
+[decl] = [d for d in core.body if isinstance(d, ast.AnnAssign) and ast.unparse(d.target) == "private_storage"]
+assert ast.unparse(decl.annotation) == "Storage" and ast.unparse(decl.value) == "PrivateStorage()"
+models = ast.parse(data["sources"]["saleor/core/models.py"])
+assert any(isinstance(d, ast.ImportFrom) and d.level == 1 and d.module is None
+           and any(a.name == "private_storage" and not a.asname for a in d.names) for d in models.body)
+[model] = [d for d in models.body if isinstance(d, ast.ClassDef) and d.name == "EventPayload"]
+[field] = [d.value for d in model.body if isinstance(d, ast.Assign) and ast.unparse(d.targets[0]) == "payload_file"]
+assert ast.unparse(field.func) == "models.FileField"
+assert [ast.unparse(k.value) for k in field.keywords if k.arg == "storage"] == ["private_storage"]
+[writer] = [d for d in model.body if isinstance(d, ast.FunctionDef) and d.name == "save_payload_file"]
+assert any(isinstance(d, ast.Call) and ast.unparse(d.func) == "self.payload_file.save" for d in ast.walk(writer))
 `],{input:JSON.stringify({sources,sites:saleorReference.sites}),stdio:['pipe','pipe','pipe']})
   return {sourceTreeSha256,files:files.size,checked:saleorReference.sites.length}
 }
 
 if (import.meta.main) {
-  const {values} = parseArgs({options:{saleor:{type:'string'},input:{type:'string'},predictions:{type:'string'}}})
+  const {values} = parseArgs({options:{saleor:{type:'string'},input:{type:'string'},predictions:{type:'string'},resources:{type:'boolean'}}})
   const {saleor,sitesSha256,reviewSha256,sourceSha256} = saleorReference
   if (values.input) assert.equal(sha(fs.readFileSync(values.input)),sourceSha256)
   const verified = values.saleor && verifySaleorReference(values.saleor)
-  const score = values.predictions && scoreSaleor(JSON.parse(fs.readFileSync(values.predictions,'utf8')))
+  const scorer = values.resources ? scoreSaleorResources : scoreSaleor
+  const score = values.predictions && scorer(JSON.parse(fs.readFileSync(values.predictions,'utf8')))
   console.log(JSON.stringify({saleor,sitesSha256,reviewSha256,verified,score},null,2))
 }

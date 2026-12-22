@@ -58,8 +58,13 @@ export function driftReason(resolution,uncertainty,symbols,context,facts) {
   const structural = !!resolution.boundAstDigest
   if (structural ? resolution.boundAstDigest!==uncertainty.astDigest :
       resolution.boundCodeDigest!==uncertainty.codeDigest) return 'code-changed'
-  if (resolution.boundEvidenceDigest !== boundEvidence(uncertainty,resolution.supplementalFacts,symbols,structural,resolution.business))
+  if (resolution.boundEvidenceDigest !== boundEvidence(uncertainty,resolution.supplementalFacts,symbols,structural,resolution.business)) {
+    // A provider can also be explicit evidence in a business declaration.
+    // Report the more specific reason when that evidence changed too.
+    if (resolution.business && businessDrift(resolution.business,uncertainty,facts,symbols,context)==='business-evidence-changed')
+      return 'business-evidence-changed'
     return 'evidence-changed'
+  }
   if ((structural || resolution.boundDependencyDigest) &&
       resolution.boundDependencyDigest!==uncertainty.dependencyDigest) return 'dependency-changed'
   if (resolution.business) return businessDrift(resolution.business,uncertainty,facts,symbols,context)

@@ -28,8 +28,9 @@ const subject = fields({
   kind: choice('call','access','import','resource','symbol','range'),
   effectBound: choice('may-call','may-read','may-write','may-escape','unknown-effect'),
   targetSymbol: string, resourceName: string, targetFile:string, parameter:boolean,
+  evaluation:string, receiverSymbol:string, viaModule:string,
   possibleTargets:{...list(string),uniqueItems:true}
-}, ['targetSymbol','resourceName','targetFile','possibleTargets','parameter'])
+}, ['targetSymbol','resourceName','targetFile','possibleTargets','parameter','evaluation','receiverSymbol','viaModule'])
 const reason = fields({ code: string, summary: string, expression: { type: 'string' } }, ['expression'])
 const candidate = fields({ ...point, name: string, symbolId: string }, ['symbolId','end'])
 const evidence = fields({
@@ -39,8 +40,14 @@ const evidence = fields({
 }, ['origin','spelling','expansionDigest','setDigest','candidateCount','symbolHints'])
 export const Uncertainty = fields({
   id: { type:'string', pattern:'^unc_[0-9a-f]{16,64}$' }, layer, plugin: string, kind: choice(...kinds),
-  site: Site, enclosing: string, codeDigest: sha, astDigest:sha, dependencyDigest:sha, subject, reason, evidence
-}, ['astDigest','dependencyDigest'])
+  site: Site, enclosing: string, codeDigest: sha, astDigest:sha, dependencyDigest:sha, subject, reason, evidence,
+  relatedResources:{...list(string),uniqueItems:true},providerSymbols:{...list(string),uniqueItems:true},
+  storageUses:list(object({from:string,method:string,storage:{anyOf:[string,{type:'null'}]},incomplete:boolean},
+    ['from','method','storage'])),
+  providerWrites:{...list(string),uniqueItems:true},providerModules:{...list(string),uniqueItems:true},
+  evaluationProviders:{...list(string),uniqueItems:true},classReceiver:boolean
+}, ['astDigest','dependencyDigest','relatedResources','storageUses','providerSymbols','providerWrites','providerModules',
+  'evaluationProviders','classReceiver'])
 export const ParseError = object({
   plugin: string, site: Site, code: choice('SYNTAX','TYPE','TOOL','ENCODING'), message: string
 }, ['site','code','message'])
@@ -78,10 +85,25 @@ export const Resolution = fields({
 }, ['boundAstDigest','boundDependencyDigest','business','claimDigest'])
 const located = (extra, required = Object.keys(extra)) =>
   object({ ...point, ...extra }, ['file','line','column',...required], true)
+// A field whose storage cannot be bound remains visible with a null target.
+// These optional descriptors are evidence, never additional accesses.
+const nullableName = {anyOf:[string,{type:'null'}]}
+const resourceDetails = {
+  fileFields:list(object({name:string,storage:nullableName,incomplete:boolean},['name','storage'])),
+  inherited:boolean,storageClass:string,storageType:string,storageBasis:sha,
+  storageInputs:list(string),storageInputsIncomplete:boolean,
+  storageProviders:list(object({id:string,bases:list(nullableName),methods:list(string)},['id','bases','methods'])),
+  storageConfig:object({
+    key:nullableName, selectors:list(string), settingsFiles:list(string), incomplete:boolean,
+    defaults:list(located({module:string})),
+    assignments:list(located({path:string,symbol:string},['path']))
+  },['key','selectors','settingsFiles','incomplete','defaults','assignments'])
+}
 export const SymbolFact = located({
   id: string, name: string, kind: choice('function','value','state','type','resource'),
-  doc: { type:'string' }, signature: string, astDigest:sha
+  doc: { type:'string' }, signature: string, astDigest:sha, ...resourceDetails
 }, ['id','name','kind','end'])
+export const Resource = located({id:string,name:string,kind:string,...resourceDetails},['id','name','kind'])
 export const Call = located({ from: string, to: string })
 export const Access = located({ from: string, binding: string, kind: choice('read','write') })
 export const Anchor = located({
@@ -102,7 +124,7 @@ export const LanguageIR = object({
   syntax: object({scopes:dictionary(sha),dependencies:dictionary(list(string))},['scopes'])
 }, ['symbols','anchors'])
 export const FrameworkIR = object({
-  ...common, resources: list(located({ id:string, name:string, kind:string })),
+  ...common, resources: list(Resource),
   operations: list(located({ from:string, kind:string })), consumedAnchorIds: list(string)
 }, ['consumedAnchorIds'])
 export const LinkedFacts = object({

@@ -83,6 +83,8 @@ node "$CLI" plugin remove lang-demo --root "$PROJECT"
 
 `link({key,dirtyLinkKeys,providers,consumers,options})` 每次处理一个发生变化的链接键。清单 `domains` 按第一个冒号前的域名匹配。链接器只能为实际使用点提供有依据的调用、引用或读写。找不到提供方、声明冲突或签名不兼容时应给出疑点，保留原始操作和候选。关闭链接器不会解除受保护资源的门禁。
 
+内置框架另有两个内部步骤。[`indexDeclarations`](../compiler/ops/l2/frameworks.mjs) 按快照索引可能在其他文件改写接收者的声明，匹配到的锚点和所在文件参与缓存重验。[`bindResources`](../compiler/ops/l2/linkers.mjs) 在汇总导出后解析资源身份，在本代事实副本上补充字段、存储和实现依据。两步都只在启用相应内置插件时执行。外部插件协议保持不变。Django 对不确定的派发、求值和后端的处理见[三层分析的边界](architecture-0.7.md#管理器求值与跨资源写入)。
+
 ### 声明式框架包
 
 [TypeScript 样例](../examples/plugins/rules/store.json)识别从 `example-store` 引入的表、写入操作和反射调用。样例只需文本和一份 JSON 清单，分析过程不会导入该包。

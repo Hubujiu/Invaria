@@ -2,6 +2,7 @@ import { staticCandidates } from '../core/facts.mjs'
 import { targets } from '../core/overlay.mjs'
 import { excerpt, lineIndex } from '../core/snapshot.mjs'
 import { ensure, group, unique } from '../core/util.mjs'
+import { pythonContext } from './python-context.mjs'
 
 // Work from the committed L2 graph only. Neither a previous answer nor the
 // other reader's guesses should become inputs to an independent analysis.
@@ -11,8 +12,13 @@ export function contextReader(facts,store) {
   const byName = group([...symbols.values()],s=>s.name.split('.').at(-1))
   const outgoing = group([...facts.calls,...facts.references,...facts.accesses],e=>e.from)
   const incoming = group([...facts.calls,...facts.references],e=>e.to)
-  const anchors = group(facts.anchors.filter(a=>a.kind==='call-anchor'),a=>a.from)
-  const declarations = new Map(facts.anchors.filter(a=>a.kind==='decl-anchor').map(a=>[a.symbolId,a]))
+  const anchors = group(facts.anchors.filter(a=>a.kind==='call-anchor' || a.evaluation),a=>a.from)
+  // A local assignment named like a module helper must not replace the
+  // declaration carrying that helper's parameter and mutation evidence.
+  const declarations = new Map(facts.anchors.filter(a=>a.kind==='decl-anchor' &&
+    (a.plugin!=='lang-python' || !a.value || a.moduleBinding)).map(a=>[a.symbolId,a]))
+  const settingsFiles = new Set(facts.resources.flatMap(r=>r.storageConfig?.settingsFiles ?? []))
+  const supplement = pythonContext({facts,symbols,anchors,declarations,outgoing})
   const files = new Map()
   function file(name) {
     if (!files.has(name)) {
@@ -30,12 +36,17 @@ export function contextReader(facts,store) {
   return (u,{scope,action})=>{
     const {id,site,enclosing,kind,subject,reason,evidence,plugin} = u
     const issue = {id,site,enclosing,kind,plugin,subject,reason,evidence,scope,action}
+    if (u.providerWrites?.length) issue.providerWrites = u.providerWrites
+    if (u.providerModules?.length) issue.providerModules = u.providerModules
     const context = {version:1,variant:facts.variant,issue,symbols:[],sources:[],truncated:false}
     const collected = new Set()
     let budget = 92*1024
     // A bounded window centered on the operation for very large functions.
     // A clipped body cannot establish completeness.
-    function source(s,role,center=s.line) {
+    function source(s,role,center=s.line,accept) {
+      // Every retrieval route, including name expansion, observes the same
+      // boundary. Only checked, standalone settings may cross it.
+      if (settingsFiles.has(s.file) && !['storage-setting','settings-default'].includes(role)) return false
       const {text,index} = file(s.file)
       const first = Math.min(s.line,center), last = Math.max(center,s.end ?? s.line)
       const span = ['type','resource'].includes(s.kind) ? 399 : 159
@@ -49,6 +60,8 @@ export function contextReader(facts,store) {
       }
       if (bytes()>max) return false
       const body = excerpt(text,start,end,index)
+      if (s.storage==='django-file' && body.includes(';')) return false
+      if (accept && !accept(body)) return false
       const cost = Buffer.byteLength(JSON.stringify(body))
       if (cost>max) return false
       const clipped = start!==first || end!==last
@@ -66,7 +79,10 @@ export function contextReader(facts,store) {
         context.truncated = true
         return
       }
-      context.symbols.push({id,kind,file,line,end,name})
+      context.symbols.push({id,kind,file,line,end,name,
+        ...(s.inherited && {inherited:true}),
+        ...(s.storage==='django-file' && {storage:s.storage,...(s.storageClass && {storageClass:s.storageClass}),
+          ...(!s.storageConfig && s.storageType && {storageType:s.storageType})})})
       collected.add(id)
     }
 
@@ -79,23 +95,59 @@ export function contextReader(facts,store) {
     ensure(context.sources.length,'AI_INVALID_CONTEXT','The enclosing source exceeds the context budget')
     const candidates = staticCandidates(facts,u)
     for (const key of candidates) add(key,'candidate')
-    const exact = anchors.get(enclosing)?.filter(a=>a.line===site.line && a.column===site.column &&
+    if (subject.viaModule) {
+      const imports = facts.anchors.filter(a=>a.kind==='import-anchor' && a.local==='*' &&
+        a.from===subject.viaModule+'#<module>' && a.file===subject.viaModule)
+      if (!imports.length || imports.length>16) context.truncated = true
+      for (const a of imports.slice(0,16)) {
+        if (a.line!==a.end || !source({file:a.file,line:a.line},'import',a.line,text=>
+          /^from\s+[\w.]+\s+import\s+\*\s*(?:#\s*noqa)?$/.test(text.trim()))) context.truncated = true
+      }
+    }
+    // A for-loop can invoke and evaluate the same expression. Never show a
+    // call's implementation as the implementation of its evaluation hook.
+    const exact = anchors.get(enclosing)?.filter(a=>a.evaluation===subject.evaluation &&
+      a.line===site.line && a.column===site.column &&
       a.end===site.end && a.expression===reason.expression) ?? []
     const anchor = exact.length===1 && exact[0]
-    const method = anchor?.chain?.at(-1)?.name
-    if (method) {
+    const method = anchor && (anchor.evaluation ?? anchor.chain?.at(-1)?.name)
+    const resource = subject.kind==='resource' && symbols.get(subject.targetSymbol)
+    if (anchor?.evaluation) {
+      issue.method = method
+      issue.receiverChain = anchor.chain.map(step=>step.name)
+      // Show only the active receiver, even if an old class in the same
+      // file still defines a method with exactly the requested name.
+      if (subject.receiverSymbol) add(subject.receiverSymbol,'provider')
+      for (const id of u.evaluationProviders ?? []) {
+        if (!symbols.has(id)) { context.truncated = true; continue }
+        add(id,'member')
+        for (const key of related(id,symbols.get(id).file)) add(key,'dependency')
+      }
+    } else if (method && resource?.inherited) {
+      issue.method = method
+      // A class inheriting its manager is not evidence for unrelated methods
+      // with the same name in the caller's file or elsewhere in the project.
+      for (const key of u.providerSymbols ?? []) {
+        add(key,'provider')
+        if (symbols.get(key+'.'+method)?.kind==='function') add(key+'.'+method,'implementation')
+      }
+    } else if (method) {
       issue.method = method
       // Name matches are retrieval hints only, never confirmed targets.
       const members = (byName.get(method) ?? []).filter(s=>s.kind==='function')
+      const identified = new Set((u.providerSymbols ?? []).map(id=>id+'.'+method))
+      const bound = members.filter(s=>identified.has(s.id))
       const local = new Set([site.file,...candidates.map(k=>symbols.get(k)?.file)])
-      const preferred = members.filter(s=>local.has(s.file))
+      const preferred = bound.length ? bound : members.filter(s=>local.has(s.file))
+      // Never let a local homonym supply a competing implementation (or
+      // authorize its targets) when the receiver provides the method.
       for (const s of (preferred.length?preferred:members.length<=5?members:[])) add(s.id,'implementation')
     }
     for (const hint of evidence.symbolHints ?? []) add(hint.symbolId,'hint')
     // Evaluate calls inside arguments separately. For a typed receiver give
     // the reader the matching imported declaration(s), without asserting a
     // runtime type or treating them as confirmed call edges.
-    const invocation = anchor?.chain?.at(-1)
+    const invocation = !anchor?.evaluation && anchor?.chain?.at(-1)
     const args = [...(invocation?.args ?? []),...Object.values(invocation?.kwargs ?? {})]
     for (const arg of args) {
       for (const step of arg?.chain ?? []) {
@@ -116,23 +168,37 @@ export function contextReader(facts,store) {
     // For an identified resource, the receiver factory and the concrete
     // member implementation matter more than unrelated calls in a long
     // enclosing function. Follow named bindings in the declaration IR.
-    const resource = subject.kind==='resource' && symbols.get(subject.targetSymbol)
     if (resource && method) {
       const attributes = declarations.get(resource.id)?.attributes ?? {}
       const accessors = new Set(anchor.chain.map(step=>step.name))
+      const python = resource.file.endsWith('.py')
+      const namedMethod = python && !anchor.evaluation
       for (const [name,value] of Object.entries(attributes)) {
         if (!accessors.has(name)) continue
         for (const key of [value?.aliasTarget,value?.target]) {
           if (symbols.has(key)) add(key,'provider')
+          // A local namesake cannot displace the declared provider.
+          if (namedMethod && symbols.get(key)?.kind==='type' && declarations.get(key)?.dynamicClass===false &&
+              symbols.get(key+'.'+method)?.kind==='function') add(key+'.'+method,'implementation')
         }
       }
-      for (const {symbol,text} of [...context.sources].filter(x=>x.role==='implementation')) {
+      if (namedMethod) for (const key of u.providerSymbols ?? [])
+        if (symbols.get(key+'.'+method)?.kind==='function') add(key+'.'+method,'implementation')
+      const implementations = context.sources.filter(s=>s.role==='implementation')
+      for (const {symbol,text} of implementations) {
         const body = symbols.get(symbol)
         for (const key of related(symbol,body.file)) add(key,'dependency')
+        if (resource.fileFields?.length) continue
         const parent = symbol.slice(0,symbol.lastIndexOf('.'))
         for (const [,name] of text.matchAll(/\.([A-Za-z_]\w*)\s*\(/g)) {
           for (const key of [parent+'.'+name,resource.id+'.'+name]) add(key,'member')
         }
+      }
+      if (python) {
+        // An iteration or truth test can itself write via a selected
+        // QuerySet hook. Its client-side name (such as list) is unrelated.
+        const selected = anchor.evaluation ? context.sources.filter(s=>u.evaluationProviders?.includes(s.symbol)) : implementations
+        supplement(resource,selected,{context,add,source,related,collected,uses:u.storageUses})
       }
     }
     // Include registrations, imports, guards and immediate uses. Read only

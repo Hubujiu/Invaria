@@ -41,12 +41,21 @@ Use exact IDs from symbols. For call, select function targets. For read or write
 Respect issue.subject.effectBound. For may-write, assess possible persistence at this operation including
 its method body, arguments, overrides and conditional effects. Return write for evidenced possible writes,
 no-write when writes are excluded, or unknown when inconclusive. Building a query alone is not a write.
+Consider every affected resource, including writes outside the receiver's model. If a possible write has no
+available target ID, use unknown when you can name no write targets. If you can name some, return write
+with those IDs and complete=false. A missing ID never establishes no-write.
 Do not attribute a later operation to this one. Member names and retrieval hints alone are insufficient.
 For no-write (affirmative evidence excludes writing) or unknown (insufficient evidence), use [] targets and complete=false.
 Otherwise cite 1–64 distinct targets. Cite 1–64 distinct evidence entries from sources[].file or symbols[].id.
 Set complete=true only if the supplied evidence accounts for every relevant target and effect. Missing details,
 truncation, open dispatch, aliases and conditional branches may prevent this. Never guess or invent IDs.
 Explain the evidence and any limitations succinctly in rationale, without reproducing source code or secrets.`
+}
+
+// A frozen experiment can verify the exact role instructions and output
+// contract separately from the project-specific evidence.
+export function analysisProtocol(role) {
+  return {version:1,role,instructions:instructions(role),schema:structuredClone(schema)}
 }
 
 const timeoutMs = {...integer,maximum:300000}
@@ -93,7 +102,7 @@ function analyst(env,role) {
     } catch {
       throw new InvariaError('AI_INVALID_CONTEXT','Expected a single context of at most 128 KiB')
     }
-    const request = {version:1,role,instructions:instructions(role),schema,context}
+    const request = {...analysisProtocol(role),context}
     const controller = new AbortController()
     const signal = parent ? AbortSignal.any([parent,controller.signal]) : controller.signal
     const timer = setTimeout(()=>controller.abort(),timeoutMs)

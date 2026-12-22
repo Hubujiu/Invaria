@@ -117,7 +117,7 @@ function handles(db, root) {
       if (!exists('analysis_receipts')) return new Map()
       return new Map(sql(`SELECT uncertainty_id,record->>'status' AS status,
           record->>'published' AS published,record->>'inputDigest' AS inputDigest,
-          record->>'declarationDigest' AS declarationDigest FROM analysis_receipts`)
+          record->>'basisDigest' AS basisDigest,record->>'declarationDigest' AS declarationDigest FROM analysis_receipts`)
         .all().map(row=>[row.uncertainty_id,row]))
     },
     reviews({id=null,variant=null,limit=12,offset=0}) {

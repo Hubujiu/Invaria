@@ -35,6 +35,14 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
   for (const u of model.uncertainties) {
     const { subject } = u
     const origin = home.get(u.site.file)
+    // A manager can reach storage through its model's fields. Include
+    // these resources in review scope, without manufacturing a write or
+    // requiring every method to access every field of its model.
+    if (subject.kind==='resource' && subject.effectBound==='may-write' && u.status!=='resolved') {
+      const fields = symbols.get(subject.targetSymbol)?.fileFields ?? []
+      const stores = unique([...fields,...(u.storageUses ?? [])].map(f=>f.storage).filter(Boolean))
+      if (stores.length) u.relatedResources = stores
+    }
     const extra = u.status==='resolved' ? u.resolution.supplementalFacts : {}
     const possible = unique([...staticCandidates(facts,u),...(extra.calls ?? []).map(c=>c.to),
       ...(extra.accesses ?? []).map(a=>a.binding)])
@@ -58,7 +66,8 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
     // A withdrawn edge cannot prove reachability. Retain its former scope
     // when deciding which owners should review a newly stale dispatch.
     const old = u.status==='stale' && u.resolution.business ? u.resolution.supplementalFacts : {}
-    const staticHints = (u.evidence.symbolHints ?? []).map(h=>h.symbolId)
+    const names = (u.evidence.symbolHints ?? []).map(h=>h.symbolId)
+    const staticHints = [...names,...(u.relatedResources ?? [])]
     const businessHints = [...(u.businessTargets ?? []),...(old.calls ?? []).map(e=>e.to),...(old.accesses ?? []).map(e=>e.binding)]
     const hints = [...staticHints,...businessHints]
     const hinted = hints.map(id=>home.get(fileOf(id))).filter(Boolean)
@@ -73,12 +82,25 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
     u.scope = scopeFor(u.targetModules,related.length || hintedBoundary)
     // Custom policies may treat an internal dispatch more strictly than a
     // cross-module one. A candidate alone cannot relax that original action.
-    if (businessHints.length) {
-      const original = staticHints.map(id=>home.get(fileOf(id))).filter(Boolean)
-      const protectedHint = staticHints.some(id=>protectedPaths.has(id)) ||
+    function priorScope(ids) {
+      const original = ids.map(id=>home.get(fileOf(id))).filter(Boolean)
+      const protectedHint = ids.some(id=>protectedPaths.has(id)) ||
         original.some(t=>t!==origin && (owners.has(t) || owners.has(origin)))
-      const before = scopeFor([...targets,...importedOwners,...original],protectedHint)
+      return scopeFor([...targets,...importedOwners,...original],protectedHint)
+    }
+    if (u.relatedResources) {
+      const before = priorScope([...names,...businessHints])
+      if (before!==u.scope) u.scopeBeforeResources = before
+    }
+    if (businessHints.length) {
+      const before = priorScope(staticHints)
       if (before!==u.scope) u.scopeBeforeBinding = before
+      // Either kind of hint may be the first to cross a boundary. Check
+      // the unaugmented dispatch too, regardless of their order of arrival.
+      if (u.relatedResources) {
+        const original = priorScope(names)
+        if (![u.scope,before,u.scopeBeforeResources].includes(original)) u.scopeBeforeBoth = original
+      }
     }
     u.entities = touched.length ? touched : model.entities.filter(e => tables?.has(e.id) || unresolvedResource && databaseEntities.has(e.id) ||
       u.targetModules.includes(e.owner) || (ownerAccess && origin === e.owner)).map(e=>e.id)
@@ -119,8 +141,9 @@ export const evaluate = eachBuild('l1.evalUncertaintyPolicy',({model,context}) =
   for (const u of model.uncertainties) {
     if (['resolved','dismissed'].includes(u.status)) { u.action = 'none'; continue }
     u.action = u.status === 'confirmed-risk' ? 'block' : model.uncertaintyPolicy[u.scope]
-    if (u.scopeBeforeBinding) {
-      const prior = model.uncertaintyPolicy[u.scopeBeforeBinding]
+    for (const scope of [u.scopeBeforeResources,u.scopeBeforeBinding,u.scopeBeforeBoth]) {
+      if (!scope) continue
+      const prior = model.uncertaintyPolicy[scope]
       if (prior==='block' || prior==='review' && u.action==='warn') u.action = prior
     }
     if ((u.status==='escalated' || u.status==='stale' && u.resolution.business) && u.action==='warn')

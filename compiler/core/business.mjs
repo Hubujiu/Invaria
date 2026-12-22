@@ -1,6 +1,6 @@
 import { BusinessBindings, validate } from './schema.mjs'
 import { digest, ensure, group, stable, strictJSON } from './util.mjs'
-import { dependencyDigests, evidenceDigest, staticCandidates } from './facts.mjs'
+import { dependencyDigests, evidenceDigest, resourceEvidence, staticCandidates } from './facts.mjs'
 
 const check = (ok, message) => ensure(ok,'INVALID_BINDINGS',message)
 const origins = rule => [rule.from].flat()
@@ -73,7 +73,12 @@ function evidenceHash(rule,u,facts,symbols,context) {
     // fallback to the file hash alone would miss a changed imported value.
     const scope = caller ?? (s ? ref : file+'#<module>')
     const dependencies = context.direct.get(facts.variant)?.(scope,file)
-    observed.push([ref,scope,s?.kind,s?.signature,s?.table,s?.database,sha,dependencies])
+    // Imported provider bindings inside a cited helper can change even
+    // when its body and the previously selected implementation survive.
+    const providers = (index(context,facts).issues.get(scope) ?? []).filter(i=>i.providerSymbols?.length || i.providerWrites?.length)
+      .map(i=>[i.dependencyDigest,evidenceDigest(i,{},symbols)])
+    observed.push([ref,scope,s?.kind,s?.signature,s?.table,s?.database,sha,dependencies,
+      ...resourceEvidence(s,symbols),...providers])
     return true
   }
   for (const ref of rule.evidence) if (!record(ref,true)) return
@@ -108,6 +113,14 @@ export function proposalBasis(rule,u,facts,symbols,context) {
   if (!evidence) return
   return digest([u.id,u.astDigest ?? u.codeDigest,u.dependencyDigest,
     evidenceDigest(u,{},symbols),staticCandidates(facts,u),evidence])
+}
+
+// An opinion without a declaration has no targets or additional callers
+// to bind. Its evidence can change outside the excerpts sent to a model.
+// Seal those local inputs with the same checks used for a pending draft.
+export function opinionBasis(input,u,facts,symbols,context) {
+  const evidence = [...new Set(input.sources.map(s=>s.symbol ?? s.file))]
+  return proposalBasis({evidence,targets:[]},u,facts,symbols,context)
 }
 
 export function managedProposal(rule) {

@@ -19,17 +19,26 @@ export function framework(id, languages, inspect, extra = {}) {
       const result = { consumedAnchorIds:[],resources:[],operations:[],providers:[],consumers:[],uncertainties:[] }
       const batch = [], consumed = new Set()
       const consume = a => consumed.add(a.id)
-      function uncertain(a, kind, summary, ref = {}) {
+      function uncertain(a, kind, summary, ref = {}, code) {
         consume(a)
-        result.uncertainties.push(issue(kind,a,summary,{ expression:a.expression,
-          subject:{kind:'resource',effectBound:'may-write',...ref} }))
+        const row = issue(kind,a,summary,{ code,expression:a.expression,
+          subject:{kind:'resource',effectBound:'may-write',...ref} })
+        result.uncertainties.push(row)
+        return row
+      }
+      // A named resource may live outside SQL. Only database declarations
+      // participate in SQL name matching and table ambiguity checks.
+      function declareResource(a, details) {
+        if (a.file !== input.file) return
+        consume(a)
+        const row = { ...siteOf(a),id:a.symbolId,name:a.name,kind:'resource',...details }
+        result.resources.push(row)
+        return row
       }
       function resource(a, table, database) {
         if (a.file !== input.file) return
-        consume(a)
         if (!table) return uncertain(a,'dynamic-query','Resource name is dynamic')
-        const row = { ...siteOf(a),id:a.symbolId,name:a.name,table,kind:'resource',...(database && {database}) }
-        result.resources.push(row)
+        const row = declareResource(a,{table,...(database && {database})})
         result.providers.push({ ...row,key:'sql:' + table.toLowerCase() })
       }
       function use(a,table,kind,verb,database) {
@@ -54,7 +63,7 @@ export function framework(id, languages, inspect, extra = {}) {
         consume(a)
         batch.push({a,sql,referencesOnly:true})
       }
-      inspect(input,{consume,uncertain,resource,use,query,unbound,foreign})
+      inspect(input,{consume,uncertain,declareResource,resource,use,query,unbound,foreign})
       if (batch.length) {
         const { results } = await python('statements',batch.map(({sql,multi,referencesOnly}) => ({sql,multi,referencesOnly})))
         for (const [i,{a,database}] of batch.entries()) {

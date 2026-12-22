@@ -143,6 +143,7 @@ main {flex:1;min-height:0}
 .kv {justify-content:space-between;align-items:baseline;line-height:1.8;padding:5px 0;font-size:13px}
 .kv small {flex:none}
 .kv span:last-child {text-align:right}
+.linked-value {justify-content:flex-end;row-gap:1px;text-align:right}
 .split {grid-template-columns:clamp(270px,27vw,400px) minmax(0,1fr)}
 .split.review {grid-template-columns:clamp(320px,33vw,470px) minmax(0,1fr)}
 .side-list {border-right:1px solid var(--line);padding:26px 18px 42px;background:#fbfcfe}

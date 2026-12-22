@@ -1,10 +1,15 @@
 # Invaria v3 开发交接
 
-本轮在 `work` 的 [P0 业务绑定](docs/business-bindings.md)（`59af3a5`）上加入 [AI 独立复核](docs/ai-provider.md)。[改造说明](docs/architecture-0.7.md)列出取舍、验证入口与适用范围。包版本为 `0.7.0`，协议和存储版本为 3。保留 0.6.0 的静态样例、上游源码切片、业务仓门禁和 GitHub 保护检查。旧工作台、运行时验证、执行回执和手写地图已退出核心。
+当前分支为 `work`，包版本 `0.7.0`，协议和存储版本为 3。请先看[分阶段设计与三层缺口](docs/architecture-0.7.md)、[模型接入](docs/ai-provider.md)、[Saleor 实验](docs/saleor-ai.md)、[新项目验证](docs/django-validation.md)和[验收流程](docs/gate/README.md)。[P0 业务绑定](docs/business-bindings.md)和 P1.1 到 P1.5 已完成。
 
-## 2026-12-22 换环境交接
+## 2026-12-22 换环境复现与本轮进展
 
-开发停在 **P1.1 到 P1.5 已实现，Saleor 固定样本已复核**。分支为 `work`，起点是 `c8361c2`，P0 是 `59af3a5`。本次停在交接，不再扩展功能。新环境先核对远端提交，查看[分阶段设计](docs/architecture-0.7.md)、[模型接入](docs/ai-provider.md)和[实验报告](docs/saleor-ai.md)。[离线逐条核对表](docs/gate/evidence/saleor-223.html)可下载后直接打开，选“部分候选”查看完整关系图还缺的 5 处写入。
+1. 拉取并核对 `work` 的交接提交 `741871be6a40e28b0c2f34aca3f0c33d49de808f`，重新安装依赖和取得 Saleor 源码。交接版本 `npm run verify:all` 通过 295 项测试和 22 套件 204 例。新环境生成的[评分](docs/gate/evidence/saleor-ai.json)和[待审声明](docs/gate/evidence/saleor-bindings.json)与交接归档逐字节一致。[原始离线表](docs/gate/evidence/saleor-223.html)保留原来的模型目标口径。
+2. 管理器变更实验原有 17 处写、16 处读。[旧记录](docs/gate/evidence/saleor-stock-drift.json)中 7 处求值失去直接归因。[当前记录](docs/gate/evidence/saleor-stock-reviewed.json)在全部 33 个位置保留独立疑点，7 处中有 5 个迭代、1 个布尔判断、1 个列表转换。两路对这 7 处全部弃权。增量与全量相同，还原后事实摘要一致。
+3. 在同一个原始样本中，现可跟踪 5 个 `EventPayload` 写入到逻辑文件存储。两路重新分析这 5 份更新的证据，均保留部分候选。配置变更时，5 个模拟部分裁决全部失效，模型故障和恢复源码都未使它们复活。
+4. 原样本外新增 28 个同文件继承模型的调用，单独试分析命中 14 处可能写入和 14 处无写入。另取 8 个 Django 项目的 237 个调用位置，按独立源码清单统计漏项。[跨项目核对表](docs/gate/evidence/django-review.html)可离线查看明确漏判、目标多报、漏报及未决。最后一组留出的 21 处写入，初次只识别了 8 处。补入两个模型文件后识别了 14 处，新增的 6 处都漏掉了信号触发的历史表写入。不可把原清单的命中率外推。
+5. [指令复测](docs/django-validation.md#只改指令能否避免漏判)针对遗漏其他资源的情况，保留权限与审计组的完整接收链，重新分析全部 6 份上下文。1 处明确漏判转为弃权，写入命中仍为 4/33。另将 Saleor 的 23 份上下文全部交给独立会话重新作答，冻结[新指令下的 46 份回答](compiler/test/saleor/prompt-answers.json)。[复测各组分数](docs/gate/evidence/saleor-prompt.json)与默认回放一致。
+6. 独立抽取 [Django 5.2.20 的 31 处存储字段声明](docs/django-validation.md#django-框架的存储字段)。其中 27 处指向本文件模块级创建的存储实例，L2 关联的 17 处与独立 AI 标注一致，另 10 处受条件定义、字段子类或工厂影响。标注仍待人工复核。此项只评估声明归因，不计入写入命中数。
 
 ### 已完成的流程
 
@@ -13,12 +18,13 @@
 - **P1.4** 普通同步先让旧依据失效。`sync`、`check`、`watch` 加 `--reanalyze` 后才会对变化的依据重新调用模型。分析失败、分歧、弃权、无写入意见均不能恢复旧批准。新增疑点仍需首次生成。分页时 `nextOffset` 可能为 0，缺少该字段才是末页。写入配置后先同步或预览导入，跨世代用确定的 ID 接续。
 - **P1.5** Python 解析器和 Django 插件处理可证明的查询构造、锁选项、求值读取、删除、管理器和返回值。覆盖方法、重绑定与不明接收者保留疑点。生产代码不读取测试标签。并行开发和交叉复核已完成，包括旧裁决恢复、上下文漂移、写入冲突与分页漏项。
 
-### 结果与限制
+### 当前结果与限制
 
-- 固定提交 `b53cd6818e1bfa31037f27285a248bd89aa1dd06`，排除测试、迁移后共 1,145 个 Python 文件。按原始位置匹配 223 个跨边界潜在写入，4 个疑点 ID 发生变化。全库静态疑点从 27,186 降至 26,919，门禁仍为 `review`。
-- [独立源码复核](docs/saleor-reference.md)给出 24 处可能写入和 199 处无写入。L2 判明 200 处，其中 18 处写入。对剩余 23 处取得 46 份独立回答，生成 [6 条声明](docs/gate/evidence/saleor-bindings.json)。按两路一致意见和静态判断合计，24 处命中，明确误报 0、明确漏判 0。模拟批准后完整写边仅 **19/24**。5 处 `EventPayload` 涉及未建模的私有文件存储，17 处无写入意见仍待审。仅看完整写边会漏掉这 5 处。该清单用于过规则开发，不能外推到其他项目或未发现的位置。
-- [评分与变更实验](docs/gate/evidence/saleor-ai.json)包括移除 `Checkout.set_country` 保存和向 `sellable` 添加写入。前者撤回 1 条写边，后者重分析 10 处、检出 6 处写入、保留 4 处无写入。还原后 6 条写边均撤回。实验均在临时目录模拟批准，未运行 Saleor、连接业务数据库或修改上游检出。
-- 默认评测会重建静态快照并逐项核对上下文摘要，再回放[冻结的两路回答](compiler/test/saleor/ai-answers.json)。本机命令适配器回放结果一致，远程适配器只做模拟响应测试。未调用付费远程 API。若上下文变化，重新独立分析受影响的位置，不可只更换摘要。新环境没有旧环境的 SQLite、模型配置、密钥或 `output/` 临时副本。
+- 固定提交 `b53cd6818e1bfa31037f27285a248bd89aa1dd06`，排除测试、迁移后共 1,145 个 Python 文件。原始清单 223 处均按位置匹配，4 个疑点 ID 发生变化。全库静态疑点 26,919，门禁为 `review`。原清单待复核的 23 处和新识别的 28 处合计 51 个跨边界潜在写入。
+- [独立源码复核](docs/saleor-reference.md)给出 24 处可能写入、199 处无写入。L2 判明 200 处，含 18 处写入。对其余 23 处取得 46 份独立回答，生成 [6 条声明](docs/gate/evidence/saleor-resource-bindings.json)。静态与两路一致意见共命中 24/24 个位置、29/29 个已知资源对，明确误报 0、明确漏判 0。模拟批准后完整入图 **19/24 个位置、19/29 个资源对**。5 个位置各缺模型和文件两条确定边，实际后端与其他作用尚未证实。17 处无写入意见仍待审。
+- [当前评分与三种变更实验](docs/gate/evidence/saleor-resources.json)还包括移除保存、增加写入，以及配置改为动态调用。实验只在临时目录模拟批准，未运行 Saleor、连接业务数据库、访问实际存储或修改上游检出。
+- [真实版本往返](docs/saleor-ai.md#真实版本往返)涉及 174 个文件路径的变更。在临时目录恢复原版本后，5 个已失效的部分裁决维持过期，未自动恢复批准。
+- 旧环境的 SQLite、模型配置、密钥和 `output/` 不随 Git 迁移。默认评测重建静态快照并核对上下文后回放冻结回答，复用 18 对不变的意见，另外 5 对见[存储意见](compiler/test/saleor/storage-answers.json)。另加 `--prompt-replay` 可验证新指令下的整轮复测。两轮新意见均来自隔离的 AI 会话，未调用真实远程模型 API。上下文变化时重新独立分析受影响的位置，不得只更换摘要。
 
 ### 新环境复现
 
@@ -42,19 +48,25 @@ git init -q "$SALEOR"
 git -C "$SALEOR" fetch --depth=1 https://github.com/saleor/saleor.git b53cd6818e1bfa31037f27285a248bd89aa1dd06
 mkdir -p output
 node compiler/test/saleor-reference.mjs --saleor "$SALEOR"
-npm run test:saleor-ai -- --saleor "$SALEOR" --out output/saleor-ai.json --bindings-out output/saleor-bindings.json
-cmp docs/gate/evidence/saleor-ai.json output/saleor-ai.json
-cmp docs/gate/evidence/saleor-bindings.json output/saleor-bindings.json
+npm run test:saleor-ai -- --saleor "$SALEOR" --out output/saleor-resources.json --bindings-out output/saleor-resource-bindings.json
+npm run test:saleor-ai -- --saleor "$SALEOR" --prompt-replay --out output/saleor-prompt.json --bindings-out output/saleor-prompt-bindings.json
+npm run test:saleor-stock -- --saleor "$SALEOR" --full --out output/saleor-stock-reviewed.json
+cmp docs/gate/evidence/saleor-resources.json output/saleor-resources.json
+cmp docs/gate/evidence/saleor-resource-bindings.json output/saleor-resource-bindings.json
+cmp docs/gate/evidence/saleor-prompt.json output/saleor-prompt.json
+cmp docs/gate/evidence/saleor-prompt-bindings.json output/saleor-prompt-bindings.json
+cmp docs/gate/evidence/saleor-stock-reviewed.json output/saleor-stock-reviewed.json
 ```
+
+历史复现请在原交接提交上运行当时的命令。当前另有[锁定依赖的文件写入核验](docs/saleor-reference.md#文件写入的独立核验)和[跨项目检出与回放](docs/django-validation.md#复现)。以上命令默认无需模型服务。
 
 只有需要重新调用模型且获准处理该源码时，按[提供方说明](docs/ai-provider.md)设置 `INVARIA_AI_PROPOSER`、`INVARIA_AI_REVIEWER`，另存 `--live` 结果。不要把提供方设置放入业务项目。两路独立请求可以使用不同模型。
 
-### 核验与可继续的工作
+### 核验与后续工作
 
-- 本轮 `npm test` 295 项通过。Eval v3 共 22 个套件、204 例，`eval:audit`、`eval:check`、`eval:diff` 和 `test:map:eval` 均通过。相对 `c8361c2` 保留全部 182 例，新增 22 例。相对 P0 严格比较有一处 `stale-miss`，三文件 Saleor 样例疑点 440 变为 435，已核实减少的是 5 个查询选项，10 个相关裁决仍按预期失效。详见[验收记录与超预算项](docs/gate/README.md)。复核用 `npm run verify:all`，不要一开始就用 `eval:record` 覆盖归档。
-- 合并 P0 和 P1 的额外全库实测保留 7 条手工声明并生成 6 条 AI 声明，模拟批准后 10 个完整裁决、8 个部分候选。替换库存管理器后 10 个手工裁决失效，6 条 AI 声明仍有效，5 条无写入意见需要重分析。增量和全量静态事实摘要相同。
-- [库存管理器变更明细](docs/gate/evidence/saleor-stock-drift.json)单列这次受控改动的 33 个原静态访问位置。17 处写入和 9 处读取转为 `may-write`。另外 7 处迭代、布尔求值或列表转换不再有直接读取归因，同一作用域仍有上游调用疑点。若继续检查此问题，先筛选 `rows[].after === "missing"`，核对 [Django 插件](compiler/plugins/builtin/frameworks/python.mjs) 的 `returnedQueryset`、`queryEffect` 和 `changesEvaluation`。没有证据时不要恢复确定边。这组受控变更不计入 223 处原始评分。
-- 继续时优先核对误报、漏判和目标完整性。可选方向包括对新版本或留出样本独立盲审，以及为私有文件存储建立可验证的资源符号。在有可靠证据之前保留 5 条部分候选和 17 条待审意见。没有默认批准或关闭风险的后续任务。
+- 在根目录运行 `npm run verify:all`。本轮通过 433 项测试，未跳过任何一项。验收覆盖 23 个套件、210 个用例，保留交接版本原有的 204 例，新增[文件与数据库双目标、缺失依据和失效](compiler/eval/suites/django-resources.mjs)等 6 例。详见[验收记录与超预算项](docs/gate/README.md)。先生成候选并逐例比较，勿先用 `eval:record` 覆盖归档。
+- 下一步优先按[未匹配位置](docs/django-validation.md#哪些地方会出错)检验跨文件继承、模型工厂和运行时注册，保留原始分母，分别报告误报、漏判、未决和错误目标。模型意见与源码标注可能有共同偏差，仍需独立人工核验。
+- 文件存储的部署变体、实际后端、资源所有者和授权入口仍需可信证据。L3 不能把未知分支或部分候选并入已确认路径。继续沿用现有声明、裁决、失效和复核机制，不默认批准或关闭风险。
 
 ## 一次同步的完整路径
 

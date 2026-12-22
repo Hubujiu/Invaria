@@ -134,6 +134,8 @@ node "$CLI" assumptions --root "$PROJECT" --rule OWNER_WRITE --entity stock
 
 模型功能默认关闭。普通 `sync`、`check`、`watch` 和 `pr` 可以在没有模型或密钥的环境中继续重验旧裁决。显式重分析不能与 `--ref` 一起使用。
 
+从交接版本升级后，先运行普通 `sync`，核对过期项和 `bindings context --stale-only` 中的队列。旧库中没有发布声明的意见可能缺少本地依据摘要，下次显式重分析时可能需要重新处理一次。文件存储等新依据也可能使已批准写入失效。重新生成、还原源码都不会自动恢复旧批准。见[重分析说明](ai-provider.md)。
+
 ## 从待复核到裁决
 
 ```sh

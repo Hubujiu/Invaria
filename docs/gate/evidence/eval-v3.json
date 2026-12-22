@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "phase": 5,
-  "inputs": "25a999202d95588c0e897275448e7b5179265e0eb73a5bb091227f7549fff1ef",
+  "inputs": "83fb0f44958da9775ef71e64be24d5a3f97336600811c4f517354a693874de47",
   "capabilities": {
     "commands": [
       "assumptions",
@@ -4177,8 +4177,8 @@
         "linked": 1
       },
       "metrics": {
-        "coldMs": 112.3149759999942,
-        "editMs": 32.08106699999189
+        "coldMs": 80.41460699998424,
+        "editMs": 26.417506999976467
       },
       "id": "l2-incremental/early-cutoff",
       "suite": "l2-incremental",
@@ -4471,7 +4471,7 @@
         "mutations": 3
       },
       "metrics": {
-        "files": 178,
+        "files": 213,
         "verdict": "review"
       },
       "id": "resolution-loop/self-analysis",
@@ -4723,6 +4723,76 @@
       "regression": "stale-miss",
       "id": "ai-bindings/concurrent-generation",
       "suite": "ai-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": {
+        "targets": 2,
+        "unauthorized": 1,
+        "afterUndo": 0
+      },
+      "regression": "provenance-leak",
+      "id": "django-resources/dual-targets",
+      "suite": "django-resources",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "disputed",
+        "partial",
+        "block"
+      ],
+      "regression": "false-certainty",
+      "id": "django-resources/missing-storage",
+      "suite": "django-resources",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": {
+        "complete": false,
+        "writes": 0
+      },
+      "regression": "false-certainty",
+      "id": "django-resources/unverified-field",
+      "suite": "django-resources",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": {
+        "helper": true,
+        "complete": false
+      },
+      "regression": "false-certainty",
+      "id": "django-resources/helper-storage",
+      "suite": "django-resources",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": {
+        "alternatives": 2,
+        "stale": 1,
+        "afterDynamic": "partial"
+      },
+      "regression": "stale-miss",
+      "id": "django-resources/configuration-drift",
+      "suite": "django-resources",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": {
+        "stale": 2,
+        "reanalysis": 1,
+        "autoRestored": 0
+      },
+      "regression": "stale-miss",
+      "id": "django-resources/retarget-import",
+      "suite": "django-resources",
       "phase": 4,
       "ok": true
     },
@@ -4991,7 +5061,7 @@
         "firstTokens": 87,
         "positionTokens": 89,
         "routeTokens": 239,
-        "walkMs": 379.3880449999706
+        "walkMs": 375.24210900004255
       },
       "overBudget": false,
       "id": "navigation-budget/paging",
@@ -5045,7 +5115,7 @@
       },
       "metrics": {
         "commands": 54,
-        "saveToMcpMs": 780.2
+        "saveToMcpMs": 567.4
       },
       "overBudget": true,
       "regression": "live-generation-regression",

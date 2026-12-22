@@ -1,0 +1,691 @@
+{
+  "mode": "replay",
+  "runs": [
+    {
+      "name": "django-filer",
+      "revision": "6ea5d6d49563563453102938266152ec2ab3e463",
+      "directory": "filer",
+      "sourceSha": "1f9bd00a5b24239a7d808fb3027ca0cd91611734cdc4e1fde541f2aa82d8f87e",
+      "files": 70,
+      "sites": 45,
+      "sitesSha": "f91097bcb28114022ebae8c53ae0ac4e82afa5b115c00770cad980ed9bea5895",
+      "factsSha": "c2281b49e7eae68b1c7e5dd5fb7660aa4c156b0d9df8977ea132f41d9c8afffd",
+      "static": {
+        "unknown": 45
+      },
+      "missing": [
+        "filer/admin/fileadmin.py:222:13-222#update",
+        "filer/admin/folderadmin.py:192:32-192#none",
+        "filer/admin/folderadmin.py:208:28-208#none",
+        "filer/admin/folderadmin.py:320:27-320#filter",
+        "filer/admin/folderadmin.py:323:27-323#all",
+        "filer/admin/folderadmin.py:374:13-380#order_by",
+        "filer/admin/folderadmin.py:461:32-463#distinct",
+        "filer/admin/folderadmin.py:803:26-803#filter",
+        "filer/admin/folderadmin.py:809:30-809#filter",
+        "filer/fields/file.py:34:28-34#get",
+        "filer/management/commands/filer_check.py:94:21-94#all",
+        "filer/management/commands/filer_check.py:122:24-122#exists",
+        "filer/management/commands/filer_check.py:162:37-162#filter",
+        "filer/management/commands/generate_thumbnails.py:14:15-14#values_list",
+        "filer/management/commands/generate_thumbnails.py:19:25-19#get",
+        "filer/management/commands/import_files.py:34:28-38#get_or_create",
+        "filer/management/commands/import_files.py:42:28-46#get_or_create",
+        "filer/models/filemodels.py:306:16-306#exists",
+        "filer/models/filemodels.py:442:16-442#find_duplicates",
+        "filer/models/virtualitems.py:29:16-29#none",
+        "filer/models/virtualitems.py:61:20-61#filter",
+        "filer/models/virtualitems.py:63:20-63#filter",
+        "filer/models/virtualitems.py:79:16-79#filter",
+        "filer/server/views.py:23:20-23#get",
+        "filer/server/views.py:44:20-44#get"
+      ],
+      "results": {
+        "abstained": 8,
+        "partial": 3,
+        "no-write": 9
+      }
+    },
+    {
+      "name": "django-taggit",
+      "revision": "4e5f7de6922eb859aa94c0ee10d468af1fcd14df",
+      "directory": "taggit",
+      "sourceSha": "bc029bd7f547e370059045e16e85332e651f81c262fec5f653bae2788bb015db",
+      "files": 11,
+      "sites": 19,
+      "sitesSha": "9356a8354e5e2addca6402ea6494c0c7b36717689a10185274da9c0f6411166f",
+      "factsSha": "1aa7823b69163e824713c75160873d2100ed59b41abd5d346e56ab4fab0bee9d",
+      "static": {
+        "unknown": 19
+      },
+      "missing": [
+        "taggit/managers.py:426:14-426#values",
+        "taggit/managers.py:456:22-456#get_for_id",
+        "taggit/managers.py:617:14-619#filter",
+        "taggit/managers.py:778:13-778#get_for_model",
+        "taggit/models.py:176:29-176#get_for_model",
+        "taggit/views.py:32:44-32#get_for_model"
+      ],
+      "results": {
+        "no-write": 9,
+        "partial": 2,
+        "proposed": 1,
+        "abstained": 1
+      }
+    }
+  ],
+  "baseline": [
+    {
+      "id": "filer/admin/clipboardadmin.py:83:22-83#get",
+      "effect": "unknown",
+      "issueId": "unc_32d89c5a040eb87d"
+    },
+    {
+      "id": "filer/admin/clipboardadmin.py:88:18-88#first",
+      "effect": "unknown",
+      "issueId": "unc_0a9c57e90798116c"
+    },
+    {
+      "id": "filer/admin/fileadmin.py:222:13-222#update",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/admin/folderadmin.py:192:32-192#none",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/admin/folderadmin.py:208:28-208#none",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/admin/folderadmin.py:317:29-317#filter",
+      "effect": "unknown",
+      "issueId": "unc_f5c5ed6bdaab1a70"
+    },
+    {
+      "id": "filer/admin/folderadmin.py:320:27-320#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/admin/folderadmin.py:323:27-323#all",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/admin/folderadmin.py:358:17-358#get_read_id_list",
+      "effect": "unknown",
+      "issueId": "unc_446eaf93ceebfcbe"
+    },
+    {
+      "id": "filer/admin/folderadmin.py:374:13-380#order_by",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/admin/folderadmin.py:461:32-463#distinct",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/admin/folderadmin.py:803:26-803#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/admin/folderadmin.py:809:30-809#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/admin/folderadmin.py:1120:22-1120#get",
+      "effect": "unknown",
+      "issueId": "unc_93e32c556966b036"
+    },
+    {
+      "id": "filer/admin/folderadmin.py:1122:21-1126#get_or_create",
+      "effect": "unknown",
+      "issueId": "unc_6a700bf63e29ab72"
+    },
+    {
+      "id": "filer/admin/folderadmin.py:1128:21-1128#filter",
+      "effect": "unknown",
+      "issueId": "unc_8d6d72feb4fd27a0"
+    },
+    {
+      "id": "filer/admin/views.py:33:22-33#get",
+      "effect": "unknown",
+      "issueId": "unc_edb297bf3ea353c0"
+    },
+    {
+      "id": "filer/admin/views.py:82:18-82#get",
+      "effect": "unknown",
+      "issueId": "unc_097ab295d3d61c7f"
+    },
+    {
+      "id": "filer/admin/views.py:83:21-83#get",
+      "effect": "unknown",
+      "issueId": "unc_b792f69daf4fdcf5"
+    },
+    {
+      "id": "filer/admin/views.py:107:21-107#get",
+      "effect": "unknown",
+      "issueId": "unc_dc7e4b2ae1f2aaea"
+    },
+    {
+      "id": "filer/admin/views.py:124:21-124#get",
+      "effect": "unknown",
+      "issueId": "unc_bf874c3cd589422b"
+    },
+    {
+      "id": "filer/fields/file.py:34:28-34#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/fields/folder.py:35:26-35#get",
+      "effect": "unknown",
+      "issueId": "unc_756e693cdc14b739"
+    },
+    {
+      "id": "filer/management/commands/filer_check.py:94:21-94#all",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/management/commands/filer_check.py:122:24-122#exists",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/management/commands/filer_check.py:162:37-162#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/management/commands/generate_thumbnails.py:14:15-14#values_list",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/management/commands/generate_thumbnails.py:19:25-19#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/management/commands/import_files.py:34:28-38#get_or_create",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/management/commands/import_files.py:42:28-46#get_or_create",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/management/commands/import_files.py:69:39-69#get_or_create",
+      "effect": "unknown",
+      "issueId": "unc_bde11c4260c1a71e"
+    },
+    {
+      "id": "filer/models/filemodels.py:306:16-306#exists",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/models/filemodels.py:442:16-442#find_duplicates",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/models/foldermodels.py:59:39-59#values_list",
+      "effect": "unknown",
+      "issueId": "unc_f6e091b24935d943"
+    },
+    {
+      "id": "filer/models/foldermodels.py:61:38-61#values_list",
+      "effect": "unknown",
+      "issueId": "unc_c15bcdee1b586e0e"
+    },
+    {
+      "id": "filer/models/tools.py:15:21-15#get_or_create",
+      "effect": "unknown",
+      "issueId": "unc_751cef511c2e4e3a"
+    },
+    {
+      "id": "filer/models/virtualitems.py:25:16-25#none",
+      "effect": "unknown",
+      "issueId": "unc_84afabb0e708ca60"
+    },
+    {
+      "id": "filer/models/virtualitems.py:29:16-29#none",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/models/virtualitems.py:61:20-61#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/models/virtualitems.py:63:20-63#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/models/virtualitems.py:79:16-79#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/models/virtualitems.py:99:20-99#all",
+      "effect": "unknown",
+      "issueId": "unc_85d449bdf7f26866"
+    },
+    {
+      "id": "filer/models/virtualitems.py:100:16-100#filter",
+      "effect": "unknown",
+      "issueId": "unc_d693793ce8d93358"
+    },
+    {
+      "id": "filer/server/views.py:23:20-23#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "filer/server/views.py:44:20-44#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "taggit/admin.py:55:36-55#get_or_create",
+      "effect": "unknown",
+      "issueId": "unc_6298fab777a67a8d"
+    },
+    {
+      "id": "taggit/admin.py:58:31-58#get",
+      "effect": "unknown",
+      "issueId": "unc_4215018ab9e2e9ec"
+    },
+    {
+      "id": "taggit/admin.py:59:40-59#filter",
+      "effect": "unknown",
+      "issueId": "unc_1fb69c6ff379ac90"
+    },
+    {
+      "id": "taggit/admin.py:61:32-65#exists",
+      "effect": "unknown",
+      "issueId": "unc_941efb41fd0b9c0f"
+    },
+    {
+      "id": "taggit/management/commands/deduplicate_tags.py:18:16-18#all",
+      "effect": "unknown",
+      "issueId": "unc_04b5cd484c3bcde2"
+    },
+    {
+      "id": "taggit/management/commands/deduplicate_tags.py:38:21-38#filter",
+      "effect": "unknown",
+      "issueId": "unc_99b9a62909e1829a"
+    },
+    {
+      "id": "taggit/management/commands/deduplicate_tags.py:42:32-46#exists",
+      "effect": "unknown",
+      "issueId": "unc_57ed8c138bd23004"
+    },
+    {
+      "id": "taggit/management/commands/deduplicate_tags.py:54:20-56#exists",
+      "effect": "unknown",
+      "issueId": "unc_fd2c34e268c3fb77"
+    },
+    {
+      "id": "taggit/management/commands/deduplicate_tags.py:61:21-61#filter",
+      "effect": "unknown",
+      "issueId": "unc_9918991dfa31e8f1"
+    },
+    {
+      "id": "taggit/management/commands/deduplicate_tags.py:73:25-77#delete",
+      "effect": "unknown",
+      "issueId": "unc_f284cec4e74de0c9"
+    },
+    {
+      "id": "taggit/management/commands/deduplicate_tags.py:79:21-83#update",
+      "effect": "unknown",
+      "issueId": "unc_1781ac04fe1ca28d"
+    },
+    {
+      "id": "taggit/management/commands/remove_orphaned_tags.py:10:25-10#filter",
+      "effect": "unknown",
+      "issueId": "unc_2cf5158520444730"
+    },
+    {
+      "id": "taggit/managers.py:426:14-426#values",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "taggit/managers.py:456:22-456#get_for_id",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "taggit/managers.py:617:14-619#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "taggit/managers.py:778:13-778#get_for_model",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "taggit/models.py:176:29-176#get_for_model",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "taggit/views.py:31:20-33#values_list",
+      "effect": "unknown",
+      "issueId": "unc_514b1f9c49c5c187"
+    },
+    {
+      "id": "taggit/views.py:32:44-32#get_for_model",
+      "effect": "unknown",
+      "missing": true
+    }
+  ],
+  "predictionsDigest": "9ff43aca0ce7dc35f294ab4d68f9b00940e9cc78c1cd106dafa7a7289d63aa9d",
+  "results": {
+    "abstained": 9,
+    "partial": 5,
+    "no-write": 18,
+    "proposed": 1
+  },
+  "statusById": {
+    "unc_32d89c5a040eb87d": "abstained",
+    "unc_0a9c57e90798116c": "abstained",
+    "unc_f5c5ed6bdaab1a70": "abstained",
+    "unc_446eaf93ceebfcbe": "abstained",
+    "unc_93e32c556966b036": "abstained",
+    "unc_6a700bf63e29ab72": "partial",
+    "unc_8d6d72feb4fd27a0": "abstained",
+    "unc_edb297bf3ea353c0": "abstained",
+    "unc_097ab295d3d61c7f": "no-write",
+    "unc_b792f69daf4fdcf5": "no-write",
+    "unc_dc7e4b2ae1f2aaea": "no-write",
+    "unc_bf874c3cd589422b": "no-write",
+    "unc_756e693cdc14b739": "abstained",
+    "unc_bde11c4260c1a71e": "partial",
+    "unc_f6e091b24935d943": "no-write",
+    "unc_c15bcdee1b586e0e": "no-write",
+    "unc_751cef511c2e4e3a": "partial",
+    "unc_84afabb0e708ca60": "no-write",
+    "unc_85d449bdf7f26866": "no-write",
+    "unc_d693793ce8d93358": "no-write",
+    "unc_04b5cd484c3bcde2": "no-write",
+    "unc_99b9a62909e1829a": "no-write",
+    "unc_57ed8c138bd23004": "no-write",
+    "unc_fd2c34e268c3fb77": "no-write",
+    "unc_9918991dfa31e8f1": "no-write",
+    "unc_f284cec4e74de0c9": "partial",
+    "unc_1781ac04fe1ca28d": "proposed",
+    "unc_2cf5158520444730": "no-write",
+    "unc_6298fab777a67a8d": "partial",
+    "unc_4215018ab9e2e9ec": "no-write",
+    "unc_1fb69c6ff379ac90": "no-write",
+    "unc_941efb41fd0b9c0f": "no-write",
+    "unc_514b1f9c49c5c187": "abstained"
+  },
+  "votesDigest": "0e52c101bc27818a7f95be0ece40b64997b3e4f514865f69b0ff22e0a32034e4",
+  "answerSha": "21bd76ed7eb2a49d637c3639114326aff7e5fc1c92a9f7da01e640e6051dfc89",
+  "updatesSha": "e301cdbe7b093bb18a817346896223e729b7e753e4dc1e31574b3540cc869fb6",
+  "verifiedContexts": 33,
+  "reviewSha": "0851db7789aacf97c21b1dd01cd76202fa917de2f7b715debbf738dd1e2eb9e4",
+  "reference": {
+    "write": 14,
+    "nonWrite": 50,
+    "unknown": 0
+  },
+  "scores": {
+    "l2": {
+      "effects": {
+        "unknown": 64
+      },
+      "decisions": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 0,
+        "fn": 0,
+        "abstained": 64,
+        "abstainedWrites": 14,
+        "abstainedNonWrites": 50,
+        "coverage": 0,
+        "precision": null,
+        "recall": null,
+        "overallRecall": 0
+      },
+      "targets": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 15,
+        "exact": 0,
+        "wrong": 0,
+        "incomplete": 0,
+        "unverified": 0,
+        "precision": null,
+        "recall": null,
+        "overallRecall": 0
+      },
+      "negativeDecisions": 0,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "filer/admin/fileadmin.py:222:13-222#update",
+        "filer/admin/folderadmin.py:1122:21-1126#get_or_create",
+        "filer/management/commands/import_files.py:34:28-38#get_or_create",
+        "filer/management/commands/import_files.py:42:28-46#get_or_create",
+        "filer/management/commands/import_files.py:69:39-69#get_or_create",
+        "filer/models/tools.py:15:21-15#get_or_create",
+        "taggit/admin.py:55:36-55#get_or_create",
+        "taggit/management/commands/deduplicate_tags.py:73:25-77#delete",
+        "taggit/management/commands/deduplicate_tags.py:79:21-83#update",
+        "taggit/managers.py:617:14-619#filter",
+        "taggit/managers.py:778:13-778#get_for_model",
+        "taggit/models.py:176:29-176#get_for_model",
+        "taggit/views.py:31:20-33#values_list",
+        "taggit/views.py:32:44-32#get_for_model"
+      ],
+      "targetErrors": []
+    },
+    "proposer": {
+      "effects": {
+        "no-write": 25,
+        "unknown": 33,
+        "write": 6
+      },
+      "decisions": {
+        "tp": 6,
+        "fp": 0,
+        "tn": 25,
+        "fn": 0,
+        "abstained": 33,
+        "abstainedWrites": 8,
+        "abstainedNonWrites": 25,
+        "coverage": 0.484375,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.42857142857142855
+      },
+      "targets": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 9,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 5,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.4
+      },
+      "negativeDecisions": 25,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "filer/admin/fileadmin.py:222:13-222#update",
+        "filer/management/commands/import_files.py:34:28-38#get_or_create",
+        "filer/management/commands/import_files.py:42:28-46#get_or_create",
+        "taggit/managers.py:617:14-619#filter",
+        "taggit/managers.py:778:13-778#get_for_model",
+        "taggit/models.py:176:29-176#get_for_model",
+        "taggit/views.py:31:20-33#values_list",
+        "taggit/views.py:32:44-32#get_for_model"
+      ],
+      "targetErrors": []
+    },
+    "reviewer": {
+      "effects": {
+        "unknown": 40,
+        "write": 6,
+        "no-write": 18
+      },
+      "decisions": {
+        "tp": 6,
+        "fp": 0,
+        "tn": 18,
+        "fn": 0,
+        "abstained": 40,
+        "abstainedWrites": 8,
+        "abstainedNonWrites": 32,
+        "coverage": 0.375,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.42857142857142855
+      },
+      "targets": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 9,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 5,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.4
+      },
+      "negativeDecisions": 18,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "filer/admin/fileadmin.py:222:13-222#update",
+        "filer/management/commands/import_files.py:34:28-38#get_or_create",
+        "filer/management/commands/import_files.py:42:28-46#get_or_create",
+        "taggit/managers.py:617:14-619#filter",
+        "taggit/managers.py:778:13-778#get_for_model",
+        "taggit/models.py:176:29-176#get_for_model",
+        "taggit/views.py:31:20-33#values_list",
+        "taggit/views.py:32:44-32#get_for_model"
+      ],
+      "targetErrors": []
+    },
+    "consensusTriage": {
+      "effects": {
+        "unknown": 40,
+        "write": 6,
+        "no-write": 18
+      },
+      "decisions": {
+        "tp": 6,
+        "fp": 0,
+        "tn": 18,
+        "fn": 0,
+        "abstained": 40,
+        "abstainedWrites": 8,
+        "abstainedNonWrites": 32,
+        "coverage": 0.375,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.42857142857142855
+      },
+      "targets": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 9,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 5,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.4
+      },
+      "negativeDecisions": 18,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "filer/admin/fileadmin.py:222:13-222#update",
+        "filer/management/commands/import_files.py:34:28-38#get_or_create",
+        "filer/management/commands/import_files.py:42:28-46#get_or_create",
+        "taggit/managers.py:617:14-619#filter",
+        "taggit/managers.py:778:13-778#get_for_model",
+        "taggit/models.py:176:29-176#get_for_model",
+        "taggit/views.py:31:20-33#values_list",
+        "taggit/views.py:32:44-32#get_for_model"
+      ],
+      "targetErrors": []
+    },
+    "writeCandidates": {
+      "effects": {
+        "unknown": 58,
+        "write": 6
+      },
+      "decisions": {
+        "tp": 6,
+        "fp": 0,
+        "tn": 0,
+        "fn": 0,
+        "abstained": 58,
+        "abstainedWrites": 8,
+        "abstainedNonWrites": 50,
+        "coverage": 0.09375,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.42857142857142855
+      },
+      "targets": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 9,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 5,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.4
+      },
+      "negativeDecisions": 0,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "filer/admin/fileadmin.py:222:13-222#update",
+        "filer/management/commands/import_files.py:34:28-38#get_or_create",
+        "filer/management/commands/import_files.py:42:28-46#get_or_create",
+        "taggit/managers.py:617:14-619#filter",
+        "taggit/managers.py:778:13-778#get_for_model",
+        "taggit/models.py:176:29-176#get_for_model",
+        "taggit/views.py:31:20-33#values_list",
+        "taggit/views.py:32:44-32#get_for_model"
+      ],
+      "targetErrors": []
+    }
+  }
+}

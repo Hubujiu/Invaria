@@ -1,40 +1,48 @@
 # 验收、性能测量和归档复核
 
-[验收看板](evidence/eval-v3.html) · [逐例 JSON](evidence/eval-v3.json) · [性能原始数据](evidence/benchmark.json) · [Saleor 写入复核](../saleor-ai.md) · [Saleor 手工配置](../business-validation.md) · [用例清单](../../compiler/eval/manifest.json)
+[验收看板](evidence/eval-v3.html) · [逐例 JSON](evidence/eval-v3.json) · [本轮性能原始数据](evidence/benchmark-resources.json) · [Saleor 写入复核](../saleor-ai.md) · [跨项目验证](../django-validation.md) · [Saleor 手工配置](../business-validation.md) · [用例清单](../../compiler/eval/manifest.json)
 
 本目录保存本地运行证据，**尚待独立人工审阅**。用例通过只说明给定输入和断言成立。它不能证明所有目标仓库都不存在误报或漏报。时间、加速比和 token 是对本次实现的观测。它们单独显示，不参与默认正确性判定。
 
 ## 本次观测
 
-在 Linux x64、Node.js 24.22.3、Python 3.12.14、Chromium 156 的环境里运行。当前验收的完整输入指纹见[逐例记录](evidence/eval-v3.json)的 `inputs`。独立性能基准和[手工业务记录](evidence/business-saleor.json)保留了 P0 自动化测试的测量值，输入指纹以 `19352ace955e` 开头。
+在 Linux x64、Node.js 24.22.3、Python 3.12.14、Chromium 156 的环境里运行。当前验收的完整输入指纹见[逐例记录](evidence/eval-v3.json)的 `inputs`，以 `83fb0f44958d` 开头。[历史性能基准](evidence/benchmark.json)和[手工业务记录](evidence/business-saleor.json)保留了 P0 自动化测试的测量值，输入指纹以 `19352ace955e` 开头。
 
-本次归档包含 22 个套件、204 个用例。对照 `work` 的 `c8361c2`，原有 182 个用例全部保留，新增 15 个业务绑定用例和 7 个 AI 复核用例。对照 P0 的 `59af3a5` 时，`business-bindings/saleor-dispatch` 的疑点总数从 440 降至 435。严格比较会将该字段变化列在 `stale-miss` 下。[按位置核对](../business-validation.md)确认移除的都是查询选项，管理器改动后仍有 10 个裁决过期。没有降低旧用例的断言或改变比较程序。
+交接提交 `741871be6a40e28b0c2f34aca3f0c33d49de808f` 在新环境重跑了 295 个测试和 22 个套件的 204 个用例。原始写入实验的[评分](evidence/saleor-ai.json)和[候选声明](evidence/saleor-bindings.json)都与交接归档逐字节相同。当前清单有 23 个套件、210 个用例，新增的 [django-resources](../../compiler/eval/suites/django-resources.mjs) 验证双目标归因、依据缺失、配置漂移和导入改向。保留原有用例、断言、比较程序和性能参考值。
 
-本轮 `npm test` 的 295 个测试全部通过，未跳过测试。写入实验另有[固定的 223 个位置](../../compiler/test/saleor/may-write-sites.json)及[独立评分](evidence/saleor-ai.json)。离线测试重建各组预测和分数。全库复现需要指定本地 Saleor Git 目录。
+本轮 `npm test` 通过 433 项，失败 0 项，跳过 0 项。210 个验收用例全部通过。与交接版对照共有 204 例，新增 6 例、移除 0 例。原来的 200 例逐项完全相同，另 4 例只有测量字段变化，涉及增量时间、自检文件数、连续翻页和热更新耗时。编译器自检覆盖 213 个文件，结果为 `review`，没有阻断项。另行插入 3 处架构违规后均被检出。加 `--enforce-budgets` 时严格对比退出码为 1，超出参考值的仍是交接版已有的三项。
+
+更早的 P0 提交 `59af3a5` 与交接版相比，`business-bindings/saleor-dispatch` 的疑点总数从 440 降至 435。严格比较会将该字段变化列在 `stale-miss` 下。[按位置核对](../business-validation.md)确认移除的都是查询选项，管理器改动后仍有 10 个裁决过期。
+
+独立写入实验在[原始 223 个位置](../../compiler/test/saleor/may-write-sites.json)上同时核对[写入位置和资源对](evidence/saleor-resources.json)，另有[库存管理器变更](evidence/saleor-stock-reviewed.json)、[真实版本往返](evidence/saleor-revision-drift.json)和[跨项目核对表](evidence/django-review.html)。离线测试重建各组预测和分数。全库复现需有对应提交的本地 Git 目录。新增模型意见来自隔离的 AI 会话，未调用远程模型 API。
+
+另从 Django 5.2.20 的 182 个测试模型文件独立枚举 [31 个显式指定存储的字段](evidence/django-storage-fields.json)。其中 27 处引用本文件模块级创建的存储实例，L2 关联的 17 处均与独立 AI 标注一致。其余 4 处使用导入的默认代理、传入类或就地构造实例。这组只核对字段归因，单列[抽样范围和复现步骤](../django-validation.md#django-框架的存储字段)。
+
+另外在临时目录做过一次跨版本检查。用交接代码和[发票样例](../../compiler/eval/suites/django-resources.mjs)分别建四个 v3 库，保留旧批准、无写入意见、弃权和待批草稿。新版本普通同步撤回旧批准的写边，预览旧草稿时返回 `STALE_PROPOSAL`。显式重分析时两路测试替身仍只报数据库，四种情况下都只得到部分候选，均未生成写边。再次重分析的请求数为零，增量与全量静态摘要相同。该次检查不计入套件用例数。
 
 固定种子 `1795` 下，200 组增量序列共 1,309 步，含 158 次故障回滚。事实写入、裁决重验、世代提交、报告发布四个故障点分别覆盖 43、41、32、42 次。另有 10 组 53 文件的多语言序列，共 50 步，覆盖改名、平移、换行符和恢复。
 
-### 增量同步（P0 独立性能基准）
+### 增量同步
 
 | 编辑场景 | 重解析文件 | 重链接键 | 增量耗时 | 同一次编辑全量耗时 |
 | --- | ---: | ---: | ---: | ---: |
-| 50 文件，修改 TypeScript 函数体 | 1 | 0 | 19.9 ms | 1,264.2 ms |
-| 50 文件，修改跨语言 ABI | 5 | 1 | 129.9 ms | 1,376.2 ms |
-| 1,250 文件，修改 TypeScript 函数体 | 1 | 0 | 120.9 ms | 1,762.0 ms |
-| 1,250 文件，修改一个导出签名 | 11 | 1 | 118.7 ms | 1,695.8 ms |
-| 10,000 文件、64 MiB，修改一个函数体 | 1 | 0 | 1,015.8 ms | 3,793.3 ms |
+| 50 文件，修改 TypeScript 函数体 | 1 | 0 | 20.7 ms | 1,302.7 ms |
+| 50 文件，修改跨语言 ABI | 5 | 1 | 146.9 ms | 1,314.9 ms |
+| 1,250 文件，修改 TypeScript 函数体 | 1 | 0 | 128.3 ms | 1,786.1 ms |
+| 1,250 文件，修改一个导出签名 | 11 | 1 | 147.2 ms | 1,729.5 ms |
+| 10,000 文件、64 MiB，修改一个函数体 | 1 | 0 | 1,080.7 ms | 3,450.3 ms |
 
-每行的增量与全量事实摘要均一致。1,250 文件的函数体编辑加速比为 14.6 倍，参考值为 15 倍。50 文件的 ABI 改动涉及共用符号表的 5 个 C 与 C++ 文件。容量样例冷启动 5,861.1 ms，超出文件数或字节数限制的请求都被拒绝并保留上一代。
+本轮在归档后单独运行基准，输入指纹与当前验收一致。每行的增量与全量事实摘要均一致。1,250 文件的函数体编辑加速比为 13.9 倍，低于 15 倍参考值。50 文件的 ABI 改动涉及共用符号表的 5 个 C 与 C++ 文件。容量样例冷启动 5,954.7 ms，超出文件数或字节数限制的请求都被拒绝并保留上一代。
 
-1,250 文件项目没有改动时耗时 228.3 ms，包含快照、缓存读取、判定与提交。只改空行时耗时 142.4 ms，重解析 1 份源码，未重跑框架或链接器，复用 47 项配置与存根。
+1,250 文件项目没有改动时耗时 228.7 ms，包含快照、缓存读取、判定与提交。只改空行时耗时 170.8 ms，重解析 1 份源码，未重跑框架或链接器，复用 47 项配置与存根。
 
-### 复用解析进程（P0 独立性能基准）
+### 复用解析进程
 
 | 单文件编辑 | 每次启动进程的中位数 | 复用进程的中位数 | 加速比 |
 | --- | ---: | ---: | ---: |
-| Java | 93.3 ms | 8.1 ms | 11.5 倍 |
-| Python | 63.2 ms | 7.4 ms | 8.5 倍 |
-| SQL | 452.7 ms | 7.3 ms | 62.0 倍 |
+| Java | 137.2 ms | 13.5 ms | 10.2 倍 |
+| Python | 75.9 ms | 12.7 ms | 6.0 倍 |
+| SQL | 575.7 ms | 11.5 ms | 50.1 倍 |
 
 每组的 8 对快照事实摘要均一致，常驻组每种语言只启动 1 个进程。Java 使用当前版本的 Tree-sitter 解析器。该样例没有测量 JVM 启动或全仓构建时间。
 
@@ -52,9 +60,7 @@
 | 上述两项裁决往返 | 129 和 130 | 250 | 均在参考值内 |
 | 20,001 条引用，首条和指定位置 | 87 和 89 | 120 和 95 | 均在参考值内 |
 
-引用用例逐项检查 667 页并验证 12 次跳页，连续扫描耗时约 379 ms。12 MiB、1,000,017 行的检索通过 96 MiB 老生代限制。监听写入后，原 MCP 进程在 780.2 ms 内读到了新世代。该次归档与 Saleor 业务回放并行。编译器自检结果为 `review`，没有阻断项。注入 3 处架构违规后均被检出。
-
-随后 `eval:check` 重跑时，同一监听用例为 369.4 ms。另在有并行任务时交替测量 P0 和 P1 各五次，中位数分别为 551.2 ms 和 537.9 ms。未做空闲环境下的独立性能基准。以上结果不证明时延稳定达标。
+引用用例逐项检查 667 页并验证 12 次跳页，连续扫描耗时 375.2 ms。12 MiB、1,000,017 行的检索通过 96 MiB 老生代限制。监听写入后，原 MCP 进程用 567.4 ms 读到了新世代，高于 500 ms 参考值。交接归档这两项分别为 379.4 ms 和 780.2 ms。交接版当时还在并行回放业务数据。单次时间不代表稳定时延。路由和分诊 token 均与交接归档相同。
 
 ## 如何复现
 
@@ -79,7 +85,10 @@ npm run benchmark
 | --- | --- |
 | `npm test` | Node 测试，包括离线地图、归档看板、CLI 和 MCP 子进程。测试项目在临时目录创建 |
 | `npm run test:business` | 校验固定的 Saleor 库存源码和许可证，调用 CLI 复现完整、部分和过期裁决。扩展样本与历史回放见 [Saleor 实测](../business-validation.md) |
-| `npm run test:saleor-ai -- --saleor <checkout>` | 从指定的本地 Git 库读取固定提交，全量分析 Saleor。逐份校验并回放两路意见，核对 223 处疑点的写入判断和目标，模拟审批并测试两类依据变化。见[复现说明](../saleor-ai.md#如何复现和解读) |
+| `npm run test:saleor-ai -- --saleor <checkout>` | 从指定的本地 Git 库读取固定提交，全量分析 Saleor。逐份校验并回放两路意见，核对 223 处疑点的写入判断和目标，模拟审批并测试三类依据变化。另取 28 处继承模型调用单独试分析。见[复现说明](../saleor-ai.md#如何复现和解读) |
+| `npm run test:saleor-ai -- --saleor <checkout> --prompt-replay` | 用更新后的指令重新取得的 23 对回答单独[复测](evidence/saleor-prompt.json)，同时核对角色协议和上下文。沿用同一组写入与目标断言 |
+| `npm run test:saleor-stock -- --saleor <checkout> --full` | 替换库存管理器，逐一核对原有 33 处访问和 7 处求值的直接归因，比较增量与全量，再还原源码 |
+| `npm run test:django-holdout -- --cohort history` | 按源码独立抽样，保留未匹配的调用。对比写入判断和资源对，包括缺少的目标。见[各批次的源代码和命令](../django-validation.md#复现) |
 | `npm run test:incremental` | 单独运行增量属性测试。可用 `--mixed` 切换至多语言项目。用 `--runs`、`--seed` 指定次数和种子，失败后带上 fast-check 给出的 `--path` 复现收缩后的序列 |
 | `npm run eval:sync` | 校验实际命令、原子操作、内置插件、规则名和用例清单，输出当前指纹。不会改写预期值 |
 | `npm run eval` | 在 `output/` 生成候选 `eval-v3.json` 与 `eval-v3.html`，失败也保留具体用例 |
@@ -99,7 +108,7 @@ npm run benchmark
 | 1 | `atomic-kernel`、`operation-history` | 契约负例、读写隔离、事务回滚、路径保护、存储升级、日志、撤销和导出 |
 | 2 | `plugin-ecosystem`、`static-precision`、`bindings`、`uncertainty-fidelity`、`workers`、`provider-packs` | 外部 ESM 与 stdio 组合、进程复用与故障恢复、框架规则、符号候选、静态路径与反例、12 类疑点、语法错误和源码坐标 |
 | 3 | `polyglot`、`release-history`、`l2-incremental`、`structural-drift`、`incremental-properties` | 多语言、结构和依赖漂移、两级早停、反向失效、ABI、DDL、变体、插件开关、随机多步差分和故障注入 |
-| 4 | `resolution-loop`、`business-bindings`、`ai-bindings`、`reasoning` | 三值表、规则与路径假设、独立模型提案与复核、业务依据和调用方漂移、候选、归因、转人工、撤销、私有入口、未授权写入、回调分级、编译器自检及违反规则的负例 |
+| 4 | `resolution-loop`、`business-bindings`、`ai-bindings`、`django-resources`、`reasoning` | 三值表、规则与路径假设、独立模型提案与复核、文件及数据库目标、业务依据和调用方漂移、候选、归因、转人工、撤销、私有入口、未授权写入、回调分级、编译器自检及违反规则的负例 |
 | 5 | `l3-auto-derive`、`navigation-budget`、`watch-mcp-live`、`integrity` | 入口和拓扑、版本变化、离线交互、长文件检索、大量引用、跨进程世代更新、变异检测 |
 
 用例排序和输入见[清单](../../compiler/eval/manifest.json)，执行逻辑见[套件目录](../../compiler/eval/suites/)。原单语和多语言样例之外，还使用[文档发布](../../examples/review/)和临时生成的不同规模项目。浏览器测试在禁用网络的独立 Chromium 页面载入完整导出 HTML，检查页面错误、请求、状态过滤、源码定位和窄屏布局。它不测试操作系统的默认打开程序或浏览器对 `file://` 的管理策略。
@@ -127,7 +136,7 @@ npm run benchmark
 
 1. 保留上一份已审阅的 JSON，先生成候选，再对比逐例增删和结果变化。新增覆盖无法抵消其他用例失败。若只是改了输入也要查看 `inputsChanged`。
 2. 分开核查静态确定边、错误、未确认目标和裁决来源。对摘要变化重跑相应用例，追溯到具体字段。增量等价校验比较同一版程序的增量和全量；与上一版的事实摘要变化属于另一项检查。
-3. `npm run eval:record` 仅用于本地完整运行，成功时会覆盖归档 JSON 和 HTML。设置 `CI` 或只运行部分阶段时会拒绝记录。不要在持续集成里调用它。独立性能记录可用 `npm run benchmark -- --out docs/gate/evidence/benchmark.json` 更新。
+3. `npm run eval:record` 仅用于本地完整运行，成功时会覆盖归档 JSON 和 HTML。设置 `CI` 或只运行部分阶段时会拒绝记录。不要在持续集成里调用它。独立性能记录可用 `npm run benchmark -- --out output/benchmark.json` 重新取得，对照环境、指纹和结果后再归档。
 4. 再运行 `eval:audit`、`eval:check`、`eval:diff` 和 `test:map:eval`。请另一位审阅者核对清单、测试断言、候选与原归档的逐例差异后再提交。记录动作本身不表示已经获得批准。
 
 输入指纹按相对路径、长度和原始字节覆盖 `compiler/`、`integrations/mcp/`、`examples/`、`scripts/github/`、`.github/workflows/`、静态历史 `docs/gate/evidence/*.bundle`、`invaria.json`、`package.json`、`package-lock.json` 和 `docs/schema-v3.json`。它不包括工作区状态、依赖安装目录、评估结果、根目录说明文档、输出或本地浏览器二进制。归档用于发现内容漂移，不提供数字签名。

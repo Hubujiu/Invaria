@@ -87,6 +87,8 @@ test('same local command gets separate processes, empty homes and independent JS
       assert.deepEqual(row.input.context,context)
       assert.deepEqual(Object.keys(row.input).sort(),['context','instructions','role','schema','version'])
       assert.equal(row.input.schema.additionalProperties,false)
+      assert.match(row.input.instructions,/every affected resource/)
+      assert.match(row.input.instructions,/A missing ID never establishes no-write/)
       assert.deepEqual(row.args,[literal])
       assert(!fs.existsSync(row.cwd))
       rows.push(row)

@@ -4,18 +4,22 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { bus } from '../commands/index.mjs'
+import { analysisProtocol } from '../ai/analysts.mjs'
 import { bindingsFile, gitFiles } from '../core/snapshot.mjs'
 import { digest, group, hash, json, siteOf, stable, strictJSON } from '../core/util.mjs'
-import { djangoDecisions, djangoDependencies } from '../plugins/builtin/frameworks/python.mjs'
+import { decisionsFor, predictions, replay, summarize, updateVotes } from './write-evaluation.mjs'
+import { checkInherited, inheritedSample, scoreInherited, trial } from './saleor-indirect.mjs'
+export { decisionsFor, predictions, replay, summarize } from './write-evaluation.mjs'
 import { fixture } from './helpers.mjs'
 
 const data = name => fs.readFileSync(new URL('./saleor/'+name+'.json',import.meta.url))
 const positions = data('may-write-sites')
-const {saleor,sites,scope,effect,sourceSha256} = JSON.parse(positions)
+const sample = JSON.parse(positions)
+const {saleor,sites,scope,effect,sourceSha256} = sample
 const counts = (rows,key) => Object.fromEntries([...group(rows,key)].map(([k,v])=>[k,v.length]))
 const byId = rows => new Map(rows.map(row=>[row.id,row]))
 
-function sources(checkout) {
+export function sources(checkout) {
   assert(checkout,'Pass --saleor PATH to a local Git repository containing '+saleor)
   const names = execFileSync('git',['--no-replace-objects','-C',checkout,'ls-tree','-r','--name-only','-z',saleor,'--','saleor'],
     {encoding:'utf8',env:{...process.env,GIT_NO_LAZY_FETCH:'1'}})
@@ -34,20 +38,6 @@ const identity = row => stable([row.site,row.enclosing,row.expression,row.method
 const operation = row => stable([siteOf(row.memberSite ?? row),row.enclosing ?? row.from,
   row.kind,row.method,row.target ?? row.binding])
 
-function decisionsFor(facts) {
-  const imports = group(facts.imports,d=>d.file)
-  const declarations = group(facts.anchors.filter(a=>a.kind==='decl-anchor'),a=>a.file)
-  const declared = file=>declarations.get(file) ?? []
-  const decisions = []
-  for (const [file,anchors] of group(facts.anchors,a=>a.file)) {
-    const imported = (imports.get(file) ?? []).flatMap(d=>declared(d.target))
-    const extra = djangoDependencies({file,anchors,imported})
-    imported.push(...extra.flatMap(declared))
-    decisions.push(...djangoDecisions({file,anchors,imported}))
-  }
-  return decisions
-}
-
 export function matchSites(input,decisions,issues) {
   const byCall = group(decisions,identity), pending = group(issues,position)
   return input.map(site=>{
@@ -58,7 +48,7 @@ export function matchSites(input,decisions,issues) {
     if (d.kind==='lazy') return {id,effect:d.reason==='row-lock-option'?'lock':'query'}
     if (d.kind==='read') return {id,effect:'read'}
     assert.equal(d.kind,'uncertain',id)
-    const unresolved = pending.get(position(d))
+    const unresolved = pending.get(position(d))?.filter(u=>!u.subject.evaluation)
     assert.equal(unresolved?.length,1,'Missing or ambiguous uncertainty '+id)
     const [issue] = unresolved
     assert.equal(issue.subject.targetSymbol,d.target,id)
@@ -81,46 +71,61 @@ async function inventory(run) {
   const ids = baseline.filter(row=>row.issueId).map(row=>row.issueId)
   assert.equal(new Set(ids).size,ids.length)
   const outside = issues.filter(u=>!ids.includes(u.id)).map(({id,site})=>({id,site}))
-  return {baseline,inventory:{
+  const inherited = matchSites(inheritedSample.sites,decisions,issues)
+  // Keep the original denominator intact. No new alert disappears into
+  // a count: every additional position requires its own frozen review.
+  assert.deepEqual(outside.map(r=>r.id).sort(),inherited.flatMap(r=>r.issueId ?? []).sort(),
+    'New cross-boundary may-write sites need independent review')
+  const hinted = new Set(issues.flatMap(u=>u.relatedResources ?? []))
+  const fields = facts.resources.flatMap(r=>(r.fileFields ?? []).filter(f=>hinted.has(f.storage))
+    .map(f=>({model:r.id,...f})))
+  const stores = facts.resources.filter(r=>hinted.has(r.id))
+  assert(!facts.accesses.some(a=>hinted.has(a.binding)),'A storage declaration does not prove any access')
+  return {baseline,inherited,inventory:{
     files:facts.files.length,parseErrors:facts.parseErrors.length,accesses:counts(facts.accesses,a=>a.kind),
     django:counts(decisions,d=>d.kind),verifiedAccesses:terminals.length,
     crossBoundaryMayWrite:issues.length,outsideCohort:outside,
+    storage:{fields,stores,sites:issues.filter(u=>u.relatedResources?.length).map(u=>u.id)},
     originalSites:sites.length,originalFiles:new Set(sites.map(s=>s.site.file)).size,
     matched:counts(baseline,r=>r.effect),
     remapped:baseline.filter(r=>r.issueId && r.issueId!==r.id).map(({id,issueId})=>({id,issueId}))
   }}
 }
 
-export function replay(rows,ids) {
-  const answers = byId(rows)
-  assert.equal(answers.size,rows.length)
-  assert.deepEqual([...answers.keys()].sort(),[...ids].sort(),'Replay requires exactly the pending issue IDs')
-  const checked = new Set()
-  const analyst = role => ({
-    id:'saleor-replay-'+role,
-    async analyze(context) {
-      const {id} = context.issue, row = answers.get(id)
-      assert.equal(digest(context),row?.contextDigest,'Changed AI context '+id)
-      assert(!checked.has(role+id))
-      checked.add(role+id)
-      return structuredClone(row[role])
-    }
-  })
-  return {analysts:{proposer:analyst('proposer'),reviewer:analyst('reviewer')},
-    // analyzeBatch isolates provider failures. Fail the benchmark if a context
-    // drifted instead of quietly reporting a provider failure as abstention.
-    verify() {
-      for (const id of ids) for (const role of ['proposer','reviewer'])
-        assert(checked.has(role+id),'Missing or changed AI context '+id+' for '+role)
-    }}
+export function frozenSaleorVotes() {
+  const answersSha256 = {
+    'ai-answers':'03102d65ce47918337df064f73d88ddf257f841a28715df5d661ddfebbde9f6a',
+    'storage-answers':'d3e950e2031cc2a65945d2969ac8cae69f8d0298075e2002cda4e054f6a881eb'
+  }
+  const read = name=>{
+    const raw = data(name)
+    assert.equal(hash(raw),answersSha256[name])
+    return strictJSON(raw.toString())
+  }
+  const original = read('ai-answers').sites
+  const configured = read('storage-answers')
+  assert.deepEqual([original.length,configured.length],[23,5])
+  const answers = updateVotes(original,configured)
+  return {answers,answersSha256}
 }
 
-async function generate(root,baseline,live) {
+// A separate paired trial used the updated instructions at every site.
+// Never backfill its missing or changed inputs with older answers.
+export function promptVotes() {
+  const raw = data('prompt-answers')
+  const sha = hash(raw)
+  assert.equal(sha,'7992fbe93931cc9d1fe51ebf8f3fc72d99f78d3047a2e22e5a5c99497e35109e')
+  const {answers,protocolDigest} = strictJSON(raw.toString())
+  assert.equal(protocolDigest,digest(['proposer','reviewer'].map(analysisProtocol)))
+  assert.equal(answers.length,23)
+  return {answers,answersSha256:{'prompt-answers':sha},protocolDigest}
+}
+
+async function generate(root,baseline,live,repeatPrompt) {
   const original = new Map(baseline.filter(r=>r.issueId).map(r=>[r.issueId,r.id]))
   const ids = [...original.keys()]
-  const raw = live ? undefined : data('ai-answers')
-  if (!live) assert.equal(hash(raw),'03102d65ce47918337df064f73d88ddf257f841a28715df5d661ddfebbde9f6a')
-  const playback = live ? undefined : replay(strictJSON(raw.toString()).sites,ids)
+  const frozen = live ? undefined : repeatPrompt ? promptVotes() : frozenSaleorVotes()
+  const playback = live ? undefined : replay(frozen.answers,ids)
   const batch = await bus.dispatch('bindings generate',{ids,limit:512},{root,analysts:playback?.analysts})
   playback?.verify()
   assert.deepEqual(batch.items.map(i=>i.id).sort(),[...ids].sort())
@@ -132,7 +137,8 @@ async function generate(root,baseline,live) {
   if (rules.length) assert.deepEqual(JSON.parse(fs.readFileSync(file)),{version:1,bindings:rules})
   else assert(!fs.existsSync(file))
   return {batch,analysis:{
-    mode:live?'live':'replay',...(!live && {answersSha256:hash(raw),verifiedContexts:ids.length}),
+    mode:live?'live':'replay',...(!live && {answersSha256:frozen.answersSha256,verifiedContexts:ids.length}),
+    ...(repeatPrompt && {protocolDigest:frozen.protocolDigest}),
     results:batch.counts,generated:rules.length,
     originalIdsByStatus:Object.fromEntries([...group(batch.items,i=>i.status)].map(
       ([status,items])=>[status,items.map(i=>original.get(i.id))])),
@@ -157,20 +163,30 @@ async function approve(run,before,batch) {
     assert.equal(generationId,before.generationId)
     assert.deepEqual(items.map(i=>i.bindingId).sort(),[...batch.generated].sort())
     assert(items.every(i=>i.before==='pending' && i.analysis))
+    assert(items.every(i=>i.kind!=='write' || i.status!=='resolved' || i.humanRequired))
     after = await run('bindings import',{generationId,reviewDigest,actorId:'saleor-benchmark-simulation'})
     assert.equal(after.change.reviewDigest,reviewDigest)
     assert.deepEqual(after.change.imported.sort(),items.map(i=>i.uncertaintyId).sort())
   }
   assert.equal(after.factsSha,before.factsSha)
   const {model} = await run('model')
+  const {projection} = await run('projection')
+  const relations = group(projection.topology.edges.filter(e=>e.uncertaintyId),e=>e.uncertaintyId)
   const issues = byId(model.uncertainties)
   const accesses = group(model.accesses,a=>a.uncertaintyId)
   const writes = new Map()
   for (const {id,rule} of batch.items) {
     const u = issues.get(id), edges = accesses.get(id) ?? []
+    const projected = relations.get(id) ?? []
     assert.equal(u.staticTruth,'unknown')
     assert.equal(u.status,rule ? (rule.complete?'resolved':'partial') : 'pending')
     if (u.status==='partial') assert.deepEqual(u.businessTargets,rule.targets)
+    if (u.status!=='resolved') {
+      assert.deepEqual(projected.map(e=>[e.kind,e.status]),[['uncertainty',u.status]])
+    } else if (rule.kind!=='call') {
+      assert.deepEqual(projected.map(e=>e.target).sort(),[...rule.targets].sort())
+      assert(projected.every(e=>e.kind===rule.kind && e.provenance==='human' && e.bindingId===rule.id))
+    }
     if (u.status!=='resolved' || rule.kind==='call') {
       assert.deepEqual(edges,[])
       continue
@@ -192,51 +208,15 @@ async function approve(run,before,batch) {
     simulated:!!preview,generationBefore:before.generationId,generationAfter:after.generationId,
     reviewDigest:preview?.reviewDigest,humanRequired:preview ? preview.items.filter(i=>i.humanRequired).length : 0,
     resolved:after.change?.resolved ?? 0,partial:after.change?.partial ?? 0,
-    writeSites:writes.size,factsShaUnchanged:true,verdict:after.verdict,staticTruth:after.builds[0].staticTruth,
+    writeSites:writes.size,checkedInProjection:batch.items.length,factsShaUnchanged:true,verdict:after.verdict,staticTruth:after.builds[0].staticTruth,
     accesses:model.accesses.length,diagnostics:model.diagnostics.length
   }}
-}
-
-// 'no-write' has meaning only in the opinion columns. A negative opinion
-// cannot establish a read, remove a pending issue, or supply an access edge.
-export function predictions(baseline,items,writes) {
-  const votes = byId(items)
-  const opinion = a => a?.effect==='no-write' ? {effect:'no-write'} :
-    a?.effect==='write' ? {effect:'write',writeTargets:a.targets,targetsComplete:a.complete} : {effect:'unknown'}
-  const combine = decide => baseline.map(({issueId,...row})=>{
-    if (!issueId) return row
-    const item = votes.get(issueId)
-    assert(item,'No result for '+issueId)
-    return {...row,...decide(item)}
-  })
-  const candidate = ({rule}) => rule?.kind==='write' ?
-    {effect:'write',writeTargets:rule.targets,targetsComplete:rule.complete} : {effect:'unknown'}
-  return {
-    l2:combine(()=>({})),
-    proposer:combine(i=>opinion(i.proposal)),
-    reviewer:combine(i=>opinion(i.review)),
-    consensusTriage:combine(i=>i.status==='no-write'?{effect:'no-write'}:candidate(i)),
-    writeCandidates:combine(candidate),
-    accepted:combine(({id})=>writes.has(id)?{effect:'write',writeTargets:writes.get(id)}:{effect:'unknown'})
-  }
-}
-
-export function summarize(rows,score) {
-  // The reference scorer accepts three negative effects. Use one solely for
-  // binary scoring and omit its byEffect table, preserving the actual votes.
-  const binary = rows.map(s=>s.effect==='no-write'?{id:s.id,effect:'query'}:s)
-  const {decisions,targets,errors} = score(binary)
-  const ids = predicate=>errors.filter(predicate).map(e=>e.id)
-  return {effects:counts(rows,r=>r.effect),decisions,targets,negativeDecisions:decisions.tn+decisions.fn,
-    falsePositives:ids(e=>e.decision==='fp'),falseNegatives:ids(e=>e.decision==='fn'),
-    abstainedWrites:ids(e=>e.reason==='abstained' && e.expected.length),
-    targetErrors:errors.filter(e=>e.missing?.length || e.extra?.length || e.unreported?.length || e.unverified?.length)}
 }
 
 // Only the pinned replay is a regression gate. Re-recording a consistent
 // but less accurate archive may not silently change the expected results.
 // Keep these expectations separate from inference and the reference scorer.
-export function verifyReplay(scores) {
+export function verifyReplay(scores,resources=false) {
   const triage = [24,199,5]
   for (const [name,[tp,tn,partial]] of Object.entries({
     l2:[18,182,0],proposer:triage,reviewer:triage,consensusTriage:triage,
@@ -248,8 +228,9 @@ export function verifyReplay(scores) {
     assert.deepEqual(targetErrors,[],name+' incorrect write targets')
     assert.deepEqual([d.tp,d.tn,d.fp,d.fn,d.abstainedWrites,d.abstainedNonWrites],
       [tp,tn,0,0,24-tp,199-tn],name+' decision coverage')
-    assert.deepEqual([t.tp,t.fp,t.fn,t.exact,t.incomplete,t.wrong,t.unverified],
-      [tp,0,0,tp-partial,partial,0,0],name+' write target coverage')
+    const pairs = resources && tp===24 ? 29 : tp
+    assert.deepEqual([t.tp,t.fp,t.fn,t.exact,t.incomplete,t.wrong,t.unverified,t.abstained],
+      [pairs,0,0,tp-partial,partial,0,0,(resources ? 29 : 24)-pairs],name+' write target coverage')
   }
 }
 
@@ -344,44 +325,83 @@ async function writeChange(root,put,files,baseline) {
     restored:{results:restored.reanalysis.counts,stale:restored.stale.length,remainingWriteEdges:0}}
 }
 
-export async function validateSaleorAI(checkout,live=false,bindingsOut) {
+// Change a single optional backend, keeping every writer and its SQL model
+// fixed. Simulate an unavailable provider only for this negative control.
+async function storageChange(root,put,files,batch) {
+  const file = 'saleor/settings.py', option = '"saleor.core.storages.S3MediaPrivateStorage"'
+  assert.equal(files[file].split(option).length,2)
+  const ids = batch.items.filter(i=>i.status==='partial').map(i=>i.id).sort()
+  assert.equal(ids.length,5)
+  const calls = []
+  const analysts = Object.fromEntries(['proposer','reviewer'].map(role=>[role,{id:role,async analyze(context) {
+    calls.push([context.issue.id,role,context.issue.storageHints?.some(h=>h.incomplete)])
+    throw Error('offline negative control')
+  }}]))
+  put({[file]:files[file].replace(option,'choose_backend()')})
+  const changed = await bus.dispatch('sync',{reanalyze:true},{root,analysts})
+  assert.deepEqual([...changed.stale].sort(),ids)
+  assert.deepEqual(changed.reanalysis.counts,{failed:5})
+  assert.equal(changed.reanalysis.written,false)
+  assert.deepEqual(calls.sort(),ids.flatMap(id=>['proposer','reviewer'].map(role=>[id,role,true])))
+  const inspect = async()=>{
+    const {model} = await bus.dispatch('model',{},{root})
+    const stale = model.uncertainties.filter(u=>ids.includes(u.id))
+    assert.equal(stale.length,5)
+    assert(stale.every(u=>u.status==='stale' && u.resolution.previousStatus==='partial'))
+    assert(!model.accesses.some(a=>ids.includes(a.uncertaintyId)))
+  }
+  await inspect()
+  put({[file]:files[file]})
+  await bus.dispatch('sync',{},{root})
+  await inspect()
+  return {file,mutation:'One literal backend replaced by an unresolved call',ids,
+    forcedProviderFailure:true,reanalysis:changed.reanalysis.counts,stale:ids.length,afterRestore:{stale:ids.length,writeEdges:0}}
+}
+
+export async function validateSaleorAI(checkout,live=false,bindingsOut,repeatPrompt=false) {
   assert.equal(typeof live,'boolean')
+  assert(!(live && repeatPrompt),'--prompt-replay cannot be combined with --live')
+  const controls = !live && !repeatPrompt
+  const mode = live ? ' --live' : repeatPrompt ? ' --prompt-replay' : ''
   const {files,bytes} = sources(checkout)
-  const {outputs,bindings,...report} = await fixture(files,async (root,put)=>{
+  checkInherited(files,sample)
+  const {outputs,bindings,additional,...report} = await fixture(files,async (root,put)=>{
     const run = (name,args={})=>bus.dispatch(name,args,{root})
     const before = await run('sync',{src:'saleor'})
-    const {baseline,inventory:summary} = await inventory(run)
-    const {batch,analysis} = await generate(root,baseline,live)
+    const {baseline,inherited,inventory:summary} = await inventory(run)
+    // Both alternate modes cover only the original 23 requests. The
+    // inherited sample and change experiments retain their own readers.
+    const additional = controls ? await trial(root,inherited) : undefined
+    const {batch,analysis} = await generate(root,baseline,live,repeatPrompt)
     const {writes,approval} = await approve(run,before,batch)
     const outputs = predictions(baseline,batch.items,writes)
     const bindings = batch.written ? fs.readFileSync(path.join(root,bindingsFile)) : null
-    const counterfactual = live ? undefined : await drift(root,put,files,writes)
-    const addedWrite = live ? undefined : await writeChange(root,put,files,baseline)
+    const counterfactual = controls ? await drift(root,put,files,writes) : undefined
+    const addedWrite = controls ? await writeChange(root,put,files,baseline) : undefined
+    const storageDrift = controls ? await storageChange(root,put,files,batch) : undefined
     const {verdict,staticTruth,calls,uncertainties,diagnostics} = before.builds[0]
-    return {saleor,command:'node --max-old-space-size=8192 compiler/test/validate-saleor-ai.mjs --saleor <checkout>'+(live?' --live':''),
+    return {saleor,command:'node --max-old-space-size=8192 compiler/test/validate-saleor-ai.mjs --saleor <checkout>'+mode,
       snapshotSha:before.snapshotSha,pluginsSha:before.pluginsSha,factsSha:before.factsSha,sourceSha256,sitesSha256:hash(positions),
       inventory:{...summary,bytes,verdict,staticTruth,calls,uncertainties,diagnostics},
       analysis:{...analysis,...(bindings && {bindingsSha256:hash(bindings)})},approval,
-      ...(counterfactual && {counterfactual,addedWrite}),predictionsDigest:digest(outputs),baseline,outputs,bindings}
+      ...(counterfactual && {counterfactual,addedWrite,storageDrift}),predictionsDigest:digest(outputs),baseline,outputs,bindings,additional}
   })
   // Open the independent labels only after all predictions have been made
   // and fingerprinted, with the analyzer and both analysts out of scope.
-  const {saleorReference,scoreSaleor} = await import('./saleor-reference.mjs')
+  const {saleorReference,scoreSaleorResources} = await import('./saleor-reference.mjs')
   assert.equal(saleorReference.sitesSha256,report.sitesSha256)
-  const {reference} = scoreSaleor([])
-  const scores = Object.fromEntries(Object.entries(outputs).map(([name,rows])=>[name,summarize(rows,scoreSaleor)]))
-  if (!live) {
-    verifyReplay(scores)
-    assert.deepEqual(report.inventory.outsideCohort,[],'New cross-boundary may-write sites need independent review')
-  }
+  const {reference,targets} = scoreSaleorResources([])
+  const scores = Object.fromEntries(Object.entries(outputs).map(([name,rows])=>[name,summarize(rows,scoreSaleorResources)]))
+  if (!live) verifyReplay(scores,true)
+  if (controls) report.inherited = scoreInherited(additional)
   if (bindingsOut && bindings) fs.writeFileSync(bindingsOut,bindings)
-  return {...report,reviewSha256:saleorReference.reviewSha256,originalWarnings:reference,scores}
+  return {...report,reviewSha256:saleorReference.reviewSha256,originalWarnings:reference,siteResourcePairs:targets.abstained,scores}
 }
 
 if (import.meta.main) {
   const {values} = parseArgs({options:{saleor:{type:'string'},out:{type:'string'},
-    'bindings-out':{type:'string'},live:{type:'boolean'}}})
-  const report = await validateSaleorAI(values.saleor,values.live,values['bindings-out'])
+    'bindings-out':{type:'string'},live:{type:'boolean'},'prompt-replay':{type:'boolean'}}})
+  const report = await validateSaleorAI(values.saleor,values.live,values['bindings-out'],values['prompt-replay'])
   if (values.out) fs.writeFileSync(values.out,json(report))
   process.stdout.write(json(report))
   if (report.analysis.results.failed) process.exitCode = 2

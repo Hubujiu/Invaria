@@ -1,0 +1,1329 @@
+{
+  "mode": "replay",
+  "runs": [
+    {
+      "name": "django-guardian",
+      "revision": "4120d00c28c1b6d3bacb988f6db86bacf91ed0f1",
+      "directory": "guardian",
+      "sourceSha": "582c4883f608f0e23a5aa038cc1159a936b4a4e7bab34ff627a138868afcedf9",
+      "files": 27,
+      "sites": 75,
+      "sitesSha": "00ada3b1a2946ee234f54eedeeeb1711a86455354fdeab8fa49f17a226d7ea31",
+      "factsSha": "9c750a3c26516f4c033c4be07df62dde7736409681b52063b33470cd3dc6f682",
+      "members": 93,
+      "unmatchedMembers": 93,
+      "static": {
+        "unknown": 93
+      },
+      "missing": [
+        "guardian/__init__.py:39:59-39#assign_perm",
+        "guardian/__init__.py:40:59-40#remove_perm",
+        "guardian/__init__.py:51:60-51#assign_perm",
+        "guardian/__init__.py:52:60-52#remove_perm",
+        "guardian/admin.py:495:20-495#get",
+        "guardian/admin.py:509:21-509#get",
+        "guardian/backends.py:43:20-43#get",
+        "guardian/core.py:94:12-94#is_generic",
+        "guardian/core.py:113:12-113#is_generic",
+        "guardian/core.py:128:20-128#filter",
+        "guardian/core.py:138:20-138#filter",
+        "guardian/core.py:168:21-168#values_list",
+        "guardian/core.py:198:36-198#values_list",
+        "guardian/core.py:212:12-212#is_generic",
+        "guardian/core.py:228:16-228#is_generic",
+        "guardian/core.py:235:29-235#select_related",
+        "guardian/core.py:236:30-236#select_related",
+        "guardian/core.py:239:21-239#select_related",
+        "guardian/core.py:281:17-281#filter",
+        "guardian/core.py:282:17-282#filter",
+        "guardian/core.py:287:17-287#filter",
+        "guardian/ctypes.py:28:12-28#get_for_model",
+        "guardian/management/__init__.py:32:9-32#get",
+        "guardian/managers.py:36:26-36#get",
+        "guardian/managers.py:62:26-62#get",
+        "guardian/managers.py:79:9-79#bulk_create",
+        "guardian/managers.py:89:26-89#get",
+        "guardian/managers.py:106:16-106#bulk_create",
+        "guardian/mixins.py:254:16-254#assign_perm",
+        "guardian/mixins.py:258:16-258#remove_perm",
+        "guardian/mixins.py:264:16-264#assign_perm",
+        "guardian/mixins.py:268:16-268#remove_perm",
+        "guardian/shortcuts.py:52:12-52#get",
+        "guardian/shortcuts.py:127:20-127#get",
+        "guardian/shortcuts.py:145:20-145#bulk_assign_perm",
+        "guardian/shortcuts.py:148:20-148#bulk_assign_perm",
+        "guardian/shortcuts.py:153:20-153#assign_perm_to_many",
+        "guardian/shortcuts.py:156:20-156#assign_perm_to_many",
+        "guardian/shortcuts.py:160:16-160#assign_perm",
+        "guardian/shortcuts.py:164:16-164#assign_perm",
+        "guardian/shortcuts.py:201:20-201#get",
+        "guardian/shortcuts.py:215:20-215#bulk_remove_perm",
+        "guardian/shortcuts.py:218:20-218#bulk_remove_perm",
+        "guardian/shortcuts.py:222:16-222#remove_perm",
+        "guardian/shortcuts.py:226:16-226#remove_perm",
+        "guardian/shortcuts.py:276:12-276#filter",
+        "guardian/shortcuts.py:324:12-324#is_generic",
+        "guardian/shortcuts.py:333:30-335#values_list",
+        "guardian/shortcuts.py:343:16-343#is_generic",
+        "guardian/shortcuts.py:359:17-359#distinct",
+        "guardian/shortcuts.py:420:12-420#is_generic",
+        "guardian/shortcuts.py:428:30-430#values_list",
+        "guardian/shortcuts.py:438:16-438#distinct",
+        "guardian/shortcuts.py:442:14-442#prefetch_related",
+        "guardian/shortcuts.py:443:12-443#is_generic",
+        "guardian/shortcuts.py:636:9-636#filter",
+        "guardian/shortcuts.py:642:8-642#is_generic",
+        "guardian/shortcuts.py:659:70-659#filter",
+        "guardian/shortcuts.py:660:12-660#is_generic",
+        "guardian/shortcuts.py:829:9-829#filter",
+        "guardian/shortcuts.py:833:8-833#is_generic",
+        "guardian/shortcuts.py:898:12-898#is_generic",
+        "guardian/utils.py:50:12-50#get",
+        "guardian/utils.py:63:12-63#get",
+        "guardian/utils.py:266:17-266#order_by",
+        "guardian/utils.py:267:17-267#order_by",
+        "guardian/utils.py:283:22-283#count",
+        "guardian/utils.py:284:23-284#count",
+        "guardian/utils.py:300:22-300#count",
+        "guardian/utils.py:315:17-315#order_by",
+        "guardian/utils.py:333:17-333#delete",
+        "guardian/utils.py:345:27-345#count",
+        "guardian/utils.py:362:21-362#order_by",
+        "guardian/utils.py:380:21-380#delete",
+        "guardian/utils.py:438:20-438#is_generic"
+      ],
+      "results": {}
+    },
+    {
+      "name": "django-auditlog",
+      "revision": "d87b92923ee253317a6ff81b9b3a5cd4bb6e47a8",
+      "directory": "auditlog",
+      "sourceSha": "f17c5612f20c78e6ce0cb3c35dd789fa19123789d0e84a4bdc0cb0d93e7a3bde",
+      "files": 21,
+      "sites": 12,
+      "sitesSha": "a84c6e703268da89f49d4b3866a368d285f5fb9b76ad9d294d60cf9047cabb35",
+      "factsSha": "bd3c732cc7116ae40f69b7261a990c94cf7bcb30e263f420e4735d6ac50a58f1",
+      "members": 15,
+      "unmatchedMembers": 5,
+      "static": {
+        "query": 3,
+        "write": 1,
+        "unknown": 11
+      },
+      "missing": [
+        "auditlog/models.py:56:33-56#get_for_model",
+        "auditlog/models.py:102:33-102#get_for_model",
+        "auditlog/models.py:146:24-146#get_for_model",
+        "auditlog/models.py:166:24-166#get_for_model",
+        "auditlog/models.py:204:24-204#get_for_model"
+      ],
+      "results": {
+        "no-write": 3,
+        "partial": 3
+      }
+    }
+  ],
+  "baseline": [
+    {
+      "id": "guardian/__init__.py:39:59-39#assign_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/__init__.py:40:59-40#remove_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/__init__.py:51:60-51#assign_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/__init__.py:52:60-52#remove_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/admin.py:495:20-495#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/admin.py:509:21-509#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/backends.py:43:20-43#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/core.py:94:12-94#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/core.py:113:12-113#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/core.py:128:20-128#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/core.py:138:20-138#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/core.py:168:21-168#values_list",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/core.py:168:21-168#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/core.py",
+            "line": 168,
+            "column": 40,
+            "end": 168
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/core.py:198:36-198#values_list",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/core.py:198:36-198#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/core.py",
+            "line": 198,
+            "column": 55,
+            "end": 198
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/core.py:212:12-212#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/core.py:228:16-228#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/core.py:235:29-235#select_related",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/core.py:235:29-235#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/core.py",
+            "line": 235,
+            "column": 43,
+            "end": 235
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/core.py:236:30-236#select_related",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/core.py:236:30-236#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/core.py",
+            "line": 236,
+            "column": 50,
+            "end": 236
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/core.py:239:21-239#select_related",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/core.py:239:21-239#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/core.py",
+            "line": 239,
+            "column": 41,
+            "end": 239
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/core.py:281:17-281#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/core.py:282:17-282#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/core.py:287:17-287#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/ctypes.py:28:12-28#get_for_model",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/management/__init__.py:32:9-32#get",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/management/__init__.py:32:9-32#using",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/management/__init__.py",
+            "line": 32,
+            "column": 22,
+            "end": 32
+          }
+        },
+        {
+          "id": "guardian/management/__init__.py:32:9-32#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/management/__init__.py",
+            "line": 32,
+            "column": 45,
+            "end": 32
+          }
+        },
+        {
+          "id": "guardian/management/__init__.py:32:9-32#only",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/management/__init__.py",
+            "line": 32,
+            "column": 62,
+            "end": 32
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/managers.py:36:26-36#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/managers.py:62:26-62#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/managers.py:79:9-79#bulk_create",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/managers.py:89:26-89#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/managers.py:106:16-106#bulk_create",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/mixins.py:254:16-254#assign_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/mixins.py:258:16-258#remove_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/mixins.py:264:16-264#assign_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/mixins.py:268:16-268#remove_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:52:12-52#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:127:20-127#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:145:20-145#bulk_assign_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:148:20-148#bulk_assign_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:153:20-153#assign_perm_to_many",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:156:20-156#assign_perm_to_many",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:160:16-160#assign_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:164:16-164#assign_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:201:20-201#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:215:20-215#bulk_remove_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:218:20-218#bulk_remove_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:222:16-222#remove_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:226:16-226#remove_perm",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:276:12-276#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:324:12-324#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:333:30-335#values_list",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/shortcuts.py:333:30-333#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/shortcuts.py",
+            "line": 333,
+            "column": 49,
+            "end": 333
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/shortcuts.py:343:16-343#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:359:17-359#distinct",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/shortcuts.py:359:17-359#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/shortcuts.py",
+            "line": 359,
+            "column": 37,
+            "end": 359
+          }
+        },
+        {
+          "id": "guardian/shortcuts.py:359:17-359#values_list",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/shortcuts.py",
+            "line": 359,
+            "column": 70,
+            "end": 359
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/shortcuts.py:420:12-420#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:428:30-430#values_list",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/shortcuts.py:428:30-428#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/shortcuts.py",
+            "line": 428,
+            "column": 49,
+            "end": 428
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/shortcuts.py:438:16-438#distinct",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/shortcuts.py:438:16-438#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/shortcuts.py",
+            "line": 438,
+            "column": 40,
+            "end": 438
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/shortcuts.py:442:14-442#prefetch_related",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/shortcuts.py:442:14-442#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/shortcuts.py",
+            "line": 442,
+            "column": 34,
+            "end": 442
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/shortcuts.py:443:12-443#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:636:9-636#filter",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/shortcuts.py:636:9-636#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/shortcuts.py",
+            "line": 636,
+            "column": 28,
+            "end": 636
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/shortcuts.py:642:8-642#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:659:70-659#filter",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:660:12-660#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:829:9-829#filter",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/shortcuts.py:829:9-829#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/shortcuts.py",
+            "line": 829,
+            "column": 29,
+            "end": 829
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/shortcuts.py:833:8-833#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/shortcuts.py:898:12-898#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/utils.py:50:12-50#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/utils.py:63:12-63#get",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/utils.py:266:17-266#order_by",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/utils.py:267:17-267#order_by",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/utils.py:283:22-283#count",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/utils.py:284:23-284#count",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/utils.py:300:22-300#count",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/utils.py:315:17-315#order_by",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/utils.py:333:17-333#delete",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/utils.py:333:17-333#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/utils.py",
+            "line": 333,
+            "column": 46,
+            "end": 333
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/utils.py:345:27-345#count",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/utils.py:362:21-362#order_by",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "guardian/utils.py:380:21-380#delete",
+      "effect": "unknown",
+      "missing": true,
+      "prefixes": [
+        {
+          "id": "guardian/utils.py:380:21-380#filter",
+          "effect": "unknown",
+          "missing": true,
+          "memberSite": {
+            "file": "guardian/utils.py",
+            "line": 380,
+            "column": 51,
+            "end": 380
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian/utils.py:438:20-438#is_generic",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "auditlog/management/commands/auditlogflush.py:64:23-64#all",
+      "effect": "query"
+    },
+    {
+      "id": "auditlog/management/commands/auditlogmigratejson.py:82:16-84#exclude",
+      "effect": "query",
+      "prefixes": [
+        {
+          "id": "auditlog/management/commands/auditlogmigratejson.py:82:16-84#filter",
+          "effect": "query",
+          "memberSite": {
+            "file": "auditlog/management/commands/auditlogmigratejson.py",
+            "line": 82,
+            "column": 33,
+            "end": 82
+          }
+        }
+      ]
+    },
+    {
+      "id": "auditlog/management/commands/auditlogmigratejson.py:100:13-100#bulk_update",
+      "effect": "write",
+      "writeTargets": [
+        "auditlog/models.py#LogEntry"
+      ]
+    },
+    {
+      "id": "auditlog/mixins.py:142:13-144#order_by",
+      "effect": "unknown",
+      "issueId": "unc_078fc9778d922ed5",
+      "prefixes": [
+        {
+          "id": "auditlog/mixins.py:142:13-142#get_for_object",
+          "effect": "unknown",
+          "issueId": "unc_2536eb052910646a",
+          "memberSite": {
+            "file": "auditlog/mixins.py",
+            "line": 142,
+            "column": 30,
+            "end": 142
+          }
+        },
+        {
+          "id": "auditlog/mixins.py:142:13-143#select_related",
+          "effect": "unknown",
+          "issueId": "unc_e5df56d2bd1eef3a",
+          "memberSite": {
+            "file": "auditlog/mixins.py",
+            "line": 143,
+            "column": 14,
+            "end": 143
+          }
+        }
+      ]
+    },
+    {
+      "id": "auditlog/models.py:56:33-56#get_for_model",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "auditlog/models.py:102:33-102#get_for_model",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "auditlog/models.py:146:24-146#get_for_model",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "auditlog/models.py:166:24-166#get_for_model",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "auditlog/models.py:204:24-204#get_for_model",
+      "effect": "unknown",
+      "missing": true
+    },
+    {
+      "id": "auditlog/receivers.py:138:25-143#log_create",
+      "effect": "unknown",
+      "issueId": "unc_db9f754d13552a05"
+    },
+    {
+      "id": "auditlog/receivers.py:181:13-186#log_m2m_changes",
+      "effect": "unknown",
+      "issueId": "unc_e9b5157bf4563d26"
+    },
+    {
+      "id": "auditlog/receivers.py:188:13-193#log_m2m_changes",
+      "effect": "unknown",
+      "issueId": "unc_e2b2a460f7b307ca"
+    }
+  ],
+  "predictionsDigest": "2654cc8b677fa131a21d3334ae9f46d99887c580e455aaa6c8c5d07bee11a94f",
+  "results": {
+    "no-write": 3,
+    "partial": 3
+  },
+  "statusById": {
+    "unc_078fc9778d922ed5": "no-write",
+    "unc_2536eb052910646a": "no-write",
+    "unc_e5df56d2bd1eef3a": "no-write",
+    "unc_db9f754d13552a05": "partial",
+    "unc_e9b5157bf4563d26": "partial",
+    "unc_e2b2a460f7b307ca": "partial"
+  },
+  "votesDigest": "dc091f62fcfebf25cd9f8503ae1c4df8cd0fae8031ea2a6e675e68d1bc33c330",
+  "scope": "chain",
+  "answerSha": "dca58f6bc68fead4eee460bba4875fa8d841401b5fd80732ea24b7af1fd8e8c1",
+  "updatesSha": "1b25e103b4f04ca962ea8926e95472a865a725edb8dc4fddab9a8b37fb1449ae",
+  "boundSha": "bbb0dcf7e7cc38f58352af710a8b5ae66d7f2cd454da78e5d01a6e53cd461d08",
+  "verifiedContexts": 6,
+  "reviewSha": "1f9b7f71d4873887dbe09e6266bf4e0164ff842f64f25b0f5a7efea7b620a356",
+  "reference": {
+    "write": 33,
+    "nonWrite": 54,
+    "unknown": 0
+  },
+  "scores": {
+    "l2": {
+      "effects": {
+        "unknown": 84,
+        "query": 1,
+        "no-write": 1,
+        "write": 1
+      },
+      "decisions": {
+        "tp": 1,
+        "fp": 0,
+        "tn": 2,
+        "fn": 0,
+        "abstained": 84,
+        "abstainedWrites": 32,
+        "abstainedNonWrites": 52,
+        "coverage": 0.034482758620689655,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.030303030303030304
+      },
+      "targets": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 85,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 0,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.011627906976744186
+      },
+      "negativeDecisions": 2,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "guardian/__init__.py:39:59-39#assign_perm",
+        "guardian/__init__.py:40:59-40#remove_perm",
+        "guardian/__init__.py:51:60-51#assign_perm",
+        "guardian/__init__.py:52:60-52#remove_perm",
+        "guardian/ctypes.py:28:12-28#get_for_model",
+        "guardian/managers.py:79:9-79#bulk_create",
+        "guardian/managers.py:106:16-106#bulk_create",
+        "guardian/mixins.py:254:16-254#assign_perm",
+        "guardian/mixins.py:258:16-258#remove_perm",
+        "guardian/mixins.py:264:16-264#assign_perm",
+        "guardian/mixins.py:268:16-268#remove_perm",
+        "guardian/shortcuts.py:145:20-145#bulk_assign_perm",
+        "guardian/shortcuts.py:148:20-148#bulk_assign_perm",
+        "guardian/shortcuts.py:153:20-153#assign_perm_to_many",
+        "guardian/shortcuts.py:156:20-156#assign_perm_to_many",
+        "guardian/shortcuts.py:160:16-160#assign_perm",
+        "guardian/shortcuts.py:164:16-164#assign_perm",
+        "guardian/shortcuts.py:215:20-215#bulk_remove_perm",
+        "guardian/shortcuts.py:218:20-218#bulk_remove_perm",
+        "guardian/shortcuts.py:222:16-222#remove_perm",
+        "guardian/shortcuts.py:226:16-226#remove_perm",
+        "guardian/utils.py:333:17-333#delete",
+        "guardian/utils.py:380:21-380#delete",
+        "auditlog/mixins.py:142:13-144#order_by",
+        "auditlog/models.py:56:33-56#get_for_model",
+        "auditlog/models.py:102:33-102#get_for_model",
+        "auditlog/models.py:146:24-146#get_for_model",
+        "auditlog/models.py:166:24-166#get_for_model",
+        "auditlog/models.py:204:24-204#get_for_model",
+        "auditlog/receivers.py:138:25-143#log_create",
+        "auditlog/receivers.py:181:13-186#log_m2m_changes",
+        "auditlog/receivers.py:188:13-193#log_m2m_changes"
+      ],
+      "targetErrors": []
+    },
+    "proposer": {
+      "effects": {
+        "unknown": 80,
+        "query": 1,
+        "no-write": 2,
+        "write": 4
+      },
+      "decisions": {
+        "tp": 4,
+        "fp": 0,
+        "tn": 2,
+        "fn": 1,
+        "abstained": 80,
+        "abstainedWrites": 28,
+        "abstainedNonWrites": 52,
+        "coverage": 0.08045977011494253,
+        "precision": 1,
+        "recall": 0.8,
+        "overallRecall": 0.12121212121212122
+      },
+      "targets": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 1,
+        "abstained": 81,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 3,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 0.8,
+        "overallRecall": 0.046511627906976744
+      },
+      "negativeDecisions": 3,
+      "falsePositives": [],
+      "falseNegatives": [
+        "auditlog/mixins.py:142:13-144#order_by"
+      ],
+      "abstainedWrites": [
+        "guardian/__init__.py:39:59-39#assign_perm",
+        "guardian/__init__.py:40:59-40#remove_perm",
+        "guardian/__init__.py:51:60-51#assign_perm",
+        "guardian/__init__.py:52:60-52#remove_perm",
+        "guardian/ctypes.py:28:12-28#get_for_model",
+        "guardian/managers.py:79:9-79#bulk_create",
+        "guardian/managers.py:106:16-106#bulk_create",
+        "guardian/mixins.py:254:16-254#assign_perm",
+        "guardian/mixins.py:258:16-258#remove_perm",
+        "guardian/mixins.py:264:16-264#assign_perm",
+        "guardian/mixins.py:268:16-268#remove_perm",
+        "guardian/shortcuts.py:145:20-145#bulk_assign_perm",
+        "guardian/shortcuts.py:148:20-148#bulk_assign_perm",
+        "guardian/shortcuts.py:153:20-153#assign_perm_to_many",
+        "guardian/shortcuts.py:156:20-156#assign_perm_to_many",
+        "guardian/shortcuts.py:160:16-160#assign_perm",
+        "guardian/shortcuts.py:164:16-164#assign_perm",
+        "guardian/shortcuts.py:215:20-215#bulk_remove_perm",
+        "guardian/shortcuts.py:218:20-218#bulk_remove_perm",
+        "guardian/shortcuts.py:222:16-222#remove_perm",
+        "guardian/shortcuts.py:226:16-226#remove_perm",
+        "guardian/utils.py:333:17-333#delete",
+        "guardian/utils.py:380:21-380#delete",
+        "auditlog/models.py:56:33-56#get_for_model",
+        "auditlog/models.py:102:33-102#get_for_model",
+        "auditlog/models.py:146:24-146#get_for_model",
+        "auditlog/models.py:166:24-166#get_for_model",
+        "auditlog/models.py:204:24-204#get_for_model"
+      ],
+      "targetErrors": [
+        {
+          "id": "auditlog/mixins.py:142:13-144#order_by",
+          "decision": "fn",
+          "missing": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        },
+        {
+          "id": "auditlog/receivers.py:138:25-143#log_create",
+          "decision": "tp",
+          "unreported": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        },
+        {
+          "id": "auditlog/receivers.py:181:13-186#log_m2m_changes",
+          "decision": "tp",
+          "unreported": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        },
+        {
+          "id": "auditlog/receivers.py:188:13-193#log_m2m_changes",
+          "decision": "tp",
+          "unreported": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        }
+      ]
+    },
+    "reviewer": {
+      "effects": {
+        "unknown": 80,
+        "query": 1,
+        "no-write": 2,
+        "write": 4
+      },
+      "decisions": {
+        "tp": 4,
+        "fp": 0,
+        "tn": 2,
+        "fn": 1,
+        "abstained": 80,
+        "abstainedWrites": 28,
+        "abstainedNonWrites": 52,
+        "coverage": 0.08045977011494253,
+        "precision": 1,
+        "recall": 0.8,
+        "overallRecall": 0.12121212121212122
+      },
+      "targets": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 1,
+        "abstained": 81,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 3,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 0.8,
+        "overallRecall": 0.046511627906976744
+      },
+      "negativeDecisions": 3,
+      "falsePositives": [],
+      "falseNegatives": [
+        "auditlog/mixins.py:142:13-144#order_by"
+      ],
+      "abstainedWrites": [
+        "guardian/__init__.py:39:59-39#assign_perm",
+        "guardian/__init__.py:40:59-40#remove_perm",
+        "guardian/__init__.py:51:60-51#assign_perm",
+        "guardian/__init__.py:52:60-52#remove_perm",
+        "guardian/ctypes.py:28:12-28#get_for_model",
+        "guardian/managers.py:79:9-79#bulk_create",
+        "guardian/managers.py:106:16-106#bulk_create",
+        "guardian/mixins.py:254:16-254#assign_perm",
+        "guardian/mixins.py:258:16-258#remove_perm",
+        "guardian/mixins.py:264:16-264#assign_perm",
+        "guardian/mixins.py:268:16-268#remove_perm",
+        "guardian/shortcuts.py:145:20-145#bulk_assign_perm",
+        "guardian/shortcuts.py:148:20-148#bulk_assign_perm",
+        "guardian/shortcuts.py:153:20-153#assign_perm_to_many",
+        "guardian/shortcuts.py:156:20-156#assign_perm_to_many",
+        "guardian/shortcuts.py:160:16-160#assign_perm",
+        "guardian/shortcuts.py:164:16-164#assign_perm",
+        "guardian/shortcuts.py:215:20-215#bulk_remove_perm",
+        "guardian/shortcuts.py:218:20-218#bulk_remove_perm",
+        "guardian/shortcuts.py:222:16-222#remove_perm",
+        "guardian/shortcuts.py:226:16-226#remove_perm",
+        "guardian/utils.py:333:17-333#delete",
+        "guardian/utils.py:380:21-380#delete",
+        "auditlog/models.py:56:33-56#get_for_model",
+        "auditlog/models.py:102:33-102#get_for_model",
+        "auditlog/models.py:146:24-146#get_for_model",
+        "auditlog/models.py:166:24-166#get_for_model",
+        "auditlog/models.py:204:24-204#get_for_model"
+      ],
+      "targetErrors": [
+        {
+          "id": "auditlog/mixins.py:142:13-144#order_by",
+          "decision": "fn",
+          "missing": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        },
+        {
+          "id": "auditlog/receivers.py:138:25-143#log_create",
+          "decision": "tp",
+          "unreported": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        },
+        {
+          "id": "auditlog/receivers.py:181:13-186#log_m2m_changes",
+          "decision": "tp",
+          "unreported": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        },
+        {
+          "id": "auditlog/receivers.py:188:13-193#log_m2m_changes",
+          "decision": "tp",
+          "unreported": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        }
+      ]
+    },
+    "consensusTriage": {
+      "effects": {
+        "unknown": 80,
+        "query": 1,
+        "no-write": 2,
+        "write": 4
+      },
+      "decisions": {
+        "tp": 4,
+        "fp": 0,
+        "tn": 2,
+        "fn": 1,
+        "abstained": 80,
+        "abstainedWrites": 28,
+        "abstainedNonWrites": 52,
+        "coverage": 0.08045977011494253,
+        "precision": 1,
+        "recall": 0.8,
+        "overallRecall": 0.12121212121212122
+      },
+      "targets": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 1,
+        "abstained": 81,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 3,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 0.8,
+        "overallRecall": 0.046511627906976744
+      },
+      "negativeDecisions": 3,
+      "falsePositives": [],
+      "falseNegatives": [
+        "auditlog/mixins.py:142:13-144#order_by"
+      ],
+      "abstainedWrites": [
+        "guardian/__init__.py:39:59-39#assign_perm",
+        "guardian/__init__.py:40:59-40#remove_perm",
+        "guardian/__init__.py:51:60-51#assign_perm",
+        "guardian/__init__.py:52:60-52#remove_perm",
+        "guardian/ctypes.py:28:12-28#get_for_model",
+        "guardian/managers.py:79:9-79#bulk_create",
+        "guardian/managers.py:106:16-106#bulk_create",
+        "guardian/mixins.py:254:16-254#assign_perm",
+        "guardian/mixins.py:258:16-258#remove_perm",
+        "guardian/mixins.py:264:16-264#assign_perm",
+        "guardian/mixins.py:268:16-268#remove_perm",
+        "guardian/shortcuts.py:145:20-145#bulk_assign_perm",
+        "guardian/shortcuts.py:148:20-148#bulk_assign_perm",
+        "guardian/shortcuts.py:153:20-153#assign_perm_to_many",
+        "guardian/shortcuts.py:156:20-156#assign_perm_to_many",
+        "guardian/shortcuts.py:160:16-160#assign_perm",
+        "guardian/shortcuts.py:164:16-164#assign_perm",
+        "guardian/shortcuts.py:215:20-215#bulk_remove_perm",
+        "guardian/shortcuts.py:218:20-218#bulk_remove_perm",
+        "guardian/shortcuts.py:222:16-222#remove_perm",
+        "guardian/shortcuts.py:226:16-226#remove_perm",
+        "guardian/utils.py:333:17-333#delete",
+        "guardian/utils.py:380:21-380#delete",
+        "auditlog/models.py:56:33-56#get_for_model",
+        "auditlog/models.py:102:33-102#get_for_model",
+        "auditlog/models.py:146:24-146#get_for_model",
+        "auditlog/models.py:166:24-166#get_for_model",
+        "auditlog/models.py:204:24-204#get_for_model"
+      ],
+      "targetErrors": [
+        {
+          "id": "auditlog/mixins.py:142:13-144#order_by",
+          "decision": "fn",
+          "missing": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        },
+        {
+          "id": "auditlog/receivers.py:138:25-143#log_create",
+          "decision": "tp",
+          "unreported": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        },
+        {
+          "id": "auditlog/receivers.py:181:13-186#log_m2m_changes",
+          "decision": "tp",
+          "unreported": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        },
+        {
+          "id": "auditlog/receivers.py:188:13-193#log_m2m_changes",
+          "decision": "tp",
+          "unreported": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        }
+      ]
+    },
+    "writeCandidates": {
+      "effects": {
+        "unknown": 81,
+        "query": 1,
+        "no-write": 1,
+        "write": 4
+      },
+      "decisions": {
+        "tp": 4,
+        "fp": 0,
+        "tn": 2,
+        "fn": 0,
+        "abstained": 81,
+        "abstainedWrites": 29,
+        "abstainedNonWrites": 52,
+        "coverage": 0.06896551724137931,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.12121212121212122
+      },
+      "targets": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 82,
+        "exact": 1,
+        "wrong": 0,
+        "incomplete": 3,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.046511627906976744
+      },
+      "negativeDecisions": 2,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "guardian/__init__.py:39:59-39#assign_perm",
+        "guardian/__init__.py:40:59-40#remove_perm",
+        "guardian/__init__.py:51:60-51#assign_perm",
+        "guardian/__init__.py:52:60-52#remove_perm",
+        "guardian/ctypes.py:28:12-28#get_for_model",
+        "guardian/managers.py:79:9-79#bulk_create",
+        "guardian/managers.py:106:16-106#bulk_create",
+        "guardian/mixins.py:254:16-254#assign_perm",
+        "guardian/mixins.py:258:16-258#remove_perm",
+        "guardian/mixins.py:264:16-264#assign_perm",
+        "guardian/mixins.py:268:16-268#remove_perm",
+        "guardian/shortcuts.py:145:20-145#bulk_assign_perm",
+        "guardian/shortcuts.py:148:20-148#bulk_assign_perm",
+        "guardian/shortcuts.py:153:20-153#assign_perm_to_many",
+        "guardian/shortcuts.py:156:20-156#assign_perm_to_many",
+        "guardian/shortcuts.py:160:16-160#assign_perm",
+        "guardian/shortcuts.py:164:16-164#assign_perm",
+        "guardian/shortcuts.py:215:20-215#bulk_remove_perm",
+        "guardian/shortcuts.py:218:20-218#bulk_remove_perm",
+        "guardian/shortcuts.py:222:16-222#remove_perm",
+        "guardian/shortcuts.py:226:16-226#remove_perm",
+        "guardian/utils.py:333:17-333#delete",
+        "guardian/utils.py:380:21-380#delete",
+        "auditlog/mixins.py:142:13-144#order_by",
+        "auditlog/models.py:56:33-56#get_for_model",
+        "auditlog/models.py:102:33-102#get_for_model",
+        "auditlog/models.py:146:24-146#get_for_model",
+        "auditlog/models.py:166:24-166#get_for_model",
+        "auditlog/models.py:204:24-204#get_for_model"
+      ],
+      "targetErrors": [
+        {
+          "id": "auditlog/receivers.py:138:25-143#log_create",
+          "decision": "tp",
+          "unreported": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        },
+        {
+          "id": "auditlog/receivers.py:181:13-186#log_m2m_changes",
+          "decision": "tp",
+          "unreported": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        },
+        {
+          "id": "auditlog/receivers.py:188:13-193#log_m2m_changes",
+          "decision": "tp",
+          "unreported": [
+            "django/contrib/contenttypes/models.py#ContentType"
+          ],
+          "extra": []
+        }
+      ]
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import { defineOp } from '../../core/op.mjs'
 import { boolean, choice, integer, list, object, record, scopes, string, Uncertainty } from '../../core/schema.mjs'
-import { bindingsFor, businessContext, businessInputs, managedProposal, proposalBasis, superseded } from '../../core/business.mjs'
+import { bindingsFor, businessContext, businessInputs, managedProposal, opinionBasis, proposalBasis, superseded } from '../../core/business.mjs'
 import { targets } from '../../core/overlay.mjs'
 import { destination, publish } from '../../core/publish.mjs'
 import { bindingsFile, limits, snapshot } from '../../core/snapshot.mjs'
@@ -61,7 +61,7 @@ function selectBatch(args,store,root) {
     if (!candidates.length) continue
     const facts = store.view('facts',variant), symbols = targets(facts)
     const raw = new Map(facts.uncertainties.map(u=>[u.id,u]))
-    const business = businessInputs({reuse:true,builds:[{facts}]},store)
+    const business = businessInputs({reuse:true,builds:[{facts}]},store,receipts.size>0)
     for (const issue of candidates) {
       const u = raw.get(issue.id)
       const matches = bindingsFor(business,u,variant)
@@ -77,7 +77,7 @@ function selectBatch(args,store,root) {
       queue.push({variant,u,issue,expired,manual:!!(matches.length && !managed) ||
         !!(issue.resolution?.business && !managed)})
     }
-    lookup.set(variant,contextReader(facts,store))
+    lookup.set(variant,{read:contextReader(facts,store),basis:(input,u)=>opinionBasis(input,u,facts,symbols,business)})
   }
   ensure(!requested.size || requested.size===seen.size,'NO_UNCERTAINTY','Some requested positions do not exist in this variant')
   const items = []
@@ -85,7 +85,7 @@ function selectBatch(args,store,root) {
   for (const {variant,u,issue,expired,manual} of queue.sort(priority)) {
     const receipt = receipts.get(u.id)
     function materialize() {
-      try { return {context:lookup.get(variant)(u,issue)} }
+      try { return {context:lookup.get(variant).read(u,issue)} }
       catch (error) {
         // A minified single line may not fit the prompt budget. Do not
         // send a clipped request or lose other sites in the same batch.
@@ -98,7 +98,11 @@ function selectBatch(args,store,root) {
     let job, changed = false
     if (receipt && !receipt.published && skipUnchanged(args,receipt.status)) {
       job = materialize()
-      changed = receipt.inputDigest!==digest(job.context)
+      // The excerpts can be identical after a change to a selector guard,
+      // imported constant or implementation outside a bounded source window.
+      // Old receipts lacking a local basis are refreshed once when requested.
+      changed = receipt.inputDigest!==digest(job.context) || !job.error &&
+        receipt.basisDigest!==lookup.get(variant).basis(job.context,u)
       if (!changed) continue
     }
     if (args.staleOnly && !expired && !changed && receipt?.status!=='failed') continue
@@ -174,7 +178,8 @@ export const generate = defineOp({
       if (!args.dryRun) {
         const {rule:ignored,...receipt} = item
         store.receipt({...receipt,analyzedGeneration:latest.generationId,
-          ...(rule && !manual && {declarationDigest:rule.analysis.declarationDigest}),
+          ...(rule && !manual ? {declarationDigest:rule.analysis.declarationDigest} :
+            context.sources && {basisDigest:opinionBasis(context,issues.get(id),facts,symbols,business)}),
           inputDigest:digest(context),published:!!rule && !manual})
       }
       items.push(item)

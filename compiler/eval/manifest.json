@@ -460,6 +460,18 @@
     },
     {
       "phase": 4,
+      "name": "django-resources",
+      "cases": [
+        "dual-targets",
+        "missing-storage",
+        "unverified-field",
+        "helper-storage",
+        "configuration-drift",
+        "retarget-import"
+      ]
+    },
+    {
+      "phase": 4,
       "name": "reasoning",
       "cases": [
         "three-valued",

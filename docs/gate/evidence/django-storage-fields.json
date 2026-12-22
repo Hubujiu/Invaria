@@ -1,0 +1,610 @@
+{
+  "repo": "django/django",
+  "rev": "54df3f09f88092c5de84791051dbb421fce5443c",
+  "inputs": "83fb0f44958da9775ef71e64be24d5a3f97336600811c4f517354a693874de47",
+  "files": 182,
+  "sourceSha": "5b772450de5e79b1507dabe971c63c056e3cae0c222261ba61f86575c61d1725",
+  "factsSha": "7f6718aec0b6fdf530604d8e2b4960a11079ccecf5536350f91a459840e8cbb3",
+  "aiForPrediction": false,
+  "scope": "tests/**/models.py",
+  "query": "Direct Assign/AnnAssign in any ClassDef, RHS Call with explicit storage keyword. Count each declaration once.",
+  "parser": "CPython 3.12.14",
+  "reference": "Independent static source annotation by AI, checked against a separate AST enumeration.",
+  "definitions": {
+    "tests/admin_views/models.py#temp_storage": {
+      "line": 390,
+      "rhs": "FileSystemStorage(tempfile.mkdtemp())"
+    },
+    "tests/file_storage/models.py#temp_storage": {
+      "line": 23,
+      "rhs": "FileSystemStorage(location=temp_storage_location)"
+    },
+    "tests/forms_tests/models.py#temp_storage": {
+      "line": 15,
+      "rhs": "FileSystemStorage(location=tempfile.mkdtemp())"
+    },
+    "tests/model_fields/models.py#temp_storage": {
+      "line": 26,
+      "rhs": "FileSystemStorage(temp_storage_dir)"
+    },
+    "tests/model_forms/models.py#temp_storage": {
+      "line": 12,
+      "rhs": "FileSystemStorage(temp_storage_dir)"
+    }
+  },
+  "defaultProxy": {
+    "binding": "tests/file_storage/models.py#default_storage",
+    "line": 12,
+    "from": "django.core.files.storage.default_storage"
+  },
+  "storageDeclarations": [
+    {
+      "id": "tests/admin_views/models.py#temp_storage",
+      "line": 390,
+      "storageType": "django.core.files.storage.FileSystemStorage",
+      "storageInputsIncomplete": true
+    },
+    {
+      "id": "tests/file_storage/models.py#temp_storage",
+      "line": 23,
+      "storageType": "django.core.files.storage.FileSystemStorage",
+      "storageInputsIncomplete": true
+    },
+    {
+      "id": "tests/forms_tests/models.py#temp_storage",
+      "line": 15,
+      "storageType": "django.core.files.storage.FileSystemStorage",
+      "storageInputsIncomplete": true
+    },
+    {
+      "id": "tests/model_fields/models.py#temp_storage",
+      "line": 26,
+      "storageType": "django.core.files.storage.FileSystemStorage",
+      "storageInputsIncomplete": true
+    },
+    {
+      "id": "tests/model_forms/models.py#temp_storage",
+      "line": 12,
+      "storageType": "django.core.files.storage.FileSystemStorage",
+      "storageInputsIncomplete": true
+    }
+  ],
+  "storageAccesses": [],
+  "stats": {
+    "declared": 31,
+    "annotationsByKind": {
+      "default_proxy": 1,
+      "instance": 3,
+      "module_instance": 27
+    },
+    "knownLocal": 27,
+    "matched": 17,
+    "wrongTarget": 0,
+    "unresolved": 4,
+    "missingField": 10,
+    "missedKnownLocal": 10
+  },
+  "rows": [
+    {
+      "file": "tests/admin_views/models.py",
+      "line": 399,
+      "model": "Picture",
+      "field": "image",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/admin_views/models.py#temp_storage",
+      "evidenceLines": [
+        390
+      ],
+      "observedStorage": "tests/admin_views/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 52,
+      "model": "Storage",
+      "field": "normal",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/file_storage/models.py#temp_storage",
+      "evidenceLines": [
+        23
+      ],
+      "observedStorage": "tests/file_storage/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 53,
+      "model": "Storage",
+      "field": "custom",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/file_storage/models.py#temp_storage",
+      "evidenceLines": [
+        23
+      ],
+      "observedStorage": "tests/file_storage/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 54,
+      "model": "Storage",
+      "field": "pathlib_callable",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/file_storage/models.py#temp_storage",
+      "evidenceLines": [
+        23
+      ],
+      "observedStorage": "tests/file_storage/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 57,
+      "model": "Storage",
+      "field": "pathlib_direct",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/file_storage/models.py#temp_storage",
+      "evidenceLines": [
+        23
+      ],
+      "observedStorage": "tests/file_storage/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 58,
+      "model": "Storage",
+      "field": "random",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/file_storage/models.py#temp_storage",
+      "evidenceLines": [
+        23
+      ],
+      "observedStorage": "tests/file_storage/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 59,
+      "model": "Storage",
+      "field": "custom_valid_name",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "CustomValidNameStorage(location=temp_storage_location)",
+      "expectedKind": "instance",
+      "expectedLocal": null,
+      "evidenceLines": [
+        16,
+        22
+      ],
+      "observedStorage": null,
+      "result": "unresolved"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 63,
+      "model": "Storage",
+      "field": "storage_callable",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "callable_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/file_storage/models.py#temp_storage",
+      "evidenceLines": [
+        26,
+        27,
+        23
+      ],
+      "observedStorage": null,
+      "result": "unresolved"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 66,
+      "model": "Storage",
+      "field": "storage_callable_class",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "CallableStorage",
+      "expectedKind": "instance",
+      "expectedLocal": null,
+      "evidenceLines": [
+        34,
+        35,
+        37
+      ],
+      "observedStorage": null,
+      "result": "unresolved"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 69,
+      "model": "Storage",
+      "field": "storage_callable_default",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "callable_default_storage",
+      "expectedKind": "default_proxy",
+      "expectedLocal": null,
+      "evidenceLines": [
+        30,
+        31,
+        12
+      ],
+      "observedStorage": null,
+      "result": "unresolved"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 72,
+      "model": "Storage",
+      "field": "default",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/file_storage/models.py#temp_storage",
+      "evidenceLines": [
+        23
+      ],
+      "observedStorage": "tests/file_storage/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 75,
+      "model": "Storage",
+      "field": "db_default",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/file_storage/models.py#temp_storage",
+      "evidenceLines": [
+        23
+      ],
+      "observedStorage": "tests/file_storage/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 78,
+      "model": "Storage",
+      "field": "empty",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/file_storage/models.py#temp_storage",
+      "evidenceLines": [
+        23
+      ],
+      "observedStorage": "tests/file_storage/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 79,
+      "model": "Storage",
+      "field": "limited_length",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/file_storage/models.py#temp_storage",
+      "evidenceLines": [
+        23
+      ],
+      "observedStorage": "tests/file_storage/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/file_storage/models.py",
+      "line": 82,
+      "model": "Storage",
+      "field": "extended_length",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/file_storage/models.py#temp_storage",
+      "evidenceLines": [
+        23
+      ],
+      "observedStorage": "tests/file_storage/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/forms_tests/models.py",
+      "line": 136,
+      "model": "FileModel",
+      "field": "file",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/forms_tests/models.py#temp_storage",
+      "evidenceLines": [
+        15
+      ],
+      "observedStorage": "tests/forms_tests/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/model_fields/models.py",
+      "line": 213,
+      "model": "VerboseNameField",
+      "field": "field8",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_fields/models.py#temp_storage",
+      "evidenceLines": [
+        26
+      ],
+      "observedStorage": "tests/model_fields/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/model_fields/models.py",
+      "line": 265,
+      "model": "Document",
+      "field": "myfile",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_fields/models.py#temp_storage",
+      "evidenceLines": [
+        26
+      ],
+      "observedStorage": "tests/model_fields/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/model_fields/models.py",
+      "line": 297,
+      "model": "Person",
+      "field": "mugshot",
+      "type": "TestImageField",
+      "guard": "if Image",
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_fields/models.py#temp_storage",
+      "evidenceLines": [
+        26
+      ],
+      "observedStorage": null,
+      "result": "missing-field"
+    },
+    {
+      "file": "tests/model_fields/models.py",
+      "line": 306,
+      "model": "AbstractPersonWithHeight",
+      "field": "mugshot",
+      "type": "TestImageField",
+      "guard": "if Image",
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_fields/models.py#temp_storage",
+      "evidenceLines": [
+        26
+      ],
+      "observedStorage": null,
+      "result": "missing-field"
+    },
+    {
+      "file": "tests/model_fields/models.py",
+      "line": 328,
+      "model": "PersonWithHeightAndWidth",
+      "field": "mugshot",
+      "type": "TestImageField",
+      "guard": "if Image",
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_fields/models.py#temp_storage",
+      "evidenceLines": [
+        26
+      ],
+      "observedStorage": null,
+      "result": "missing-field"
+    },
+    {
+      "file": "tests/model_fields/models.py",
+      "line": 345,
+      "model": "PersonDimensionsFirst",
+      "field": "mugshot",
+      "type": "TestImageField",
+      "guard": "if Image",
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_fields/models.py#temp_storage",
+      "evidenceLines": [
+        26
+      ],
+      "observedStorage": null,
+      "result": "missing-field"
+    },
+    {
+      "file": "tests/model_fields/models.py",
+      "line": 363,
+      "model": "PersonTwoImages",
+      "field": "mugshot",
+      "type": "TestImageField",
+      "guard": "if Image",
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_fields/models.py#temp_storage",
+      "evidenceLines": [
+        26
+      ],
+      "observedStorage": null,
+      "result": "missing-field"
+    },
+    {
+      "file": "tests/model_fields/models.py",
+      "line": 371,
+      "model": "PersonTwoImages",
+      "field": "headshot",
+      "type": "TestImageField",
+      "guard": "if Image",
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_fields/models.py#temp_storage",
+      "evidenceLines": [
+        26
+      ],
+      "observedStorage": null,
+      "result": "missing-field"
+    },
+    {
+      "file": "tests/model_fields/models.py",
+      "line": 386,
+      "model": "PersonNoReadImage",
+      "field": "mugshot",
+      "type": "models.ImageField",
+      "guard": "if Image",
+      "storageArg": "NoReadFileSystemStorage(temp_storage_dir)",
+      "expectedKind": "instance",
+      "expectedLocal": null,
+      "evidenceLines": [
+        16,
+        25
+      ],
+      "observedStorage": null,
+      "result": "missing-field"
+    },
+    {
+      "file": "tests/model_forms/models.py",
+      "line": 138,
+      "model": "Document",
+      "field": "myfile",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_forms/models.py#temp_storage",
+      "evidenceLines": [
+        12
+      ],
+      "observedStorage": "tests/model_forms/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/model_forms/models.py",
+      "line": 143,
+      "model": "TextFile",
+      "field": "file",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_forms/models.py#temp_storage",
+      "evidenceLines": [
+        12
+      ],
+      "observedStorage": "tests/model_forms/models.py#temp_storage",
+      "result": "matched"
+    },
+    {
+      "file": "tests/model_forms/models.py",
+      "line": 182,
+      "model": "ImageFile",
+      "field": "image",
+      "type": "models.ImageField",
+      "guard": "try import PIL.Image",
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_forms/models.py#temp_storage",
+      "evidenceLines": [
+        12
+      ],
+      "observedStorage": null,
+      "result": "missing-field"
+    },
+    {
+      "file": "tests/model_forms/models.py",
+      "line": 199,
+      "model": "OptionalImageFile",
+      "field": "image",
+      "type": "models.ImageField",
+      "guard": "try import PIL.Image",
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_forms/models.py#temp_storage",
+      "evidenceLines": [
+        12
+      ],
+      "observedStorage": null,
+      "result": "missing-field"
+    },
+    {
+      "file": "tests/model_forms/models.py",
+      "line": 219,
+      "model": "NoExtensionImageFile",
+      "field": "image",
+      "type": "models.ImageField",
+      "guard": "try import PIL.Image",
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_forms/models.py#temp_storage",
+      "evidenceLines": [
+        12
+      ],
+      "observedStorage": null,
+      "result": "missing-field"
+    },
+    {
+      "file": "tests/model_forms/models.py",
+      "line": 457,
+      "model": "Photo",
+      "field": "image",
+      "type": "models.FileField",
+      "guard": null,
+      "storageArg": "temp_storage",
+      "expectedKind": "module_instance",
+      "expectedLocal": "tests/model_forms/models.py#temp_storage",
+      "evidenceLines": [
+        12
+      ],
+      "observedStorage": "tests/model_forms/models.py#temp_storage",
+      "result": "matched"
+    }
+  ],
+  "extraBranch": {
+    "file": "tests/admin_widgets/models.py",
+    "line": 191,
+    "model": "Student",
+    "field": "photo",
+    "fieldType": "models.ImageField",
+    "storageArg": "temp_storage",
+    "direct": false,
+    "expectedLocal": "tests/admin_widgets/models.py#temp_storage",
+    "evidenceLines": [
+      8,
+      14,
+      190
+    ],
+    "observedStorage": null,
+    "result": "missing-field"
+  }
+}

@@ -4,6 +4,9 @@ import { coordinates } from '../../core/coordinates.mjs'
 import { layerCache, readPlugin } from '../../core/cache.mjs'
 import { addFacts, linkIssue, normalize, sealFacts, invalid } from '../../core/facts.mjs'
 import { bySite, group, unique } from '../../core/util.mjs'
+import { builtin } from '../../plugins/builtin/index.mjs'
+
+const bindResources = new Map(builtin.filter(p=>p.bindResources).map(p=>[p.manifest.id,p.bindResources]))
 
 function invertedIndex(chunks) {
   const index = new Map()
@@ -50,6 +53,9 @@ export const link = eachBuild('l2.linkDomains', async (build,work,{store}) => {
   const cache = layerCache(store,'linked_facts',build,work.full)
   const index = invertedIndex(chunks)
   forwardExports(facts,index,symbols)
+  // Resolve resources against the complete set of declarations and forwarded
+  // names. Built-ins operate on copied facts, never per-file cache rows.
+  for (const plugin of work.catalog.frameworks) if (plugin.builtin) bindResources.get(plugin.id)?.(facts,work.roots)
   for (const key of unique(index.keys())) {
     const { providers, consumers } = index.get(key)
     if (!consumers.length) continue

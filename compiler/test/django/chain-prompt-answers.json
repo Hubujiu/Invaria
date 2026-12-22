@@ -1,0 +1,179 @@
+{
+  "protocolDigest": "1eb5e53fbb49bd3e9d7b2c48b7f1f542aa0ad44589bfcf776d815a30fd172e0f",
+  "answers": [
+    {
+      "id": "unc_078fc9778d922ed5",
+      "contextDigest": "d9d12e92efead16c5f24b9282e857c1e0883800be8920d6a67267a4bbb6ab86c",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "auditlog/mixins.py#AuditlogHistoryAdminMixin.auditlog_history_view",
+          "auditlog/models.py#LogEntryManager",
+          "auditlog/models.py#LogEntry"
+        ],
+        "complete": false,
+        "rationale": "管理器返回标准的空查询集或筛选查询集，未定义自有排序实现。此处仅用固定的时间戳字段设置降序，构建查询不会持久化数据。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "auditlog/mixins.py#AuditlogHistoryAdminMixin.auditlog_history_view",
+          "auditlog/models.py#LogEntry",
+          "auditlog/models.py#LogEntryManager"
+        ],
+        "complete": false,
+        "rationale": "管理器各分支均返回标准查询集，未重写排序逻辑。此次调用只按固定的时间戳字段设置降序，不持久化数据。内容类型查找发生在此前取得查询集时。"
+      }
+    },
+    {
+      "id": "unc_db9f754d13552a05",
+      "contextDigest": "c26d03a961fa8ed6c6d6ea9a683a2aeba03bf553b49411b2e86a1610708b7861",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "auditlog/models.py#LogEntry"
+        ],
+        "evidence": [
+          "auditlog/receivers.py#_create_log_entry",
+          "auditlog/models.py#LogEntry",
+          "auditlog/models.py#LogEntryManager.log_create",
+          "auditlog/cid.py#get_cid"
+        ],
+        "complete": false,
+        "rationale": "有变更或强制记录时，绑定到 LogEntry 的管理器会创建日志。获取内容类型时还可能补建缺失的 ContentType，其资源 ID 未提供，动态回调的全部影响也无法确定。"
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "auditlog/models.py#LogEntry"
+        ],
+        "evidence": [
+          "auditlog/receivers.py#_create_log_entry",
+          "auditlog/models.py#LogEntry",
+          "auditlog/models.py#LogEntryManager.log_create",
+          "auditlog/cid.py#get_cid"
+        ],
+        "complete": false,
+        "rationale": "有变更或强制记录时，绑定到 LogEntry 的管理器可直接插入日志。获取内容类型还可能补建缺失的记录，该资源没有可用标识。实例回调和可配置的关联 ID 获取函数也可能有未展示的副作用。"
+      }
+    },
+    {
+      "id": "unc_e9b5157bf4563d26",
+      "contextDigest": "aeed542b2ae2d8e49c414046b2fee7e2773abfab897b38932d711ef6d9630bfb",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "auditlog/models.py#LogEntry"
+        ],
+        "evidence": [
+          "auditlog/receivers.py#make_log_m2m_changes.log_m2m_changes",
+          "auditlog/models.py#LogEntryManager.log_m2m_changes",
+          "auditlog/models.py#LogEntry",
+          "auditlog/cid.py#get_cid"
+        ],
+        "complete": false,
+        "rationale": "新增多对多关系后，若按主键筛选到了关联对象，管理器会新建 LogEntry 记录这次变更。获取内容类型时也可能创建缺失的 ContentType，所给符号缺少其资源 ID，且自定义回调的影响未知。"
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "auditlog/models.py#LogEntry"
+        ],
+        "evidence": [
+          "auditlog/receivers.py#make_log_m2m_changes.log_m2m_changes",
+          "auditlog/models.py#LogEntry",
+          "auditlog/models.py#LogEntryManager.log_m2m_changes",
+          "auditlog/cid.py#get_cid"
+        ],
+        "complete": false,
+        "rationale": "添加关联后，管理器会在按主键筛选的查询集非空时插入一条 LogEntry。内容类型查找可能创建缺失的 ContentType 记录，但没有对应的资源标识。实例方法及自定义关联 ID 回调的副作用也无法确定。"
+      }
+    },
+    {
+      "id": "unc_e2b2a460f7b307ca",
+      "contextDigest": "0095698abda3575d2f645b2f72bf640820c0c44958212e932201b2e8a89cd92b",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "auditlog/models.py#LogEntry"
+        ],
+        "evidence": [
+          "auditlog/receivers.py#make_log_m2m_changes.log_m2m_changes",
+          "auditlog/models.py#LogEntryManager.log_m2m_changes",
+          "auditlog/models.py#LogEntry",
+          "auditlog/cid.py#get_cid"
+        ],
+        "complete": false,
+        "rationale": "移除或清空关系后，若传入的查询集非空，管理器会创建一条描述移除操作的 LogEntry。还可能补建缺失的 ContentType，但未提供该资源 ID，动态回调的影响也未完全确定。"
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "auditlog/models.py#LogEntry"
+        ],
+        "evidence": [
+          "auditlog/receivers.py#make_log_m2m_changes.log_m2m_changes",
+          "auditlog/models.py#LogEntry",
+          "auditlog/models.py#LogEntryManager.log_m2m_changes",
+          "auditlog/cid.py#get_cid"
+        ],
+        "complete": false,
+        "rationale": "移除或清空关联后，若传入的查询集非空，管理器会插入一条 LogEntry，删除标记仅描述变更。内容类型缺失时还可能补建记录，符号表中没有该资源标识，动态回调的影响也无法穷尽。"
+      }
+    },
+    {
+      "id": "unc_2536eb052910646a",
+      "contextDigest": "a52c659434928a37bf23d75f6f5691090fb49e83c5cc53cd5209f5f1fdabd35c",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "evidence": [
+          "auditlog/models.py#LogEntryManager.get_for_object",
+          "auditlog/models.py#LogEntryManager._get_pk_value",
+          "auditlog/models.py#LogEntry"
+        ],
+        "complete": false,
+        "rationale": "该方法只按主键筛选日志，但对模型实例会先获取内容类型。Django 可能在记录缺失时创建 ContentType，所给符号没有该资源的 ID，无法列出写入目标。"
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "evidence": [
+          "auditlog/models.py#LogEntryManager.get_for_object",
+          "auditlog/models.py#LogEntry",
+          "auditlog/models.py#LogEntryManager._get_pk_value"
+        ],
+        "complete": false,
+        "rationale": "日志本身只构造空集或按主键筛选的查询集。传入模型实例时，Django 的内容类型管理器可能补建缺失的 ContentType 记录，符号表未提供该资源的标识。"
+      }
+    },
+    {
+      "id": "unc_e5df56d2bd1eef3a",
+      "contextDigest": "4b42f7f40a3d79f9ef33b8a7d1e1af36b83f84ec9388369c6687e380f65a8b05",
+      "proposer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "auditlog/mixins.py#AuditlogHistoryAdminMixin.auditlog_history_view",
+          "auditlog/models.py#LogEntryManager",
+          "auditlog/models.py#LogEntry"
+        ],
+        "complete": false,
+        "rationale": "管理器返回标准查询集，actor 是已声明的外键。此处仅指定查询时联表加载该关联，参数为固定字段名，不会写入日志或关联对象。"
+      },
+      "reviewer": {
+        "effect": "no-write",
+        "targets": [],
+        "evidence": [
+          "auditlog/mixins.py#AuditlogHistoryAdminMixin.auditlog_history_view",
+          "auditlog/models.py#LogEntryManager",
+          "auditlog/models.py#LogEntry"
+        ],
+        "complete": false,
+        "rationale": "管理器返回标准查询集，传入的是固定的操作人外键名。此步仅设置查询时一并加载关联对象，不写入日志或用户记录。获取查询集时的内容类型查找属于前一步。"
+      }
+    }
+  ]
+}
