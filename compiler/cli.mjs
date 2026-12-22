@@ -99,6 +99,7 @@ export async function main(argv = process.argv.slice(2)) {
   const send = result => process.stdout.write(JSON.stringify(result)+'\n')
   const client = session(root,'human',send)
   const result = await client.invoke(name,args)
+  if (name!=='watch' || result.error) client.close()
   if (result.error) {
     process.stderr.write(json(result))
     process.exitCode = 2

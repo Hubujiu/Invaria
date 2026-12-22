@@ -7,7 +7,25 @@ import { fixture } from '../../test/helpers.mjs'
 import { bus } from '../../commands/index.mjs'
 import { digest, ensure } from '../../core/util.mjs'
 
-function harness(root) {
+// The 0.7.0 receipt covers all fields that existed at that release. Keep
+// it comparable byte-for-byte across the additive schema change, and record
+// the full, unprojected facts for the same edits in two independent cases.
+// The actual differential oracle below always compares the complete views.
+function release070(builds) {
+  const prior = structuredClone(builds)
+  for (const facts of prior) {
+    for (const symbol of facts.symbols) delete symbol.astDigest
+    for (const u of facts.uncertainties) {
+      delete u.astDigest
+      delete u.dependencyDigest
+      delete u.evidence.expansionDigest
+    }
+    for (const edge of [...facts.calls,...facts.accesses,...facts.references]) delete edge.proof?.expansionDigest
+  }
+  return digest(prior)
+}
+
+function harness(root,receipt) {
   const run = (cmd,args = {}) => bus.dispatch(cmd,args,{root})
   async function capture(view) {
     const { variants } = await run('status')
@@ -20,7 +38,7 @@ function harness(root) {
     ensure(result.factsSha === full.factsSha && digest(first) === result.factsSha,'incremental-drift',name)
     equivalent(first,await capture('facts'),name+' facts')
     equivalent(model,await capture('model'),name+' model')
-    return { result,stats:result.builds[0].stats,facts:first[0],sha:result.factsSha }
+    return { result,stats:result.builds[0].stats,facts:first[0],sha:receipt ? receipt(first) : result.factsSha }
   }
   return {run,compare}
 }
@@ -54,60 +72,8 @@ export const cases = {
     }
     return {actual,regression:'incremental-drift'}
   }),
-  async 'edit-matrix'() {
-    const actual = {}
-    await fixture(normal,async (root,put) => {
-      const {run,compare} = harness(root)
-      await run('sync')
-      const file = 'src/lib/export.ts'
-      const edits = [
-        ['body',{[file]:normal[file].replace('+ 1','+ 2')}],
-        ['signature',{[file]:normal[file].replace('x: number','x: number, y?: number')}],
-        ['add',{'src/app/new.ts':'import {main} from "./app"; main()'}],
-        ['remove',{[file]:null}],
-        ['rename',{'src/lib/revised.ts':normal[file],'src/app/app.ts':normal['src/app/app.ts'].replace('/export','/revised')}],
-        ['concurrent',Object.fromEntries(Array.from({length:26},(_,i) => ['src/lib/b'+i+'.ts',
-          'import {main} from "../app/app"; export const f'+i+'=()=>main()']))]
-      ]
-      for (const [name,changes] of edits) {
-        put(changes)
-        const {facts,sha} = await compare(name)
-        if (name === 'remove') assert(facts.uncertainties.some(u => u.kind === 'ambiguous-link'))
-        else assert(!facts.uncertainties.length)
-        actual[name] = sha
-      }
-    })
-    await fixture('polyglot/interop',async (root,put) => {
-      const {run,compare} = harness(root)
-      await run('sync')
-      const file = 'src/inventory/api.cpp'
-      const body = fs.readFileSync(path.join(root,file),'utf8')
-      put({[file]:body.replace('int Reserve','long Reserve')})
-      const {stats,facts,sha} = await compare('abi')
-      assert(stats.linked.some(i => i.key==='abi:Reserve'))
-      assert(facts.uncertainties.some(u => u.layer === 'linker' && u.kind === 'ambiguous-link'))
-      assert(!facts.calls.some(c => c.to.endsWith('#Reserve')))
-      actual.abi = sha
-    })
-    await fixture({'src/db/t.sql':'CREATE TABLE t(id INT);','src/app/db.py':
-      'import sqlite3\ndef f():\n    db=sqlite3.connect("a.db")\n    db.execute("DELETE FROM t")\n'},async (root,put) => {
-      const {run,compare} = harness(root)
-      await run('sync')
-      assert.equal((await run('facts')).facts.accesses.length,1)
-      put({'src/db/t.sql':'CREATE TABLE renamed(id INT);'})
-      const {stats,sha,facts} = await compare('ddl')
-      assert.deepEqual(stats.linked.map(r => r.key),['sql:t'])
-      assert(facts.uncertainties.some(u => u.kind==='ambiguous-link'))
-      actual.ddl = sha
-      for (const action of ['disable','enable']) {
-        const step = await compare(action,'plugin '+action,{id:'fw-py-sqlite'})
-        assert.equal(step.stats.parsedFiles,0)
-        actual[action] = step.sha
-      }
-      assert.equal(actual.enable,actual.ddl)
-    })
-    return {actual,regression:'incremental-drift'}
-  },
+  'edit-matrix':()=>editMatrix(release070),
+  'edit-fingerprints':()=>editMatrix(),
   'early-cutoff':() => fixture({...normal,...Object.fromEntries(Array.from({length:240},(_,i) =>
     ['src/extra/'+i+'.ts','export function f'+i+'(){ return '+i+' }']))},async (root,put) => {
     const {run,compare} = harness(root)
@@ -139,27 +105,85 @@ export const cases = {
     put({'src/use.sql':null})
     assert.deepEqual((await compare('remove key')).facts.accesses,[])
   }),
-  'variants':() => fixture('boundaries/native',async (root,put) => {
-    const {run,compare} = harness(root)
-    const profile = 'invaria.analysis.json'
-    const config = JSON.parse(fs.readFileSync(path.join(root,profile),'utf8'))
-    const single = structuredClone(config)
-    delete single.clang.variants
-    delete single.rust.variants
-    put({[profile]:single})
-    await run('sync')
-    put({[profile]:config})
-    const a = await compare('variant-added')
-    assert.equal(a.result.builds[0].stats.parsedFiles,0)
-    assert(a.result.builds[1].stats.parsedFiles>0)
-    const {facts} = await run('facts',{variant:'fast'})
-    assert(facts.accesses.some(a => a.proof?.detail==='DEBIT'))
-    assert(facts.uncertainties.some(u => u.kind==='macro-boundary'))
-    assert.notDeepEqual(facts.skipped,a.facts.skipped)
-    put({[profile]:single})
-    const b = await compare('variant-removed')
-    assert.deepEqual((await run('status')).variants,['default'])
-    await assert.rejects(run('facts',{variant:'fast'}),{code:'NO_GENERATION'})
-    return {actual:{added:a.sha,removed:b.sha},regression:'incremental-drift'}
-  })
+  'variants':()=>variantEdits(release070),
+  'variant-fingerprints':()=>variantEdits()
 }
+
+async function editMatrix(receipt) {
+  const actual = {}
+  await fixture(normal,async (root,put) => {
+    const {run,compare} = harness(root,receipt)
+    await run('sync')
+    const file = 'src/lib/export.ts'
+    const edits = [
+      ['body',{[file]:normal[file].replace('+ 1','+ 2')}],
+      ['signature',{[file]:normal[file].replace('x: number','x: number, y?: number')}],
+      ['add',{'src/app/new.ts':'import {main} from "./app"; main()'}],
+      ['remove',{[file]:null}],
+      ['rename',{'src/lib/revised.ts':normal[file],'src/app/app.ts':normal['src/app/app.ts'].replace('/export','/revised')}],
+      ['concurrent',Object.fromEntries(Array.from({length:26},(_,i) => ['src/lib/b'+i+'.ts',
+        'import {main} from "../app/app"; export const f'+i+'=()=>main()']))]
+    ]
+    for (const [name,changes] of edits) {
+      put(changes)
+      const {facts,sha} = await compare(name)
+      if (name === 'remove') assert(facts.uncertainties.some(u => u.kind === 'ambiguous-link'))
+      else assert(!facts.uncertainties.length)
+      actual[name] = sha
+    }
+  })
+  await fixture('polyglot/interop',async (root,put) => {
+    const {run,compare} = harness(root,receipt)
+    await run('sync')
+    const file = 'src/inventory/api.cpp'
+    const body = fs.readFileSync(path.join(root,file),'utf8')
+    put({[file]:body.replace('int Reserve','long Reserve')})
+    const {stats,facts,sha} = await compare('abi')
+    assert(stats.linked.some(i => i.key==='abi:Reserve'))
+    assert(facts.uncertainties.some(u => u.layer === 'linker' && u.kind === 'ambiguous-link'))
+    assert(!facts.calls.some(c => c.to.endsWith('#Reserve')))
+    actual.abi = sha
+  })
+  await fixture({'src/db/t.sql':'CREATE TABLE t(id INT);','src/app/db.py':
+    'import sqlite3\ndef f():\n    db=sqlite3.connect("a.db")\n    db.execute("DELETE FROM t")\n'},async (root,put) => {
+    const {run,compare} = harness(root,receipt)
+    await run('sync')
+    assert.equal((await run('facts')).facts.accesses.length,1)
+    put({'src/db/t.sql':'CREATE TABLE renamed(id INT);'})
+    const {stats,sha,facts} = await compare('ddl')
+    assert.deepEqual(stats.linked.map(r => r.key),['sql:t'])
+    assert(facts.uncertainties.some(u => u.kind==='ambiguous-link'))
+    actual.ddl = sha
+    for (const action of ['disable','enable']) {
+      const step = await compare(action,'plugin '+action,{id:'fw-py-sqlite'})
+      assert.equal(step.stats.parsedFiles,0)
+      actual[action] = step.sha
+    }
+    assert.equal(actual.enable,actual.ddl)
+  })
+  return {actual,regression:'incremental-drift'}
+}
+
+const variantEdits = receipt => fixture('boundaries/native',async (root,put) => {
+  const {run,compare} = harness(root,receipt)
+  const profile = 'invaria.analysis.json'
+  const config = JSON.parse(fs.readFileSync(path.join(root,profile),'utf8'))
+  const single = structuredClone(config)
+  delete single.clang.variants
+  delete single.rust.variants
+  put({[profile]:single})
+  await run('sync')
+  put({[profile]:config})
+  const a = await compare('variant-added')
+  assert.equal(a.result.builds[0].stats.parsedFiles,0)
+  assert(a.result.builds[1].stats.parsedFiles>0)
+  const {facts} = await run('facts',{variant:'fast'})
+  assert(facts.accesses.some(a => a.proof?.detail==='DEBIT'))
+  assert(facts.uncertainties.some(u => u.kind==='macro-boundary'))
+  assert.notDeepEqual(facts.skipped,a.facts.skipped)
+  put({[profile]:single})
+  const b = await compare('variant-removed')
+  assert.deepEqual((await run('status')).variants,['default'])
+  await assert.rejects(run('facts',{variant:'fast'}),{code:'NO_GENERATION'})
+  return {actual:{added:a.sha,removed:b.sha},regression:'incremental-drift'}
+})

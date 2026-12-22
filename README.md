@@ -2,11 +2,11 @@
 
 在不运行目标程序的前提下，从源码回答三个问题。**谁能修改一份状态，哪些调用抵达了写入点，还有哪些位置需要人来判断？**
 
-Invaria 把已证实的调用与读写、动态行为和解析错误分别记录。人工或 AI 裁决保留来源，代码或候选变化会使旧结论失效。CLI、MCP、离线地图、Markdown 和 SARIF 共用同一代分析结果。
+Invaria 把已证实的调用与读写、动态行为和解析错误分别记录。可按规则查看结论依赖的人工或 AI 裁决、待复核位置和条件编译盲区。CLI、MCP、离线地图、Markdown 和 SARIF 共用同一代分析结果。
 
 [交接与设计](HANDOFF.md) · [命令和策略](docs/usage.md) · [插件协议与边界](docs/plugins.md) · [业务仓门禁](docs/gate/consumer.md) · [验收和实测](docs/gate/README.md) · [Schema v3](docs/schema-v3.json)
 
-本次在 `codex/invaria-0.6.0` 的 `120cfda` 上开发。包版本为 `0.7.0`，命令、存储和评估使用 v3。已有项目请先看[升级说明](docs/usage.md)。
+本次改造基于 `codex/invaria-0.7.0` 的 `1c569ed`。保留包版本 `0.7.0` 和 v3 协议。参见[八项建议的取舍与验证](docs/architecture-0.7.md)和[已有状态库的升级说明](docs/usage.md)。
 
 ## 先看一个真实路径
 
@@ -32,12 +32,16 @@ node compiler/cli.mjs route stock reserve --root examples/market
 PROJECT=/path/to/project
 node compiler/cli.mjs sync --root "$PROJECT"
 node compiler/cli.mjs coverage --root "$PROJECT"
+node compiler/cli.mjs assumptions --root "$PROJECT"
+node compiler/cli.mjs history --root "$PROJECT" --limit 5
 node compiler/cli.mjs uncertainties --root "$PROJECT" --status pending
 node compiler/cli.mjs check --root "$PROJECT" --out output/invaria
 ```
 
 尚未导入策略时，工具按目录推导模块。此时没有用户声明的实体保护，`pass` 只反映现有规则和已建模的事实。项目已有可信的 [invaria.json](examples/market/invaria.json) 时，用 `sync --init-from-repo` 一次性导入。若已存在内部策略，需显式执行 `policy import` 才会覆盖。`policy export` 负责把最新内部策略写回项目。
 
+- `verdict` 表示门禁动作。`truth` 表示采纳有效裁决后的结论，`staticTruth` 只看静态证据。例子中即使门禁为 `pass`，依赖 AI 补充调用的路径仍会显示 `staticTruth: "unknown"`。用 `assumptions --actor ai` 可逐条定位。
+- 新裁决绑定语法结构、直接依赖和候选证据。普通注释或行号变化可保留裁决。用 `history` 查看已提交的操作，`undo` 撤销最近一笔可逆的策略、裁决或插件变更。用 `resolutions export` 导出可审阅的裁决。
 - `check` 和 `pr` 遇到阻断返回退出码 1，`review` 和 `pass` 返回 0。命令、环境或契约错误返回 2。`sync` 用于更新状态，门禁脚本请使用 `check`。
 - `watch` 持续同步，`node integrations/mcp/server.mjs --root "$PROJECT"` 启动本地 stdio MCP。查询默认读取最新提交的世代。运行 `node compiler/cli.mjs --describe` 可查看全部参数、返回契约和操作序列。
 - `.invaria/state.sqlite`、JSON 与 HTML 报告都含源码。请将状态目录、私有报告加入目标仓库的忽略规则，按源码的访问级别保管。删除状态会丢失本地裁决历史。
@@ -53,6 +57,7 @@ npm run eval:sync
 npm run eval:check
 npm run eval:audit
 npm run eval:diff
+npm run test:incremental -- --runs 200 --seed 1795
 npm run benchmark
 ```
 

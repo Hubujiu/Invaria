@@ -11,6 +11,7 @@
       "SIGNATURE"
     ],
     "commands": [
+      "assumptions",
       "capabilities",
       "check",
       "coverage",
@@ -20,6 +21,7 @@
       "facts",
       "find",
       "findings",
+      "history",
       "impact",
       "model",
       "plugin config",
@@ -40,6 +42,7 @@
       "read",
       "refs",
       "render",
+      "resolutions export",
       "route",
       "search",
       "status",
@@ -54,10 +57,13 @@
       "uncertainty list",
       "uncertainty reopen",
       "uncertainty resolve",
+      "undo",
       "watch"
     ],
     "operations": [
       "generation.commit",
+      "history.list",
+      "history.undo",
       "l1.assignModules",
       "l1.bindEntities",
       "l1.computePaths",
@@ -86,6 +92,7 @@
       "l3.loadProjection",
       "l3.publishAtomic",
       "l3.publishOptional",
+      "l3.query.assumptions",
       "l3.query.capabilities",
       "l3.query.coverage",
       "l3.query.deps",
@@ -118,9 +125,11 @@
       "snapshot.base",
       "snapshot.capture",
       "snapshot.head",
+      "snapshot.restore",
       "uncertainty.confirm-risk",
       "uncertainty.dismiss",
       "uncertainty.escalate",
+      "uncertainty.exportResolutions",
       "uncertainty.reopen",
       "uncertainty.resolve",
       "uncertainty.revalidateStale"
@@ -184,6 +193,21 @@
       ]
     },
     {
+      "phase": 1,
+      "name": "operation-history",
+      "cases": [
+        "ordered-undo",
+        "undo-revalidate",
+        "export-and-rollback",
+        "append-only",
+        "upgrade-v3",
+        "undo-path-order",
+        "log-failure",
+        "first-rollback",
+        "undo-install-profile"
+      ]
+    },
+    {
       "phase": 2,
       "name": "plugin-ecosystem",
       "cases": [
@@ -239,6 +263,27 @@
         "injected-builders",
         "unbound-scope",
         "commonjs-factories"
+      ]
+    },
+    {
+      "phase": 2,
+      "name": "workers",
+      "cases": [
+        "protocol-recovery",
+        "static-parsers",
+        "external-worker"
+      ]
+    },
+    {
+      "phase": 2,
+      "name": "provider-packs",
+      "cases": [
+        "scip-index",
+        "lsp-buffers",
+        "declarative-anchors",
+        "query-pack",
+        "open-dispatch",
+        "lsp-recovery"
       ]
     },
     {
@@ -323,7 +368,34 @@
         "import-shadowing",
         "early-cutoff",
         "link-keys",
-        "variants"
+        "variants",
+        "edit-fingerprints",
+        "variant-fingerprints"
+      ]
+    },
+    {
+      "phase": 3,
+      "name": "structural-drift",
+      "cases": [
+        "syntax-trivia",
+        "ast-shape",
+        "direct-dependencies",
+        "cutoff-and-reads",
+        "constants-and-macros",
+        "ordered-config",
+        "expression-site",
+        "framework-reads",
+        "format-and-delimiters",
+        "native-constants"
+      ]
+    },
+    {
+      "phase": 3,
+      "name": "incremental-properties",
+      "cases": [
+        "clean-rebuild",
+        "shrink-counterexample",
+        "mixed-rebuild"
       ]
     },
     {
@@ -338,6 +410,17 @@
         "policy-rules",
         "self-analysis",
         "large-candidate-drift"
+      ]
+    },
+    {
+      "phase": 4,
+      "name": "reasoning",
+      "cases": [
+        "three-valued",
+        "scope-closure",
+        "conditional-proof",
+        "visible-assumptions",
+        "negative-paths"
       ]
     },
     {
@@ -369,7 +452,9 @@
       "name": "watch-mcp-live",
       "cases": [
         "live-generation",
-        "concurrent-read"
+        "concurrent-read",
+        "review-history",
+        "mcp-worker"
       ]
     },
     {

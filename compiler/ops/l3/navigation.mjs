@@ -108,6 +108,18 @@ export const navigation = [
         effects:c.effects.map(i=>p.accesses[i]).map(a=>({kind:a.kind,binding:a.binding,provenance:a.provenance})) }))
       return result
     }),
+  query('assumptions','按规则、实体和来源查询判定依赖的裁决、盲区与待核对位置',
+    {rule:string,entity:string,actor:choice('ai','human'),...paging},[],[],(p,args)=>{
+      ensure(p.reasoning,'NO_REASONING','Run sync to compute assumptions')
+      const {truth,staticTruth,summary,rules,assumptions} = p.reasoning
+      const filtered = args.rule || args.entity
+      const selected = filtered ? rules.filter(r=>(!args.rule || r.rule===args.rule) &&
+        (!args.entity || r.entity===args.entity)) : []
+      const relevant = new Set(selected.flatMap(r=>r.assumptions))
+      const rows = assumptions.filter(row=>(!filtered || relevant.has(row.id)) && (!args.actor || args.actor===row.actor))
+      return {truth,staticTruth,summary,...(filtered && {rules:selected.map(({assumptions,findings,...r})=>
+        ({...r,assumptions:assumptions.length,findings:findings.length}))}),...page(rows,args)}
+    }),
   query('coverage','查看解析覆盖、疑点处理进度、跳过区域与未建模边界',paging,[],[],(p,args)=>{
     const {skipped,unmodeled,boundaries,parseErrors,...rest} = p.coverage
     return {...rest,skipped:page(skipped,args),unmodeled:page(unmodeled,args),boundaries:page(boundaries,args),parseErrors:page(parseErrors,args)}

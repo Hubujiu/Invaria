@@ -33,7 +33,7 @@ export async function registry(records, { includeDisabled = false } = {}) {
       }
   }
   const kind = name => plugins.filter(p => p.enabled && p.manifest.kind === name)
-  return { plugins, extensions, languages:kind('language'), frameworks:kind('framework'), linkers:kind('linker'),
+  return { plugins, extensions, languages:kind('language'), frameworks:kind('framework'), linkers:kind('linker'),providers:kind('symbol-provider'),
     pluginsSha:digest(plugins.filter(p => p.enabled).map(p => [p.id,p.stamp])) }
 }
 export async function descriptions(records) {

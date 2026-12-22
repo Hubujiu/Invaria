@@ -1,0 +1,12 @@
+{
+  "id": "symbols-pyright",
+  "version": "1",
+  "kind": "symbol-provider",
+  "languages": ["lang-python"],
+  "provider": "lsp",
+  "languageId": "python",
+  "runtime": "pyright-langserver",
+  "args": ["--stdio"],
+  "timeoutMs": 15000,
+  "maxRssMb": 512
+}

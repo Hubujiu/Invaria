@@ -4,6 +4,7 @@ from ctypes import POINTER, Structure, c_int, c_uint
 import posixpath
 
 import clang.cindex as c
+from graph import structural_digest
 
 K = c.CursorKind
 lib = c.conf.lib
@@ -35,7 +36,7 @@ def spelling_token(n):
 
 
 def preprocessing(g, tu, roots):
-    macros = {}
+    macros, expansions, definitions = {}, {}, {}
     for n in roots:
         if n.kind != K.MACRO_INSTANTIATION:
             continue
@@ -48,6 +49,16 @@ def preprocessing(g, tu, roots):
             file = file_of(definition.location)
             if file in g.sources:
                 info['origin'] = g.loc(file, definition.location.offset, definition.extent.end.offset)
+            # An expanded integer literal has no cursor spelling in
+            # libclang. Include the referenced definition's token spellings.
+            key = file, definition.location.offset, definition.spelling
+            if key not in definitions:
+                definitions[key] = structural_digest(t.spelling.encode() for t in definition.get_tokens()
+                                                     if t.kind != c.TokenKind.COMMENT).encode()
+            expansions[source, n.location.offset] = definitions[key]
+            info["expansionDigest"] = definitions[key].decode()
+        if n.spelling == '__LINE__':
+            expansions[source, n.location.offset] = str(n.location.line).encode()
         macros[source, n.location.offset] = info
     # These are the ranges *reported by Clang* per translation unit, not
     # a claim that the enclosed lines contain code or are never executed.
@@ -63,7 +74,7 @@ def preprocessing(g, tu, roots):
                     g.add('skipped', g.loc(file, r.start.offset, r.end.offset), unit=unit)
         finally:
             free_ranges(ranges)
-    return macros
+    return macros, expansions
 
 
 def annotate(macros, g, where, n):

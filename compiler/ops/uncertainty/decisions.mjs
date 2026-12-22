@@ -47,7 +47,7 @@ function supplied(input,u,symbols) {
 const statusOf = { resolve:'resolved', dismiss:'dismissed','confirm-risk':'confirmed-risk', escalate:'escalated', reopen:'pending' }
 export const decisions = Object.entries(statusOf).map(([action,status]) => defineOp({
   id:'uncertainty.' + action, mode:'write',outputSchema:record,
-  inputSchema:object({ id:string,actor,actorId:string,confidence,rationale:string,generationId:integer,codeDigest:string,
+  inputSchema:object({ id:string,actor,actorId:string,confidence,rationale:string,generationId:integer,codeDigest:string,astDigest:string,
     ...(action === 'resolve' && { to:string,binding:string,kind:choice('read','write'),supplementalFacts }) },['id','rationale']),
   execute(input,{store,actor:defaultActor}) {
     const { id,rationale,confidence,actorId } = input
@@ -63,6 +63,7 @@ export const decisions = Object.entries(statusOf).map(([action,status]) => defin
     }
     ensure(u,'NO_UNCERTAINTY','Unknown uncertainty ' + id)
     ensure(!input.codeDigest || input.codeDigest === u.codeDigest,'GENERATION_CHANGED','The enclosing source has changed')
+    ensure(!input.astDigest || input.astDigest===u.astDigest,'GENERATION_CHANGED','The inspected syntax has changed')
     const prior = store.resolutions().find(r => r.uncertaintyId === id)
     const before = prior?.status ?? 'pending'
     ensure(before !== 'escalated' || actor === 'human','HUMAN_REQUIRED','Escalated decisions require a human')
@@ -71,6 +72,8 @@ export const decisions = Object.entries(statusOf).map(([action,status]) => defin
     const symbols = targets(facts)
     const extra = action === 'resolve' ? supplied(input,u,symbols) : {}
     const decision = { uncertaintyId:id,status,rationale,boundCodeDigest:u.codeDigest,
+      ...(u.astDigest && {boundAstDigest:u.astDigest}),
+      ...(u.dependencyDigest && {boundDependencyDigest:u.dependencyDigest}),
       boundEvidenceDigest:evidenceDigest(u,extra,symbols),supplementalFacts:extra,
       provenance:{ actor, ...(actorId && {actorId}), ...(confidence && {confidence}), updatedAt:new Date().toISOString() } }
     store.resolution(validate(Resolution,decision,'decision','INVALID_RESOLUTION'))

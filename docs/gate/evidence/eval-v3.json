@@ -1,9 +1,10 @@
 {
   "schema": 3,
   "phase": 5,
-  "inputs": "7b52d2e8aab3103c4eb221b6d1bb639d0f9365a2d473dd1da56c0802e07e8c77",
+  "inputs": "a1e76a1d63419a8d17e4ab1788f6e64250fa612f13fe2b4026d13fd9e11a7633",
   "capabilities": {
     "commands": [
+      "assumptions",
       "capabilities",
       "check",
       "coverage",
@@ -13,6 +14,7 @@
       "facts",
       "find",
       "findings",
+      "history",
       "impact",
       "model",
       "plugin config",
@@ -33,6 +35,7 @@
       "read",
       "refs",
       "render",
+      "resolutions export",
       "route",
       "search",
       "status",
@@ -47,10 +50,13 @@
       "uncertainty list",
       "uncertainty reopen",
       "uncertainty resolve",
+      "undo",
       "watch"
     ],
     "operations": [
       "generation.commit",
+      "history.list",
+      "history.undo",
       "l1.assignModules",
       "l1.bindEntities",
       "l1.computePaths",
@@ -79,6 +85,7 @@
       "l3.loadProjection",
       "l3.publishAtomic",
       "l3.publishOptional",
+      "l3.query.assumptions",
       "l3.query.capabilities",
       "l3.query.coverage",
       "l3.query.deps",
@@ -111,9 +118,11 @@
       "snapshot.base",
       "snapshot.capture",
       "snapshot.head",
+      "snapshot.restore",
       "uncertainty.confirm-risk",
       "uncertainty.dismiss",
       "uncertainty.escalate",
+      "uncertainty.exportResolutions",
       "uncertainty.reopen",
       "uncertainty.resolve",
       "uncertainty.revalidateStale"
@@ -215,6 +224,64 @@
     {
       "id": "atomic-kernel/snapshot-isolation",
       "suite": "atomic-kernel",
+      "phase": 1,
+      "ok": true
+    },
+    {
+      "actual": {
+        "writes": 5,
+        "rolledBack": 4
+      },
+      "id": "operation-history/ordered-undo",
+      "suite": "operation-history",
+      "phase": 1,
+      "ok": true
+    },
+    {
+      "id": "operation-history/undo-revalidate",
+      "suite": "operation-history",
+      "phase": 1,
+      "ok": true
+    },
+    {
+      "id": "operation-history/export-and-rollback",
+      "suite": "operation-history",
+      "phase": 1,
+      "ok": true
+    },
+    {
+      "id": "operation-history/append-only",
+      "suite": "operation-history",
+      "phase": 1,
+      "ok": true
+    },
+    {
+      "id": "operation-history/upgrade-v3",
+      "suite": "operation-history",
+      "phase": 1,
+      "ok": true
+    },
+    {
+      "id": "operation-history/undo-path-order",
+      "suite": "operation-history",
+      "phase": 1,
+      "ok": true
+    },
+    {
+      "id": "operation-history/log-failure",
+      "suite": "operation-history",
+      "phase": 1,
+      "ok": true
+    },
+    {
+      "id": "operation-history/first-rollback",
+      "suite": "operation-history",
+      "phase": 1,
+      "ok": true
+    },
+    {
+      "id": "operation-history/undo-install-profile",
+      "suite": "operation-history",
       "phase": 1,
       "ok": true
     },
@@ -993,6 +1060,60 @@
       ],
       "id": "bindings/commonjs-factories",
       "suite": "bindings",
+      "phase": 2,
+      "ok": true
+    },
+    {
+      "id": "workers/protocol-recovery",
+      "suite": "workers",
+      "phase": 2,
+      "ok": true
+    },
+    {
+      "id": "workers/static-parsers",
+      "suite": "workers",
+      "phase": 2,
+      "ok": true
+    },
+    {
+      "id": "workers/external-worker",
+      "suite": "workers",
+      "phase": 2,
+      "ok": true
+    },
+    {
+      "id": "provider-packs/scip-index",
+      "suite": "provider-packs",
+      "phase": 2,
+      "ok": true
+    },
+    {
+      "id": "provider-packs/lsp-buffers",
+      "suite": "provider-packs",
+      "phase": 2,
+      "ok": true
+    },
+    {
+      "id": "provider-packs/declarative-anchors",
+      "suite": "provider-packs",
+      "phase": 2,
+      "ok": true
+    },
+    {
+      "id": "provider-packs/query-pack",
+      "suite": "provider-packs",
+      "phase": 2,
+      "ok": true
+    },
+    {
+      "id": "provider-packs/open-dispatch",
+      "suite": "provider-packs",
+      "phase": 2,
+      "ok": true
+    },
+    {
+      "id": "provider-packs/lsp-recovery",
+      "suite": "provider-packs",
       "phase": 2,
       "ok": true
     },
@@ -4044,8 +4165,8 @@
         "linked": 1
       },
       "metrics": {
-        "coldMs": 56.30609499999264,
-        "editMs": 37.55761400000483
+        "coldMs": 143.37013600001228,
+        "editMs": 57.8465739999956
       },
       "id": "l2-incremental/early-cutoff",
       "suite": "l2-incremental",
@@ -4066,6 +4187,154 @@
       "regression": "incremental-drift",
       "id": "l2-incremental/variants",
       "suite": "l2-incremental",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "actual": {
+        "body": "c1e929fab4710de460f989fac15ca1c3b023a49cea53a72da0875785c0f00a31",
+        "signature": "087f5725babd114a02635c7387a636a393d60cc643634c553dbd1e2a88cdca33",
+        "add": "8551f5e8dbaf40e8f185615f36995fffc786115650a1433ff9152ec4cf0500ee",
+        "remove": "880c23a65c4b22b6ec16c7d5c35d40ee4605764c395a57c81f2da6b6e6f5d21a",
+        "rename": "3ecd621a1468b61521aad34c734aa2009f8090a4a20e70f7d0f94dde77b94a49",
+        "concurrent": "ecd885a9b84166bf4e96777a0c68576ed2bfff7268f5c5acdaeefee601a150ef",
+        "abi": "f10e31e3e1a3aa9c7a993c6ebd504d800309329cc6e2eba13b71a003f2fd99ea",
+        "ddl": "e6fa59b5f917a2ab42e5dd760f270c8f378a2b13948e6432a47f2848367b2fd1",
+        "disable": "9c169e3eedc95b8efb283b3126a941504abfaf1bb84c34b94675d58adb7a8ef9",
+        "enable": "e6fa59b5f917a2ab42e5dd760f270c8f378a2b13948e6432a47f2848367b2fd1"
+      },
+      "regression": "incremental-drift",
+      "id": "l2-incremental/edit-fingerprints",
+      "suite": "l2-incremental",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "actual": {
+        "added": "62f00cff7dfd741de78e90bf562f9c87ca15189991fe3177e888fa5e6bdff55a",
+        "removed": "c87c07c637756118ad80f62709de1601019fc293ee49ff441d9221aacb0b59e1"
+      },
+      "regression": "incremental-drift",
+      "id": "l2-incremental/variant-fingerprints",
+      "suite": "l2-incremental",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "actual": [
+        "ts",
+        "py",
+        "java",
+        "rs",
+        "c",
+        "sql"
+      ],
+      "regression": "stale-miss",
+      "id": "structural-drift/syntax-trivia",
+      "suite": "structural-drift",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "id": "structural-drift/ast-shape",
+      "suite": "structural-drift",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "id": "structural-drift/direct-dependencies",
+      "suite": "structural-drift",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "actual": {
+        "syntax": [
+          "src/client.ts"
+        ],
+        "lifted": 0,
+        "linked": 0
+      },
+      "id": "structural-drift/cutoff-and-reads",
+      "suite": "structural-drift",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "id": "structural-drift/constants-and-macros",
+      "suite": "structural-drift",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "id": "structural-drift/ordered-config",
+      "suite": "structural-drift",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "id": "structural-drift/expression-site",
+      "suite": "structural-drift",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "id": "structural-drift/framework-reads",
+      "suite": "structural-drift",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "id": "structural-drift/format-and-delimiters",
+      "suite": "structural-drift",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "id": "structural-drift/native-constants",
+      "suite": "structural-drift",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "actual": {
+        "seed": 1795,
+        "sequences": 200,
+        "steps": 1309,
+        "rollbacks": 158,
+        "faults": [
+          43,
+          41,
+          32,
+          42
+        ]
+      },
+      "regression": "incremental-drift",
+      "id": "incremental-properties/clean-rebuild",
+      "suite": "incremental-properties",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "id": "incremental-properties/shrink-counterexample",
+      "suite": "incremental-properties",
+      "phase": 3,
+      "ok": true
+    },
+    {
+      "actual": {
+        "seed": 1795,
+        "sequences": 10,
+        "files": 53,
+        "steps": 50,
+        "rename": 29,
+        "shift": 9,
+        "crlf": 6,
+        "restore": 6
+      },
+      "regression": "incremental-drift",
+      "id": "incremental-properties/mixed-rebuild",
+      "suite": "incremental-properties",
       "phase": 3,
       "ok": true
     },
@@ -4190,7 +4459,7 @@
         "mutations": 3
       },
       "metrics": {
-        "files": 137,
+        "files": 155,
         "verdict": "review"
       },
       "id": "resolution-loop/self-analysis",
@@ -4201,6 +4470,50 @@
     {
       "id": "resolution-loop/large-candidate-drift",
       "suite": "resolution-loop",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "id": "reasoning/three-valued",
+      "suite": "reasoning",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "id": "reasoning/scope-closure",
+      "suite": "reasoning",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "unknown",
+        "conditional",
+        "stale",
+        "conditional-violation",
+        "static-violation"
+      ],
+      "id": "reasoning/conditional-proof",
+      "suite": "reasoning",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": {
+        "ai": 1,
+        "human": 1,
+        "unresolved": 1,
+        "blindSpots": 1,
+        "inactive": 1
+      },
+      "id": "reasoning/visible-assumptions",
+      "suite": "reasoning",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "id": "reasoning/negative-paths",
+      "suite": "reasoning",
       "phase": 4,
       "ok": true
     },
@@ -4385,21 +4698,21 @@
       "metrics": {
         "market": {
           "files": 12,
-          "cost": 365,
+          "cost": 379,
           "source": 1452,
-          "ratio": 0.2513774104683196
+          "ratio": 0.2610192837465565
         },
         "mixed": {
           "files": 12,
-          "cost": 344,
+          "cost": 358,
           "source": 611,
-          "ratio": 0.563011456628478
+          "ratio": 0.5859247135842881
         },
         "warehouse": {
           "files": 50,
-          "cost": 360,
+          "cost": 374,
           "source": 2663,
-          "ratio": 0.1351858805858055
+          "ratio": 0.14044310927525347
         }
       },
       "actual": {
@@ -4424,8 +4737,8 @@
       "metrics": {
         "firstTokens": 87,
         "positionTokens": 89,
-        "routeTokens": 225,
-        "walkMs": 242.91727800000808
+        "routeTokens": 239,
+        "walkMs": 259.70794799999567
       },
       "overBudget": false,
       "id": "navigation-budget/paging",
@@ -4454,15 +4767,15 @@
           "sample": "warehouse",
           "files": 50,
           "source": 2659,
-          "inspect": 466,
-          "resolve": 128
+          "inspect": 577,
+          "resolve": 132
         },
         {
           "sample": "fan-in",
           "files": 164,
           "source": 143874,
-          "inspect": 501,
-          "resolve": 125
+          "inspect": 611,
+          "resolve": 130
         }
       ],
       "overBudget": true,
@@ -4478,8 +4791,8 @@
         "cliMcp": true
       },
       "metrics": {
-        "commands": 44,
-        "saveToMcpMs": 345.9
+        "commands": 48,
+        "saveToMcpMs": 315.1
       },
       "overBudget": false,
       "regression": "live-generation-regression",
@@ -4490,6 +4803,18 @@
     },
     {
       "id": "watch-mcp-live/concurrent-read",
+      "suite": "watch-mcp-live",
+      "phase": 5,
+      "ok": true
+    },
+    {
+      "id": "watch-mcp-live/review-history",
+      "suite": "watch-mcp-live",
+      "phase": 5,
+      "ok": true
+    },
+    {
+      "id": "watch-mcp-live/mcp-worker",
       "suite": "watch-mcp-live",
       "phase": 5,
       "ok": true

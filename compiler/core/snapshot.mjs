@@ -189,6 +189,8 @@ function readDisk(root, dirs, files) {
   return { entries }
 }
 
+export const snapshotHash = (roots,hashes,profile)=>digest([roots,hashes,JSON.stringify(profile)])
+
 export function snapshot(root, ref, roots, { review=false, baseProfile }={}) {
   const dirs = sourceDirectories(roots)
   const files = review ? settings : [analysisFile]
@@ -213,7 +215,7 @@ export function snapshot(root, ref, roots, { review=false, baseProfile }={}) {
   // A proposed profile cannot suppress a build variant in a PR. Hash the
   // effective settings so the reported snapshot matches the facts we used.
   if (baseProfile !== undefined) profile = baseProfile
-  return { revision, roots:dirs, sources, hashes, profile, policySha, analysisSha, snapshotSha:digest([dirs,hashes,profile]) }
+  return { revision, roots:dirs, sources, hashes, profile, policySha, analysisSha, snapshotSha:snapshotHash(dirs,hashes,profile) }
 }
 
 export function diffFiles(snapshot, previous) {

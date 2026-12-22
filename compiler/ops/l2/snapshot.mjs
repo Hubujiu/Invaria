@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { stage } from '../../core/stage.mjs'
 import { record, validate } from '../../core/schema.mjs'
-import { diffFiles, snapshot } from '../../core/snapshot.mjs'
+import { diffFiles, snapshot, snapshotHash } from '../../core/snapshot.mjs'
 import { emptyFacts, sourceIndex } from '../../core/facts.mjs'
 import { digest, ensure, isObject, unique } from '../../core/util.mjs'
 import { registry } from '../../plugins/registry.mjs'
@@ -38,10 +38,22 @@ export function capture(id = 'snapshot.capture', ref = args => args.ref) {
   return stage(id, async (input, {root, store, args}) => {
     const prior = store.latest()
     const roots = args.src ?? prior.roots
-    const snap = snapshot(root, ref(args),roots,{review:!!args.base,baseProfile:input.baseProfile})
+    // A plugin undo operates on the last committed bytes and configuration.
+    // Unrelated worktree edits and uncommitted policy files stay out of it.
+    const snap = id==='snapshot.restore' ? {
+      sources:store.sources(),hashes:Object.fromEntries(store.files()),roots,profile:store.profile(),snapshotSha:prior.snapshotSha
+    } : snapshot(root, ref(args),roots,{review:!!args.base,baseProfile:input.baseProfile})
     const records = store.plugins()
     const catalog = await registry(records)
     const profilePlugins = [...catalog.plugins,...records.filter(p=>!p.enabled)].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)
+    // Only an uninstalled plugin's own, unshared section can be omitted on
+    // undo. The next workspace sync still validates the actual file strictly.
+    const key = id==='snapshot.restore' && input.change.unregistered?.optionsKey
+    if (key && Object.hasOwn(snap.profile,key) && !profilePlugins.some(p=>(p.manifest.optionsKey ?? p.id)===key)) {
+      delete snap.profile[key]
+      snap.snapshotSha = snapshotHash(snap.roots,snap.hashes,snap.profile)
+      input.change.omittedProfile = key
+    }
     const plugins = profilePlugins.map(({id,manifest,enabled})=>({
       id,kind:manifest.kind,enabled,version:manifest.version,...(manifest.languages && {languages:manifest.languages}),...(manifest.domains && {domains:manifest.domains})
     }))
@@ -71,6 +83,7 @@ export const diff = stage('l2.diffFiles', (work,{ store }) => {
 export const persist = stage('l2.commitFacts',(work,{ store }) => {
   store.saveFiles(work,work.diff)
   for (const build of work.builds) {
+    store.saveDurability(build.variant,build.durability)
     for (const [table, rows] of build.writes) store.checkpoint(table,build.variant,rows)
     build.writes.clear()
   }

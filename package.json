@@ -14,6 +14,7 @@
     "test": "npm run test:gate",
     "test:gate": "node --test --test-concurrency=2 compiler/test/*.test.mjs",
     "test:consumer": "python3 -I compiler/test/consumer-workflow.py",
+    "test:incremental": "node compiler/eval/suites/incremental-properties.mjs",
     "test:workflow": "node --test compiler/test/workflow.test.mjs",
     "test:mcp": "node --test compiler/test/live.test.mjs",
     "verify": "npm test && npm run eval:audit",
@@ -31,5 +32,6 @@
     "demo": "node compiler/cli.mjs check --root examples/market --init-from-repo --out ../../output/market"
   },
   "dependencies": { "ajv": "8.20.0", "typescript": "5.9.3" },
-  "devDependencies": { "gpt-tokenizer": "3.4.0", "playwright-core": "1.60.0" }
+  "devDependencies": { "fast-check": "5.0.1", "gpt-tokenizer": "3.4.0", "playwright-core": "1.60.0" },
+  "optionalDependencies": { "@bufbuild/protobuf": "2.17.0", "@scip-code/scip": "0.10.0", "vscode-jsonrpc": "10.0.2" }
 }

@@ -48,7 +48,9 @@ export function reviewDiff(base,head) {
   }
   const describe = side => ({revision:side.revision ?? 'WORKTREE',snapshotSha:side.snapshotSha,
     policySha:side.policySha,analysisSha:side.analysisSha,
-    verdict:verdict(side.projections),variants:side.projections.map(p=>p.variant)})
+    verdict:verdict(side.projections),variants:side.projections.map(p=>p.variant),
+    reasoning:side.projections.map(({variant,reasoning})=>({variant,truth:reasoning.truth,
+      staticTruth:reasoning.staticTruth,summary:reasoning.summary}))})
   const changed = base.policySha!==head.policySha, analysisChanged = base.analysisSha!==head.analysisSha
   const policy = {changed,analysisChanged,requiresApproval:changed || analysisChanged}
   const candidate = describe(head)

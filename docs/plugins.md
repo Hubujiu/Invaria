@@ -40,7 +40,7 @@ node "$CLI" plugin remove lang-demo --root "$PROJECT"
 完整字段见 [Schema v3](schema-v3.json)。实现可参考[加载器](../compiler/plugins/loader.mjs)和[内置注册表](../compiler/plugins/builtin/index.mjs)。
 
 - ESM 导出 `manifest` 和对应函数，或默认导出包含这些成员的对象。`plugin install` 接受相对项目根的文件、绝对路径或已可从该项目解析的包名。安装时会先加载和探测插件。
-- stdio 使用一个 [JSON 清单](../examples/plugins/manifest.json)。`runtime` 为可执行文件，`args` 在入口文件之前传递，`entry` 相对清单目录。每次请求启动一个进程，以该目录为工作目录，标准输入为一个 JSON 对象，读取至 EOF。标准输出只写一个 JSON 对象，日志写入标准错误。返回原始结果或 `{"result":{...}}`，失败可返回 `{"error":{"message":"..."}}` 或使用非零退出码。默认时限 60 秒，输出缓冲上限 128 MiB。
+- 单次 stdio 使用一个 [JSON 清单](../examples/plugins/manifest.json)。`runtime` 为可执行文件，`args` 在入口文件之前传递，`entry` 相对清单目录。每次请求启动一个进程，以该目录为工作目录，标准输入为一个 JSON 对象，读取至 EOF。标准输出只写一个 JSON 对象，日志写入标准错误。返回原始结果或 `{"result":{...}}`，失败可返回 `{"error":{"message":"..."}}` 或使用非零退出码。默认时限 60 秒，输出缓冲上限 128 MiB。
 - 必填清单字段为 `id`、`version` 和 `kind`。ID 全局唯一，以小写字母开头。语言插件还必须声明 `extensions`。同一扩展名同时只有一个语言插件处于启用状态。`configSchema` 可检查配置，`optionsKey` 对应分析配置的键，未指定时用插件 ID。
 - `probe({options})` 返回 `{ok:true}`。stdio 必须处理这个请求。ESM 缺省检查清单和方法。若提供 `sample`，宿主还会调用实际分析方法并校验 IR。语言样本是文件名到内容的字典。框架和链接器使用 `{params,files?}`。内置框架和链接器的探测仅验证空输入协议，具体行为另由用例验证。
 
@@ -50,12 +50,28 @@ node "$CLI" plugin remove lang-demo --root "$PROJECT"
 {"protocol":3,"method":"probe","params":{"options":{}}}
 ```
 
+### 常驻 stdio
+
+默认的 `transport: "oneshot"` 保留上面的协议。选择 `transport: "jsonrpc"` 时，插件循环读取 UTF-8 JSON 行，每条请求和响应各占一行。它和单次协议可以使用同一个入口，见[双协议链接器](../examples/plugins/link.py)和[常驻清单](../examples/plugins/worker.json)。先移除 `link-demo` 的旧注册，再安装 `worker.json`，避免 ID 冲突。
+
+```jsonl
+{"jsonrpc":"2.0","id":1,"method":"probe","params":{"options":{}}}
+{"jsonrpc":"2.0","id":1,"result":{"ok":true}}
+{"jsonrpc":"2.0","id":2,"method":"link","params":{"key":"message:jobs","providers":[],"consumers":[],"dirtyLinkKeys":["message:jobs"],"options":{}}}
+{"jsonrpc":"2.0","id":2,"error":{"code":-32603,"message":"Link failed"}}
+```
+
+- `id` 由宿主分配，响应必须原样返回且仅含 `result`、`error` 中的一项。响应每帧最多 128 MiB，标准输出不能写日志。插件应只依赖本次输入，不能把前一请求的目标文件或配置当作默认值。
+- CLI 在同一条命令的多文件、变体和 PR 两侧复用进程。`watch` 和 MCP 在会话内复用，结束时释放。通过 Node API 批处理可用 [WorkerPool](../compiler/plugins/worker.mjs) 的 `pool.run(async () => …)` 包裹多次 `bus.dispatch`，在 `finally` 中调用 `pool.close()`。
+- 每个会话最多保有 16 个工作进程。默认时限 `timeoutMs: 60000`，内置 Python 分析器为 90 秒。到达 `maxRequests: 1000` 回收，Linux 另按 `maxRssMb: 512` 采样进程常驻内存。无 procfs 时仅按请求数和生命周期回收。超时、崩溃或通道损坏会终止本次请求并回滚写事务。后续请求自动拉起新进程，宿主不会重放可能已经执行过的请求。这些是工程保护，无法隔离恶意插件。
+
 ### 语言插件
 
 `parse({files,paths,roots,options,virtualStubs})` 接收本次要解析的文本字典、当前插件可见的所有文件路径、源码根、配置与虚拟声明。返回单文件 `LanguageIR` 或 `{byFile: {"路径": IR}}`。至少提供 `symbols` 和 `anchors`。`batch:true` 允许合并独立的脏文件请求。需要同时检查所有文件时声明 `granularity:"group"`。
 
 - 文件坐标相对项目根，行列从 1 开始，列用 UTF-16 编码单元，`end` 为结束行且含该行。符号 ID 使用 `文件#名称`，模块顶层使用 `文件#<module>`。
 - `dependencies` 收录影响解析的路径，包括尚未出现的导入候选。末尾加 `/` 表示依赖某个目录下的成员变动。直接导入和再导出目标由宿主自动补入。`surface` 可补充影响调用方的导出信息。请确保结果仅由上述输入决定。
+- 可选 `syntax.scopes` 是从本文件符号 ID 到规范化语法 SHA-256 的字典。模块使用 `文件#<module>`。`syntax.dependencies` 为每个作用域列出直接读取的符号 ID。宿主会合并实际调用、引用和读写依赖。请只在能保留字面量、运算符、有效换行和语句嵌套时提供此字段。缺省将按原文重验。
 - `anchors` 描述导入、声明、调用、访问或外部接口。携带全局唯一的 `id`、语法种类、位置和 `from`，可附加静态模块、常量参数与语法链。`boundary` 表示未被框架消费时需要报告的疑点。语言层无需认识具体框架。
 - 语法错误进入 `parseErrors`。动态选择、歧义、逃逸和未建模行为进入 `uncertainties`。疑点给出 `kind`、`site`、`enclosing`、`subject`、`reason` 和 `evidence`。宿主补全身份、来源和包围代码摘要。候选最多展示 16 个位置，只有能穷尽所有候选时才可以将 `candidateSetClosed` 置真。截断时保留全体候选摘要 `setDigest`，方便检测列表之外的变化。
 
@@ -66,6 +82,60 @@ node "$CLI" plugin remove lang-demo --root "$PROJECT"
 可选的 `provideVirtualStubs({language,options})` 返回名称到声明文本的映射。stdio 插件通过 `virtualStubs:true` 声明支持该方法。重名存根会被拒绝。存根变动会使使用它的语言解析缓存失效。
 
 `link({key,dirtyLinkKeys,providers,consumers,options})` 每次处理一个发生变化的链接键。清单 `domains` 按第一个冒号前的域名匹配。链接器只能为实际使用点提供有依据的调用、引用或读写。找不到提供方、声明冲突或签名不兼容时应给出疑点，保留原始操作和候选。关闭链接器不会解除受保护资源的门禁。
+
+### 声明式框架包
+
+[TypeScript 样例](../examples/plugins/rules/store.json)识别从 `example-store` 引入的表、写入操作和反射调用。样例只需文本和一份 JSON 清单，分析过程不会导入该包。
+
+```sh
+CLI="$PWD/compiler/cli.mjs"
+PROJECT="$(mktemp -d)"
+mkdir "$PROJECT/src"
+cat > "$PROJECT/src/events.ts" <<'TS'
+import {auditTable,write,reflect} from 'example-store'
+export const audit = auditTable
+export function run(key: string) {
+  write('audit')
+  write(key)
+  reflect()
+}
+TS
+node "$CLI" plugin install "$PWD/examples/plugins/rules/store.json" --root "$PROJECT"
+node "$CLI" facts --root "$PROJECT"
+node "$CLI" uncertainties --root "$PROJECT"
+```
+
+`write('audit')` 通过 `sql:audit` 链接到声明。`write(key)` 保留 `dynamic-key`，`reflect()` 保留 `reflection`。另一个文件里同名的本地函数不会匹配这里的模块条件。
+
+| 字段 | 含义 |
+| --- | --- |
+| `kind`、`languages`、`rules` | 清单类型为 `framework`。限定语言插件 ID，至多 256 条规则，单个锚点采用第一条匹配规则 |
+| `match` | 必须指定锚点 `kind`。可同时约束 `module`、`root`、声明 `name`、`annotation`、末端 `method`、完整方法链 `chain` 或 `query`。声明初始化表达式使用 `value` 中的词法来源 |
+| `emit.kind` | `resource` 需要带符号的声明，产生资源和提供方。`read`、`write` 产生操作与消费方。`uncertainty` 显式声明疑点，支持 `issueKind` 和 `message` |
+| `emit.domain` 和 `emit.name` | 资源和操作必填。名称可写常量、`$name`、`$method`、末端调用的 `$arg0` 或指定链段的 `$0.arg0`，索引从零开始。参数必须是已证实的字符串字面量。动态接收者或不支持的资源名留下复核项 |
+
+[Java 队列示例](../examples/plugins/rules/queue.json)另用同目录的 [send.scm](../examples/plugins/rules/send.scm) 匹配 `Queue.send`。查询文件最多 64 KiB，清单只指定一种现有 Tree-sitter 语法。支持 Java、Go、Rust、C#、Dart、Kotlin、Lua、PHP、Ruby、Scala、Swift。用 `@site` 捕获的节点起点必须与已有锚点一致。查询只筛选锚点，不凭文本生成绑定。主机检查查询编译、匹配限制和返回位置，查询变化会使该包失效。按普通锚点匹配时无需解析第二棵树。需要跨文件推断或自定义存根时继续使用编程接口。
+
+### 可选符号来源
+
+`kind: "symbol-provider"` 插件接收 `symbols({files,points,options})`，返回 `{hints:[{site,definition}],skipped?:string[]}`。输入是匹配语言的快照文本和开放疑点位置，行列遵守同一套 UTF-16 约定。只接受请求内的位置和可唯一对应到已声明函数或状态的目标。`uncertainty.evidence.symbolHints` 保留插件 ID 与符号 ID。`refs --kind unknown` 和作用域分析会考虑候选，候选不会关闭开放集合、降低已有风险等级或单独生成确定边。`coverage.symbolProviders` 可查已查询位置、候选数及跳过的文件。
+
+- [SCIP 清单](../examples/plugins/symbols/scip.json)的 `index` 指向同目录的二进制 Protobuf 索引，限 128 MiB。请将示例复制到存放索引的受信目录。文档 `relativePath` 相对被分析项目的根目录，必须声明 UTF-8、UTF-16 或 UTF-32 位置编码。宿主逐文件核对 `Document.text`。索引未内嵌正文时，`digests` 指向由索引生产方在同一版本生成的 JSON 字典。键为项目相对路径，值为源码的 SHA-256，以 64 个小写十六进制字符表示。路径相同但正文过期、校验信息不足或缺失编码的文档不会提供候选。支持传统 `range` 和 `typedRange`。
+- [Pyright 清单](../examples/plugins/symbols/pyright.json)要求可信环境的 PATH 中已有 `pyright-langserver`。安装清单后可运行 `watch`。LSP 使用标准的 `Content-Length` 帧，初始化后通过 `didOpen`、`didChange`、`didClose` 管理虚拟文件，并查询 `textDocument/definition`。服务需要支持 UTF-16、打开和关闭文档、全量或增量缓冲区同步及定义查询。宿主只发送无工作区根的虚拟缓冲区，拒绝服务端发起的编辑。插件进程本身仍拥有操作系统赋予的权限。需要构建系统、真实磁盘路径或其他编码的服务可能无法提供完整结果。
+- 两个内置桥接器都须显式安装清单，首次使用时才加载其 npm 可选依赖。仅分析内置语言可以省略可选包。完整 Eval 需要安装开发依赖和可选依赖。清单中的 `runtime` 与参数由用户信任，安装前核对服务实现、工作目录和数据访问范围。
+
+例如，一个索引只含 `src/a.ts`，生成索引时可在对应项目根目录运行以下命令。多文件项目将其余相对路径依次放在 `src/a.ts` 后面。应将 `sources.json` 与 `index.scip` 一起保留。在另一版源码上补生成摘要会破坏版本校验。
+
+```sh
+node --input-type=module - src/a.ts > sources.json <<'JS'
+import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+const entries = process.argv.slice(2).map(file => [
+  file, createHash('sha256').update(readFileSync(file)).digest('hex')
+])
+console.log(JSON.stringify(Object.fromEntries(entries), null, 2))
+JS
+```
 
 ## 内置能力和边界
 
@@ -85,4 +155,4 @@ node "$CLI" plugin remove lang-demo --root "$PROJECT"
 
 项目根的 `invaria.analysis.json` 只声明分析参数。示例见[条件编译变体](../examples/boundaries/native/invaria.analysis.json)。每次同步都产生 `default`，再按 `variants` 名称合并同名变体。最多 32 个额外变体。`clang.variants` 的内容覆盖 `defines`，`rust.variants` 可覆盖 `features`。`ecmascript.paths` 接受从别名到仓库相对路径候选列表的映射。显式设置的内部插件配置最后覆盖对应的顶层键。
 
-内置插件以源码和依赖锁文件参与指纹。外部 ESM 指纹包括入口内容，stdio 包括清单和入口。间接依赖变化时请更新入口或版本，并重启常驻进程。对比 `sync` 和 `sync --full` 的 `factsSha` 可检查同一快照的增量一致性。`coverage` 显示实际分析范围，不能从一个通过的样例推断整门语言或某个框架已被完整建模。
+内置插件以源码和依赖锁文件参与指纹。外部 ESM 指纹包括入口内容，stdio 包括清单和入口。声明式框架包还包含查询内容，SCIP 包含索引字节及校验清单。间接依赖变化时请更新入口或版本，并重启常驻进程。对比 `sync` 和 `sync --full` 的 `factsSha` 可检查同一快照的增量一致性。`coverage` 显示实际分析范围，不能从一个通过的样例推断整门语言或某个框架已被完整建模。

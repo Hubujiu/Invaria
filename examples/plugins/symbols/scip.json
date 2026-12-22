@@ -1,0 +1,9 @@
+{
+  "id": "symbols-ci",
+  "version": "1",
+  "kind": "symbol-provider",
+  "languages": ["lang-ecmascript", "lang-python"],
+  "provider": "scip",
+  "index": "index.scip",
+  "digests": "sources.json"
+}

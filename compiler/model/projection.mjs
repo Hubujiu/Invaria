@@ -92,7 +92,7 @@ export function deriveL3(model,facts) {
       pending:(uncertain.get(m.id) ?? []).filter(pending).length,dependencies:(outgoing.get(m.id) ?? []).map(d => d.to) }
   })
   const coverage = {
-    files:facts.files.length, languages:counts(facts.files.map(f => f.language ?? 'unmodeled')),
+    symbolProviders:facts.symbolProviders ?? [],reasoning:model.reasoning.summary,files:facts.files.length, languages:counts(facts.files.map(f => f.language ?? 'unmodeled')),
     frameworks:counts(facts.files.flatMap(f => f.frameworks)), skipped:facts.skipped,
     statuses:counts(model.uncertainties.map(u => u.status)),scopes:counts(model.uncertainties.map(u => u.scope)),
     resolvedBy:counts(model.uncertainties.filter(u => u.status === 'resolved').map(u => u.resolution.provenance.actor)),
@@ -100,10 +100,10 @@ export function deriveL3(model,facts) {
     boundaries:model.uncertainties.filter(u => ['unmodeled-boundary','unbound-client'].includes(u.kind)).map(u => u.id),
     parseErrors:facts.parseErrors
   }
-  const activity = {language:coverage.languages,framework:coverage.frameworks,
+  const activity = {'symbol-provider':Object.fromEntries(coverage.symbolProviders.map(p=>[p.id,p.hints])),language:coverage.languages,framework:coverage.frameworks,
     linker:counts([...facts.calls,...facts.accesses,...facts.references].map(c=>c.plugin))}
   coverage.plugins = (facts.plugins ?? []).map(plugin => ({...plugin,active:activity[plugin.kind][plugin.id] ?? 0}))
-  return { schema:3,variant:model.variant,verdict:model.verdict,
+  return { schema:3,variant:model.variant,verdict:model.verdict,reasoning:model.reasoning,
     ...(facts.candidateSets && {candidateSets:facts.candidateSets}),
     topology:{ modules,edges:edgeList(model,facts,home,symbolMap),dependencies:model.dependencies },
     entities:model.entities,contracts:model.contracts,symbols:[...symbolMap.values()],files:facts.files,

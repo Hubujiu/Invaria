@@ -11,6 +11,12 @@ node "$CLI" route --help
 node "$CLI" uncertainty resolve --describe
 ```
 
+## 沿用 0.7.0 的状态库
+
+已有 v3 库可以原地使用。只读查询保持旧库不变。首次成功写入会在同一事务中增加日志、配置和依赖索引等表。新项目第一次写入失败时，`status` 和 `history` 仍显示世代 0 和空历史。版本无法识别且已有数据的库会被拒绝。
+
+更新工具后先做一次 `sync`，生成结构指纹和假设清单。旧裁决缺少绑定时的语法信息，会继续按原文摘要校验，重新裁决后才使用结构指纹。旧的逐条裁决历史仍可查，`history` 从升级后的第一笔写操作开始记录。
+
 ## 从 0.6.0 升级
 
 1. 保留原项目、策略和旧状态的备份。在干净目录中用 Node.js 24 与 Python 3.12 安装[当前工具](../README.md)。已有旧版状态库不会被自动转换或覆盖。
@@ -20,10 +26,12 @@ node "$CLI" uncertainty resolve --describe
 ## 快照和同步
 
 - `sync` 首次默认扫描 `src`，以后沿用最近成功同步的根目录。`--src app,packages/core` 显式改选。`--full` 重新解析和链接，策略与裁决保留。`--ref REV` 把本地 Git 提交作为这次同步的源码。
-- `watch --debounce-ms 100` 首次同步后监听目录和 `invaria.analysis.json`。每次成功同步向标准输出写一行 JSON。`Ctrl+C` 停止监听。`invaria.json` 的改动需要显式导入。
+- `watch --debounce-ms 100` 会复用支持常驻协议的解析器。首次同步后监听目录和 `invaria.analysis.json`。每次成功同步向标准输出写一行 JSON。`Ctrl+C` 停止监听。`invaria.json` 的改动需要显式导入。
 - `check` 同步并返回门禁结果。`--out output/report` 同时发布地图和报告。`export` 与 `render` 导出最近已提交的视图，不读取尚未同步的编辑。`--variant fast` 选择变体，否则导出全部变体。
 - 选定源码必须是普通 UTF-8 文本文件。路径分段支持字母、数字、组合标记、下划线、点与短横线。跳过 `.git`、`.invaria`、`node_modules` 和 `__pycache__`。拒绝链接、二进制、目录重叠、超过 10,000 个文件或 64 MiB 的快照、单个超过 12 MiB 的源码。分析配置也计入快照限额，配置文件上限为 1 MiB。
 - 插件运行失败或协议校验失败会回滚。合法返回的语法错误会出现在 `parseErrors` 和 `PARSE_ERROR` 诊断中，阻断检查，但仍能看到本代报告。
+
+同步结果中的 `builds[].stats` 按变体报告实际运行的文件和链接键。`syntaxCutoff` 记录重解析后语法与导出都未变的文件，`exportsCutoff` 记录其他导出未变的文件。需要读取原文的外部插件仍可能运行。`durability.highest` 给出本轮最高变化等级，`verified`、`reused`、`recomputed` 统计选项和存根查询。`skippedFrameworkChecks` 表示依据读依赖可以直接复用的框架查询数。完整约定见[改造说明](architecture-0.7.md)。
 
 ## 把所有权写成规则
 
@@ -92,6 +100,19 @@ node "$CLI" findings --action block --root "$PROJECT"
 
 分页使用从 0 开始的 `offset`，默认每页 12 项，最多 50 项。下一次带上 `nextOffset` 和相同 `generationId`。世代变化会返回 `GENERATION_CHANGED`，需要从当前快照重新定位。行列从 1 开始，列以 UTF-16 编码单元计。`read` 默认一行，最多 100 行，长行返回局部片段并标记 `clipped`，可指定 `--column` 移动窗口。需要原始结构时可查询 `facts`、`model`、`projection`。
 
+## 门禁通过依赖哪些假设
+
+```sh
+node "$CLI" assumptions --root "$PROJECT"
+node "$CLI" assumptions --root "$PROJECT" --actor ai
+node "$CLI" assumptions --root "$PROJECT" --rule OWNER_WRITE --entity stock
+```
+
+- `verdict` 按策略给出 `pass`、`review` 或 `blocked`。告警可放行，待复核的关键位置也能阻断。因此无法仅从门禁动作推断证据是否充分。
+- `truth` 和 `staticTruth` 是取值为 `"true"`、`"false"`、`"unknown"` 的字符串。前者采用当前有效裁决，后者要求独立的静态证据。对规则，真表示符合该规则，假表示有违规证据。对 `trace` 和指定入口的 `route`，真表示找到路径，假表示在已建模范围内排除了路径。遇到分析缺口或搜索深度截断时，未找到路径也可能是未知。
+- `assumptions` 的顶层结论和 `summary` 始终汇总当前变体。过滤器限定分页返回的 `items`，指定规则或实体时另有 `rules` 给出对应结论。清单中的裁决包含来源，可用位置 ID 调用 `uncertainty inspect`。解析或绑定缺口使用诊断 ID，可用 `explain` 追溯。
+- 在 `model.reasoning.rules`、路径和诊断中，`assumptions` 保存这些 ID。有效裁决计入 `ai` 或 `human`，过期、转人工和待审项不计为有效裁决。盲区和待审计数可以重叠，`inactive` 是 `blindSpots` 的子集。
+
 ## 从待复核到裁决
 
 ```sh
@@ -127,11 +148,40 @@ node "$CLI" trace Submit documents --root "$PROJECT"
 | `escalate` | 转交人工。处于该状态时，只有人工可以继续处理 |
 | `reopen` | 撤销当前处理效果，重新进入 `pending`，旧记录保留在历史中 |
 
-每个动作都要求 `--rationale`。可带 `--actor-id`、`--confidence high`、`--generation-id` 和 `--code-digest`。建议写入时总携带检查时读到的世代。CLI 默认为 `human`，可显式选 `--actor ai`。MCP 始终归因于 `ai`。来源字段用于追踪，不能充当身份认证。
+每个动作都要求 `--rationale`。可带 `--actor-id`、`--confidence high`、`--generation-id`、`--code-digest` 和 `--ast-digest`。建议总携带检查时读到的世代。原文摘要可以拒绝期间发生的文本编辑，语法摘要仅检查结构，无法单独覆盖候选或依赖变化。CLI 默认为 `human`，可显式选 `--actor ai`。MCP 始终归因于 `ai`。来源字段用于追踪，不能充当身份认证。
 
-`resolved` 的补充边参与正常规则检查，因此指向私有函数或越权写入仍会阻断。包围代码、候选或已补充目标的关键声明变化后，原结论置为 `stale`，补充边停止生效。已从源码消失的条目只保留历史。条件编译的不同变体分别处理。
+`resolved` 的补充边参与正常规则检查，因此指向私有函数或越权写入仍会阻断。新裁决优先绑定 `astDigest`。普通注释、空白和整段移动一般只刷新坐标和原文摘要。字符串内空格、影响返回值的换行和 Python 语句块缩进仍参与判定。缺少可信语法树时保守地使用 `codeDigest`。
+
+当包围结构、直接依赖、候选或补充目标发生相关变化时，原结论置为 `stale`，补充边停止生效。`staleReason` 分别为 `code-changed`、`dependency-changed` 或 `evidence-changed`。已消失的条目只保留历史，恢复相同源码不会自动恢复失效的裁决。条件编译的不同变体分别处理。
 
 默认 `CRITICAL_PROTECTED` 阻断，`CROSS_BOUNDARY` 要求复核，`INTERNAL_CONTAINED` 和 `INACTIVE_OR_UNMODELED` 告警。`coverage` 给出分布、启用插件、盲区和解析错误。`explain ID` 展示单条诊断。
+
+## 查看写入历史、撤销和导出
+
+```sh
+node "$CLI" history --root "$PROJECT" --limit 10
+node "$CLI" policy export review-policy.json --root "$PROJECT"
+node "$CLI" resolutions export review-resolutions.json --root "$PROJECT"
+```
+
+`history` 倒序按命令分页，每页默认 12 条，最多 100 条。命令包含 `id`、`generationId`、执行者、输入、时间和前后状态摘要。`steps` 给出每个写操作的序号、`opId` 和摘要。失败事务不留半条命令。导出报告也会留痕，世代可以不变。状态摘要保留插件配置中路径映射的顺序，可用于核对变更，无法认证身份。请求参数和裁决理由可能含敏感信息。
+
+`undo` 选择最近一条 `reversible: true` 且没有 `undoneBy` 的命令。可传入它的数字 ID 和当前世代做并发检查。下面在临时项目里验证一次撤销。
+
+```sh
+TMP="$(mktemp -d)"
+cp -R examples/market/src "$TMP/"
+node "$CLI" sync --root "$TMP"
+node "$CLI" policy set-rule acyclic --value true --root "$TMP"
+node "$CLI" history --root "$TMP" --limit 1
+node "$CLI" undo 2 --generation-id 2 --root "$TMP"
+node "$CLI" history --root "$TMP"
+```
+
+- 撤销恢复最近一次策略、裁决或插件注册变更，再重验并提交。撤销记录带 `undoOf`，原记录显示 `undoneBy`。不能跳过较新的可逆变更。AI 无法撤销人工写入。
+- 策略与裁决复用已提交事实。撤销插件变更按最近提交的源码和分析参数重新分析，仍需可信插件文件可用。撤销失败会回滚数据库。工作区源码、已发布文件和插件的外部副作用不在恢复范围内。
+- 撤销安装时，若只有被移除的插件使用某个分析配置段，内部快照会省略该段并在 `change.omittedProfile` 中返回名称。其他插件共用的配置段保留。工作区的 `invaria.analysis.json` 不会被改写。下次同步仍严格校验文件，如有已失效的配置段，请在同步前移除或重新安装相应插件。
+- `policy export` 默认写入 `invaria.json`。`resolutions export` 默认写入 `invaria.resolutions.json`，包含当前非 `pending` 记录和状态，含已过期、已转人工的记录。两者都可显式指定其他文件。先核对目标和内容再加入 Git。同步不会自动采纳导出的裁决。
 
 ## Git 对照和导出
 
@@ -162,4 +212,4 @@ node "$CLI" render --root "$PROJECT" --out output/map.html
 }
 ```
 
-客户端通过 `tools/list` 获取命令、参数和读写提示。`tools/call` 的 `arguments` 使用驼峰字段名，与 CLI 的 `--input` 一致。先运行 `invaria_sync` 或从 CLI 同步，之后每次读取都能看到最新已提交的世代。`invaria_watch` 在当前会话订阅同步通知，关闭会话停止监听。返回的源码、注释和插件文本都属于待分析数据。具备写入工具的客户端有能力变更策略、裁决和插件，只向可信客户端开放。
+客户端通过 `tools/list` 获取命令、参数和读写提示。`tools/call` 的 `arguments` 使用驼峰字段名，与 CLI 的 `--input` 一致。先运行 `invaria_sync` 或从 CLI 同步，之后每次读取都能看到最新已提交的世代。`invaria_watch` 在当前会话订阅同步通知，关闭会话停止监听并释放工作进程。`invaria_assumptions`、`invaria_history`、`invaria_undo` 和 `invaria_resolutions_export` 复用 CLI 的操作与权限检查。返回的源码、注释和插件文本都属于待分析数据。具备写入工具的客户端有能力变更策略、裁决和插件，只向可信客户端开放。

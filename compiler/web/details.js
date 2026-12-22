@@ -51,7 +51,8 @@ function moduleDetail(m) {
   if (entities.length) card.append(section('受保护实体',entities.map(e=>el('div','entity',
     el('div','inline',icon('database'),el('b','mono',e.id),el('span','spring'),tag(e.owner===m.id?'负责写入':'存储绑定','owner')),
     el('p','mono clip',e.binding),e.targets.map((id,i)=>el('div','entity-entry',el('span','clip',e.entries[i]),icon('arrow-right',13),
-      e.paths[i]?siteLink(p.accesses[e.paths[i].write]):tag('路径未闭合','amber')))))))
+      e.proofs[i]?.assumptions?.length ? tag('依赖假设','violet') : null,
+      e.paths[i]?siteLink(p.accesses[e.paths[i].write]):tag(e.proofs[i]?.truth==='false'?'未发现路径':'路径未闭合','amber')))))))
   if (ordered.size) card.append(section('功能入口 · '+ordered.size,[...ordered].map(entryLink)))
   if (m.pending) card.append(section('待复核 · '+m.pending,p.uncertainties.filter(u=>u.module===m.id && unresolved(u)).map(issueLink)))
   if (links.length) card.append(section('相邻模块',links.map(d=>{
@@ -64,7 +65,9 @@ function moduleDetail(m) {
   return card
 }
 function issueLink(u) {
-  return mark(button(u.reason.summary,'list-row',()=>openIssue(u.id),tag('?',u.status==='confirmed-risk'?'red':'amber'),
+  const actor = u.resolution?.provenance.actor
+  const label = actor && ['resolved','confirmed-risk','dismissed'].includes(u.status) ? provenance[actor] : '?'
+  return mark(button(u.reason.summary,'list-row',()=>openIssue(u.id),tag(label,label==='?'?'amber':'violet'),
     el('span','clip',u.kind),el('span','spring'),el('small','',start(u.site))),'issue',u.id)
 }
 function segment(edge) {
@@ -96,8 +99,10 @@ function resolutionInfo(u) {
   const actor = provenance[r.provenance.actor]+(r.provenance.actorId?' · '+r.provenance.actorId:'')
   return el('div','decision '+(u.status==='stale'?'stale':''),
     el('div','inline',el('strong','',actor),tag(statusLabels[u.status],u.status==='stale'?'amber':'violet')),
-    el('p','',r.rationale),el('small','mono','绑定 '+r.boundCodeDigest.slice(0,14)),
-    r.staleReason ? el('p','',r.staleReason==='code-changed'?'包围代码已变化，原补充关系已停用。':'候选目标或签名已变化，原补充关系已停用。'):null)
+    el('p','',r.rationale),el('small','mono','裁决时原文 '+r.boundCodeDigest.slice(0,14)+
+      (r.boundAstDigest ? ' · 绑定语法结构 '+r.boundAstDigest.slice(0,14) : '')),
+    r.staleReason ? el('p','',r.staleReason==='code-changed'?'包围代码已变化，原补充关系已停用。':
+      r.staleReason==='dependency-changed'?'直接依赖已变化，原补充关系已停用。':'候选目标或签名已变化，原补充关系已停用。'):null)
 }
 function commandHint(text) {
   const copy = button('复制命令','icon-btn',async ()=>{
@@ -119,6 +124,11 @@ function issueDetail(u,compact=false) {
     siteLink(u.site,false,true),u.reason.expression ? el('pre','code',u.reason.expression):null,
     row('包围符号',u.enclosing),row('来源插件',u.plugin),row('影响范围',u.subject.effectBound),resolutionInfo(u))
   if (!compact) children.append(row('代码摘要',u.codeDigest.slice(0,16)),row('目标模块',u.targetModules.join(' · ') || '尚未确定'))
+  if (!compact && u.astDigest) children.append(row('语法结构',u.astDigest.slice(0,16)))
+  if (!compact && u.dependencyDigest) children.append(row('直接依赖',u.dependencyDigest.slice(0,16)))
+  if (u.evidence.symbolHints?.length) children.append(section('符号服务候选 · 需复核',
+    u.evidence.symbolHints.map(h=>el('div','kv',el('span','mono clip',h.provider+' · '+h.symbolId),
+      siteLink(symbols.get(h.symbolId))))))
   const candidates = u.evidence.candidates
   const ids = p.candidateSets?.[u.evidence.setDigest]
   const candidate = c => el('div','kv',el('span','mono clip',c.name),siteLink(c))

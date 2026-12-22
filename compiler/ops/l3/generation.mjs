@@ -16,7 +16,8 @@ export const commit = stage('generation.commit',(work,{store}) => {
 
 export const summary = stage('l3.summary',(work,{store}) => {
   const builds = work.builds.map(({variant,model,stats}) => ({
-    variant, verdict:model.verdict, calls:model.calls.length,accesses:model.accesses.length,
+    variant, verdict:model.verdict, truth:model.reasoning.truth,staticTruth:model.reasoning.staticTruth,
+    assumptions:model.reasoning.summary,calls:model.calls.length,accesses:model.accesses.length,
     uncertainties:model.uncertainties.length,diagnostics:model.diagnostics.length,
     ...(stats && { stats:{ parsedFiles:stats.parsed.length, liftedFiles:stats.lifted.length,
       linkedKeys:stats.linked.length, ...stats } })

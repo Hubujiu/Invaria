@@ -11,12 +11,12 @@ function responseSchema(step,mode) {
   return {...record,anyOf:[success,errorResult]}
 }
 
-export function defineCommand({ name, description, inputSchema, steps, positionals = [], outputSchema, aliases = [] }) {
+export function defineCommand({ name, description, inputSchema, steps, positionals = [], outputSchema, aliases = [], select }) {
   ensure(/^[a-z][a-z0-9.-]*( [a-z][a-z0-9.-]*)*$/.test(name) && description && inputSchema &&
     steps?.length && steps.every(step => step.run), 'INVALID_COMMAND', 'Invalid command ' + name)
   const mode = steps.some(op => op.mode === 'write') ? 'write' : 'read'
   outputSchema ??= responseSchema(steps.at(-1).outputSchema,mode)
-  return Object.freeze({ name, description, inputSchema, outputSchema, steps, mode, positionals, aliases,
+  return Object.freeze({ name, description, inputSchema, outputSchema, steps, mode, positionals, aliases,select,
     tool:'invaria_' + name.replace(/[ .-]/g,'_') })
 }
 
@@ -45,11 +45,18 @@ export function createBus(specs) {
     return transaction(root, spec.mode, async db => {
       const previous = db.read.latest().generationId
       const ctx = { ...services, root:db.root, actor, args }
+      const log = db.audit?.(spec.name,actor==='ai' ? 'ai' : args.actor ?? actor,args)
       let value = args
-      for (const step of spec.steps) value = await step.run(value, { ...ctx, store:db[step.mode] })
+      for (const step of spec.steps) {
+        if (spec.select && !spec.select(step,value)) continue
+        value = await step.run(value, { ...ctx, store:db[step.mode] })
+        if (step.mode==='write') log.step(step.id,value)
+      }
       const generationId = db.read.latest().generationId
       const result = { ...value, generationId, ...(spec.mode === 'write' && { previousGenerationId:previous }) }
-      return validate(spec.outputSchema, result, spec.name + ' output', 'INVALID_OUTPUT')
+      validate(spec.outputSchema, result, spec.name + ' output', 'INVALID_OUTPUT')
+      log?.finish()
+      return result
     })
   }
   function lookup(name) {

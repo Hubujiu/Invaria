@@ -1,7 +1,9 @@
 import { eachBuild } from '../../core/stage.mjs'
-import { layerCache } from '../../core/cache.mjs'
+import { enrich } from '../../core/hints.mjs'
+import { coordinates } from '../../core/coordinates.mjs'
+import { layerCache, readPlugin } from '../../core/cache.mjs'
 import { addFacts, linkIssue, normalize, sealFacts, invalid } from '../../core/facts.mjs'
-import { bySite, digest, group, unique } from '../../core/util.mjs'
+import { bySite, group, unique } from '../../core/util.mjs'
 
 function invertedIndex(chunks) {
   const index = new Map()
@@ -62,28 +64,33 @@ export const link = eachBuild('l2.linkDomains', async (build,work,{store}) => {
     }
     for (const plugin of plugins) {
       const { id } = plugin
-      const options = build.options.get(id)
-      const inputSha = digest([plugin.stamp,options,providers,consumers])
-      let output = cache.get(id,key,inputSha)
-      if (output) {
-        cache.keep(id,key)
-        if (output.uncertainties?.length) output = normalize(plugin,output,work.index,symbols,variant)
+      const q = cache.query(id,key)
+      const options = readPlugin(q,plugin,build)
+      const sites = plugin.builtin && coordinates()
+      q.read('providers',key,sites ? providers.map(sites.site) : providers)
+      q.read('consumers',key,sites ? consumers.map(sites.site) : consumers)
+      let raw = q.get()
+      if (raw) {
+        q.keep()
+        if (sites) raw = sites.materialize(raw)
       }
       else {
-        const raw = await plugin.invoke('link',structuredClone({ key,dirtyLinkKeys:[key],providers,consumers,options }))
-        output = normalize(plugin,raw,work.index,symbols,variant)
-        for (const row of [...(output.calls ?? []),...(output.accesses ?? [])])
-          invalid(consumers.some(c => row.file === c.file && row.from === c.from),id + ' — edge has no consumer')
-        cache.put(id,key,inputSha,output,{index:[
+        raw = await plugin.invoke('link',structuredClone({key,dirtyLinkKeys:[key],providers,consumers,options}))
+        q.put(sites ? sites.template(raw) : raw,{index:[
           ...providers.map(p => ['provider',p.file]), ...consumers.map(c => ['consumer',c.file])
         ]})
         build.stats.linked.push({plugin:id,key})
       }
+      const output = normalize(plugin,raw,work.index,symbols,variant)
+      const origins = new Set(consumers.map(c=>c.from))
+      for (const row of [...(output.calls ?? []),...(output.accesses ?? [])])
+        invalid(origins.has(row.from) && row.from.startsWith(row.file+'#'),id + ' — edge has no consumer')
       addFacts(facts,output,id)
     }
   }
+  await enrich(build,work,cache)
   cache.finish()
-  build.facts = sealFacts(facts)
+  build.facts = sealFacts(facts,build.language)
   delete build.chunks
   delete build.language
   delete build.symbols

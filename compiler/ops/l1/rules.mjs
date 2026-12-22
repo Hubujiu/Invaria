@@ -1,6 +1,6 @@
 import { posix } from 'node:path'
 import { eachBuild } from '../../core/stage.mjs'
-import { group } from '../../core/util.mjs'
+import { group, unique } from '../../core/util.mjs'
 import { policySite } from '../../core/policy.mjs'
 import { writeIndex } from '../../model/paths.mjs'
 import { cycles, dependencyLimits, moduleLinks, describeLink } from '../../model/dependencies.mjs'
@@ -24,7 +24,9 @@ export const ownership = eachBuild('l1.evalOwnership',({facts,model,context}) =>
         if (e.targets.includes(entry)) continue
         const path = trace(entry)
         if (path) report('ENTRY_SCOPE',model.calls[path.calls[0]] ?? model.accesses[path.write],
-          '公开入口 ' + entry + ' 未获授权写入 ' + e.id,{ entity:e.id,path })
+          '公开入口 ' + entry + ' 未获授权写入 ' + e.id,{ entity:e.id,path,
+            assumptions:unique([...path.calls.map(i=>model.calls[i]),model.accesses[path.write]]
+              .map(row=>row.uncertaintyId).filter(Boolean)) })
       }
     }
     const rejected = new Set()
@@ -54,18 +56,18 @@ export const dependencies = eachBuild('l1.evalDependencies',({facts,model,contex
   for (const pair of observed) {
     const {from,to,first} = pair
     for (const rule of limits.rules) if (limits.denied(from,to,rule))
-      report('DEPENDENCY',first,'依赖规则 ' + rule.id + ' 禁止 ' + from + ' 直接依赖 ' + to,{from,to})
+      report('DEPENDENCY',first,'依赖规则 ' + rule.id + ' 禁止 ' + from + ' 直接依赖 ' + to,{from,to,constraint:rule.id,type:'module'})
     if (limits.upward(from,to)) report('LAYER',first,from + ' 不能反向依赖上层模块 ' + to,{from,to})
   }
   if (policy.acyclic) for (const {path,members} of cycles(observed))
     report('CYCLE',path[0].first,'循环依赖 ' + [path[0].from,...path.map(p => p.to)].join(' → '),
-      { members,path:path.map(describeLink) })
+      { members,path:path.map(describeLink),assumptions:path.map(pair=>pair.first.uncertaintyId).filter(Boolean) })
   for (const [id,rule] of Object.entries(policy.forbidImports ?? {})) {
     for (const a of facts.anchors) {
       if (a.kind !== 'import-anchor' || rule.except?.includes(a.file)) continue
       const dest = a.target ?? a.module
       if (dest && posix.matchesGlob(a.file,rule.from) && posix.matchesGlob(dest,rule.to))
-        report('DEPENDENCY',a,'导入规则 ' + id + ' 禁止 ' + a.file + ' 依赖 ' + dest,{from:a.file,to:dest})
+        report('DEPENDENCY',a,'导入规则 ' + id + ' 禁止 ' + a.file + ' 依赖 ' + dest,{from:a.file,to:dest,constraint:id,type:'import'})
     }
   }
 })

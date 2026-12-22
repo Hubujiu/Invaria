@@ -1,5 +1,6 @@
 import { surfaces } from '../guards.mjs'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import path from 'node:path'
 import { spawn,spawnSync } from 'node:child_process'
 import { createInterface } from 'node:readline'
@@ -55,6 +56,65 @@ function open(script,root,...args) {
 
 const source = 'src/orders/checkout.ts'
 export const cases = {
+  'review-history':()=>fixture('review',async root=>{
+    const mcp = open(server,root)
+    try {
+      const sync = invoke(root,'sync','--init-from-repo').body
+      assert.equal(sync.verdict,'blocked')
+      const {id} = (await mcp.call('uncertainties')).items[0]
+      const args = {id,to:'src/publishing/api.ts#Publish',rationale:'checked call site',generationId:sync.generationId}
+      assert.equal((await mcp.call('uncertainty_resolve',{...args,actor:'human'})).error.code,'INVALID_ACTOR')
+      const after = await mcp.call('uncertainty_resolve',args)
+      assert.equal(after.verdict,'pass')
+      const evidence = await mcp.call('assumptions',{actor:'ai'})
+      assert.equal(evidence.staticTruth,'unknown')
+      assert.equal(evidence.summary.ai,1)
+      const history = await mcp.call('history')
+      assert.deepEqual(history,invoke(root,'history').body)
+      assert.deepEqual(history.items.map(r=>[r.command,r.actor]),[['uncertainty resolve','ai'],['sync','human']])
+      const exported = await mcp.call('resolutions_export')
+      const saved = JSON.parse(fs.readFileSync(exported.file,'utf8')).resolutions
+      assert.equal(saved[0].provenance.actor,'ai')
+      const undo = await mcp.call('undo',{id:history.items[0].id,generationId:after.generationId})
+      assert.equal(undo.verdict,'blocked')
+      assert.equal(undo.change.undoOf,history.items[0].id)
+      assert.equal((await mcp.call('assumptions')).summary.ai,0)
+      assert.equal((await mcp.call('undo')).error.code,'HUMAN_REQUIRED')
+      assert.equal((await mcp.call('status')).generationId,undo.generationId)
+    } finally { await mcp.close() }
+  }),
+  'mcp-worker':()=>fixture({
+    'src/a.demo':'one',
+    'plugin.json':{id:'lang-test',kind:'language',extensions:['.demo'],version:'1',transport:'jsonrpc',
+      runtime:process.execPath,entry:'worker.mjs'},
+    'worker.mjs':`
+      import fs from 'node:fs'
+      import {createInterface} from 'node:readline'
+      for await (const body of createInterface({input:process.stdin})) {
+        const {id,method,params} = JSON.parse(body)
+        fs.appendFileSync('seen',JSON.stringify([process.pid,method])+'\\n')
+        if (params.files?.['src/a.demo']==='crash') process.exit(2)
+        const result = method==='probe'?{ok:true}:{symbols:[],anchors:[]}
+        console.log(JSON.stringify({jsonrpc:'2.0',id,result}))
+      }`
+  },async(root,put)=>{
+    const mcp = open(server,root)
+    try {
+      assert.equal((await mcp.call('plugin_install',{source:'plugin.json'})).verdict,'pass')
+      put({'src/a.demo':'two'})
+      const ok = await mcp.call('sync')
+      assert.equal(ok.verdict,'pass')
+      put({'src/a.demo':'crash'})
+      assert.equal((await mcp.call('sync')).error.code,'PLUGIN_FAILED')
+      assert.equal((await mcp.call('status')).generationId,ok.generationId)
+      put({'src/a.demo':'three'})
+      assert.equal((await mcp.call('sync')).verdict,'pass')
+      const calls = fs.readFileSync(path.join(root,'seen'),'utf8').trim().split('\n').map(line=>JSON.parse(line))
+      assert.deepEqual(calls.map(r=>r[1]),['probe','parse','parse','parse','parse'])
+      assert.equal(new Set(calls.slice(0,4).map(r=>r[0])).size,1)
+      assert.notEqual(calls.at(-1)[0],calls[0][0])
+    } finally { await mcp.close() }
+  }),
   'live-generation':() => fixture('polyglot/typescript',async (root,put)=>{
     const mcp = open(server,root)
     let watcher

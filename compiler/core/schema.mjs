@@ -34,12 +34,13 @@ const reason = fields({ code: string, summary: string, expression: { type: 'stri
 const candidate = fields({ ...point, name: string, symbolId: string }, ['symbolId','end'])
 const evidence = fields({
   candidates: { ...list(candidate), uniqueItems: true, maxItems: 16 },
-  candidateSetClosed: boolean, origin: Site, spelling: Site, setDigest: sha, candidateCount:{type:'integer',minimum:0}
-}, ['origin','spelling','setDigest','candidateCount'])
+  symbolHints:list(object({provider:string,symbolId:string},['provider','symbolId'])),
+  candidateSetClosed: boolean, origin: Site, spelling: Site, expansionDigest:sha, setDigest: sha, candidateCount:{type:'integer',minimum:0}
+}, ['origin','spelling','expansionDigest','setDigest','candidateCount','symbolHints'])
 export const Uncertainty = fields({
   id: { type:'string', pattern:'^unc_[0-9a-f]{16,64}$' }, layer, plugin: string, kind: choice(...kinds),
-  site: Site, enclosing: string, codeDigest: sha, subject, reason, evidence
-})
+  site: Site, enclosing: string, codeDigest: sha, astDigest:sha, dependencyDigest:sha, subject, reason, evidence
+}, ['astDigest','dependencyDigest'])
 export const ParseError = object({
   plugin: string, site: Site, code: choice('SYNTAX','TYPE','TOOL','ENCODING'), message: string
 }, ['site','code','message'])
@@ -50,13 +51,13 @@ export const supplementalFacts = object({
 export const Resolution = fields({
   uncertaintyId: string, status: choice(...statuses),
   provenance: fields({ actor, actorId: string, confidence, updatedAt: string }, ['actorId','confidence']),
-  boundCodeDigest: sha, boundEvidenceDigest: sha, rationale: string, supplementalFacts
-})
+  boundCodeDigest: sha, boundAstDigest:sha, boundDependencyDigest:sha, boundEvidenceDigest: sha, rationale: string, supplementalFacts
+}, ['boundAstDigest','boundDependencyDigest'])
 const located = (extra, required = Object.keys(extra)) =>
   object({ ...point, ...extra }, ['file','line','column',...required], true)
 export const SymbolFact = located({
   id: string, name: string, kind: choice('function','value','state','type','resource'),
-  doc: { type:'string' }, signature: string
+  doc: { type:'string' }, signature: string, astDigest:sha
 }, ['id','name','kind','end'])
 export const Call = located({ from: string, to: string })
 export const Access = located({ from: string, binding: string, kind: choice('read','write') })
@@ -74,7 +75,8 @@ export const LanguageIR = object({
   exports: dictionary(string),
   reexports: list(located({target:string,name:string,imported:string,exclude:list(string)},['target','name','imported'])),
   anchors: list(Anchor), dependencies: list(string),
-  skipped: list(Site), surface: {}, engine: string
+  skipped: list(Site), surface: {}, engine: string,
+  syntax: object({scopes:dictionary(sha),dependencies:dictionary(list(string))},['scopes'])
 }, ['symbols','anchors'])
 export const FrameworkIR = object({
   ...common, resources: list(located({ id:string, name:string, kind:string })),
@@ -84,23 +86,46 @@ export const LinkedFacts = object({
   calls: common.calls, accesses: common.accesses, references: common.references,
   uncertainties: common.uncertainties, parseErrors: common.parseErrors
 })
+export const SymbolHints = object({
+  hints:list(object({site:Site,definition:Site},['site','definition'])),skipped:list(string)
+},['hints'])
+const pattern = object({
+  match:object({kind:Anchor.properties.kind,module:string,root:string,name:string,annotation:string,
+    method:string,chain:{...list(string),minItems:1},query:string},['kind']),
+  emit:object({kind:choice('resource','read','write','uncertainty'),domain:{type:'string',pattern:'^[a-z][a-z0-9_-]*$'},
+    name:{type:'string',pattern:'^(?:[^$].*|\\$(?:name|method|(?:[0-9]+\\.)?arg[0-9]+))$'},
+    issueKind:choice(...kinds),message:string},['kind'])
+},['match','emit'])
 export const Manifest = object({
-  id: {type:'string',pattern:'^[a-z][a-z0-9._-]{0,95}$'}, kind:layer, version:string,
+  rules:{...list(pattern),minItems:1,maxItems:256},
+  id: {type:'string',pattern:'^[a-z][a-z0-9._-]{0,95}$'}, kind:choice('language','framework','linker','symbol-provider'), version:string,
+  provider:choice('lsp','scip'),index:string,digests:string,languageId:string,
   description:string, extensions:{...list({type:'string',pattern:'^\\.[\\w-]+$'}),minItems:1,uniqueItems:true},
   languages:list(string), imports:list(string), annotations:list(string), domains:list(string),
   granularity:choice('file','group'), optionsKey:string, sample:record, configSchema:record,
+  transport:choice('oneshot','jsonrpc'), timeoutMs:{...integer,maximum:600000},
+  maxRssMb:{...integer,maximum:32768}, maxRequests:{...integer,maximum:1000000},
   runtime:string, entry:string, args:list({type:'string'}), virtualStubs:boolean, batch:boolean, variantKey:string
 }, ['id','kind','version'])
+export const truth = choice('true','false','unknown')
+const count = {type:'integer',minimum:0}
+const Conclusion = fields({rule:string,truth,staticTruth:truth,assumptions:list(string),findings:list(string),
+  entity:string,id:string},['entity','id'])
+export const Reasoning = fields({
+  truth,staticTruth:truth,summary:fields({ai:count,human:count,unresolved:count,blindSpots:count,inactive:count}),
+  rules:list(Conclusion),
+  assumptions:list(fields({id:string,kind:choice('decision','blind-spot','unresolved'),reason:string,actor},['actor']))
+})
 export const L1Model = fields({
-  schema:{ const:3 }, variant:string, modules:list(record), entities:list(record), diagnostics:list(record),
+  schema:{ const:3 }, variant:string, reasoning:Reasoning, modules:list(record), entities:list(record), diagnostics:list(record),
   verdict:choice('blocked','review','pass'), uncertainties:list(Uncertainty), calls:list(Call), accesses:list(Access)
 })
 export const L3Projection = fields({
-  schema:{const:3}, variant:string, verdict:choice('blocked','review','pass'), topology:record,
+  schema:{const:3}, variant:string, reasoning:Reasoning, verdict:choice('blocked','review','pass'), topology:record,
   capabilities:list(record), uncertainties:list(Uncertainty), coverage:record, diagnostics:list(record)
 })
 export const schemas = { Site, Uncertainty, ParseError, Resolution, LanguageIR, FrameworkIR, LinkedFacts,
-  Manifest, L1Model, L3Projection }
+  Manifest, SymbolHints, Reasoning, L1Model, L3Projection }
 
 export function validate(schema, value, label = 'input', code = 'INVALID_INPUT') {
   const check = ajv.compile(schema)
@@ -119,6 +144,9 @@ export function validate(schema, value, label = 'input', code = 'INVALID_INPUT')
 export function validateManifest(value) {
   validate(Manifest, value, 'manifest', 'PLUGIN_CONTRACT')
   ensure(value.kind !== 'language' || value.extensions?.length, 'PLUGIN_CONTRACT', 'Missing language extensions')
+  ensure(value.kind!=='symbol-provider' || value.languages?.length,'PLUGIN_CONTRACT','Missing language plugin IDs')
+  ensure(!value.provider || value.kind==='symbol-provider' && !value.rules,'PLUGIN_CONTRACT','Invalid symbol provider')
+  ensure(!value.rules || value.kind==='framework','PLUGIN_CONTRACT','Invalid pattern pack')
   if (value.configSchema) {
     ensure(isObject(value.configSchema), 'PLUGIN_CONTRACT', 'Invalid config schema')
     try { ajv.compile(value.configSchema) } catch (e) { ensure(false, 'PLUGIN_CONTRACT', e.message) }

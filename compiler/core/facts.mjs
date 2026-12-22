@@ -1,4 +1,4 @@
-import { ensure, bySite, digest, hash, compare, siteOf, canonical, isObject } from './util.mjs'
+import { ensure, group, unique, bySite, position, digest, hash, compare, siteOf, canonical, isObject } from './util.mjs'
 import { lineIndex, excerpt } from './snapshot.mjs'
 import { Site, Uncertainty, validate, LanguageIR, FrameworkIR, LinkedFacts } from './schema.mjs'
 
@@ -92,6 +92,14 @@ export function normalize(plugin, raw, index, symbols, variant) {
       const codeDigest = scope ? index.scopeHash(scope) : index.fileHash(u.site.file)
       const identity = digest([variant,id,enclosing,u.kind,u.reason.code]).slice(0,16)
       const row = { ...u, id:'unc_' + identity, layer, plugin:id, enclosing, codeDigest }
+      // Only the selected language parser supplies syntax for this snapshot.
+      // Never trust a cached framework's copy of an enclosing fingerprint.
+      delete row.astDigest
+      delete row.dependencyDigest
+      if (row.evidence.symbolHints) {
+        row.evidence = {...row.evidence}
+        delete row.evidence.symbolHints
+      }
       validate(Uncertainty,row,id,'PLUGIN_CONTRACT')
       for (const loc of [...row.evidence.candidates,row.evidence.origin,row.evidence.spelling]) if (loc) index.check(loc)
       return row
@@ -161,12 +169,74 @@ export function validateFacts(facts) {
   return symbols
 }
 
-export function candidateIds(view,u) {
+export function staticCandidates(view,u) {
   const ids = view.candidateSets?.[u.evidence.setDigest] ?? u.evidence.candidates.map(c=>c.symbolId)
   return [...new Set([u.subject.targetSymbol,...ids].filter(Boolean))]
 }
 
-export function sealFacts(facts) {
+export function candidateIds(view,u) {
+  return [...new Set([...staticCandidates(view,u),...(u.evidence.symbolHints ?? []).map(h=>h.symbolId)])]
+}
+
+// Distinguish two sites with the same reason in one unchanged scope, even
+// if a new framework rule now reports only the second one. Ordinals come
+// from the language IR before any framework consumes an anchor.
+function syntaxLocations(ir) {
+  const scopes = new Map()
+  const locations = [...ir.anchors,...(ir.consumers ?? []),...(ir.uncertainties ?? [])]
+  locations.sort((a,b)=>position(a.site ?? a,b.site ?? b))
+  for (const row of locations) {
+    const site = row.site ?? row
+    const owner = row.enclosing ?? row.from ?? site.file+'#<module>'
+    if (!scopes.has(owner)) scopes.set(owner,new Map())
+    const sites = scopes.get(owner)
+    for (const point of [site,row.memberSite]) if (point) {
+      const key = point.line+':'+point.column
+      if (!sites.has(key)) sites.set(key,sites.size)
+    }
+  }
+  return scopes
+}
+
+// Resolve one hop only, after linking. Body-sensitive review dependencies
+// are deliberately separate from the export surface used to schedule parsing.
+function bindSyntax(facts,language) {
+  if (!language) return
+  const syntax = file => language.get(file)?.ir.syntax
+  for (const s of [...facts.symbols,...facts.resources]) {
+    const sha = syntax(s.file)?.scopes[s.id]
+    if (sha) s.astDigest = sha
+    else delete s.astDigest
+  }
+  if (!facts.uncertainties.length) return
+  const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
+  const edges = group([...facts.calls,...facts.references,...facts.accesses],e=>e.from)
+  const signatures = new Map(), locations = new Map()
+  for (const u of facts.uncertainties) {
+    const key = u.enclosing, tree = syntax(u.site.file)
+    if (tree?.scopes[key]) {
+      const {file,line,column} = u.site
+      if (!locations.has(file)) locations.set(file,syntaxLocations(language.get(file).ir))
+      const ordinal = locations.get(file).get(key)?.get(line+':'+column)
+      // External plugins can report arbitrary physical sites. If the parser
+      // supplied no matching anchor, retain exact text and position checks.
+      u.astDigest = digest([tree.scopes[key],ordinal ?? [u.codeDigest,line,column]])
+    }
+    if (!signatures.has(key)) {
+      const targets = unique([...(tree?.dependencies?.[key] ?? []),
+        ...(edges.get(key) ?? []).map(e=>e.to ?? e.binding)].filter(id=>id!==key))
+      signatures.set(key,targets.length ? digest(targets.map(id=>{
+        const target = facts.exports[id] ?? id
+        const s = symbols.get(target)
+        return [id,target,s?.kind,s?.signature,s?.astDigest,s?.table,s?.database]
+      })) : undefined)
+    }
+    if (signatures.get(key)) u.dependencyDigest = signatures.get(key)
+  }
+}
+
+export function sealFacts(facts,language) {
+  bindSyntax(facts,language)
   // Resolve syntactic alternatives against the complete snapshot. These are
   // review hints only and never become edges through candidate selection.
   const exported = new Map()
@@ -197,7 +267,7 @@ export function sealFacts(facts) {
       }
       set = {candidates}
       if (ids.length>candidates.length) {
-        set.setDigest = digest([u.evidence.setDigest,ids.map(id=>[id,symbols.get(id).signature])])
+        set.setDigest = digest([u.evidence.setDigest,ids.map(id=>[id,symbols.get(id).signature,symbols.get(id).astDigest])])
         set.candidateCount = ids.length
         facts.candidateSets ??= {}
         facts.candidateSets[set.setDigest] = ids

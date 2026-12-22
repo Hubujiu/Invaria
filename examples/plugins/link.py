@@ -2,10 +2,12 @@
 import json
 import sys
 
-request = json.load(sys.stdin)
-if request['method'] == 'probe':
-    print(json.dumps({'ok': request['protocol'] == 3}))
-elif request['method'] == 'link':
+
+def handle(request):
+    if request['method'] == 'probe':
+        return {'ok': True}
+    if request['method'] != 'link':
+        raise ValueError('Unsupported request')
     rows = []
     for consumer in request['params']['consumers']:
         rows.append({
@@ -16,6 +18,17 @@ elif request['method'] == 'link':
             'subject': {'kind': 'resource', 'effectBound': 'may-write'},
             'evidence': {'candidates': [], 'candidateSetClosed': False}
         })
-    print(json.dumps({'uncertainties': rows}))
-else:
-    print(json.dumps({'error': {'message': 'Unsupported request'}}))
+    return {'uncertainties': rows}
+
+
+for line in sys.stdin:
+    request = json.loads(line)
+    if request.get('protocol') == 3:
+        print(json.dumps(handle(request)))
+        break
+    response = {'jsonrpc': '2.0', 'id': request['id']}
+    try:
+        response['result'] = handle(request)
+    except ValueError as error:
+        response['error'] = {'code': -32601, 'message': str(error)}
+    print(json.dumps(response), flush=True)

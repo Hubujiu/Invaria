@@ -1,0 +1,50 @@
+import { hash } from '../../../../core/util.mjs'
+
+// Include the parsed tree shape (not just a token stream). In particular,
+// "return\nx" and "return x" have the same tokens and different ASTs.
+// Token text is length-delimited by JSON, so operators, template raw text,
+// regular expressions and whitespace inside literals remain significant.
+export function fingerprint(ts,source,declarations,bindings,{symbol,literal}) {
+  const scopes = {}, dependencies = {}, tokens = []
+  const module = source.fileName+'#<module>'
+  function visit(node,owner) {
+    if (ts.isJSDoc(node)) return
+    // Formatting can add statement terminators. Keep the separators in a
+    // for-header: moving an expression across one changes when it executes.
+    // Empty statements and omitted array elements have their own AST nodes.
+    if (node.kind===ts.SyntaxKind.SemicolonToken && !ts.isForStatement(node.parent)) return
+    const id = declarations.get(node)?.id ?? (node===source ? module : undefined)
+    const start = tokens.length
+    if (id) owner = id
+    tokens.push(node.kind)
+    const children = node.getChildren(source)
+    if (children.length) {
+      for (const child of children) {
+        if (node.kind===ts.SyntaxKind.SyntaxList && child===children.at(-1) && child.kind===ts.SyntaxKind.CommaToken) continue
+        visit(child,owner)
+      }
+    } else if (node.kind!==ts.SyntaxKind.EndOfFileToken && node.kind!==ts.SyntaxKind.SyntaxList) {
+      const raw = ts.isJsxText(node) ? node.getFullText(source) : node.getText(source)
+      tokens.push(ts.isStringLiteral(node) && raw[0]===raw.at(-1) ? raw.slice(1,-1) : raw)
+      if (ts.isIdentifier(node)) {
+        const ref = symbol(node), binding = bindings.get(ref)
+        const declaration = ref?.valueDeclaration
+        const local = declarations.get(declaration) ?? declarations.get(declaration?.initializer)
+        let target = local?.id ?? binding?.target
+        if (binding?.namespace && node.parent.expression===node) {
+          const name = ts.isPropertyAccessExpression(node.parent) ? node.parent.name.text :
+            ts.isElementAccessExpression(node.parent) ? literal(node.parent.argumentExpression) : null
+          if (typeof name==='string' && binding.targetFile) target = binding.targetFile+'#'+name
+        }
+        // An imported constant need not generate a call, reference or access.
+        // Track the import identity even for unresolved external packages.
+        if (!target && binding?.module) target = 'import:'+binding.module+'#'+binding.imported
+        if (target && target!==owner) (dependencies[owner] ??= new Set()).add(target)
+      }
+    }
+    tokens.push(null)
+    if (id) scopes[id] = hash(JSON.stringify(tokens.slice(start)))
+  }
+  visit(source,module)
+  return {scopes,dependencies:Object.fromEntries(Object.entries(dependencies).map(([id,refs])=>[id,[...refs].sort()]))}
+}

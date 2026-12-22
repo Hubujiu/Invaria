@@ -15,6 +15,8 @@ if sys.argv[1] == 'python':
     from python.parser import parse
 elif sys.argv[1] == 'native':
     from native import parse
+elif sys.argv[1] == 'queries':
+    from queries import parse
 elif sys.argv[1] == 'sql':
     from sql_facts import parse_files as parse
 elif sys.argv[1] == 'statements':
@@ -23,4 +25,17 @@ elif sys.argv[1] == 'statements':
         return {'results': queries(data)}
 else:
     sys.exit('Unknown static parser')
-print(json.dumps(parse(json.load(sys.stdin), sys.argv[2]), ensure_ascii=False))
+if sys.argv[3:] == ['--worker']:
+    for line in sys.stdin:
+        message = json.loads(line)
+        response = {'jsonrpc': '2.0', 'id': message['id']}
+        try:
+            if message['jsonrpc'] != '2.0' or message['method'] != sys.argv[1]:
+                raise ValueError('Unexpected worker method')
+            response['result'] = parse(message['params'], sys.argv[2])
+        except Exception as exc:
+            response['error'] = {'code': -32603, 'message': str(exc)[:1000]}
+        print(json.dumps(response, ensure_ascii=False), flush=True)
+        del response, message
+else:
+    print(json.dumps(parse(json.load(sys.stdin), sys.argv[2]), ensure_ascii=False))

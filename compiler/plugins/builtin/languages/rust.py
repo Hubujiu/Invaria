@@ -249,7 +249,7 @@ def analyze(g, roots, parser, options):
                 category = {'static_item':'state','const_item':'value'}.get(n.type,'function')
                 body = field(n,'body')
                 ident = g.symbol(where,'.'.join((*prefix,name)),category,bool(first(n,'visibility_modifier')),
-                                 comment(n),signature=header(n,body))
+                                 comment(n),signature=header(n,body),node=n)
                 if not ident:
                     continue
                 defs[path] = ident
@@ -341,6 +341,8 @@ def inspect(g,file,declaration,caller,defs,imports):
             dest = value if local else defs.get(locate(path,mod,imports))
             if dest and (isinstance(dest,str) or 'abi' in dest):
                 kind = ('function' if dest['function'] else 'state') if isinstance(dest,dict) else g.ids[dest]['kind']
+                if kind == 'value':
+                    g.depend(caller, dest)
                 if kind == 'function':
                     if n.parent.type == 'call_expression' and field(n.parent,'function') == n:
                         g.ref(at,caller,dest,'call')

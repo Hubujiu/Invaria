@@ -15,7 +15,7 @@ export function framework(id, languages, inspect, extra = {}) {
   return {
     manifest:{ id, kind:'framework', languages, version:'3.0.0',
       sample:{params:{file:'',anchors:[],imported:[],ir:{symbols:[],anchors:[]}}},...extra },
-    lift(input) {
+    async lift(input) {
       const result = { consumedAnchorIds:[],resources:[],operations:[],providers:[],consumers:[],uncertainties:[] }
       const batch = [], consumed = new Set()
       const consume = a => consumed.add(a.id)
@@ -56,7 +56,7 @@ export function framework(id, languages, inspect, extra = {}) {
       }
       inspect(input,{consume,uncertain,resource,use,query,unbound,foreign})
       if (batch.length) {
-        const { results } = python('statements',batch.map(({sql,multi,referencesOnly}) => ({sql,multi,referencesOnly})))
+        const { results } = await python('statements',batch.map(({sql,multi,referencesOnly}) => ({sql,multi,referencesOnly})))
         for (const [i,{a,database}] of batch.entries()) {
           if (batch[i].referencesOnly) {
             const names = results[i].names

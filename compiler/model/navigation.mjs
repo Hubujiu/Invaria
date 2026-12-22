@@ -1,6 +1,7 @@
 import { bySite, ensure, group, siteOf } from '../core/util.mjs'
 import { lineIndex } from '../core/snapshot.mjs'
 import { candidateIds } from '../core/facts.mjs'
+import { pathConclusion } from './reasoning.mjs'
 import { pending } from './projection.mjs'
 
 export function page(rows,{offset=0,limit=12}) {
@@ -128,10 +129,14 @@ function shortest(g,start,end,maximum,writeOnly) {
   if (start.includes('#')) parents.set(start,null)
   else for (const id of g.outgoing.keys()) if (fileOf(id) === start) parents.set(id,null)
   const depth = new Map()
+  let truncated = false
   for (const [id,via] of parents) {
     const distance = via ? depth.get(via.from)+1 : 0
     depth.set(id,distance)
-    if (distance >= maximum) continue
+    if (distance >= maximum) {
+      if (g.outgoing.get(id)?.some(e=>e.kind!=='reference')) truncated = true
+      continue
+    }
     for (const edge of g.outgoing.get(id) ?? []) {
       if (edge.kind==='reference') continue
       if (matches(edge.to,end) && (!writeOnly || edge.kind==='write')) {
@@ -142,14 +147,29 @@ function shortest(g,start,end,maximum,writeOnly) {
       if (edge.kind==='call' && !parents.has(edge.to)) parents.set(edge.to,edge)
     }
   }
-  return {path:null,parents}
+  return {path:null,parents,truncated}
+}
+
+// A file with only an unresolved call (or only a parse error) has no
+// outgoing edge. It still participates in a negative reachability answer.
+function boundaries(p,start,parents) {
+  const files = new Set([fileOf(start),...[...parents.keys()].map(fileOf)])
+  const uncertain = [], assumed = []
+  for (const u of p.uncertainties) {
+    if (!parents.has(u.enclosing) && !matches(u.enclosing,start)) continue
+    const target = pending(u) ? uncertain : assumed
+    target.push(u.id)
+  }
+  for (const d of p.diagnostics) if (d.rule==='PARSE_ERROR' && files.has(d.file)) uncertain.push(d.id)
+  return {uncertain,assumed}
 }
 
 export function trace(p,args) {
   const g = graph(p), start = g.target(args.start), end = g.target(args.end)
-  const {path,parents} = shortest(g,start,end,args.depth ?? 64,p.entities.some(e=>e.id===args.end))
-  const uncertainFrontiers = p.uncertainties.filter(u => pending(u) && parents.has(u.enclosing)).map(u=>u.id)
-  return {start,end,connected:!!path,...page((path??[]).map(brief),args),uncertainFrontiers}
+  const {path,parents,truncated} = shortest(g,start,end,args.depth ?? 64,p.entities.some(e=>e.id===args.end))
+  const {uncertain,assumed} = boundaries(p,start,parents)
+  return {start,end,connected:!!path,...pathConclusion(path,uncertain,assumed,truncated),
+    ...(truncated && {truncated}),...page((path??[]).map(brief),args),uncertainFrontiers:uncertain}
 }
 
 export function route(p,store,args) {
@@ -162,7 +182,8 @@ export function route(p,store,args) {
   const entry = e.targets[i], proof = e.paths[i]
   const read = sourceReader(store)
   const show = edge => ({...brief(edge),...(args.includeSource!==false && {source:read(edge).source.trim()})})
-  const result = { ...base,entry,connected:!!proof,uncertainFrontiers:e.proofs[i].uncertainFrontiers }
+  const {truth,staticTruth,assumptions,uncertainFrontiers} = e.proofs[i]
+  const result = { ...base,entry,connected:!!proof,truth,staticTruth,assumptions,uncertainFrontiers }
   if (entry) {
     const g = graph(p)
     // Keep the caller separate from the owner-only proof. Show a single
@@ -176,7 +197,14 @@ export function route(p,store,args) {
     result.externalSites = count
     if (args.caller) {
       const start = g.target(args.caller)
-      const path = matches(entry,start) ? [] : shortest(g,start,entry,64,false).path
+      const {path,parents,truncated} = matches(entry,start) ? {path:[],parents:new Map()} : shortest(g,start,entry,64,false)
+      if (path && proof) Object.assign(result,pathConclusion([...path,...proof.calls.map(j=>p.calls[j]),p.accesses[proof.write]],[]))
+      else {
+        const {uncertain,assumed} = boundaries(p,start,parents)
+        result.uncertainFrontiers = [...new Set([...uncertainFrontiers,...uncertain])]
+        Object.assign(result,pathConclusion(null,result.uncertainFrontiers,[...(assumptions ?? []),...assumed],truncated))
+        if (truncated) result.truncated = true
+      }
       result.caller = start
       result.incoming = path?.map(show) ?? null
       result.connected &&= !!path

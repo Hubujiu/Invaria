@@ -4,7 +4,7 @@ import re
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import SqlglotError
-from graph import Graph
+from graph import Graph, structural_digest
 
 logging.getLogger('sqlglot').setLevel(logging.ERROR)
 DML = (exp.Update, exp.Insert, exp.Delete)
@@ -147,6 +147,11 @@ def extract(files):
         except Unsupported as e:
             graph.problem(graph.loc(file,0),str(e))
             continue
+        def structure(items):
+            return structural_digest(repr({k: v for k, v in row.items() if k not in ('m', 'o')}).encode()
+                                     for item in items for row in item.dump())
+
+        graph.data['scopes'][file][file+'#<module>'] = structure(statements)
         for stmt in statements:
             try:
                 if isinstance(stmt,exp.Create) and stmt.kind == 'TABLE':
@@ -156,7 +161,9 @@ def extract(files):
                         raise Unsupported('Unsupported table definition')
                     table = stmt.this.this
                     name = table_name(table)
-                    graph.symbol(site(table),name,'state',storage='sql-table')
+                    target = graph.symbol(site(table),name,'state',storage='sql-table')
+                    if target:
+                        graph.data['scopes'][file][target] = structure([stmt])
                     continue
                 for table, fact in use_facts(stmt):
                     graph.add('tables',site(table),**fact,**{'from':file+'#<module>'})
@@ -173,6 +180,8 @@ def parse_files(data, _):
         result = extract({file: text})
         item = dict(engine=result['engine'], symbols=result['symbols'], exports=result['exports'],
                     anchors=[], providers=[], consumers=[], parseErrors=[], uncertainties=[])
+        if result['scopes'][file]:
+            item['syntax'] = dict(scopes=result['scopes'][file])
         for decl in item['symbols']:
             item['providers'].append(dict(**decl, key='sql:'+decl['name'].lower()))
             item['anchors'].append({**decl, 'kind':'decl-anchor', 'from':file+'#<module>', 'symbolId':decl['id']})

@@ -5,6 +5,7 @@ import os from 'node:os'
 import { parseArgs } from 'node:util'
 import { performance } from 'node:perf_hooks'
 import { bus } from '../commands/index.mjs'
+import { WorkerPool } from '../plugins/worker.mjs'
 import { fixture } from '../test/helpers.mjs'
 import { limits } from '../core/snapshot.mjs'
 import { json } from '../core/util.mjs'
@@ -17,8 +18,9 @@ function bench(root,put) {
     const t = performance.now()
     const r = await bus.dispatch('sync',options,{root})
     const ms = Math.round((performance.now()-t)*10)/10
-    const {parsedFiles,liftedFiles,linkedKeys} = r.builds[0].stats
-    return {ms,parsedFiles,liftedFiles,linkedKeys,verdict:r.verdict,factsSha:r.factsSha}
+    const {parsedFiles,liftedFiles,linkedKeys,syntaxCutoff,exportsCutoff,durability} = r.builds[0].stats
+    return {ms,parsedFiles,liftedFiles,linkedKeys,syntaxCutoff:syntaxCutoff.length,exportsCutoff:exportsCutoff.length,
+      durability,verdict:r.verdict,factsSha:r.factsSha}
   }
 }
 
@@ -42,6 +44,9 @@ function mixed(large) {
     assert.equal(noop.parsedFiles,0)
     const file = large ? trial : 'src/orders/checkout.ts'
     const body = await run({[file]:files[file]+(large?'\n':'\n// new local note\n')})
+    assert.equal(body.syntaxCutoff,1)
+    assert.equal(body.liftedFiles+body.linkedKeys,0)
+    assert.equal(body.durability.verified,0)
     // Measure an actual edit inside a function, in addition to a trivia change.
     const text = large ? files[file].replace('x+1','x+2') : files[file].replace('return Reserve','if (quantity < 1) return false\n  return Reserve')
     assert.notEqual(text,files[file])
@@ -56,6 +61,43 @@ function mixed(large) {
     return {cold,noop,trivia:body,edit,fullEdit,...(signature ? {signature} : {abi}),full,
       speedup:Math.round(fullEdit.ms/edit.ms*10)/10}
   })
+}
+
+// Pair identical edits in two independent projects. Both use the same Node
+// host and transaction path. Only the parser subprocess lifetime differs.
+async function workers() {
+  const scenarios = {
+    'java':n=>'class Main { static int f(){return '+n+';} }',
+    'py':n=>'def f(): return '+n+'\n',
+    'sql':n=>'create table event'+n+'(id int);'
+  }
+  const result = {}
+  for (const [ext,source] of Object.entries(scenarios)) {
+    const file = 'src/Main.'+ext
+    const measure = pool=>fixture({[file]:source(0)},async(root,put)=>{
+      const run = bench(root,put)
+      const sample = changes=>pool ? pool.run(()=>run(changes)) : run(changes)
+      const cold = await sample(), edits = [], hashes = [cold.factsSha]
+      for (let n=1;n<=7;n++) {
+        const value = await sample({[file]:source(n)})
+        assert.equal(value.parsedFiles,1)
+        assert.equal(value.verdict,'pass')
+        edits.push(value.ms)
+        hashes.push(value.factsSha)
+      }
+      return {hashes,timing:{coldMs:cold.ms,editsMs:edits,medianMs:[...edits].sort((a,b)=>a-b)[3]}}
+    })
+    const oneshot = await measure()
+    const pool = new WorkerPool()
+    try {
+      const worker = await measure(pool)
+      assert.deepEqual(worker.hashes,oneshot.hashes)
+      assert.equal(pool.starts,1)
+      result[ext] = {oneshot:oneshot.timing,worker:worker.timing,workerStarts:pool.starts,
+        matchingSnapshots:worker.hashes.length,speedup:Math.round(oneshot.timing.medianMs/worker.timing.medianMs*10)/10}
+    } finally { pool.close() }
+  }
+  return result
 }
 
 async function capacity() {
@@ -85,7 +127,7 @@ export async function benchmark({skipCapacity=false,quiet=false}={}) {
   const inputs = fingerprint()
   const results = {schema:3,inputs,host:{node:process.version,platform:process.platform,arch:process.arch,
     parallelism:os.availableParallelism()},recordedAt:new Date().toISOString()}
-  for (const [key,run] of [['mixed',()=>mixed(false)],['large',()=>mixed(true)],...(!skipCapacity?[['capacity',capacity]]:[])]) {
+  for (const [key,run] of [['workers',workers],['mixed',()=>mixed(false)],['large',()=>mixed(true)],...(!skipCapacity?[['capacity',capacity]]:[])]) {
     results[key]=await run()
     if (!quiet) console.log(key,JSON.stringify(results[key]))
   }

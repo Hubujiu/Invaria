@@ -1,12 +1,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { analysisFile } from './core/snapshot.mjs'
+import { WorkerPool } from './plugins/worker.mjs'
 import { bus } from './commands/index.mjs'
 import { failure } from './core/util.mjs'
 
 // Only watch selected source directories. Include a shallow parent watch to
 // notice a root being renamed or created, but never crawl dependency trees.
-export function observe(root, roots, notify, debounceMs = 100) {
+export function observe(root, roots, notify, debounceMs = 100, actor = 'human', pool) {
   const listeners = new Map()
   let closed = false, timer, running = false, dirty = false
   function schedule() {
@@ -21,7 +22,8 @@ export function observe(root, roots, notify, debounceMs = 100) {
     dirty = false
     try {
       refresh()
-      const result = await bus.dispatch('sync',{src:roots.join(',')},{root})
+      const sync = () => bus.dispatch('sync',{src:roots.join(',')},{root,actor})
+      const result = await (pool ? pool.run(sync) : sync())
       if (!closed) notify(result)
     } catch (error) {
       if (!closed) notify(failure(error))
@@ -78,18 +80,23 @@ export function observe(root, roots, notify, debounceMs = 100) {
 // CLI and MCP own the lifetime of a subscription, while every analysis
 // including the initial pass is an ordinary command on the shared bus.
 export function session(root,actor,notify) {
+  const pool = new WorkerPool()
   let stop
   return {
+    pool,
     async invoke(name,args) {
       try {
-        const result = await bus.dispatch(name,args,{root,actor})
+        const result = await pool.run(()=>bus.dispatch(name,args,{root,actor}))
+        if (['plugin remove','plugin disable'].includes(bus.lookup(name).name))
+          pool.release(result.change.before.source)
+        if (bus.lookup(name).name==='undo' && result.change.retired) pool.release(result.change.retired)
         if (bus.lookup(name).name === 'watch') {
           stop?.()
-          stop = observe(root,result.roots,notify,args.debounceMs)
+          stop = observe(root,result.roots,notify,args.debounceMs,actor,pool)
         }
         return result
       } catch (error) { return failure(error) }
     },
-    close() { stop?.() }
+    close() { stop?.(); pool.close() }
   }
 }

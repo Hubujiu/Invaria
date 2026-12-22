@@ -8,7 +8,7 @@ import tempfile
 import clang.cindex as c
 import re
 from clang_proofs import annotate, dynamic, file_of, preprocessing, spelling_token
-from graph import Graph
+from graph import Graph, structural_digest
 
 # libclang 18 provides these APIs; its Python binding omits the wrappers.
 def operator_reader(kind):
@@ -269,7 +269,7 @@ def extract(data):
     definitions, uses = {}, []
     for tu, cpp in units(g, data['options'], data['virtualStubs']):
         children = list(tu.cursor.get_children())
-        macros = preprocessing(g,tu,children)
+        macros, expansions = preprocessing(g,tu,children)
         for top in children:
             if file_of(top.location) not in g.sources:
                 continue
@@ -288,6 +288,14 @@ def extract(data):
                                 (n.brief_comment or ''),ident,signature=n.type.spelling,typed=True)
                 if not item:
                     continue
+                parts = []
+                for token in n.get_tokens():
+                    if token.kind == c.TokenKind.COMMENT:
+                        continue
+                    parts.append(token.spelling.encode())
+                    expansion = expansions.get((where['file'],token.location.offset))
+                    if expansion:
+                        parts.append(expansion)
                 definitions.setdefault(key,set()).add((item,n.type.get_canonical().spelling,cpp))
                 if c_linkage(n,cpp):
                     g.add('provides',{},id=item,abi='C',name=name,signature=shape(n.type))
@@ -297,6 +305,7 @@ def extract(data):
                 while stack:
                     path = stack.pop()
                     leaf = path[-1][0]
+                    parts.append(f'{len(path)}:{leaf.kind.value}:{leaf.spelling}'.encode())
                     stack.extend(path+[(child,i)] for i,child in reversed(list(enumerate(leaf.get_children()))))
                     if leaf.kind not in (K.CALL_EXPR,K.DECL_REF_EXPR) or file_of(leaf.location) not in g.sources:
                         continue
@@ -341,6 +350,7 @@ def extract(data):
                         continue
                     external = dict(abi='C',name=target.spelling,signature=shape(target.type)) if c_linkage(target,cpp) else None
                     uses.append((at,caller,kind,method,identity(target),target.type.get_canonical().spelling,cpp,external))
+                g.data['scopes'][where['file']][item] = structural_digest(parts)
     for where,caller,kind,method,key,signature,cpp,external in uses:
         found = definitions.get(key,set())
         same = [item for item,typ,mode in found if typ == signature and cpp == mode]

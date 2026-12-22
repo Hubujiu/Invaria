@@ -1,16 +1,16 @@
 import { eachBuild } from '../../core/stage.mjs'
-import { candidateIds } from '../../core/facts.mjs'
+import { staticCandidates } from '../../core/facts.mjs'
+import { conclusions, pathConclusion } from '../../model/reasoning.mjs'
 import { defaults } from '../../core/policy.mjs'
 import { bySite, group, unique } from '../../core/util.mjs'
 import { L1Model, validate } from '../../core/schema.mjs'
 
-export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts}) => {
+export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},work,{store}) => {
   const { home,symbols } = context
   const owners = new Set(model.entities.map(e => e.owner))
   const byTable = new Map(), databaseEntities = new Set()
   const protectedPaths = new Map()
   const byBinding = new Map(model.entities.map(e=>[e.binding,e.id]))
-  const callers = group(model.calls,c=>c.to)
   function connect(fn,id) {
     if (!fn) return
     if (!protectedPaths.has(fn)) protectedPaths.set(fn,new Set())
@@ -29,20 +29,17 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts}) =
     connect(entity.binding,entity.id)
     for (const entry of entity.targets) connect(entry,entity.id)
   }
-  const writes = group(model.accesses.filter(a=>byBinding.has(a.binding)),a=>a.binding)
-  for (const [binding,accesses] of writes) {
-    const reached = new Set(accesses.map(a=>a.from))
-    for (const fn of reached) {
-      connect(fn,byBinding.get(binding))
-      for (const call of callers.get(fn) ?? []) reached.add(call.from)
-    }
-  }
+  const seeds = model.accesses.filter(a=>byBinding.has(a.binding)).map(a=>[a.from,byBinding.get(a.binding)])
+  for (const {symbol,entity} of store.upstream(model.calls,seeds)) connect(symbol,entity)
   const imports = group(facts.imports,imp => imp.file)
   for (const u of model.uncertainties) {
     const { subject } = u
     const origin = home.get(u.site.file)
-    const possible = candidateIds(facts,u)
-    const targets = unique([...possible.map(id => symbols.get(id)?.file ?? id.split('#')[0]),
+    const extra = u.status==='resolved' ? u.resolution.supplementalFacts : {}
+    const possible = unique([...staticCandidates(facts,u),...(extra.calls ?? []).map(c=>c.to),
+      ...(extra.accesses ?? []).map(a=>a.binding)])
+    const fileOf = id=>symbols.get(id)?.file ?? id.split('#')[0]
+    const targets = unique([...possible.map(fileOf),
       ...u.evidence.candidates.map(c => c.file),subject.targetFile].filter(Boolean).map(f => home.get(f)).filter(Boolean))
     const tables = byTable.get(subject.resourceName?.toLowerCase())
     const unresolvedResource = subject.kind === 'resource' && !subject.resourceName &&
@@ -56,34 +53,46 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts}) =
     const importedOwners = unknownDispatch ? (imports.get(u.site.file) ?? []).filter(imp => !imp.typeOnly)
       .map(imp => home.get(imp.target)).filter(owner => owner !== origin && owners.has(owner)) : []
     const importsOwner = importedOwners.length > 0
-    const critical = tables || unresolvedResource || ownerAccess || importsOwner
-    u.scope = u.kind === 'conditional-inactive' ? 'INACTIVE_OR_UNMODELED' :
-      critical ? 'CRITICAL_PROTECTED' : targets.some(t => t !== origin) ? 'CROSS_BOUNDARY' :
-      u.kind === 'unmodeled-boundary' ? 'INACTIVE_OR_UNMODELED' : 'INTERNAL_CONTAINED'
+    // A definition hint can broaden the search. It cannot close an open
+    // dispatch, displace imported owners, or narrow the original entity set.
+    const hints = u.evidence.symbolHints ?? []
+    const hinted = hints.map(h=>home.get(fileOf(h.symbolId))).filter(Boolean)
+    const related = hints.flatMap(h=>[...(protectedPaths.get(h.symbolId) ?? [])])
+    const hintedBoundary = hinted.some(t=>t!==origin && (owners.has(t) || owners.has(origin)))
+    const critical = tables || unresolvedResource || ownerAccess || importsOwner || related.length || hintedBoundary
     u.module = origin
-    u.targetModules = unique([...targets,...importedOwners])
+    u.targetModules = unique([...targets,...importedOwners,...hinted])
+    u.scope = u.kind === 'conditional-inactive' ? 'INACTIVE_OR_UNMODELED' :
+      critical ? 'CRITICAL_PROTECTED' : u.targetModules.some(t => t !== origin) ? 'CROSS_BOUNDARY' :
+      u.kind === 'unmodeled-boundary' ? 'INACTIVE_OR_UNMODELED' : 'INTERNAL_CONTAINED'
     u.entities = touched.length ? touched : model.entities.filter(e => tables?.has(e.id) || unresolvedResource && databaseEntities.has(e.id) ||
       u.targetModules.includes(e.owner) || (ownerAccess && origin === e.owner)).map(e=>e.id)
+    if (hints.length) u.entities = unique([...u.entities,...related,...model.entities
+      .filter(e=>hintedBoundary && (hinted.includes(e.owner) || origin===e.owner)).map(e=>e.id)])
   }
 })
 
 export const paths = eachBuild('l1.computePaths',({model}) => {
-  const possible = group(model.uncertainties.filter(u => u.action !== 'none'),u => u.enclosing)
+  const invalid = model.diagnostics.filter(d=>['PARSE_ERROR','BINDING','ENTRY'].includes(d.rule))
+  const possible = group(model.uncertainties,u => u.enclosing)
   const outgoing = group(model.calls,c => c.from)
   for (const entity of model.entities) {
     const upstream = model.uncertainties.filter(u => u.action !== 'none' && u.entities.includes(entity.id))
     entity.uncertainFrontiers = upstream.map(u => u.id)
     entity.proofs = entity.targets.map((entry,index) => {
       const path = entity.paths[index]
-      const frontiers = new Set()
+      const frontiers = new Set(), assumed = new Set()
       const reached = new Set([entry])
       for (const id of reached) {
-        for (const hit of possible.get(id) ?? []) frontiers.add(hit.id)
+        for (const hit of possible.get(id) ?? []) (hit.action==='none' ? assumed : frontiers).add(hit.id)
         for (const step of outgoing.get(id) ?? []) reached.add(step.to)
       }
       for (const u of upstream) if (u.targetModules.includes(entity.owner)) frontiers.add(u.id)
+      const files = new Set([...reached].filter(Boolean).map(key=>key.split('#')[0]))
+      for (const d of invalid) if (d.entity===entity.id || files.has(d.file)) frontiers.add(d.id)
       const segments = path ? [...path.calls.map(i => model.calls[i]),model.accesses[path.write]] : []
       return { entry,provenance:segments.map(edge => edge.provenance),
+        ...pathConclusion(path && segments,[...frontiers],assumed,!entry),
         uncertainFrontier:frontiers.size > 0,uncertainFrontiers:[...frontiers] }
     })
   }
@@ -97,12 +106,13 @@ export const evaluate = eachBuild('l1.evalUncertaintyPolicy',({model,context}) =
     u.action = u.status === 'confirmed-risk' ? 'block' : model.uncertaintyPolicy[u.scope]
     if (u.status === 'escalated' && u.action === 'warn') u.action = 'review'
     report(u.status === 'confirmed-risk' ? 'CONFIRMED_RISK' : 'UNCERTAINTY',u.site,u.reason.summary,
-      { uncertaintyId:u.id,action:u.action,scope:u.scope,status:u.status,provenance:u.resolution?.provenance.actor ?? 'static' })
+      { uncertaintyId:u.id,action:u.action,scope:u.scope,status:u.status,provenance:u.status==='confirmed-risk' ? u.resolution.provenance.actor : 'static' })
   }
 })
 
-export const seal = eachBuild('l1.sealModel',({model}) => {
+export const seal = eachBuild('l1.sealModel',({model,context}) => {
   model.diagnostics.sort(bySite)
+  model.reasoning = conclusions(model,context.policy)
   model.verdict = model.diagnostics.some(d => d.action === 'block') ? 'blocked' :
     model.diagnostics.some(d => d.action === 'review') ? 'review' : 'pass'
   validate(L1Model,model,'L1 model','INVALID_MODEL')

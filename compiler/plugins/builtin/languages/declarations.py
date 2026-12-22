@@ -141,7 +141,12 @@ class Unit:
             export = text(field(field(n, 'name'), 'table')) == self.table if field(n, 'name') else False
         key = self.namespace + scope(n) + (name,)
         target = self.g.symbol(self.site(container, body), name, kind, export, comment(container),
-                               signature=header(n, body))
+                               signature=header(n, body), node=container)
+        if target and body and body.end_byte > container.end_byte:
+            # Dart's function body is a sibling of its signature.
+            from graph import cst_fingerprint, structural_digest
+            scopes = self.g.data['scopes'][self.file]
+            scopes[target] = structural_digest([scopes[target].encode(), cst_fingerprint(body).encode()])
         if target:
             self.defs.append(Definition(n, key, target, body, kind))
             self.skip.add(identifier)

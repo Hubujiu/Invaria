@@ -51,10 +51,41 @@ function reviewPanel() {
   container.append(body)
   return el('main','split review',container,panel)
 }
+const truthLabels = {true:'符合',false:'违规',unknown:'未确定'}
+function evidenceSummary() {
+  const {truth,staticTruth,summary:s} = p.reasoning
+  const text = '采纳裁决后'+truthLabels[truth]+'，仅凭静态证据'+truthLabels[staticTruth]+'。'+
+    '有效裁决 '+(s.ai+s.human)+' 条（AI '+s.ai+'，人工 '+s.human+'），尚待核对 '+s.unresolved+' 处。'+
+    '分析盲区 '+s.blindSpots+' 处，其中条件编译未激活 '+s.inactive+' 处。'
+  return mark(el('p','summary',text),'reasoning',truth)
+}
 function rulesPanel() {
   const body = el('div','sheet',heading('规则结果',p.diagnostics.length+' 条记录  ·  '+verdicts[p.verdict]))
+  if (p.reasoning) {
+    body.append(evidenceSummary())
+    const details = new Map(p.diagnostics.map(d=>[d.id,d]))
+    for (const r of p.reasoning.rules) {
+      const title = el('div','wrap',el('b','mono',[r.rule,r.id ?? r.entity].filter(Boolean).join(' · ')),
+        el('span','spring'),el('small','','仅静态 · '+truthLabels[r.staticTruth]),
+        tag('采纳裁决 · '+truthLabels[r.truth],r.truth==='false'?'red':r.truth==='unknown'?'amber':'owner'))
+      const item = mark(el('div','rule-result',title),'conclusion',r.rule)
+      if (r.assumptions.length) {
+        const list = el('details','',el('summary','subtle','依据与待核对项 · '+r.assumptions.length))
+        list.ontoggle = () => {
+          if (!list.open || list.children.length>1) return
+          for (const id of r.assumptions) {
+            const u = uncertainties.get(id), d = details.get(id)
+            if (u) list.append(issueLink(u))
+            else if (d) list.append(el('div','kv',d.message,siteLink(d,false,true)))
+          }
+        }
+        item.append(list)
+      }
+      body.append(item)
+    }
+  }
   const issues = [...p.diagnostics].sort((a,b)=>({block:0,review:1,warn:2})[a.action]-({block:0,review:1,warn:2})[b.action])
-  if (!issues.length) body.append(blank('没有规则违规或复核提示'))
+  if (!issues.length && !p.reasoning?.rules.length) body.append(blank('没有规则违规或复核提示'))
   let n = 0
   function more() {
     body.querySelector('.more')?.remove()
@@ -69,23 +100,27 @@ function rulesPanel() {
 }
 function coveragePanel() {
   const c=p.coverage
-  const groups = [['语言','language'],['框架','framework'],['链接器','linker']]
+  const groups = [['语言','language'],['框架','framework'],['链接器','linker'],['符号来源','symbol-provider']]
   const stats = [[c.files,'源码文件'],[p.calls.length,'调用关系'],[p.accesses.length,'读写位置'],
     [c.boundaries.length,'未建模边界'],[c.skipped.length,'条件跳过'],[c.parseErrors.length,'解析错误']]
   const sheet = el('div','sheet',heading('分析覆盖','已启用的插件、已识别的关系与静态分析盲区'),
     el('div','stats',stats.map(([value,name])=>el('div','',el('strong','',value),el('small','',name)))))
+  if (p.reasoning) sheet.append(evidenceSummary())
   const prog = el('div','',Object.entries(statusLabels).map(([key,name])=>row(name,c.statuses[key]??0)),
-    row('AI 裁决',c.resolvedBy.ai??0),row('人工裁决',c.resolvedBy.human??0))
+    row('AI 补充关系',c.resolvedBy.ai??0),row('人工补充关系',c.resolvedBy.human??0))
   sheet.append(el('div','two',section('处理进度',prog),section('作用域',
     Object.entries(scopes).map(([key,name])=>row(name,c.scopes[key]??0)),row('未建模文件',c.unmodeled.length))))
   for (const [name,kind] of groups) {
     const plugins = c.plugins.filter(pl=>pl.kind===kind).sort((a,b)=>b.active-a.active)
-    const unit = kind==='linker'?'关系':'文件'
+    if (!plugins.length) continue
+    const unit = kind==='linker'?'关系':kind==='symbol-provider'?'候选':'文件'
     const lines = plugins.map(pl=>el('div','plugin-line',el('b','mono',pl.id),
       el('small','clip',(pl.languages??pl.domains??[]).join(' · ')),
       el('span','spring'),tag(!pl.enabled?'已停用':pl.active+' '+unit,pl.active?'owner':'')))
     sheet.append(section(name+'插件 · '+plugins.length,lines))
   }
+  for (const provider of c.symbolProviders ?? []) if (provider.skipped.length)
+    sheet.append(section(provider.id+' · 索引无法校验',provider.skipped.map(file=>siteLink({file,line:1,column:1},false,true))))
   if (c.skipped.length) sheet.append(section('条件跳过区间',c.skipped.map(s=>el('div','kv',siteLink(s,false,true),'至第 '+s.end+' 行'))))
   if (c.unmodeled.length) sheet.append(section('未建模文件',c.unmodeled.map(file=>siteLink({file,line:1,column:1},false,true))))
   if (c.boundaries.length) sheet.append(section('未建模边界',c.boundaries.map(id=>issueLink(uncertainties.get(id)))))

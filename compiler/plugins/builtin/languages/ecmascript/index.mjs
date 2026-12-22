@@ -2,6 +2,7 @@ import {object,list,string} from '../../../../core/schema.mjs'
 import { issue } from '../../../../core/facts.mjs'
 import { locations, program, importResolver, syntax } from './ast.mjs'
 import { shapes } from './anchors.mjs'
+import { fingerprint } from './fingerprint.mjs'
 import { commonExports } from './commonjs.mjs'
 
 export const manifest = {
@@ -93,7 +94,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     }
   }
 
-  const ids = new Set()
+  const ids = new Set(), nested = new Map()
   walk(sf,n => {
     const variable = ts.isVariableDeclaration(n)
     const top = variable && ts.isSourceFile(n.parent.parent.parent)
@@ -106,7 +107,8 @@ function analyze(file,{ts,program,checker},paths,options) {
     const site = location(n)
     const outer = top || ts.isSourceFile(n.parent) ||
       (ts.isVariableDeclaration(n.parent) && ts.isSourceFile(n.parent.parent.parent.parent))
-    const id = file + '#' + name + (outer ? '' : '@' + site.line + '.' + site.column)
+    if (!outer) nested.set(name,(nested.get(name) ?? 0)+1)
+    const id = file + '#' + name + (outer ? '' : '@' + nested.get(name))
     if (ids.has(id)) {
       flag(n,'ambiguous-link',module,'Multiple declarations for ' + name)
       bindings.delete(ref)
@@ -270,6 +272,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     ts.forEachChild(n,child => visit(child,from))
   }
   visit(sf,module)
+  ir.syntax = fingerprint(ts,sf,declarations,bindings,ast)
   ir.dependencies = [...dependencies]
   return ir
 }

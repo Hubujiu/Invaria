@@ -24,7 +24,17 @@ export function markdown({projections,review,snapshotSha}) {
   for (const p of projections) {
     lines.push('## '+scrub(p.variant)+' · '+verdict[p.verdict],'',
       p.files.length+' 个文件，'+p.topology.modules.length+' 个模块，'+p.capabilities.length+' 个入口，'+p.uncertainties.length+' 个不确定位置。','',
-      '### 模块与职责','')
+      '### 判定依据','')
+    if (p.reasoning) {
+      const {truth,staticTruth,summary:s,rules} = p.reasoning
+      lines.push('采纳裁决后为 '+truth+'，仅凭静态证据为 '+staticTruth+'。有效裁决 '+(s.ai+s.human)+
+        ' 条（AI '+s.ai+'，人工 '+s.human+'），未确定 '+s.unresolved+' 处，分析盲区 '+s.blindSpots+
+        ' 处，其中条件编译未激活 '+s.inactive+' 处。','')
+      for (const r of rules) lines.push('- '+scrub([r.rule,r.id ?? r.entity].filter(Boolean).join(' · '))+
+        ' · '+r.truth+' · 静态 '+r.staticTruth+(r.assumptions.length?' · '+r.assumptions.map(scrub).join('、'):''))
+      lines.push('')
+    }
+    lines.push('### 模块与职责','')
     for (const m of p.topology.modules) lines.push('- **'+scrub(m.id)+'** · '+scrub(m.summary))
     lines.push('','### 规则结果','','| 处理 | 规则 | 位置 | 来源 | 说明 |','| --- | --- | --- | --- | --- |')
     for (const d of p.diagnostics) lines.push('| '+[d.action,d.rule,d.file+':'+d.line+':'+d.column,d.provenance,d.message].map(scrub).join(' | ')+' |')
@@ -44,14 +54,14 @@ export function sarif({projections,review,prefix}) {
       return {
         tool:{driver:{name:'Invaria',version:'0.7.0',rules:ids.map(id=>({id}))}},
         columnKind:'utf16CodeUnits',automationDetails:{id:'invaria/'+p.variant},
-        properties:{variant:p.variant,verdict:p.verdict,...(review && {review})},
+        properties:{variant:p.variant,verdict:p.verdict,reasoning:p.reasoning,...(review && {review})},
         results:p.diagnostics.map(d=>{
           const u = uncertainties.get(d.uncertaintyId)
           return {ruleId:d.rule,level:d.action==='block'?'error':d.action==='review'?'warning':'note',
-            message:{text:d.message},partialFingerprints:{'invaria/v3':d.id},
+            message:{text:d.message},partialFingerprints:{'invaria/v3':d.id,...(u?.astDigest && {'invaria/ast/v1':u.astDigest})},
             locations:[{physicalLocation:{artifactLocation:{uri:[prefix,d.file].filter(Boolean).join('/').split('/').map(encodeURIComponent).join('/')},
               region:{startLine:d.line,startColumn:d.column}}}],
-            properties:{action:d.action,provenance:d.provenance,...(d.entity && {entity:d.entity}),
+            properties:{action:d.action,provenance:d.provenance,truth:d.truth,staticTruth:d.staticTruth,assumptions:d.assumptions,...(d.entity && {entity:d.entity}),
               ...(u && {uncertaintyId:u.id,status:u.status,scope:u.scope,kind:u.kind,reason:u.reason})}}
         })
       }

@@ -16,6 +16,13 @@ def parse(data, profile):
     by_file = {f: dict(engine=graph['engine'], symbols=[], imports=[], calls=[], accesses=[], references=[],
                        anchors=[], exports={}, dependencies=[], providers=[], consumers=[], uncertainties=[],
                        skipped=[], parseErrors=[]) for f in graph['files']}
+    for file, scopes in graph['scopes'].items():
+        if scopes:
+            by_file[file]['syntax'] = {'scopes': scopes}
+    for owner, targets in graph['dependencies'].items():
+        syntax = by_file[owner.split('#',1)[0]].get('syntax')
+        if syntax and owner in syntax['scopes']:
+            syntax.setdefault('dependencies', {})[owner] = sorted(targets)
     symbols = {s['id']:s for s in graph['symbols']}
     positions = {(s['file'],s['line'],s['column']):s for s in graph['symbols']}
     scopes = defaultdict(list)
@@ -26,14 +33,17 @@ def parse(data, profile):
     def enclosing(row):
         if row.get('from'):
             return row['from']
-        choices = [s for s in scopes[row['file']] if s['line'] <= row['line'] <= s['end']]
+        choices = [s for s in scopes[row['file']] if s['line'] <= row['line'] <= s['end']
+                   and (s['line'] < row['line'] or s['column'] <= row['column'])]
         if not choices:
             return row['file'] + '#<module>'
-        return min(choices,key=lambda s:s['end']-s['line'])['id']
+        return min(choices,key=lambda s:(s['end']-s['line'],-s['line'],-s['column']))['id']
 
     def issue(row, kind, summary, target=None):
         proof = row.get('proof',{})
         evidence = {k:site(proof[k]) for k in ('origin','spelling') if k in proof}
+        if 'expansionDigest' in proof:
+            evidence['expansionDigest'] = proof['expansionDigest']
         candidates, targets = [], []
         for c in proof.get('candidates',[]):
             sym = positions.get((c['file'],c['line'],c['column']))

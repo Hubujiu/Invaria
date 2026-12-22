@@ -5,6 +5,7 @@ import { capture, diff, persist } from '../ops/l2/snapshot.mjs'
 import { parse } from '../ops/l2/languages.mjs'
 import { lift } from '../ops/l2/frameworks.mjs'
 import { link } from '../ops/l2/linkers.mjs'
+import { history, undo, exportResolutions } from '../ops/uncertainty/audit.mjs'
 import { decisions, revalidate } from '../ops/uncertainty/decisions.mjs'
 import { seed, importPolicy, exportPolicy, setModule, setRule, setEntity, getPolicy } from '../ops/l1/policy.mjs'
 import { reload, assign, bind } from '../ops/l1/bindings.mjs'
@@ -34,7 +35,7 @@ const viewHelp = {
   projection:'查看地图、导航和报告共用的派生视图'
 }
 const pluginHelp = {
-  install:'安装并运行受信任的 ESM 或 stdio 插件。插件拥有当前用户的全部权限。',
+  install:'安装可信的 ESM、stdio 插件、声明式框架包或符号来源。插件进程拥有当前用户权限。',
   enable:'启用已注册的插件并同步受影响的文件',
   disable:'停用插件并重新标记失去支持的边界',
   config:'按插件契约更新配置并同步受影响的文件',
@@ -48,7 +49,14 @@ const decisionHelp = {
   reopen:'将已处理的疑点重新置为待复核，保留历史'
 }
 
+const restore = [capture('snapshot.restore'),...analyze,persist]
 export const specs = [
+  direct('history','按命令查看已提交操作、来源、世代与前后摘要',history),
+  direct('resolutions export','将当前裁决导出为可审阅的 JSON 文件',exportResolutions,['file']),
+  defineCommand({ name:'undo', description:'撤销最近一次可逆的策略、裁决或插件变更，保留历史',
+    inputSchema:undo.inputSchema,positionals:['id'],steps:[undo,reload,...restore,revalidate,...refresh],
+    select:(step,work)=>step===reload ? !work.change.rebuild : !restore.includes(step) || work.change.rebuild }),
+
   ...navigation.map(({name,description,op,positionals}) => direct(name,description,op,positionals)),
   command('sync','增量同步源码，发布一致的静态事实、架构判定与地图',[seed,...sync],[],syncInput),
   command('check','同步、门禁判定及可选的报告发布',[seed,...sync.slice(0,-1),renderOptional,summary],[],

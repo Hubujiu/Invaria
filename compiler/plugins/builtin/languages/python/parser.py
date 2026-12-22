@@ -1,7 +1,12 @@
 """Bind lexical names in the input snapshot. Emit shapes for unbound calls."""
 import ast
-
+from hashlib import sha256
 from .lib.facts_python import Scope, Source, module_index, dotted, FUNCTIONS, parameters
+
+
+def structure(node):
+    # CPython encodes suite nesting, decorators and literal values in the AST.
+    return sha256(ast.dump(node, include_attributes=False).encode()).hexdigest()
 
 
 def signature(fn):
@@ -31,6 +36,10 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
         out['parseErrors'].append(dict(site=dict(file=file,line=line,column=col), code='SYNTAX', message=str(exc)))
         return out
 
+    scopes = {module: structure(tree)}
+    dependencies = {}
+    out['syntax'] = dict(scopes=scopes, dependencies={})
+
     # A nested writer can invalidate a binding in its enclosing scope.
     outer_writes = {name for n in ast.walk(tree) if isinstance(n,(ast.Global,ast.Nonlocal)) for name in n.names}
 
@@ -54,6 +63,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
     def declare(n, name, kind, export):
         ident = file + '#' + name
         item = dict(**at(n), id=ident, name=name, kind=kind)
+        scopes[ident] = structure(n)
         if isinstance(n, (*FUNCTIONS, ast.ClassDef)):
             item['doc'] = ast.get_docstring(n) or ''
         if isinstance(n, FUNCTIONS):
@@ -105,10 +115,12 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             self.bindings, self.initializers, self.defs = {}, {}, {}
             self.masked = set()
             counts = {k:len(v) for k,v in self.scope.names.items()}
+            occurrences = {}
             for n in node.body:
                 if isinstance(n, (*FUNCTIONS,ast.ClassDef)):
+                    occurrences[n.name] = occurrences.get(n.name, 0) + 1
                     exposed = not parent and not n.name.startswith('_')
-                    name = prefix + n.name + (f'@{n.lineno}' if counts[n.name] > 1 else '')
+                    name = prefix + n.name + ('@'+str(occurrences[n.name]) if counts[n.name] > 1 else '')
                     kind = 'function' if isinstance(n,FUNCTIONS) else 'type'
                     item = self.defs[n] = declare(n,name,kind,exposed and counts[n.name]==1 and not n.decorator_list and n.name not in outer_writes)
                     if counts[n.name] == 1 and not n.decorator_list:
@@ -248,6 +260,33 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
         visit_AsyncWith = visit_With
 
+        def visit_Name(self,n):
+            # Resolve a lexical read in the same scope as the analyzer. A
+            # shadowing parameter must not bind to a module constant.
+            if not isinstance(n.ctx,ast.Load) or n.id in self.masked:
+                return
+            current = self
+            while current and n.id not in current.scope.names:
+                current = current.parent
+            if not current:
+                return
+            if not current.parent and n.id in current.initializers:
+                target = file+'#'+n.id
+            else:
+                ref = current.resolve(n.id,0)
+                target = ref.get('target')
+                if not target and ref.get('module'):
+                    target = 'import:'+ref['module']+'#'+ref.get('imported','*')
+            if target and target != self.caller:
+                dependencies.setdefault(self.caller,set()).add(target)
+
+        def visit_Attribute(self,n):
+            if isinstance(n.value,ast.Name) and isinstance(n.ctx,ast.Load):
+                ref = self.resolve(n.value.id,0)
+                if ref.get('namespace') and ref.get('targetFile'):
+                    dependencies.setdefault(self.caller,set()).add(ref['targetFile']+'#'+n.attr)
+            self.generic_visit(n)
+
         def visit_Call(self,n):
             data = self.shape(n)
             if isinstance(n.func,ast.Attribute):
@@ -336,5 +375,6 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
     visitor = Inspect(tree,module)
     visitor.visit(tree)
+    out['syntax']['dependencies'] = {key: sorted(ids) for key, ids in dependencies.items()}
     out['dependencies'] = sorted(set(out['dependencies']))
     return out

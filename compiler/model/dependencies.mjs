@@ -52,7 +52,9 @@ export function moduleLinks(facts,home,symbols) {
     const pair=pairs.get(key)
     pair.sites++
     pair.kinds.add(kind)
-    if(!pair.via || order(site,pair.first)<0) {
+    // Prefer an independent static witness when one exists.
+    const rank = row=>Number(!!row.uncertaintyId)
+    if(!pair.via || rank(site)<rank(pair.first) || rank(site)===rank(pair.first) && order(site,pair.first)<0) {
       pair.first=site
       pair.via=kind
     }

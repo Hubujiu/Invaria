@@ -3,7 +3,7 @@ from importlib import import_module
 from importlib.metadata import version
 import re
 from tree_sitter import Language, Parser
-from graph import Graph
+from graph import Graph, cst_fingerprint
 
 
 def walk(node):
@@ -64,6 +64,44 @@ def comment(node):
     return ""
 
 
+def parse_tree(parser, profile, data):
+    tree = parser.parse(data)
+    # Kotlin grammar 1.1 can treat a comment before an indexed assignment
+    # as an infix continuation of the previous val. Only mask spans the
+    # grammar itself identified as comments. Preserve newlines and offsets.
+    if profile == 'kotlin' and tree.root_node.has_error:
+        clean = bytearray(data)
+        for node in walk(tree.root_node):
+            if node.type == 'block_comment':
+                clean[node.start_byte:node.end_byte] = re.sub(rb'[^\r\n]', b' ', node.text)
+        if clean != data:
+            retry = parser.parse(bytes(clean))
+            if not retry.root_node.has_error:
+                tree = retry
+    root = tree.root_node
+    errors = []
+    stack = [root] if root.has_error else []
+    while stack:
+        n = stack.pop()
+        children = [c for c in n.children if c.has_error or c.is_missing]
+        # Some grammars mark a hidden token as missing. Preserve the nearest
+        # visible diagnostic instead of silently dropping the entire file.
+        if n.is_error or n.is_missing or not children:
+            errors.append(n)
+        else:
+            stack.extend(children)
+    # Go permits omitting the final semicolon before ')'. Confirm this is
+    # the only problem by parsing with explicit separators, then keep the
+    # original CST for all offsets, captures and fingerprints.
+    if profile == 'go' and errors and all(n.type in ('const_declaration','var_declaration','import_declaration')
+                                          and n.text.endswith(b')') for n in errors):
+        offsets = [0, *sorted(n.end_byte-1 for n in errors), len(data)]
+        probe = b';'.join(data[a:b] for a,b in zip(offsets,offsets[1:]))
+        if not parser.parse(probe).root_node.has_error:
+            errors.clear()
+    return root, errors
+
+
 def extract(profile, files, options):
     key = 'tree_sitter_' + ('c_sharp' if profile == 'csharp' else profile)
     package = import_module(key)
@@ -73,29 +111,12 @@ def extract(profile, files, options):
     g = Graph(files, engine)
     roots = {}
     for file, data in g.sources.items():
-        tree = parser.parse(data)
-        # Kotlin grammar 1.1 can treat a comment before an indexed assignment
-        # as an infix continuation of the previous val. Only mask spans the
-        # grammar itself identified as comments. Preserve newlines and offsets.
-        if profile == 'kotlin' and tree.root_node.has_error:
-            clean = bytearray(data)
-            for node in walk(tree.root_node):
-                if node.type == 'block_comment':
-                    clean[node.start_byte:node.end_byte] = re.sub(rb'[^\r\n]', b' ', node.text)
-            if clean != data:
-                retry = parser.parse(bytes(clean))
-                if not retry.root_node.has_error:
-                    tree = retry
-        if tree.root_node.has_error:
-            stack = [tree.root_node]
-            while stack:
-                n = stack.pop()
-                if n.is_error or n.is_missing:
-                    g.error(g.loc(file, n.start_byte), profile + " parse error: " + n.type)
-                else:
-                    stack.extend(c for c in n.children if c.has_error)
-        else:
-            roots[file] = tree.root_node
+        root, errors = parse_tree(parser, profile, data)
+        for n in errors:
+            g.error(g.loc(file, n.start_byte), profile + " parse error: " + n.type)
+        if not errors:
+            roots[file] = root
+            g.data['scopes'][file][file+'#<module>'] = cst_fingerprint(root)
     if profile == 'rust':
         from rust import analyze
         analyze(g, roots, parser, options)

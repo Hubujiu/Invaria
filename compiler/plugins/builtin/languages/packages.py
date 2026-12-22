@@ -86,6 +86,15 @@ def analyze(g,roots,profile,options):
                 category = 'state'
             elif not java and n.type == 'var_spec' and n.parent.parent.type == 'source_file':
                 category = 'state'
+            elif not java and n.type == 'const_spec' and n.parent.parent.type == 'source_file':
+                for identifier in n.children_by_field_name('name'):
+                    name = text(identifier)
+                    if not name or name == '_':
+                        continue
+                    at = g.loc(file,identifier.start_byte,n.end_byte)
+                    declarations.append((n,at,package,package+'.'+name,name,'value',name[0].isupper(),None,True))
+                    containers[package].add(file)
+                continue
             else:
                 continue
             name = text(field(n,'name'))
@@ -104,9 +113,14 @@ def analyze(g,roots,profile,options):
             containers[container].add(file)
         units.append((file,imports,wildcards,declarations))
         counts = Counter(d[4] for d in declarations)
+        instances = Counter()
         for n,where,container,key,name,kind,exported,sig,static in declarations:
-            label = name if counts[name] == 1 else name+'@'+str(n.start_byte)
-            target = g.symbol(where,name,kind,exported and counts[name] == 1,comment(n),label,signature=sig)
+            instances[name] += 1
+            label = name if counts[name] == 1 else name+'@'+str(instances[name])
+            # Go const groups may rely on iota and implicit initializers.
+            # Java field types and modifiers live on the parent declaration.
+            node = n.parent if kind == 'value' or java and kind == 'state' else n
+            target = g.symbol(where,name,kind,exported and counts[name] == 1,comment(n),label,signature=sig,node=node)
             if target:
                 definitions[key].append((target,static))
     import_sites = defaultdict(list)
@@ -261,6 +275,11 @@ def inspect(g,file,fn,caller,container,imports,wildcards,definitions,java):
         if not target and not data.get('module'):
             return
         parent = n.parent
+        if n in parent.children_by_field_name('name') or parent.type == 'expression_list' and \
+                parent.parent.type == 'short_var_declaration' and parent == field(parent.parent, 'left'):
+            return
+        if target and g.ids[target]['kind'] in ('state','value') and parent.type not in selectors:
+            g.depend(caller, target)
         if parent.type in selectors or parent.type in calls or parent.type in ('class_literal','variable_declarator','resource'):
             return
         if parent.type == 'expression_list' and parent.parent.type=='short_var_declaration':
