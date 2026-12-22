@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "bindings": [
+    {
+      "id": "warehouse-pickup",
+      "from": "saleor/warehouse/management.py#allocate_stocks",
+      "expression": "Stock.objects.for_channel_and_click_and_collect(channel_slug)",
+      "kind": "call",
+      "target": "saleor/warehouse/models.py#StockQuerySet.for_channel_and_click_and_collect",
+      "evidence": ["saleor/warehouse/models.py#StockManager", "saleor/warehouse/models.py#Stock"],
+      "rationale": "自提分支通过 Stock.objects 使用 StockManager，后者从 StockQuerySet 生成。仅补充方法候选，保留 ORM 的未知副作用。"
+    },
+    {
+      "id": "warehouse-shipping",
+      "from": "saleor/warehouse/management.py#allocate_stocks",
+      "expression": "Stock.objects.for_channel_or_country( channel_slug, country_code, include_shipping_zones=calculate_stocks_with_shipping_zones, )",
+      "kind": "call",
+      "target": "saleor/warehouse/models.py#StockQuerySet.for_channel_or_country",
+      "evidence": ["saleor/warehouse/models.py#StockManager", "saleor/warehouse/models.py#Stock"],
+      "rationale": "非自提分支通过 Stock.objects 查询可用仓库。Manager 将调用转发给 StockQuerySet，仍需核对 ORM 的其他行为。"
+    },
+    {
+      "id": "stock-with-zones",
+      "from": "saleor/warehouse/models.py#StockQuerySet.for_channel_or_country",
+      "expression": "self.for_channel_and_country( channel_slug, country_code, include_cc_warehouses )",
+      "kind": "call",
+      "target": "saleor/warehouse/models.py#StockQuerySet.for_channel_and_country",
+      "evidence": ["saleor/warehouse/models.py#StockManager", "saleor/warehouse/models.py#Stock"],
+      "complete": true,
+      "rationale": "按 StockManager 生成的原始 StockQuerySet 实例复核，假设无子类覆盖或运行时替换。启用配送区域时，此处调用该类的 for_channel_and_country。"
+    },
+    {
+      "id": "stock-zone-filter",
+      "from": [
+        "saleor/warehouse/models.py#StockQuerySet.get_variant_stocks",
+        "saleor/warehouse/models.py#StockQuerySet.get_variants_stocks",
+        "saleor/warehouse/models.py#StockQuerySet.get_product_stocks"
+      ],
+      "expression": "self.for_channel_and_country(channel_slug, country_code)",
+      "kind": "call",
+      "target": "saleor/warehouse/models.py#StockQuerySet.for_channel_and_country",
+      "evidence": ["saleor/warehouse/models.py#StockManager", "saleor/warehouse/models.py#Stock"],
+      "complete": true,
+      "rationale": "限定 StockManager 生成的原始 StockQuerySet 实例，无子类覆盖或运行时替换。三个库存查询先调用本类的 for_channel_and_country，后续 filter 单独复核。"
+    },
+    {
+      "id": "stock-channel-only",
+      "from": [
+        "saleor/warehouse/models.py#StockQuerySet.for_channel_or_country",
+        "saleor/warehouse/models.py#StockQuerySet.get_variant_stocks",
+        "saleor/warehouse/models.py#StockQuerySet.get_variants_stocks",
+        "saleor/warehouse/models.py#StockQuerySet.get_product_stocks"
+      ],
+      "expression": "self.for_channel(channel_slug)",
+      "kind": "call",
+      "target": "saleor/warehouse/models.py#StockQuerySet.for_channel",
+      "evidence": ["saleor/warehouse/models.py#StockManager", "saleor/warehouse/models.py#Stock"],
+      "complete": true,
+      "rationale": "按 StockManager 生成的原始 StockQuerySet 实例复核，假设无子类覆盖或运行时替换。关闭配送区域时，此处调用该类的 for_channel。"
+    }
+  ]
+}

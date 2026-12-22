@@ -2,6 +2,7 @@ import { destination,publish } from '../../core/publish.mjs'
 import { defineOp } from '../../core/op.mjs'
 import { record,object,choice,string,list } from '../../core/schema.mjs'
 import { readPolicy, validatePolicy } from '../../core/policy.mjs'
+import { config } from '../../core/snapshot.mjs'
 import { ensure, json } from '../../core/util.mjs'
 
 export const seed = defineOp({
@@ -58,10 +59,10 @@ export const getPolicy = defineOp({
 
 export const exportPolicy = defineOp({
   id:'l1.exportPolicy',mode:'write',inputSchema:object({file:string}),outputSchema:object({file:string,policy:record},['file','policy']),
-  execute({file = 'invaria.json'},{store,root}) {
+  execute({file = config},{store,root}) {
     const policy = store.policy()
     ensure(policy,'NO_POLICY','No internal policy to export')
-    const dest = destination(root,file)
+    const dest = destination(root,file,config)
     publish([[dest,json(policy)]])
     return { file:dest,policy }
   }

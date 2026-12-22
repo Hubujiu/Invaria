@@ -5,9 +5,11 @@ import { compare, digest, ensure, hash, strictJSON } from './util.mjs'
 
 export const config = 'invaria.json'
 export const analysisFile = 'invaria.analysis.json'
+export const bindingsFile = 'invaria.bindings.json'
+export const resolutionsFile = 'invaria.resolutions.json'
+export const settings = Object.freeze([analysisFile, config, bindingsFile, resolutionsFile])
 const MiB = 1024 * 1024
-export const limits = Object.freeze({files: 10000, file: 12*MiB, config: MiB, bytes:64*MiB, depth:80})
-const settings=[analysisFile,config]
+export const limits = Object.freeze({files: 10000, file:12*MiB, config:MiB, resolutions:12*MiB, bytes:64*MiB, depth:80})
 export const safePart=s=>/^[\p{L}\p{N}\p{M}_.-]+$/u.test(s) && !['.','..','.git'].includes(s.toLowerCase())
 
 // Source positions are one-based UTF-16 coordinates. Keep one checkpoint per
@@ -56,7 +58,7 @@ export function sourceDirectories(value='src') {
 
 // Apply the same envelope before opening working files or asking Git for blobs.
 // Unsupported input is an error. Never shorten a snapshot to make it fit.
-function budget(dirs) {
+function budget(dirs, files, maxBytes) {
   let bytes = 0, entries = 0
   return function reserve(file, size) {
     if (!Number.isSafeInteger(size) || size < 0) throw Error('Invalid byte size for ' + file)
@@ -69,8 +71,10 @@ function budget(dirs) {
         throw Error('Unsupported snapshot path or encoding: ' + file)
       if (size > limits.file)
         throw Error('Source file exceeds 12 MiB: ' + file)
-    } else if (!settings.includes(file) || size > limits.config) {
-      throw Error('Unexpected file or configuration exceeds 1 MiB: ' + file)
+    } else {
+      const limit = maxBytes ?? (file===resolutionsFile ? limits.resolutions : limits.config)
+      if (!files.includes(file) || size > limit)
+        throw Error('Unexpected file or configuration exceeds ' + limit/MiB + ' MiB: ' + file)
     }
   }
 }
@@ -127,8 +131,8 @@ export function gitFiles(root, ref, paths, include) {
   return { revision, entries }
 }
 
-function readTree(root, ref, dirs, files) {
-  const reserve = budget(dirs)
+function readTree(root, ref, dirs, files, maxBytes) {
+  const reserve = budget(dirs,files,maxBytes)
   const {revision,entries} = gitFiles(root,ref,[...dirs,...files],(file,size)=>{
     reserve(file,size)
     return true
@@ -136,9 +140,9 @@ function readTree(root, ref, dirs, files) {
   return {revision,entries:entries.map(([file,bytes])=>[file,decode(bytes)])}
 }
 
-function readDisk(root, dirs, files) {
+function readDisk(root, dirs, files, maxBytes) {
   const entries = []
-  const reserve = budget(dirs)
+  const reserve = budget(dirs,files,maxBytes)
   function visit(file,source=false) {
     const full = path.join(root, file)
     const st = fs.lstatSync(full, { throwIfNoEntry: false })
@@ -176,29 +180,56 @@ function readDisk(root, dirs, files) {
     }
     else throw Error('Unsupported file or symbolic link ' + file)
   }
-  for(const dir of dirs) {
+  function visitRoot(file,source) {
     let current=root
-    for(const part of dir.split('/').slice(0,-1)) {
+    for(const part of file.split('/').slice(0,-1)) {
       current=path.join(current,part)
-      if(!fs.lstatSync(current).isDirectory()) throw Error('Invalid source ancestor or symbolic link: '+part)
+      const st=fs.lstatSync(current,{throwIfNoEntry:source})
+      if(!st) return
+      if(!st.isDirectory()) throw Error('Invalid source ancestor or symbolic link: '+part)
     }
-    visit(dir,true)
+    visit(file,source)
   }
-  for (const name of files) visit(name)
+  for(const dir of dirs) visitRoot(dir,true)
+  for(const name of files) visitRoot(name,false)
 
   return { entries }
 }
 
-export const snapshotHash = (roots,hashes,profile)=>digest([roots,hashes,JSON.stringify(profile)])
+// Explicit imports can name a separate review file. Use the same bounded
+// reader as snapshots, including checks on every ancestor and the open file.
+export function readSetting(root,file,maxBytes=limits.config,ref) {
+  ensure(typeof file==='string' && file.length<=2048 && file.split('/').length<=limits.depth &&
+    file.split('/').every(s=>safePart(s) && !['.invaria','node_modules','__pycache__'].includes(s.toLowerCase())),
+    'INVALID_INPUT','Expected a project-relative configuration path')
+  ensure(Number.isSafeInteger(maxBytes) && maxBytes>0 && maxBytes<=limits.resolutions,
+    'INVALID_INPUT','Invalid configuration size limit')
+  const source = ref ? readTree(root,ref,[],[file],maxBytes) : readDisk(root,[],[file],maxBytes)
+  return source.entries[0]?.[1] ?? null
+}
+
+export const snapshotHash = (roots,hashes,profile,bindingsSha=null)=>
+  digest([roots,hashes,JSON.stringify(profile),...(bindingsSha===null ? [] : [bindingsSha])])
 
 export function snapshot(root, ref, roots, { review=false, baseProfile }={}) {
   const dirs = sourceDirectories(roots)
-  const files = review ? settings : [analysisFile]
+  const files = review ? settings : [analysisFile,bindingsFile]
   const { revision, entries } = ref ? readTree(root, ref, dirs,files) : readDisk(root, dirs,files)
   entries.sort(([a], [b]) => compare(a, b))
   const sources = Object.create(null), hashes = Object.create(null)
   let profile = {}, policySha = null, analysisSha = null
+  let bindingsText = null, bindingsSha = null, resolutionsSha = null
   for (const [file,text] of entries) {
+    if (file === bindingsFile) {
+      bindingsText = text
+      bindingsSha = hash(text)
+      continue
+    }
+    if (file === resolutionsFile) {
+      // Compare exported decisions as PR input only. Never trust them on sync.
+      resolutionsSha = hash(text)
+      continue
+    }
     if (file === config) {
       policySha = hash(text)
       continue
@@ -215,7 +246,8 @@ export function snapshot(root, ref, roots, { review=false, baseProfile }={}) {
   // A proposed profile cannot suppress a build variant in a PR. Hash the
   // effective settings so the reported snapshot matches the facts we used.
   if (baseProfile !== undefined) profile = baseProfile
-  return { revision, roots:dirs, sources, hashes, profile, policySha, analysisSha, snapshotSha:snapshotHash(dirs,hashes,profile) }
+  return { revision, roots:dirs, sources, hashes, profile, policySha, analysisSha, bindingsText, bindingsSha, resolutionsSha,
+    snapshotSha:snapshotHash(dirs,hashes,profile,bindingsSha) }
 }
 
 export function diffFiles(snapshot, previous) {

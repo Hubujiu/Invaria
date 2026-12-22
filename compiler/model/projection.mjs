@@ -40,7 +40,8 @@ function edgeList(model,facts,home,symbols) {
     if (source === dest && !diagnostic && (row.provenance ?? 'static') === 'static') return
     connected.add(source + '\0' + dest)
     result.push({ ...siteOf(row),source,dest,kind,index,from:row.from,target,
-      provenance:row.provenance ?? 'static',...(row.uncertaintyId && {uncertaintyId:row.uncertaintyId}),
+      provenance:row.provenance ?? 'static',...(row.bindingId && {bindingId:row.bindingId}),
+      ...(row.uncertaintyId && {uncertaintyId:row.uncertaintyId}),
       ...(diagnostic && {diagnostic}) })
   }
   model.calls.forEach((row,i) => add(row,'call',row.to,i))
@@ -100,6 +101,8 @@ export function deriveL3(model,facts) {
     boundaries:model.uncertainties.filter(u => ['unmodeled-boundary','unbound-client'].includes(u.kind)).map(u => u.id),
     parseErrors:facts.parseErrors
   }
+  const business = model.uncertainties.filter(u=>u.resolution?.business)
+  if (business.length) coverage.bindings = counts(business.map(u=>u.status))
   const activity = {'symbol-provider':Object.fromEntries(coverage.symbolProviders.map(p=>[p.id,p.hints])),language:coverage.languages,framework:coverage.frameworks,
     linker:counts([...facts.calls,...facts.accesses,...facts.references].map(c=>c.plugin))}
   coverage.plugins = (facts.plugins ?? []).map(plugin => ({...plugin,active:activity[plugin.kind][plugin.id] ?? 0}))

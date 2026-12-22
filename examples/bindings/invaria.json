@@ -1,0 +1,14 @@
+{
+  "modules": {
+    "client": "src/client",
+    "publishing": "src/publishing",
+    "archive": "src/archive"
+  },
+  "entities": {
+    "documents": {
+      "binding": "archive#documents",
+      "owner": "publishing",
+      "public": ["Publish"]
+    }
+  }
+}

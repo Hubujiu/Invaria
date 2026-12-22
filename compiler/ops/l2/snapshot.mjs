@@ -3,7 +3,7 @@ import { stage } from '../../core/stage.mjs'
 import { record, validate } from '../../core/schema.mjs'
 import { diffFiles, snapshot, snapshotHash } from '../../core/snapshot.mjs'
 import { emptyFacts, sourceIndex } from '../../core/facts.mjs'
-import { digest, ensure, isObject, unique } from '../../core/util.mjs'
+import { digest, ensure, hash, isObject, unique } from '../../core/util.mjs'
 import { registry } from '../../plugins/registry.mjs'
 
 function variants(profile,plugins) {
@@ -41,8 +41,10 @@ export function capture(id = 'snapshot.capture', ref = args => args.ref) {
     // A plugin undo operates on the last committed bytes and configuration.
     // Unrelated worktree edits and uncommitted policy files stay out of it.
     const snap = id==='snapshot.restore' ? {
-      sources:store.sources(),hashes:Object.fromEntries(store.files()),roots,profile:store.profile(),snapshotSha:prior.snapshotSha
+      sources:store.sources(),hashes:Object.fromEntries(store.files()),roots,profile:store.profile(),snapshotSha:prior.snapshotSha,
+      bindingsText:store.bindingsText()
     } : snapshot(root, ref(args),roots,{review:!!args.base,baseProfile:input.baseProfile})
+    if (id==='snapshot.restore') snap.bindingsSha = snap.bindingsText===null ? null : hash(snap.bindingsText)
     const records = store.plugins()
     const catalog = await registry(records)
     const profilePlugins = [...catalog.plugins,...records.filter(p=>!p.enabled)].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)
@@ -51,7 +53,7 @@ export function capture(id = 'snapshot.capture', ref = args => args.ref) {
     const key = id==='snapshot.restore' && input.change.unregistered?.optionsKey
     if (key && Object.hasOwn(snap.profile,key) && !profilePlugins.some(p=>(p.manifest.optionsKey ?? p.id)===key)) {
       delete snap.profile[key]
-      snap.snapshotSha = snapshotHash(snap.roots,snap.hashes,snap.profile)
+      snap.snapshotSha = snapshotHash(snap.roots,snap.hashes,snap.profile,snap.bindingsSha)
       input.change.omittedProfile = key
     }
     const plugins = profilePlugins.map(({id,manifest,enabled})=>({

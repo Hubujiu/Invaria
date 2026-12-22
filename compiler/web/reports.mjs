@@ -12,6 +12,8 @@ export function markdown({projections,review,snapshotSha}) {
     lines.push('## 版本对照 · '+verdict[review.verdict],'',scrub(review.base.revision)+' → '+scrub(review.head.revision),'')
     if (review.policy.changed) lines.push('仓库策略有变化。提议的策略尚未生效，请独立复核。','')
     if (review.policy.analysisChanged) lines.push('分析配置有变化。两侧均使用基准配置，请独立复核提议的配置。','')
+    if (review.policy.bindingsChanged) lines.push('业务绑定有变化。需独立复核，提议的绑定不会自动生效。','')
+    if (review.policy.resolutionsChanged) lines.push('导出的裁决有变化。需独立复核，提议的裁决不会自动导入。','')
     for (const [key,title] of Object.entries(reviewLabels)) {
       lines.push('### '+title+' · '+review[key].length,'')
       for (const row of review[key]) {
@@ -39,8 +41,19 @@ export function markdown({projections,review,snapshotSha}) {
     lines.push('','### 规则结果','','| 处理 | 规则 | 位置 | 来源 | 说明 |','| --- | --- | --- | --- | --- |')
     for (const d of p.diagnostics) lines.push('| '+[d.action,d.rule,d.file+':'+d.line+':'+d.column,d.provenance,d.message].map(scrub).join(' | ')+' |')
     lines.push('','### 复核记录','')
-    for (const u of p.uncertainties) lines.push('- '+scrub(u.id)+' · '+scrub(u.kind)+' · '+scrub(u.scope)+' · '+scrub(u.status)+
-      (u.resolution?' · '+scrub(u.resolution.provenance.actor)+' · '+scrub(u.resolution.rationale):''))
+    for (const u of p.uncertainties) {
+      const r = u.resolution, b = r?.business
+      lines.push('- '+scrub(u.id)+' · '+scrub(u.kind)+' · '+scrub(u.scope)+' · '+scrub(u.status)+
+        (r?' · '+scrub(r.provenance.actor)+' · '+scrub(r.rationale):'')+
+        (r?.staleReason?' · '+scrub(r.staleReason):''))
+      if (b) {
+        const targets = [...(r.supplementalFacts.calls ?? []),...(r.supplementalFacts.accesses ?? [])]
+        lines.push('  - 业务绑定 '+scrub(b.id)+(b.complete?'':'（仅候选）')+
+          (b.condition?' · 声明条件 '+scrub(JSON.stringify(b.condition)):''),
+          '  - 目标 '+targets.map(e=>scrub(e.to ?? e.binding)).join('、'),
+          '  - 依据 '+b.evidence.map(scrub).join('、'))
+      }
+    }
     lines.push('')
   }
   return lines.join('\n')
@@ -62,7 +75,9 @@ export function sarif({projections,review,prefix}) {
             locations:[{physicalLocation:{artifactLocation:{uri:[prefix,d.file].filter(Boolean).join('/').split('/').map(encodeURIComponent).join('/')},
               region:{startLine:d.line,startColumn:d.column}}}],
             properties:{action:d.action,provenance:d.provenance,truth:d.truth,staticTruth:d.staticTruth,assumptions:d.assumptions,...(d.entity && {entity:d.entity}),
-              ...(u && {uncertaintyId:u.id,status:u.status,scope:u.scope,kind:u.kind,reason:u.reason})}}
+              ...(u && {uncertaintyId:u.id,status:u.status,scope:u.scope,kind:u.kind,reason:u.reason}),
+              ...(u?.resolution?.business && {bindingId:u.resolution.business.id,evidence:u.resolution.business.evidence}),
+              ...(u?.resolution?.staleReason && {staleReason:u.resolution.staleReason})}}
         })
       }
     })})

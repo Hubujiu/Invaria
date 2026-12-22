@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "bindings": [
+    {
+      "id": "document-submit",
+      "from": "src/client/submit.ts#Submit",
+      "expression": "actions[op](id, text)",
+      "kind": "call",
+      "target": "src/publishing/api.ts#Publish",
+      "condition": { "op": "Publish" },
+      "evidence": [
+        "src/client/guard.ts#Guard",
+        "src/client/settings.ts#publicAction"
+      ],
+      "complete": true,
+      "rationale": "在此示例中假设所有外部请求都经过 Guard。它只接受 publicAction 指定的发布动作。"
+    }
+  ]
+}

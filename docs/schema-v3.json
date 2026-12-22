@@ -426,6 +426,7 @@
           "enum": [
             "pending",
             "resolved",
+            "partial",
             "dismissed",
             "escalated",
             "confirmed-risk",
@@ -553,6 +554,77 @@
           },
           "required": [],
           "additionalProperties": false
+        },
+        "business": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,95}$"
+            },
+            "complete": {
+              "type": "boolean"
+            },
+            "condition": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 32,
+              "propertyNames": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S",
+                "maxLength": 2048
+              },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "maxLength": 2048
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              }
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S",
+                "maxLength": 2048
+              },
+              "uniqueItems": true,
+              "minItems": 1,
+              "maxItems": 64
+            },
+            "declarationDigest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "evidenceDigest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "complete",
+            "evidence",
+            "declarationDigest",
+            "evidenceDigest"
+          ],
+          "additionalProperties": false
+        },
+        "claimDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         }
       },
       "required": [
@@ -565,6 +637,188 @@
         "supplementalFacts"
       ],
       "additionalProperties": true
+    },
+    "BusinessBindings": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "bindings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,95}$"
+              },
+              "variant": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S",
+                "maxLength": 2048
+              },
+              "from": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "maxLength": 2048
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "maxLength": 2048
+                    },
+                    "uniqueItems": true,
+                    "minItems": 1,
+                    "maxItems": 64
+                  }
+                ]
+              },
+              "uncertaintyId": {
+                "type": "string",
+                "pattern": "^unc_[0-9a-f]{16,64}$"
+              },
+              "expression": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S",
+                "maxLength": 4096
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "call",
+                  "read",
+                  "write"
+                ]
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S",
+                "maxLength": 2048
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "maxLength": 2048
+                },
+                "uniqueItems": true,
+                "minItems": 1,
+                "maxItems": 64
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "condition": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 32,
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "maxLength": 2048
+                },
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "maxLength": 2048
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "maxLength": 2048
+                },
+                "uniqueItems": true,
+                "minItems": 1,
+                "maxItems": 64
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S",
+                "maxLength": 4096
+              }
+            },
+            "required": [
+              "id",
+              "from",
+              "kind",
+              "evidence",
+              "rationale"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "properties": {
+                  "target": {}
+                },
+                "required": [
+                  "target"
+                ]
+              },
+              {
+                "properties": {
+                  "targets": {}
+                },
+                "required": [
+                  "targets"
+                ]
+              }
+            ],
+            "anyOf": [
+              {
+                "properties": {
+                  "expression": {}
+                },
+                "required": [
+                  "expression"
+                ]
+              },
+              {
+                "properties": {
+                  "uncertaintyId": {}
+                },
+                "required": [
+                  "uncertaintyId"
+                ]
+              }
+            ]
+          },
+          "maxItems": 512
+        }
+      },
+      "required": [
+        "version",
+        "bindings"
+      ],
+      "additionalProperties": false
     },
     "LanguageIR": {
       "type": "object",

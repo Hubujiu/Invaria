@@ -82,10 +82,11 @@ const fileOf = symbol => symbol.split('#')[0]
 const matches = (id,key) => id === key || fileOf(id) === key
 const brief = e => ({file:e.file,line:e.line,column:e.column,...(e.end>e.line && {end:e.end}),
   from:e.from,to:e.to ?? e.binding,kind:e.kind ?? 'call',
-  provenance:e.provenance,...(e.uncertaintyId && {uncertaintyId:e.uncertaintyId})})
+  provenance:e.provenance,...(e.bindingId && {bindingId:e.bindingId}),...(e.uncertaintyId && {uncertaintyId:e.uncertaintyId})})
 const possible = (p,u,id) => candidateIds(p,u).some(target=>matches(target,id)) ||
   u.evidence.candidates.some(c=>c.file === id)
-const uncertain = u => ({...u.site,kind:'unknown',from:u.enclosing,uncertaintyId:u.id,status:u.status})
+const uncertain = u => ({...u.site,kind:'unknown',from:u.enclosing,uncertaintyId:u.id,status:u.status,
+  ...(u.resolution?.business && {bindingId:u.resolution.business.id})})
 
 export function refs(p,args) {
   const g = graph(p), id = g.target(args.target), out = args.direction === 'out'

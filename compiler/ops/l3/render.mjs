@@ -33,7 +33,7 @@ function render(id,optional) {
       const [filename,generate] = formats[name]
       const file = destination(root,suffix ? out : path.join(out,filename))
       const relative = path.relative(root,file).split(path.sep).join('/')
-      ensure(!work.roots.some(r=>relative.startsWith(r+'/')) && !['invaria.json','invaria.analysis.json'].includes(relative),
+      ensure(!work.roots.some(r=>relative.startsWith(r+'/')),
         'INVALID_OUTPUT','Reports must be outside the source and policy paths')
       return [file,generate(data)]
     })

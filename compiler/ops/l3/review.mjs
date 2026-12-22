@@ -4,6 +4,7 @@ import { reviewDiff } from '../../model/review.mjs'
 
 const side = work => ({hashes:work.hashes,snapshotSha:work.snapshotSha,revision:work.revision,
   policySha:work.policySha,analysisSha:work.analysisSha,
+  business:work.business,bindingsText:work.bindingsText,bindingsSha:work.bindingsSha,resolutionsSha:work.resolutionsSha,
   projections:work.builds.map(b=>b.projection)})
 
 // Both sides use the same policy, plugin registry and decision snapshot.

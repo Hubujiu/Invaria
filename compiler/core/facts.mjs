@@ -175,7 +175,8 @@ export function staticCandidates(view,u) {
 }
 
 export function candidateIds(view,u) {
-  return [...new Set([...staticCandidates(view,u),...(u.evidence.symbolHints ?? []).map(h=>h.symbolId)])]
+  return [...new Set([...staticCandidates(view,u),...(u.evidence.symbolHints ?? []).map(h=>h.symbolId),
+    ...(u.businessTargets ?? [])])]
 }
 
 // Distinguish two sites with the same reason in one unchanged scope, even
@@ -200,6 +201,24 @@ function syntaxLocations(ir) {
 
 // Resolve one hop only, after linking. Body-sensitive review dependencies
 // are deliberately separate from the export surface used to schedule parsing.
+export function dependencyDigests(facts,lexical) {
+  const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
+  const edges = group([...facts.calls,...facts.references,...facts.accesses],e=>e.from)
+  const signatures = new Map()
+  return (key,file) => {
+    if (!signatures.has(key)) {
+      const targets = unique([...(lexical(file)?.[key] ?? []),
+        ...(edges.get(key) ?? []).map(e=>e.to ?? e.binding)].filter(id=>id!==key))
+      signatures.set(key,targets.length ? digest(targets.map(id=>{
+        const target = facts.exports[id] ?? id
+        const s = symbols.get(target)
+        return [id,target,s?.kind,s?.signature,s?.astDigest,s?.table,s?.database]
+      })) : undefined)
+    }
+    return signatures.get(key)
+  }
+}
+
 function bindSyntax(facts,language) {
   if (!language) return
   const syntax = file => language.get(file)?.ir.syntax
@@ -209,9 +228,8 @@ function bindSyntax(facts,language) {
     else delete s.astDigest
   }
   if (!facts.uncertainties.length) return
-  const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
-  const edges = group([...facts.calls,...facts.references,...facts.accesses],e=>e.from)
-  const signatures = new Map(), locations = new Map()
+  const dependency = dependencyDigests(facts,file=>syntax(file)?.dependencies)
+  const locations = new Map()
   for (const u of facts.uncertainties) {
     const key = u.enclosing, tree = syntax(u.site.file)
     if (tree?.scopes[key]) {
@@ -222,16 +240,8 @@ function bindSyntax(facts,language) {
       // supplied no matching anchor, retain exact text and position checks.
       u.astDigest = digest([tree.scopes[key],ordinal ?? [u.codeDigest,line,column]])
     }
-    if (!signatures.has(key)) {
-      const targets = unique([...(tree?.dependencies?.[key] ?? []),
-        ...(edges.get(key) ?? []).map(e=>e.to ?? e.binding)].filter(id=>id!==key))
-      signatures.set(key,targets.length ? digest(targets.map(id=>{
-        const target = facts.exports[id] ?? id
-        const s = symbols.get(target)
-        return [id,target,s?.kind,s?.signature,s?.astDigest,s?.table,s?.database]
-      })) : undefined)
-    }
-    if (signatures.get(key)) u.dependencyDigest = signatures.get(key)
+    const signature = dependency(key,u.site.file)
+    if (signature) u.dependencyDigest = signature
   }
 }
 

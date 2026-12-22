@@ -26,7 +26,7 @@ node "$CLI" uncertainty resolve --describe
 ## 快照和同步
 
 - `sync` 首次默认扫描 `src`，以后沿用最近成功同步的根目录。`--src app,packages/core` 显式改选。`--full` 重新解析和链接，策略与裁决保留。`--ref REV` 把本地 Git 提交作为这次同步的源码。
-- `watch --debounce-ms 100` 会复用支持常驻协议的解析器。首次同步后监听目录和 `invaria.analysis.json`。每次成功同步向标准输出写一行 JSON。`Ctrl+C` 停止监听。`invaria.json` 的改动需要显式导入。
+- `watch --debounce-ms 100` 会复用支持常驻协议的解析器。首次同步后监听目录、`invaria.analysis.json` 和 `invaria.bindings.json`。每次成功同步向标准输出写一行 JSON。`Ctrl+C` 停止监听。架构策略和新业务裁决需要显式导入。
 - `check` 同步并返回门禁结果。`--out output/report` 同时发布地图和报告。`export` 与 `render` 导出最近已提交的视图，不读取尚未同步的编辑。`--variant fast` 选择变体，否则导出全部变体。
 - 选定源码必须是普通 UTF-8 文本文件。路径分段支持字母、数字、组合标记、下划线、点与短横线。跳过 `.git`、`.invaria`、`node_modules` 和 `__pycache__`。拒绝链接、二进制、目录重叠、超过 10,000 个文件或 64 MiB 的快照、单个超过 12 MiB 的源码。分析配置也计入快照限额，配置文件上限为 1 MiB。
 - 插件运行失败或协议校验失败会回滚。合法返回的语法错误会出现在 `parseErrors` 和 `PARSE_ERROR` 诊断中，阻断检查，但仍能看到本代报告。
@@ -113,6 +113,12 @@ node "$CLI" assumptions --root "$PROJECT" --rule OWNER_WRITE --entity stock
 - `assumptions` 的顶层结论和 `summary` 始终汇总当前变体。过滤器限定分页返回的 `items`，指定规则或实体时另有 `rules` 给出对应结论。清单中的裁决包含来源，可用位置 ID 调用 `uncertainty inspect`。解析或绑定缺口使用诊断 ID，可用 `explain` 追溯。
 - 在 `model.reasoning.rules`、路径和诊断中，`assumptions` 保存这些 ID。有效裁决计入 `ai` 或 `human`，过期、转人工和待审项不计为有效裁决。盲区和待审计数可以重叠，`inactive` 是 `blindSpots` 的子集。
 
+## 复用业务约束
+
+将已核对的上游检查、常量、注册表或配置文件写进 `invaria.bindings.json`。用 `bindings preview` 核对所有匹配位置，`bindings import` 显式采纳。只覆盖部分情况时用默认的 `partial`。仅当 `complete: true` 且与原疑点相容时，模型才采用补充调用、读取或写入。两者共用下文的历史、权限和重验机制。业务约束变化时还会报告 `binding-changed` 或 `business-evidence-changed`。
+
+过期后先核查最新预览，执行 `bindings import --generation-id "$GEN" --review-digest "$DIGEST"`。两个参数来自同一次预览。完整示例、字段说明和风险边界见[业务绑定指南](business-bindings.md)与[真实业务验证](business-validation.md)。
+
 ## 从待复核到裁决
 
 ```sh
@@ -182,6 +188,7 @@ node "$CLI" history --root "$TMP"
 - 策略与裁决复用已提交事实。撤销插件变更按最近提交的源码和分析参数重新分析，仍需可信插件文件可用。撤销失败会回滚数据库。工作区源码、已发布文件和插件的外部副作用不在恢复范围内。
 - 撤销安装时，若只有被移除的插件使用某个分析配置段，内部快照会省略该段并在 `change.omittedProfile` 中返回名称。其他插件共用的配置段保留。工作区的 `invaria.analysis.json` 不会被改写。下次同步仍严格校验文件，如有已失效的配置段，请在同步前移除或重新安装相应插件。
 - `policy export` 默认写入 `invaria.json`。`resolutions export` 默认写入 `invaria.resolutions.json`，包含当前非 `pending` 记录和状态，含已过期、已转人工的记录。两者都可显式指定其他文件。先核对目标和内容再加入 Git。同步不会自动采纳导出的裁决。
+- 在新环境同步对应版本后，用 `resolutions import [FILE]` 显式恢复可信归档。`--ref REV` 从指定 Git 版本读取归档，始终以已同步的世代核对代码和业务依据。已过期的项跳过，未知或冲突的有效裁决会使整批回滚。早期归档缺少内容摘要时需从原状态重新导出。两种批量导入都可用 `undo` 撤销。
 
 ## Git 对照和导出
 
@@ -193,7 +200,7 @@ node "$CLI" render --root "$PROJECT" --out output/map.html
 
 `pr` 适用于已有提交、能在给定版本找到对应源码的 Git 项目。`--head` 默认是 `HEAD`。基准与候选共用当前内部策略和基准提交的分析配置，分别输出违规增删、疑点增删、风险升级和裁决过期。命令不会检出候选、覆盖内部策略或修改当前世代。运行前请确认 `policy show` 返回的策略可信。尚未导入时 `policySource` 为 `inferred`，不会自动启用仓库中的保护规则。
 
-`review.head.verdict` 给出候选代码的结果，`review.policy` 单列仓库策略与分析配置的变动。代码通过但配置改变时，总体 `verdict` 为 `review`。原规则仍能阻断越权写入。`pass` 和 `review` 退出码为 0，`blocked` 为 1，命令失败为 2。CI 通过 `review` 字段和独立审批区分放行与待审。
+`review.head.verdict` 给出候选代码的结果，`review.policy` 单列仓库策略、分析配置、业务绑定和默认裁决归档的变动。两侧按各自版本的业务依据重验内部裁决，提案中的新声明或归档不会自动生效。代码通过但配置改变时，总体 `verdict` 为 `review`。原规则仍能阻断越权写入。`pass` 和 `review` 退出码为 0，`blocked` 为 1，命令失败为 2。CI 通过 `review` 字段和独立审批区分放行与待审。
 
 报告目录包含 `index.html`、`model.json`、`report.md`、`report.sarif`。指定文件后缀可只导出一种。`pr --prefix services/api` 能为 SARIF 位置加上相对仓库根目录的项目前缀。请把报告写到扫描目录和内部状态之外。
 

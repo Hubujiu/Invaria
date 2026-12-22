@@ -20,7 +20,7 @@ export const kinds = ['dynamic-dispatch','reflection','dynamic-key','dynamic-que
   'mutable-alias','macro-boundary','unbound-client','framework-lifecycle','ambiguous-link',
   'conditional-inactive','unmodeled-boundary']
 export const scopes = ['CRITICAL_PROTECTED','CROSS_BOUNDARY','INTERNAL_CONTAINED','INACTIVE_OR_UNMODELED']
-export const statuses = ['pending','resolved','dismissed','escalated','confirmed-risk','stale']
+export const statuses = ['pending','resolved','partial','dismissed','escalated','confirmed-risk','stale']
 export const layer = choice('language','framework','linker')
 export const actor = choice('ai', 'human')
 export const confidence = choice('low', 'medium', 'high')
@@ -48,11 +48,30 @@ export const supplementalFacts = object({
   calls: list(object({ from:string, to:string }, ['from','to'])),
   accesses: list(object({ from:string, binding:string, kind:choice('read','write'), method:string }, ['from','binding','kind']))
 })
+// Declarations contain only data. A condition documents a reviewer's premise,
+// it is never evaluated as code or used to infer that a set is complete.
+const bindingId = {type:'string',pattern:'^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,95}$'}
+const ref = {...string,maxLength:2048}
+const refs = {...list(ref),uniqueItems:true,minItems:1,maxItems:64}
+const condition = {type:'object',minProperties:1,maxProperties:32,propertyNames:ref,
+  additionalProperties:{anyOf:[ref,boolean,{type:'number'}]}}
+const binding = object({
+  id:bindingId,variant:ref,from:{anyOf:[ref,refs]},uncertaintyId:Uncertainty.properties.id,
+  expression:{...string,maxLength:4096},kind:choice('call','read','write'),target:ref,targets:refs,
+  complete:boolean,condition,evidence:refs,rationale:{...string,maxLength:4096}
+},['id','from','kind','evidence','rationale'])
+const requires = key=>({properties:{[key]:{}},required:[key]})
+binding.oneOf = ['target','targets'].map(requires)
+binding.anyOf = ['expression','uncertaintyId'].map(requires)
+export const BusinessBindings = object({version:{const:1},bindings:{...list(binding),maxItems:512}},['version','bindings'])
+const business = object({
+  id:bindingId,complete:boolean,condition,evidence:refs,declarationDigest:sha,evidenceDigest:sha
+},['id','complete','evidence','declarationDigest','evidenceDigest'])
 export const Resolution = fields({
   uncertaintyId: string, status: choice(...statuses),
   provenance: fields({ actor, actorId: string, confidence, updatedAt: string }, ['actorId','confidence']),
-  boundCodeDigest: sha, boundAstDigest:sha, boundDependencyDigest:sha, boundEvidenceDigest: sha, rationale: string, supplementalFacts
-}, ['boundAstDigest','boundDependencyDigest'])
+  boundCodeDigest: sha, boundAstDigest:sha, boundDependencyDigest:sha, boundEvidenceDigest: sha, rationale: string, supplementalFacts, business, claimDigest:sha
+}, ['boundAstDigest','boundDependencyDigest','business','claimDigest'])
 const located = (extra, required = Object.keys(extra)) =>
   object({ ...point, ...extra }, ['file','line','column',...required], true)
 export const SymbolFact = located({
@@ -124,7 +143,7 @@ export const L3Projection = fields({
   schema:{const:3}, variant:string, reasoning:Reasoning, verdict:choice('blocked','review','pass'), topology:record,
   capabilities:list(record), uncertainties:list(Uncertainty), coverage:record, diagnostics:list(record)
 })
-export const schemas = { Site, Uncertainty, ParseError, Resolution, LanguageIR, FrameworkIR, LinkedFacts,
+export const schemas = { Site, Uncertainty, ParseError, Resolution, BusinessBindings, LanguageIR, FrameworkIR, LinkedFacts,
   Manifest, SymbolHints, Reasoning, L1Model, L3Projection }
 
 export function validate(schema, value, label = 'input', code = 'INVALID_INPUT') {

@@ -1,111 +1,111 @@
 {
   "schema": 3,
-  "inputs": "a1e76a1d63419a8d17e4ab1788f6e64250fa612f13fe2b4026d13fd9e11a7633",
+  "inputs": "19352ace955e8467395e9385a40bd50e21360485509d90c8970f89c0ead164fa",
   "host": {
     "node": "v24.22.3",
     "platform": "linux",
     "arch": "x64",
     "parallelism": 4
   },
-  "recordedAt": "2026-12-22T10:36:06.342Z",
+  "recordedAt": "2026-12-22T13:55:09.127Z",
   "workers": {
     "java": {
       "oneshot": {
-        "coldMs": 295.3,
+        "coldMs": 310.9,
         "editsMs": [
-          89.4,
-          90.8,
-          81.2,
-          96.9,
-          91,
-          112.6,
-          93.5
+          93.3,
+          88.6,
+          92.6,
+          116.1,
+          97.9,
+          96,
+          92.1
         ],
-        "medianMs": 91
+        "medianMs": 93.3
       },
       "worker": {
-        "coldMs": 98.6,
+        "coldMs": 88.6,
         "editsMs": [
-          17.1,
-          16.1,
-          31.6,
-          27.7,
-          27.8,
-          25.8,
-          29.9
+          9.1,
+          7.8,
+          7.6,
+          7.6,
+          8.1,
+          9.7,
+          10.6
         ],
-        "medianMs": 27.7
+        "medianMs": 8.1
       },
       "workerStarts": 1,
       "matchingSnapshots": 8,
-      "speedup": 3.3
+      "speedup": 11.5
     },
     "py": {
       "oneshot": {
-        "coldMs": 88.7,
+        "coldMs": 68.7,
         "editsMs": [
-          63.8,
-          71.8,
-          54.4,
-          51.3,
-          51.7,
-          48.2,
-          48.2
+          61.2,
+          69.5,
+          63.1,
+          60.5,
+          63.2,
+          67.4,
+          64.2
         ],
-        "medianMs": 51.7
+        "medianMs": 63.2
       },
       "worker": {
-        "coldMs": 45.3,
+        "coldMs": 58.1,
         "editsMs": [
-          6.6,
-          5.7,
-          5.6,
-          4.8,
-          5.1,
-          5.3,
-          21.4
+          6.7,
+          6.8,
+          7.4,
+          6.8,
+          7.9,
+          9.7,
+          27.6
         ],
-        "medianMs": 5.6
+        "medianMs": 7.4
       },
       "workerStarts": 1,
       "matchingSnapshots": 8,
-      "speedup": 9.2
+      "speedup": 8.5
     },
     "sql": {
       "oneshot": {
-        "coldMs": 683,
+        "coldMs": 617.4,
         "editsMs": [
-          385.7,
-          371.8,
-          393.7,
-          427.8,
-          844.2,
-          427.1,
-          432.1
+          452.7,
+          455.3,
+          452,
+          587.5,
+          451.3,
+          443.2,
+          558.5
         ],
-        "medianMs": 427.1
+        "medianMs": 452.7
       },
       "worker": {
-        "coldMs": 408.1,
+        "coldMs": 1102,
         "editsMs": [
-          23.9,
-          19.8,
-          19.8,
-          19.8,
-          21.6,
-          594,
-          59.3
+          7.3,
+          7.8,
+          6.6,
+          16.8,
+          7.7,
+          6.9,
+          7.1
         ],
-        "medianMs": 21.6
+        "medianMs": 7.3
       },
       "workerStarts": 1,
       "matchingSnapshots": 8,
-      "speedup": 19.8
+      "speedup": 62
     }
   },
   "mixed": {
     "cold": {
-      "ms": 1356.5,
+      "ms": 1709.7,
       "parsedFiles": 50,
       "liftedFiles": 28,
       "linkedKeys": 6,
@@ -121,7 +121,7 @@
       "factsSha": "93830440f1234faa134506c0c8e7f09a0302db39a95351e67e677c71286de18c"
     },
     "noop": {
-      "ms": 13.3,
+      "ms": 24,
       "parsedFiles": 0,
       "liftedFiles": 0,
       "linkedKeys": 0,
@@ -137,7 +137,7 @@
       "factsSha": "93830440f1234faa134506c0c8e7f09a0302db39a95351e67e677c71286de18c"
     },
     "trivia": {
-      "ms": 23.9,
+      "ms": 34,
       "parsedFiles": 1,
       "liftedFiles": 0,
       "linkedKeys": 0,
@@ -153,7 +153,7 @@
       "factsSha": "67fbb318d73ece352403529049fb2ae61a51b83e29d61e47c2528ed631ed847a"
     },
     "edit": {
-      "ms": 18.3,
+      "ms": 19.9,
       "parsedFiles": 1,
       "liftedFiles": 0,
       "linkedKeys": 0,
@@ -169,7 +169,7 @@
       "factsSha": "d92f1b79c0d019fcd3ffcbe28ce09d3b6dc061b98b4b6657e85d3e49153f2373"
     },
     "fullEdit": {
-      "ms": 1292.4,
+      "ms": 1264.2,
       "parsedFiles": 50,
       "liftedFiles": 28,
       "linkedKeys": 6,
@@ -185,7 +185,7 @@
       "factsSha": "d92f1b79c0d019fcd3ffcbe28ce09d3b6dc061b98b4b6657e85d3e49153f2373"
     },
     "abi": {
-      "ms": 124.1,
+      "ms": 129.9,
       "parsedFiles": 5,
       "liftedFiles": 0,
       "linkedKeys": 1,
@@ -201,7 +201,7 @@
       "factsSha": "59f5b893fa4fa85d788acd2423c032482e1f4cc336f506389d4f0859839383c3"
     },
     "full": {
-      "ms": 1359.9,
+      "ms": 1376.2,
       "parsedFiles": 50,
       "liftedFiles": 28,
       "linkedKeys": 6,
@@ -216,11 +216,11 @@
       "verdict": "blocked",
       "factsSha": "59f5b893fa4fa85d788acd2423c032482e1f4cc336f506389d4f0859839383c3"
     },
-    "speedup": 70.6
+    "speedup": 63.5
   },
   "large": {
     "cold": {
-      "ms": 1980.9,
+      "ms": 1893.6,
       "parsedFiles": 1250,
       "liftedFiles": 1228,
       "linkedKeys": 7,
@@ -236,7 +236,7 @@
       "factsSha": "978462352e34fa63b49b4ea4bdd5cff57f111e416293635696efe16d34cdba12"
     },
     "noop": {
-      "ms": 145.4,
+      "ms": 228.3,
       "parsedFiles": 0,
       "liftedFiles": 0,
       "linkedKeys": 0,
@@ -252,7 +252,7 @@
       "factsSha": "978462352e34fa63b49b4ea4bdd5cff57f111e416293635696efe16d34cdba12"
     },
     "trivia": {
-      "ms": 109.7,
+      "ms": 142.4,
       "parsedFiles": 1,
       "liftedFiles": 0,
       "linkedKeys": 0,
@@ -268,7 +268,7 @@
       "factsSha": "5b2f52ce11f2bf1163d9be925443aef7e31fcd7fd3ce3398aee0e52e9db6ab76"
     },
     "edit": {
-      "ms": 107.4,
+      "ms": 120.9,
       "parsedFiles": 1,
       "liftedFiles": 0,
       "linkedKeys": 0,
@@ -284,7 +284,7 @@
       "factsSha": "19ce8ae1f78d4ee49a1a3aa2927c5ae723aaddb0f67e08a35538acb4e6c36690"
     },
     "fullEdit": {
-      "ms": 1333.8,
+      "ms": 1762,
       "parsedFiles": 1250,
       "liftedFiles": 1228,
       "linkedKeys": 7,
@@ -300,7 +300,7 @@
       "factsSha": "19ce8ae1f78d4ee49a1a3aa2927c5ae723aaddb0f67e08a35538acb4e6c36690"
     },
     "signature": {
-      "ms": 112.3,
+      "ms": 118.7,
       "parsedFiles": 11,
       "liftedFiles": 0,
       "linkedKeys": 1,
@@ -316,7 +316,7 @@
       "factsSha": "a435fd6ac0ea3a8f9d880aca25a1f2e06752bac94d9d3d34b077797589f4c6cf"
     },
     "full": {
-      "ms": 1447.8,
+      "ms": 1695.8,
       "parsedFiles": 1250,
       "liftedFiles": 1228,
       "linkedKeys": 7,
@@ -331,13 +331,13 @@
       "verdict": "pass",
       "factsSha": "a435fd6ac0ea3a8f9d880aca25a1f2e06752bac94d9d3d34b077797589f4c6cf"
     },
-    "speedup": 12.4
+    "speedup": 14.6
   },
   "capacity": {
     "files": 10000,
     "bytes": 67108864,
     "cold": {
-      "ms": 5080.4,
+      "ms": 5861.1,
       "parsedFiles": 10000,
       "liftedFiles": 10000,
       "linkedKeys": 0,
@@ -353,7 +353,7 @@
       "factsSha": "e3718c222e447254b0f5f01b492f2d6121fd6b21bdf608a17cc8c52c7277ea17"
     },
     "edit": {
-      "ms": 1103,
+      "ms": 1015.8,
       "parsedFiles": 1,
       "liftedFiles": 0,
       "linkedKeys": 0,
@@ -369,7 +369,7 @@
       "factsSha": "269b597a2277decd4fab5fce2b21fb05a0b0013e62af6fcf73d2df1dbb69aa9c"
     },
     "fullEdit": {
-      "ms": 3817.6,
+      "ms": 3793.3,
       "parsedFiles": 10000,
       "liftedFiles": 10000,
       "linkedKeys": 0,

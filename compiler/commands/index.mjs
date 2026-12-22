@@ -1,11 +1,13 @@
 import { defineCommand, createBus } from '../core/command.mjs'
-import { object, string, boolean, integer, choice } from '../core/schema.mjs'
+import { object, string, boolean, integer, choice, actor } from '../core/schema.mjs'
 import { list, probeOp, mutations } from '../ops/plugin/lifecycle.mjs'
 import { capture, diff, persist } from '../ops/l2/snapshot.mjs'
 import { parse } from '../ops/l2/languages.mjs'
 import { lift } from '../ops/l2/frameworks.mjs'
 import { link } from '../ops/l2/linkers.mjs'
 import { history, undo, exportResolutions } from '../ops/uncertainty/audit.mjs'
+import { previewBindings, importBindings } from '../ops/uncertainty/bindings.mjs'
+import { importResolutions } from '../ops/uncertainty/import.mjs'
 import { decisions, revalidate } from '../ops/uncertainty/decisions.mjs'
 import { seed, importPolicy, exportPolicy, setModule, setRule, setEntity, getPolicy } from '../ops/l1/policy.mjs'
 import { reload, assign, bind } from '../ops/l1/bindings.mjs'
@@ -20,7 +22,9 @@ import { current,renderOptional,renderAll,exported } from '../ops/l3/render.mjs'
 const compile = [assign,bind,ownership,dependencies,contracts,scope,evaluate,paths,seal,derive]
 const analyze = [diff,parse,lift,link]
 const refresh = [...compile,commit,summary]
-const sync = [capture(),...analyze,persist,revalidate,...refresh]
+const inspect = [capture(),...analyze]
+const sync = [...inspect,persist,revalidate,...refresh]
+const bindingsInput = {src:string,ref:string,full:boolean,generationId:{type:'integer',minimum:0}}
 const syncInput = object({src:string,ref:string,full:boolean,initFromRepo:boolean})
 const output = {out:string,format:choice('all','html','json','markdown','sarif')}
 const review = [capture('snapshot.base',a=>a.base),...analyze,...compile,remember,
@@ -51,6 +55,12 @@ const decisionHelp = {
 
 const restore = [capture('snapshot.restore'),...analyze,persist]
 export const specs = [
+  command('bindings preview','预览业务绑定、待复核依据及对应的调用或读写位置，不提交变更',
+    [...inspect,previewBindings],[],object(bindingsInput)),
+  command('bindings import','显式采纳 invaria.bindings.json，按本次源码和业务依据生成可重验的裁决',
+    [...inspect,persist,revalidate,importBindings,...refresh],[],object({...bindingsInput,actor,actorId:string,reviewDigest:string})),
+  command('resolutions import','从受信文件逐条核验并导入与已同步快照匹配的裁决',
+    [importResolutions,reload,...refresh],['file']),
   direct('history','按命令查看已提交操作、来源、世代与前后摘要',history),
   direct('resolutions export','将当前裁决导出为可审阅的 JSON 文件',exportResolutions,['file']),
   defineCommand({ name:'undo', description:'撤销最近一次可逆的策略、裁决或插件变更，保留历史',

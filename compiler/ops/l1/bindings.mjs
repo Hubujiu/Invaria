@@ -2,6 +2,7 @@ import { stage, eachBuild } from '../../core/stage.mjs'
 import { record } from '../../core/schema.mjs'
 import { group, unique } from '../../core/util.mjs'
 import { targets, overlay } from '../../core/overlay.mjs'
+import { businessInputs } from '../../core/business.mjs'
 import { matches, inferredModules, policySite } from '../../core/policy.mjs'
 import { reporter } from '../../model/diagnostics.mjs'
 
@@ -22,7 +23,7 @@ export const assign = eachBuild('l1.assignModules',(build,work,{store}) => {
   if (policy.layers) for (const [i,level] of policy.layers.entries())
     for (const m of modules) if (level.includes(m.id)) m.layer = i+1
   const model = build.model = { schema:3,variant,modules,entities:[],contracts:[],diagnostics:[],
-    dependencies:[], ...overlay(facts,overlayRows,symbols) }
+    dependencies:[], ...overlay(facts,overlayRows,symbols,businessInputs(work,store)) }
   const report = reporter(model), home = new Map()
   for (const file of files) {
     const module = modules.find(m => m.roots.some(root => matches(file,root)))

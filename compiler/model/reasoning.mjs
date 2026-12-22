@@ -20,7 +20,8 @@ export function conclusions(model,policy) {
   const byId = new Map(model.uncertainties.map(u=>[u.id,u]))
   const assumptions = model.uncertainties.map(u=>({
     id:u.id,kind:decision(u)?'decision':blind(u)?'blind-spot':'unresolved',
-    status:u.status,reason:u.kind,...(decision(u) && {actor:u.resolution.provenance.actor})
+    status:u.status,reason:u.kind,...(u.resolution?.business && {bindingId:u.resolution.business.id}),
+    ...(decision(u) && {actor:u.resolution.provenance.actor})
   }))
   for (const d of model.diagnostics) {
     const uncertain = ['UNCERTAINTY','SIGNATURE_UNKNOWN','PARSE_ERROR'].includes(d.rule)

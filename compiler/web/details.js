@@ -97,12 +97,28 @@ function resolutionInfo(u) {
   const r = u.resolution
   if (!r) return null
   const actor = provenance[r.provenance.actor]+(r.provenance.actorId?' · '+r.provenance.actorId:'')
+  const binding = r.business
+  const evidence = ref => {
+    const site = symbols.get(ref) ?? (Object.hasOwn(doc.sources,ref) ? {file:ref,line:1,column:1} : null)
+    return el('div','kv',el('span','mono',ref),site ? siteLink(site) : tag('当前版本未找到','amber'))
+  }
+  const reasons = {
+    'code-changed':'包围代码已变化',
+    'dependency-changed':'直接依赖已变化',
+    'business-evidence-changed':'业务依据或直接调用方已变化',
+    'binding-changed':'业务绑定已修改、移除或无法唯一匹配'
+  }
   return el('div','decision '+(u.status==='stale'?'stale':''),
     el('div','inline',el('strong','',actor),tag(statusLabels[u.status],u.status==='stale'?'amber':'violet')),
-    el('p','',r.rationale),el('small','mono','裁决时原文 '+r.boundCodeDigest.slice(0,14)+
+    el('p','',r.rationale),
+    binding && el('div','binding',row('业务绑定',binding.id),
+      binding.condition && row('声明条件',JSON.stringify(binding.condition)),
+      u.status==='partial' && el('p','','仅补充候选，仍需复核其余可能。'),
+      el('strong','','绑定目标'),[...(r.supplementalFacts.calls ?? []),...(r.supplementalFacts.accesses ?? [])]
+        .map(e=>evidence(e.to ?? e.binding)),el('strong','','业务依据'),binding.evidence.map(evidence)),
+    el('small','mono','裁决时原文 '+r.boundCodeDigest.slice(0,14)+
       (r.boundAstDigest ? ' · 绑定语法结构 '+r.boundAstDigest.slice(0,14) : '')),
-    r.staleReason ? el('p','',r.staleReason==='code-changed'?'包围代码已变化，原补充关系已停用。':
-      r.staleReason==='dependency-changed'?'直接依赖已变化，原补充关系已停用。':'候选目标或签名已变化，原补充关系已停用。'):null)
+    r.staleReason ? el('p','',(reasons[r.staleReason] ?? '候选目标或签名已变化')+'，原补充关系已停用。'):null)
 }
 function commandHint(text) {
   const copy = button('复制命令','icon-btn',async ()=>{
@@ -124,6 +140,7 @@ function issueDetail(u,compact=false) {
     siteLink(u.site,false,true),u.reason.expression ? el('pre','code',u.reason.expression):null,
     row('包围符号',u.enclosing),row('来源插件',u.plugin),row('影响范围',u.subject.effectBound),resolutionInfo(u))
   if (!compact) children.append(row('代码摘要',u.codeDigest.slice(0,16)),row('目标模块',u.targetModules.join(' · ') || '尚未确定'))
+  if (u.scopeBeforeBinding) children.append(row('补充候选前的范围',scopes[u.scopeBeforeBinding]))
   if (!compact && u.astDigest) children.append(row('语法结构',u.astDigest.slice(0,16)))
   if (!compact && u.dependencyDigest) children.append(row('直接依赖',u.dependencyDigest.slice(0,16)))
   if (u.evidence.symbolHints?.length) children.append(section('符号服务候选 · 需复核',
@@ -151,10 +168,14 @@ function issueDetail(u,compact=false) {
     return mark(children,'detail',u.id)
   }
   children.append(el('h3','','复核命令'),commandHint('invaria uncertainty inspect '+u.id))
+  if (u.resolution?.business) children.append(commandHint('invaria bindings preview'))
   if (!compact) {
     const action = ['pending','stale','escalated'].includes(u.status) ? 'resolve':'reopen'
-    children.append(commandHint('invaria uncertainty '+action+' '+u.id+(action==='resolve'?' --to "<symbol-id>"':'')+' --generation-id '+doc.generationId+' --rationale "<理由>"'),
-      commandHint('invaria_uncertainty_inspect('+JSON.stringify({id:u.id})+')'))
+    if (u.resolution?.business && u.status==='stale')
+      children.append(el('p','subtle','请先核对最新预览中的全部业务依据和目标，再使用预览返回的摘要重新批准。'),
+        commandHint('invaria bindings import --review-digest "<reviewDigest>" --generation-id '+doc.generationId))
+    else children.append(commandHint('invaria uncertainty '+action+' '+u.id+(action==='resolve'?' --to "<symbol-id>"':'')+' --generation-id '+doc.generationId+' --rationale "<理由>"'))
+    children.append(commandHint('invaria_uncertainty_inspect('+JSON.stringify({id:u.id})+')'))
   }
   return mark(children,'detail',u.id)
 }

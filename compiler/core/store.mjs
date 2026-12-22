@@ -33,6 +33,7 @@ const extensions = `
   ) WITHOUT ROWID;
   CREATE INDEX IF NOT EXISTS reverse_reads ON query_reads(variant,kind,input_key,stage);
   CREATE TABLE IF NOT EXISTS analysis_state(id INTEGER PRIMARY KEY CHECK(id=1), profile TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS bindings_state(id INTEGER PRIMARY KEY CHECK(id=1), content TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS op_log(
     seq INTEGER PRIMARY KEY, command_id INTEGER NOT NULL, gen_id INTEGER NOT NULL,
     command TEXT NOT NULL, op_id TEXT NOT NULL, actor TEXT NOT NULL, input TEXT NOT NULL,
@@ -108,6 +109,11 @@ function handles(db, root) {
   const exists = name => !!sql('SELECT 1 FROM sqlite_schema WHERE type=? AND name=?').get('table',name)
   const read = Object.freeze({
     profile:() => JSON.parse(sql('SELECT profile FROM analysis_state').get()?.profile ?? '{}'),
+    bindingsText:() => exists('bindings_state') ? sql('SELECT content FROM bindings_state').get()?.content ?? null : null,
+    lexical(variant,file) {
+      const row = sql("SELECT json_extract(payload_json,'$.ir.syntax.dependencies') AS deps FROM lang_facts WHERE variant=? AND item=?").get(variant,file)
+      return row?.deps ? JSON.parse(row.deps) : undefined
+    },
     operations({limit=12,offset=0}) {
       if (!exists('op_log')) return {items:[],offset,total:0}
       const total = sql('SELECT count(DISTINCT command_id) AS n FROM op_log').get().n
@@ -254,8 +260,10 @@ function handles(db, root) {
     saveDurability(variant,{high,medium}) {
       sql('INSERT OR REPLACE INTO durability VALUES(?,?,?)').run(variant,high,medium)
     },
-    saveFiles({ sources, hashes, profile }, { changed, removed }) {
+    saveFiles({ sources, hashes, profile, bindingsText }, { changed, removed }) {
       sql('INSERT OR REPLACE INTO analysis_state VALUES(1,?)').run(JSON.stringify(profile ?? {}))
+      if (bindingsText == null) sql('DELETE FROM bindings_state').run()
+      else sql('INSERT OR REPLACE INTO bindings_state VALUES(1,?)').run(bindingsText)
       for (const file of removed) sql('DELETE FROM files WHERE file_path=?').run(file)
       for (const file of changed)
         sql('INSERT OR REPLACE INTO files VALUES(?,?,?)').run(file,hashes[file],sources[file])
@@ -282,6 +290,7 @@ function handles(db, root) {
   function audit(command,actor,input) {
     const state = () => ({head:latest(),policy:read.policy(),plugins:read.plugins(),resolutions:read.resolutions()})
     const before = state(), steps = []
+    let decisionsBeforeImport
     // Records are selected in key order. Preserve order inside them too:
     // swapping two path patterns can change which declaration gets bound.
     const stamp = snapshot=>hash(JSON.stringify(snapshot))
@@ -289,6 +298,10 @@ function handles(db, root) {
     return {
       step(id,work) {
         const current = state()
+        // bindings import first synchronizes the sources. Undo may withdraw
+        // its approvals, but must never undo automatic expiry or archival.
+        if (command==='bindings import' && id==='uncertainty.revalidateStale')
+          decisionsBeforeImport = current.resolutions
         // L2 can already have replaced files in this transaction before
         // generation.commit publishes the corresponding generation.
         if (id==='l2.commitFacts' || id==='uncertainty.revalidateStale') {
@@ -309,8 +322,8 @@ function handles(db, root) {
             const plugins = changes(before.plugins,after.plugins,'id')
             if (plugins.length) inverse.plugin = plugins[0]
           }
-          if (command.startsWith('uncertainty ') || inverse.plugin) {
-            const decisions = changes(before.resolutions,after.resolutions,'uncertaintyId')
+          if (command.startsWith('uncertainty ') || command==='bindings import' || command==='resolutions import' || inverse.plugin) {
+            const decisions = changes(decisionsBeforeImport ?? before.resolutions,after.resolutions,'uncertaintyId')
             if (decisions.length) inverse.resolutions = decisions
           }
         }

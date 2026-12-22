@@ -15,10 +15,11 @@ export const commit = stage('generation.commit',(work,{store}) => {
 },{mode:'write'})
 
 export const summary = stage('l3.summary',(work,{store}) => {
-  const builds = work.builds.map(({variant,model,stats}) => ({
+  const builds = work.builds.map(({variant,model,stats,projection}) => ({
     variant, verdict:model.verdict, truth:model.reasoning.truth,staticTruth:model.reasoning.staticTruth,
     assumptions:model.reasoning.summary,calls:model.calls.length,accesses:model.accesses.length,
     uncertainties:model.uncertainties.length,diagnostics:model.diagnostics.length,
+    ...(projection.coverage.bindings && {bindings:projection.coverage.bindings}),
     ...(stats && { stats:{ parsedFiles:stats.parsed.length, liftedFiles:stats.lifted.length,
       linkedKeys:stats.linked.length, ...stats } })
   }))
@@ -26,6 +27,7 @@ export const summary = stage('l3.summary',(work,{store}) => {
     builds.some(b => b.verdict === 'review') ? 'review' : 'pass'
   if (work.reuse && work.change?.actor) return {change:work.change,verdict,factsSha:work.factsSha}
   return { ...store.latest(), verdict, builds,policySource:store.policy()?'internal':'inferred', ...(work.change && {change:work.change}),
+    ...(work.business?.rules.size && {bindingRules:work.business.rules.size}),
     ...(work.artifacts && {artifacts:work.artifacts}),
     ...(work.diff && { diff:work.diff,stale:work.stale,archived:work.archived }) }
 },{outputSchema:object({verdict:choice('pass','review','blocked')},['verdict'],true)})

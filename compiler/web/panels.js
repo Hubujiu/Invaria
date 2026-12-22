@@ -107,7 +107,8 @@ function coveragePanel() {
     el('div','stats',stats.map(([value,name])=>el('div','',el('strong','',value),el('small','',name)))))
   if (p.reasoning) sheet.append(evidenceSummary())
   const prog = el('div','',Object.entries(statusLabels).map(([key,name])=>row(name,c.statuses[key]??0)),
-    row('AI 补充关系',c.resolvedBy.ai??0),row('人工补充关系',c.resolvedBy.human??0))
+    row('AI 补充关系',c.resolvedBy.ai??0),row('人工补充关系',c.resolvedBy.human??0),
+    c.bindings && row('其中来自业务绑定',c.bindings.resolved ?? 0))
   sheet.append(el('div','two',section('处理进度',prog),section('作用域',
     Object.entries(scopes).map(([key,name])=>row(name,c.scopes[key]??0)),row('未建模文件',c.unmodeled.length))))
   for (const [name,kind] of groups) {
@@ -134,6 +135,8 @@ function diffPanel() {
       tag('修改 '+diff.files.modified.length+' 文件')))
   if (diff.policy.changed) sheet.append(el('p','subtle','仓库策略已修改。提议的策略尚未生效，需独立复核。'))
   if (diff.policy.analysisChanged) sheet.append(el('p','subtle','分析配置已修改。两侧按基准配置分析，需独立复核。'))
+  if (diff.policy.bindingsChanged) sheet.append(el('p','subtle','业务绑定有变化。需独立复核，提议的绑定不会自动生效。'))
+  if (diff.policy.resolutionsChanged) sheet.append(el('p','subtle','导出的裁决有变化。需独立复核，提议的裁决不会自动导入。'))
   const groups = [['violationsAdded','新增违规'],['violationsRemoved','消除违规'],['uncertaintiesAdded','新增疑点'],
     ['uncertaintiesResolved','消除疑点'],['uncertaintiesEscalated','风险升级'],['resolutionsBecameStale','裁决过期']]
   const sections=groups.map(([key,label])=>{

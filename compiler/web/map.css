@@ -44,7 +44,7 @@ kbd {font:11px/1.4 Arial,sans-serif;border:1px solid #dbe1e7;border-radius:4px;p
 .verdict {font-size:12px;padding:6px 11px;border-radius:20px}
 .pass,.tag.owner,.owner.role-icon,.tag.resolved,.tag.static {color:var(--accent);background:var(--green)}
 .blocked,.red,.tag.block,.tag.violation,.tag.confirmed-risk,.alert {color:var(--red);background:#ffeded}
-.verdict.review,.amber,.tag.stale,.tag.escalated,.tag.review,.tag.pending,.tag.uncertain,.tag.warn {color:var(--orange);background:#fff1d9}
+.verdict.review,.amber,.tag.stale,.tag.escalated,.tag.review,.tag.pending,.tag.partial,.tag.uncertain,.tag.warn {color:var(--orange);background:#fff1d9}
 nav {height:49px;gap:28px;overflow-x:auto;scrollbar-width:none}
 .tab {height:100%;font-size:13px;position:relative;flex:none;gap:8px;font-weight:550;color:var(--sub)}
 .tab.active,.tab:hover {color:var(--accent)}
@@ -178,6 +178,8 @@ main {flex:1;min-height:0}
 .decision {border-left:3px solid #7461c6;background:#f6f5ff;border-radius:4px;padding:12px;font-size:13px;color:#5b489b;margin:10px 0}
 .decision.stale {background:#fff5df;border-color:#d79b26;color:#955e0d}
 .decision small {color:inherit}
+.binding {overflow-wrap:anywhere;margin:8px 0}
+.binding .source-link {max-width:46%;flex:none}
 .plain {background:#f8fafc;padding:28px clamp(16px,6vw,84px) 60px}
 .sheet {background:#fff;max-width:1080px;margin:auto;padding:28px 34px;border:1px solid var(--line);border-radius:13px;box-shadow:0 1px 4px #1b3a4a09}
 .sheet>.page-head {margin-bottom:22px}

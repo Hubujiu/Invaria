@@ -55,16 +55,31 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
     const importsOwner = importedOwners.length > 0
     // A definition hint can broaden the search. It cannot close an open
     // dispatch, displace imported owners, or narrow the original entity set.
-    const hints = u.evidence.symbolHints ?? []
-    const hinted = hints.map(h=>home.get(fileOf(h.symbolId))).filter(Boolean)
-    const related = hints.flatMap(h=>[...(protectedPaths.get(h.symbolId) ?? [])])
+    // A withdrawn edge cannot prove reachability. Retain its former scope
+    // when deciding which owners should review a newly stale dispatch.
+    const old = u.status==='stale' && u.resolution.business ? u.resolution.supplementalFacts : {}
+    const staticHints = (u.evidence.symbolHints ?? []).map(h=>h.symbolId)
+    const businessHints = [...(u.businessTargets ?? []),...(old.calls ?? []).map(e=>e.to),...(old.accesses ?? []).map(e=>e.binding)]
+    const hints = [...staticHints,...businessHints]
+    const hinted = hints.map(id=>home.get(fileOf(id))).filter(Boolean)
+    const related = hints.flatMap(id=>[...(protectedPaths.get(id) ?? [])])
     const hintedBoundary = hinted.some(t=>t!==origin && (owners.has(t) || owners.has(origin)))
-    const critical = tables || unresolvedResource || ownerAccess || importsOwner || related.length || hintedBoundary
+    const scopeFor = (modules,critical) => u.kind === 'conditional-inactive' ? 'INACTIVE_OR_UNMODELED' :
+      critical || tables || unresolvedResource || ownerAccess || importsOwner ? 'CRITICAL_PROTECTED' :
+      modules.some(t => t !== origin) ? 'CROSS_BOUNDARY' :
+      u.kind === 'unmodeled-boundary' ? 'INACTIVE_OR_UNMODELED' : 'INTERNAL_CONTAINED'
     u.module = origin
     u.targetModules = unique([...targets,...importedOwners,...hinted])
-    u.scope = u.kind === 'conditional-inactive' ? 'INACTIVE_OR_UNMODELED' :
-      critical ? 'CRITICAL_PROTECTED' : u.targetModules.some(t => t !== origin) ? 'CROSS_BOUNDARY' :
-      u.kind === 'unmodeled-boundary' ? 'INACTIVE_OR_UNMODELED' : 'INTERNAL_CONTAINED'
+    u.scope = scopeFor(u.targetModules,related.length || hintedBoundary)
+    // Custom policies may treat an internal dispatch more strictly than a
+    // cross-module one. A candidate alone cannot relax that original action.
+    if (businessHints.length) {
+      const original = staticHints.map(id=>home.get(fileOf(id))).filter(Boolean)
+      const protectedHint = staticHints.some(id=>protectedPaths.has(id)) ||
+        original.some(t=>t!==origin && (owners.has(t) || owners.has(origin)))
+      const before = scopeFor([...targets,...importedOwners,...original],protectedHint)
+      if (before!==u.scope) u.scopeBeforeBinding = before
+    }
     u.entities = touched.length ? touched : model.entities.filter(e => tables?.has(e.id) || unresolvedResource && databaseEntities.has(e.id) ||
       u.targetModules.includes(e.owner) || (ownerAccess && origin === e.owner)).map(e=>e.id)
     if (hints.length) u.entities = unique([...u.entities,...related,...model.entities
@@ -104,7 +119,12 @@ export const evaluate = eachBuild('l1.evalUncertaintyPolicy',({model,context}) =
   for (const u of model.uncertainties) {
     if (['resolved','dismissed'].includes(u.status)) { u.action = 'none'; continue }
     u.action = u.status === 'confirmed-risk' ? 'block' : model.uncertaintyPolicy[u.scope]
-    if (u.status === 'escalated' && u.action === 'warn') u.action = 'review'
+    if (u.scopeBeforeBinding) {
+      const prior = model.uncertaintyPolicy[u.scopeBeforeBinding]
+      if (prior==='block' || prior==='review' && u.action==='warn') u.action = prior
+    }
+    if ((u.status==='escalated' || u.status==='stale' && u.resolution.business) && u.action==='warn')
+      u.action = 'review'
     report(u.status === 'confirmed-risk' ? 'CONFIRMED_RISK' : 'UNCERTAINTY',u.site,u.reason.summary,
       { uncertaintyId:u.id,action:u.action,scope:u.scope,status:u.status,provenance:u.status==='confirmed-risk' ? u.resolution.provenance.actor : 'static' })
   }

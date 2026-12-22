@@ -91,6 +91,10 @@ export const link = eachBuild('l2.linkDomains', async (build,work,{store}) => {
   await enrich(build,work,cache)
   cache.finish()
   build.facts = sealFacts(facts,build.language)
+  // Preserve only lexical inputs needed to fingerprint reviewed symbols.
+  // Keep them separate from static facts, including in read-only PR builds.
+  if (work.bindingsText!=null) build.lexical = new Map([...build.language].map(([file,{ir}])=>
+    [file,ir.syntax?.dependencies]))
   delete build.chunks
   delete build.language
   delete build.symbols

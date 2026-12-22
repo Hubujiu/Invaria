@@ -37,7 +37,8 @@ git diff --no-ext-diff --no-textconv --name-only --no-renames "$base" "$merge" -
   .github/workflows .github/actions .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS \
   compiler integrations package.json package-lock.json .npmrc .gitattributes .gitignore .gitmodules scripts/github \
   ':(glob)**/invaria.json' \
-  ':(glob)**/invaria.analysis.json' docs/gate/evidence docs/schema-v3.json \
+  ':(glob)**/invaria.analysis.json' ':(glob)**/invaria.bindings.json' ':(glob)**/invaria.resolutions.json' \
+  docs/gate/evidence docs/schema-v3.json \
   >output/review/trusted-changes.txt
 if [[ -s output/review/trusted-changes.txt ]]; then
   echo 'Trusted gate inputs changed. Independent review required.' >&2
@@ -57,8 +58,8 @@ for i in "${!projects[@]}"; do
   out=output/review
   if [[ "${#projects[@]}" -gt 1 ]]; then out="$out/$i-$(basename -- "$root")"; fi
   mkdir -p "$out"
-  # Only the trusted checkout supplies the initial policy. Never load a
-  # previously installed plugin or a local resolution in CI.
+  # Only the trusted checkout supplies the initial policy. Never inherit a
+  # previously installed plugin or the local analyzer's decisions in CI.
   if [[ -e "$root/.invaria" || -L "$root/.invaria" ]]; then
     echo "The CI gate requires fresh analyzer state in $root." >&2
     exit 2
@@ -66,6 +67,17 @@ for i in "${!projects[@]}"; do
   git -C "$root" cat-file -e "$base:./invaria.json" || exit 2
   git -C "$root" diff --quiet --no-ext-diff --no-textconv "$base" -- invaria.json || exit 2
   node "$compiler/cli.mjs" policy import --root "$root" >/dev/null || exit 2
+  # An explicit, trusted workflow setting can restore reviewed decisions.
+  # Read the archive and its evidence from the base Git objects only. Never
+  # generate new approvals from declarations in either side of the PR.
+  case "${INVARIA_USE_BASE_RESOLUTIONS:-false}" in
+    true)
+      node "$compiler/cli.mjs" sync --root "$root" --ref "$base" --src "${INVARIA_SOURCES:-src}" >/dev/null || exit 2
+      node "$compiler/cli.mjs" resolutions import --root "$root" --ref "$base" >"$out/base-resolutions.json" || exit 2
+      ;;
+    false) ;;
+    *) echo 'INVARIA_USE_BASE_RESOLUTIONS must be true or false.' >&2; exit 2 ;;
+  esac
   rc=0
   node "$compiler/cli.mjs" pr --root "$root" --base "$base" --head "$merge" \
     --src "${INVARIA_SOURCES:-src}" --prefix "$root" --out "$PWD/$out" >"$out/verdict.json" || rc=$?

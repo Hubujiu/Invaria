@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { analysisFile } from './core/snapshot.mjs'
+import { analysisFile, bindingsFile } from './core/snapshot.mjs'
 import { WorkerPool } from './plugins/worker.mjs'
 import { bus } from './commands/index.mjs'
 import { failure } from './core/util.mjs'
@@ -39,7 +39,8 @@ export function observe(root, roots, notify, debounceMs = 100, actor = 'human', 
       if (!name) return schedule()
       const file = path.relative(root,path.join(dir,name)).split(path.sep).join('/')
       if (file.split('/').some(s=>['.git','.invaria','node_modules','__pycache__'].includes(s))) return
-      if (file === analysisFile || roots.some(r => file===r || file.startsWith(r+'/') || r.startsWith(file+'/'))) {
+      if (file === analysisFile || file === bindingsFile ||
+          roots.some(r => file===r || file.startsWith(r+'/') || r.startsWith(file+'/'))) {
         if (event === 'rename' && roots.some(r=>r===file || r.startsWith(file+'/'))) {
           for (const [old,watch] of listeners) if (old.startsWith(path.join(root,file)+'/')) {
             watch.close()

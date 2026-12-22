@@ -4,9 +4,9 @@
 
 Invaria 把已证实的调用与读写、动态行为和解析错误分别记录。可按规则查看结论依赖的人工或 AI 裁决、待复核位置和条件编译盲区。CLI、MCP、离线地图、Markdown 和 SARIF 共用同一代分析结果。
 
-[交接与设计](HANDOFF.md) · [命令和策略](docs/usage.md) · [插件协议与边界](docs/plugins.md) · [业务仓门禁](docs/gate/consumer.md) · [验收和实测](docs/gate/README.md) · [Schema v3](docs/schema-v3.json)
+[交接与设计](HANDOFF.md) · [命令和策略](docs/usage.md) · [业务绑定](docs/business-bindings.md) · [插件协议与边界](docs/plugins.md) · [业务仓门禁](docs/gate/consumer.md) · [验收和实测](docs/gate/README.md) · [Schema v3](docs/schema-v3.json)
 
-本次改造基于 `codex/invaria-0.7.0` 的 `1c569ed`。保留包版本 `0.7.0` 和 v3 协议。参见[八项建议的取舍与验证](docs/architecture-0.7.md)和[已有状态库的升级说明](docs/usage.md)。
+业务绑定基于 `work` 的 `c8361c2`，保留包版本 `0.7.0` 和 v3 协议。参见[架构说明](docs/architecture-0.7.md)和[已有状态库的升级说明](docs/usage.md)。
 
 ## 先看一个真实路径
 
@@ -47,6 +47,12 @@ node compiler/cli.mjs check --root "$PROJECT" --out output/invaria
 - `.invaria/state.sqlite`、JSON 与 HTML 报告都含源码。请将状态目录、私有报告加入目标仓库的忽略规则，按源码的访问级别保管。删除状态会丢失本地裁决历史。
 - 内置分析器只读源码，不运行被分析项目的构建、测试、数据库驱动或模块初始化。安装的插件有当前用户的执行权限，只安装可信代码。
 
+## 用业务依据补充静态分析
+
+如果动态分派受允许列表、注册表或框架配置控制，可以在项目根目录写 [invaria.bindings.json](examples/bindings/invaria.bindings.json)。`bindings preview` 列出匹配位置、目标和依据。`bindings import` 显式写入可追溯的裁决。默认只增加候选，确认覆盖完整后才能用 `complete: true` 补充调用或读写。同步会重验业务依据，旧裁决失效后停止提供关系。
+
+按[业务绑定指南](docs/business-bindings.md)可复现一次从阻断、采纳到撤回的过程。[Saleor 实测](docs/business-validation.md)中，7 条配置覆盖 12 个动态位置，补入 13 条调用，另有 3 个位置只给候选。调整库存管理器后 10 个相关裁决过期，其他绑定继续有效。
+
 ## 验证改动
 
 离线交互测试需要本机 Chromium 或 Chrome。可用 `INVARIA_CHROMIUM` 指定二进制路径。完整安装后可以分别运行以下命令。
@@ -57,6 +63,7 @@ npm run eval:sync
 npm run eval:check
 npm run eval:audit
 npm run eval:diff
+npm run test:business
 npm run test:incremental -- --runs 200 --seed 1795
 npm run benchmark
 ```

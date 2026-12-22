@@ -22,7 +22,23 @@ bash "$GITHUB_WORKSPACE/tool/compiler/gate.sh" services/orders "$BASE" "$GITHUB_
 
 模板使用 Ubuntu 24.04、Node.js 24.22.3 和 Python 3.12。Git 检出和工具安装需要网络。`npm ci --omit=dev --ignore-scripts` 与 `compiler/setup.py` 只在固定的工具检出中执行。模板保留 GitHub 提供的基准工作树，检查合并提交正好有两个父提交，分别对应事件中的基准和提案。
 
-[门禁脚本](../../compiler/gate.sh)只接受新检出的工作区。它会拒绝已存在的 `output/review`、项目内已有的 `.invaria` 和提交到 Git 的本地状态。每个项目先从基准检出显式导入受信 `invaria.json`，再调用 `pr`。候选对策略和分析配置的修改会列入审批清单。两侧都按基准分析配置扫描，不能通过删除构建变体或放宽所有权规则消除既有违规。
+[门禁脚本](../../compiler/gate.sh)只接受新检出的工作区。它会拒绝已存在的 `output/review`、项目内已有的 `.invaria` 和提交到 Git 的本地状态。每个项目先从基准检出显式导入受信 `invaria.json`，再调用 `pr`。候选对策略、分析配置、`invaria.bindings.json` 和 `invaria.resolutions.json` 的修改都会列入审批清单。两侧都按基准分析配置扫描，不能通过删除构建变体或放宽所有权规则消除既有违规。
+
+### 可选的基准裁决
+
+默认只检验静态事实。若需复用已批准的[业务绑定](../business-bindings.md)，先在可信环境审查全部裁决，再用 `resolutions export` 生成默认归档。把声明和归档一起放入受保护基准，确保每个受检项目都有 `invaria.resolutions.json`。归档可包含普通人工和 AI 裁决，摘要不认证来源，需对文件本身进行独立审阅。
+
+在受信模板调用 `gate.sh` 的步骤中，将以下一行加在 `env` 的 `INVARIA_SOURCES` 同级。只设置同名仓库变量不会自动启用。
+
+```yaml
+INVARIA_USE_BASE_RESOLUTIONS: "true"
+```
+
+门禁会先同步基准 Git 对象，从同一提交显式导入归档，并把导入结果写入报告目录的 `base-resolutions.json`。基准文件缺失或核验失败会退出 2。随后分别用基准与候选的代码和声明重验这些裁决。工作区文件及候选归档不能提供新批准。候选改变业务依据时，检查 `resolutionsBecameStale`，原补充关系不再用于候选判定。
+
+启用后，合并改变依据的代码前，请在对应版本执行 `sync`，复核或保留过期状态，再导出并审查更新后的归档。旧归档若仍声称已失效的裁决有效，下一次从新基准恢复时会被拒绝。归档中明确标为 `stale` 的记录会跳过。
+
+### 判定示例
 
 | 提案 | 命令结果 | 合并条件 |
 | --- | --- | --- |

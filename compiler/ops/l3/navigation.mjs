@@ -39,7 +39,8 @@ function uncertaintyList(p,args) {
     (!kind || u.kind===kind) && (!module || u.module===module) && (!plugin || u.plugin===plugin))
   const priority = {block:0,review:1,warn:2,none:3}
   const rows = matched.sort((a,b)=>priority[a.action]-priority[b.action])
-    .map(({id,scope,status,kind,site,action,reason,plugin}) => ({id,scope,status,kind,site,action,plugin,summary:reason.summary}))
+    .map(({id,scope,status,kind,site,action,reason,plugin,resolution}) => ({id,scope,status,kind,site,action,plugin,summary:reason.summary,
+      ...(resolution?.business && {bindingId:resolution.business.id})}))
   return page(rows,args)
 }
 

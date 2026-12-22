@@ -1,10 +1,12 @@
 {
   "schema": 3,
   "phase": 5,
-  "inputs": "a1e76a1d63419a8d17e4ab1788f6e64250fa612f13fe2b4026d13fd9e11a7633",
+  "inputs": "19352ace955e8467395e9385a40bd50e21360485509d90c8970f89c0ead164fa",
   "capabilities": {
     "commands": [
       "assumptions",
+      "bindings import",
+      "bindings preview",
       "capabilities",
       "check",
       "coverage",
@@ -36,6 +38,7 @@
       "refs",
       "render",
       "resolutions export",
+      "resolutions import",
       "route",
       "search",
       "status",
@@ -123,6 +126,9 @@
       "uncertainty.dismiss",
       "uncertainty.escalate",
       "uncertainty.exportResolutions",
+      "uncertainty.importBindings",
+      "uncertainty.importResolutions",
+      "uncertainty.previewBindings",
       "uncertainty.reopen",
       "uncertainty.resolve",
       "uncertainty.revalidateStale"
@@ -4165,8 +4171,8 @@
         "linked": 1
       },
       "metrics": {
-        "coldMs": 143.37013600001228,
-        "editMs": 57.8465739999956
+        "coldMs": 85.12646599998698,
+        "editMs": 25.059846999996807
       },
       "id": "l2-incremental/early-cutoff",
       "suite": "l2-incremental",
@@ -4459,7 +4465,7 @@
         "mutations": 3
       },
       "metrics": {
-        "files": 155,
+        "files": 164,
         "verdict": "review"
       },
       "id": "resolution-loop/self-analysis",
@@ -4470,6 +4476,169 @@
     {
       "id": "resolution-loop/large-candidate-drift",
       "suite": "resolution-loop",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "blocked",
+        "pass",
+        "blocked"
+      ],
+      "regression": "provenance-leak",
+      "id": "business-bindings/opt-in",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "partial",
+        "unknown",
+        "blocked"
+      ],
+      "regression": "false-certainty",
+      "id": "business-bindings/partial-candidates",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "block",
+        "block",
+        "block"
+      ],
+      "regression": "false-certainty",
+      "id": "business-bindings/custom-policy",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "read",
+        "write",
+        "OWNER_WRITE"
+      ],
+      "regression": "provenance-leak",
+      "id": "business-bindings/read-write",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": "business-evidence-changed",
+      "regression": "stale-miss",
+      "id": "business-bindings/evidence-drift",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "new-caller",
+        "changed-caller"
+      ],
+      "regression": "stale-miss",
+      "id": "business-bindings/direct-caller",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "renewed",
+        "stale",
+        "stale"
+      ],
+      "regression": "stale-miss",
+      "id": "business-bindings/undo-renewal",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": "business-evidence-changed",
+      "regression": "stale-miss",
+      "id": "business-bindings/guard-dependency",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": "business-evidence-changed",
+      "regression": "stale-miss",
+      "id": "business-bindings/module-caller",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "conflict",
+        "private",
+        "removed"
+      ],
+      "regression": "stale-miss",
+      "id": "business-bindings/declaration-drift",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "id": "business-bindings/invalid-batch",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "id": "business-bindings/protected-stale",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "id": "business-bindings/pr-revalidation",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "partial",
+        "stale",
+        "evidence"
+      ],
+      "regression": "provenance-leak",
+      "id": "business-bindings/offline-evidence",
+      "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": {
+        "saleor": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+        "files": 3,
+        "rules": 5,
+        "callsBefore": 17,
+        "callsAfter": 25,
+        "uncertainties": 440,
+        "resolved": 8,
+        "partial": 2,
+        "verdict": "review",
+        "unaffectedEditStale": 0,
+        "managerEditStale": 10,
+        "callsAfterManagerEdit": 17,
+        "autoReactivated": 0,
+        "withoutEvidence": "resolved"
+      },
+      "metrics": {
+        "archiveBytes": 14729
+      },
+      "regression": "stale-miss",
+      "id": "business-bindings/saleor-dispatch",
+      "suite": "business-bindings",
       "phase": 4,
       "ok": true
     },
@@ -4738,7 +4907,7 @@
         "firstTokens": 87,
         "positionTokens": 89,
         "routeTokens": 239,
-        "walkMs": 259.70794799999567
+        "walkMs": 345.8652289999882
       },
       "overBudget": false,
       "id": "navigation-budget/paging",
@@ -4791,8 +4960,8 @@
         "cliMcp": true
       },
       "metrics": {
-        "commands": 48,
-        "saveToMcpMs": 315.1
+        "commands": 51,
+        "saveToMcpMs": 368.7
       },
       "overBudget": false,
       "regression": "live-generation-regression",

@@ -12,6 +12,8 @@
     ],
     "commands": [
       "assumptions",
+      "bindings import",
+      "bindings preview",
       "capabilities",
       "check",
       "coverage",
@@ -43,6 +45,7 @@
       "refs",
       "render",
       "resolutions export",
+      "resolutions import",
       "route",
       "search",
       "status",
@@ -130,6 +133,9 @@
       "uncertainty.dismiss",
       "uncertainty.escalate",
       "uncertainty.exportResolutions",
+      "uncertainty.importBindings",
+      "uncertainty.importResolutions",
+      "uncertainty.previewBindings",
       "uncertainty.reopen",
       "uncertainty.resolve",
       "uncertainty.revalidateStale"
@@ -410,6 +416,27 @@
         "policy-rules",
         "self-analysis",
         "large-candidate-drift"
+      ]
+    },
+    {
+      "phase": 4,
+      "name": "business-bindings",
+      "cases": [
+        "opt-in",
+        "partial-candidates",
+        "custom-policy",
+        "read-write",
+        "evidence-drift",
+        "direct-caller",
+        "undo-renewal",
+        "guard-dependency",
+        "module-caller",
+        "declaration-drift",
+        "invalid-batch",
+        "protected-stale",
+        "pr-revalidation",
+        "offline-evidence",
+        "saleor-dispatch"
       ]
     },
     {

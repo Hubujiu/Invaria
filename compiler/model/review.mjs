@@ -1,5 +1,6 @@
 import { unique } from '../core/util.mjs'
 import { driftReason } from '../core/overlay.mjs'
+import { businessContext } from '../core/business.mjs'
 
 const severity = {none:0,warn:1,review:2,block:3}
 const summary = u => ({id:u.id,site:u.site,scope:u.scope,kind:u.kind,status:u.status,action:u.action,
@@ -13,6 +14,7 @@ export function reviewDiff(base,head) {
     uncertaintiesEscalated:[],resolutionsBecameStale:[] }
   const before = new Map(base.projections.map(p=>[p.variant,p]))
   const after = new Map(head.projections.map(p=>[p.variant,p]))
+  let baseBusiness = base.business, headBusiness = head.business
   for (const variant of unique([...before.keys(),...after.keys()])) {
     const a = before.get(variant), b = after.get(variant)
     const old = violations(a), now = violations(b)
@@ -30,8 +32,12 @@ export function reviewDiff(base,head) {
       if (u.status==='stale' && prev) {
         baseSymbols ??= indexed(a.symbols)
         headSymbols ??= indexed(b.symbols)
-        const reason = driftReason(u.resolution,u,headSymbols)
-        if (reason && !driftReason(u.resolution,prev,baseSymbols))
+        if (u.resolution.business) {
+          baseBusiness ??= businessContext(base.bindingsText,base.hashes)
+          headBusiness ??= businessContext(head.bindingsText,head.hashes)
+        }
+        const reason = driftReason(u.resolution,u,headSymbols,headBusiness,b)
+        if (reason && !driftReason(u.resolution,prev,baseSymbols,baseBusiness,a))
           rows.resolutionsBecameStale.push({...item,reason})
       }
       else if (prev && (severity[u.action] > severity[prev.action] || u.status==='escalated' && prev.status!=='escalated'))
@@ -46,13 +52,21 @@ export function reviewDiff(base,head) {
     else if (!head.hashes[file]) files.removed.push(file)
     else if (base.hashes[file]!==head.hashes[file]) files.modified.push(file)
   }
+  // Configuration changes have their own approval path. Neither the
+  // declarations nor the exported decisions are application source files.
+  const bindings = base.bindingsSha || head.bindingsSha
+  const resolutions = base.resolutionsSha || head.resolutionsSha
   const describe = side => ({revision:side.revision ?? 'WORKTREE',snapshotSha:side.snapshotSha,
     policySha:side.policySha,analysisSha:side.analysisSha,
+    ...(bindings && {bindingsSha:side.bindingsSha}),...(resolutions && {resolutionsSha:side.resolutionsSha}),
     verdict:verdict(side.projections),variants:side.projections.map(p=>p.variant),
     reasoning:side.projections.map(({variant,reasoning})=>({variant,truth:reasoning.truth,
       staticTruth:reasoning.staticTruth,summary:reasoning.summary}))})
   const changed = base.policySha!==head.policySha, analysisChanged = base.analysisSha!==head.analysisSha
-  const policy = {changed,analysisChanged,requiresApproval:changed || analysisChanged}
+  const bindingsChanged = base.bindingsSha!==head.bindingsSha
+  const resolutionsChanged = base.resolutionsSha!==head.resolutionsSha
+  const policy = {changed,analysisChanged,...(bindings && {bindingsChanged}),...(resolutions && {resolutionsChanged}),
+    requiresApproval:changed || analysisChanged || bindingsChanged || resolutionsChanged}
   const candidate = describe(head)
   return {schema:3,base:describe(base),head:candidate,policy,files,...rows,
     verdict:policy.requiresApproval && candidate.verdict==='pass' ? 'review' : candidate.verdict}

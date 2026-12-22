@@ -1,4 +1,4 @@
-const statusLabels = {pending:'待处理',resolved:'已裁决',dismissed:'已排除','confirmed-risk':'确认风险',escalated:'转人工',stale:'已过期'}
+const statusLabels = {pending:'待处理',resolved:'已裁决',partial:'仅候选',dismissed:'已排除','confirmed-risk':'确认风险',escalated:'转人工',stale:'已过期'}
 const scopes = {CRITICAL_PROTECTED:'受保护边界',CROSS_BOUNDARY:'跨模块',INTERNAL_CONTAINED:'模块内部',INACTIVE_OR_UNMODELED:'未启用或未建模'}
 const actionLabels = {block:'阻断',review:'复核',warn:'告警',none:'已处理'}
 const provenance = {static:'静态',ai:'AI',human:'人工',mixed:'AI 与人工'}
