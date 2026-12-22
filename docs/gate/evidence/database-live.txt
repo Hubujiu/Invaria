@@ -1,4 +1,0 @@
-> invaria-demo@0.6.0 test:db:reports
-> node compiler/test/database-reports.mjs --live
-
-PASS database evidence --live {"cases":618,"writes":488,"preciseWrites":316,"uncertainWrites":172,"nonWrites":130,"reviewNonWrites":3}

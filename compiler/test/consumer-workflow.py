@@ -53,14 +53,14 @@ with tempfile.TemporaryDirectory(prefix='invaria consumer ') as tmp:
     environment = dict(PATH=os.environ['PATH'], HOME=tmp, GITHUB_WORKSPACE=tmp, LANG='C.UTF-8',
         GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_NOSYSTEM='1', GITHUB_SERVER_URL='https://github.com',
         GIT_AUTHOR_NAME='Test', GIT_COMMITTER_NAME='Test', GIT_AUTHOR_EMAIL='ci@example.invalid',
-        GIT_COMMITTER_EMAIL='ci@example.invalid', JAVA_HOME_21_X64='/unused', INVARIA_SOURCES='src',
+        GIT_COMMITTER_EMAIL='ci@example.invalid', INVARIA_SOURCES='src',
         GITHUB_REPOSITORY='shop/orders', TOOL_REPOSITORY='reviewed/tool')
 
     # Install from reviewed files only. Reuse already installed dependencies
     # from the trusted test checkout without invoking npm in the application.
     shutil.copytree(root / 'compiler', tool / 'compiler',
                     ignore=shutil.ignore_patterns('node_modules', '__pycache__', '*.pyc'))
-    for rel in ('vendor/icons.json', 'vendor/LUCIDE-LICENSE', 'package.json', 'package-lock.json'):
+    for rel in ('package.json', 'package-lock.json'):
         (tool / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / rel, tool / rel)
     git(tool, 'init', '-q', '-b', 'main')
@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory(prefix='invaria consumer ') as tmp:
     assert template.count('persist-credentials: false') == 2
     print('PASS separate pinned tool required, floating or missing revisions rejected')
 
-    shutil.copytree(root / 'examples/polyglot/typescript', remote)
+    shutil.copytree(root / 'examples/polyglot/typescript', remote, ignore=shutil.ignore_patterns('.invaria'))
     # Neither the base nor the proposed application supplies the analyzer.
     (remote / 'compiler').mkdir()
     for module in ('cli', 'scope'):
@@ -105,7 +105,7 @@ export function Checkout(sku: string, qty: number) {
         ('violation', {source: bypass}, 1, ''),
         ('policy-only', {'invaria.json': json.dumps(relaxed)}, 1, ''),
         ('fixed', {source: clean}, 0, 'false'),
-        ('approval', {'invaria.json': json.dumps(relaxed)}, 3, 'true'),
+        ('approval', {'invaria.json': json.dumps(relaxed)}, 0, 'true'),
         ('outside', {'scripts/other.ts': 'throw Error("outside src")\n'}, 0, 'true'),
     ], 1):
         base = broken if scenario in ('policy-only', 'fixed') else good
@@ -133,22 +133,26 @@ export function Checkout(sku: string, qty: number) {
         assert status.read_text() == (f'review={review}\n' if review else '')
         out = app / 'output/review'
         result = json.loads((out / 'verdict.json').read_text())
-        assert result['revision'] == merge and result['exit'] == verdict, result
+        assert result['review']['base']['revision'] == base and result['review']['head']['revision'] == merge
+        assert result['verdict'] == ('blocked' if verdict == 1 else 'review' if scenario == 'approval' else 'pass')
+        assert result['policySource'] == 'internal'
+        model = json.loads((out / 'model.json').read_text())
+        assert model['review'] == result['review']
         assert git(app, 'rev-parse', 'HEAD') == base and not (app / 'node_modules').exists()
         assert not (tool / 'output').exists()
-        assert (out / 'summary.md').read_text() in (work / 'summary').read_text()
+        assert (out / 'report.md').read_text() in (work / 'summary').read_text()
         assert (out / 'index.html').stat().st_size > 1000
         if verdict == 1:
-            assert [(d['rule'], d['file'], d['line']) for d in result['diagnostics']] == [
+            assert [(d['rule'], d['file'], d['line']) for d in model['projections'][0]['diagnostics']] == [
                 ('OWNER_WRITE', source, 4)]
-            sarif = json.loads((out / 'results.sarif').read_text())
+            sarif = json.loads((out / 'report.sarif').read_text())
             finding = next(d for d in sarif['runs'][0]['results'] if d['ruleId'] == 'OWNER_WRITE')
             site = finding['locations'][0]['physicalLocation']
             assert site['artifactLocation']['uri'] == source and site['region']['startLine'] == 4
             step('final', work, status=1, GATE='failure', REVIEW='true', POLICY='success')
         if scenario in ('approval', 'policy-only'):
             assert git(app, 'diff', '--name-only', base, merge) == 'invaria.json'
-            assert result['pr']['policy']['requiresApproval'] and not result['pr']['policy']['candidate']
+            assert result['review']['policy']['requiresApproval'] and result['review']['policy']['changed']
             assert (out / 'trusted-changes.txt').read_text().strip() == 'invaria.json'
         if scenario == 'outside':
             assert (out / 'scope-changes.txt').read_text() == '"scripts/other.ts"\n'
@@ -162,3 +166,4 @@ export function Checkout(sku: string, qty: number) {
                  POLICY='success' if review == 'true' else 'skipped')
         print(f'PASS {scenario} verdict={verdict} review={review or "blocked"}')
         shutil.rmtree(out)
+        shutil.rmtree(app / '.invaria')

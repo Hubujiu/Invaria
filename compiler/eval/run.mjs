@@ -1,120 +1,108 @@
-#!/usr/bin/env node
 import fs from 'node:fs'
 import path from 'node:path'
-import os from 'node:os'
-import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
-import { isDeepStrictEqual, parseArgs } from 'node:util'
-import { json } from '../snapshot.mjs'
-import { context, root, reviewed } from './inputs.mjs'
-import { expectations, receipt } from './oracle.mjs'
+import { parseArgs } from 'node:util'
+import { root, audit, fingerprint, capabilities, gitReport } from './audit.mjs'
+import { compare, observations } from './compare.mjs'
+import { dashboard } from './dashboard.mjs'
+import { ensure, json, stable, strictJSON } from '../core/util.mjs'
 
-function write(file,body) {
-  const tmp=file+'.'+randomUUID()+'.tmp'
-  try {
-    fs.writeFileSync(tmp,body,{flag:'wx'})
-    fs.renameSync(tmp,file)
-  } finally {fs.rmSync(tmp,{force:true})}
+const manifestFile = path.join(root, 'compiler/eval/manifest.json')
+const archive = path.join(root, 'docs/gate/evidence/eval-v3.json')
+const candidate = phase => path.join(root, 'output/eval-v3'+(phase===5?'':'-phase'+phase)+'.json')
+const read = file => strictJSON(fs.readFileSync(file,'utf8'),file)
+const page = file => file.replace(/\.json$/,'.html')
+export const manifest = read(manifestFile)
+
+export async function collect(phase) {
+  ensure(manifest.schema===3 && Number.isInteger(phase) && phase>=0 && phase<=5,
+    'INVALID_EVAL','Expected schema 3 and phase 0..5')
+  const work = []
+  for (const suite of manifest.suites) {
+    ensure(/^[a-z][a-z0-9-]*$/.test(suite.name) && Number.isInteger(suite.phase) &&
+      suite.phase>=0 && suite.phase<=5 && suite.cases.length,'INVALID_EVAL','Invalid suite')
+    if (suite.phase>phase) continue
+    const { cases } = await import('./suites/' + suite.name + '.mjs')
+    const missing = suite.cases.filter(id => !Object.hasOwn(cases,id) || typeof cases[id]!=='function')
+    const extra = Object.keys(cases).filter(id => !suite.cases.includes(id))
+    ensure(!missing.length && !extra.length && new Set(suite.cases).size===suite.cases.length,
+      'case-removed', suite.name+' manifest mismatch '+JSON.stringify({missing,extra}))
+    for (const id of suite.cases) work.push({id:suite.name+'/'+id,suite:suite.name,phase:suite.phase,run:cases[id],
+      ...(['static-precision','polyglot'].includes(suite.name) && manifest.projects[id] && {expected:manifest.projects[id]})})
+  }
+  ensure(work.length && new Set(work.map(w=>w.id)).size===work.length,'INVALID_EVAL','Duplicate or empty cases')
+  return work
 }
-
-function describe(report,mode) {
-  const {summary,release,sha256,inputs}=report
-  return {mode,release,inputs,sha256,...summary}
-}
-
-async function evaluate() {
-  const [mode='--run',flag,rev,...rest]=process.argv.slice(2)
-  if(mode==='--diff'){
-    const {values,tokens}=parseArgs({args:process.argv.slice(3),tokens:true,
-      options:{base:{type:'string'},candidate:{type:'string'}}})
-    if(!tokens.length || tokens.some(t=>!t.value) || tokens.length!==Object.keys(values).length)
-      throw Error('Use --diff --base FULL_COMMIT_ID and/or --candidate FULL_COMMIT_ID')
-    const {compareEvaluations}=await import('./compare.mjs')
-    const delta=compareEvaluations(context(values.base),context(values.candidate))
-    if(delta.blocked)process.exitCode=1
-    return delta
-  }
-  if(!['--check','--record','--run','--sync','--audit'].includes(mode) || rest.length ||
-    (flag!==undefined && (mode!=='--sync' || flag!=='--candidate' || !rev)))
-    throw Error('Use --check | --record | --sync [--candidate FULL_COMMIT_ID] | --diff --base ID | --audit')
-  if(mode==='--sync') {
-    const base=context().verify()
-    const candidate=rev?context(rev).verify():undefined
-    return {...describe(base,'sync'),...(candidate && {candidate:describe(candidate,'merge-tree')})}
-  }
-
-  const out=path.join(root,'output/eval')
-  if(mode==='--audit') {
-    const report=context().verify()
-    const {dashboard,markdown}=await import('./presentation.mjs')
-    const read=name=>fs.readFileSync(path.join(out,name),'utf8')
-    assert(!fs.existsSync(path.join(out,'failure.json')),'Unresolved evaluation failure')
-    assert(json(report)===fs.readFileSync(path.join(root,reviewed),'utf8'),'Non-canonical evaluation archive')
-    for(const [name,expected] of [['result.json',json(report)],['index.html',dashboard(report)],['summary.md',markdown(report)]])
-      assert(expected===read(name),'Stale evaluation output '+name)
-    return describe(report,'audit')
-  }
-  fs.mkdirSync(out,{recursive:true})
-  for(const name of ['result.json','summary.md','index.html','failure.json','browser.json','eval.png','eval-mobile.png',
-    'eval-jvm.png','eval-program.png','eval-javascript.png','eval-typescript.png','eval-csharp.png','eval-python.png','eval-cpp.png','eval-drizzle.png','eval-go.png','eval-database.png','eval-database-mobile.png'])
-    fs.rmSync(path.join(out,name),{force:true})
-  const work=fs.mkdtempSync(path.join(os.tmpdir(),'invaria-eval-'))
-  const rows=[]
-  let active='inputs'
-  try {
-    const {manifest,inputs,database,verify}=context()
-    const expected=expectations(manifest)
-    function record(id,observed,extra) {
-      active=id
-      assert(expected.has(id),'Duplicate or unregistered evaluation '+id)
-      const oracle=expected.get(id)
-      if(oracle)assert.deepEqual(observed,oracle,id)
-      expected.delete(id)
-      rows.push({id,observed,...extra,...(manifest.runtime[id] && {runtime:manifest.runtime[id]})})
+export async function evaluate(phase,{verbose=true}={}) {
+  const inputs = fingerprint()
+  const available = capabilities(manifest)
+  const cases = []
+  for (const {run,...spec} of await collect(phase)) {
+    try {
+      const result = await run()
+      cases.push({...result,...spec,ok:true})
+      if (verbose) console.error('✓',spec.id)
+    } catch (error) {
+      cases.push({...spec,ok:false,code:error.code ?? 'case-failed',message:error.message})
+      if (verbose) console.error('✗',spec.id,error.stack)
     }
-    // Replay the DB evidence validator against archived independent observations.
-    // Live database execution is a separate acceptance job.
-    execFileSync(process.execPath,['compiler/test/database-reports.mjs','--verify'],{cwd:root,timeout:60000})
-    const {matrix}=await import('./matrix.mjs')
-    const {interfaces}=await import('./interfaces.mjs')
-    const {navigation}=await import('./navigation.mjs')
-    const {database:checkDatabase}=await import('./database.mjs')
-    const {dashboard,markdown}=await import('./presentation.mjs')
-    const models=matrix(manifest,record)
-    await interfaces(manifest,record,work)
-    await navigation(models,record,work)
-    checkDatabase(record)
-    active='coverage'
-    assert.deepEqual([...expected.keys()],[],'Unexecuted cases')
-    assert.deepEqual(context().inputs,inputs,'Evaluation inputs changed during execution. Retry with a stable tree.')
-    const report=receipt(manifest,inputs,rows,database)
-    const bytes=json(report)
-    active='archive'
-    if(mode==='--check') {
-      const stored=verify()
-      for(const [i,row] of report.rows.entries())if(!isDeepStrictEqual(stored.rows[i],row))
-        throw Error('Evaluation changed for '+row.id+'. Review the diff before using eval:record.')
-      assert.equal(report.sha256,stored.sha256,'Evaluation digest changed')
-      assert(bytes===fs.readFileSync(path.join(root,reviewed),'utf8'),'Non-canonical evaluation archive')
-    }
-    const html=dashboard(report),summary=markdown(report)
-    write(path.join(out,'summary.md'),summary)
-    write(path.join(out,'index.html'),html)
-    if(mode==='--record')write(path.join(root,reviewed),bytes)
-    write(path.join(out,'result.json'),bytes)
-    return describe(report,mode.slice(2))
-  } catch(error) {
-    write(path.join(out,'failure.json'),json({after:rows.length,active,error:error.message.slice(0,3000)}))
-    throw error
-  } finally {fs.rmSync(work,{recursive:true,force:true})}
+  }
+  ensure(inputs===fingerprint(),'INPUT_DRIFT','Evaluation inputs changed during the run')
+  return {schema:3,phase,inputs,capabilities:available,cases}
 }
 
-try {process.stdout.write(json(await evaluate()))}
-catch(error){
-  // A diagnostic from the merge tree must not add extra lines to a CI log.
-  if(process.argv.includes('--candidate'))
-    console.error('Invaria eval failed '+JSON.stringify(error.message.split('\n')[0].slice(0,500)))
-  else console.error('Invaria eval failed\n'+(error.stack??error.message).slice(0,4000))
-  process.exitCode=process.argv[2]==='--diff'?2:1
+function save(file, result) {
+  fs.mkdirSync(path.dirname(file),{recursive:true})
+  fs.writeFileSync(file,json(result))
+  fs.writeFileSync(page(file),dashboard(result))
 }
+function finish(summary, errors) {
+  console.log(json({...summary,errors}))
+  if (errors.length) process.exitCode = 1
+}
+
+async function main() {
+  const modes = ['check','diff','sync','record','audit']
+  const { values:opts } = parseArgs({options:{
+    ...Object.fromEntries(['phase','base','candidate','out'].map(k=>[k,{type:'string'}])),
+    ...Object.fromEntries([...modes,'enforce-budgets'].map(k=>[k,{type:'boolean'}]))
+  }})
+  ensure(modes.filter(k=>opts[k]).length<=1,'INVALID_EVAL','Use one evaluation mode')
+  const phase = Number(opts.phase ?? 5)
+  const flags = {enforceBudgets:opts['enforce-budgets'],phase:opts.phase===undefined?undefined:phase}
+  if (opts.diff) {
+    const report = value => /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value) ? gitReport(value) : read(value)
+    const base = report(opts.base ?? archive), next = report(opts.candidate ?? candidate(phase))
+    const errors = compare(base,next,flags)
+    const invalid = errors.some(e=>e.code==='invalid-evidence')
+    return finish(invalid?{}:{inputsChanged:base.inputs!==next.inputs,
+      common:base.cases.filter(b=>next.cases.some(c=>c.id===b.id)).length,
+      removed:base.cases.filter(b=>!next.cases.some(c=>c.id===b.id)).map(c=>c.id),
+      added:next.cases.filter(c=>!base.cases.some(b=>b.id===c.id)).map(c=>c.id),observations:observations(next)},errors)
+  }
+  if (opts.sync || opts.audit) {
+    audit()
+    const ids = (await collect(phase)).map(c=>c.id)
+    const found = capabilities(manifest), inputs = fingerprint()
+    if (opts.sync) return finish({schema:3,phase,inputs,capabilities:found,cases:ids},[])
+    const file = opts.base ?? archive
+    const report = read(file)
+    const errors = compare(report,report,flags.enforceBudgets?{enforceBudgets:true}:{})
+    if (report.inputs!==inputs || report.phase<phase ||
+        stable(found)!==stable(report.capabilities) ||
+        stable(ids)!==stable(report.cases.filter(c=>c.phase<=phase).map(c=>c.id))) errors.push({code:'stale-evidence'})
+    if (fs.readFileSync(page(file),'utf8')!==dashboard(report)) errors.push({code:'dashboard-drift'})
+    return finish({schema:3,phase,inputs,cases:ids.length,file},errors)
+  }
+  const file = path.resolve(opts.out ?? candidate(phase))
+  ensure(file.endsWith('.json') && file!==archive,'INVALID_EVAL','Choose a candidate .json path separate from the archive')
+  if (opts.record) ensure(!process.env.CI && phase===5,'INVALID_RECORD','Only a complete local run may be recorded')
+  const result = await evaluate(phase)
+  save(file,result)
+  const base = opts.check ? read(opts.base ?? archive) : result
+  const errors = compare(base,result,flags)
+  if (opts.check && result.inputs!==base.inputs) errors.push({code:'stale-evidence'})
+  if (opts.record && !errors.length) save(archive,result)
+  finish({phase,cases:result.cases.length,file,dashboard:page(file),observations:observations(result),
+    ...(opts.record && !errors.length && {recorded:archive})},errors)
+}
+if (import.meta.main) main().catch(e=>{ console.error(e); process.exitCode=2 })

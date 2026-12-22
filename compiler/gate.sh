@@ -16,7 +16,7 @@ if git rev-parse --verify --quiet --end-of-options "$merge^3" >/dev/null; then
   echo 'The gate requires a two-parent merge.' >&2
   exit 2
 fi
-git diff --quiet --no-ext-diff --no-textconv "$base" -- compiler package.json package-lock.json vendor skills/invaria-flow/scripts
+git diff --quiet --no-ext-diff --no-textconv "$base" -- compiler integrations/mcp package.json package-lock.json scripts/github
 
 projects=("$1" "${@:4}")
 review=false
@@ -29,15 +29,15 @@ if [[ -L output || -L output/review || -e output/review ]]; then
 fi
 umask 077
 mkdir -p output/review
-if [[ -n "$(git ls-tree --name-only "$merge" -- .invaria)" ]]; then
+if [[ -n "$(git ls-files -- ':(glob)**/.invaria' ':(glob)**/.invaria/**')" ]]; then
   echo 'Do not commit the local analyzer cache (.invaria).' >&2
   exit 2
 fi
 git diff --no-ext-diff --no-textconv --name-only --no-renames "$base" "$merge" -- \
   .github/workflows .github/actions .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS \
-  compiler integrations package.json package-lock.json .npmrc .gitattributes .gitignore .gitmodules vendor \
-  skills/invaria-flow/scripts ':(glob)**/guide.json' ':(glob)**/invaria.json' \
-  ':(glob)**/invaria.analysis.json' ':(glob)**/invaria.tests/**' docs/gate/evidence \
+  compiler integrations package.json package-lock.json .npmrc .gitattributes .gitignore .gitmodules scripts/github \
+  ':(glob)**/invaria.json' \
+  ':(glob)**/invaria.analysis.json' docs/gate/evidence docs/schema-v3.json \
   >output/review/trusted-changes.txt
 if [[ -s output/review/trusted-changes.txt ]]; then
   echo 'Trusted gate inputs changed. Independent review required.' >&2
@@ -57,21 +57,46 @@ for i in "${!projects[@]}"; do
   out=output/review
   if [[ "${#projects[@]}" -gt 1 ]]; then out="$out/$i-$(basename -- "$root")"; fi
   mkdir -p "$out"
+  # Only the trusted checkout supplies the initial policy. Never load a
+  # previously installed plugin or a local resolution in CI.
+  if [[ -e "$root/.invaria" || -L "$root/.invaria" ]]; then
+    echo "The CI gate requires fresh analyzer state in $root." >&2
+    exit 2
+  fi
+  git -C "$root" cat-file -e "$base:./invaria.json" || exit 2
+  git -C "$root" diff --quiet --no-ext-diff --no-textconv "$base" -- invaria.json || exit 2
+  node "$compiler/cli.mjs" policy import --root "$root" >/dev/null || exit 2
   rc=0
   node "$compiler/cli.mjs" pr --root "$root" --base "$base" --head "$merge" \
-    --sources "${INVARIA_SOURCES:-src}" \
-    --prefix "$root" --out "$out" >/dev/null || rc=$?
-  if [[ "$rc" =~ ^(0|1|3)$ ]]; then
-    verified=0
-    node "$compiler/cli.mjs" verify "$out" >/dev/null || verified=$?
-    if [[ "$verified" != "$rc" ]]; then echo 'Report verification failed.' >&2; exit 2; fi
-    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then cat "$out/summary.md" >>"$GITHUB_STEP_SUMMARY"; fi
+    --src "${INVARIA_SOURCES:-src}" --prefix "$root" --out "$PWD/$out" >"$out/verdict.json" || rc=$?
+  if [[ "$rc" != 0 && "$rc" != 1 ]]; then
+    echo "Invaria could not analyze $root." >&2
+    blocked=2
+    continue
   fi
-  case "$rc" in
-    0) ;;
-    3) review=true ;;
-    1) echo "Invaria blocked $root. Inspect the review artifact." >&2; if [[ "$blocked" == 0 ]]; then blocked=1; fi ;;
-    *) echo "Invaria could not analyze $root. See the tool error." >&2; blocked=2 ;;
+  verdict=$(node --input-type=module - "$base" "$merge" "$rc" "$out" <<'JS'
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+const [base,head,rc,out] = process.argv.slice(2)
+const {review,policySource,verdict} = JSON.parse(fs.readFileSync(out+'/verdict.json'))
+assert.equal(policySource,'internal')
+assert.equal(review.base.revision,base)
+assert.equal(review.head.revision,head)
+assert.equal(review.verdict,verdict)
+assert(['pass','review','blocked'].includes(verdict))
+assert.equal(Number(rc),verdict==='blocked' ? 1 : 0)
+console.log(verdict)
+JS
+  ) || exit 2
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    cat "$out/report.md" >>"$GITHUB_STEP_SUMMARY"
+    printf '\n' >>"$GITHUB_STEP_SUMMARY"
+  fi
+  case "$verdict" in
+    pass) ;;
+    review) review=true ;;
+    blocked) echo "Invaria blocked $root. Inspect the review artifact." >&2; if [[ "$blocked" == 0 ]]; then blocked=1; fi ;;
+    *) exit 2 ;;
   esac
 done
 if [[ "$blocked" != 0 ]]; then exit "$blocked"; fi

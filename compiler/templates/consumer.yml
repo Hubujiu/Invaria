@@ -75,18 +75,16 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           INVARIA_SOURCES: src
         run: |
-          export INVARIA_JAVA="$JAVA_HOME_21_X64/bin/java"
           export INVARIA_PYTHON=/usr/bin/python3
-          export INVARIA_GO="$(command -v go)"
           bash "$GITHUB_WORKSPACE/tool/compiler/gate.sh" . "$BASE" "$GITHUB_SHA"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: invaria-review
           path: |
-            app/output/review/**/summary.md
-            app/output/review/**/results.sarif
-            app/output/review/**/manifest.json
+            app/output/review/**/report.md
+            app/output/review/**/report.sarif
+            app/output/review/**/verdict.json
             app/output/review/trusted-changes.txt
             app/output/review/scope-changes.txt
           retention-days: 7

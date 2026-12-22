@@ -1,121 +1,158 @@
 {
-  "node": "v24.22.3",
-  "platform": "linux",
-  "arch": "x64",
-  "tests": [
-    {
-      "name": "mixed",
-      "files": 50,
-      "fullMs": [
-        6878,
-        5421
-      ],
-      "incrementalMs": [
-        3283,
-        2619
-      ],
-      "fullMeanMs": 6150,
-      "incrementalMeanMs": 2951,
-      "reusedGroups": 13,
-      "reusedFiles": 47,
-      "meanRouteUs": 24,
-      "modelBytes": 86243,
-      "modelSha256": "3e3031f84d3709890ddd1c42d73ada281f39b3bcc673783109e4cf27067ef4dd"
+  "schema": 3,
+  "inputs": "7b52d2e8aab3103c4eb221b6d1bb639d0f9365a2d473dd1da56c0802e07e8c77",
+  "host": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64",
+    "parallelism": 4
+  },
+  "recordedAt": "2026-12-22T07:20:18.827Z",
+  "mixed": {
+    "cold": {
+      "ms": 1464,
+      "parsedFiles": 50,
+      "liftedFiles": 28,
+      "linkedKeys": 6,
+      "verdict": "pass",
+      "factsSha": "f7cd74ed9577764cece6ef3e686cf8c13530359e9ccde12baf38219ebf43b866"
     },
-    {
-      "name": "mixed + 1200 TypeScript callers",
-      "files": 1250,
-      "fullMs": [
-        6295,
-        5731
-      ],
-      "incrementalMs": [
-        3382,
-        3688
-      ],
-      "fullMeanMs": 6013,
-      "incrementalMeanMs": 3535,
-      "reusedGroups": 13,
-      "reusedFiles": 1247,
-      "meanRouteUs": 13,
-      "modelBytes": 1609394,
-      "modelSha256": "9bff766b5031ba5dcc8100ffa3e28bff57a939e3318a9314e325fe79b8f143c7"
+    "noop": {
+      "ms": 14.2,
+      "parsedFiles": 0,
+      "liftedFiles": 0,
+      "linkedKeys": 0,
+      "verdict": "pass",
+      "factsSha": "f7cd74ed9577764cece6ef3e686cf8c13530359e9ccde12baf38219ebf43b866"
     },
-    {
-      "name": "native",
-      "files": 7,
-      "fullMs": [
-        1503,
-        1908
-      ],
-      "incrementalMs": [
-        1120,
-        989
-      ],
-      "fullMeanMs": 1706,
-      "incrementalMeanMs": 1055,
-      "reusedGroups": 2,
-      "reusedFiles": 2,
-      "meanRouteUs": 20,
-      "modelBytes": 33102,
-      "modelSha256": "7c4845bac4058008a1f58465dfef618f0aaaeb98ede715a1332470c5c6af58a5"
+    "trivia": {
+      "ms": 17.1,
+      "parsedFiles": 1,
+      "liftedFiles": 0,
+      "linkedKeys": 0,
+      "verdict": "pass",
+      "factsSha": "8d53713970a41b8e5c267b17e1f1a0b4d7a88232d62e18262da6c520c71f5847"
     },
-    {
-      "name": "dispatch",
-      "files": 6,
-      "fullMs": [
-        2915,
-        2742
-      ],
-      "incrementalMs": [
-        2671,
-        2439
-      ],
-      "fullMeanMs": 2829,
-      "incrementalMeanMs": 2555,
-      "reusedGroups": 0,
-      "reusedFiles": 0,
-      "meanRouteUs": 11,
-      "modelBytes": 15534,
-      "modelSha256": "24b20b5f113a694ea7f0acf279f779cf652257c293ba1ff7dc73ef4fb650a252"
+    "edit": {
+      "ms": 16.1,
+      "parsedFiles": 1,
+      "liftedFiles": 1,
+      "linkedKeys": 1,
+      "verdict": "pass",
+      "factsSha": "19dfacbfc51806a6e78c5e290d08f79444326e388dd699db1e0ea0cd4736f816"
     },
-    {
-      "name": "sqlalchemy",
-      "files": 5,
-      "fullMs": [
-        498,
-        289
-      ],
-      "incrementalMs": [
-        307,
-        246
-      ],
-      "fullMeanMs": 394,
-      "incrementalMeanMs": 277,
-      "reusedGroups": 1,
-      "reusedFiles": 4,
-      "meanRouteUs": 11,
-      "modelBytes": 20297,
-      "modelSha256": "cd7458aba498090e5c09afe40f58e3b7056fa3e4c9c19d42c7a21835305a63f0"
+    "fullEdit": {
+      "ms": 956.7,
+      "parsedFiles": 50,
+      "liftedFiles": 28,
+      "linkedKeys": 6,
+      "verdict": "pass",
+      "factsSha": "19dfacbfc51806a6e78c5e290d08f79444326e388dd699db1e0ea0cd4736f816"
     },
-    {
-      "name": "jdbc",
-      "files": 6,
-      "fullMs": [
-        3366,
-        3873
-      ],
-      "incrementalMs": [
-        3738,
-        3431
-      ],
-      "fullMeanMs": 3620,
-      "incrementalMeanMs": 3585,
-      "reusedGroups": 3,
-      "reusedFiles": 3,
-      "meanRouteUs": 25,
-      "modelBytes": 22775,
-      "modelSha256": "166abb5aea5a5fae1309be962de11a5e617e4e060fe9cc5f7bcf51c4c5407886"
-    }
-  ]
+    "abi": {
+      "ms": 102.2,
+      "parsedFiles": 5,
+      "liftedFiles": 1,
+      "linkedKeys": 1,
+      "verdict": "blocked",
+      "factsSha": "dd8965051c028c8abc336b999f1ab9e7723732fa1f08d24d354b667db9ecc074"
+    },
+    "full": {
+      "ms": 1115.8,
+      "parsedFiles": 50,
+      "liftedFiles": 28,
+      "linkedKeys": 6,
+      "verdict": "blocked",
+      "factsSha": "dd8965051c028c8abc336b999f1ab9e7723732fa1f08d24d354b667db9ecc074"
+    },
+    "speedup": 59.4
+  },
+  "large": {
+    "cold": {
+      "ms": 1282.4,
+      "parsedFiles": 1250,
+      "liftedFiles": 1228,
+      "linkedKeys": 7,
+      "verdict": "pass",
+      "factsSha": "67cf450e86f9b4f5e987d22fe1f84292fc9a901f49f3ed1a878fb35d6e0a2e8c"
+    },
+    "noop": {
+      "ms": 115.2,
+      "parsedFiles": 0,
+      "liftedFiles": 0,
+      "linkedKeys": 0,
+      "verdict": "pass",
+      "factsSha": "67cf450e86f9b4f5e987d22fe1f84292fc9a901f49f3ed1a878fb35d6e0a2e8c"
+    },
+    "trivia": {
+      "ms": 279.5,
+      "parsedFiles": 1,
+      "liftedFiles": 0,
+      "linkedKeys": 0,
+      "verdict": "pass",
+      "factsSha": "ab72fe194f698ce68a933d96156e22e238fb09a0fb95a5a5d8c451f765525b6b"
+    },
+    "edit": {
+      "ms": 152.1,
+      "parsedFiles": 1,
+      "liftedFiles": 0,
+      "linkedKeys": 0,
+      "verdict": "pass",
+      "factsSha": "8297275dcb19339b7bc6b7a9c7d5412633ab8d5c459e1bed1c23663f2710d171"
+    },
+    "fullEdit": {
+      "ms": 1228.7,
+      "parsedFiles": 1250,
+      "liftedFiles": 1228,
+      "linkedKeys": 7,
+      "verdict": "pass",
+      "factsSha": "8297275dcb19339b7bc6b7a9c7d5412633ab8d5c459e1bed1c23663f2710d171"
+    },
+    "signature": {
+      "ms": 114.3,
+      "parsedFiles": 11,
+      "liftedFiles": 11,
+      "linkedKeys": 1,
+      "verdict": "pass",
+      "factsSha": "24bcc7e50eb515846fd2fe74dd2fbc958c3f1e0f3e2611136367b8538acbdba0"
+    },
+    "full": {
+      "ms": 1272.5,
+      "parsedFiles": 1250,
+      "liftedFiles": 1228,
+      "linkedKeys": 7,
+      "verdict": "pass",
+      "factsSha": "24bcc7e50eb515846fd2fe74dd2fbc958c3f1e0f3e2611136367b8538acbdba0"
+    },
+    "speedup": 8.1
+  },
+  "capacity": {
+    "files": 10000,
+    "bytes": 67108864,
+    "cold": {
+      "ms": 4155.4,
+      "parsedFiles": 10000,
+      "liftedFiles": 10000,
+      "linkedKeys": 0,
+      "verdict": "pass",
+      "factsSha": "f3c795436b63e0e44cc2fb5ade08fc7f1d71011e62c786924815119984aca2c2"
+    },
+    "edit": {
+      "ms": 1431.4,
+      "parsedFiles": 1,
+      "liftedFiles": 0,
+      "linkedKeys": 0,
+      "verdict": "pass",
+      "factsSha": "f65c8a5edfe585193ec243a4c3ecdb0abd2aa99e4697da2a0643df0988dfba3c"
+    },
+    "fullEdit": {
+      "ms": 2607.5,
+      "parsedFiles": 10000,
+      "liftedFiles": 10000,
+      "linkedKeys": 0,
+      "verdict": "pass",
+      "factsSha": "f65c8a5edfe585193ec243a4c3ecdb0abd2aa99e4697da2a0643df0988dfba3c"
+    },
+    "overLimitRejected": true
+  }
 }

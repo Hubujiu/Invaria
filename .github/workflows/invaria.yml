@@ -7,7 +7,9 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      INVARIA_PYTHON: /usr/bin/python3
     outputs:
       review: ${{ steps.gate.outputs.review }}
     steps:
@@ -20,7 +22,7 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - run: npm ci --ignore-scripts --omit=dev --no-audit
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install pinned analyzers from the trusted base
         run: /usr/bin/python3 -I compiler/setup.py
       - name: Fetch the candidate as Git objects only
@@ -38,18 +40,17 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          # The image supplies Python 3, JDK 21 and Go. Never invoke a target's build.
-          export INVARIA_JAVA="$JAVA_HOME_21_X64/bin/java"
-          export INVARIA_PYTHON=/usr/bin/python3
-          export INVARIA_GO="$(command -v go)"
+          # The two reflection fixtures deliberately block. eval:check
+          # verifies their protected boundaries and release histories below.
           bash compiler/gate.sh examples/market "$BASE" "$GITHUB_SHA" \
             examples/polyglot/{typescript,javascript,python,java,go,mixed} \
             examples/polyglot/{rust,c,cpp,csharp,kotlin,scala,swift,php,ruby,lua,dart,interop,bridge,django,hybrid,sqlite,cgo} \
-            examples/boundaries/{native,dispatch,sqlalchemy,jdbc}
+            examples/boundaries/{native,sqlalchemy}
       - name: Check both evaluation receipts and compare retained cases
         if: ${{ !cancelled() && steps.gate.outcome != 'skipped' }}
         run: |
           test -d output/review
+          npm run eval:audit
           rc=0
           npm run --silent eval:diff -- --candidate "$GITHUB_SHA" > output/review/eval-diff.json || rc=$?
           if [[ "$rc" -le 1 && -s output/review/eval-diff.json ]]; then
@@ -57,28 +58,26 @@ jobs:
           import fs from 'node:fs'
           const d=JSON.parse(fs.readFileSync('output/review/eval-diff.json'))
           console.log('### Invaria · 测评对照')
-          console.log('共用',d.common,'项，新增',d.added.length,'项，移除',d.removed.length,'项。')
-          console.log('移除的接口或语言能力',d.capabilities.removed.length,'项，退化',d.regressions.length,'项，精度改善',d.improvements.length,'项。')
+          console.log('共用',d.common ?? 0,'项，新增',d.added?.length ?? 0,'项，移除',d.removed?.length ?? 0,'项。')
+          console.log('需要处理的问题',d.errors.length,'项。')
           console.log('完整差异见 `eval-diff.json`。')
           JS
           fi
           exit "$rc"
       - name: Replay only the trusted base benchmarks
         run: |
-          npm ci --ignore-scripts --no-audit
-          npm ci --prefix integrations/mcp --ignore-scripts --no-audit
-          export INVARIA_JAVA="$JAVA_HOME_21_X64/bin/java"
-          export INVARIA_PYTHON=/usr/bin/python3
-          export INVARIA_GO="$(command -v go)"
+          node --test compiler/test/github-*.test.mjs
+          npm run test:workflow
           npm run eval:check
+          npm run test:map:eval
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: invaria-review
           path: |
-            output/review/**/summary.md
-            output/review/**/results.sarif
-            output/review/**/manifest.json
+            output/review/**/report.md
+            output/review/**/report.sarif
+            output/review/**/verdict.json
             output/review/trusted-changes.txt
             output/review/scope-changes.txt
             output/review/eval-diff.json

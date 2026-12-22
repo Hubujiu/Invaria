@@ -42,4 +42,4 @@ node scripts/github/check.mjs OWNER/REPO main --context required --app-id 15368
 2. [环境审批](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#required-reviewers)中有一名指定审查者批准就能继续。禁止自审约束的是发起部署的人。还要保证 PR 作者无法自己放行，尤其要检查团队成员、重新运行者和管理员权限。验证后才设置环境变量。
 3. 依照[业务仓演练](../../docs/gate/consumer.md)实际开测试 PR。确认直接越权、只放宽规则、审批拒绝、取消和重新推送都不能绕过合并限制。即使本命令返回 0，也不要将它用作合并批准。
 
-[配置判定测试](../../tests/github-policy.test.mjs)和[命令行测试](../../tests/github-reader.test.mjs)随 `npm test` 执行。也可在 Linux 上断网运行 `node --test tests/github-*.test.mjs`。命令行测试只使用临时目录中的模拟 `gh`，不需要账户或令牌。
+[配置判定测试](../../compiler/test/github-policy.test.mjs)和[命令行测试](../../compiler/test/github-reader.test.mjs)随 `npm test` 执行。也可在 Linux 上断网运行 `node --test compiler/test/github-*.test.mjs`。命令行测试只使用临时目录中的模拟 `gh`，不需要账户或令牌。

@@ -1,5 +1,0 @@
-WRITE stock ONLY via inventory · src/inventory/Api.java#Reserve
-Never mutate src/ledger/models.py#Stock outside inventory. Run invaria check after editing.
-CALL src/orders/Checkout.java:9:26 [reflection inventory.Api.Reserve]
-ENTRY src/inventory/Api.java:8:5
-WRITE via Reserve → Hold src/inventory/Api.java:21:20 [framework JDBC PreparedStatement.executeUpdate src/inventory/Api.java:17]

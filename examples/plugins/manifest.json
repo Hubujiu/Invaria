@@ -1,0 +1,9 @@
+{
+  "id": "link-demo",
+  "kind": "linker",
+  "version": "1",
+  "domains": ["message"],
+  "runtime": "python3",
+  "args": ["-I", "-B"],
+  "entry": "link.py"
+}

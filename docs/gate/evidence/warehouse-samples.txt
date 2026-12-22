@@ -1,9 +1,0 @@
-WRITE samples ONLY via inventory · src/inventory/api.lua#ReserveSamples
-Never mutate src/ledger/data.lua#Samples outside inventory. Run invaria check after editing.
-CALL src/orders/checkout.lua:5
-    return inventory.ReserveSamples(sku, qty)
-ENTRY src/inventory/api.lua:5-6
-function M.ReserveSamples(sku, qty)
-    return qty > 0 and M.Hold(sku, qty)
-WRITE via ReserveSamples → Hold src/inventory/api.lua:12
-    ledger.Samples[sku] = available - qty

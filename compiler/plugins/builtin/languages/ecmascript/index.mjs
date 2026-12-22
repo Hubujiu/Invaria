@@ -1,0 +1,275 @@
+import {object,list,string} from '../../../../core/schema.mjs'
+import { issue } from '../../../../core/facts.mjs'
+import { locations, program, importResolver, syntax } from './ast.mjs'
+import { shapes } from './anchors.mjs'
+import { commonExports } from './commonjs.mjs'
+
+export const manifest = {
+  id:'lang-ecmascript', kind:'language', version:'3.0.0', optionsKey:'ecmascript',
+  languages:['TypeScript','JavaScript'], extensions:['.ts','.tsx','.mts','.js','.jsx','.mjs','.cjs','.cts'],
+  sample:{'src/probe.ts':'export function probe():void {}'},
+  configSchema:object({paths:{type:'object',additionalProperties:{...list(string),minItems:1}}}),
+  description:'TypeScript AST, lexical symbols, static imports and immutable aliases', batch:true
+}
+
+export function parse({ files, options, paths, virtualStubs }) {
+  const compiler = program(files,virtualStubs)
+  const index = new Set(paths)
+  const byFile = {}
+  for (const file of Object.keys(files)) byFile[file] = analyze(file,compiler,index,options)
+  return { byFile }
+}
+
+function analyze(file,{ts,program,checker},paths,options) {
+  const sf = program.getSourceFile(file)
+  const {location,position} = locations(ts,sf)
+  const ast = syntax(ts,checker)
+  const { symbol,member,fn,walk,constant,unwrap } = ast
+  const ir = { engine:'typescript@' + ts.version, symbols:[],imports:[],exports:{},reexports:[],calls:[],accesses:[],
+    references:[],anchors:[],providers:[],consumers:[],parseErrors:[],uncertainties:[] }
+  for (const d of program.getSyntacticDiagnostics(sf)) {
+    const {line,character} = position(d.start ?? 0)
+    ir.parseErrors.push({ site:{file,line:line+1,column:character+1},code:'SYNTAX',
+      message:'TS' + d.code + ' ' + ts.flattenDiagnosticMessageText(d.messageText,'\n') })
+  }
+  if (ir.parseErrors.length) return ir
+  const bindings = new Map(), declarations = new Map(), dependencies = new Set()
+  const resolve = importResolver(file,paths,options,manifest.extensions,dependencies)
+  const module = file + '#<module>'
+  const shape = shapes(ts,ast,bindings)
+  const anchor = (n,kind,from,data) => {
+    const id = file + ':' + n.getStart(sf) + '-' + n.end + ':' + kind
+    ir.anchors.push({ ...location(n),...data,id,kind,from })
+  }
+  const flag = (n,kind,from,message,extra = {}) =>
+    ir.uncertainties.push(issue(kind,location(n),message,{ enclosing:from, expression:n.getText().slice(0,360), ...extra }))
+
+  const reassigned = new Set()
+  walk(sf,n=>{
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind>=ts.SyntaxKind.FirstAssignment &&
+        n.operatorToken.kind<=ts.SyntaxKind.LastAssignment && ts.isIdentifier(n.left))
+      reassigned.add(symbol(n.left))
+  })
+  function forward(n,target,imported,name) {
+    ir.reexports.push({...location(n),target,imported,name,...(imported==='*' && {exclude:['default']})})
+  }
+  function importAt(n,spec,names,typeOnly = false) {
+    const target = resolve(spec)
+    const ids = []
+    const exporting = ts.isExportDeclaration(n)
+    if (exporting && !n.exportClause && !typeOnly && target) forward(n,target,'*','*')
+    for (const [name,local,erased] of names) {
+      ids.push(name)
+      if (typeOnly || erased) continue
+      if (exporting) {
+        if (target) forward(n,target,name,local.text)
+        continue
+      }
+      const ref = local && symbol(local)
+      if (ref && !reassigned.has(ref)) bindings.set(ref,{ module:spec, imported:name, ...(target && {targetFile:target}),
+        ...(name === '*' ? {namespace:true,...(ts.isVariableDeclaration(n) && {commonDefault:true})} : target ? {target:target + '#' + name} : {}) })
+    }
+    anchor(n,'import-anchor',module,{ module:spec, names:ids, ...(target && {target}) })
+    if (target) ir.imports.push({ ...location(n),target,names:ids.length ? ids : ['*'],...(typeOnly && {typeOnly}) })
+    else if (spec.startsWith('.')) flag(n,'ambiguous-link',module,'Missing local import ' + spec,
+      {subject:{kind:'import',effectBound:'unknown-effect'}})
+  }
+  for (const n of sf.statements) {
+    if ((ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier)) {
+      const clause = n.importClause ?? n.exportClause
+      const args = clause?.namedBindings ?? clause
+      const names = []
+      if (clause?.name && ts.isImportDeclaration(n)) names.push(['default',clause.name])
+      if (args && ts.isNamespaceImport(args)) names.push(['*',args.name])
+      for (const spec of args?.elements ?? []) names.push([(spec.propertyName ?? spec.name).text,spec.name,spec.isTypeOnly])
+      importAt(n,n.moduleSpecifier.text,names,!!(clause?.isTypeOnly || n.isTypeOnly))
+    }
+    if (ts.isVariableStatement(n)) for (const d of n.declarationList.declarations) {
+      const init = d.initializer
+      if (!init || !constant(d) || !ts.isCallExpression(init) || init.expression.getText() !== 'require' ||
+          symbol(init.expression)?.valueDeclaration || !ts.isStringLiteral(init.arguments[0] ?? {})) continue
+      const names = ts.isObjectBindingPattern(d.name) ? d.name.elements.map(e => [(e.propertyName ?? e.name).text,e.name]) : [['*',d.name]]
+      importAt(d,init.arguments[0].text,names)
+    }
+  }
+
+  const ids = new Set()
+  walk(sf,n => {
+    const variable = ts.isVariableDeclaration(n)
+    const top = variable && ts.isSourceFile(n.parent.parent.parent)
+    if (!fn(n) && !(top && n.initializer && !fn(n.initializer) && ts.isIdentifier(n.name))) return
+    const assigned = ts.isBinaryExpression(n.parent) && ts.isPropertyAccessExpression(n.parent.left) &&
+      ['exports','module.exports'].includes(n.parent.left.expression.getText()) ? n.parent.left.name : undefined
+    const nameNode = n.name ?? (ts.isVariableDeclaration(n.parent) ? n.parent.name : assigned)
+    const name = nameNode?.getText() ?? (n.modifiers?.some(t => t.kind === ts.SyntaxKind.DefaultKeyword) ? 'default' : '<callback>')
+    const ref = nameNode && symbol(nameNode)
+    const site = location(n)
+    const outer = top || ts.isSourceFile(n.parent) ||
+      (ts.isVariableDeclaration(n.parent) && ts.isSourceFile(n.parent.parent.parent.parent))
+    const id = file + '#' + name + (outer ? '' : '@' + site.line + '.' + site.column)
+    if (ids.has(id)) {
+      flag(n,'ambiguous-link',module,'Multiple declarations for ' + name)
+      bindings.delete(ref)
+      return
+    }
+    ids.add(id)
+    const init = variable && unwrap(n.initializer)
+    const state = variable && constant(n) && ts.isNewExpression(init) && ts.isIdentifier(init.expression) &&
+      ['Map','Set','WeakMap','WeakSet'].includes(init.expression.text) && !symbol(init.expression)?.valueDeclaration
+    const kind = variable ? state ? 'state' : 'value' : 'function'
+    const doc = ref ? ts.displayPartsToString(ref.getDocumentationComment(checker)) : ''
+    const item = { ...site,id,name,kind,doc }
+    if (fn(n)) {
+      const signature = checker.getSignatureFromDeclaration(n)
+      if (signature) item.signature = checker.signatureToString(signature,n,ts.TypeFormatFlags.NoTruncation)
+    }
+    ir.symbols.push(item)
+    declarations.set(n,item)
+    if (ref && kind !== 'value' && !reassigned.has(ref) && !(ts.isVariableDeclaration(n.parent) && !constant(n.parent)))
+      bindings.set(ref,{ target:id,kind })
+    if (fn(n) && ts.isVariableDeclaration(n.parent) && constant(n.parent)) {
+      const alias = symbol(n.parent.name)
+      if (alias && !reassigned.has(alias)) bindings.set(alias,{target:id,kind})
+    }
+  })
+
+  function expose(name,target) {
+    const key = file + '#' + name
+    if (ir.exports[key]===target) return
+    ir.exports[key] = target
+    const decl = declarationsById.get(target)
+    if (decl) ir.providers.push({ ...decl,key:'source:' + key })
+  }
+  const declarationsById = new Map(ir.symbols.map(s => [s.id,s]))
+  const fileSymbol = checker.getSymbolAtLocation(sf)
+  if (fileSymbol) for (const exp of checker.getExportsOfModule(fileSymbol)) {
+    if (sf.commonJsModuleIndicator && exp.declarations?.some(d=>ts.isPropertyAccessExpression(d) ||
+        ts.isPropertyAssignment(d) || ts.isShorthandPropertyAssignment(d))) continue
+    const s = exp.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exp) : exp
+    const d = s?.valueDeclaration
+    const decl = declarations.get(d) ?? declarations.get(d?.initializer)
+    if (d && ts.isVariableDeclaration(d) && constant(d) && d.initializer && !fn(d.initializer)) {
+      const ref = shape(d.initializer)
+      if (ref.target && !ref.dynamic && !ref.chain.length) {
+        if (ref.targetFile) forward(d,ref.targetFile,ref.imported,exp.name)
+        else expose(exp.name,ref.target)
+        continue
+      }
+    }
+    if (decl && !reassigned.has(s) && !(ts.isVariableDeclaration(d) && !constant(d) && decl.kind==='function'))
+      expose(exp.name,decl.id)
+  }
+  for (const n of sf.statements) {
+    if (ts.isExportDeclaration(n) && !n.moduleSpecifier && !n.isTypeOnly) {
+      for (const spec of n.exportClause?.elements ?? []) {
+        const ref = bindings.get(checker.getExportSpecifierLocalTargetSymbol(spec))
+        if (!spec.isTypeOnly && ref?.targetFile && ref.imported!=='*')
+          forward(n,ref.targetFile,ref.imported,spec.name.text)
+      }
+    }
+  }
+  if (sf.commonJsModuleIndicator) {
+    const named = commonExports(ts,sf,ast,(n,message)=>flag(n,'mutable-alias',module,message))
+    for (const [name,value] of named) {
+      if (!value) continue
+      const decl = declarations.get(value)
+      if (decl) { expose(name,decl.id); continue }
+      const ref = shape(value)
+      if (ref.target && !ref.dynamic && !ref.chain.length) {
+        if (ref.targetFile) forward(value,ref.targetFile,ref.imported,name)
+        else expose(name,ref.target)
+      }
+    }
+  }
+
+  function edge(n,from,ref,kind,method) {
+    const site = { ...location(n),from }
+    if (ref.targetFile) {
+      ir.consumers.push({ ...site,key:'source:' + ref.target,targetFile:ref.targetFile,kind,...(method && {method}) })
+    } else if (kind === 'call') ir.calls.push({ ...site,to:ref.target })
+    else if (kind === 'reference') ir.references.push({ ...site,to:ref.target,context:'callback' })
+    else ir.accesses.push({ ...site,kind,binding:ref.target,method })
+  }
+  function candidates(ref) {
+    const s = declarationsById.get(ref.target)
+    return s ? [{ file:s.file,line:s.line,column:s.column,end:s.end,name:s.name,symbolId:s.id }] : []
+  }
+  function inspect(n,from) {
+    const data = shape(n), chain = data.chain, last = chain.at(-1)
+    const method = last?.name, direct = data.direct
+    const parent = n.parent
+    const nested = member(parent) && parent.expression === n && ts.isCallExpression(parent.parent)
+    const expression = n.getText().slice(0,360)
+    const subject = { kind:'call',effectBound:'may-call',...(data.target && {targetSymbol:data.target}),
+      ...(data.parameter && {parameter:true}),
+      ...(data.targetFile && {targetFile:data.targetFile}),...(data.possibleTargets && { possibleTargets:data.possibleTargets }) }
+    const state = data.kind === 'state'
+    const access = { ...subject,kind:'access',effectBound:'may-write' }
+    const reflection = ['eval','Function'].includes(data.root) && !data.target ||
+      ['Reflect','Proxy'].includes(data.root) && !data.local && !data.target ||
+      ['call','apply','bind'].includes(method) && data.target && !direct && chain.length===1
+    const staticCall = !data.dynamic && direct && data.target && !state && !ts.isNewExpression(n)
+    const knownMethod = ['set','delete','clear','add','get','has'].includes(method)
+    const storage = data.target && !direct && (state || data.targetFile) && chain.length === 1
+    let boundary
+    if (reflection) flag(n,'reflection',from,'Reflective target requires review',{subject})
+    else if (data.dynamic && !nested) {
+      const choices = data.closed && direct ? data.possibleTargets.flatMap(target=>candidates({target})) : []
+      const closed = choices.length>0 && choices.length===data.possibleTargets?.length
+      flag(n,chain.some(k => k.name === null) ? 'dynamic-key':'dynamic-dispatch',
+        from,'Target is selected at runtime',{subject:storage ? access:subject,candidates:choices,candidateSetClosed:closed})
+    }
+    else if (staticCall) edge(n,from,data,'call')
+    else if (storage && knownMethod) edge(n,from,data,['get','has'].includes(method) ? 'read' : 'write',method)
+    else if (!nested && (data.kind==='function' && data.target || data.targetFile && method==='()'))
+      flag(n,'dynamic-dispatch',from,'Method or returned callable is not the function itself',
+        {subject:{kind:'call',effectBound:'may-call',...(data.targetFile && {targetFile:data.targetFile})}})
+    else if (state && !nested) flag(n,'mutable-alias',from,'Unproven collection operation',{subject:access})
+    else if (!nested && (data.parameter || data.mutable || (!data.module && data.local))) {
+      boundary = { kind:data.mutable ? 'mutable-alias':'dynamic-dispatch',subject,
+        summary:'Open receiver or function parameter' }
+    } else if (!nested && data.module && (!data.targetFile || !staticCall)) boundary = { subject }
+    else if (!nested && (n.expression.kind === ts.SyntaxKind.ImportKeyword ||
+      data.root === 'require' && !ts.isStringLiteral(n.arguments?.[0] ?? {})))
+      flag(n,'dynamic-dispatch',from,'Dynamic module loading')
+    else if (!nested && data.root === 'require' && !constant(parent)) boundary = {subject}
+    else if (!nested && !data.target && !data.module && !data.local && !ts.isNewExpression(n) &&
+      !['Number','Math','Object','Array','String','Boolean','Error','JSON','console','Promise','Date','Symbol','require','Set','Map','BigInt','RegExp'].includes(data.root))
+      boundary = {subject}
+    anchor(n,'call-anchor',from,{ ...data,expression,nested,awaited:ts.isAwaitExpression(parent),
+      ...(boundary && {boundary}) })
+    for (const arg of n.arguments ?? []) {
+      if (!ts.isIdentifier(arg) && !member(arg)) continue
+      const binding = shape(arg)
+      if (binding.dynamic || binding.chain.length || !binding.target) continue
+      if (binding.targetFile) edge(arg,from,binding,'escape')
+      else if (binding.kind === 'function') {
+        edge(arg,from,binding,'reference')
+        flag(arg,'callback-escape',from,'Callback is passed as a value',{ candidates:candidates(binding),
+          subject:{ kind:'symbol',targetSymbol:binding.target,effectBound:'may-escape' } })
+      }
+      else if (binding.kind === 'state')
+        flag(arg,'mutable-alias',from,'Mutable collection passed by reference',
+          {subject:{kind:'access',targetSymbol:binding.target,effectBound:'may-escape'}})
+    }
+  }
+  function visit(n,from) {
+    const decl = declarations.get(n)
+    if (decl) {
+      const init = ts.isVariableDeclaration(n) && n.initializer
+      const annotations = (ts.getDecorators(n) ?? []).map(d => d.expression.getText())
+      anchor(n,'decl-anchor',from,{ name:decl.name,symbolId:decl.id,annotations,...(init && { value:shape(init) }) })
+      if (fn(n)) {
+        if ((ts.isArrowFunction(n) || ts.isFunctionExpression(n)) && ts.isCallExpression(n.parent))
+          flag(n,'callback-escape',from,'Inline callback passed to another function',
+            {subject:{ kind:'symbol',targetSymbol:decl.id,effectBound:'may-escape' }})
+        from = decl.id
+      }
+    }
+    if (ts.isCallExpression(n) || ts.isNewExpression(n)) inspect(n,from)
+    ts.forEachChild(n,child => visit(child,from))
+  }
+  visit(sf,module)
+  ir.dependencies = [...dependencies]
+  return ir
+}

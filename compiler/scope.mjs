@@ -4,8 +4,8 @@
 import { execFileSync } from 'node:child_process'
 import { lstatSync } from 'node:fs'
 import { posix } from 'node:path'
-import { adapters } from './facts.mjs'
-import { safePart, sourceDirectories } from './snapshot.mjs'
+import { builtin } from './plugins/builtin/index.mjs'
+import { safePart, sourceDirectories } from './core/snapshot.mjs'
 
 const [base, merge, ...projects] = process.argv.slice(2)
 if(!projects.length || new Set(projects).size!==projects.length) throw Error('Expected distinct analysis projects')
@@ -19,7 +19,7 @@ for(const project of projects){
     if(!lstatSync(dir).isDirectory()) throw Error('Expected directory without symbolic links: '+dir)
   }
 }
-const suffixes=new Set(adapters.flatMap(a=>a.extensions))
+const suffixes=new Set(builtin.flatMap(p=>p.manifest.extensions ?? []))
 const directories=sourceDirectories(process.env.INVARIA_SOURCES||'src')
 const projectsWithPrefix=projects.map(p=>p==='.'?'':p+'/')
 const selected=projectsWithPrefix.flatMap(p=>directories.map(d=>p+d+'/'))
@@ -29,6 +29,7 @@ const parts=new TextDecoder('utf-8',{fatal:true}).decode(raw).split('\0')
 if(parts.pop()!=='' || parts.length%2) throw Error('Incomplete Git change list')
 for(let i=0;i<parts.length;i+=2){
   const file=parts[i+1]
+  if(file.split('/').includes('.invaria')) throw Error('Do not commit local analyzer state (.invaria)')
   if(!projectsWithPrefix.some(p=>file.startsWith(p)) || selected.some(d=>file.startsWith(d))) continue
   const mode=/^:\d{6} (\d{6}) /.exec(parts[i])?.[1]
   if(!mode) throw Error('Unknown Git change record')

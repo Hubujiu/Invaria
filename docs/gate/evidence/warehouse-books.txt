@@ -1,9 +1,0 @@
-WRITE books ONLY via inventory · src/inventory/api.rb#ReserveBooks
-Never mutate src/ledger/data.rb#Books outside inventory. Run invaria check after editing.
-CALL src/orders/checkout.rb:5
-    Inventory.ReserveBooks(sku, qty)
-ENTRY src/inventory/api.rb:5-6
-  def self.ReserveBooks(sku, qty)
-    sku.between?(0, 1) && qty.positive? && self.Hold(sku, qty)
-WRITE via ReserveBooks → Hold src/inventory/api.rb:11
-    Ledger::Books[sku] -= qty

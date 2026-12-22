@@ -1,0 +1,18 @@
+{
+  "modules": {
+    "core": "compiler/core",
+    "model": "compiler/model",
+    "operations": "compiler/ops",
+    "commands": "compiler/commands",
+    "plugins": "compiler/plugins",
+    "web": "compiler/web",
+    "validation": ["compiler/eval", "compiler/test"],
+    "entry": ["compiler/*", "compiler/templates"]
+  },
+  "entities": {},
+  "forbidImports": {
+    "independentOperations": { "from": "compiler/ops/**", "to": "compiler/ops/**" },
+    "neutralLanguages": { "from": "compiler/plugins/builtin/languages/**", "to": "compiler/plugins/builtin/frameworks/**" },
+    "databaseOwner": { "from": "compiler/**", "to": "node:sqlite", "except": ["compiler/core/store.mjs"] }
+  }
+}

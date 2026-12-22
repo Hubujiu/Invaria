@@ -1,6 +1,0 @@
-WRITE stock ONLY via inventory · src/inventory/Api.java#Reserve
-Never mutate src/ledger/Data.java#Stock outside inventory. Run invaria check after editing.
-CALL src/orders/Checkout.java:9:26 [reflection inventory.Api.Reserve]
-ENTRY src/inventory/Api.java:7:5
-VIA src/inventory/Api.java:9:27 [dispatch inventory.Writer.debit]
-WRITE via Reserve → debit → Hold src/inventory/Api.java:15:9

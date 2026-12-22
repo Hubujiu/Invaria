@@ -1,0 +1,225 @@
+import { ensure, bySite, digest, hash, compare, siteOf, canonical, isObject } from './util.mjs'
+import { lineIndex, excerpt } from './snapshot.mjs'
+import { Site, Uncertainty, validate, LanguageIR, FrameworkIR, LinkedFacts } from './schema.mjs'
+
+const types = { language:LanguageIR, framework:FrameworkIR, linker:LinkedFacts }
+export const collections = ['symbols','imports','reexports','calls','accesses','references','anchors','resources','operations',
+  'uncertainties','parseErrors','skipped']
+export const irKeys = [...collections,'providers','consumers']
+export const invalid = (ok,message) => ensure(ok,'PLUGIN_CONTRACT',message)
+
+export function issue(kind, site, summary, options = {}) {
+  const { enclosing = site.from, subject, candidates = [], candidateSetClosed = false, origin, spelling, expression, code } = options
+  return { kind, site:siteOf(site), enclosing,
+    subject:subject ?? {kind:'call',effectBound:'may-call'},
+    reason:{ code:code ?? kind.replaceAll('-','_').toUpperCase(), summary, ...(expression && {expression}) },
+    evidence:{ candidates, candidateSetClosed, ...(origin && {origin}), ...(spelling && {spelling}) } }
+}
+
+// A failed or disabled link must preserve the original boundary, even when
+// there is no safe edge to add. A provider is only a hint for the reviewer.
+export function linkIssue(c, providers, message, kind='ambiguous-link', declarations) {
+  const escape = c.kind==='escape' || c.kind==='reference'
+  const target = providers.length===1 && providers[0]
+  const effect = {call:'may-call',read:'may-read',write:'may-write'}
+  const subject = {
+    kind:escape && target?.kind!=='state' ? 'symbol' : c.kind==='call' ? 'call' : c.resourceName ? 'resource' : 'access',
+    effectBound:escape ? 'may-escape' : effect[c.kind] ?? 'unknown-effect',
+    ...(target && {targetSymbol:target.id}), ...(c.targetFile && {targetFile:c.targetFile}),
+    ...(c.resourceName && {resourceName:c.resourceName})
+  }
+  const candidates = [], seen = new Set()
+  for (const p of providers) {
+    const key = [p.file,p.line,p.column].join(':')
+    if (seen.has(key)) continue
+    seen.add(key)
+    const s = declarations?.get(p.id)
+    const located = !declarations || s?.file===p.file && s.line===p.line && s.column===p.column
+    candidates.push({...siteOf(p),name:p.name ?? p.id,...(located && {symbolId:p.id})})
+    if (candidates.length===16) break
+  }
+  const row = issue(kind,c,message,{subject,candidates,expression:c.expression})
+  if (providers.length>candidates.length) {
+    row.subject.possibleTargets = [...new Set(providers.map(p=>p.id))]
+    row.evidence.setDigest = digest(providers.map(p=>[p.id,p.kind,p.signature,p.database,p.library]))
+  }
+  return row
+}
+
+export function sourceIndex(sources) {
+  const lines = new Map(), hashes = new Map()
+  function check(site) {
+    validate(Site,site,'site','PLUGIN_CONTRACT')
+    const { file, line, column, end = line } = site
+    invalid(Object.hasOwn(sources,file),'Unknown source ' + file)
+    if (!lines.has(file)) lines.set(file,lineIndex(sources[file]))
+    const index = lines.get(file)
+    invalid(line <= end && end <= index.count, 'Invalid range ' + file + ':' + line + '-' + end)
+    const { begin,stop } = index.span(line)
+    invalid(column <= stop - begin + 1,'Invalid column ' + file + ':' + line + ':' + column)
+    return index
+  }
+  function scopeHash(scope) {
+    const key = [scope.file,scope.line,scope.end].join(':')
+    if (!hashes.has(key)) {
+      const index = check(scope)
+      hashes.set(key,hash(excerpt(sources[scope.file],scope.line,scope.end ?? scope.line,index)))
+    }
+    return hashes.get(key)
+  }
+  function fileHash(file) {
+    if (!hashes.has(file)) hashes.set(file,hash(sources[file]))
+    return hashes.get(file)
+  }
+  return { check,scopeHash,fileHash,sources }
+}
+
+// Plugin authors may omit generated identities and fingerprints. The host always
+// binds the supplied evidence to the exact captured source, including for stdio.
+export function normalize(plugin, raw, index, symbols, variant) {
+  const { id, manifest:{ kind:layer } } = plugin
+  invalid(isObject(raw),id + ': expected an IR object')
+  const data = { ...raw }
+  if (data.uncertainties) {
+    invalid(Array.isArray(data.uncertainties),id + ': invalid uncertainties')
+    data.uncertainties = data.uncertainties.map(u => {
+      invalid(isObject(u) && isObject(u.reason) && isObject(u.subject) && isObject(u.evidence),id + ': incomplete uncertainty')
+      index.check(u.site)
+      const enclosing = u.enclosing ?? u.site.file + '#<module>'
+      const scope = symbols.get(enclosing)
+      invalid(scope ? scope.file === u.site.file && scope.line <= u.site.line && scope.end >= u.site.line :
+        enclosing === u.site.file + '#<module>',id + ': invalid enclosing symbol ' + enclosing)
+      const codeDigest = scope ? index.scopeHash(scope) : index.fileHash(u.site.file)
+      const identity = digest([variant,id,enclosing,u.kind,u.reason.code]).slice(0,16)
+      const row = { ...u, id:'unc_' + identity, layer, plugin:id, enclosing, codeDigest }
+      validate(Uncertainty,row,id,'PLUGIN_CONTRACT')
+      for (const loc of [...row.evidence.candidates,row.evidence.origin,row.evidence.spelling]) if (loc) index.check(loc)
+      return row
+    })
+  }
+  if (Array.isArray(data.parseErrors)) data.parseErrors = data.parseErrors.map(e => ({...e,plugin:id}))
+  validate(types[layer],data,id,'PLUGIN_CONTRACT')
+  for (const key of irKeys) for (const row of data[key] ?? []) {
+    index.check(row.site ?? row)
+    if (row.proof) for (const name of ['origin','spelling']) if (row.proof[name]) index.check(row.proof[name])
+  }
+  return data
+}
+
+export function emptyFacts(variant) {
+  return { schema:3, variant, files:[], exports:{}, ...Object.fromEntries(collections.map(key => [key,[]])) }
+}
+
+export function addFacts(facts, rows, plugin) {
+  for (const key of collections) for (const item of rows[key] ?? []) {
+    // Candidate enrichment happens after language parsing. Never write
+    // snapshot-dependent evidence back into a cached per-file IR.
+    const row = { ...item, plugin, ...(key==='uncertainties' && {evidence:structuredClone(item.evidence)}) }
+    if (['calls','accesses','references'].includes(key)) row.provenance = 'static'
+    facts[key].push(row)
+  }
+  for (const [name,target] of Object.entries(rows.exports ?? {})) {
+    invalid(!Object.hasOwn(facts.exports,name),'Duplicate export ' + name)
+    facts.exports[name] = target
+  }
+}
+
+export function validateFacts(facts) {
+  const symbols = new Map(), anchors = new Set()
+  const files = new Set(facts.files.map(f => f.file))
+  for (const s of facts.symbols) {
+    invalid(s.id.startsWith(s.file + '#') && !symbols.has(s.id) && !s.id.endsWith('#<module>'),'Invalid or duplicate symbol ' + s.id)
+    symbols.set(s.id,s)
+  }
+  for (const r of facts.resources) {
+    invalid(!symbols.has(r.id) || symbols.get(r.id).file === r.file,'Resource identity conflict ' + r.id)
+    if (!symbols.has(r.id)) symbols.set(r.id,r)
+  }
+  for (const [name,target] of Object.entries(facts.exports))
+    invalid(files.has(name.split('#')[0]) && symbols.has(target),'Unknown export ' + name + ' → ' + target)
+  for (const imp of [...facts.imports,...facts.reexports]) invalid(files.has(imp.target),'Unknown import ' + imp.target)
+  for (const a of facts.anchors) {
+    invalid(!anchors.has(a.id),'Duplicate anchor ' + a.id)
+    anchors.add(a.id)
+  }
+  for (const key of ['anchors','calls','accesses','references','operations']) for (const row of facts[key]) {
+    const source = symbols.get(row.from)
+    invalid(row.from === row.file + '#<module>' || (source?.file === row.file && source.kind === 'function'),
+      'Unknown caller ' + row.from)
+    if (key === 'calls' || key === 'references')
+      invalid(symbols.get(row.to)?.kind === 'function','Unknown function ' + row.to)
+    if (key === 'accesses')
+      invalid(['resource','state'].includes(symbols.get(row.binding)?.kind) ||
+        facts.resources.some(r => r.id === row.binding),'Unknown state ' + row.binding)
+  }
+  for (const u of facts.uncertainties) {
+    for (const c of u.evidence.candidates) if (c.symbolId) {
+      const target = symbols.get(c.symbolId)
+      invalid(target?.file === c.file && target.line === c.line && target.column === c.column,'Invalid candidate ' + c.symbolId)
+    }
+  }
+  return symbols
+}
+
+export function candidateIds(view,u) {
+  const ids = view.candidateSets?.[u.evidence.setDigest] ?? u.evidence.candidates.map(c=>c.symbolId)
+  return [...new Set([u.subject.targetSymbol,...ids].filter(Boolean))]
+}
+
+export function sealFacts(facts) {
+  // Resolve syntactic alternatives against the complete snapshot. These are
+  // review hints only and never become edges through candidate selection.
+  const exported = new Map()
+  for (const [key,id] of Object.entries(facts.exports)) {
+    const file = key.split('#')[0]
+    if (!exported.has(file)) exported.set(file,new Set())
+    exported.get(file).add(id)
+  }
+  const symbols = new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
+  const namespaces = new Map()
+  for (const u of facts.uncertainties) {
+    const { possibleTargets, targetFile, targetSymbol } = u.subject
+    if ((u.evidence.candidates.length || u.evidence.candidateSetClosed) && !(possibleTargets?.length>16)) continue
+    const alternatives = possibleTargets ?? (targetSymbol ? [targetSymbol] : exported.get(targetFile) ?? [])
+    // Bound only the preview. Scope, references and evidence drift need
+    // every alternative, including names re-exported through another module.
+    let set = namespaces.get(alternatives)
+    if (!set) {
+      const ids = [], candidates = [], seen = new Set()
+      for (const target of alternatives) {
+        const s = symbols.get(facts.exports[target] ?? target)
+        if (!s || !['function','state','resource'].includes(s.kind)) continue
+        const key = [s.file,s.line,s.column].join(':')
+        if (seen.has(key)) continue
+        seen.add(key)
+        ids.push(s.id)
+        if (candidates.length<16) candidates.push({ ...siteOf(s),symbolId:s.id,name:s.name })
+      }
+      set = {candidates}
+      if (ids.length>candidates.length) {
+        set.setDigest = digest([u.evidence.setDigest,ids.map(id=>[id,symbols.get(id).signature])])
+        set.candidateCount = ids.length
+        facts.candidateSets ??= {}
+        facts.candidateSets[set.setDigest] = ids
+      }
+      if (alternatives instanceof Set) namespaces.set(alternatives,set)
+    }
+    Object.assign(u.evidence,set)
+    if (possibleTargets?.length>16) {
+      u.subject = {...u.subject}
+      delete u.subject.possibleTargets
+    }
+  }
+  validateFacts(facts)
+  for (const key of collections) facts[key].sort(bySite)
+  facts.files.sort((a,b) => compare(a.file,b.file))
+  // Count occurrences within a scope, not line offsets. Moving a whole
+  // function leaves identities intact. Editing it invalidates every decision.
+  const counts = new Map()
+  for (const u of facts.uncertainties) {
+    const n = counts.get(u.id) ?? 0
+    counts.set(u.id,n+1)
+    u.id = 'unc_' + digest([u.id,n]).slice(0,16)
+  }
+  return canonical(facts)
+}

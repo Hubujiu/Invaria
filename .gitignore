@@ -1,12 +1,8 @@
 /.playwright-cli/
 /output/
 /orbit-shop/
-/Invaria-demo.zip
-/Invaria.html
 /node_modules/
+.invaria/
 __pycache__/
 *.pyc
-
-.invaria/
-
 /integrations/mcp/node_modules/

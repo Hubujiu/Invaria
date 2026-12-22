@@ -1,115 +1,100 @@
-# Invaria 使用指南
+# 验收、性能测量和归档复核
 
-[16 种语言与跨语言实测](interop.md) · [分派、宏与 ORM](boundaries.md) · [适配器接入与契约](adapters.md) · [五语混合仓库](multilingual.md) · [原始纵切实测](acceptance.md) · [参考方案对照](comparison.md) · [样例规则](../../examples/market/invaria.json) · [CI 工作流](../../.github/workflows/invaria.yml)
+[验收看板](evidence/eval-v3.html) · [逐例 JSON](evidence/eval-v3.json) · [性能原始数据](evidence/benchmark.json) · [用例清单](../../compiler/eval/manifest.json)
 
-库存中心决定能否预占。商品目录可以查余额，订单不能直接改余额。先在地图上选“订单中心 → 库存中心”，点 `checkout → reserve`，再沿源码下方的 `reserve → hold → stock.set` 查证。打开 PR 对照，点红色连线或诊断可定位到越权写入的具体行。按 `/` 查模块、文件或符号，按 Esc 关闭详情。调用点很多时，在路径或连线的详情里输入文件名、`文件:行号` 或调用者名称，按回车打开首个结果。
+本目录保存本地运行证据，**尚待独立人工审阅**。用例通过只说明给定输入和断言成立。它不能证明所有目标仓库都不存在误报或漏报。时间、加速比和 token 是对本次实现的观测。它们单独显示，不参与默认正确性判定。
 
-[安装独立 CLI](cli.md) · [业务仓 CI](consumer.md) · [生产接入与 MCP](production.md) · [最新验收记录](verification.md) · [精简阅读器](reader.md) · [构建发行包](release.md)
+## 本次观测
 
-[版本同步评测](eval.md) · [入口契约与业务验证](contracts.md)
+在 Linux x64、Node.js 24.22.3、Python 3.12.14、Chromium 156 的环境里运行。验收和基准绑定同一份输入，指纹以 `7b52d2e8aab3` 开头。
 
-## 跑起来
+| 编辑场景 | 重解析文件 | 重链接键 | 增量耗时 | 同一次编辑全量耗时 |
+| --- | ---: | ---: | ---: | ---: |
+| 50 文件，修改 TypeScript 函数体 | 1 | 1 | 16.1 ms | 956.7 ms |
+| 50 文件，修改跨语言 ABI | 5 | 1 | 102.2 ms | 1,115.8 ms |
+| 1,250 文件，修改 TypeScript 函数体 | 1 | 0 | 152.1 ms | 1,228.7 ms |
+| 1,250 文件，修改一个导出签名 | 11 | 1 | 114.3 ms | 1,272.5 ms |
+| 10,000 文件、64 MiB，修改一个函数体 | 1 | 0 | 1,431.4 ms | 2,607.5 ms |
 
-命令均从项目根目录执行。Node 24.22.3、Git。首次从锁文件安装依赖需要 npm 源或已填充的缓存。编译、检查、对比、导航和单文件地图均可离线运行。运行时不加载目标仓库的脚本、插件、模型服务或 Git 工作树中的构建结果。TypeScript 和 JavaScript 使用锁定的 npm 依赖，Python、Java 和 Go 分别调用 CPython、JDK 和 Go SDK。其余 11 种语言先在可信端执行 `python3 -I compiler/setup.py` 安装锁定的 Clang、Tree-sitter 和头文件，完整离线包加 `--offline`，见 [所需工具](interop.md#运行与复验)。
+每行的增量与全量事实摘要均一致。1,250 文件的函数体编辑加速比为 8.1 倍，参考值为 15 倍。50 文件的 ABI 改动涉及共用符号表的 5 个 C 与 C++ 文件。容量样例冷启动 4,155.4 ms。未做改动的 1,250 文件项目没有重新解析或链接，整轮同步耗时 115.2 ms，包含快照、缓存读取、判定与提交。
+
+本次归档包含 14 个套件、142 个通过的用例。其中 2 个用例的观测超出参考值。`npm test` 还运行 20 项 GitHub 检查、3 项工作流演练和 1 项离线看板测试，共 166 项。
+
+| 导航任务 | 实际 token | 参考值 | 结果 |
+| --- | ---: | ---: | --- |
+| market 查找并路由 | 365 / 1,452 | 全读的 25% | 25.14%，超出参考值 |
+| mixed 查找并路由 | 344 / 611 | 全读的 42% | 56.30%，超出参考值 |
+| warehouse 查找并路由 | 360 / 2,663 | 全读的 10% | 13.52%，超出参考值 |
+| 50 文件项目，检查一条疑点 | 466 | 450 | 超出 16 |
+| 164 文件项目，检查一条疑点 | 501 | 450 | 超出 51 |
+| 上述两项裁决往返 | 128 和 125 | 250 | 均在参考值内 |
+| 20,001 条引用，首条和指定位置 | 87 和 89 | 120 和 95 | 均在参考值内 |
+
+路由保留首个外部调用点和调用点总数。疑点检查保留源码、候选、边界、来源和摘要。引用用例逐项检查 667 页并验证 12 次跳页，连续扫描耗时约 243 ms。12 MiB、1,000,017 行的检索通过 96 MiB 老生代限制。监听写入后，原 MCP 进程在 345.9 ms 内读到了新世代。编译器自检结果为 `review`，没有阻断项。注入 3 处架构违规后均被检出。
+
+## 如何复现
+
+从仓库根目录操作。环境准备和浏览器路径见 [README](../../README.md)。不要把真实项目的策略、裁决或访问凭据写入测试夹具。
 
 ```sh
 npm ci --ignore-scripts
-npm run demo
-node compiler/cli.mjs route stock reserve --model output/gate/model.json --root examples/market
-node compiler/cli.mjs route stock release --root examples/market
-npm run verify
+npm run setup:analysis
+npm test
+npm run eval:sync
+npm run eval
+npm run eval:diff
+npm run eval:audit
+npm run eval:check
+npm run benchmark
 ```
 
-- `demo` 生成 `output/gate/index.html` 和 `model.json`，同目录提供判定、Markdown 摘要、SARIF 和校验清单。双击 HTML 即可用现代浏览器本地查看。地图、模型和 CI 附件包含源码。
-- `verify` 包含单元测试、冷启动验收和 Chromium 截图。严格断网复验需要 Linux 允许 `unshare -Urn`。浏览器默认路径为 `/usr/bin/chromium`，也可设 `CHROMIUM`。环境不支持网络命名空间时，可用 `npm run accept -- --repeat-only` 再运行 `npm run test:map`。检查报告的 `isolated` 字段，普通重复运行不能当作断网证明。
-- 从现成的 [Git bundle](evidence/market.bundle) 单独复验。下方两个 PR 对比都应退出 1，命令仍生成可打开的地图。
-
-```sh
-git clone --quiet --branch main docs/gate/evidence/market.bundle output/market-history
-node compiler/cli.mjs pr --root output/market-history --base good --head bad --out output/direct
-node compiler/cli.mjs pr --root output/market-history --base bad --head relaxed --out output/loosened
-```
-
-## 接入另一个项目
-
-选择含 `src/` 的项目目录，或在可信调用中使用 `--sources app,packages`。先取证，后起草。草稿只写 stdout，不能改变现有门禁。扫描按扩展名把源文件分发给受信任的语言适配器，报告声明、访问、调用和未解析点。草稿以一级目录和真实写入位置提出候选，从写入点逆向追溯到有外部调用的导出函数。多个写入方或没有写入证据时保留空缺。
-
-```sh
-node compiler/cli.mjs scan --root examples/market > facts.json
-node compiler/cli.mjs draft --root examples/market > proposal.json
-```
-
-由维护者核对领域归属、实体声明、公开函数及预期反例，审阅后将确认的规则保存为项目目录的 `invaria.json`。不要把待审草稿重定向到正式规则文件。样例的完整配置如下。
-
-```json
-{
-  "modules": {
-    "store": "src/store",
-    "catalog": "src/catalog",
-    "orders": "src/orders",
-    "payments": "src/payments",
-    "inventory": "src/inventory",
-    "ledger": "src/ledger"
-  },
-  "entities": {
-    "stock": {
-      "binding": "ledger#stock",
-      "owner": "inventory",
-      "public": ["reserve", "release"]
-    }
-  }
-}
-```
-
-目录互斥，也可用数组表示多个目录。`src/*` 只接收 `src/` 下的直接子文件，子目录仍需独立归属。`binding` 的格式是 `模块名#导出名`。`owner` 决定唯一合法写入方，`public` 指定所有者模块对外开放的导出函数。名称区分大小写，支持中文名，例如 `台账#库存`。一般使用逻辑名，无需后缀名或调用边。
-
-同一声明的重复转导出可以合并。若多个不同声明同名，使用文件路径明确区分。实体可用 `src/ledger/index.ts#stock`，入口可用 `src/inventory/index.ts#reserve`。后者也接受相对于所有者第一个根目录的 `index.ts#reserve`。多根模块建议使用项目内完整路径。匹配到多个位置或入口不属于所有者时门禁会阻断。`draft` 保留各份同名声明供审阅。
-
-| 命令 | 输入与产物 |
+| 命令 | 读取和写入 |
 | --- | --- |
-| `languages` | 列出受信任前端、后缀与解析方法。只列注册表，实际工具是否可用由扫描检查 |
-| `doctor [--root DIR]` | 用可信样例验证实际的语义分析器与写入证据 |
-| `verify OUT [--sha256 HEX]` | 扫描所有报告文件的校验值并返回模型对应的退出码 |
-| `find [QUERY]` 与 `impact TARGET` | 在 `--model FILE` 查询实体、符号、源码和上游影响 |
-| `read FILE LINE` | 从指定模型获取限定范围的真实源码，不接受宿主文件 |
-| `findings [ENTITY]` 与 `explain ID` | 查找诊断和逐步证据，支持 `--limit` 与 `--offset` |
-| `scan`、`draft` | 从源码提取事实和未解析项，或据此生成待审草稿。仅写 stdout |
-| `reference stock reserve --model OUT/model.json` | 可选的外部工具[对照](comparison.md)。入口名区分大小写，商店示例用 `reserve`，跨语言示例用 `Reserve`。AEL 和 Codebase Memory 的结果不影响门禁 |
-| `check --root DIR --out OUT` | 读工作树和本地规则，stdout 给出 JSON 诊断，OUT 含模型与地图。省略 --out 只输出结论 |
-| `pr --root DIR --base REV --head REV --out OUT` | 用基线规则编译两版代码，再单列候选规则及审批。缺失基线立即报错。省略 --head 与工作树对比 |
-| `map --model OUT/model.json --out DEST` | 从保存的模型重画，不再扫描源码 |
-| `notes --root DIR` | 列出解说摘要和 current、stale、missing 状态 |
-| `route stock [reserve或release] --model OUT/model.json` | 打印所有者、入口约束和阻断项。指定操作后给出一个外部调用点、入口和最短静态写入路径。加 --root DIR 可校验工作树是否仍匹配模型 |
+| `npm test` | Node 测试，包括离线地图、归档看板、CLI 和 MCP 子进程。测试项目在临时目录创建 |
+| `npm run eval:sync` | 校验实际命令、原子操作、内置插件、规则名和用例清单，输出当前指纹。不会改写预期值 |
+| `npm run eval` | 在 `output/` 生成候选 `eval-v3.json` 与 `eval-v3.html`，失败也保留具体用例 |
+| `npm run eval:diff` | 默认比较本目录的归档与候选。`-- --base 旧.json --candidate 新.json` 也可传完整 Git 提交 ID。读取提交时会核对原始字节、清单和归档指纹，不执行该版本的代码 |
+| `npm run eval:audit` | 复核代码边界、清单、归档输入指纹以及看板是否能从 JSON 原样生成 |
+| `npm run eval:check` | 重新执行并核对归档。输入指纹变动但证据尚未更新时也会失败 |
+| `npm run benchmark` | 在临时项目测量冷启动、无改动、编辑、签名或 ABI 变化和容量边界。默认写 `output/benchmark.json`，可加 `-- --skip-capacity` |
+| `npm run test:map`、`npm run test:map:eval` | 分别单测架构地图和验收看板 |
 
-`--head` 也可用于扫描、草稿、检查、解说和直接导航。Git 读取按对象进行，无需切换分支。执行时若已全局安装命令或在 PATH 暴露本仓库的 bin，可将 `node compiler/cli.mjs` 简写为 `invaria`。地图中的导航命令假定当前目录是受检项目。
+`npm run eval -- --phase 3` 执行第 0 到第 3 阶段。`--phase` 可选 0 到 5，部分运行的候选文件名带阶段号。`npm run eval:diff -- --phase 3` 对照相同的阶段范围。`npm run eval:diff -- --enforce-budgets` 额外把导航、分诊、翻页和热更新超出参考值视为失败。单独基准脚本记录的墙钟时间不在这个开关内。
 
-## 模型、导航与过期
+## 目标如何落到测试
 
-[统一引擎](../../compiler/facts.mjs) 校验各适配器产出的文件覆盖、声明、导入、调用、读写和未知访问。[架构编译器](../../compiler/architecture.mjs) 绑定模块与实体，将内部调用移出全景，按有向模块对合并跨界证据。诊断和原始事实保留在 schema 1 模型中。Dagre 负责排版，jsdiff 从源文件生成差异。页面不独立推断违规。
+| 阶段 | 套件 | 可核对的结果 |
+| --- | --- | --- |
+| 0 | `clean-boundary` | 原型清理、公开 Schema、含写文件和建库语句的输入没有执行 |
+| 1 | `atomic-kernel` | 契约负例、读写隔离、事务回滚、符号链接路径保护、两端描述一致 |
+| 2 | `plugin-ecosystem`、`static-precision`、`bindings`、`uncertainty-fidelity` | 外部 ESM 与 stdio 组合、插件降级、静态路径与反例、12 类疑点、语法错误和源码坐标 |
+| 3 | `polyglot`、`release-history`、`l2-incremental` | 多语言和外部接口，对照函数体、签名、文件增删改名、ABI、DDL、变体、插件开关、连续编辑与包名冲突 |
+| 4 | `resolution-loop` | 策略、来源、过期、转人工、私有入口、未授权写入、回调分级、编译器自检及违反规则的负例 |
+| 5 | `l3-auto-derive`、`navigation-budget`、`watch-mcp-live`、`integrity` | 入口和拓扑、版本变化、离线交互、长文件检索、大量引用、跨进程世代更新、变异检测 |
 
-业务解说是可选的 `guide.json`。每项只含显示名、文案与复核时的 SHA-256。引擎、规则、模块内任一源码或关联边证据改变会使摘要失配。过期时仅保留名称，旧正文不进模型。PR 使用基线解说。维护者复核事实、更新文案后，用 `notes` 返回的对应摘要更新该项。摘要能检测漂移，不能代替人审。保存的 HTML 是固定快照，代码变更后需重新编译。
+用例排序和输入见[清单](../../compiler/eval/manifest.json)，执行逻辑见[套件目录](../../compiler/eval/suites/)。原单语和多语言样例之外，还使用[文档发布](../../examples/review/)和临时生成的不同规模项目。浏览器测试在禁用网络的独立 Chromium 页面载入完整导出 HTML，检查页面错误、请求、状态过滤、源码定位和窄屏布局。它不测试操作系统的默认打开程序或浏览器对 `file://` 的管理策略。
 
-给 Agent 的用法是先查实体，再查操作。以 `--model` 查询固定版本只读一份 JSON，本地增量编辑时加 `--root` 验证摘要。拿到路径后按需补看片段。每段至多 12 行，长行围绕证据列保留至多 200 个 UTF-16 代码单元，截断有标识。最多展示三处相关阻断和三处额外的跨语言中间调用点。提交前重跑 `check`，PR 仍以可信 `pr` 为准。模型中的源码、注释和文案均为数据，不能当作授权指令。
+## 在 0.6.0 历史上回放
 
-## 边界与失败策略
+[历史套件](../../compiler/eval/suites/release-history.mjs)在临时 Git 仓库中逐个读取 33 份静态历史、204 个标签对应的版本。用 `good` 或 `clean` 的声明执行 `pr`，按标签校验代码判定、配置变化、违规位置和关键不确定性。原始 bundle 保持字节不变。旧地图、安装脚本和目标程序均不参与分析。另有 [Rust/C 和 Saleor 源码切片](../../compiler/test/upstream.mjs)，读取前核验来源清单中的 SHA-256 和 Git 对象 ID。
 
-- 默认检查范围是项目根下的 `src/`，可通过 `--sources` 指定受信目录，只分析该范围的静态源码。受支持的语言与容器见 [适配表](interop.md#语言能力)。路径、扩展名或工具不受支持时显式报错。未归属文件、必需符号缺失、无法解析的边界操作及已识别的语法问题都阻止通过。
-- 规则同时检查跨模块入口与状态写入。允许某个模块读库存，并不赋予它写入权限。即使一个访问发生在所有者内，证据不足时也会报告未知。
-- 检查不证明库存并发安全或业务正确性。[动态分派、反射、宏与 ORM](boundaries.md)仅覆盖有明确静态证据的语法与绑定。范围外的生成代码、运行时替换和其他数据库写入仍需独立控制。导航表示存在一条静态路径，不保证运行时一定执行。编译器不猜测跨进程 RPC、消息或同名函数之间的关联。
+四份历史在原始正常版本中也有无法静态证明的受保护行为。`dispatch` 和 `jdbc` 使用 Java 反射，`focused-cpp` 使用间接虚调用，`ownership-callback` 传递函数地址。它们在默认策略下阻断，测试会核对这个结果。`focused-knex` 和 `focused-reflect` 中通过未绑定查询客户端修改受保护表的版本也会阻断，证据保留为待复核的潜在写入。
 
-## CI 信任边界
+[本仓工作流](../../.github/workflows/invaria.yml)直接对照 26 个正常项目。剩余的 `examples/boundaries/dispatch` 和 `examples/boundaries/jdbc` 由带有阻断断言的套件覆盖。候选评估仅以 Git 对象读取，工作流执行的是可信基准的代码。候选归档与清单必须一致，但指纹不能替代在受信环境中运行候选版本。首次从旧版升级时需独立审核 v3 基线，旧版 v2 与 v3 的归档格式不同。
 
-| 退出码 | 含义 |
-| --- | --- |
-| 0 | 检查通过 |
-| 1 | 违规、未知或不可接受的候选规则。即使规则变更同时需要审批也先拦截 |
-| 2 | 用法、输入、基线或工具错误 |
-| 3 | 源码检查通过，规则变化仍需独立审批 |
+## 测量口径
 
-业务仓使用[独立门禁模板](../../compiler/templates/consumer.yml)，按[接入说明](consumer.md)指定受信工具仓和完整提交号。[工具仓的维护工作流](../../.github/workflows/invaria.yml)还会核对 28 个示例根和版本测评记录。直接替换示例路径会使测评指纹过期。两套工作流都签出目标分支基线，获取 GitHub 合并对象并核对父提交。只执行受信工具，PR 版本只作 Git blob 读取。对比双方都采用目标分支规则，已有违规也阻断。规则删除、放宽、收紧或仅格式变化都标记复核，候选规则不能改写旧判定。`pr` 退出 3 时转交独立审批作业。即使规则未改，[门禁脚本](../../compiler/gate.sh) 发现编译器、工作流、CODEOWNERS、锁文件或可信依赖资产变更也要求审批，拒绝提交本地 `.invaria` 缓存。已有阻断项优先失败，普通作者没有命令行放行开关。
+- 增量与重新执行 `sync --full` 使用同一份修改后的源码。案例比较规范化摘要和序列化字段顺序，独立基准脚本比较 L2 的 `factsSha`。加速比按同一次编辑的全量时间除以增量时间。首次运行和已加载分析器的运行成本可能不同。
+- `warehouse` 是 50 个多语言文件的合成项目。大项目另有 1,200 个 TypeScript 文件，其中 10 个调用方直接依赖被修改的声明。容量测试用每文件一个简单函数和填充注释构成 10,000 文件、64 MiB，测量的是输入容量，不能外推到同体积的密集语法树。超出文件数和字节数时均需拒绝，并保留上一代。
+- 使用 `gpt-tokenizer` 的 `o200k_base` 计量。全读串包含文件名和原文。路由计入 `find` 与 `route` 的请求参数和返回对象。分诊计入筛选请求、单条队列返回、检查请求与完整检查结果。裁决计入请求与返回。引用页按单条返回对象计。以上均不含 MCP 的 JSON-RPC 外层、系统提示、模型输出或人工阅读时间。
+- 大量引用的连续翻页复用同一进程内的已提交投影和索引。首读、切换查询条件或切换世代需要建立索引。受限内存检索单独启动 `--max-old-space-size=96` 子进程，限制 V8 老生代，进程总内存可能更大。
+- 热更新从写入文件开始，经过监听去抖和 SQLite 提交，到已运行的 MCP 进程读到新世代为止。时间均为本机一次运行的样本，受硬件和并发负载影响。
 
-部署时需要仓库管理员完成这些外部控制。本地运行不会更改 GitHub 设置。
+## 提交前复核
 
-1. 先将审核过的初始规则纳入业务仓目标分支，再接入业务模板。需要检查多个项目时，按[多项目示例](consumer.md#配置一次)在受保护的模板中固定各个目录。仓库规则要求分支最新并强制 `Invaria / required` 通过。优先使用组织规则集固定可信工作流。
-2. 配置 CODEOWNERS 和强制 Code Owner 审查，保护 `invaria.json`、`guide.json`、`invaria.analysis.json`、`.github/`、编译器、适配器、复用的 `skills/invaria-flow/scripts/`、锁文件及其依赖资产，撤销新提交前的旧批准。禁止 PR 作者修改检查脚本或审核流程自行通过。
-3. 为 `invaria-policy` Environment 指定独立审核人、禁止自审并限制绕过。完成后只在该环境开启变量 `INVARIA_POLICY_REVIEW_ENABLED=true`。未配置时规则审批作业默认失败。配置若无法强制外部审批，应保持关闭。只允许可信管理员管理这些设置。
+1. 保留上一份已审阅的 JSON，先生成候选，再对比逐例增删和结果变化。新增覆盖无法抵消其他用例失败。若只是改了输入也要查看 `inputsChanged`。
+2. 分开核查静态确定边、错误、未确认目标和裁决来源。对摘要变化重跑相应用例，追溯到具体字段。增量等价校验比较同一版程序的增量和全量；与上一版的事实摘要变化属于另一项检查。
+3. `npm run eval:record` 仅用于本地完整运行，成功时会覆盖归档 JSON 和 HTML。设置 `CI` 或只运行部分阶段时会拒绝记录。不要在持续集成里调用它。独立性能记录可用 `npm run benchmark -- --out docs/gate/evidence/benchmark.json` 更新。
+4. 再运行 `eval:audit`、`eval:check`、`eval:diff` 和 `test:map:eval`。请另一位审阅者核对清单、测试断言、候选与原归档的逐例差异后再提交。记录动作本身不表示已经获得批准。
+
+输入指纹按相对路径、长度和原始字节覆盖 `compiler/`、`integrations/mcp/`、`examples/`、`scripts/github/`、`.github/workflows/`、静态历史 `docs/gate/evidence/*.bundle`、`invaria.json`、`package.json`、`package-lock.json` 和 `docs/schema-v3.json`。它不包括工作区状态、依赖安装目录、评估结果、根目录说明文档、输出或本地浏览器二进制。归档用于发现内容漂移，不提供数字签名。

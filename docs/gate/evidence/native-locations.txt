@@ -1,9 +1,0 @@
-WRITE stock ONLY via inventory · src/inventory/api.cpp#Reserve
-Never mutate src/ledger/data.c#Stock outside inventory. Run invaria check after editing.
-BUILD default · checked default, fast
-INACTIVE · 2 conditional ranges in this build
-CALL src/orders/checkout.rs:23:9 [macro reserve! src/orders/checkout.rs:7]
-ENTRY src/inventory/api.cpp:14:11
-VIA src/inventory/api.cpp:18:12 [dispatch Writer::apply]
-VIA src/inventory/api.cpp:9:16
-WRITE via Reserve → apply → Hold src/inventory/hold.c:6:5 [macro DEBIT src/ledger/operations.h:6]
