@@ -1,12 +1,15 @@
 {
   "schema": 3,
   "phase": 5,
-  "inputs": "19352ace955e8467395e9385a40bd50e21360485509d90c8970f89c0ead164fa",
+  "inputs": "25a999202d95588c0e897275448e7b5179265e0eb73a5bb091227f7549fff1ef",
   "capabilities": {
     "commands": [
       "assumptions",
+      "bindings context",
+      "bindings generate",
       "bindings import",
       "bindings preview",
+      "bindings reviews",
       "capabilities",
       "check",
       "coverage",
@@ -122,10 +125,13 @@
       "snapshot.capture",
       "snapshot.head",
       "snapshot.restore",
+      "uncertainty.bindingContexts",
+      "uncertainty.bindingReviews",
       "uncertainty.confirm-risk",
       "uncertainty.dismiss",
       "uncertainty.escalate",
       "uncertainty.exportResolutions",
+      "uncertainty.generateBindings",
       "uncertainty.importBindings",
       "uncertainty.importResolutions",
       "uncertainty.previewBindings",
@@ -4171,8 +4177,8 @@
         "linked": 1
       },
       "metrics": {
-        "coldMs": 85.12646599998698,
-        "editMs": 25.059846999996807
+        "coldMs": 112.3149759999942,
+        "editMs": 32.08106699999189
       },
       "id": "l2-incremental/early-cutoff",
       "suite": "l2-incremental",
@@ -4465,7 +4471,7 @@
         "mutations": 3
       },
       "metrics": {
-        "files": 164,
+        "files": 178,
         "verdict": "review"
       },
       "id": "resolution-loop/self-analysis",
@@ -4623,7 +4629,7 @@
         "rules": 5,
         "callsBefore": 17,
         "callsAfter": 25,
-        "uncertainties": 440,
+        "uncertainties": 435,
         "resolved": 8,
         "partial": 2,
         "verdict": "review",
@@ -4639,6 +4645,84 @@
       "regression": "stale-miss",
       "id": "business-bindings/saleor-dispatch",
       "suite": "business-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": {
+        "readers": 2,
+        "dryRun": true
+      },
+      "id": "ai-bindings/isolated-inputs",
+      "suite": "ai-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "disputed",
+        "partial",
+        "blocked"
+      ],
+      "regression": "false-certainty",
+      "id": "ai-bindings/disputed-targets",
+      "suite": "ai-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "pending",
+        "resolved",
+        "pending"
+      ],
+      "regression": "provenance-leak",
+      "id": "ai-bindings/approval-boundary",
+      "suite": "ai-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": {
+        "reruns": 1,
+        "approved": 0
+      },
+      "regression": "stale-miss",
+      "id": "ai-bindings/unapproved-drift",
+      "suite": "ai-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "partial",
+        "stale",
+        "partial"
+      ],
+      "regression": "stale-miss",
+      "id": "ai-bindings/candidate-drift",
+      "suite": "ai-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": [
+        "abstained",
+        "proposed"
+      ],
+      "regression": "false-certainty",
+      "id": "ai-bindings/abstention-retry",
+      "suite": "ai-bindings",
+      "phase": 4,
+      "ok": true
+    },
+    {
+      "actual": {
+        "accepted": 0
+      },
+      "regression": "stale-miss",
+      "id": "ai-bindings/concurrent-generation",
+      "suite": "ai-bindings",
       "phase": 4,
       "ok": true
     },
@@ -4907,7 +4991,7 @@
         "firstTokens": 87,
         "positionTokens": 89,
         "routeTokens": 239,
-        "walkMs": 345.8652289999882
+        "walkMs": 379.3880449999706
       },
       "overBudget": false,
       "id": "navigation-budget/paging",
@@ -4937,7 +5021,7 @@
           "files": 50,
           "source": 2659,
           "inspect": 577,
-          "resolve": 132
+          "resolve": 129
         },
         {
           "sample": "fan-in",
@@ -4960,10 +5044,10 @@
         "cliMcp": true
       },
       "metrics": {
-        "commands": 51,
-        "saveToMcpMs": 368.7
+        "commands": 54,
+        "saveToMcpMs": 780.2
       },
-      "overBudget": false,
+      "overBudget": true,
       "regression": "live-generation-regression",
       "id": "watch-mcp-live/live-generation",
       "suite": "watch-mcp-live",

@@ -7,6 +7,7 @@ import { lift } from '../ops/l2/frameworks.mjs'
 import { link } from '../ops/l2/linkers.mjs'
 import { history, undo, exportResolutions } from '../ops/uncertainty/audit.mjs'
 import { previewBindings, importBindings } from '../ops/uncertainty/bindings.mjs'
+import { contexts, reviews, generate, prepareGeneration, reanalyze } from '../ops/uncertainty/generate.mjs'
 import { importResolutions } from '../ops/uncertainty/import.mjs'
 import { decisions, revalidate } from '../ops/uncertainty/decisions.mjs'
 import { seed, importPolicy, exportPolicy, setModule, setRule, setEntity, getPolicy } from '../ops/l1/policy.mjs'
@@ -24,8 +25,10 @@ const analyze = [diff,parse,lift,link]
 const refresh = [...compile,commit,summary]
 const inspect = [capture(),...analyze]
 const sync = [...inspect,persist,revalidate,...refresh]
-const bindingsInput = {src:string,ref:string,full:boolean,generationId:{type:'integer',minimum:0}}
-const syncInput = object({src:string,ref:string,full:boolean,initFromRepo:boolean})
+const bindingsInput = {src:string,ref:string,full:boolean,generationId:{type:'integer',minimum:0},
+  bindingIds:{type:'array',items:string,minItems:1,maxItems:512,uniqueItems:true}}
+const syncInput = {...object({src:string,ref:string,full:boolean,initFromRepo:boolean,reanalyze:boolean}),
+  not:{properties:{ref:{},reanalyze:{const:true}},required:['ref','reanalyze']}}
 const output = {out:string,format:choice('all','html','json','markdown','sarif')}
 const review = [capture('snapshot.base',a=>a.base),...analyze,...compile,remember,
   capture('snapshot.head',a=>a.head==='WORKTREE'?undefined:a.head ?? 'HEAD'),...analyze,...compile,compare,renderOptional,result]
@@ -54,7 +57,14 @@ const decisionHelp = {
 }
 
 const restore = [capture('snapshot.restore'),...analyze,persist]
+const synchronize = (name,description,steps,inputSchema)=>defineCommand({
+  name,description,steps,inputSchema,afterCommit:reanalyze
+})
 export const specs = [
+  direct('bindings context','按风险提取当前快照中待分析的位置、源码及候选符号',contexts),
+  direct('bindings reviews','查询每个位置最近一次 AI 独立复核记录及当时世代',reviews,['id']),
+  defineCommand({name:'bindings generate',description:'让两位 AI 独立分析，生成待批准的业务声明',
+    steps:[generate],inputSchema:generate.inputSchema,prepare:prepareGeneration}),
   command('bindings preview','预览业务绑定、待复核依据及对应的调用或读写位置，不提交变更',
     [...inspect,previewBindings],[],object(bindingsInput)),
   command('bindings import','显式采纳 invaria.bindings.json，按本次源码和业务依据生成可重验的裁决',
@@ -68,15 +78,15 @@ export const specs = [
     select:(step,work)=>step===reload ? !work.change.rebuild : !restore.includes(step) || work.change.rebuild }),
 
   ...navigation.map(({name,description,op,positionals}) => direct(name,description,op,positionals)),
-  command('sync','增量同步源码，发布一致的静态事实、架构判定与地图',[seed,...sync],[],syncInput),
-  command('check','同步、门禁判定及可选的报告发布',[seed,...sync.slice(0,-1),renderOptional,summary],[],
-    object({...syncInput.properties,...output})),
+  synchronize('sync','增量同步源码，发布一致的静态事实、架构判定与地图',[seed,...sync],syncInput),
+  synchronize('check','同步、门禁判定及可选的报告发布',[seed,...sync.slice(0,-1),renderOptional,summary],
+    {...syncInput,properties:{...syncInput.properties,...output}}),
   command('pr','按同一内部策略与基准分析配置比较 Git 快照，head 默认为 HEAD，亦可指定 WORKTREE',
     review,['base','head'],object({base:string,head:string,src:string,prefix:string,...output},['base'])),
   ...['export','render'].map(name=>command(name,'将已提交快照导出到指定文件或目录',
     [current,renderAll,exported],['out'],object({variant:string,...output}))),
-  command('watch','首次同步后持续监听工作区，由宿主去抖并发布新世代',[seed,...sync],[],
-    object({ src:string,initFromRepo:boolean,debounceMs:{...integer,maximum:10000} })),
+  synchronize('watch','首次同步后持续监听工作区，由宿主去抖并发布新世代',[seed,...sync],
+    object({ src:string,initFromRepo:boolean,reanalyze:boolean,debounceMs:{...integer,maximum:10000} })),
   direct('status','当前已提交的世代和分析配置',status),
   ...views.map(op => {
     const name = op.id.split('.').at(-1)

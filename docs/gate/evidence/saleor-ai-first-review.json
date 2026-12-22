@@ -1,0 +1,36 @@
+{
+  "id": "unc_3d0b296a586133b4",
+  "initialContextDigest": "d7b02ce8d18d791d768cffaf02d1e2834fd1893318cabfe4f42a0514982b322f",
+  "updatedContextDigest": "fda900d6eaf6bac6ed58d1ae0514a42d9ad5e273af675fd4c80e8cefcac2e6e1",
+  "unchangedContexts": 22,
+  "proposer": {
+    "effect": "unknown",
+    "targets": [],
+    "evidence": [
+      "saleor/checkout/complete_checkout.py#_reserve_stocks_without_availability_check",
+      "saleor/warehouse/models.py#Stock",
+      "saleor/warehouse/models.py#StockManager",
+      "saleor/warehouse/models.py#StockQuerySet.get_variants_stocks",
+      "saleor/warehouse/models.py#StockQuerySet.for_channel_and_country",
+      "saleor/warehouse/models.py#StockQuerySet.for_channel",
+      "saleor/warehouse/models.py#StockQuerySet"
+    ],
+    "complete": false,
+    "rationale": "两个库存查询分支都只按渠道、仓库和变体筛选。国家参数还要调用 CheckoutInfo 的方法，输入未给出该实现，无法排除求值时写入。后续批量创建预留记录另属一次操作。"
+  },
+  "reviewer": {
+    "effect": "unknown",
+    "targets": [],
+    "evidence": [
+      "saleor/checkout/complete_checkout.py#_reserve_stocks_without_availability_check",
+      "saleor/warehouse/models.py#Stock",
+      "saleor/warehouse/models.py#StockQuerySet.get_variants_stocks",
+      "saleor/warehouse/models.py#StockManager",
+      "saleor/warehouse/models.py#StockQuerySet.for_channel_and_country",
+      "saleor/warehouse/models.py#StockQuerySet.for_channel",
+      "saleor/warehouse/models.py#StockQuerySet"
+    ],
+    "complete": false,
+    "rationale": "库存管理器的两个分支都只构造筛选查询。但求值国家参数时会调用 CheckoutInfo.get_country，未提供其实现，无法排除该步骤的写入。后续批量创建预留是另一操作。"
+  }
+}

@@ -22,9 +22,10 @@ export function destination(root,name,allowedSetting) {
   return file
 }
 
-// Stage all bytes before publication. Each file is replaced by a same-directory
-// rename. Never remove an existing output tree or an unrelated neighbour.
-export function publish(files) {
+// Stage all bytes before publication. Recheck inputs after staging. When a
+// destination was absent, an exclusive link prevents concurrent creation
+// from being overwritten between verification and publication.
+export function publish(files,{verify,exclusive=false}={}) {
   const staged = []
   try {
     for (const [dest,body] of files) {
@@ -34,7 +35,14 @@ export function publish(files) {
       staged.push([tmp,dest])
       fs.writeFileSync(tmp,body,{flag:'wx',mode:0o600})
     }
-    for (const [tmp,dest] of staged) fs.renameSync(tmp,dest)
+    verify?.()
+    for (const [tmp,dest] of staged) {
+      if (!exclusive) fs.renameSync(tmp,dest)
+      else try { fs.linkSync(tmp,dest) } catch (error) {
+        ensure(error.code!=='EEXIST','SNAPSHOT_CHANGED','The output was created during publication')
+        throw error
+      }
+    }
     return staged.map(([,dest])=>dest)
   } finally {
     for (const [tmp] of staged) if (fs.existsSync(tmp)) fs.unlinkSync(tmp)

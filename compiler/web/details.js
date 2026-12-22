@@ -105,6 +105,7 @@ function resolutionInfo(u) {
   const reasons = {
     'code-changed':'包围代码已变化',
     'dependency-changed':'直接依赖已变化',
+    'review-superseded':'最新独立复核未确认原提案',
     'business-evidence-changed':'业务依据或直接调用方已变化',
     'binding-changed':'业务绑定已修改、移除或无法唯一匹配'
   }
@@ -112,6 +113,9 @@ function resolutionInfo(u) {
     el('div','inline',el('strong','',actor),tag(statusLabels[u.status],u.status==='stale'?'amber':'violet')),
     el('p','',r.rationale),
     binding && el('div','binding',row('业务绑定',binding.id),
+      binding.analysis && el('div','',row('提议者',binding.analysis.proposer),
+        row('独立复核者',binding.analysis.reviewer),
+        el('strong','','采纳时的复核意见'),el('p','',binding.analysis.reviewRationale)),
       binding.condition && row('声明条件',JSON.stringify(binding.condition)),
       u.status==='partial' && el('p','','仅补充候选，仍需复核其余可能。'),
       el('strong','','绑定目标'),[...(r.supplementalFacts.calls ?? []),...(r.supplementalFacts.accesses ?? [])]
@@ -168,6 +172,11 @@ function issueDetail(u,compact=false) {
     return mark(children,'detail',u.id)
   }
   children.append(el('h3','','复核命令'),commandHint('invaria uncertainty inspect '+u.id))
+  if (u.resolution?.business?.analysis) {
+    children.append(commandHint('invaria bindings reviews '+u.id))
+    if (u.status==='stale') children.append(el('p','subtle','先核对复核记录，按需重新生成。重新生成会调用已配置的模型。'),
+      commandHint('invaria bindings generate --ids '+u.id))
+  }
   if (u.resolution?.business) children.append(commandHint('invaria bindings preview'))
   if (!compact) {
     const action = ['pending','stale','escalated'].includes(u.status) ? 'resolve':'reopen'

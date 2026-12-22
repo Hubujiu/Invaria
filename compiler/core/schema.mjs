@@ -55,17 +55,21 @@ const ref = {...string,maxLength:2048}
 const refs = {...list(ref),uniqueItems:true,minItems:1,maxItems:64}
 const condition = {type:'object',minProperties:1,maxProperties:32,propertyNames:ref,
   additionalProperties:{anyOf:[ref,boolean,{type:'number'}]}}
+const analysis = object({
+  proposer:bindingId,reviewer:bindingId,reviewRationale:{...string,maxLength:4096},
+  answersDigest:sha,basisDigest:sha,declarationDigest:sha
+},['proposer','reviewer','reviewRationale','answersDigest','basisDigest','declarationDigest'])
 const binding = object({
   id:bindingId,variant:ref,from:{anyOf:[ref,refs]},uncertaintyId:Uncertainty.properties.id,
   expression:{...string,maxLength:4096},kind:choice('call','read','write'),target:ref,targets:refs,
-  complete:boolean,condition,evidence:refs,rationale:{...string,maxLength:4096}
+  complete:boolean,condition,evidence:refs,rationale:{...string,maxLength:4096},analysis
 },['id','from','kind','evidence','rationale'])
 const requires = key=>({properties:{[key]:{}},required:[key]})
 binding.oneOf = ['target','targets'].map(requires)
 binding.anyOf = ['expression','uncertaintyId'].map(requires)
 export const BusinessBindings = object({version:{const:1},bindings:{...list(binding),maxItems:512}},['version','bindings'])
 const business = object({
-  id:bindingId,complete:boolean,condition,evidence:refs,declarationDigest:sha,evidenceDigest:sha
+  id:bindingId,complete:boolean,condition,evidence:refs,declarationDigest:sha,evidenceDigest:sha,analysis
 },['id','complete','evidence','declarationDigest','evidenceDigest'])
 export const Resolution = fields({
   uncertaintyId: string, status: choice(...statuses),

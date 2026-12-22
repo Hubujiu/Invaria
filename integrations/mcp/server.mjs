@@ -15,7 +15,10 @@ const invalid = (code,message) => ({error:{code,message}})
 export function server(root,send) {
   const client = session(root,'ai',event=>send({jsonrpc:'2.0',method:'notifications/message',
     params:{ level:event.error?'error':'info',logger:'invaria',data:event.error ?? {
-      generationId:event.generationId,verdict:event.verdict,changed:event.diff.changed.length,removed:event.diff.removed.length } }}))
+      generationId:event.generationId,verdict:event.verdict,
+      ...(event.diff && {changed:event.diff.changed.length,removed:event.diff.removed.length}),
+      ...(event.reanalysis && {reanalysis:event.reanalysis.error ??
+        {counts:event.reanalysis.counts,written:event.reanalysis.written}}) } }}))
   async function respond(method,params) {
     if (method==='initialize') return { result:{
       protocolVersion:supported.includes(params.protocolVersion)?params.protocolVersion:supported[0],

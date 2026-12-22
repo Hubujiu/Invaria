@@ -611,6 +611,46 @@
             "evidenceDigest": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
+            },
+            "analysis": {
+              "type": "object",
+              "properties": {
+                "proposer": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,95}$"
+                },
+                "reviewer": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,95}$"
+                },
+                "reviewRationale": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S",
+                  "maxLength": 4096
+                },
+                "answersDigest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "basisDigest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "declarationDigest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "proposer",
+                "reviewer",
+                "reviewRationale",
+                "answersDigest",
+                "basisDigest",
+                "declarationDigest"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -764,6 +804,46 @@
                 "minLength": 1,
                 "pattern": "\\S",
                 "maxLength": 4096
+              },
+              "analysis": {
+                "type": "object",
+                "properties": {
+                  "proposer": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,95}$"
+                  },
+                  "reviewer": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,95}$"
+                  },
+                  "reviewRationale": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S",
+                    "maxLength": 4096
+                  },
+                  "answersDigest": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "basisDigest": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "declarationDigest": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "proposer",
+                  "reviewer",
+                  "reviewRationale",
+                  "answersDigest",
+                  "basisDigest",
+                  "declarationDigest"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [

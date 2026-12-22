@@ -119,6 +119,21 @@ node "$CLI" assumptions --root "$PROJECT" --rule OWNER_WRITE --entity stock
 
 过期后先核查最新预览，执行 `bindings import --generation-id "$GEN" --review-digest "$DIGEST"`。两个参数来自同一次预览。完整示例、字段说明和风险边界见[业务绑定指南](business-bindings.md)与[真实业务验证](business-validation.md)。
 
+### 可选的 AI 辅助分析
+
+初次调用前请阅读[模型配置、源码范围和传输说明](ai-provider.md)。以下命令在目标项目的根目录运行。两个分析者在互不共享答案的会话中查看同一处静态证据。
+
+| 命令 | 用途 |
+| --- | --- |
+| `bindings context --scope CROSS_BOUNDARY --effect may-write` | 从已同步的世代查看即将分析的源码片段、候选和截断标志，不请求模型 |
+| `bindings generate --ids ID1,ID2 --dry-run` | 只查看两份回答和对比结果，会请求模型，无配置写入 |
+| `bindings generate --limit 8 --concurrency 2` | 同时处理两个位置，把可用建议合并到业务配置中 |
+| `bindings reviews [ID]` | 查看最近一次分析的世代、两份意见、对比结果或错误代码 |
+| `bindings preview --binding-ids ID1,ID2` | 按声明 ID 选择待批准项。导入时使用相同的选择，以及本次预览的世代与摘要 |
+| `sync --reanalyze`、`check --reanalyze`、`watch --reanalyze` | 静态同步后，重新分析已变化的业务依据。生成结果需要重新批准 |
+
+模型功能默认关闭。普通 `sync`、`check`、`watch` 和 `pr` 可以在没有模型或密钥的环境中继续重验旧裁决。显式重分析不能与 `--ref` 一起使用。
+
 ## 从待复核到裁决
 
 ```sh

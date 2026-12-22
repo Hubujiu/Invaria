@@ -15,6 +15,37 @@ def signature(fn):
     return '(' + args + ')' + result
 
 
+def assignment_pairs(node, initializers):
+    """Preserve the shared RHS of chained stores and exact unpacking slots.
+
+    An opaque iterable still writes every attribute on the left. Its elements
+    cannot be used to prove new bindings.
+    """
+    def unpack(target, value):
+        if isinstance(target,ast.Starred):
+            yield from unpack(target.value,None)
+        elif isinstance(target,(ast.Tuple,ast.List)):
+            # A single-assignment tuple retains its slots. A list assigned
+            # earlier could have been mutated before the unpack.
+            if isinstance(value,ast.Name) and isinstance(initializers.get(value.id),ast.Tuple):
+                value = initializers[value.id]
+            items = value.elts if isinstance(value,(ast.Tuple,ast.List)) else []
+            slots = [None]*len(target.elts)
+            # Only fixed prefixes and suffixes are safe across a * spread.
+            limit = min(len(items),len(slots))
+            for order in (range(limit),range(-1,-limit-1,-1)):
+                for i in order:
+                    if isinstance(target.elts[i],ast.Starred) or isinstance(items[i],ast.Starred):
+                        break
+                    slots[i] = items[i]
+            for dest,source in zip(target.elts,slots):
+                yield from unpack(dest,source)
+        else:
+            yield target,value
+    for target in [node.target] if isinstance(node,ast.AnnAssign) else node.targets:
+        yield from unpack(target,node.value)
+
+
 def parse(data, _name):
     aliases, ambiguous, roots = module_index(data['paths'], data['roots'])
     modules = {name: file for file, names in aliases.items() for name in names}
@@ -38,6 +69,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
     scopes = {module: structure(tree)}
     dependencies = {}
+    module_aliases = {}
     out['syntax'] = dict(scopes=scopes, dependencies={})
 
     # A nested writer can invalidate a binding in its enclosing scope.
@@ -51,11 +83,13 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
         ident = f'{file}:{n.lineno}.{n.col_offset}:{kind}:{len(out["anchors"])}'
         out['anchors'].append({**at(n), 'kind':kind+'-anchor','id':ident,'from':caller,**values})
 
-    def problem(n, caller, kind, summary, target=None, effect='may-call'):
+    def problem(n, caller, kind, summary, target=None, effect='may-call', alternatives=None):
         category = 'symbol' if kind=='callback-escape' else 'access' if effect!='may-call' else 'call'
         subject = dict(kind=category, effectBound=effect)
         if target:
             subject['targetSymbol'] = target
+        if alternatives:
+            subject['possibleTargets'] = alternatives
         out['uncertainties'].append(dict(site=at(n), enclosing=caller, kind=kind, subject=subject,
             reason=dict(code=kind.upper().replace('-','_'), summary=summary, expression=src.expr(n)[:360]),
             evidence=dict(candidates=[], candidateSetClosed=False)))
@@ -113,7 +147,23 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             self.scope = Scope(src,node)
             self.is_class = isinstance(node,ast.ClassDef)
             self.bindings, self.initializers, self.defs = {}, {}, {}
+            self.receiver_names = {}
             self.masked = set()
+            # Keep both arms of a local dispatch visible to reviewers. These
+            # are candidates only, never synthetic calls or a closed set.
+            self.alternatives = {}
+            if isinstance(node,FUNCTIONS):
+                def named_assignments(body):
+                    return {s.targets[0].id:s.value.id for s in body
+                            if isinstance(s,ast.Assign) and len(s.targets)==1
+                            and isinstance(s.targets[0],ast.Name) and isinstance(s.value,ast.Name)}
+                for statement in node.body:
+                    if not isinstance(statement,ast.If) or not statement.orelse:
+                        continue
+                    yes, no = named_assignments(statement.body), named_assignments(statement.orelse)
+                    for key in yes.keys() & no.keys():
+                        if len(self.scope.names[key])==2 and key not in outer_writes:
+                            self.alternatives[key] = (statement.end_lineno,yes[key],no[key])
             counts = {k:len(v) for k,v in self.scope.names.items()}
             occurrences = {}
             for n in node.body:
@@ -125,18 +175,29 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                     item = self.defs[n] = declare(n,name,kind,exposed and counts[n.name]==1 and not n.decorator_list and n.name not in outer_writes)
                     if counts[n.name] == 1 and not n.decorator_list:
                         self.bindings[n.name] = dict(target=item['id'],kind=kind)
-                if isinstance(n,(ast.Assign,ast.AnnAssign)) and n.value:
-                    name = n.target if isinstance(n,ast.AnnAssign) else n.targets[0]
-                    if not isinstance(name,ast.Name) or counts[name.id] != 1 or name.id in outer_writes:
+                if not isinstance(n,(ast.Assign,ast.AnnAssign)) or n.value is None:
+                    continue
+                for name,value in assignment_pairs(n,self.initializers):
+                    if value is None or not isinstance(name,ast.Name) or counts[name.id] != 1 or name.id in outer_writes:
                         continue
-                    self.initializers[name.id] = n.value
+                    self.initializers[name.id] = value
+                    # a = b = build() evaluates build() once. Separate calls,
+                    # even with identical spelling, have distinct AST nodes.
+                    owner = self.receiver_names.setdefault(value,name.id)
                     if not parent:
-                        state = isinstance(n.value,(ast.Dict,ast.List,ast.Set)) or (
-                            isinstance(n.value,ast.Call) and dotted(n.value.func) in ('dict','set','list')
-                            and not self.scope.names.get(dotted(n.value.func)))
-                        item = declare(n,name.id,'state' if state else 'value',not name.id.startswith('_'))
+                        # An importer can use any exported alias for a factory
+                        # whose methods were replaced through another name.
+                        group = module_aliases.get(file+'#'+value.id) if isinstance(value,ast.Name) else None
+                        if group is None:
+                            group = module_aliases.setdefault(file+'#'+owner,[])
+                        group.append(file+'#'+name.id)
+                        module_aliases[file+'#'+name.id] = group
+                        state = isinstance(value,(ast.Dict,ast.List,ast.Set)) or (
+                            isinstance(value,ast.Call) and dotted(value.func) in ('dict','set','list')
+                            and not self.scope.names.get(dotted(value.func)))
+                        declare(n,name.id,'state' if state else 'value',not name.id.startswith('_'))
                         if state:
-                            self.bindings[name.id] = dict(target=item['id'],kind='state')
+                            self.bindings[name.id] = dict(target=file+'#'+owner,kind='state')
 
         def resolve(self, name, depth):
             if name in self.masked:
@@ -146,7 +207,17 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             if name in self.bindings:
                 return dict(root=name,chain=[],**self.bindings[name])
             if name in self.initializers and name not in self.scope.parameters:
-                return {**self.shape(self.initializers[name],depth+1),'alias':name}
+                initial = self.initializers[name]
+                value = {**self.shape(initial,depth+1),'alias':name}
+                if not self.parent:
+                    value['aliasTarget'] = file+'#'+name
+                # A plain copy shares its receiver. A subsequent call may
+                # refer both to an earlier alias and to its own return value.
+                if value.get('target') and value['chain']:
+                    bindings = value.setdefault('receiverBindings',[])
+                    if not bindings or not isinstance(initial,ast.Name):
+                        bindings.append(self.caller+':'+self.receiver_names.get(initial,name))
+                return value
             if name in self.scope.names:
                 origin, key = self.scope.names[name][0]
                 if origin == 'import':
@@ -184,10 +255,15 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                     value['chain'].append(dict(name=n.attr))
                 return value
             if isinstance(n,ast.Call):
-                value = self.shape(n.func,depth+1)
+                # Count receiver.method(...) as one step. Counting the call
+                # and the attribute twice truncates ordinary aliased chains.
+                value = self.shape(n.func,depth if isinstance(n.func,ast.Attribute) else depth+1)
                 chain = value['chain']
                 if not chain or 'args' in chain[-1]:
-                    chain.append(dict(name='()' if chain else value.get('imported',value['root']).split('.')[-1]))
+                    op = dict(name='()' if chain else value.get('imported',value['root']).split('.')[-1])
+                    if not chain:
+                        op['rootCall'] = True
+                    chain.append(op)
                 chain[-1].update(args=[self.argument(a,depth+1) for a in n.args],
                                  kwargs={k.arg or '**': self.argument(k.value,depth+1) for k in n.keywords})
                 return value
@@ -195,19 +271,54 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 return self.shape(n.value,depth+1)
             return dict(root=src.expr(n)[:160],chain=[],dynamic=True)
 
+        def receiver_returns(self,n):
+            # Distinguish the type of a normal return from the side effects
+            # of calling a method. No inference from annotations or names.
+            args = n.args.posonlyargs + n.args.args
+            if (not args or n.decorator_list or isinstance(n,ast.AsyncFunctionDef) or
+                    not isinstance(n.body[-1],ast.Return)):
+                return
+            receiver = args[0].arg
+            if len(self.scope.names[receiver]) != 1 or receiver in outer_writes:
+                return
+            paths = []
+            for stmt in ast.walk(n):
+                if stmt is not n and isinstance(stmt,(*FUNCTIONS,ast.ClassDef,ast.Yield,ast.YieldFrom)):
+                    return
+                if isinstance(stmt,ast.Attribute) and not isinstance(stmt.ctx,ast.Load) and dotted(stmt).startswith(receiver+'.'):
+                    return
+                if not isinstance(stmt,ast.Return):
+                    continue
+                value = stmt.value
+                if isinstance(value,ast.Call) and len(value.args)==2 and not value.keywords:
+                    fn = self.shape(value.func)
+                    if (fn.get('module')=='typing' and not fn.get('targetFile') and
+                        (fn.get('imported'),fn['chain']) in [('cast',[]),('typing',[dict(name='cast')])]):
+                        value = value.args[1]
+                chain = []
+                while isinstance(value,ast.Call) and isinstance(value.func,ast.Attribute):
+                    chain.append(value.func.attr)
+                    value = value.func.value
+                if not isinstance(value,ast.Name) or value.id != receiver:
+                    return
+                paths.append(chain[::-1])
+            return paths
+
         def visit_FunctionDef(self,n):
             if n not in self.defs:
                 problem(n,self.caller,'dynamic-dispatch','Conditional declaration')
                 return
             decl = self.defs[n]
-            anchor(n,'decl',self.caller,name=n.name,symbolId=decl['id'],annotations=[src.expr(a) for a in n.decorator_list])
+            child = Inspect(n,decl['id'],self.parent if self.is_class else self,decl['name']+'.')
+            paths = child.receiver_returns(n) if self.is_class else None
+            anchor(n,'decl',self.caller,name=n.name,symbolId=decl['id'],annotations=[src.expr(a) for a in n.decorator_list],
+                   **({'receiverReturns':paths} if paths else {}))
             for decorator in n.decorator_list:
                 if dotted(decorator) not in ('staticmethod','classmethod','property'):
                     problem(decorator,self.caller,'framework-lifecycle','Decorator can replace this declaration')
             for default in [*n.args.defaults,*n.args.kw_defaults]:
                 if default is not None:
                     self.visit(default)
-            child = Inspect(n,decl['id'],self.parent if self.is_class else self,decl['name']+'.')
             for stmt in n.body:
                 child.visit(stmt)
 
@@ -217,12 +328,26 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             if n not in self.defs:
                 return
             decl = self.defs[n]
-            attrs = {stmt.targets[0].id: self.argument(stmt.value,0) for stmt in n.body
-                     if isinstance(stmt,ast.Assign) and isinstance(stmt.targets[0],ast.Name)}
-            bases = [self.shape(b) for b in n.bases]
-            anchor(n,'decl',self.caller,name=n.name,symbolId=decl['id'],bases=bases,attributes=attrs,
-                   annotations=[src.expr(d) for d in n.decorator_list])
             child = Inspect(n,self.caller,self,decl['name']+'.')
+            # Keep class-local rebindings and method overrides visible to
+            # consumers of this declaration, including in other modules.
+            attrs = {}
+            for stmt in n.body:
+                if not isinstance(stmt,(ast.Assign,ast.AnnAssign)) or stmt.value is None:
+                    continue
+                for target,value in assignment_pairs(stmt,child.initializers):
+                    if value is not None and isinstance(target,ast.Name) and len(child.scope.names[target.id]) == 1:
+                        attrs[target.id] = child.argument(value,0)
+            bases = []
+            for b in n.bases:
+                base = self.shape(b)
+                if isinstance(b,ast.Subscript):
+                    base['genericOrigin'] = self.shape(b.value)
+                bases.append(base)
+            anchor(n,'decl',self.caller,name=n.name,symbolId=decl['id'],bases=bases,attributes=attrs,
+                   members=sorted(child.scope.names),dynamicClass=bool(n.keywords or n.decorator_list or
+                       n.name not in self.bindings or n.name in outer_writes or self.scope.star),
+                   annotations=[src.expr(d) for d in n.decorator_list])
             for stmt in n.body:
                 if isinstance(stmt,FUNCTIONS):
                     child.visit(stmt)
@@ -243,11 +368,26 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
         visit_ImportFrom = visit_Import
 
         def visit_Assign(self,n):
-            target = n.target if isinstance(n,ast.AnnAssign) else n.targets[0]
-            if n.value is not None and isinstance(target,(ast.Name,ast.Attribute)):
+            for target,value in assignment_pairs(n,self.initializers):
+                if n.value is None or not isinstance(target,(ast.Name,ast.Attribute)):
+                    continue
+                if value is None and isinstance(target,ast.Name):
+                    continue
                 name = dotted(target)
+                writes = []
+                if isinstance(target,ast.Attribute):
+                    ref = self.shape(target)
+                    if ref.get('receiverBindings'):
+                        writes.append(ref['receiverBindings'][-1])
+                    if ref.get('aliasTarget'):
+                        writes.extend(module_aliases.get(ref['aliasTarget'],[ref['aliasTarget']]))
+                    if ref.get('target') and not any('args' in part for part in ref['chain']):
+                        writes.append(ref['target'])
                 anchor(n,'decl',self.caller,name=name,symbolId=file+'#'+name,
-                       value=self.argument(n.value,0),expression=src.expr(n)[:360])
+                       value=self.argument(value,0),expression=src.expr(n)[:360],
+                       **({'moduleBinding':True} if not self.parent and not self.scope.star and
+                          value is not None and self.initializers.get(name) is value else {}),
+                       **({'mutates':writes} if writes else {}))
             self.generic_visit(n)
 
         visit_AnnAssign = visit_Assign
@@ -287,6 +427,50 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                     dependencies.setdefault(self.caller,set()).add(ref['targetFile']+'#'+n.attr)
             self.generic_visit(n)
 
+        # A builder and its eventual evaluation need separate sites. Only
+        # frameworks that can prove the receiver may turn these into effects.
+        def evaluation(self,n,operation):
+            if not isinstance(n,(ast.Name,ast.Attribute,ast.Call)):
+                return
+            ref = self.shape(n)
+            if not ref.get('target') or not ref['chain']:
+                return
+            ref.pop('kind',None)
+            anchor(n,'access',self.caller,evaluation=operation,effect='read',expression=src.expr(n)[:360],**ref)
+
+        def visit_For(self,n):
+            self.evaluation(n.iter,'__aiter__' if isinstance(n,ast.AsyncFor) else '__iter__')
+            self.generic_visit(n)
+
+        visit_AsyncFor = visit_For
+
+        def truth(self,n):
+            # A short-circuit expression returns its last operand unchanged
+            # unless the surrounding construct also needs a truth value.
+            if isinstance(n,ast.BoolOp):
+                self.truth(n.values[-1])
+            elif isinstance(n,ast.IfExp):
+                self.truth(n.body)
+                self.truth(n.orelse)
+            else:
+                self.evaluation(n,'__bool__')
+
+        def visit_If(self,n):
+            self.truth(n.test)
+            self.generic_visit(n)
+
+        visit_Assert = visit_IfExp = visit_While = visit_If
+
+        def visit_UnaryOp(self,n):
+            if isinstance(n.op,ast.Not):
+                self.truth(n.operand)
+            self.generic_visit(n)
+
+        def visit_BoolOp(self,n):
+            for value in n.values[:-1]:
+                self.truth(value)
+            self.generic_visit(n)
+
         def visit_Call(self,n):
             data = self.shape(n)
             if isinstance(n.func,ast.Attribute):
@@ -300,6 +484,13 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             method = data['chain'][-1]['name']
             target = data.get('target')
             root = data['root']
+            if (isinstance(n.func,ast.Name) and n.func.id==root and n.args and
+                root in ('list','tuple','set','len','bool','iter','sum','min','max','enumerate','sorted') and
+                not any(data.get(k) for k in ('local','target','module','alias','dynamic'))):
+                if root=='bool' and isinstance(n.args[0],(ast.BoolOp,ast.IfExp)):
+                    self.truth(n.args[0])
+                else:
+                    self.evaluation(n.args[0],root)
             direct = len(data['chain']) == 1 and (isinstance(n.func,ast.Name) or data.get('imported') == method)
             if not target and not data.get('local') and root in ('getattr','setattr','delattr','eval','exec','__import__','globals','locals','vars','hasattr'):
                 if isinstance(n.func,ast.Name):
@@ -307,8 +498,15 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                     problem(n.args[0] if n.args else n,self.caller,'reflection','Runtime attribute or code lookup',
                             subject,'may-write' if subject else 'may-call')
             elif data.get('dynamic'):
+                choices = []
+                branch = self.alternatives.get(root)
+                if branch and isinstance(n.func,ast.Name) and n.func.id==root and n.lineno>branch[0]:
+                    for name in branch[1:]:
+                        ref = self.resolve(name,0)
+                        if ref.get('kind')=='function' and not ref.get('chain') and ref.get('target'):
+                            choices.append(ref['target'])
                 problem(n,self.caller,'dynamic-key' if isinstance(n.func,ast.Subscript) else 'dynamic-dispatch',
-                        'Runtime callable selection',target)
+                        'Runtime callable selection',target,alternatives=sorted(set(choices)))
             elif target and direct and (data.get('targetFile') or data.get('kind') == 'function'):
                 edge(n,self.caller,data,'call')
             elif target and (data.get('targetFile') or data.get('kind')=='state') and len(data['chain']) == 1 and method in ('get','items','keys','values','update','pop','clear','append','add','setdefault'):
@@ -343,6 +541,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
         def visit_Subscript(self,n):
             data = self.shape(n.value)
+            if isinstance(n.ctx,ast.Load) and (not isinstance(n.slice,ast.Slice) or n.slice.step):
+                self.evaluation(n.value,'__getitem__')
             if data.get('target') and (data.get('targetFile') or data.get('kind')=='state') and not data['chain']:
                 edge(n,self.caller,data,'read' if isinstance(n.ctx,ast.Load) else 'write','[]')
             elif data.get('module') and data.get('alias'):
@@ -360,9 +560,11 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
         def visit_ListComp(self,n):
             previous = self.masked
             for generator in n.generators:
+                self.evaluation(generator.iter,'__aiter__' if generator.is_async else '__iter__')
                 self.visit(generator.iter)
                 self.masked = self.masked | {x.id for x in ast.walk(generator.target) if isinstance(x,ast.Name)}
                 for condition in generator.ifs:
+                    self.truth(condition)
                     self.visit(condition)
             if isinstance(n,ast.DictComp):
                 self.visit(n.key)

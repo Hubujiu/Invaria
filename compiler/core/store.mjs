@@ -34,6 +34,9 @@ const extensions = `
   CREATE INDEX IF NOT EXISTS reverse_reads ON query_reads(variant,kind,input_key,stage);
   CREATE TABLE IF NOT EXISTS analysis_state(id INTEGER PRIMARY KEY CHECK(id=1), profile TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS bindings_state(id INTEGER PRIMARY KEY CHECK(id=1), content TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS analysis_receipts(
+    uncertainty_id TEXT PRIMARY KEY, variant TEXT NOT NULL, record TEXT NOT NULL
+  ) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS op_log(
     seq INTEGER PRIMARY KEY, command_id INTEGER NOT NULL, gen_id INTEGER NOT NULL,
     command TEXT NOT NULL, op_id TEXT NOT NULL, actor TEXT NOT NULL, input TEXT NOT NULL,
@@ -110,6 +113,22 @@ function handles(db, root) {
   const read = Object.freeze({
     profile:() => JSON.parse(sql('SELECT profile FROM analysis_state').get()?.profile ?? '{}'),
     bindingsText:() => exists('bindings_state') ? sql('SELECT content FROM bindings_state').get()?.content ?? null : null,
+    reviewInputs() {
+      if (!exists('analysis_receipts')) return new Map()
+      return new Map(sql(`SELECT uncertainty_id,record->>'status' AS status,
+          record->>'published' AS published,record->>'inputDigest' AS inputDigest,
+          record->>'declarationDigest' AS declarationDigest FROM analysis_receipts`)
+        .all().map(row=>[row.uncertainty_id,row]))
+    },
+    reviews({id=null,variant=null,limit=12,offset=0}) {
+      if (!exists('analysis_receipts')) return {offset,total:0,items:[]}
+      const where = ' WHERE (? IS NULL OR uncertainty_id=?) AND (? IS NULL OR variant=?)'
+      const args = [id,id,variant,variant]
+      const total = sql('SELECT count(*) AS n FROM analysis_receipts'+where).get(...args).n
+      const rows = sql('SELECT record FROM analysis_receipts'+where+' ORDER BY uncertainty_id LIMIT ? OFFSET ?')
+        .all(...args,limit,offset)
+      return {offset,total,items:rows.map(row=>JSON.parse(row.record)),...(offset+limit<total && {nextOffset:offset+limit})}
+    },
     lexical(variant,file) {
       const row = sql("SELECT json_extract(payload_json,'$.ir.syntax.dependencies') AS deps FROM lang_facts WHERE variant=? AND item=?").get(variant,file)
       return row?.deps ? JSON.parse(row.deps) : undefined
@@ -257,6 +276,9 @@ function handles(db, root) {
       sql('INSERT INTO resolution_history(uncertainty_id,gen_id,record) VALUES(?,?,?)').run(id,latest().generationId + 1,
         undoOf ? JSON.stringify({...row,undoOf}) : encoded)
     },
+    receipt(row) {
+      sql('INSERT OR REPLACE INTO analysis_receipts VALUES(?,?,?)').run(row.id,row.variant,JSON.stringify(row))
+    },
     saveDurability(variant,{high,medium}) {
       sql('INSERT OR REPLACE INTO durability VALUES(?,?,?)').run(variant,high,medium)
     },
@@ -282,6 +304,9 @@ function handles(db, root) {
         if (kind === 'facts' && !build.facts) continue // policy and resolution changes never touch L2
         sql('INSERT OR REPLACE INTO ' + t + ' VALUES(?,?,?)').run(build.variant,next,JSON.stringify(build[kind]))
       }
+      // A temporary branch switch or a disabled variant can remove and
+      // restore the same ID. Retain its last review, including objections
+      // that must still block an older draft or decision archive.
       return latest()
     }
   })

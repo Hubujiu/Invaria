@@ -52,6 +52,8 @@ export function markdown({projections,review,snapshotSha}) {
           (b.condition?' · 声明条件 '+scrub(JSON.stringify(b.condition)):''),
           '  - 目标 '+targets.map(e=>scrub(e.to ?? e.binding)).join('、'),
           '  - 依据 '+b.evidence.map(scrub).join('、'))
+        if (b.analysis) lines.push('  - 提议者 '+scrub(b.analysis.proposer)+' · 独立复核者 '+
+          scrub(b.analysis.reviewer)+' · '+scrub(b.analysis.reviewRationale))
       }
     }
     lines.push('')
@@ -77,6 +79,7 @@ export function sarif({projections,review,prefix}) {
             properties:{action:d.action,provenance:d.provenance,truth:d.truth,staticTruth:d.staticTruth,assumptions:d.assumptions,...(d.entity && {entity:d.entity}),
               ...(u && {uncertaintyId:u.id,status:u.status,scope:u.scope,kind:u.kind,reason:u.reason}),
               ...(u?.resolution?.business && {bindingId:u.resolution.business.id,evidence:u.resolution.business.evidence}),
+              ...(u?.resolution?.business?.analysis && {analysis:u.resolution.business.analysis}),
               ...(u?.resolution?.staleReason && {staleReason:u.resolution.staleReason})}}
         })
       }

@@ -85,7 +85,7 @@ export const importResolutions = defineOp({
         if (row.business) {
           check(addsEdges,'Unexpected business declaration for ' + u.id)
           context ??= businessInputs({reuse:true,builds:[{facts}]},store)
-          checkBusinessRecord(row,u,facts,context)
+          checkBusinessRecord(row,u,facts,context,symbols)
         }
         const reason = driftReason(row,u,symbols,context,facts)
         ensure(!reason && !!row.boundAstDigest===!!u.astDigest && row.boundDependencyDigest===u.dependencyDigest,

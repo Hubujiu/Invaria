@@ -1,18 +1,20 @@
 # 验收、性能测量和归档复核
 
-[验收看板](evidence/eval-v3.html) · [逐例 JSON](evidence/eval-v3.json) · [性能原始数据](evidence/benchmark.json) · [Saleor 实测](../business-validation.md) · [用例清单](../../compiler/eval/manifest.json)
+[验收看板](evidence/eval-v3.html) · [逐例 JSON](evidence/eval-v3.json) · [性能原始数据](evidence/benchmark.json) · [Saleor 写入复核](../saleor-ai.md) · [Saleor 手工配置](../business-validation.md) · [用例清单](../../compiler/eval/manifest.json)
 
 本目录保存本地运行证据，**尚待独立人工审阅**。用例通过只说明给定输入和断言成立。它不能证明所有目标仓库都不存在误报或漏报。时间、加速比和 token 是对本次实现的观测。它们单独显示，不参与默认正确性判定。
 
 ## 本次观测
 
-在 Linux x64、Node.js 24.22.3、Python 3.12.14、Chromium 156 的环境里运行。验收、基准和 [Saleor 验证记录](evidence/business-saleor.json)绑定同一份输入，指纹以 `19352ace955e` 开头。
+在 Linux x64、Node.js 24.22.3、Python 3.12.14、Chromium 156 的环境里运行。当前验收的完整输入指纹见[逐例记录](evidence/eval-v3.json)的 `inputs`。独立性能基准和[手工业务记录](evidence/business-saleor.json)保留了 P0 自动化测试的测量值，输入指纹以 `19352ace955e` 开头。
 
-本次归档包含 21 个套件、197 个通过的用例。对照 `work` 的 `c8361c2`，原有 182 个用例全部保留，新增 15 个业务绑定用例。`npm test` 包含这些用例以及 GitHub 检查、工作流演练、离线看板、快照及裁决恢复测试，共 240 项通过。
+本次归档包含 22 个套件、204 个用例。对照 `work` 的 `c8361c2`，原有 182 个用例全部保留，新增 15 个业务绑定用例和 7 个 AI 复核用例。对照 P0 的 `59af3a5` 时，`business-bindings/saleor-dispatch` 的疑点总数从 440 降至 435。严格比较会将该字段变化列在 `stale-miss` 下。[按位置核对](../business-validation.md)确认移除的都是查询选项，管理器改动后仍有 10 个裁决过期。没有降低旧用例的断言或改变比较程序。
+
+本轮 `npm test` 的 295 个测试全部通过，未跳过测试。写入实验另有[固定的 223 个位置](../../compiler/test/saleor/may-write-sites.json)及[独立评分](evidence/saleor-ai.json)。离线测试重建各组预测和分数。全库复现需要指定本地 Saleor Git 目录。
 
 固定种子 `1795` 下，200 组增量序列共 1,309 步，含 158 次故障回滚。事实写入、裁决重验、世代提交、报告发布四个故障点分别覆盖 43、41、32、42 次。另有 10 组 53 文件的多语言序列，共 50 步，覆盖改名、平移、换行符和恢复。
 
-### 增量同步
+### 增量同步（P0 独立性能基准）
 
 | 编辑场景 | 重解析文件 | 重链接键 | 增量耗时 | 同一次编辑全量耗时 |
 | --- | ---: | ---: | ---: | ---: |
@@ -26,7 +28,7 @@
 
 1,250 文件项目没有改动时耗时 228.3 ms，包含快照、缓存读取、判定与提交。只改空行时耗时 142.4 ms，重解析 1 份源码，未重跑框架或链接器，复用 47 项配置与存根。
 
-### 复用解析进程
+### 复用解析进程（P0 独立性能基准）
 
 | 单文件编辑 | 每次启动进程的中位数 | 复用进程的中位数 | 加速比 |
 | --- | ---: | ---: | ---: |
@@ -38,7 +40,7 @@
 
 ### 导航与复核成本
 
-`navigation-budget/route` 和 `navigation-budget/triage` 两个用例超出参考值。两项在原 0.7.0 归档中也已超出。当前返回的结构与依赖摘要、静态结论、裁决后结论和假设 ID 会增加 token 成本。测量保留原请求和完整响应，参考值未变。
+`navigation-budget/route` 和 `navigation-budget/triage` 两个用例超出 token 参考值。两项在原 0.7.0 归档中也已超出。当前返回的结构与依赖摘要、静态结论、裁决后结论和假设 ID 会增加 token 成本。测量保留原请求和完整响应，参考值未变。另有 `watch-mcp-live/live-generation` 在本次归档时超过 500 ms 的时间参考值。
 
 | 导航任务 | 实际 token | 参考值 | 结果 |
 | --- | ---: | ---: | --- |
@@ -47,10 +49,12 @@
 | warehouse 查找并路由 | 374 / 2,663 | 全读的 10% | 14.04%，超出参考值 |
 | 50 文件项目，检查一条疑点 | 577 | 450 | 超出 127 |
 | 164 文件项目，检查一条疑点 | 611 | 450 | 超出 161 |
-| 上述两项裁决往返 | 132 和 130 | 250 | 均在参考值内 |
+| 上述两项裁决往返 | 129 和 130 | 250 | 均在参考值内 |
 | 20,001 条引用，首条和指定位置 | 87 和 89 | 120 和 95 | 均在参考值内 |
 
-引用用例逐项检查 667 页并验证 12 次跳页，连续扫描耗时约 346 ms。12 MiB、1,000,017 行的检索通过 96 MiB 老生代限制。监听写入后，原 MCP 进程在 368.7 ms 内读到了新世代。编译器自检结果为 `review`，没有阻断项。注入 3 处架构违规后均被检出。
+引用用例逐项检查 667 页并验证 12 次跳页，连续扫描耗时约 379 ms。12 MiB、1,000,017 行的检索通过 96 MiB 老生代限制。监听写入后，原 MCP 进程在 780.2 ms 内读到了新世代。该次归档与 Saleor 业务回放并行。编译器自检结果为 `review`，没有阻断项。注入 3 处架构违规后均被检出。
+
+随后 `eval:check` 重跑时，同一监听用例为 369.4 ms。另在有并行任务时交替测量 P0 和 P1 各五次，中位数分别为 551.2 ms 和 537.9 ms。未做空闲环境下的独立性能基准。以上结果不证明时延稳定达标。
 
 ## 如何复现
 
@@ -75,6 +79,7 @@ npm run benchmark
 | --- | --- |
 | `npm test` | Node 测试，包括离线地图、归档看板、CLI 和 MCP 子进程。测试项目在临时目录创建 |
 | `npm run test:business` | 校验固定的 Saleor 库存源码和许可证，调用 CLI 复现完整、部分和过期裁决。扩展样本与历史回放见 [Saleor 实测](../business-validation.md) |
+| `npm run test:saleor-ai -- --saleor <checkout>` | 从指定的本地 Git 库读取固定提交，全量分析 Saleor。逐份校验并回放两路意见，核对 223 处疑点的写入判断和目标，模拟审批并测试两类依据变化。见[复现说明](../saleor-ai.md#如何复现和解读) |
 | `npm run test:incremental` | 单独运行增量属性测试。可用 `--mixed` 切换至多语言项目。用 `--runs`、`--seed` 指定次数和种子，失败后带上 fast-check 给出的 `--path` 复现收缩后的序列 |
 | `npm run eval:sync` | 校验实际命令、原子操作、内置插件、规则名和用例清单，输出当前指纹。不会改写预期值 |
 | `npm run eval` | 在 `output/` 生成候选 `eval-v3.json` 与 `eval-v3.html`，失败也保留具体用例 |
@@ -94,7 +99,7 @@ npm run benchmark
 | 1 | `atomic-kernel`、`operation-history` | 契约负例、读写隔离、事务回滚、路径保护、存储升级、日志、撤销和导出 |
 | 2 | `plugin-ecosystem`、`static-precision`、`bindings`、`uncertainty-fidelity`、`workers`、`provider-packs` | 外部 ESM 与 stdio 组合、进程复用与故障恢复、框架规则、符号候选、静态路径与反例、12 类疑点、语法错误和源码坐标 |
 | 3 | `polyglot`、`release-history`、`l2-incremental`、`structural-drift`、`incremental-properties` | 多语言、结构和依赖漂移、两级早停、反向失效、ABI、DDL、变体、插件开关、随机多步差分和故障注入 |
-| 4 | `resolution-loop`、`business-bindings`、`reasoning` | 三值表、规则与路径假设、业务依据和调用方漂移、候选、归因、转人工、撤销、私有入口、未授权写入、回调分级、编译器自检及违反规则的负例 |
+| 4 | `resolution-loop`、`business-bindings`、`ai-bindings`、`reasoning` | 三值表、规则与路径假设、独立模型提案与复核、业务依据和调用方漂移、候选、归因、转人工、撤销、私有入口、未授权写入、回调分级、编译器自检及违反规则的负例 |
 | 5 | `l3-auto-derive`、`navigation-budget`、`watch-mcp-live`、`integrity` | 入口和拓扑、版本变化、离线交互、长文件检索、大量引用、跨进程世代更新、变异检测 |
 
 用例排序和输入见[清单](../../compiler/eval/manifest.json)，执行逻辑见[套件目录](../../compiler/eval/suites/)。原单语和多语言样例之外，还使用[文档发布](../../examples/review/)和临时生成的不同规模项目。浏览器测试在禁用网络的独立 Chromium 页面载入完整导出 HTML，检查页面错误、请求、状态过滤、源码定位和窄屏布局。它不测试操作系统的默认打开程序或浏览器对 `file://` 的管理策略。

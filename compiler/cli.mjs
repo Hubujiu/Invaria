@@ -111,6 +111,8 @@ export async function main(argv = process.argv.slice(2)) {
   } else {
     process.stdout.write(json(result))
     if (['check','pr'].includes(name) && result.verdict==='blocked') process.exitCode=1
+    else if ((name==='bindings generate' && result.counts.failed) ||
+      result.reanalysis?.error || result.reanalysis?.counts.failed) process.exitCode=2
   }
 }
 if (import.meta.main) main().catch(error=>{

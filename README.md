@@ -6,7 +6,7 @@ Invaria 把已证实的调用与读写、动态行为和解析错误分别记录
 
 [交接与设计](HANDOFF.md) · [命令和策略](docs/usage.md) · [业务绑定](docs/business-bindings.md) · [插件协议与边界](docs/plugins.md) · [业务仓门禁](docs/gate/consumer.md) · [验收和实测](docs/gate/README.md) · [Schema v3](docs/schema-v3.json)
 
-业务绑定基于 `work` 的 `c8361c2`，保留包版本 `0.7.0` 和 v3 协议。参见[架构说明](docs/architecture-0.7.md)和[已有状态库的升级说明](docs/usage.md)。
+业务绑定与可选的 AI 独立复核保留包版本 `0.7.0` 和 v3 协议。参见[架构说明](docs/architecture-0.7.md)和[已有状态库的升级说明](docs/usage.md)。
 
 ## 先看一个真实路径
 
@@ -52,6 +52,12 @@ node compiler/cli.mjs check --root "$PROJECT" --out output/invaria
 如果动态分派受允许列表、注册表或框架配置控制，可以在项目根目录写 [invaria.bindings.json](examples/bindings/invaria.bindings.json)。`bindings preview` 列出匹配位置、目标和依据。`bindings import` 显式写入可追溯的裁决。默认只增加候选，确认覆盖完整后才能用 `complete: true` 补充调用或读写。同步会重验业务依据，旧裁决失效后停止提供关系。
 
 按[业务绑定指南](docs/business-bindings.md)可复现一次从阻断、采纳到撤回的过程。[Saleor 实测](docs/business-validation.md)中，7 条配置覆盖 12 个动态位置，补入 13 条调用，另有 3 个位置只给候选。调整库存管理器后 10 个相关裁决过期，其他绑定继续有效。
+
+### 让 AI 起草业务声明
+
+先运行 `sync`，再用 `bindings context` 查看单个疑点会附带的源码。按[模型配置和复核指南](docs/ai-provider.md)配置两个独立会话后，`bindings generate` 并行分析同一份静态证据，把一致的正向候选写进同一个业务文件。生成不会自动批准。用 `bindings reviews` 查看两份意见，用 `bindings preview` 核对关系，再按预览摘要显式导入。默认关闭模型调用，`watch --reanalyze` 可在依据变化后重新分析。
+
+[Saleor 写入实验](docs/saleor-ai.md)固定了原来的 223 个疑点。Django 静态规则判明其中 200 处，两路 AI 为余下 23 处生成 [6 条写入候选](docs/gate/evidence/saleor-bindings.json)。其中 5 处文件存储目标仍不完整，17 条无写入意见继续待审。
 
 ## 验证改动
 

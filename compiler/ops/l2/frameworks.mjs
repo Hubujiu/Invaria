@@ -3,6 +3,12 @@ import { addFacts, invalid, normalize, issue } from '../../core/facts.mjs'
 import { coordinates } from '../../core/coordinates.mjs'
 import { layerCache, readPlugin } from '../../core/cache.mjs'
 import { digest, hash } from '../../core/util.mjs'
+import { builtin } from '../../plugins/builtin/index.mjs'
+
+// A built-in can request one more hop of parsed declarations. No file IO,
+// recursive expansion or language-specific import rules live in this stage.
+const dependencies = new Map(builtin.filter(p=>p.declarationDependencies)
+  .map(p=>[p.manifest.id,p.declarationDependencies]))
 
 // Dynamic argument excerpts are for display. Built-ins and pure anchor
 // rules inspect the argument kind and literal value, never that excerpt.
@@ -39,38 +45,43 @@ export const lift = eachBuild('l2.liftFrameworks', async (build,work,{store}) =>
     const consumed = new Set(), ids = new Set(ir.anchors.map(a => a.id))
     // Only the imported declarations are in the framework input. Their
     // structural changes therefore invalidate the right consumers as well.
-    const imported = ir.imports?.flatMap(dep =>
-      build.language.get(dep.target)?.ir.anchors.filter(a => a.kind === 'decl-anchor') ?? []) ?? []
+    const declarations = target => build.language.get(target)?.ir.anchors.filter(a=>a.kind==='decl-anchor') ?? []
+    const imported = ir.imports?.flatMap(dep=>declarations(dep.target)) ?? []
     const unchanged = low && !dirty.has(file)
     const all = [...ir.anchors,...imported]
     let relative, absolute
-    function logicalSites() {
-      if (!relative) {
-        const sites = coordinates()
-        const anchors = ir.anchors.map(sites.anchor), declarations = imported.map(sites.anchor)
-        relative = {sites,params:{file,language,anchors:ir.anchors,imported},
-          sha:anchorSha([language,anchors,declarations])}
-      }
-      return relative
+    function logicalSites(extra) {
+      if (!extra.length && relative) return relative
+      const selected = extra.length ? [...imported,...extra.flatMap(declarations)] : imported
+      const sites = coordinates()
+      const anchors = ir.anchors.map(sites.anchor), shapes = selected.map(sites.anchor)
+      const input = {sites,params:{file,language,anchors:ir.anchors,imported:selected},
+        sha:anchorSha([language,anchors,shapes])}
+      if (!extra.length) relative = input
+      return input
     }
     for (const plugin of work.catalog.frameworks) {
       if (!matches(plugin.manifest,language,all)) continue
       const { id } = plugin
       const q = cache.query(id,file)
+      const extra = dependencies.get(id)?.({file,anchors:ir.anchors,imported}) ?? []
       let output
       if (unchanged && q.previous) {
         output = q.get(true)
         build.stats.skippedFrameworkChecks++
         if (plugin.relative && Object.values(output).some(rows=>rows.length))
-          output = logicalSites().sites.materialize(output)
+          output = logicalSites(extra).sites.materialize(output)
         q.keep()
       } else {
         const options = readPlugin(q,plugin,build)
-        const input = plugin.relative ? logicalSites() : (absolute ??= {
+        const input = plugin.relative ? logicalSites(extra) : (absolute ??= {
           params:{file,language,ir,anchors:ir.anchors,imported},sha:digest([language,ir,imported])
         })
-        const params = q.read('anchors',file,input.params,'LOW',input.sha)
-        for (const dep of ir.imports ?? []) q.observe('declarations',dep.target)
+        // Equal shapes can come from different modules, including modules
+        // with no declarations yet. A hit must keep the same reverse reads.
+        const paths = [...(ir.imports ?? []).map(dep=>dep.target),...extra]
+        const params = q.read('anchors',file,input.params,'LOW',digest([input.sha,paths]))
+        for (const target of paths) q.observe('declarations',target)
         const source = plugin.sourceInput ? q.read('source',file,work.sources[file],'LOW',work.hashes[file]) : undefined
         output = q.get()
         if (output) {

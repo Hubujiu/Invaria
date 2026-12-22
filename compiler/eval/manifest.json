@@ -12,8 +12,11 @@
     ],
     "commands": [
       "assumptions",
+      "bindings context",
+      "bindings generate",
       "bindings import",
       "bindings preview",
+      "bindings reviews",
       "capabilities",
       "check",
       "coverage",
@@ -129,10 +132,13 @@
       "snapshot.capture",
       "snapshot.head",
       "snapshot.restore",
+      "uncertainty.bindingContexts",
+      "uncertainty.bindingReviews",
       "uncertainty.confirm-risk",
       "uncertainty.dismiss",
       "uncertainty.escalate",
       "uncertainty.exportResolutions",
+      "uncertainty.generateBindings",
       "uncertainty.importBindings",
       "uncertainty.importResolutions",
       "uncertainty.previewBindings",
@@ -437,6 +443,19 @@
         "pr-revalidation",
         "offline-evidence",
         "saleor-dispatch"
+      ]
+    },
+    {
+      "phase": 4,
+      "name": "ai-bindings",
+      "cases": [
+        "isolated-inputs",
+        "disputed-targets",
+        "approval-boundary",
+        "unapproved-drift",
+        "candidate-drift",
+        "abstention-retry",
+        "concurrent-generation"
       ]
     },
     {

@@ -11,12 +11,13 @@ function responseSchema(step,mode) {
   return {...record,anyOf:[success,errorResult]}
 }
 
-export function defineCommand({ name, description, inputSchema, steps, positionals = [], outputSchema, aliases = [], select }) {
+export function defineCommand({ name, description, inputSchema, steps, positionals = [], outputSchema, aliases = [], select,
+  prepare, afterCommit }) {
   ensure(/^[a-z][a-z0-9.-]*( [a-z][a-z0-9.-]*)*$/.test(name) && description && inputSchema &&
     steps?.length && steps.every(step => step.run), 'INVALID_COMMAND', 'Invalid command ' + name)
   const mode = steps.some(op => op.mode === 'write') ? 'write' : 'read'
   outputSchema ??= responseSchema(steps.at(-1).outputSchema,mode)
-  return Object.freeze({ name, description, inputSchema, outputSchema, steps, mode, positionals, aliases,select,
+  return Object.freeze({ name, description, inputSchema, outputSchema, steps, mode, positionals, aliases,select,prepare,afterCommit,
     tool:'invaria_' + name.replace(/[ .-]/g,'_') })
 }
 
@@ -42,9 +43,13 @@ export function createBus(specs) {
     const spec = lookup(name)
     ensure(spec, 'UNKNOWN_COMMAND', 'Unknown command ' + name)
     validate(spec.inputSchema, args, spec.name)
-    return transaction(root, spec.mode, async db => {
+    // Long-running model calls must never hold the SQLite writer. The write
+    // op verifies both the generation and worktree again before publishing.
+    const prepared = await spec.prepare?.(args,{...services,root,actor,
+      read:fn=>transaction(root,'read',db=>fn(db.read,db.root))})
+    const response = await transaction(root, spec.mode, async db => {
       const previous = db.read.latest().generationId
-      const ctx = { ...services, root:db.root, actor, args }
+      const ctx = { ...services, root:db.root, actor, args, prepared }
       const log = db.audit?.(spec.name,actor==='ai' ? 'ai' : args.actor ?? actor,args)
       let value = args
       for (const step of spec.steps) {
@@ -58,6 +63,7 @@ export function createBus(specs) {
       log?.finish()
       return result
     })
+    return spec.afterCommit ? spec.afterCommit(response,args,{...services,root,actor},dispatch) : response
   }
   function lookup(name) {
     if (name.startsWith('op ')) {

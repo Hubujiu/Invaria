@@ -151,6 +151,8 @@ JS
 
 内置框架覆盖 Node、Python 和 C 的 SQLite 客户端，Knex、Kysely、Drizzle、Django、SQLAlchemy、JDBC、Go SQL、rusqlite、ctypes、cgo、P/Invoke 和未绑定查询识别。具体支持的写法见[框架实现](../compiler/plugins/builtin/frameworks/)与[回归样例](../examples/)。运行 `node compiler/cli.mjs plugin list` 获取当前项目的准确清单。
 
+Django 规则沿解析出的模型、管理器、QuerySet 及可证明的别名追踪调用链。能确定接收者时，`using`、`prefetch_related`、`select_for_update` 等只构造查询，后者配置求值时的锁。`iterator` 计入读取路径，QuerySet 上的 `_raw_delete` 计入写入。终结方法返回值不能继续按 QuerySet 处理。覆盖求值钩子、运行时替换和无法追踪的自定义方法会保留疑点。类外动态赋值、第三方扩展和运行时信号仍可能超出静态证据范围。参见[正反例](../compiler/test/django-semantics.test.mjs)和 [Saleor 试验](saleor-ai.md)。
+
 ## 分析配置与缓存
 
 项目根的 `invaria.analysis.json` 只声明分析参数。示例见[条件编译变体](../examples/boundaries/native/invaria.analysis.json)。每次同步都产生 `default`，再按 `variants` 名称合并同名变体。最多 32 个额外变体。`clang.variants` 的内容覆盖 `defines`，`rust.variants` 可覆盖 `features`。`ecmascript.paths` 接受从别名到仓库相对路径候选列表的映射。显式设置的内部插件配置最后覆盖对应的顶层键。

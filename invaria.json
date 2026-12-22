@@ -1,6 +1,7 @@
 {
   "modules": {
     "core": "compiler/core",
+    "ai": "compiler/ai",
     "model": "compiler/model",
     "operations": "compiler/ops",
     "commands": "compiler/commands",

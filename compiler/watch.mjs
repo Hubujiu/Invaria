@@ -7,11 +7,29 @@ import { failure } from './core/util.mjs'
 
 // Only watch selected source directories. Include a shallow parent watch to
 // notice a root being renamed or created, but never crawl dependency trees.
-export function observe(root, roots, notify, debounceMs = 100, actor = 'human', pool) {
+export function observe(root, roots, notify, debounceMs = 100, actor = 'human', pool, initial, analysts) {
   const listeners = new Map()
-  let closed = false, timer, running = false, dirty = false
+  let closed = false, timer, running = false, dirty = false, active
+  // Start after subscribing. A later save cancels the previous inference
+  // without blocking expiry or the next static generation.
+  async function analyze({generationId,verdict}) {
+    if (!initial || closed || dirty) return
+    active?.abort()
+    const controller = active = new AbortController()
+    const {signal} = controller
+    try {
+      const reanalysis = await bus.dispatch('bindings generate',{generationId,staleOnly:true,limit:512},
+        {root,actor,signal,analysts})
+      if (!signal.aborted && reanalysis.total) notify({generationId,verdict,reanalysis})
+    } catch (error) {
+      if (signal.aborted) return
+      if (error.code==='SNAPSHOT_CHANGED') schedule()
+      else notify({generationId,verdict,reanalysis:failure(error)})
+    }
+  }
   function schedule() {
     if (closed) return
+    active?.abort()
     dirty = true
     clearTimeout(timer)
     timer = setTimeout(flush,debounceMs)
@@ -25,6 +43,7 @@ export function observe(root, roots, notify, debounceMs = 100, actor = 'human', 
       const sync = () => bus.dispatch('sync',{src:roots.join(',')},{root,actor})
       const result = await (pool ? pool.run(sync) : sync())
       if (!closed) notify(result)
+      void analyze(result)
     } catch (error) {
       if (!closed) notify(failure(error))
     } finally {
@@ -70,30 +89,34 @@ export function observe(root, roots, notify, debounceMs = 100, actor = 'human', 
   }
   function close() {
     closed = true
+    active?.abort()
     clearTimeout(timer)
     for (const listener of listeners.values()) listener.close()
     listeners.clear()
   }
   try { refresh() } catch (e) { close(); throw e }
+  if (initial) setImmediate(()=>analyze(initial))
   return close
 }
 
 // CLI and MCP own the lifetime of a subscription, while every analysis
 // including the initial pass is an ordinary command on the shared bus.
-export function session(root,actor,notify) {
+export function session(root,actor,notify,{analysts}={}) {
   const pool = new WorkerPool()
   let stop
   return {
     pool,
     async invoke(name,args) {
       try {
-        const result = await pool.run(()=>bus.dispatch(name,args,{root,actor}))
+        const watching = bus.lookup(name)?.name==='watch' && args.reanalyze===true
+        const input = watching ? {...args,reanalyze:false} : args
+        const result = await pool.run(()=>bus.dispatch(name,input,{root,actor,analysts}))
         if (['plugin remove','plugin disable'].includes(bus.lookup(name).name))
           pool.release(result.change.before.source)
         if (bus.lookup(name).name==='undo' && result.change.retired) pool.release(result.change.retired)
         if (bus.lookup(name).name === 'watch') {
           stop?.()
-          stop = observe(root,result.roots,notify,args.debounceMs,actor,pool)
+          stop = observe(root,result.roots,notify,args.debounceMs,actor,pool,watching && result,analysts)
         }
         return result
       } catch (error) { return failure(error) }

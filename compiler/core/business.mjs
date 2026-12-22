@@ -1,6 +1,6 @@
 import { BusinessBindings, validate } from './schema.mjs'
 import { digest, ensure, group, stable, strictJSON } from './util.mjs'
-import { dependencyDigests, staticCandidates } from './facts.mjs'
+import { dependencyDigests, evidenceDigest, staticCandidates } from './facts.mjs'
 
 const check = (ok, message) => ensure(ok,'INVALID_BINDINGS',message)
 const origins = rule => [rule.from].flat()
@@ -31,14 +31,16 @@ export function businessContext(text,hashes) {
 
 // A policy edit or undo reuses committed inputs. PR comparisons and fresh
 // syncs must use *their own* snapshot, including absence of the file.
-export function businessInputs(work,store) {
+export function businessInputs(work,store,prepare=false) {
   if (!work.business) {
     const text = work.reuse ? store.bindingsText() : work.bindingsText
-    work.business = businessContext(text,text == null ? undefined : work.reuse ? store.files() : work.hashes)
+    work.business = businessContext(text,text == null && !prepare ? undefined : work.reuse ? store.files() : work.hashes)
+    if ([...work.business.rules.values()].some(rule=>rule.analysis))
+      work.business.reviewInputs = store.reviewInputs()
     // A guard can keep its body and still change meaning when an imported
     // constant changes. Reuse the exact L2 dependency calculation on its
     // original graph, even when comparing projections containing extra edges.
-    if (work.business.rules.size) for (const {facts,lexical} of work.builds) {
+    if (work.business.rules.size || prepare) for (const {facts,lexical} of work.builds) {
       const cache = lexical ?? new Map()
       work.business.direct.set(facts.variant,dependencyDigests(facts,file=>{
         if (!lexical && !cache.has(file)) cache.set(file,store.lexical(facts.variant,file))
@@ -93,13 +95,51 @@ function matches(rule,u) {
     (!rule.expression || u.reason.expression===rule.expression)
 }
 
+export function bindingsFor(context,u,variant) {
+  return (context.selectors.get(u.enclosing) ?? []).map(s=>s.rule)
+    .filter(rule=>(rule.variant ?? 'default')===variant && matches(rule,u))
+}
+
+// A generated proposal may wait for review across several syncs. Seal its
+// inputs before it is accepted, when no resolution yet exists to expire.
+// These hashes detect drift, not reviewer identity or authorship.
+export function proposalBasis(rule,u,facts,symbols,context) {
+  const evidence = evidenceHash(rule,u,facts,symbols,context)
+  if (!evidence) return
+  return digest([u.id,u.astDigest ?? u.codeDigest,u.dependencyDigest,
+    evidenceDigest(u,{},symbols),staticCandidates(facts,u),evidence])
+}
+
+export function managedProposal(rule) {
+  const {analysis,...body} = rule
+  if (!analysis || !rule.uncertaintyId || rule.id!=='ai.'+rule.uncertaintyId ||
+      typeof rule.from!=='string' || analysis.proposer===analysis.reviewer) return false
+  const {declarationDigest,...meta} = analysis
+  return declarationDigest===digest([body,meta])
+}
+
+export const requiresHuman = (rule,u) => !!rule.analysis && !!rule.complete &&
+  (!u.evidence.candidateSetClosed || rule.kind==='write')
+
+// A local review can disagree with an earlier draft even after the source
+// was restored byte-for-byte. A clean checkout has no local opinions and
+// still verifies the declaration and its evidence against its own snapshot.
+export const superseded = (rule,receipt) => !!(rule.analysis && receipt &&
+  (!receipt.published || receipt.declarationDigest && receipt.declarationDigest!==rule.analysis.declarationDigest))
+
+export function checkLatestReview(rule,context) {
+  ensure(!superseded(rule,context.reviewInputs?.get(rule.uncertaintyId)),
+    'STALE_PROPOSAL',rule.id+': superseded by a later review; regenerate before approval')
+}
+
 export function businessDrift(business,u,facts,symbols,context) {
   const rule = context?.rules.get(business.id)
   if (!rule || !facts || business.declarationDigest!==digest(rule)) return 'binding-changed'
-  const selected = (context.selectors.get(u.enclosing) ?? [])
-    .filter(s=>(s.rule.variant ?? 'default')===facts.variant && matches(s.rule,u))
+  // Undo can restore an earlier approval without going through import.
+  if (superseded(rule,context.reviewInputs?.get(u.id))) return 'review-superseded'
+  const selected = bindingsFor(context,u,facts.variant)
   const scope = index(context,facts).issues.get(u.enclosing) ?? []
-  if (selected.length!==1 || selected[0].rule!==rule || scope.filter(hit=>matches(rule,hit)).length!==1)
+  if (selected.length!==1 || selected[0]!==rule || scope.filter(hit=>matches(rule,hit)).length!==1)
     return 'binding-changed'
   if (business.evidenceDigest!==evidenceHash(rule,u,facts,symbols,context)) return 'business-evidence-changed'
 }
@@ -121,15 +161,23 @@ function select(rule,from,facts,context) {
   return u
 }
 
-export function* selectedBindings(context,builds) {
+export function* selectedBindings(context,builds,bindingIds,orphaned) {
+  const selected = new Set(bindingIds)
+  for (const id of selected) check(context.rules.has(id),'Unknown binding '+id)
   const seen = new Set()
   for (const rule of context.rules.values()) {
+    if (selected.size && !selected.has(rule.id)) continue
     const variant = rule.variant ?? 'default'
     const facts = builds.find(b=>b.variant===variant)?.facts
+    if (orphaned && !selected.size && managedProposal(rule) &&
+        (!facts || !index(context,facts).issues.get(rule.from)?.some(u=>matches(rule,u)))) {
+      orphaned.push(rule.id)
+      continue
+    }
     check(facts,rule.id+': unknown build variant '+variant)
     for (const from of origins(rule)) {
       const u = select(rule,from,facts,context)
-      check(!seen.has(u.id),'Multiple bindings for '+u.id+'; use targets for alternatives')
+      check(!seen.has(u.id) && bindingsFor(context,u,variant).length===1,'Multiple bindings for '+u.id+'; use targets for alternatives')
       seen.add(u.id)
       yield {rule,u,facts}
     }
@@ -149,19 +197,32 @@ export function ruleFacts(rule,u,facts) {
 export function bindEvidence(rule,u,facts,symbols,context) {
   const evidenceDigest = evidenceHash(rule,u,facts,symbols,context)
   check(evidenceDigest,rule.id+': missing evidence in snapshot or build variant: '+rule.evidence.join(', '))
+  if (rule.analysis || /^ai\.unc_[0-9a-f]{16,64}$/.test(rule.id)) {
+    check(managedProposal(rule),rule.id+': edited AI proposal; review as a manual binding or regenerate')
+    ensure(proposalBasis(rule,u,facts,symbols,context)===rule.analysis.basisDigest,
+      'STALE_PROPOSAL',rule.id+': analysis evidence changed; regenerate before approval')
+  }
   return {id:rule.id,complete:rule.complete ?? false,evidence:rule.evidence,
+    ...(rule.analysis && {analysis:rule.analysis}),
     ...(rule.condition && {condition:rule.condition}),declarationDigest:digest(rule),evidenceDigest}
 }
 
 // Import checks the claim itself as well as its fingerprints. A matching
 // declaration must never authorize different edges, or promote a partial hint.
-export function checkBusinessRecord(row,u,facts,context) {
+export function checkBusinessRecord(row,u,facts,context,symbols) {
   const b = row.business, rule = context.rules.get(b.id)
   ensure(rule && digest(rule)===b.declarationDigest,'STALE_RESOLUTION',u.id+': binding-changed')
+  if (rule.analysis || /^ai\.unc_[0-9a-f]{16,64}$/.test(rule.id)) {
+    ensure(!requiresHuman(rule,u) || row.provenance.actor==='human','HUMAN_REQUIRED',
+      'A human must approve this generated binding: '+u.id)
+    bindEvidence(rule,u,facts,symbols,context)
+    checkLatestReview(rule,context)
+  }
   ensure((rule.variant ?? 'default')===facts.variant && origins(rule).includes(u.enclosing) &&
     select(rule,u.enclosing,facts,context).id===u.id &&
     row.status===(rule.complete?'resolved':'partial') && row.rationale===rule.rationale &&
     b.complete===(rule.complete ?? false) && stable(b.condition)===stable(rule.condition) &&
-    stable(b.evidence)===stable(rule.evidence) && stable(row.supplementalFacts)===stable(ruleFacts(rule,u,facts)),
+    stable(b.analysis)===stable(rule.analysis) && stable(b.evidence)===stable(rule.evidence) &&
+    stable(row.supplementalFacts)===stable(ruleFacts(rule,u,facts)),
     'INVALID_RESOLUTION','Decision does not match business binding '+b.id)
 }
