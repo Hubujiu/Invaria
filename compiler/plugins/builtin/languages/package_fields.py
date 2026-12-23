@@ -10,9 +10,10 @@ from graph import structural_digest
 from package_flow import emit, interface_method, unwrap
 from package_go import GoTypes, arguments, builtin, container_effects
 from package_go_channels import CHANNELS
+from package_java import factory_parameter, java_effects, java_origin, java_shape
 from package_paths import file_effects, path_origin
 from package_types import (COLLECTIONS, JAVA_COLLECTIONS, METHODS, SHARED, Origin, collection_effect,
-                           java_family, java_name, java_owner, modifiers, qualified, type_parameters)
+                           java_name, java_owner, modifiers, qualified, type_parameters)
 from syntax import comment, field, first, text
 
 
@@ -24,6 +25,7 @@ class FieldIndex:
         self.hidden, self.names = {}, {}
         self.go = GoTypes()
         self.results = {}
+        self.factories = {}
         self.shapes, self.globals = {}, {}
         self.initialized = defaultdict(set)
         self.fixed = set()
@@ -32,8 +34,8 @@ class FieldIndex:
 
     def static(self, target, n, container, imports):
         hidden = self.hidden.get(container, ())
-        category = java_family(n.parent, field(n, 'name'), imports, hidden)
-        self.shapes[target] = (category,)
+        self.shapes[target] = java_shape(n.parent, field(n, 'name'), imports, hidden)
+        category = self.shapes[target][0]
         self.families[target] = category
         # A local copy of a final reference to an exact standard-library
         # allocation retains that contract. Exclude factories and subclasses.
@@ -76,7 +78,13 @@ class FieldIndex:
         for target, (fn, package, imports) in functions.items():
             hidden = type_parameters(fn) | self.hidden.get(package[1], set())
             if self.java:
-                shape = (java_family(fn, field(fn, 'name'), imports, hidden),)
+                shape = java_shape(fn, field(fn, 'name'), imports, hidden)
+                if shape[0] == 'stream':
+                    if any('comment' not in p.type for p in field(fn, 'parameters').named_children):
+                        self.factories[target] = shape, factory_parameter(fn, shape, imports, hidden)
+                    else:
+                        self.results[target] = shape
+                    continue
             else:
                 typ = field(fn, 'result')
                 if typ and typ.type == 'parameter_list':
@@ -121,7 +129,7 @@ class FieldIndex:
                     continue
                 evidence = []
                 if self.java:
-                    shape = (java_family(decl, ident, imports, hidden),)
+                    shape = java_shape(decl, ident, imports, hidden)
                 else:
                     shape = self.go.describe(field(decl, 'type'), key[:2], imports, hidden, evidence)
                 category = shape[0]
@@ -167,6 +175,7 @@ class FieldUses:
         self.package = (dirname(file), container)
         self.owner = (*self.package, owner) if owner else None
         self.go, self.shapes, self.binding = index.go, index.shapes, binding
+        self.factories = index.factories
         self.copy, self.rebindings = False, defaultdict(list)
         if scope.parent:
             outer = scope.parent.uses
@@ -193,7 +202,7 @@ class FieldUses:
 
     def param(self, p, name, index):
         if self.java:
-            shape = (java_family(p, name, self.imports, self.hidden),)
+            shape = java_shape(p, name, self.imports, self.hidden)
         else:
             shape = self.go.describe(field(p, 'type'), self.package, self.imports, self.hidden)
         if not self.java and p.type == 'parameter_declaration':
@@ -340,13 +349,16 @@ class FieldUses:
             elif base.category != 'map' and not (base.category == 'array' and
                     (base.copied or 'owner' in base.value)):
                 return base.project(('slice', *base.shape[1:]))
+        if self.java and n.type in ('object_creation_expression', 'method_invocation'):
+            if origin := java_origin(self, n, depth):
+                return origin
         if n.type in ('call_expression', 'method_invocation'):
             if not self.java and text(field(n, 'function')) == 'append' and builtin(self, 'append', n):
                 args = arguments(n)
                 base = args and self.operand(args[0], depth+1)
                 if base and base.category == 'slice':
                     return base.project(base.shape)
-            return path_origin(self, n, depth) or self.call_result(n)
+            return path_origin(self, n, depth) or self.call_result(n, depth)
 
     def shared_type(self, value):
         if value:
@@ -382,6 +394,8 @@ class FieldUses:
             return True
         if self.java:
             ref = self.operand(obj)
+            if java_effects(self, n, obj, method, ref):
+                return True
             effect = ref and collection_effect(ref.category, method, n)
             if effect and not self.package_variable(obj, ref):
                 target = ref.value.get('symbol')

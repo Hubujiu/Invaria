@@ -1,0 +1,246 @@
+"""Lexically bound Java file handles, method candidates and delayed iterators."""
+from package_flow import unwrap
+from package_go import arguments
+from package_paths import qualified_call
+from package_types import Origin, collection_imports, java_family, java_name, java_owner
+from syntax import field, first, text
+
+
+FILE = 'java.io.File'
+RANDOM = 'java.io.RandomAccessFile'
+INPUT = 'java.io.FileInputStream'
+OUTPUT = 'java.io.FileOutputStream'
+READER = 'java.io.FileReader'
+WRITER = 'java.io.FileWriter'
+CHANNEL = 'java.nio.channels.FileChannel'
+HANDLES = {FILE, RANDOM, INPUT, OUTPUT, READER, WRITER, CHANNEL}
+ITERATORS = {'java.util.Iterator', 'java.util.ListIterator'}
+# The wrapper types alone say nothing about their backing store. Follow only
+# an explicit allocation over a handle whose origin is already known.
+WRAPPERS = {
+    'java.io.BufferedInputStream': ('input', (1, 2)), 'java.io.DataInputStream': ('input', (1,)),
+    'java.io.BufferedOutputStream': ('output', (1, 2)), 'java.io.DataOutputStream': ('output', (1,)),
+    'java.io.InputStreamReader': ('input', (1, 2)), 'java.io.OutputStreamWriter': ('output', (1, 2)),
+    'java.io.BufferedReader': ('reader', (1, 2)), 'java.io.BufferedWriter': ('writer', (1, 2))
+}
+STREAMS = {
+    INPUT: 'input', OUTPUT: 'output', READER: 'reader', WRITER: 'writer',
+    'java.io.BufferedInputStream': 'input', 'java.io.DataInputStream': 'input',
+    'java.io.BufferedOutputStream': 'output', 'java.io.DataOutputStream': 'output',
+    'java.io.InputStreamReader': 'reader', 'java.io.OutputStreamWriter': 'writer',
+    'java.io.BufferedReader': 'reader', 'java.io.BufferedWriter': 'writer'
+}
+CONSTRUCTORS = {FILE: (1,), RANDOM: (2,), INPUT: (1,), OUTPUT: (1, 2), READER: (1, 2), WRITER: (1, 2, 3)}
+
+
+def java_imports(imports, wildcards, package_types):
+    if set(wildcards) - {'java.io', 'java.nio.channels', 'java.util', 'java.util.concurrent', 'java.nio.file'}:
+        return
+    collection_imports(imports, set(wildcards) - {'java.io', 'java.nio.channels'}, package_types)
+    for name in sorted(HANDLES | ITERATORS | WRAPPERS.keys()):
+        namespace, _, short = name.rpartition('.')
+        if namespace in wildcards and short not in package_types:
+            imports.setdefault(short, name)
+
+
+def java_shape(decl, name, imports, hidden):
+    category = java_family(decl, name, imports, hidden)
+    if category == 'reference' and (typ := field(decl, 'type')):
+        cls = java_name(typ, imports, hidden)
+        if cls in HANDLES:
+            # Keep the carrier as a value slot. Only an operation projects
+            # ::file or ::directory, so assigning a field is not file I/O.
+            return 'stream', cls
+    return category,
+
+
+def handle(ref):
+    if ref and ref.category == 'stream':
+        return ref.shape[1]
+
+
+def factory_parameter(fn, shape, imports, hidden):
+    # Project a single return of an unchanged parameter at the call site.
+    # The union of every caller's paths would conflate unrelated opens.
+    body = [c for c in field(fn, 'body').named_children if 'comment' not in c.type]
+    if len(body) != 1 or body[0].type != 'return_statement' or body[0].named_child_count != 1:
+        return
+    expr = unwrap(body[0].named_children[0])
+    if not expr:
+        return
+    expected = (shape,)
+    if expr.type == 'object_creation_expression':
+        name = java_name(field(expr, 'type'), imports, hidden)
+        args = arguments(expr)
+        if name != shape[1] or len(args) not in CONSTRUCTORS.get(name, ()) or first(expr, 'class_body'):
+            return
+        expr = unwrap(args[0])
+        expected = (('string',),) if name == FILE else (('string',), ('stream', FILE))
+    elif expr.type == 'method_invocation' and shape[1] == CHANNEL and \
+            text(field(expr, 'name')) == 'getChannel' and not arguments(expr):
+        expr = unwrap(field(expr, 'object'))
+        expected = tuple(('stream', name) for name in (RANDOM, INPUT, OUTPUT))
+    if not expr or expr.type != 'identifier':
+        return
+    params = [p for p in field(fn, 'parameters').named_children if 'comment' not in p.type]
+    for i, p in enumerate(params):
+        name = field(p, 'name')
+        if text(name) == text(expr) and (source := java_shape(p, name, imports, hidden)) in expected:
+            return i, source
+
+
+def factory_origin(uses, target, n, depth):
+    shape, parameter = uses.factories[target]
+    if parameter:
+        index, expected = parameter
+        base = uses.operand(arguments(n)[index], depth+1)
+        if base and base.shape == expected:
+            uses.g.depend(uses.caller, target)
+            return base.project(shape)
+    # The method still returns a handle. A factory with unknown semantics
+    # does not authorize reusing the paths supplied to other calls.
+    return Origin({}, shape)
+
+
+def java_origin(uses, n, depth):
+    args = arguments(n)
+    if n.type == 'object_creation_expression':
+        name = java_name(field(n, 'type'), uses.imports, uses.hidden)
+        if not args or first(n, 'class_body') or uses.local(text(field(n, 'type')).partition('.')[0], n):
+            return
+        if name in WRAPPERS:
+            expected, arities = WRAPPERS[name]
+            if len(args) not in arities:
+                return
+            base = uses.operand(args[0], depth+1)
+            if STREAMS.get(handle(base)) == expected:
+                return base.project(('stream', name))
+        elif len(args) in CONSTRUCTORS.get(name, ()):
+            base = uses.operand(args[0], depth+1)
+            if base and (base.category == 'string' or name != FILE and handle(base) == FILE):
+                return base.project(('stream', name))
+            # A dynamic pathname still gives a typed receiver, e.g. for
+            # renameTo(destination). It cannot identify a source location.
+            return Origin({}, ('stream', name))
+        return
+    obj, method = field(n, 'object'), text(field(n, 'name'))
+    if method == 'open' and args and qualified_call(uses, obj, method) == CHANNEL + '.open':
+        base = uses.operand(args[0], depth+1)
+        if base and base.category in ('file', 'path'):
+            return base.project(('stream', CHANNEL))
+    if not obj or args or method not in ('getChannel', 'toPath', 'toFile'):
+        return
+    base = uses.operand(obj, depth+1)
+    if method == 'getChannel' and handle(base) in (RANDOM, INPUT, OUTPUT):
+        return base.project(('stream', CHANNEL))
+    if method == 'toPath' and handle(base) == FILE:
+        return base.project(('path',))
+    if method == 'toFile' and base and base.category in ('file', 'path'):
+        return base.project(('stream', FILE))
+
+
+def methods(names, *arities):
+    return dict.fromkeys(names.split(), arities)
+
+
+DATA_READS = {**methods('readBoolean readByte readUnsignedByte readShort readUnsignedShort readChar '
+                        'readInt readLong readFloat readDouble readLine readUTF', 0), 'readFully': (1, 3)}
+DATA_WRITES = methods('writeBoolean writeByte writeShort writeChar writeInt writeLong writeFloat writeDouble '
+                      'writeBytes writeChars writeUTF', 1)
+READS = {
+    FILE: methods('exists isFile canRead canWrite canExecute lastModified length', 0),
+    RANDOM: {**DATA_READS, 'read': (0, 1, 3), 'length': (0,)},
+    CHANNEL: {'read': (1, 2, 3), 'size': (0,)},
+    'input': {'read': (0, 1, 3), 'readNBytes': (1, 3), 'readAllBytes': (0,), 'transferTo': (1,)},
+    'reader': {'read': (0, 1, 3), 'transferTo': (1,)}
+}
+WRITES = {
+    FILE: {**methods('createNewFile delete setReadOnly', 0), **methods('setReadable setWritable setExecutable', 1, 2),
+           **methods('setLastModified renameTo', 1)},
+    RANDOM: {**DATA_WRITES, 'setLength': (1,), 'write': (1, 3)},
+    CHANNEL: {'write': (1, 2, 3), 'truncate': (1,)},
+    'output': {'write': (1, 3)}, 'writer': {'write': (1, 3), 'append': (1, 3)}
+}
+DIRECTORIES = {**methods('isDirectory mkdir mkdirs', 0), 'list': (0, 1), 'listFiles': (0, 1)}
+
+
+def java_effects(uses, n, obj, method, ref):
+    name = handle(ref)
+    if not name:
+        return
+    args = arguments(n)
+    role = STREAMS.get(name, name)
+
+    def report(value, arg, effect, domain='file'):
+        if value.value:
+            uses.send(n, value, effect, name+'.'+method, False, argument=arg, resource=domain)
+
+    if name == FILE and len(args) in DIRECTORIES.get(method, ()):
+        report(ref, obj, 'write' if method in ('mkdir', 'mkdirs') else 'read', 'directory')
+    elif name == CHANNEL and len(args) == 3 and method in ('transferTo', 'transferFrom'):
+        sending = method == 'transferTo'
+        arg = args[2 if sending else 0]
+        other = uses.operand(arg)
+        report(ref, obj, 'read' if sending else 'write')
+        if handle(other) == CHANNEL:
+            report(other, arg, 'write' if sending else 'read')
+    elif len(args) in READS.get(role, {}).get(method, ()) or \
+            name == 'java.io.DataInputStream' and len(args) in DATA_READS.get(method, ()) or \
+            name == 'java.io.BufferedReader' and method == 'readLine' and not args:
+        report(ref, obj, 'read')
+        if method == 'transferTo':
+            other = uses.operand(args[0])
+            if STREAMS.get(handle(other)) == ('writer' if role == 'reader' else 'output'):
+                report(other, args[0], 'write')
+    elif len(args) in WRITES.get(role, {}).get(method, ()) or \
+            name == 'java.io.DataOutputStream' and len(args) in DATA_WRITES.get(method, ()):
+        report(ref, obj, 'write')
+        if name == FILE and method == 'renameTo':
+            other = uses.operand(args[0])
+            if handle(other) == FILE:
+                report(other, args[0], 'write')
+    else:
+        return
+    return True
+
+
+def deferred_iterator(uses, n):
+    if uses.fn.type != 'method_declaration' or not (typ := field(uses.fn, 'type')):
+        return
+    if field(uses.fn, 'dimensions') or java_name(typ, uses.imports, uses.hidden) not in ITERATORS:
+        return
+    expressions = [c for c in n.named_children if 'comment' not in c.type]
+    if len(expressions) == 1 and (value := unwrap(expressions[0])) and value.type != 'null_literal':
+        site = uses.g.loc(uses.file, n.start_byte, n.end_byte)
+        uses.g.problem({**site, 'from': uses.caller}, 'Iterator consumption is deferred', 'unmodeled-boundary')
+
+
+def declared_candidate(uses, container, n, obj, method, definitions, arities):
+    """Use arity to narrow an open candidate only; never create a static call."""
+    static_owner = False
+    if anonymous := uses.anonymous_object(obj):
+        members = [(ident, False) for ident in uses.anonymous[anonymous].get(method, ())]
+    elif uses.receiver(obj) or not obj and not uses.local(method, n):
+        members = definitions.get(container+'.'+method, ())
+        if not members and not obj and method not in uses.imports:
+            # A member class can use a static method of a lexical owner.
+            # Do not search the package, unrelated classes, or past a base
+            # class which could provide the unqualified method.
+            cls = uses.fn.parent.parent
+            owner = java_owner(cls)
+            while owner and '.' in owner and not field(cls, 'superclass') and not field(cls, 'interfaces'):
+                container = container.rpartition('.')[0]
+                members = definitions.get(container+'.'+method, ())
+                if members:
+                    static_owner = True
+                    break
+                cls, owner = cls.parent.parent, owner.rpartition('.')[0]
+    else:
+        return
+    # A varargs overload can match multiple syntactic argument counts.
+    if not members or any(arities.get(ident) is None for ident, _ in members):
+        return
+    count = len(arguments(n))
+    matches = [(ident, static) for ident, static in members if arities[ident] == count]
+    if len(matches) == 1 and matches[0][1] == static_owner:
+        return matches[0][0]

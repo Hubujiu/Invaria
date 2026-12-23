@@ -7,7 +7,8 @@ from syntax import field, first, walk, text, comment
 from package_flow import Transfers, registry, interface_method, method_owner
 from package_fields import FieldIndex, FieldUses
 from package_go import STANDARD, Selection, builtin
-from package_types import Origin, collection_effect, collection_imports, java_owner, modifiers, qualified
+from package_java import declared_candidate, deferred_iterator, factory_origin, java_imports
+from package_types import Origin, collection_effect, java_owner, modifiers, qualified
 from package_scopes import Binding, LOCAL_TYPES, SHADOWS, Scope, initialized_closure
 
 calls = ('method_invocation','call_expression')
@@ -141,7 +142,7 @@ def analyze(g,roots,profile,options):
                                  'static' in flags if java else not owner))
             containers[container].add(file)
         if java:
-            collection_imports(imports, wildcards, package_types[package])
+            java_imports(imports, wildcards, package_types[package])
         units.append((file,package,imports,wildcards,declarations))
         counts = Counter(d[4] for d in declarations)
         instances = Counter()
@@ -178,7 +179,9 @@ def analyze(g,roots,profile,options):
                 if java and kind=='function':
                     if n.parent.parent in anonymous:
                         fields.anonymous[n.parent.parent][name].append(target)
-                    arities[target] = sum('comment' not in p.type for p in field(n,'parameters').named_children)
+                    params = field(n, 'parameters')
+                    arities[target] = None if first(params, 'spread_parameter') else sum(
+                        'comment' not in p.type for p in params.named_children)
     fields.seal(g)
     import_sites = defaultdict(list)
     for anchor in g.data['anchors']:
@@ -337,19 +340,13 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             if member and g.ids[member]['kind'] == 'function':
                 return member
         elif java:
-            if anonymous := uses.anonymous_object(obj):
-                candidates = fields.anonymous[anonymous].get(method, ())
-            elif uses.receiver(obj) or not obj and not binding_at(method, n):
-                candidates = [ident for ident, static in definitions.get(container+'.'+method, ()) if not static]
-            else:
-                return
-            if len(candidates) == 1 and arities.get(candidates[0]) == sum(
-                    'comment' not in c.type for c in field(n, 'arguments').named_children):
-                return candidates[0]
+            return declared_candidate(uses, container, n, obj, method, definitions, arities)
 
-    def call_result(n):
+    def call_result(n, depth=0):
         obj, method = receiver(n)
         target = flow.static_target(n, obj, method) or declared_method(n, obj, method)
+        if java and target in fields.factories:
+            return factory_origin(uses, target, n, depth)
         if target in fields.results:
             return Origin(dict(result=target), fields.results[target])
 
@@ -473,6 +470,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         flow.send(g.loc(file, body.start_byte, body.end_byte), 'result', flow.value(body))
     for n in scope.nodes():
         at = g.loc(file,n.start_byte,n.end_byte)
+        if java and n.type == 'return_statement':
+            deferred_iterator(uses, n)
         if not java:
             if n.type in ('type_spec', 'type_alias'):
                 uses.hidden.add(text(field(n, 'name')))

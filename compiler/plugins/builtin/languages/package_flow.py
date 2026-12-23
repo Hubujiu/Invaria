@@ -130,7 +130,7 @@ class Transfers:
                 return dict(result=callee['symbol'])
         elif self.java and n.type == 'method_invocation':
             callee = self.static_target(n, field(n, 'object'), text(field(n, 'name')))
-            if callee:
+            if callee and callee not in self.fields.factories:
                 return dict(result=callee)
 
     def send(self, at, kind, value, **extra):
