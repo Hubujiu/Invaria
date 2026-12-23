@@ -2,7 +2,7 @@
 from collections import defaultdict
 
 from package_flow import emit, unwrap
-from package_go_delivery import delivery, launch_windows, message
+from package_go_delivery import crosses_wait, delivery, launch_windows, message
 from package_go_state import package_target
 from syntax import field, first, text
 
@@ -238,7 +238,7 @@ class Channels:
                         if target == site['from']:
                             continue
                         ranges, inputs = self.branches.dispatch(plans, tags, site, symbol, target, sources)
-                        if ranges is None:
+                        if ranges is None or crosses_wait(ranges, barriers.get(target)):
                             continue
                         if inputs:
                             evidence.append(inputs)

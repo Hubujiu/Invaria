@@ -486,6 +486,38 @@ def startup_prefix(uses, body, depth):
             return
 
 
+def crosses_wait(ranges, barriers):
+    """An empty range list would let a delivery traverse the entire body."""
+    return barriers and (not ranges or any(intersects(barriers, (r['line'], r['column']),
+                                                     (r['end'], r['endColumn'])) for r in ranges))
+
+
+def flow_sources(value):
+    if value.get('symbol'):
+        yield value['symbol']
+    elif value.get('owner'):
+        yield 'argument', value['owner'], value['index']
+    elif value.get('result'):
+        yield 'result', value['result']
+    elif value.get('registry'):
+        yield 'registry', value['registry'], value.get('key')
+        if 'key' in value:
+            yield 'unknown-key', value['registry']
+
+
+def flow_slots(row):
+    if row['kind'] == 'argument' and row.get('to'):
+        yield 'argument', row['to'], row['index']
+    elif row['kind'] == 'result':
+        yield 'result', row['from']
+    elif row['kind'] == 'store':
+        yield 'registry', row['to'], None
+        if 'key' in row:
+            yield 'registry', row['to'], row['key']
+        else:
+            yield 'unknown-key', row['to']
+
+
 def launch_windows(g, waits, targets):
     """Restrict direct launches and avoid walking through a waiting helper."""
     if not waits:
@@ -498,24 +530,32 @@ def launch_windows(g, waits, targets):
     for row in g.data['accesses']:
         if row['kind'] in ('read', 'write'):
             points[row['from']].add((row['line'], row['column']))
+    # Propagate a waiting callback through the same slots used by the
+    # value-flow graph. Passing or storing it cannot itself suspend. Stop
+    # a prefix at a subsequent invocation, without adding a call edge.
     for row in g.data.get('flow', ()):
         if row['kind'] not in ('invoke', 'receiver'):
+            for dest in flow_slots(row):
+                for source in flow_sources(row['value']):
+                    incoming[source].append((dest, None))
             continue
         point = row['line'], row['column']
         points[row['from']].add(point)
         if row['kind'] == 'invoke':
             for value in (row['value'], *row.get('alternatives', ())):
-                if value.get('symbol'):
-                    incoming[value['symbol']].append((row['from'], point))
+                for source in flow_sources(value):
+                    incoming[source].append((row['from'], point))
     blocked = defaultdict(set)
     pending = list(waits)
-    windows = {caller: [] for caller in pending}
+    seen = set(pending)
     for target in pending:
-        for caller, point in incoming[target]:
-            blocked[caller].add(point)
-            if caller not in windows:
-                windows[caller] = []
+        for caller, point in incoming.get(target, ()):
+            if point:
+                blocked[caller].add(point)
+            if caller not in seen:
+                seen.add(caller)
                 pending.append(caller)
+    windows = {caller: [] for caller in waits.keys() | blocked.keys()}
     for target in targets & waits.keys():
         operations, barriers = sorted(points[target]), sorted(blocked[target])
         for n in startup_inputs(waits[target]):
