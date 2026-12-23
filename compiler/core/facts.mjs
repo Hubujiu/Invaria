@@ -333,6 +333,8 @@ export function normalize(plugin, raw, index, symbols, variant) {
       id + ': invocation result must be returned from a function')
     invalid(!step.value.unknown || step.kind==='result' && owner?.kind==='function',
       id + ': missing return origin requires a function result')
+    for (const value of [step.value,...(step.alternatives ?? [])]) if (value.pathRelation)
+      invalid(value.resourceKind==='directory',id+': a lexical projection requires a directory origin')
     invalid(!step.alternatives?.some(v=>v.unknown),id + ': missing result cannot supply an alternative')
     invalid(step.kind!=='replace' || !step.value.resourceKind,id + ': invalid replacement value')
     invalid(!step.method || step.kind==='receiver' && !step.operation ||
@@ -341,8 +343,11 @@ export function normalize(plugin, raw, index, symbols, variant) {
       !step.alternatives && !step.direct,id + ': invalid receiver method')
     if (!step.operation) continue
     invalid(step.kind==='receiver',id + ': value operation requires a receiver')
-    const {kind,method,certainty,argumentSite,resourceKind,previous} = step.operation
+    const {kind,method,certainty,argumentSite,resourceKind,previous,operand} = step.operation
     checkArgument(step,argumentSite)
+    if (operand) invalid(!previous && (operand.object!=='file' ||
+      !['entries','subtree','ancestors'].includes(operand.action)),
+    id+': incompatible filesystem operation')
     if (previous) {
       invalid(kind==='write' && !resourceKind && !step.value.resourceKind && !argumentSite,
         id+': previous value requires an in-place write')
@@ -353,6 +358,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
         id + ': direct access needs a bound symbol')
       data.accesses ??= []
       data.accesses.push({...siteOf(step),from:step.from,binding:step.value.symbol,kind,method,
+        ...(operand && {operand}),
         ...(previous && {previous:siteOf(previous)}),
         ...(argumentSite && {argumentSite})})
     } else {

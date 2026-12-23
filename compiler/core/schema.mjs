@@ -45,7 +45,7 @@ const resourceKind = choice('file','directory')
 // The operation object and its path's origin need not have the same kind.
 // A lexical projection never establishes physical containment.
 const operand = object({object:choice('file','directory','path'),
-  action:choice('node','contents','entries','subtree','ancestors'),role:choice('source','destination','backup')},
+  action:choice('node','contents','entries','subtree','ancestors','unknown'),role:choice('source','destination','backup')},
   ['object','action'])
 const pathRelation = choice('child','parent','derived','outside','reset')
 const evaluatedPath = choice('self','child','parent','derived','outside','reset')
