@@ -354,8 +354,10 @@ class FieldUses:
                     return passed[0], False, False
             if n.type in ('identifier', 'field_access') and len(self.java_scope.frames) > 1:
                 target = self.java_scope.outer_field(n)
-                if target and path_field(self.shapes[target]):
-                    return target, True, False
+                if target:
+                    # Keep a lexical capture open. Path references already
+                    # separate their declared carrier from any actual I/O.
+                    return target, path_field(self.shapes[target]), False
         elif n.type == 'selector_expression':
             ref = self.selection(field(n, 'operand'), text(field(n, 'field')), True)
             if not ref or not ref[0] or self.g.ids[ref[0]]['kind'] != 'state':
@@ -543,7 +545,8 @@ class FieldUses:
                 return
             if depth > 1:
                 direct = False
-        elif not direct and n.type not in ('selector_expression', 'field_access'):
+        elif not direct and n.type not in ('selector_expression', 'field_access') and not (
+                self.java and n.type == 'identifier' and self.reference(n)):
             return
         base, parent, operator = update(expression)
         if operator:

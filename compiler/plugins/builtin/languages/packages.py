@@ -297,7 +297,11 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             if '.' in name and (name.partition('.')[0] in uses.hidden or
                                 uses.java_scope.package and not namespace):
                 return ()  # Hidden types and inaccessible unnamed-package declarations.
-        return table.get(key, ())
+        matches = table.get(key, ())
+        if java and matches and key == imports.get(name) and uses.java_scope.shadows_import(name, definitions):
+            # Fields and methods have separate namespaces in Java.
+            return [(target, static) for target, static in matches if target not in fields.declarations.functions]
+        return matches
 
     def raw_binding(name):
         matches = lookup(name)
@@ -448,7 +452,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         items = lookup(name) if not shadowed and not receiver_info.get('local') else []
         # A declared static method may itself be named invoke. Name-only
         # reflection heuristics must not override an in-scope declaration.
-        if java and (method in ('getMethod','getDeclaredMethod','getField','invoke','invokeExact','forName') and
+        if java and not declared and (method in ('getMethod','getDeclaredMethod','getField','invoke','invokeExact','forName') and
                 (receiver_info.get('className') or text(obj)=='Class' or not items and method.startswith('invoke'))):
             class_name = receiver_info.get('className')
             candidates = []
@@ -485,8 +489,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         elif obj or not java and field(n,'function').type != 'identifier':
             if not java or not fields.iteration.pending(scope, n, at, method):
                 g.problem(at,'Runtime method receiver '+method,'dynamic-dispatch')
-        elif method not in ('len','cap','make','new','append','copy','panic','recover','print','println','clear','close') \
-                and (java or method != 'delete'):
+        elif java or method not in ('len','cap','make','new','append','copy','panic','recover','print','println',
+                                    'clear','close','delete'):
             g.problem(at,'Unknown callable '+method,'dynamic-dispatch')
         elif not java and builtin(uses, method, n):
             return False  # A built-in has no user-defined body to inspect.

@@ -7,6 +7,10 @@ from package_types import java_owner, modifiers, qualified, type_parameters
 from syntax import field, first, text
 
 
+# Members inherited even by a class without an explicit extends clause.
+OBJECT_METHODS = {'clone', 'equals', 'finalize', 'getClass', 'hashCode', 'notify', 'notifyAll', 'toString', 'wait'}
+
+
 class Frame(NamedTuple):
     key: str
     node: object
@@ -45,6 +49,7 @@ class JavaScope:
         pkg = first(root, 'package_declaration')
         self.package = text(pkg.named_children[-1]) if pkg else ''
         self.frames = list(classes(uses, container, self.package))
+        self.unique_classes = all(self.known(frame.key) for frame in self.frames if frame.node.type == 'class_declaration')
         self.type_parameters = set(uses.hidden - index.hidden.get(container, set()))
         self.type_parameters.update(type_parameters(uses.fn))
         self.locals = {}
@@ -124,8 +129,16 @@ class JavaScope:
     def enclosing_this(self, n):
         if n and n.type == 'field_access' and text(field(n, 'field')) == 'this':
             name = text(field(n, 'object'))
+            head = name.partition('.')[0]
+            if not self.unique_classes or head in self.type_parameters or self.uses.local(head, n):
+                return
             for frame in self.frames:
-                if frame.instance and (frame.key == name or frame.key.endswith('.'+name)):
+                lexical = java_owner(frame.node)
+                if frame.instance and lexical and (name in (frame.key, lexical) or lexical.endswith('.'+name)):
+                    # A member type introduced by an intervening class can
+                    # hide the short qualifier even through inheritance.
+                    if head in self.uses.hidden and head not in self.index.hidden.get(frame.key, ()):
+                        return
                     return frame.key
 
     def member(self, n):
@@ -157,7 +170,7 @@ class JavaScope:
 
     def outer_field(self, n):
         owner, var = self.member(n)
-        if owner and owner != self.frames[0].key and self.known(owner):
+        if owner and owner != self.frames[0].key and self.unique_classes:
             return self.index.members.get(owner, {}).get(text(field(var, 'name')))
 
     def parameter_type(self, n, depth=0):
@@ -225,6 +238,13 @@ class JavaScope:
             return self.declared_type(typ)
         owner, var = self.member(n)
         if owner:
+            if owner != self.frames[0].key:
+                # A receiver can keep its declared method when its captured
+                # field changes. Retain the declaration as review evidence.
+                target = self.index.members.get(owner, {}).get(text(field(var, 'name')))
+                if not target or not self.unique_classes:
+                    return
+                self.uses.g.depend(self.uses.caller, target)
             writes = self.writes.get(text(field(var, 'name')), ())
             if any(self.member(left) == (owner, var) for left in writes):
                 return  # A replacement can dispatch to a different override.
@@ -234,6 +254,16 @@ class JavaScope:
                     return self.declared_type(field(initial, 'type'), owner)
                 return
             return self.declared_type(field(var.parent, 'type'), owner)
+
+    def shadows_import(self, name, definitions):
+        # A lexical declaration wins over a static import. Suppress the
+        # imported link even when the local overload cannot be selected.
+        for frame in self.frames[1:]:
+            key = frame.key + '.' + name
+            if key in self.index.declarations.incomplete or any(
+                    target in self.index.declarations.functions for target, _ in definitions.get(key, ())):
+                return True
+        return False
 
     def candidate(self, n, obj, method, definitions, arities, lookup):
         """A unique declaration supplies an open candidate at this call site."""
@@ -262,9 +292,10 @@ class JavaScope:
             if self.uses.local(method, n):
                 return
             for i, frame in enumerate(self.frames):
-                if not frame.implicit or i and method in self.uses.imports or frame.key+'.'+method in incomplete:
+                key = frame.key + '.' + method
+                if not frame.implicit or key in incomplete or i and (not self.unique_classes or method in OBJECT_METHODS):
                     return
-                members = definitions.get(frame.key+'.'+method, ())
+                members = definitions.get(key, ())
                 if members:
                     if frame.node.type == 'class_declaration' and not self.known(frame.key):
                         return
