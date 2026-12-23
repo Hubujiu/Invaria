@@ -12,6 +12,7 @@ from package_java import deferred_result, factory_origin, inherited_names, java_
 from package_java_guards import BooleanWindows
 from package_java_handoffs import ReaderHandoffs
 from package_java_links import JavaScope
+from package_java_paths import project_paths
 from package_java_tasks import submitted
 from package_types import Origin, collection_effect, java_owner, modifiers, qualified
 from package_scopes import Binding, LOCAL_TYPES, SHADOWS, Scope, initialized_closure
@@ -234,6 +235,7 @@ def analyze(g,roots,profile,options):
                     inspect(g, file, scope, container, imports, wildcards, bindings, arities, fields, imported)
     if java:
         fields.handoffs.seal(g, definitions)
+        project_paths(g, fields)
     else:
         fields.go.channels.seal(g)
         fields.go.state.seal()

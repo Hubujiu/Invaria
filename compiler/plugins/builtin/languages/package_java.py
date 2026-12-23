@@ -150,9 +150,11 @@ class Factory(NamedTuple):
     child: bool = False
     path: tuple | None = None
     variant: tuple | None = None
+    allocation: object = None
+    separate: bool = False
 
 
-def child_path(fn, root, child, index=None, source=None):
+def child_path(fn, allocation, root, child, index=None, source=None):
     # Keep apart distinct templates sharing a parent and a dynamic name.
     # A constant prefix/suffix added to another factory's complete path
     # makes a separate sibling, regardless of the literal's spelling.
@@ -167,7 +169,12 @@ def child_path(fn, root, child, index=None, source=None):
             for literal, base in ((left, right), (right, left)):
                 if literal.type == 'string_literal' and text(literal) != '""':
                     variant = (*key, cst_fingerprint(base))
-    return Factory(index, source, True, (*key, cst_fingerprint(child)), variant)
+    # A virtual override may select a different root or naming convention.
+    owner = fn.parent.parent
+    exact = owner.type == 'class_declaration' and ('final' in modifiers(owner) or
+            bool({'private', 'final', 'static'} & modifiers(fn)))
+    return Factory(index, source, True, (*key, cst_fingerprint(child)), variant,
+                   allocation if exact and index is None and not fn.has_error else None)
 
 
 def separate_paths(g, factories):
@@ -179,10 +186,9 @@ def separate_paths(g, factories):
         if spec and spec.variant in known:
             for sibling in known[spec.variant]:
                 g.depend(target, sibling)
-            # The directory location cannot distinguish these two files.
-            # Keep the receiver type and the open invocation, but do not
-            # attribute an operation on the derived name to its sibling.
-            factories[target] = shape, None
+            # A fixed factory may provide a separate path value. A virtual
+            # factory only establishes the receiver type and an open call.
+            factories[target] = shape, spec._replace(separate=True) if spec.allocation else None
 
 
 def factory_parameter(fn, shape, imports, hidden):
@@ -203,6 +209,7 @@ def factory_parameter(fn, shape, imports, hidden):
         valid = parent_path or len(args) in CONSTRUCTORS.get(name, ())
         if name != shape[1] or not valid or first(expr, 'class_body'):
             return
+        allocation = expr
         expr = unwrap(args[0])
         expected = (('string',),) if name == FILE and not parent_path else (('string',), ('stream', FILE))
     elif expr.type == 'method_invocation' and shape[1] == CHANNEL and \
@@ -216,13 +223,13 @@ def factory_parameter(fn, shape, imports, hidden):
         name = field(p, 'name')
         if text(name) == text(expr):
             if (source := java_shape(p, name, imports, hidden)) in expected:
-                return child_path(fn, expr, args[1], i, source) if parent_path else Factory(i, source)
+                return child_path(fn, allocation, expr, args[1], i, source) if parent_path else Factory(i, source)
             return
     # A single expression under a receiver field is independent of the
     # child name. Keep the result edge so an edit to the root invalidates
     # the caller, and let lexical lookup prove the actual binding.
     if parent_path:
-        return child_path(fn, expr, args[1])
+        return child_path(fn, allocation, expr, args[1])
 
 
 def factory_origin(uses, target, n, depth):
