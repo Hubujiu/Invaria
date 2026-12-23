@@ -148,3 +148,48 @@ for (const lang of ['py','js','ts']) {
       assert.equal(await status(cb),'stale')
     }))
 }
+
+for (const lang of ['py','js']) {
+  const py=lang==='py'
+  const source=py?`blue={}
+def save(): pass
+def change(): blue.clear()
+class Port:
+    def step(self,cb): cb()
+    def gate(self,k):
+        if k in ('a','b'): self.step(save)
+        else: self.step(change)
+    def entry(self,flag): self.gate('a' if flag else 'b')`:
+    `export const blue = new Map()
+function save(){}
+function change(){ blue.clear() }
+class Port {
+  #step(cb){cb()}
+  #gate(key){if(key==='a'||key==='b') this.#step(save); else this.#step(change)}
+  entry(flag){this.#gate(flag?'a':'b')}
+}`
+  const edit=source.replace(py?"'a' if flag else 'b'":"flag?'a':'b'",py?"'c' if flag else 'd'":"flag?'c':'d'")
+  test(lang+' an old callback dismissal cannot hide a newly reachable write after the parent is reviewed again',
+    run(lang,source,async({ask,facts,scan,effects})=>{
+      const cb=facts.uncertainties.find(u=>u.reason.expression==='cb()')
+      const rationale='Review the callback only for the current set of routes.'
+      const parents=async()=>{
+        for(const u of (await ask('model')).model.uncertainties) {
+          if(!u.reason.expression.startsWith(py?'self.':'this.#') || u.status==='resolved') continue
+          if (u.evidence.flow?.role!=='invoke') continue
+          assert.equal(u.evidence.flow.targets.length,1)
+          await ask('uncertainty resolve',{id:u.id,to:u.evidence.flow.targets[0],rationale})
+        }
+      }
+      await parents()
+      await ask('uncertainty dismiss',{id:cb.id,rationale})
+      const start=py?'Port.entry':'entry@1'
+      assert.deepEqual(await effects(start,'possible'),[])
+      const changed=await scan(edit)
+      assert(changed.stale.includes(cb.id))
+      await parents()
+      assert.deepEqual(await effects(start),[])
+      assert.deepEqual((await effects(start,'possible')).map(i=>i.binding.split('#')[1]),['blue'])
+      assert.equal(changed.factsSha,(await scan(null,true)).factsSha)
+    }))
+}
