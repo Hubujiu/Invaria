@@ -7,7 +7,7 @@ from .lib.facts_python import Scope, Source, module_index, dotted, FUNCTIONS
 from .lib.bindings import implementations, member_change, origin, standard
 from .lib.value_flow import Transfers
 from .lib.providers import Providers
-from .lib import branches, descriptors, iterators, paths
+from .lib import branches, class_suite, descriptors, iterators, paths
 from .lib.locations import Location, Protocol, collection, locations, operations, effects, replacements
 
 
@@ -592,6 +592,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
         def visit_ClassDef(self,n):
             if n not in self.defs:
+                class_suite.local_suite(self,n,None,problem)
                 return
             decl = self.defs[n]
             child = Inspect(n,self.caller,self,decl['name']+'.')
@@ -637,10 +638,11 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                    members=sorted(child.scope.names),dynamicClass=bool(n.keywords or n.decorator_list or
                        n.name not in self.bindings or n.name in outer_writes or self.scope.star),
                    annotations=[src.expr(d) for d in n.decorator_list])
+            evaluated = class_suite.local_suite(self,n,child,problem)
             for stmt in n.body:
                 if isinstance(stmt,FUNCTIONS):
                     child.visit(stmt)
-                else:
+                elif not evaluated:
                     child.class_body_writes(stmt)
             if child.slots:
                 constructor = child.defs[init]['id']
