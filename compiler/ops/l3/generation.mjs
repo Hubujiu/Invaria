@@ -8,6 +8,13 @@ export const derive = eachBuild('l3.deriveAll',build => {
 })
 
 export const commit = stage('generation.commit',(work,{store}) => {
+  // Read-only comparisons also derive a safe overlay, but only a published
+  // generation can withdraw an approval from the durable decision log.
+  for (const row of work.expiredApprovals ?? []) {
+    store.resolution(row)
+    work.stale ??= []
+    work.stale.push(row.uncertaintyId)
+  }
   if (work.builds.length) {
     store.commitGeneration({ ...work,builds:work.builds.map(b => work.reuse ? { ...b,facts:undefined } : b) })
   }

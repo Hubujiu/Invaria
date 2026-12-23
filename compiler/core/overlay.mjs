@@ -84,6 +84,10 @@ export function revalidated(resolution,uncertainty,symbols,context,facts) {
   if (!resolution || ['stale','pending'].includes(resolution.status)) return resolution
   const staleReason = driftReason(resolution,uncertainty,symbols,context,facts)
   if (!staleReason) return resolution
+  return staleDecision(resolution,staleReason)
+}
+
+export function staleDecision(resolution,staleReason) {
   const stale = { ...resolution,status:'stale',previousStatus:resolution.status,staleReason }
   return {...stale,claimDigest:claimDigest(stale)}
 }

@@ -4,6 +4,7 @@ import { businessInputs, bindEvidence, checkLatestReview, reviewed, ruleFacts, s
 import { makeDecision, revalidated, supplied, targets } from '../../core/overlay.mjs'
 import { checkCompletion, needsHuman, requireReviewer } from '../../core/approval.mjs'
 import { digest, ensure } from '../../core/util.mjs'
+import { protectedApprovals } from '../l1/approval.mjs'
 
 // Resolve selectors against the same L2 builds that will be committed. Do not
 // let a file name a new source path, pick an arbitrary match or supply an actor.
@@ -44,6 +45,15 @@ function plan(work,{store,args,actor:caller}) {
       ...(prior?.staleReason && {staleReason:prior.staleReason})})
     if (same) unchanged.push(u.id)
     else changes.push(next)
+  }
+  if (changes.length) {
+    const proposed = new Map(existing)
+    for (const row of changes) proposed.set(row.uncertaintyId,row)
+    const preview = new Set(changes.map(row=>row.uncertaintyId))
+    for (const build of work.builds) {
+      const blocked = protectedApprovals(build,work,store,proposed,preview)
+      for (const item of items) if (blocked.has(item.uncertaintyId)) item.humanRequired = true
+    }
   }
   // Bind approval to the reviewed bytes and derived facts. Time and actor
   // metadata may change between the read-only preview and the import.

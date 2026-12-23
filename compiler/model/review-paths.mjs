@@ -37,7 +37,7 @@ function openOperation(facts,u) {
   // memory operation. The spelling of an arbitrary method is insufficient.
   if (input && flow?.role==='receiver' &&
       (write || u.subject.kind==='call' && flow.effects?.some(e=>e.kind==='write'))) return 'memory'
-  if (u.subject.kind==='call' && ['dynamic-dispatch','dynamic-key','reflection'].includes(u.kind) &&
+  if (u.subject.kind==='call' && ['dynamic-dispatch','dynamic-key','mutable-alias','reflection'].includes(u.kind) &&
       ['may-call','unknown-effect'].includes(u.subject.effectBound) && flow?.role!=='receiver') return 'call'
 }
 

@@ -12,11 +12,10 @@ export const reload = stage('l1.loadFacts',(input,{store}) => {
   return { ...input,...prior, builds, reuse:true }
 },{inputSchema:record})
 
-export const assign = eachBuild('l1.assignModules',(build,work,{store}) => {
+export function assignModules(build,work,store,overlayRows) {
   const { facts,variant } = build
   const symbols = targets(facts)
   const policy = store.policy() ?? { modules:{},entities:{} }
-  const overlayRows = new Map(store.resolutions().map(r => [r.uncertaintyId,r]))
   const files = facts.files.map(f => f.file)
   const config = Object.keys(policy.modules).length ? policy.modules : inferredModules(files,work.roots)
   const modules = Object.entries(config).map(([id,roots]) => ({ id,roots:[roots].flat(),files:[] }))
@@ -33,9 +32,9 @@ export const assign = eachBuild('l1.assignModules',(build,work,{store}) => {
   for (const m of modules) if (!m.files.length) report('EMPTY',policySite,'模块没有源码 ' + m.id)
   for (const error of facts.parseErrors) report('PARSE_ERROR',error.site,error.message,{code:error.code,plugin:error.plugin})
   build.context = { policy,home,symbols,report }
-})
+}
 
-export const bind = eachBuild('l1.bindEntities',({facts,model,context}) => {
+export function bindEntities({facts,model,context}) {
   const { policy,home,symbols,report } = context
   const exported = group(Object.entries(facts.exports),([key]) => {
     const [file,name] = key.split('#')
@@ -81,4 +80,6 @@ export const bind = eachBuild('l1.bindEntities',({facts,model,context}) => {
     report('BINDING',policySite,(e.bindingMode==='location' ? '受保护位置需要唯一的成员或资源声明 ' :
       '受保护状态需要唯一的导出声明 ') + policy.entities[e.id].binding,{entity:e.id})
   }
-})
+}
+
+export const bind = eachBuild('l1.bindEntities',bindEntities)

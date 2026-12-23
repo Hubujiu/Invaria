@@ -33,7 +33,7 @@ function scopedImports(facts,lexical,store) {
   }
 }
 
-export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lexical},work,{store}) => {
+export function scopeUncertainties({model,context,facts,lexical},work,{store}) {
   const { home,symbols,byBinding } = context
   const owners = new Set(model.entities.map(e => e.owner))
   const byTable = new Map(), databaseEntities = new Set()
@@ -167,7 +167,9 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
     }
   }
   extendReview(model,facts,review,store)
-})
+}
+
+export const scope = eachBuild('l1.scopeUncertainties',scopeUncertainties)
 
 export const paths = eachBuild('l1.computePaths',({model,facts,context}) => {
   const invalid = model.diagnostics.filter(d=>['PARSE_ERROR','BINDING','ENTRY','CONTEXT_LIMIT'].includes(d.rule))
