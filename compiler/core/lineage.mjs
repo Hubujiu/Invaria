@@ -1,13 +1,13 @@
 import { compare, digest, hash, siteOf } from './util.mjs'
+import { memberReplacements } from './methods.mjs'
 
 // A base declaration supplies a possible implementation only for a named
 // instance lookup. Never add it to the export table, or treat it as an
 // object entry, a constructor invocation or an unconditional direct call.
-export function memberLineage({language,symbols,resolve,conflicts,makeDependency,facts}) {
+export function memberLineage({language,symbols,resolve,makeDependency,facts,replacements,inputs,members}) {
   const links = new Map(), paths = new Map()
   for (const {ir} of language.values()) for (const row of ir.syntax?.bases ?? [])
     links.set(row.owner,row)
-  if (!links.size) return {conflicts}
   function path(start) {
     if (paths.has(start)) return paths.get(start)
     const owners = new Set([start])
@@ -28,6 +28,10 @@ export function memberLineage({language,symbols,resolve,conflicts,makeDependency
     return result
   }
 
+  const conflicts = memberReplacements(replacements,symbols,resolve,facts,inputs,members,
+    (owner,depth)=>[...path(owner).owners][depth])
+  if (!links.size) return {conflicts}
+
   // Even a base with no methods may install an own property, change
   // the receiver, or acquire a descriptor after the class is defined.
   // Seal the provider bodies and matching writes before computing any
@@ -38,11 +42,13 @@ export function memberLineage({language,symbols,resolve,conflicts,makeDependency
     return [id,language.get(file)?.ir.syntax?.scopes[id] ?? files.get(file),direct(id,file)]
   }
   const seals = []
-  for (const {owner,slots} of links.values()) for (const id of slots ?? []) {
+  for (const {owner,slots,protocol} of links.values()) for (const id of slots ?? []) {
     direct ??= makeDependency()
     files ??= new Map(facts.files.map(f=>[f.file,f.hash]))
     const {owners,unknown,truncated} = path(owner)
     const s = symbols.get(id), member = s.slot.member, updates = []
+    if (protocol) for (const {row} of conflicts([{owner,protocol,members:[member]}]))
+      updates.push([protocol,row.key,signature(row.from)])
     for (const type of owners) {
       for (const {row} of conflicts([{owner:type,members:[member]}])) {
         // The field's own declaration and other in-class initializers

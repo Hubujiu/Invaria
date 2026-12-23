@@ -6,7 +6,7 @@ const key = (name,method)=>JSON.stringify([name,method])
 // Declarations can be replaced without modifying the module that reads
 // them. Index explicit type-member writes only after export resolution.
 // This is separate from instance operations on a particular collection.
-export function memberReplacements(rows,symbols,resolve,facts,inputs,members) {
+export function memberReplacements(rows,symbols,resolve,facts,inputs,members,ancestor) {
   const writes = new Map(), protocols = new Map()
   const positions = new Set()
   function add(owner,member,row) {
@@ -27,7 +27,8 @@ export function memberReplacements(rows,symbols,resolve,facts,inputs,members) {
     if (!symbol) continue
     const owner = resolve(symbol,imported)
     if (symbols.get(owner)?.kind!=='type') continue
-    add(owner,row.key,row)
+    const target = row.baseDepth ? ancestor(owner,row.baseDepth) : owner
+    if (target) add(target,row.key,row)
   }
   // A helper can replace a member of the type it receives. The writer
   // and the argument need not be declared in the same module.

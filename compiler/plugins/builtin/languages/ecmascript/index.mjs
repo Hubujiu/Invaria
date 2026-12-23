@@ -185,7 +185,8 @@ function analyze(file,{ts,program,checker},paths,options) {
       }
     }
   }
-  for (const d of classes) if (d.heritageClauses?.some(c=>c.token===ts.SyntaxKind.ExtendsKeyword)) {
+  for (const d of classes) if (fields.shadows.has(d) ||
+      d.heritageClauses?.some(c=>c.token===ts.SyntaxKind.ExtendsKeyword)) {
     registerType(d)
     const parent = fields.bases.get(d)?.base
     if (parent && typeof parent!=='string') registerType(parent)
@@ -194,7 +195,8 @@ function analyze(file,{ts,program,checker},paths,options) {
     const owner = declarations.get(cls), imported = typeof base==='string'
     const target = imported ? base : declarations.get(base)?.id
     if (owner?.kind!=='type' || !target || owner.id===target) continue
-    bases.push({...location(site),owner:owner.id,base:target,...(imported && {imported:true}),except,...(slots && {slots})})
+    bases.push({...location(site),owner:owner.id,base:target,...(imported && {imported:true}),except,
+      ...(slots && {slots,protocol:'builtin:Object.prototype'})})
   }
   const operationAt = collectionMethods(ts,ast,shape,declarationsById)
   const fileSymbol = checker.getSymbolAtLocation(sf)

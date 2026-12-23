@@ -1,6 +1,6 @@
 import { bySite, compare, digest, ensure, group, hash, siteOf, stable, unique } from './util.mjs'
 import { resumptions } from './schema.mjs'
-import { invalidateMethods, memberReplacements } from './methods.mjs'
+import { invalidateMethods } from './methods.mjs'
 import { activationReader } from './activation.mjs'
 import { guardDispatch } from './dispatch.mjs'
 import { memberLineage, instanceInputs } from './lineage.mjs'
@@ -113,8 +113,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
   const calls = group(facts.calls,point)
   const parameters = new Map(), registries = new Map(), results = new Map()
   const resolve = (id,imported)=>imported ? Object.hasOwn(facts.exports,id) && facts.exports[id] : id
-  const {conflicts,inherited} = memberLineage({language,symbols,resolve,makeDependency,facts,
-    conflicts:memberReplacements(replacements,symbols,resolve,facts,inputs,members)})
+  const {conflicts,inherited} = memberLineage({language,symbols,resolve,makeDependency,facts,replacements,inputs,members})
   if (guarded.length) guardDispatch(facts,guarded,symbols,conflicts)
   if (deferred || inputs.some(row=>row.channel==='iterator')) {
     const returned = returnedBodies(inputs,symbols,resolve,facts,invocations,conflicts)

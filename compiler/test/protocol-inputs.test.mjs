@@ -62,6 +62,7 @@ test('only a consumer can guard a protocol and member views cannot masquerade as
   for (const bad of [{...invoke,channel:'await',key:undefined},{...invoke,key:'enter'},
     {...producer,consumerProtocol},{...arg,consumerProtocol},{...arg,declared:true},
     {...arg,memberView:'project'},{...arg,value:{symbol:id('entry')}},{...use,memberView:'own'},
-    {...use,memberView:'project'},{...use,value:{symbol:id('Class')}}])
+    {...use,memberView:'project'},{...use,value:{symbol:id('Class')}},{...arg,baseDepth:1},
+    {...invoke,baseDepth:1},{...use,baseDepth:13}])
     assert.throws(()=>syntax([bad],symbols),{code:'PLUGIN_CONTRACT'})
 })

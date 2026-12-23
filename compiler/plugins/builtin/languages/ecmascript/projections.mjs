@@ -1,6 +1,6 @@
 // A destructured name denotes the selected value, not the object holding it.
 // Follow only single, immutable bindings with statically known property names.
-export function selections(ts,ast) {
+export function selections(ts,ast,invalidating=false) {
   const {constant,member,reassigned,symbol,unwrap} = ast
   function key(node) {
     if (ts.isComputedPropertyName(node)) {
@@ -20,7 +20,14 @@ export function selections(ts,ast) {
     }
     if (!ts.isIdentifier(n)) return
     const ref = symbol(n), d = ref?.valueDeclaration
-    if (!d || ref.declarations?.length!==1 || reassigned.has(ref)) return
+    if (!d || reassigned.has(ref)) return
+    // In a JS file the checker may also list each identifier at a
+    // property assignment as a declaration of the object it mutates.
+    // Retain those aliases for revocation only.
+    if (ref.declarations?.length!==1 && !(invalidating && ref.declarations?.includes(d) &&
+        ref.declarations.every(site=>site===d || ts.isIdentifier(site) &&
+          (member(site.parent) && site.parent.expression===site ||
+            ts.isCallExpression(site.parent) && site.parent.arguments[0]===site && ast.mutations.includes(site.parent))))) return
     if (constant(d) && ts.isIdentifier(d.name) && d.end<=n.pos)
       return source(d.initializer,root,depth+1)
     if (!ts.isBindingElement(d) || d.end>n.pos) return

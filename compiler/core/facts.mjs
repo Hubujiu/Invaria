@@ -189,7 +189,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
     const owner = symbols.get(link.owner), base = symbols.get(link.base)
     invalid(owner?.kind==='type' && owner.file===link.file && owner.line<=link.line && link.end<=owner.end &&
       (owner.line!==link.line || owner.column<=link.column) &&
-      !owners.has(link.owner) && link.base!==link.owner && (link.imported ?
+      (!link.protocol || link.slots) && !owners.has(link.owner) && link.base!==link.owner && (link.imported ?
         link.base.includes('#') && !link.base.startsWith(link.file+'#') : base?.kind==='type' && base.file===link.file),
       id + ': invalid or ambiguous base declaration')
     owners.add(link.owner)
@@ -229,6 +229,10 @@ export function normalize(plugin, raw, index, symbols, variant) {
     }
     invalid(!step.direct || step.kind==='invoke' && step.channel!=='iterator',id + ': invalid immediate await')
     const replaces = step.kind==='replace'
+    if (step.baseDepth)
+      invalid(replaces && !step.operator && !step.shadow && step.value.symbol &&
+        (step.value.imported || symbols.get(step.value.symbol)?.kind==='type'),
+        id+': invalid ancestor replacement')
     if (step.memberView) {
       // A member view can revoke a proof across a helper. It cannot also
       // supply a function value, resource operation or ordinary argument.

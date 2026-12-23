@@ -1,3 +1,5 @@
+import {memberInputs} from './member-inputs.mjs'
+
 // Only an unshadowed built-in constructor establishes a collection protocol.
 // Keep methods on the instance separate from entries held by a map.
 const protocols = new Map([
@@ -68,15 +70,13 @@ export function replacements(ts,ast,{declarations,location,shape,flow,fields,def
     if (!seen.has(id)) { seen.add(id); flow.rows.push(row) }
   }
   const builtins = new Set([...protocols.keys(),'Array'])
+  const memberWrite = memberInputs(ts,ast,{source,location,shape,declarations,fields,flow,enclosing})
   ast.writes.each((node,key,assignment,receiver)=>{
     const site = assignment ?? receiver
     const ref = shape(node)
-    if (fields && ast.member(node) && (ts.isPropertyAccessExpression(node) ? node.name.text :
-        ast.literal(node.argumentExpression))==='prototype') {
-      const owner = declarations.get(fields.localClass(node.expression))
-      if (owner?.kind==='type') return record(site,{symbol:owner.id},
-        typeof key==='string' && key.trim() && key!=='__proto__' ? key : undefined)
-    }
+    const projected = memberWrite(site,node,key)
+    if (projected) return record(site,projected,
+      typeof key==='string' && key.trim() && key!=='__proto__' ? key : undefined)
     if (ref.targetFile && ref.target && !ref.dynamic && ref.chain.length===1 && ref.chain[0].name==='prototype')
       return record(site,{symbol:ref.target,imported:true},
         typeof key==='string' && key.trim() && key!=='__proto__' ? key : undefined)

@@ -3860,6 +3860,11 @@
                       "project"
                     ]
                   },
+                  "baseDepth": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  },
                   "consumerProtocol": {
                     "type": "object",
                     "properties": {
@@ -4345,6 +4350,11 @@
                   },
                   "imported": {
                     "const": true
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
                   },
                   "except": {
                     "type": "array",
