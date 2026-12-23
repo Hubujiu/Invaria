@@ -6,9 +6,9 @@ import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {fixture} from '../helpers.mjs'
-import {digest,hash,json,unique} from '../../core/util.mjs'
+import {digest,group,hash,json,unique} from '../../core/util.mjs'
 import {effectKernel} from '../../model/effects.mjs'
-import {effects} from '../../model/navigation.mjs'
+import {effects,graph} from '../../model/navigation.mjs'
 import {manifestReader,sources} from './sources.mjs'
 
 export const cohorts = [['events',''],['routes','route-'],['delegates','delegate-'],['resources','resources/']]
@@ -98,6 +98,20 @@ export function predictions(facts,sites,prefix,projection,snapshot) {
       const actual = sort(calls.map(c=>c.to))
       const possible = alternatives.filter(e=>e.kind==='write').map(e=>e.to)
       for (const id of sort([...actual,...candidates])) {
+        const edges = alternatives.filter(e=>e.kind==='call' && e.to===id)
+        if (!actual.includes(id) && edges.length && edges.every(e=>e.dispatchRanges)) {
+          // Starting at the receiver would incorrectly include its reset
+          // and close handlers. Run the same traversal with this ingress.
+          const g = graph(projection)
+          g.byCaller ??= group(projection.uncertainties,u=>u.enclosing)
+          const selected = new Set()
+          for (const edge of edges) {
+            const {hits} = effectKernel.walk(projection,g,[id],64,'possible',edge)
+            for (const hit of hits.values()) if (hit.edge.kind==='write') selected.add(hit.edge.to)
+          }
+          if (selected.size) (result.possibleIndirectWrites ??= []).push(...[...selected].map(address))
+          continue
+        }
         const {confirmed,possible:assumed} = reach(id)
         for (const hit of [...confirmed,...assumed]) if (hit.kind==='write') {
           const bucket = actual.includes(id) && confirmed.includes(hit) ? 'indirectWrites':'possibleIndirectWrites'

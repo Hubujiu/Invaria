@@ -85,6 +85,28 @@ export function sourceIndex(sources) {
   return { check,scopeHash,fileHash,sources }
 }
 
+// A conditional delivery can enter part of a callback. Check both ends on
+// the captured source before merging the plugin IR. Symbol containment is
+// checked once the full set of lexical candidates has been linked.
+function checkWindows(u,index) {
+  invalid(u.layer==='language' && u.subject.kind==='call' && !u.evidence.candidateSetClosed &&
+    ['may-call','unknown-effect'].includes(u.subject.effectBound),'Expected an open language dispatch')
+  const targets = new Set()
+  for (const {target,ranges} of u.evidence.dispatchWindows) {
+    invalid(!targets.has(target),'Repeated dispatch target '+target)
+    targets.add(target)
+    let previous = 0
+    for (const range of ranges) {
+      const {file,line,column,end,endColumn} = range
+      const lines = index.check(range)
+      index.check({file,line:end,column:endColumn})
+      const start = lines.span(line).begin+column-1, stop = lines.span(end).begin+endColumn-1
+      invalid(start>=previous && start<stop,'Invalid or overlapping dispatch ranges for '+target)
+      previous = stop
+    }
+  }
+}
+
 // Plugin authors may omit generated identities and fingerprints. The host always
 // binds the supplied evidence to the exact captured source, including for stdio.
 export function normalize(plugin, raw, index, symbols, variant) {
@@ -114,6 +136,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
         delete row.evidence.argumentSite
       }
       validate(Uncertainty,row,id,'PLUGIN_CONTRACT')
+      if (row.evidence.dispatchWindows) checkWindows(row,index)
       for (const loc of [...row.evidence.candidates,row.evidence.origin,row.evidence.spelling]) if (loc) index.check(loc)
       return row
     })
@@ -264,6 +287,17 @@ export function validateFacts(facts) {
         facts.resources.some(r => r.id === row.binding)),'Unknown state ' + row.binding)
   }
   for (const u of facts.uncertainties) {
+    if (u.evidence.dispatchWindows) {
+      const ids = staticCandidates(facts,u)
+      invalid(ids.length<=16,'Too many windowed dispatch targets')
+      for (const {target,ranges} of u.evidence.dispatchWindows) {
+        const fn = symbols.get(target)
+        invalid(ids.includes(target) && fn?.kind==='function','Unknown dispatch target '+target)
+        for (const r of ranges) invalid(r.file===fn.file && r.line>=fn.line && r.end<=fn.end &&
+          (r.line!==fn.line || r.column>=fn.column) &&
+          (!fn.endColumn || r.end!==fn.end || r.endColumn<=fn.endColumn),'Dispatch outside '+target)
+      }
+    }
     for (const c of u.evidence.candidates) if (c.symbolId) {
       const target = symbols.get(c.symbolId)
       invalid(target?.file === c.file && target.line === c.line && target.column === c.column,'Invalid candidate ' + c.symbolId)
@@ -314,6 +348,7 @@ export function evidenceDigest(u, supplemental, symbols, structural=!!u.astDiges
   return digest([u.subject,structural ? reason : u.reason,location(u.evidence.origin),location(u.evidence.spelling),
     ...(!structural && u.evidence.argumentSite ? ['argument',u.evidence.argumentSite] : []),
     u.evidence.setDigest,u.evidence.candidateSetClosed,
+    ...(u.evidence.dispatchWindows ? ['dispatch-windows',u.evidence.dispatchWindows] : []),
     ...(u.evidence.missingLinkKey ? ['missing-link',u.evidence.missingLinkKey] : []),
     u.evidence.candidates.map(c => c.symbolId ? describe(c.symbolId) : [c.file,c.name,c.line,c.column]),
     ...(u.subject.receiverSymbol ? [describe(u.subject.receiverSymbol)] : []),

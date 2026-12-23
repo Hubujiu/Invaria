@@ -75,7 +75,10 @@ function* alternatives(p,g,u,args) {
     ...(u.evidence.flow?.consumption && {consumption:u.evidence.flow.consumption})}
   if (partial) {
     const source = {...meta,bindingId:partial.business.id,actor:partial.provenance.actor}
-    for (const e of partial.supplementalFacts.calls ?? []) yield {...source,kind:'call',to:e.to}
+    for (const e of partial.supplementalFacts.calls ?? []) {
+      const dispatchRanges = u.evidence.dispatchWindows?.find(w=>w.target===e.to)?.ranges
+      yield {...source,kind:'call',to:e.to,...(dispatchRanges && {dispatchRanges})}
+    }
     for (const e of partial.supplementalFacts.accesses ?? []) yield {...source,kind:e.kind,to:e.binding}
   }
   // A partial read must not become a possible write by borrowing the upper
@@ -101,36 +104,47 @@ function* alternatives(p,g,u,args) {
   for (const to of candidateIds(p,{...u,evidence,businessTargets:undefined})) {
     const target = g.symbols.get(to)
     if (kind==='call' && ['may-call','unknown-effect'].includes(effectBound) && target?.kind==='function' &&
-        (!target.execution || target.execution===flow?.consumption))
-      yield {...meta,kind:'call',to}
+        (!target.execution || target.execution===flow?.consumption)) {
+      const dispatchRanges = evidence.dispatchWindows?.find(w=>w.target===to)?.ranges
+      yield {...meta,kind:'call',to,...(dispatchRanges && {dispatchRanges})}
+    }
     if (kind!=='call' && ['may-read','may-write'].includes(effectBound) && resource(target))
       yield {...meta,kind:effectBound.slice(4),to}
   }
 }
 
+// A witnessed dispatch range restricts only the first hop in the receiver.
+// Once that hop calls another function it can reach the whole callee.
+function inDispatch(ranges,site) {
+  return !ranges || ranges.some(r=>r.file===site.file &&
+    (r.line<site.line || r.line===site.line && r.column<=site.column) &&
+    (r.end>site.line || r.end===site.line && r.endColumn>site.column))
+}
+
 // Keep only a predecessor per reached function and a first witness per
 // (operation, resource) pair. A speculative search has a second visited set:
 // arriving via a confirmed path must not consume a candidate path, or vice versa.
-function walk(p,g,roots,depth,mode) {
+function walk(p,g,roots,depth,mode,entry) {
   const reached = new Map(), tentative = new Set(), hits = new Map(), limits = new Map()
   let clipped = false
   const inputs = mode==='possible' && (g.argumentIndex ??= argumentIndex(p,g))
   // Collapse equal sets, including on cycles. A bounded candidate traversal
   // never determines completeness or changes a confirmed/negative answer.
   const contexts = new Map()
-  const queue = roots.map(id=>({id,distance:0,possible:false}))
+  const queue = roots.map(id=>({id,distance:0,possible:!!entry,via:entry}))
   for (const root of queue) reached.set(root.id,root)
   for (const node of queue) {
+    const ranges = node.via?.dispatchRanges
     function visit(edge,possible) {
       if (edge.kind==='reference' || mode==='static' && edge.uncertaintyId) return
       const call = edge.kind==='call'
       const args = call && inputs && transfer(inputs,edge,node.args)
       let states,signature
-      if (args) {
+      if (args || edge.dispatchRanges) {
         const key = keyOf(possible,edge.to)
         if (!contexts.has(key)) contexts.set(key,new Set())
         states = contexts.get(key)
-        signature = JSON.stringify([...args.keys()].sort().map(i=>[i,[...args.get(i)].sort()]))
+        signature = JSON.stringify([edge.dispatchRanges,args && [...args.keys()].sort().map(i=>[i,[...args.get(i)].sort()])])
         if (states.has(signature)) return
         if (states.size>=64) { clipped = true; return }
       } else if (call && (possible ? tentative : reached).has(edge.to)) return
@@ -150,8 +164,9 @@ function walk(p,g,roots,depth,mode) {
         if (!hits.has(key)) hits.set(key,{node,edge,key})
       }
     }
-    for (const e of g.outgoing.get(node.id) ?? []) visit(e,node.possible)
+    for (const e of g.outgoing.get(node.id) ?? []) if (inDispatch(ranges,e)) visit(e,node.possible)
     if (mode==='possible') for (const u of g.byCaller.get(node.id) ?? []) {
+      if (!inDispatch(ranges,u.site)) continue
       if (pending(u) && u.evidence.flow?.truncated && !u.evidence.flow.previewOnly) clipped = true
       for (const e of alternatives(p,g,u,node.args)) visit(e,true)
     }
@@ -302,6 +317,7 @@ export function effectQuery(p,g,args,page,brief) {
   } else if (view!=='confirmed') rows = index[view]
   const result = page(rows,args)
   const step = e=>({...brief(e),...(e.plugin && {plugin:e.plugin}),...(e.method && {method:e.method}),
+    ...(e.dispatchRanges && {dispatchRanges:e.dispatchRanges}),
     ...(e.consumption && {consumption:e.consumption}),...(e.argumentSite && {argumentSite:e.argumentSite}),
     ...(e.provenance==='candidate' && {status:e.status,...(e.actor && {actor:e.actor})})})
   result.items = result.items.map(row=>{
@@ -322,5 +338,5 @@ export function effectQuery(p,g,args,page,brief) {
 
 // The offline map embeds these same functions, without serializing a graph
 // or a list of paths per entry into each projection.
-export const effectKernel = {resource,keyOf,fileOf,missingSource,callSite,parameterKey,argumentIndex,transfer,alternatives,walk,
+export const effectKernel = {resource,keyOf,fileOf,missingSource,callSite,parameterKey,argumentIndex,transfer,alternatives,inDispatch,walk,
   ownership,collect,pathTo,boundary,effect,effectQuery}

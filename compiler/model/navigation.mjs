@@ -66,7 +66,7 @@ function unbound(frontiers) {
   return {connected:false,...pathConclusion(null,uncertainFrontiers),uncertainFrontiers}
 }
 
-function graph(p) {
+export function graph(p) {
   if (graphs.has(p)) return graphs.get(p)
   const symbols = new Map(p.symbols.map(s=>[s.id,s]))
   const modules = new Map(p.topology.modules.flatMap(m=>m.files.map(f=>[f,m.id])))

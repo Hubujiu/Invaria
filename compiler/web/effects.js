@@ -98,6 +98,8 @@ function effectPath(path) {
     return mark(el('li','',el('div','wrap',tag(source,candidate?'amber':e.provenance==='static'?'static':'violet'),
       el('b','',relation[e.kind]),siteLink(e,false,true),e.plugin && el('small','mono',e.plugin)),
       e.consumption && tag(e.consumption==='await'?'等待异步结果':'消费迭代器','amber'),
+      e.dispatchRanges?.map(r=>el('div','wrap',tag('候选分支','amber'),siteLink(r,false,true),
+        el('small','mono','至 '+r.end+':'+r.endColumn+' 前'))),
       e.argumentSite && el('div','wrap',tag('资源实参'),siteLink(e.argumentSite,false,true)),
       el('div','wrap mono',el('span','',e.from),icon('arrow-right',13),el('span','',e.to)),
       e.bindingId && row('业务绑定',e.bindingId),effectIssue(e.uncertaintyId)),'step',e.provenance)
