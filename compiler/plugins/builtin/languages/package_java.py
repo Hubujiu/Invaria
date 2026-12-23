@@ -107,6 +107,13 @@ def inherited_names(roots):
 
 def java_shape(decl, name, imports, hidden):
     category = java_family(decl, name, imports, hidden)
+    if category == 'map' and name.parent.type == 'variable_declarator' and 'final' in modifiers(decl):
+        init = unwrap(field(name.parent, 'value'))
+        if init and init.type == 'object_creation_expression' and not first(init, 'class_body') and \
+                java_name(field(init, 'type'), imports, hidden) == 'java.util.LinkedHashMap':
+            args = arguments(init)
+            if len(args) == 3 and (order := unwrap(args[2])) and order.type == 'true':
+                return 'map', 'access_order'
     if category == 'reference' and (typ := field(decl, 'type')):
         cls = java_name(typ, imports, hidden)
         if cls in HANDLES:
@@ -247,6 +254,11 @@ DIRECTORIES = {**methods('isDirectory mkdir mkdirs', 0), 'list': (0, 1), 'listFi
 
 
 def java_effects(uses, n, obj, method, ref):
+    if ref and ref.shape == ('map', 'access_order') and len(arguments(n)) == {'get': 1, 'getOrDefault': 2}.get(method):
+        # A successful access moves the entry to the end of this exact
+        # LinkedHashMap. A miss (or accessing the last entry) need not.
+        # Keep the ordinary lookup evidence independently of this write.
+        uses.send(n, ref, 'write', 'java.util.LinkedHashMap.'+method, False)
     name = handle(ref)
     if not name:
         return

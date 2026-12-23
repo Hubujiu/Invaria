@@ -61,3 +61,32 @@ class Service { InputStream supply() { return stored; } }
   await sync({'src/Other.java':null})
   assert.equal((await query('supply')).complete,false)
 }))
+
+test('Only a final exact LinkedHashMap in explicit access order can be changed by a lookup',()=>{
+  const source=`import java.util.*;
+class Service {
+  final Map<Integer,String> ordered = new LinkedHashMap<>(16,0.8f,true);
+  final Map<Integer,String> ordinary = new LinkedHashMap<>();
+  final Map<Integer,String> configured = new LinkedHashMap<>(16,0.8f,flag);
+  final Map<Integer,String> subclass = new LinkedHashMap<>(16,0.8f,true) {};
+  Map<Integer,String> mutable = new LinkedHashMap<>(16,0.8f,true);
+  void fetch(int key) { ordered.get(key); }
+  void fallback(int key) { var alias=ordered; alias.getOrDefault(key,""); }
+  void check(int key) { ordered.containsKey(key); }
+  void others(int key) { ordinary.get(key); configured.get(key); subclass.get(key); mutable.get(key); }
+  void absent(Map<Integer,String> ordered) { ordered.get(1); }
+}`
+  return scan(source,async(f,{query,sync})=>{
+    const hidden=id('Service.ordered')
+    for(const name of ['fetch','fallback']) {
+      const answer=await query(name,{binding:hidden})
+      assert.deepEqual(answer.items.map(x=>x.kind).sort(),['read','write'])
+      assert(answer.items.every(x=>x.truth==='unknown'))
+      assert.equal(answer.counts.confirmed,0)
+    }
+    for(const name of ['check','others','absent']) assert.deepEqual((await query(name,{kind:'write'})).items,[])
+    const edit=await sync({[file]:source.replace('0.8f,true','0.8f,false')})
+    assert.deepEqual((await query('fetch')).items.map(x=>x.kind),['read'])
+    assert.equal(edit.factsSha,(await sync({},true)).factsSha)
+  })
+})
