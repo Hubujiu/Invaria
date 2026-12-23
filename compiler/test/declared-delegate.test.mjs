@@ -173,3 +173,26 @@ test('a blocked factory loses forwarded arguments and subsequent edits to the ov
     assert.notEqual(before.dispatch('f()').digest,after.dispatch('f()').digest)
     assert.equal(after.factsSha,(await scan(true)).factsSha)
   }))
+
+test('an argument passed to a class attribute is not an input of its constructor',()=>fixture({
+  [file]:`class Dispatcher:
+    def __init__(self, callback): callback()
+    @staticmethod
+    def inspect(callback): pass
+
+def handler(): pass
+def unrelated(): pass
+def inspect_only(): Dispatcher.inspect(unrelated)
+def allocate(): Dispatcher(handler)
+`
+},async root=>{
+  await bus.dispatch('sync',{},{root})
+  const {facts} = await bus.dispatch('facts',{},{root})
+  const inputs = facts.functionInputs.filter(e=>e.kind==='argument')
+  assert.deepEqual(inputs.map(i=>[i.from,i.target,i.index]),
+    [[id('inspect_only'),id('unrelated'),0],[id('allocate'),id('handler'),1]])
+  const site=expression=>facts.uncertainties.find(u=>u.reason.expression===expression)
+  assert.deepEqual(site('callback()').evidence.flow.targets,[id('handler')])
+  assert(!site('Dispatcher.inspect(unrelated)').evidence.flow?.targets?.includes(id('Dispatcher.__init__')))
+  assert.deepEqual(site('Dispatcher(handler)').evidence.flow.targets,[id('Dispatcher.__init__')])
+}))

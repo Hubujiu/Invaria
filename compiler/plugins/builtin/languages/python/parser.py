@@ -1008,7 +1008,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             self.flow.call(n)
             iterators.call(self.flow,n)
             data = self.shape(n)
-            if data.get('kind')=='type' and data.get('target') and len(data['chain'])==1:
+            if (data.get('kind')=='type' and data.get('target') and len(data['chain'])==1
+                    and data['chain'][0].get('rootCall')):
                 providers.constructors.append((self,n,data['target'],transfers[start:]))
             if n in providers.pending:
                 providers.invocations.append((n,providers.pending.pop(n),transfers[start:]))
