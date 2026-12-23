@@ -18,11 +18,20 @@ from package_types import (COLLECTIONS, JAVA_COLLECTIONS, METHODS, SHARED, Origi
 from syntax import comment, field, first, text
 
 
+JAVA_VALUES = (
+    'yield_statement', 'binary_expression', 'unary_expression', 'ternary_expression', 'return_statement',
+    'assignment_expression', 'variable_declarator', 'argument_list', 'array_access',
+    'cast_expression', 'assert_statement', 'if_statement', 'while_statement', 'do_statement',
+    'enhanced_for_statement', 'for_statement', 'array_initializer', 'dimensions_expr',
+    'instanceof_expression', 'switch_expression', 'throw_statement', 'lambda_expression')
+
+
 class FieldIndex:
     def __init__(self, java):
         self.java = java
         if java:
             self.reference_reads = ReferenceReads()
+            self.static_rank = {}
         self.types = defaultdict(list)
         self.members, self.families = defaultdict(dict), {}
         self.hidden, self.names = {}, {}
@@ -40,6 +49,11 @@ class FieldIndex:
         self.shapes[target] = java_shape(n.parent, field(n, 'name'), imports, hidden)
         category = self.shapes[target][0]
         self.families[target] = category
+        if category == 'array':
+            dimensions = (field(field(n.parent, 'type'), 'dimensions'), field(n, 'dimensions'))
+            self.static_rank[target] = sum(c.type == '[' for group in dimensions if group for c in group.children)
+        elif category == 'value' and 'final' not in modifiers(n.parent):
+            self.static_rank[target] = 0
         # A local copy of a final reference to an exact standard-library
         # allocation retains that contract. Exclude factories and subclasses.
         init = unwrap(field(n, 'value'))
@@ -123,7 +137,7 @@ class FieldIndex:
                         'make' in imports or '.' in imports or (*package, 'make') in self.go.specs or \
                         package in shadowed_make or self.go.describe(args[0], package, imports, ())[0] not in CHANNELS:
                     self.go.channels.unallocated.add(target)
-            if shape[0] in CHANNELS and evidence:
+            if evidence and (shape[0] in CHANNELS or shape[0] in ('slice', 'array', 'pointer_array', 'map')):
                 scopes = g.data['scopes'][g.ids[target]['file']]
                 scopes[target] = structural_digest([scopes[target].encode(), *evidence])
         for key, declarations in self.types.items():
@@ -187,6 +201,30 @@ def outer(n):
     while n.parent.type == 'parenthesized_expression':
         n = n.parent
     return n
+
+
+def update(base):
+    parent = base.parent
+    if parent.type == 'expression_list':
+        base, parent = parent, parent.parent
+    if parent.type in ('assignment_statement', 'assignment_expression') and field(parent, 'left') == base:
+        return base, parent, text(field(parent, 'operator'))
+    if parent.type in ('range_clause', 'receive_statement') and field(parent, 'left') == base and \
+            any(c.type == '=' for c in parent.children):
+        return base, parent, '='
+    if parent.type in ('inc_statement', 'dec_statement', 'update_expression'):
+        return base, parent, next((c.type for c in parent.children if c.type in ('++', '--')), None)
+    return base, parent, None
+
+
+def indexed_chain(base):
+    """Follow only the receiver side of each subscript, never the index."""
+    depth = 0
+    while base.parent.type in ('index_expression', 'array_access') and \
+            base == (field(base.parent, 'operand') or field(base.parent, 'array')):
+        base = outer(base.parent)
+        depth += 1
+    return base, depth
 
 
 class FieldUses:
@@ -422,10 +460,10 @@ class FieldUses:
         expression = expression or n
         if not self.java and n.parent.type == 'go_statement':
             direct = False
-        at = self.g.loc(self.file, n.start_byte, expression.end_byte)
+        at = self.g.loc(self.file, expression.start_byte if previous else n.start_byte, expression.end_byte)
         op = dict(kind=kind, method=method, certainty='direct' if direct else 'open', expression=text(expression)[:360])
         if previous:
-            op['previous'] = dict(self.g.loc(self.file, n.start_byte, previous.end_byte),
+            op['previous'] = dict(self.g.loc(self.file, previous.start_byte, previous.end_byte),
                                   expression=text(previous)[:360])
         if argument:
             op['argumentSite'] = self.g.loc(self.file, argument.start_byte, argument.end_byte)
@@ -485,36 +523,17 @@ class FieldUses:
                 field(parent, 'object') == base and text(field(parent, 'field')) == 'length':
             self.send(n, ref, 'read', 'length', direct, parent)
             return
-        indexed = parent.type in ('index_expression', 'array_access') and \
-            base == (field(parent, 'operand') or field(parent, 'array'))
-        map_alias = not self.java and indexed and category == 'map' and not direct
+        expression, depth = indexed_chain(base)
+        indexed = depth > 0
+        map_alias = not self.java and depth == 1 and category == 'map' and not direct
         if indexed:
             if category not in (('array',) if self.java else ('array', 'pointer_array', 'map', 'slice')):
                 return
-            base = outer(parent)
-            parent = base.parent
-            # A nested index accesses the retrieved element, which may be
-            # shared independently of the field that supplied it.
-            while parent.type in ('index_expression', 'array_access') and \
-                    base == (field(parent, 'operand') or field(parent, 'array')):
+            if depth > 1:
                 direct = False
-                map_alias = False
-                base = outer(parent)
-                parent = base.parent
         elif not direct and n.type not in ('selector_expression', 'field_access'):
             return
-        expression = base
-        if parent.type == 'expression_list':
-            base, parent = parent, parent.parent
-        if parent.type in ('assignment_statement', 'assignment_expression') and field(parent, 'left') == base:
-            operator = text(field(parent, 'operator'))
-        elif parent.type in ('range_clause', 'receive_statement') and field(parent, 'left') == base and \
-                any(c.type == '=' for c in parent.children):
-            operator = '='
-        elif parent.type in ('inc_statement', 'dec_statement', 'update_expression'):
-            operator = next(c.type for c in parent.children if c.type in ('++', '--'))
-        else:
-            operator = None
+        base, parent, operator = update(expression)
         if operator:
             if category == 'file' and not indexed:
                 # A file slot represents the underlying object. Replacing
@@ -555,12 +574,7 @@ class FieldUses:
         if not indexed and category not in ('value', 'string') and \
                 parent.type not in ('range_clause', 'enhanced_for_statement', 'binary_expression'):
             return
-        if self.java and n.type == 'identifier' and not indexed and parent.type not in (
-                'binary_expression', 'unary_expression', 'ternary_expression', 'return_statement',
-                'assignment_expression', 'variable_declarator', 'argument_list', 'array_access',
-                'cast_expression', 'assert_statement', 'if_statement', 'while_statement', 'do_statement',
-                'enhanced_for_statement', 'for_statement', 'array_initializer', 'dimensions_expr',
-                'instanceof_expression', 'switch_expression', 'throw_statement', 'lambda_expression'):
+        if self.java and n.type == 'identifier' and not indexed and parent.type not in JAVA_VALUES:
             return
         if parent.type == 'enhanced_for_statement' and category != 'array':
             direct = False

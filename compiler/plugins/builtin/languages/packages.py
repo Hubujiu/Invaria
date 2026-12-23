@@ -5,7 +5,7 @@ from posixpath import basename, dirname
 import re
 from syntax import field, first, walk, text, comment
 from package_flow import Transfers, registry, interface_method, method_owner
-from package_fields import FieldIndex, FieldUses
+from package_fields import JAVA_VALUES, FieldIndex, FieldUses, indexed_chain, outer, update
 from package_go import STANDARD, Selection, builtin
 from package_go_files import FileSlots
 from package_go_generics import target as instantiated
@@ -500,25 +500,49 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             return
         if target and g.ids[target]['kind'] in ('state','value') and parent.type not in selectors:
             g.depend(caller, target)
+        base = outer(n)
+        # A field's own name is normally a shadowing root in Java. Only
+        # bypass that check for the exact static declaration, never an alias.
+        rank = None
+        if java and data.get('static') and not binding_at(text(n).partition('.')[0], n) and (
+                n.type == 'identifier' and (target, True) in definitions.get(container+'.'+text(n), ()) or
+                n.type == 'field_access' and not uses.bound_root(n, n)):
+            rank = fields.static_rank.get(target)
+        if rank == 0:
+            _, site, op = update(base)
+            if op:
+                loc = g.loc(file, site.start_byte, site.end_byte)
+                if op != '=':
+                    loc['previous'] = g.loc(file, base.start_byte, base.end_byte)
+                g.ref(loc,caller,target,'write',op)
+            elif site.type in JAVA_VALUES:
+                g.ref(at,caller,target,'read','.')
+            return
         if parent.type in selectors or parent.type in calls or parent.type in ('class_literal','variable_declarator','resource'):
             return
         if parent.type == 'expression_list' and parent.parent.type=='short_var_declaration':
             return
-        if parent.type in ('index_expression','array_access') and parent.named_children[0] == n:
-            if uses.bound_root(n, n):
+        operand, depth = indexed_chain(base)
+        if depth:
+            if uses.bound_root(n, n) and rank is None:
                 return  # A local alias or copied array cannot confer a static package access.
-            container_node = parent.parent
-            operand = parent
-            if container_node.type == 'expression_list':
-                operand,container_node = container_node,container_node.parent
-            if container_node.type in ('assignment_statement','assignment_expression','range_clause','receive_statement') \
-                    and field(container_node,'left') == operand \
-                    or container_node.type in ('inc_statement','dec_statement','update_expression'):
+            _, container_node, op = update(operand)
+            if depth > 1:
+                # Reading the outer container does not prove ownership of
+                # its selected element. Keep the deeper write independently open.
+                effect = 'read'
+                shape = fields.shapes.get(target, ())
+                layers = ('slice', 'array', 'pointer_array', 'map')
+                valid = rank is not None and rank >= depth if java else \
+                    len(shape) >= depth and all(category in layers for category in shape[:depth])
+                if op and valid:
+                    uses.send(operand, Origin(dict(symbol=target), shape), 'write', '[]'+op, False,
+                              container_node, previous=operand if op != '=' else None)
+            elif op:
                 effect = 'write'
-                if container_node.type in ('inc_statement','dec_statement','update_expression') or \
-                        container_node.type in ('assignment_statement','assignment_expression') and \
-                        text(field(container_node,'operator')) not in ('', '='):
-                    at = dict(at, previous=at)
+                if op != '=':
+                    at = g.loc(file,container_node.start_byte,container_node.end_byte)
+                    at['previous'] = g.loc(file,operand.start_byte,operand.end_byte)
             elif container_node.type in ('unary_expression','address_of_expression'):
                 effect = 'unknown'
             else:
