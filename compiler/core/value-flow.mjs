@@ -91,10 +91,11 @@ function returnedBodies(inputs,symbols,resolve,facts,invocations,conflicts) {
 // All indexes are thrown away after sealing. Changes to a caller, import or
 // third-file registration are visible even when the callee came from cache.
 export function bindValueFlow(facts,language,dependency,observe,makeDependency) {
-  const inputs = [], operations = [], consumers = [], replacements = [], uses = new Map()
+  const inputs = [], operations = [], consumers = [], replacements = [], members = [], uses = new Map()
   const invocations = new Map()
   for (const {ir,plugin} of language.values()) for (const row of ir.syntax?.flow ?? []) {
-    if (row.value.invocation) push(invocations,point(row),row.value.invocation)
+    if (row.memberView) members.push(row)
+    else if (row.value.invocation) push(invocations,point(row),row.value.invocation)
     else if (row.operation) {
       if (row.operation.certainty==='open') operations.push({row,plugin})
     } else if (row.kind==='replace') replacements.push({row,plugin})
@@ -104,7 +105,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
   }
   const deferred = facts.symbols.some(s=>s.execution==='await')
   const guarded = facts.uncertainties.filter(u=>u.evidence.dispatchGuards)
-  if (!uses.size && !inputs.length && !operations.length && !replacements.length && !deferred && !guarded.length &&
+  if (!uses.size && !inputs.length && !operations.length && !replacements.length && !members.length && !deferred && !guarded.length &&
       ![...language.values()].some(({ir})=>ir.syntax?.bases?.length)) return
   const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
   const supported = (id,value,kind)=>!value.requiresMethod ||
@@ -113,7 +114,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
   const parameters = new Map(), registries = new Map(), results = new Map()
   const resolve = (id,imported)=>imported ? Object.hasOwn(facts.exports,id) && facts.exports[id] : id
   const {conflicts,inherited} = memberLineage({language,symbols,resolve,makeDependency,facts,
-    conflicts:memberReplacements(replacements,symbols,resolve,facts,inputs)})
+    conflicts:memberReplacements(replacements,symbols,resolve,facts,inputs,members)})
   if (guarded.length) guardDispatch(facts,guarded,symbols,conflicts)
   if (deferred || inputs.some(row=>row.channel==='iterator')) {
     const returned = returnedBodies(inputs,symbols,resolve,facts,invocations,conflicts)
@@ -471,7 +472,11 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     u=>location(u.enclosing,u.site))
     for (const {row,plugin} of consumers) {
       if (immediate.has(row)) continue
-      const guards = row.sourceGuards ? [...(row.guards ?? []),...row.sourceGuards] : row.guards
+      let guards = row.sourceGuards ? [...(row.guards ?? []),...row.sourceGuards] : row.guards
+      if (row.consumerProtocol) {
+        const {protocol,member} = row.consumerProtocol
+        guards = [...(guards ?? []),{owner:row.from,plugin,protocol,members:[member]}]
+      }
       const common = follow(row.value,'invoke',undefined,undefined,row.channel==='await' ? 'await' : row.key ?? 'any',
         undefined,undefined,guards)
       if (!common) continue

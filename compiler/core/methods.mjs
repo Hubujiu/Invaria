@@ -1,12 +1,12 @@
 import {bySite, compare, digest, siteOf, unique} from './util.mjs'
-import {memberWrites} from './import-writes.mjs'
+import {memberWrites,projectedWrites} from './import-writes.mjs'
 
 const key = (name,method)=>JSON.stringify([name,method])
 
 // Declarations can be replaced without modifying the module that reads
 // them. Index explicit type-member writes only after export resolution.
 // This is separate from instance operations on a particular collection.
-export function memberReplacements(rows,symbols,resolve,facts,inputs) {
+export function memberReplacements(rows,symbols,resolve,facts,inputs,members) {
   const writes = new Map(), protocols = new Map()
   const positions = new Set()
   function add(owner,member,row) {
@@ -35,11 +35,16 @@ export function memberReplacements(rows,symbols,resolve,facts,inputs) {
     for (const site of sites) add(owner,member==='*' ? undefined : member,
       {...siteOf(site),from:site.from,kind:'replace',value:{symbol:owner},key:member})
   }
+  for (const {owner,member,sites,shadow} of projectedWrites(members,inputs,symbols,resolve)) {
+    for (const site of sites) add(owner,member,
+      {...siteOf(site),from:site.from,kind:'replace',value:{symbol:owner},key:member,viaParameter:true,
+        ...(shadow && {shadow:true})})
+  }
   return function* conflicts(guards) {
     for (const guard of guards) {
       const owner = resolve(guard.owner,guard.imported)
       if (guard.protocol) {
-        for (const row of protocols.get(key(symbols.get(owner)?.plugin,guard.protocol)) ?? [])
+        for (const row of protocols.get(key(guard.plugin ?? symbols.get(owner)?.plugin,guard.protocol)) ?? [])
           if (!row.key || guard.members.includes(row.key)) yield {owner,row}
         continue
       }

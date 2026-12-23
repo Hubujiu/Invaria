@@ -105,3 +105,46 @@ export function* memberWrites(facts,inputs,symbols,resolve) {
       }
     }
 }
+
+// A caller may hand a type, its instance-side method table or an instance
+// to a helper. Preserve which view is being changed as the argument travels
+// through parameters. A static property update on a type cannot hide an
+// instance member. These negative inputs never become values or calls.
+export function* projectedWrites(members,inputs,symbols,resolve) {
+  const writers = members.filter(row=>row.kind==='replace')
+  if (!writers.length) return
+  const incoming = new Map()
+  function record(row) {
+    if (row.kind!=='argument' || !row.to || !row.memberView && !row.value.owner) return
+    const target = resolve(row.to,row.imported)
+    if (symbols.get(target)?.kind==='function') push(incoming,slot(target,row.index),row)
+  }
+  for (const row of members) record(row)
+  for (const row of inputs) record(row)
+  for (const writer of writers) {
+    const {owner,index} = writer.value, provider = symbols.get(owner)
+    const pending = [{id:owner,index,view:writer.memberView,via:null,row:writer}]
+    const seen = new Set()
+    for (const step of pending) {
+      const key = slot(step.id,step.index), signature = step.view+key
+      if (seen.has(signature)) continue
+      seen.add(signature)
+      for (const row of incoming.get(key) ?? []) {
+        const {memberView,value} = row
+        if (value.owner) {
+          if (symbols.get(value.owner)?.plugin!==provider?.plugin) continue
+          if (memberView==='project' && step.view!=='instance') continue
+          pending.push({id:value.owner,index:value.index,view:memberView ? 'type' : step.view,via:step,row})
+          continue
+        }
+        const shadow = memberView==='own'
+        if ((shadow ? 'instance' : memberView)!==step.view) continue
+        const id = resolve(value.symbol,value.imported), type = symbols.get(id)
+        if (type?.kind!=='type' || type.plugin!==provider?.plugin) continue
+        const sites = [row]
+        for (let item=step;item;item=item.via) sites.push(item.row)
+        yield {owner:id,member:writer.key,sites,shadow}
+      }
+    }
+  }
+}

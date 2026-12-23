@@ -60,6 +60,8 @@ const memberGuard = object({owner:string,imported:{const:true},operator:string,p
   members:{...list(string),minItems:1,maxItems:16,uniqueItems:true}},['owner','members'])
 const guardsOfMember = {...list(memberGuard),minItems:1,maxItems:16,uniqueItems:true}
 const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,method:string,
+  memberView:choice('type','instance','own','project'),
+  consumerProtocol:object({protocol:string,member:string},['protocol','member']),
   producerSite:object(point,Object.keys(point)),
   guards:guardsOfMember,sourceGuards:guardsOfMember,shadow:{const:true},operator:string,
   alternatives:{...list(flowValue),minItems:1,maxItems:15,uniqueItems:true},

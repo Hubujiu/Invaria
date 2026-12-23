@@ -95,7 +95,7 @@ export const parse = eachBuild('l2.parseLang', async (build,work,{store}) => {
           const ir = normalize(plugin,raw,index,declarations,variant)
           for (const s of ir.symbols) invalid(s.file === file,'Foreign declaration in ' + file)
           for (const t of ir.syntax?.flow ?? []) invalid(t.file===file,'Foreign value transfer in '+file)
-          for (const key of ['guards','actuals']) for (const row of ir.syntax?.[key] ?? [])
+          for (const key of ['guards','actuals','bases']) for (const row of ir.syntax?.[key] ?? [])
             invalid(row.file===file,'Foreign call context in '+file)
           ir.dependencies = unique([...(ir.dependencies ?? []),...(ir.imports ?? []).map(d=>d.target),
             ...(ir.reexports ?? []).map(d=>d.target)])

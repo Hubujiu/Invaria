@@ -217,6 +217,8 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid((!step.imported || step.to) && (step.kind!=='store' && step.kind!=='default' || step.to),
       id + ': missing value transfer destination')
     const consumes = step.kind==='invoke' && (step.channel==='iterator' || step.channel==='await')
+    if (step.consumerProtocol) invalid(consumes && step.channel==='iterator' &&
+      (!step.key || step.key==='sync' || step.key==='async'),id+': invalid consumer protocol')
     if (step.producerSite) {
       const src = step.producerSite
       index.check(src)
@@ -227,6 +229,16 @@ export function normalize(plugin, raw, index, symbols, variant) {
     }
     invalid(!step.direct || step.kind==='invoke' && step.channel!=='iterator',id + ': invalid immediate await')
     const replaces = step.kind==='replace'
+    if (step.memberView) {
+      // A member view can revoke a proof across a helper. It cannot also
+      // supply a function value, resource operation or ordinary argument.
+      const {value:v,memberView:view} = step
+      invalid((replaces && v.owner && (view==='instance' || view==='type') ||
+        step.kind==='argument' && step.to && (v.owner && view==='project' || v.symbol && view!=='project' &&
+          (v.imported || symbols.get(v.symbol)?.kind==='type' && symbols.get(v.symbol).file===step.file))) &&
+        !step.declared && !v.declared && !v.resourceKind && !v.awaited && !step.expressionHash &&
+        !step.operation && !step.guards && !step.alternatives,id+': invalid member transfer')
+    }
     if (step.shadow || step.operator)
       invalid(replaces && !(step.shadow && step.operator) && step.value.symbol &&
         (step.value.imported || symbols.get(step.value.symbol)?.kind==='type'),

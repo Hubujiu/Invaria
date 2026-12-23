@@ -47,7 +47,7 @@ export function memberLineage({language,symbols,resolve,conflicts,makeDependency
       for (const {row} of conflicts([{owner:type,members:[member]}])) {
         // The field's own declaration and other in-class initializers
         // are already in the class body. Only actual patches add inputs.
-        if (row && !row.shadow) updates.push([type,row.key,signature(row.from)])
+        if (row && (!row.shadow || row.viaParameter)) updates.push([type,row.key,signature(row.from)])
       }
     }
     const basis = digest([[...owners].map(signature),unknown,updates,

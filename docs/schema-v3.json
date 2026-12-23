@@ -3851,6 +3851,35 @@
                     "minLength": 1,
                     "pattern": "\\S"
                   },
+                  "memberView": {
+                    "type": "string",
+                    "enum": [
+                      "type",
+                      "instance",
+                      "own",
+                      "project"
+                    ]
+                  },
+                  "consumerProtocol": {
+                    "type": "object",
+                    "properties": {
+                      "protocol": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "member": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      }
+                    },
+                    "required": [
+                      "protocol",
+                      "member"
+                    ],
+                    "additionalProperties": false
+                  },
                   "producerSite": {
                     "type": "object",
                     "properties": {
