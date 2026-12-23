@@ -193,3 +193,86 @@ test('a guarded Python result preserves a missing invocation and expires a known
     assert.deepEqual(changed.find('Box.run').evidence.flow.targets,[])
     assert.deepEqual(await writes('Box.run'),[])
   }))
+
+const mixedPath=paths(binder,'aux').replace('  local(){let to=this.derive(aux);to=this.derive(right);copy(src,to)}',`
+  choose(flag){if(flag)return this.derive();return join(right,'leaf')}
+  local(flag){let to=this.choose(flag);copy(src,to)}`)
+
+test('a surviving destination cannot close a branch whose path producer was replaced',
+  scenario('ts',mixedPath,async({id,file,patch,sync,find,approve,writes})=>{
+    const targets=['aux','right'].map(name=>id(name+'::directory'))
+    const site=find('local@1')
+    assert.deepEqual(site.evidence.flow.targets,targets)
+    await assert.rejects(approve(site,targets),invalid)
+    const patched=await sync({[patch]:mod+'Box.prototype.derive=other'})
+    const unknown=await sync({[file]:mixedPath.replace('return this.derive()','return unknown()'),[patch]:null})
+    for (const state of [patched,unknown]) {
+      const flow=state.find('local@1').evidence.flow
+      assert.deepEqual(flow.targets,[targets[1]])
+      assert(flow.unboundInputs)
+      assert.deepEqual(flow.inputGaps.map(g=>[g.kind,g.owner]),[['result',id('choose@1')]])
+    }
+    await assert.rejects(approve(unknown.find('local@1'),[targets[1]]),invalid)
+    const again=await sync({[file]:mixedPath,[patch]:mod+'Box.prototype.derive=other'})
+    await assert.rejects(approve(again.find('local@1'),[targets[1]]),invalid)
+    assert.deepEqual(await writes('local@1'),[])
+  }))
+
+const mixedCallbacks=source=>`const keys=['make','deliver','method']
+const aux=new Map(), right=new Map(), actions=[]
+function fallback(){right.clear()}
+function write(){aux.clear()}
+function call(cb){cb()}
+export class Box {
+  constructor(){${binder}}
+  make(){return write}
+  method(){aux.clear()}
+  choose(flag){if(flag)return ${source};return fallback}
+  chooser(flag){this.choose(flag)()}
+  deliver(cb){cb()}
+  run(){
+    call(${source})
+    call(fallback)
+    this.deliver(${source})
+    this.deliver(fallback)
+    actions.push(${source})
+    actions.push(fallback)
+    actions[0]()
+    const nested=(cb=${source})=>cb()
+    nested()
+    nested(fallback)
+    const passed=(cb=${source})=>cb()
+    passed(fallback)
+  }
+}`
+
+test('a lost producer leaves an input gap, a replaced destination withdraws its inputs, and unused defaults stay out',
+  scenario('ts',mixedCallbacks('this.make()'),async({id,patch,sync,find,ask})=>{
+    const sites=[['call','cb()','source'],['deliver@1','cb()','source'],['nested@1','cb()','source'],
+      ['chooser@1','this.choose(flag)()','result'],['run@1','actions[0]()','result']]
+    const resolve=(u,actor)=>ask('uncertainty resolve',{id:u.id,rationale,
+      supplementalFacts:{calls:u.evidence.flow.targets.map(to=>({from:u.enclosing,to}))}},actor)
+    const both=[id('fallback'),id('write')]
+    for (const [scope,expr] of sites) assert.deepEqual(find(scope,expr).evidence.flow.targets,both)
+    const choice=find('chooser@1','this.choose(flag)()')
+    await resolve(choice)
+    const changed=await sync({[patch]:mod+'Box.prototype.make=other'})
+    assert.deepEqual(changed.stale,[choice.id])
+    for (const [scope,expr,kind] of sites) {
+      const use=changed.find(scope,expr), flow=use.evidence.flow
+      assert.deepEqual(flow.targets,[id('fallback')])
+      assert.equal(flow.unboundInputs,true)
+      assert.deepEqual(flow.inputGaps.map(g=>g.kind),[kind])
+      if (kind==='source') assert.deepEqual(flow.inputGaps.map(g=>[g.owner,g.index]),[[id(scope),0]])
+      await assert.rejects(resolve(use),invalid)
+    }
+    const unused=changed.find('passed@1','cb()')
+    assert.deepEqual(unused.evidence.flow.targets,[id('fallback')])
+    assert(!unused.evidence.flow.inputGaps)
+    await resolve(unused)
+    const overwritten=await sync({[patch]:mod+'Box.prototype.deliver=other'})
+    const flow=overwritten.find('deliver@1','cb()').evidence.flow
+    assert.deepEqual(flow.targets,[])
+    assert(!flow.inputGaps)
+    assert.deepEqual(overwritten.find('call','cb()').evidence.flow.targets,both)
+  }))

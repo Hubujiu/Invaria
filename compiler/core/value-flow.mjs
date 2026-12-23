@@ -395,7 +395,20 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         const value=selected?.value ?? row.value
         if (bound.has(row)) for (const origin of bound.get(row)) origins.add(origin)
         if (row.declared) declared = true
-        if (overridden(row.guards) || overridden(row.sourceGuards)) { origins.add(from); continue }
+        const replaced = overridden(row.guards)
+        if (replaced || overridden(row.sourceGuards)) {
+          origins.add(from)
+          // A replaced callee withdraws the whole tentative invocation.
+          // Replacing a supplied method or its result leaves a real input
+          // unexplained, even when a second source is still available.
+          if (check && (!replaced || kind==='argument' && !row.declared && row.value.declared)) {
+            if (kind==='argument' || kind==='default') check.missingSource(row)
+            else if (kind==='result' || kind==='store')
+              missingResults.set(point(row),{...siteOf(row),kind:'result',from,
+                owner:kind==='result' ? from : row.value.result})
+          }
+          continue
+        }
         if (selected?.gap) missingResults.set(point(row),selected.gap)
         if (selected?.value) {
           for (const id of selected.extra) origins.add(id)

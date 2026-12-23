@@ -40,12 +40,12 @@ export function inputCoverage(callers,symbols,point,linked,conditional,omitted) 
       if (row.kind==='argument' || row.kind==='default') actuals.push({row,next})
     }
     function accept(value) { known.add(stable(value)) }
+    function missingSource(row) { missing('source',row.to,row.index,row,row.from) }
     function finish() {
       for (const key of known) for (const parent of parents.get(key) ?? []) known.add(parent)
-      for (const {row,next} of actuals) if (!known.has(next))
-        missing('source',row.to,row.index,row,row.from)
+      for (const {row,next} of actuals) if (!known.has(next)) missingSource(row)
       return [...gaps.values()]
     }
-    return {parameter,edge,accept,finish}
+    return {parameter,edge,accept,missingSource,finish}
   }
 }
