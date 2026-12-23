@@ -1,6 +1,7 @@
 import { hash, position } from '../../../../core/util.mjs'
 import { containerType, containerOperation, operationsFor } from './collections.mjs'
 import { projectedWrites, selections } from './projections.mjs'
+import { privateRebindings } from './rebindings.mjs'
 
 export const privateName = name=>'private:'+name.text.slice(1)
 
@@ -269,6 +270,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     replace(lookup(n),name)
   })
   const blocked = projectedWrites(ts,ast,{source:select.source,lookup,context,replace})
+  const rebindings = privateRebindings(ts,ast,{declarations,initialized,scopes,context,lookup,changed})
   const delegates = new Map(), constructors = new Map(), shadows = new Map()
   function changesInstance(node) {
     if (fn(node) || ts.isClassLike(node)) return false
@@ -298,6 +300,12 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
       }
       const base = cls.heritageClauses?.find(c=>c.token===K.ExtendsKeyword)?.types[0]?.expression
       if (!base) break
+      const ctorName = unwrap(base)
+      if (ts.isIdentifier(ctorName) && collections.has(ctorName.text) &&
+          !ast.globals.has(ctorName.text) && !symbol(ctorName)?.declarations?.length) {
+        if (ctorName.text==='Array') own.add('length')
+        break
+      }
       cls = localClass(base)
       if (!cls) {
         const provider = shape(base)
@@ -331,7 +339,8 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
   }
   for (const [site,{slot,initial}] of initializers) {
     const owner = slot.parent ?? (ts.isPropertyDeclaration(site) ? site.parent : context(site)?.parent)
-    if (replaced(owner,slot.data.slot.member,slot.branded)) continue
+    if (rebindings.invalid.has(slot) ||
+        replaced(owner,slot.data.slot.member,slot.branded) && !rebindings.stable.has(slot)) continue
     // Nested initializers are indexed inside out, so check the path up to
     // the root even when the parent's protocol has not been assigned yet.
     if (slot.parent) {
