@@ -261,7 +261,30 @@ class Uses:
             self.operation(n,slot.value(),'read' if isinstance(n.ctx,ast.Load) else 'write',
                            'del' if isinstance(n.ctx,ast.Del) else '.' if isinstance(n.ctx,ast.Load) else '=')
 
+    def nested_write(self, node):
+        """A selected element can be shared independently of its container.
+
+        Preserve the formal or declared source as a candidate only. A slice,
+        call or arbitrary attribute can introduce a different container.
+        """
+        for _ in range(12):
+            if isinstance(node,ast.Subscript):
+                if isinstance(node.slice,ast.Slice):
+                    return
+                node = node.value
+                continue
+            item = self.lookup(node)
+            if item and item.protocol and item.protocol.name in ('dict','list','defaultdict','deque','OrderedDict','Counter'):
+                return item.value()
+            if isinstance(node,ast.Name) and not self.receiver(node):
+                ref = self.flow.value(node)
+                if ref and 'owner' in ref:
+                    return ref
+            return
+
     def subscript(self, n):
+        if isinstance(n.value,ast.Subscript) and isinstance(n.value.slice,ast.Slice) and not isinstance(n.ctx,ast.Load):
+            return
         item = self.lookup(n.value)
         if item:
             self.consumed.add(n.value)
@@ -273,6 +296,10 @@ class Uses:
         elif isinstance(n.value,ast.Name):
             ref = self.flow.value(n.value)
             if not ref or 'owner' not in ref and not ref.get('declared'):
+                return
+        elif isinstance(n.value,ast.Subscript) and not isinstance(n.ctx,ast.Load):
+            ref = self.nested_write(n.value)
+            if not ref:
                 return
         else:
             return
