@@ -176,7 +176,11 @@ class Scope:
         self.array_args = set()
         self.guarded = False
         self.barrier = 0
-        self.hidden = type_parameters(fn) | (parent.hidden if parent else set())
+        # Nested methods can reuse the spelling of an outer type parameter.
+        # Preserve its lexical owner when checking argument identities.
+        self.hidden = parent.hidden.copy() if parent else {}
+        for param in type_parameters(fn):
+            self.hidden[param] = caller + '.' + param
         self.initialized = set(self.index.initialized[self.owner])
         if fn.type == 'constructor_declaration':
             other = first(fn, 'constructor_initializer')

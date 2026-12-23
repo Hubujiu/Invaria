@@ -260,6 +260,8 @@ class Context:
         raw = qualified(n)
         if raw == 'dynamic':
             return Shape('dynamic')
+        if isinstance(hidden, dict) and raw in hidden:
+            return Shape('parameter', hidden[raw])
         if raw in self.hidden and raw not in hidden:
             return Shape('parameter', self.hidden[raw])
         alias = self.aliases.get(raw)

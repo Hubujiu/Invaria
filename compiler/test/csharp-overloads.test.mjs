@@ -336,3 +336,29 @@ test('C# relative imports see namespace additions while global aliases retain ex
     assert.deepEqual(rows(removal.facts),expected)
     assert.equal(removal.sync.factsSha,(await run('sync',{full:true})).factsSha)
   }))
+
+test('C# a generic method preserves its own type parameter without matching a namesake on the class',()=>inspect(`
+  using System.Collections.Generic;
+  static class Extra {
+    public static void Add<T,V>(this List<T> data,V value){}
+    public static void CopyTo<T,V>(this List<T> data,V[] buffer){}
+  }
+  class Port<T> {
+    List<T> stored;
+    static List<int> rows;
+    static int[] output;
+    void Shadow<T>(T item,T[] buffer){stored.Add(item);stored.CopyTo(buffer);}
+    static void Copy<U>(List<U> source,U item,U[] buffer) {
+      source.Insert(0,item); source.Add(item); source.CopyTo(buffer);
+    }
+    static void Run(){Copy<int>(rows,1,output);}
+  }`,async(f,{effects})=>{
+    assert.deepEqual(access(f,id('Shadow')),[])
+    const rows = operations(f,id('Copy'))
+    assert.deepEqual(rows.map(u=>[u.reason.expression,u.evidence.flow.parameter.index]).sort(),[
+      ['source.Add(item)',0],['source.CopyTo(buffer)',0],['source.CopyTo(buffer)',2],['source.Insert(0,item)',0]
+    ])
+    assert.deepEqual((await effects(id('Run'),'read')).map(r=>r.binding),[id('rows')])
+    assert.deepEqual((await effects(id('Run'),'write')).map(r=>r.binding).sort(),[id('output'),id('rows')])
+    assert.deepEqual(await effects(id('Run'),'write','confirmed'),[])
+  }))
