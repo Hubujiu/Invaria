@@ -81,6 +81,17 @@ def supplied(scope,call,to,offset,imported):
 def arguments(flow,call,to,offset,imported):
     if not to or not isinstance(call,ast.Call):
         return
+    # A bound descriptor inserts a receiver. Unpacking can supply additional
+    # arguments, so neither case has an ordinary fixed argument list.
+    names = [arg.arg for arg in call.keywords]
+    if (not offset and not any(isinstance(arg,ast.Starred) for arg in call.args)
+            and None not in names and len(set(names))==len(names)):
+        shape = {**flow.at(call),'from':flow.scope.caller,'to':to,'positional':len(call.args)}
+        if names:
+            shape['keywords'] = names
+        if imported:
+            shape['imported'] = True
+        flow.syntax.setdefault('callShapes',[]).append(shape)
     for index,arg in supplied(flow.scope,call,to,offset,imported):
         keys = alternatives(arg)
         source = position(flow.scope,arg)

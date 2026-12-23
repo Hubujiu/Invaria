@@ -164,8 +164,8 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
   }
   const functionInputs = [], linkedArguments = new WeakSet(), conditional = new WeakSet()
   const callers = group(facts.calls,c=>c.to)
-  const coverage = inputCoverage(callers,symbols,point,linkedArguments,conditional)
-  const inputsFor = defaultInputs({language,symbols,parameters,callers,calls,resolve,slot,point,linkedArguments})
+  const {inputsFor,omitted} = defaultInputs({language,symbols,parameters,callers,calls,resolve,slot,point,linkedArguments})
+  const coverage = inputCoverage(callers,symbols,point,linkedArguments,conditional,omitted)
   const indirect = [], bound = new WeakMap()
   for (const row of inputs) {
     const {kind,from,index} = row

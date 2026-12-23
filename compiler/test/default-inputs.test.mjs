@@ -81,7 +81,10 @@ def supplied(): relay(cb=second)
       const gap=await site('relay')
       assert.equal(gap.status,'stale')
       assert(gap.evidence.flow.unboundInputs)
-      assert(gap.evidence.flow.inputGaps.some(g=>g.from===id('incoming')))
+      assert.deepEqual([...new Set(gap.evidence.flow.inputGaps.map(g=>g.from))],[id('incoming')])
+      assert.deepEqual(await writes('omitted'),[id('red')])
+      assert.deepEqual(await writes('supplied'),[id('blue')])
+      assert.deepEqual((await writes('incoming')).sort(),[id('blue'),id('red')])
       assert(!(await model()).calls.some(e=>e.uncertaintyId===u.id))
       await assert.rejects(ask('uncertainty resolve',input),{code:'INVALID_RESOLUTION'})
       await full()
@@ -98,6 +101,8 @@ function call(){missing('x')}
 function literal(){missing('x',undefined)}
 function empty(){missing('x',void 0)}
 function alias(){const absent=undefined; missing('x',absent)}
+const unset=undefined
+function named(){missing('x',unset)}
 function provided(cb=first){cb()}
 function direct(){provided(second)}
 function bridge(cb=second){provided(cb)}
@@ -108,9 +113,9 @@ function shadow(){const undefined=second; hidden(undefined)}
   const missing=await site('missing')
   assert(!missing.evidence.flow.inputGaps)
   assert.deepEqual(missing.evidence.flow.targets,[id('first')])
-  assert.equal(missing.evidence.flow.steps.length,4)
+  assert.equal(missing.evidence.flow.steps.length,5)
   assert(missing.evidence.flow.steps.every(s=>s.kind==='default'&&s.index===1))
-  for(const caller of ['call','literal','empty','alias']) assert.deepEqual(await writes(caller),[id('red')])
+  for(const caller of ['call','literal','empty','alias','named']) assert.deepEqual(await writes(caller),[id('red')])
   for(const caller of ['direct','through','shadow']) assert.deepEqual(await writes(caller),[id('blue')])
   const supplied=await site('provided')
   assert.deepEqual(supplied.evidence.flow.targets,[id('second')])
@@ -124,8 +129,12 @@ test('Python omitted, reordered keyword and positional-only arguments use the fo
 def actions(label='x',cb=first): cb()
 def run(): actions(label='k')
 def switch(): actions(cb=second,label='v')
-def positional(cb=first,/): cb()
-def default(): positional()
+def positional(cb=first,/,**extra): cb()
+def default(): positional(cb=second)
+def same(): positional(second,cb=first)
+def variable(*items,cb=first): cb()
+def extra(): variable(second)
+def after(): variable(first,cb=second)
 def bridge(cb): actions(cb=cb)
 def indirect(): bridge(second)
 `,async({id,site,writes,full})=>{
@@ -133,7 +142,8 @@ def indirect(): bridge(second)
   assert.equal(u.evidence.flow.parameter.index,1)
   assert(!u.evidence.flow.inputGaps)
   assert.equal(u.evidence.flow.steps.find(s=>s.from===id('switch')).formalIndex,1)
-  for(const [entry,key] of [['run','red'],['switch','blue'],['default','red'],['indirect','blue']])
+  for(const [entry,key] of [['run','red'],['switch','blue'],['default','red'],['same','blue'],
+    ['extra','red'],['after','blue'],['indirect','blue']])
     assert.deepEqual(await writes(entry),[id(key)])
   await full()
 }))

@@ -42,11 +42,17 @@ export function checkBranches(syntax,symbols,index,plugin) {
     const stop = lines.span(row.end).begin+row.endColumn-1
     ensure(start<stop,'PLUGIN_CONTRACT',plugin+': empty or reversed branch span')
   }
-  for (const row of syntax.actuals ?? []) {
+  const checkCall = row=>{
     scope(row,row.sourceIndex===undefined)
     // A package initializer can import a member from its own export table.
     ensure(!row.imported || row.to.indexOf('#')>0 && !row.to.endsWith('#'),
       'PLUGIN_CONTRACT',plugin+': invalid imported argument target')
+  }
+  for (const row of syntax.actuals ?? []) checkCall(row)
+  for (const row of syntax.callShapes ?? []) {
+    checkCall(row)
+    ensure(Number.isSafeInteger(row.positional) && !row.absent?.some(i=>i>=row.positional),
+      'PLUGIN_CONTRACT',plugin+': invalid fixed argument list')
   }
 }
 

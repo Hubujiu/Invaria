@@ -3,7 +3,7 @@ import {siteOf,stable} from './util.mjs'
 // Positive candidates are the union of values that reached the operation.
 // A complete decision also needs to cover each incoming argument. A missing
 // transfer at a call is distinct from a transfer whose producer is unknown.
-export function inputCoverage(callers,symbols,point,linked,conditional) {
+export function inputCoverage(callers,symbols,point,linked,conditional,omitted) {
   return function check() {
     const actuals = [], known = new Set(), parents = new Map()
     const gaps = new Map()
@@ -23,7 +23,11 @@ export function inputCoverage(callers,symbols,point,linked,conditional) {
       // cover a call only after its omission was proven at that exact site.
       const seen = new Set(rows.filter(row=>linked.has(row) ||
         row.kind==='argument' && (conditional.has(row) || row.declared)).map(point))
-      for (const site of incoming) if (!seen.has(point(site)))
+      // A result or guarded default can be consumed without admitting a
+      // caller-specific projection. Keep its original producer and guards.
+      const defaults = rows.filter(row=>row.kind==='default' && !linked.has(row))
+      for (const site of incoming) if (!seen.has(point(site)) &&
+          !(defaults.length===1 && omitted(current,id,site)))
         missing('argument',id,current.index,site,site.from)
     }
     // The same source may feed several arguments, and relays can form

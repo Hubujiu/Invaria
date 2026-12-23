@@ -6,7 +6,7 @@ const absent = hash('u:undefined')
 // links the input to the exact call site before using this restriction.
 export function branchArguments(ts,ast,{declarations,location,position,module}) {
   const {fn,unwrap,symbol,constant,reassigned,member} = ast
-  const K = ts.SyntaxKind, guards = [], actuals = [], unsafe = new Set()
+  const K = ts.SyntaxKind, guards = [], actuals = [], callShapes = [], unsafe = new Set()
   const functions = new Map()
   for (const [node,decl] of declarations) if (fn(node)) functions.set(decl.id,node)
   const decorated = n=>!!ts.getDecorators(n)?.length
@@ -175,16 +175,22 @@ export function branchArguments(ts,ast,{declarations,location,position,module}) 
 
   function call(n,from,to,imported=false,args=n.arguments) {
     if (!to || from!==module && !functions.has(from)) return
-    const site = location(n)
+    const site = location(n), missing = []
     if (imported && to.startsWith(site.file+'#')) return
     for (const [index,arg] of args.entries()) {
       if (ts.isSpreadElement(arg)) return
       const input = value(arg,from)
+      if (input?.literal===absent) missing.push(index)
       if (input) actuals.push({...site,from,to,index,...input,...(imported && {imported:true})})
     }
     // Omission is known only past a fixed argument list. An unrecognized
     // expression still occupies its slot. A rest parameter receives an array.
     const target = functions.get(to)
+    // The caller need not know the signature of an imported function.
+    // Keep an unadjusted list only, never an inferred .call or .apply.
+    if (args===n.arguments && (imported || target?.parameters.length))
+      callShapes.push({...site,from,to,positional:args.length,...(imported && {imported:true}),
+        ...(missing.length && {absent:missing})})
     if (!target) return
     const skip = offset(target)
     for (let i=args.length+skip;i<target.parameters.length;i++) {
@@ -203,7 +209,7 @@ export function branchArguments(ts,ast,{declarations,location,position,module}) 
         !decorated(decl) && !decorated(decl.parent)) call(n,from,to)
   }
   function finish(syntax) {
-    for (const [key,rows] of [['guards',guards],['actuals',actuals]]) {
+    for (const [key,rows] of [['guards',guards],['actuals',actuals],['callShapes',callShapes]]) {
       const stable = rows.filter(row=>!unsafe.has(row.from) && !unsafe.has(declarations.get(functions.get(row.from))?.id))
       if (stable.length) syntax[key] = stable
     }
