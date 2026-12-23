@@ -103,6 +103,18 @@ def known_type(shape, *, lexical=False):
         all(known_type(arg, lexical=lexical) for arg in shape.arguments)
 
 
+def incompatible_scalar(expected, actual):
+    """Only reject conversions ruled out by the built-in operand types."""
+    if expected.category not in ('value', 'string') or actual.category not in ('value', 'string'):
+        return False
+    source, target = actual.name.removesuffix('?'), expected.name.removesuffix('?')
+    if target == 'object':
+        return False
+    if 'string' in (expected.category, actual.category):
+        return expected.category != actual.category
+    return (source == 'bool') != (target == 'bool')
+
+
 def modifiers(decl):
     return {text(c) for c in decl.named_children if c.type == 'modifier'}
 

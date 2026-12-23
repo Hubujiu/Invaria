@@ -8,7 +8,8 @@ from csharp_branches import actuals, guards
 from csharp_io import argument, constructor, file_effect, path_result
 from csharp_types import (ARRAY_ROLES, ARRAY_SIGNATURES, BOOL, CONTAINERS, ENUMERABLES, INDEXED, INT, INTERFACES, ITERATORS,
                           LIST_SIGNATURES, STRING, TASKS, UNKNOWN, Shape, by_reference, collection_effect,
-                          known_type, last_name, modifiers, positions, qualified, type_parameters)
+                          generic_args, incompatible_scalar, known_type, last_name, modifiers, positions, qualified,
+                          type_parameters)
 from declarations import ancestors
 from graph import cst_fingerprint
 from package_flow import emit
@@ -34,9 +35,12 @@ def parts(n):
 
 
 def generic_call(fn):
+    """Return the explicitly parameterized method name, if supplied."""
     if fn.type == 'conditional_access_expression':
         fn = first(fn, 'member_binding_expression')
-    return fn and (field(fn, 'name') or fn).type == 'generic_name'
+    name = fn and (field(fn, 'name') or fn)
+    if name and name.type == 'generic_name':
+        return name
 
 
 def arguments(n):
@@ -375,6 +379,20 @@ class Scope:
         if m.kind == 'function' and (m.symbol or m.external):
             order = indices(m, args)
             if order is not None:
+                # A lone in-source method can still be inapplicable. An
+                # extension may receive the call instead, so its result
+                # cannot inherit the in-source declaration's return type.
+                hidden = type_parameters(m.node)
+                if (generic := generic_call(fn)) and len(generic_args(generic)) != len(hidden):
+                    return None, None
+                params = parameters(m.node)
+                for a, pos in zip(args, order):
+                    expr = clean(argument(a))
+                    if expr and expr.type in ('identifier', 'string_literal', 'raw_string_literal',
+                                              'verbatim_string_literal', 'integer_literal', 'boolean_literal'):
+                        expected = m.ctx.shape(field(params[pos], 'type'), hidden)
+                        if incompatible_scalar(expected, self.operand(expr, depth+1).shape):
+                            return None, None
                 return m, order
         return None, None
 
@@ -682,7 +700,9 @@ class Scope:
             if not shape or shape == UNKNOWN:
                 return shape
         if shape.category == 'reference' and shape.name in TASKS and len(shape.arguments) == 1:
-            return shape.arguments[0]
+            result = shape.arguments[0]
+            if known_type(result, lexical=True):
+                return result
 
     def factory_item(self, n):
         """Keep the result of an unbound factory as open evidence for a named item."""
@@ -824,7 +844,8 @@ class Scope:
         else:
             callable_ = receiver if method == 'Invoke' else self.operand(fn)
             self.problem(n, 'Unresolved C# invocation ' + (method or text(fn)[:120]))
-            if callable_.category == 'callback' and callable_.shape.arity in (None, len(args)):
+            if callable_.category == 'callback' and callable_.shape.arity in (None, len(args)) and \
+                    not any(m.kind == 'function' for m in self.members(fn)):
                 self.transfer(n, 'invoke', callable_)
             elif not args and not generic_call(fn) and receiver.category == 'iterator' and \
                     ITERATORS.get(receiver.shape.name) == method:

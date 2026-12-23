@@ -108,3 +108,84 @@ test('C# a local Task namesake or an awaited argument cannot manufacture a BCL o
     assert.deepEqual(facts.calls.filter(c=>c.from===id('Run')).map(c=>c.to),[id('Fake'),id('Read')])
     assert(!facts.accesses.some(a=>a.from===id('Run')))
   }))
+
+test('C# an inapplicable source method or hidden generic result cannot impersonate the factory selected by an extension',
+  ()=>fixture({[file]:`using System.Threading.Tasks;
+    using System.Collections.Generic;
+    class Entry {}
+    class Other {}
+    static class Extensions {
+      public static Task<Other> Load(this Book book, string text) => null;
+      public static Task<Other> Load<T>(this Book book, int x) => null;
+      public static Task<Other> Parse<T,U>(this Book book, int x) => null;
+      public static void Add(this List<Entry> store, Other item) {}
+    }
+    class Book {
+      readonly List<Entry> store = new();
+      public Task<Entry> Load(int x) => null;
+      public Task<Entry> Parse<T>(int x) => null;
+      Task<T> Wrap<T>()=>null;
+      Task<Entry> Box(object item)=>null;
+      Task<Entry> Widen(long x)=>null;
+      async Task Skip(string text) {
+        var a = await this.Load("other").ConfigureAwait(false);
+        var b = await this.Load(text);
+        var c = await Wrap<Other>();
+        var d = await this.Load<int>(1);
+        var e = await this.Parse<int,string>(1);
+        store.Add(a); store.Add(b); store.Add(c); store.Add(d); store.Add(e);
+      }
+      async Task Run(){
+        store.Add(await Load(1));
+        store.Add(await Box("item"));
+        store.Add(await Widen(1));
+        store.Add(await Parse<int>(1));
+      }
+    }`},async root=>{
+    await bus.dispatch('sync',{},{root})
+    const {facts} = await bus.dispatch('facts',{},{root})
+    assert.deepEqual(facts.parseErrors,[])
+    assert.deepEqual(operations(facts,'Skip'),[])
+    const methods = name=>facts.uncertainties.filter(u=>u.enclosing===id(name) && u.evidence.flow?.role==='invoke')
+      .flatMap(u=>u.evidence.flow.targets)
+    assert.deepEqual(methods('Skip'),[id('Wrap')])
+    assert.deepEqual(operations(facts,'Run').map(u=>u.reason.expression),[
+      'store.Add(await Load(1))','store.Add(await Box("item"))','store.Add(await Widen(1))',
+      'store.Add(await Parse<int>(1))'])
+    assert.deepEqual(methods('Run'),[id('Book.Load'),id('Box'),id('Widen'),id('Book.Parse')])
+  }))
+
+test('C# a changed factory parameter retracts the item review and a later matching signature requires a new decision',()=>{
+  const part = 'using System.Threading.Tasks; partial class Book { public Task<Entry> Load(int x)=>null; }'
+  return fixture({[factory]:part,[file]:`using System.Threading.Tasks;
+    using System.Collections.Generic;
+    class Entry {}
+    class Other {}
+    static class Extensions {
+      public static Task<Other> Load(this Book book, string x) => null;
+      public static void Add(this List<Entry> store, Other item) {}
+    }
+    partial class Book {
+      readonly List<Entry> store = new();
+      async Task Run(){ var a = await this.Load("s"); store.Add(a); }
+    }`},async(root,put)=>{
+    const run = (op,args={})=>bus.dispatch(op,args,{root})
+    const scan = async code=>{
+      put({[factory]:code})
+      const sync = await run('sync')
+      const {facts} = await run('facts')
+      assert.deepEqual(facts.parseErrors,[])
+      assert.equal(sync.factsSha,(await run('sync',{full:true})).factsSha)
+      return {ops:operations(facts,'Run'),sync}
+    }
+    const applicable = part.replace('int x','string x')
+    assert.deepEqual((await scan(part)).ops,[])
+    const {ops:[issue]} = await scan(applicable)
+    await run('uncertainty dismiss',{id:issue.id,rationale:'Valid only for a string overload.'})
+    const {ops,sync} = await scan(part)
+    assert.deepEqual(ops,[])
+    assert(sync.archived.includes(issue.id))
+    const {ops:[restored]} = await scan(applicable)
+    assert.equal((await run('uncertainty inspect',{id:restored.id})).uncertainty.status,'pending')
+  })
+})
