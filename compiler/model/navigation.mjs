@@ -92,7 +92,7 @@ export function graph(p) {
     ...p.calls.map(c=>({...c,kind:'call'})),...p.accesses.map(a=>({...a,to:a.binding})),
     ...p.references.map(c=>({...c,kind:'reference'}))
   ]
-  const index = { symbols,modules,target,edges,branches:branchIndex(p.branches),
+  const index = { symbols,modules,target,edges,branches:branchIndex(p.branches,p,symbols),
     incoming:group(edges,e=>e.to),outgoing:group(edges,e=>e.from) }
   graphs.set(p,index)
   return index

@@ -94,7 +94,17 @@ for (const [ext,program,body,alias,sibling] of [
       const issue = (await projection()).uncertainties.find(u=>u.enclosing.endsWith('#relay') && u.evidence.flow)
       assert.equal(issue.evidence.flow.parameter,undefined)
       assert.deepEqual(issue.evidence.flow.targets,[file(ext)+'#drop',file(ext)+'#fill'])
-      await run('uncertainty resolve',{id:issue.id,to:file(ext)+'#fill',rationale:'Test approval expiry'})
+      // The reassignment destroys the proof needed to specialize a
+      // complete decision. Retain the partial review and its expiry test.
+      assert.equal(issue.evidence.flow.unboundInputs,true)
+      const target = file(ext)+'#fill', rationale = 'Test approval expiry'
+      await assert.rejects(run('uncertainty resolve',{id:issue.id,to:target,rationale}),{code:'INVALID_RESOLUTION'})
+      put({'invaria.bindings.json':{version:1,bindings:[{id:'known-fill',from:issue.enclosing,
+        uncertaintyId:issue.id,target,kind:'call',complete:false,evidence:[target],rationale}]}})
+      const {reviewDigest,generationId} = await run('bindings preview')
+      await run('bindings import',{reviewDigest,generationId})
+      assert.equal((await projection()).uncertainties.find(u=>u.id===issue.id).status,'partial')
+      assert.deepEqual(await writes('left'),union)
       put({[file(ext)]:source(body.replace(ext==='go'?'f()':'f.run()',ext==='go'?'f( /* trivia */ )':'f.run( /* trivia */ )'))})
       assert.deepEqual((await run('sync')).stale,[])
       put({[file(ext)]:source(sibling)})

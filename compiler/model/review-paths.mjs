@@ -99,7 +99,7 @@ function openEntries(open,model,facts,sites,context,visibility) {
       const key = ranges || decision ? JSON.stringify([id,ranges,decision?.id]) : id
       // Parameter pairs and selector slots have disjoint keys. Bound the
       // combinations together. Overflow widens only this invocation.
-      const state = args ? new Map([...(values ?? []),...argumentValues(args)]) : values
+      const state = args ? new Map([...(values ?? []),...argumentValues(args).map(([k,v])=>['open:'+k,v])]) : values
       const next = visitArguments(visited,key,state)
       if (next) queue.push({id,values,ranges,decision,args})
       else if (next===false && visitArguments(visited,key)) queue.push({id,ranges,decision})

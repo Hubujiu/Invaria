@@ -37,7 +37,7 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
   const { home,symbols,byBinding } = context
   const owners = new Set(model.entities.map(e => e.owner))
   const byTable = new Map(), databaseEntities = new Set()
-  const review = {...context,databaseEntities,branches:branchIndex(facts.branches)}
+  const review = {...context,databaseEntities,branches:branchIndex(facts.branches,model,symbols)}
   const protectedAt = protectedTargets(model,facts,review,store)
   for (const entity of byBinding.values()) {
     const s = symbols.get(entity.binding)
@@ -169,11 +169,11 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
   extendReview(model,facts,review,store)
 })
 
-export const paths = eachBuild('l1.computePaths',({model,facts}) => {
+export const paths = eachBuild('l1.computePaths',({model,facts,context}) => {
   const invalid = model.diagnostics.filter(d=>['PARSE_ERROR','BINDING','ENTRY','CONTEXT_LIMIT'].includes(d.rule))
   const possible = group(model.uncertainties,u => u.enclosing)
   const outgoing = group(model.calls,c => c.from)
-  const branches = branchIndex(facts.branches)
+  const branches = branchIndex(facts.branches,model,context.symbols)
   for (const entity of model.entities) {
     const upstream = model.uncertainties.filter(u => u.action !== 'none' && u.entities.includes(entity.id))
     entity.uncertainFrontiers = upstream.map(u => u.id)

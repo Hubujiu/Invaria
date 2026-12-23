@@ -1,5 +1,7 @@
 import { ensure } from './util.mjs'
 
+export const pending = u => !['resolved','dismissed'].includes(u.status)
+
 // Registering or returning a producer does not execute its deferred body.
 // "any" is an iterator protocol (e.g. for-await), never a coroutine await.
 export function executionMatches(symbol,flow) {
@@ -14,7 +16,8 @@ export function executionMatches(symbol,flow) {
 export function needsHuman(u,status,business,receipt,extra) {
   if (!['resolved','dismissed'].includes(status)) return false
   const {flow,candidateSetClosed} = u.evidence
-  if (u.evidence.dispatchWindows || u.evidence.dispatchInvalidated || u.subject.propertyOperation || flow?.consumption) return true
+  if (u.evidence.dispatchWindows || u.evidence.dispatchInvalidated || u.subject.propertyOperation || flow?.consumption ||
+      flow?.unboundInputs || flow?.parameter && flow.targets.length>1) return true
   if (u.subject.effectBound==='may-write' || flow?.effects?.some(e=>e.kind==='write') ||
       extra.accesses?.some(a=>a.kind==='write')) return true
   if (u.subject.kind==='access' && flow?.role==='receiver') return true
@@ -27,10 +30,28 @@ function locationKind(s) {
   return s?.location?.kind ?? (s?.slot?.kind==='file' ? 'file' : undefined)
 }
 
+// A decision covers an operation, not one invocation of a shared helper.
+// Omitting an independently supplied input would erase that caller's open
+// question and could produce a false negative in both policy and queries.
+function coversInputs(u,extra) {
+  const {flow} = u.evidence
+  if (flow?.unboundInputs) return false
+  if (!flow?.parameter) return true
+  if (flow.truncated) return false
+  const has = (id,kind)=>extra.accesses?.some(a=>a.binding===id && a.kind===kind)
+  if (flow.role==='invoke') return flow.targets.every(id=>extra.calls?.some(c=>c.to===id))
+  if (flow.effects) return flow.effects.every(e=>has(e.target,e.kind))
+  const bound = u.subject.effectBound
+  if (u.subject.kind==='access' && ['may-read','may-write'].includes(bound))
+    return flow.targets.every(id=>has(id,bound.slice(4)))
+  return true
+}
+
 // For an observed operation the kind is known, even when its receiver is
 // open. Other upper bounds (e.g. a dynamic call) can admit other outcomes.
 export function accountsForOperation(u,status,extra,symbols) {
   if (extra.calls?.some(c=>u.evidence.dispatchInvalidated?.includes(c.to))) return false
+  if (status==='resolved' && !coversInputs(u,extra)) return false
   if (extra.calls?.some(c=>!executionMatches(symbols.get(c.to),u.evidence.flow))) return false
   // A whole-function edge would confirm *all* of the branches, including
   // independent shutdown operations. The active graph has no guarded calls.
@@ -49,6 +70,8 @@ export function checkCompletion(u,status,extra,symbols) {
   ensure(accountsForOperation(u,status,extra,symbols),'INVALID_RESOLUTION',
     u.id+(u.evidence.dispatchInvalidated ? ': the original dispatch evidence no longer applies' :
       u.evidence.dispatchWindows ? ': a conditional dispatch cannot confirm the entire target, leave it partial' :
+      u.evidence.flow?.unboundInputs ? ': the supplied inputs cannot be separated, leave the binding partial' :
+      status==='resolved' && !coversInputs(u,extra) ? ': include the observed effects of every supplied input or leave the binding partial' :
       ': complete the observed operation on a compatible resource or leave the binding partial'))
 }
 

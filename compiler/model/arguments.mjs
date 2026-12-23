@@ -1,12 +1,21 @@
-import { callSite, branchSite } from './branches.mjs'
-import { pending } from './projection.mjs'
+import { pending } from '../core/approval.mjs'
+
+// An input is tied to the exact target and operation, including the
+// identity of a hypothetical or reviewed call.
+export function callSite(s) {
+  return JSON.stringify([s.file,s.from,s.to,s.line,s.column,s.end ?? s.line])
+}
+
+export function branchSite(s) {
+  return callSite(s)+(s.uncertaintyId ?? '')
+}
 
 // A global union is useful at a helper's entry. On a particular path,
 // keep static links separate from precisely identified hypothetical calls.
 // The transfer proof is emitted by the host, never an approval or a hint.
 export const parameterKey = (owner,index)=>JSON.stringify([owner,index])
 
-export function argumentIndex(p,g) {
+export function argumentIndex(p,g,selected=pending) {
   const index = new Map(), captures = new Map()
   const dispatch = new Map()
   for (const u of p.uncertainties) {
@@ -19,7 +28,7 @@ export function argumentIndex(p,g) {
   }
   for (const u of p.uncertainties) {
     const flow = u.evidence.flow
-    if (!flow?.parameter || flow.truncated || !pending(u)) continue
+    if (!flow?.parameter || flow.truncated || !selected(u)) continue
     const owner = g.symbols.get(flow.parameter.owner), inner = g.symbols.get(u.enclosing)
     // A directly called nested function can use a lexical parameter from
     // this invocation of its parent. Escaping the closure loses that link.
@@ -40,6 +49,27 @@ export function argumentIndex(p,g) {
     }
   }
   return {index,captures}
+}
+
+// A partial suggestion may also refer to a target that the language did
+// not identify. Constrain only the original, independently bound targets.
+export function matchesArgument(flow,args,symbols,id) {
+  if (!flow?.parameter || !args || !flow.targets.includes(id)) return true
+  const allowed = args.get(parameterKey(flow.parameter.owner,flow.parameter.index))
+  if (!allowed) return true
+  const {location} = symbols.get(id) ?? {}
+  for (const encoded of allowed) {
+    const [source,kind,pathOnly] = JSON.parse(encoded)
+    if (source!==(location?.via ?? id)) continue
+    if (!flow.resourceKind) {
+      if (!pathOnly) return true
+      continue
+    }
+    const directory = [flow.resourceKind,flow.parameter.resourceKind,kind].includes('directory')
+    if (directory && pathOnly) continue
+    if ((location?.kind ?? 'file')===(directory ? 'directory' : 'file')) return true
+  }
+  return false
 }
 
 export function transfer(inputs,edge,caller) {

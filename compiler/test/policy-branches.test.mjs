@@ -366,7 +366,11 @@ test('policy scopes and effect proofs agree on both a captured literal and a ret
       assert.equal(q.counts.confirmed,0)
     }
     const body = issue(data,'cb()')
-    await ask('uncertainty resolve',{id:body.id,to:id('writeR'),rationale})
+    await assert.rejects(ask('uncertainty resolve',{id:body.id,to:id('writeR'),rationale}),{code:'INVALID_RESOLUTION'})
+    const calls = ['writeR','writeB'].map(name=>({from:body.enclosing,to:id(name)}))
+    await ask('uncertainty resolve',{id:body.id,supplementalFacts:{calls},rationale})
+    const check = await ask('effects',{start:'allowed',kind:'write',view:'possible'})
+    assert.deepEqual(check.items.map(i=>i.binding),[id('red')])
     const changed = await scan(suspended.replace("relay('a',writeR)","relay('b',writeR)"))
     assert(changed.stale.includes(body.id))
     const incoming = changed.model.uncertainties.find(i=>i.enclosing===id('allowed') && i.evidence.flow?.activation)

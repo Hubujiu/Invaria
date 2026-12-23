@@ -81,7 +81,12 @@ test('argument context survives a cycle and source changes invalidate projection
     assert.deepEqual(labels(before),['red'])
     assert.equal(before.possibleTruncated,false)
     const {id} = (await projection()).uncertainties.find(u=>u.enclosing.endsWith('#invoke') && u.evidence.flow)
-    await run('uncertainty resolve',{id,to:file+'#fill',rationale:'Temporary assumption for the expiry test'})
+    const rationale = 'Temporary assumption for the expiry test'
+    await assert.rejects(run('uncertainty resolve',{id,to:file+'#fill',rationale}),{code:'INVALID_RESOLUTION'})
+    const calls = ['fill','drop'].map(name=>({from:file+'#invoke',to:file+'#'+name}))
+    await run('uncertainty resolve',{id,supplementalFacts:{calls},rationale})
+    assert.deepEqual(labels(await results('left',{view:'confirmed'})),['red'])
+    assert.deepEqual(labels(await results('right',{view:'confirmed'})),['blue'])
     put({[file]:programs.ts.replace('invoke(42,f)','if(flag) relay(f); else invoke(42,f)').replace('left(){relay(fill)','left(){relay(drop)')})
     const change = await run('sync')
     assert(change.stale.includes(id))

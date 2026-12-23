@@ -3,9 +3,9 @@ import { executionMatches } from '../core/approval.mjs'
 import { activationEvidence } from '../core/activation.mjs'
 import { ensure, group, siteOf, unique } from '../core/util.mjs'
 import { pending } from './projection.mjs'
-import { parameterKey, argumentIndex, transfer, argumentValues } from './arguments.mjs'
+import { parameterKey, argumentIndex, transfer, argumentValues, matchesArgument } from './arguments.mjs'
 import { pathConclusion } from './reasoning.mjs'
-import { callSite, branchSite, branchIndex, insideRange, coversGuard, admits, argumentsFor, branchProof, valueKey } from './branches.mjs'
+import { callSite, branchSite, branchIndex, insideRange, coversGuard, admits, argumentsFor, selectors, branchProof, valueKey } from './branches.mjs'
 
 const resource = s => s?.kind==='state' || s?.kind==='resource'
 const keyOf = (kind,id) => kind+'\0'+id
@@ -32,37 +32,26 @@ function* operationCandidates(p,g,u,args) {
   if (!pending(u) || u.kind==='conditional-inactive' || effectBound==='may-escape' ||
       !['call','access','resource'].includes(kind)) return
   const partial = u.status==='partial' && u.resolution
+  const matches = id=>matchesArgument(u.evidence.flow,args,g.symbols,id)
   const meta = {...siteOf(u.site),from:u.enclosing,uncertaintyId:u.id,provenance:'candidate',status:u.status,plugin:u.plugin,
     ...(u.evidence.argumentSite && {argumentSite:u.evidence.argumentSite}),
     ...(u.evidence.flow?.consumption && {consumption:u.evidence.flow.consumption})}
   if (partial) {
     const source = {...meta,bindingId:partial.business.id,actor:partial.provenance.actor}
     for (const e of partial.supplementalFacts.calls ?? []) {
+      if (!matches(e.to)) continue
       const dispatchRanges = u.evidence.dispatchWindows?.find(w=>w.target===e.to)?.ranges
       yield {...source,kind:'call',to:e.to,...(dispatchRanges && {dispatchRanges})}
     }
-    for (const e of partial.supplementalFacts.accesses ?? []) yield {...source,kind:e.kind,to:e.binding}
+    for (const e of partial.supplementalFacts.accesses ?? [])
+      if (matches(e.binding)) yield {...source,kind:e.kind,to:e.binding}
   }
   // A partial read must not become a possible write by borrowing the upper
   // bound from the original operation. Revisit only independent candidates.
+  // Narrow the value flow before merging independent symbol evidence.
   let flow = u.evidence.flow
-  const allowed = flow?.parameter && args?.get(parameterKey(flow.parameter.owner,flow.parameter.index))
-  if (allowed) {
-    // The same declaration can name the file itself in one invocation
-    // and the base directory of a derived path in another.
-    const values = Array.from(allowed,v=>JSON.parse(v))
-    const matches = id=>{
-      const {location} = g.symbols.get(id) ?? {}
-      return values.some(([source,kind,pathOnly])=>{
-        if (source!==(location?.via ?? id)) return false
-        if (!flow.resourceKind) return !pathOnly
-        const directory = [flow.resourceKind,flow.parameter.resourceKind,kind].includes('directory')
-        if (directory && pathOnly) return false
-        return (location?.kind ?? 'file')===(directory ? 'directory' : 'file')
-      })
-    }
-    flow = {...flow,targets:flow.targets.filter(matches),effects:flow.effects?.filter(e=>matches(e.target))}
-  }
+  if (flow?.parameter && args) flow = {...flow,targets:flow.targets.filter(matches),
+    effects:flow.effects?.filter(e=>matches(e.target))}
   if (kind==='call' && flow?.role==='receiver') for (const {kind,target,method} of flow.effects ?? []) {
     if (resource(g.symbols.get(target))) yield {...meta,kind,to:target,method}
   }
@@ -134,7 +123,7 @@ function returnedSteps(p,g,node,visit) {
 // arriving via a confirmed path must not consume a candidate path, or vice versa.
 function walk(p,g,roots,depth,mode,entry,groupBy) {
   const reached = new Map(), tentative = new Set(), hits = new Map(), limits = new Map()
-  const branches = g.branches ??= branchIndex(p.branches)
+  const branches = g.branches ??= branchIndex(p.branches,p,g.symbols)
   const variants = new Map(), broad = new Set(roots)
   let clipped = false
   const speculative = mode==='possible' || mode==='deferred'
@@ -397,6 +386,6 @@ export function effectQuery(p,g,args,page,brief) {
 // The offline map embeds these same functions, without serializing a graph
 // or a list of paths per entry into each projection.
 export const effectKernel = {resource,keyOf,fileOf,operationKey,missingSource,callSite,branchSite,branchIndex,insideRange,coversGuard,admits,argumentsFor,branchProof,valueKey,
-  activationEvidence,operationCandidates,
+  selectors,matchesArgument,activationEvidence,operationCandidates,
   parameterKey,argumentIndex,transfer,argumentValues,executionMatches,alternatives,inDispatch,returnedSteps,walk,
   ownership,collect,pathTo,boundary,effect,effectQuery}

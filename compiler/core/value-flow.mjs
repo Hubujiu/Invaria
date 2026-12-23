@@ -239,6 +239,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
     // Each parameter must retain its incoming value. Conditional inputs
     // apply only on the matching hypothetical dispatch, never a static edge.
     let parameter = !!value.stable && !consumption && !alternatives
+    let supplied = false
     // A replacement is evidence against this transfer, not an implementation
     // to invoke. Retain even an empty result so subsequent edits to the
     // replacement also invalidate a review made while it was present.
@@ -297,6 +298,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
       }
       let matches
       if (current.owner) {
+        supplied = true
         matches = parameters.get(slot(id,current.index)) ?? []
         if (current.keyword) matches = matches.concat(parameters.get(slot(id,current.keyword)) ?? [])
       } else if (current.registry) {
@@ -399,6 +401,10 @@ export function bindValueFlow(facts,language,dependency,observe) {
       delete step.resourceKind
       delete step.pathOnly
     }
+    // Losing the path-specific proof does not make all known invocations
+    // interchangeable. Preserve this distinction even when the preview
+    // ends before the first argument transfer.
+    if (supplied && !result.parameter && (ids.length>1 || result.truncated)) result.unboundInputs = true
     // A registry contributes its own identity to an update through an
     // element. Only a value that actually reached the receiver can supply
     // the method contract. The registry and the element need not share it.
@@ -410,6 +416,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
       result.effects = effects
       result.digest = digest([proof,effects])
     }
+    if (result.unboundInputs) result.digest = digest([result.digest,'unbound-inputs'])
     cached.set(cacheKey,result)
     return result
   }

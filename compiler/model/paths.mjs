@@ -11,7 +11,7 @@ export function pathEdges(view,path) {
 // the same from/to IDs as every other call. No language matching here.
 export function writeIndex(facts, home, symbols, branches=facts.branches, limit) {
   const callers = new Map(), writes = new Map()
-  const index = branchIndex(branches), outgoing = new Map()
+  const index = branchIndex(branches,facts,symbols), outgoing = new Map()
   function add(map, key, value) {
     let rows = map.get(key)
     if (!rows) map.set(key, rows = [])

@@ -1,15 +1,16 @@
 import { bySite, group, unique, siteOf } from '../core/util.mjs'
 import { branchIndex, admits, argumentsFor, visitArguments } from './branches.mjs'
+import { pending } from '../core/approval.mjs'
 
-export const pending = u => !['resolved','dismissed'].includes(u.status)
+export { pending }
 const firstSentence = text => text?.split(/[。！？\r\n]|[.!?]\s/)[0].trim().slice(0,160)
 const counts = values => Object.fromEntries([...group(values,x => x)].map(([k,v]) => [k,v.length]))
 
-function traversal(model,branches) {
+function traversal(model,branches,symbols) {
   const byFrom = group(model.calls.map((edge,i) => ({edge,i})),row => row.edge.from)
   const bySource = group(model.accesses.map((edge,i) => ({edge,i})),row => row.edge.from)
   const frontiers = group(model.uncertainties.filter(pending),u => u.enclosing)
-  const index = branchIndex(branches)
+  const index = branchIndex(branches,model,symbols)
   return function trace(root) {
     const reached = new Map(), queue = [visitArguments(reached,root)]
     const calls = new Set(), effects = new Set(), uncertainFrontiers = new Set()
@@ -109,7 +110,7 @@ export function deriveL3(model,facts) {
   const symbolMap = new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
   const publicIds = new Set([...Object.values(facts.exports),
     ...model.entities.flatMap(e => e.targets),...facts.operations.map(o => o.entry).filter(Boolean)])
-  const trace = traversal(model,facts.branches)
+  const trace = traversal(model,facts.branches,symbolMap)
   const capabilities = []
   for (const s of facts.symbols) {
     if (s.kind !== 'function' || !publicIds.has(s.id)) continue

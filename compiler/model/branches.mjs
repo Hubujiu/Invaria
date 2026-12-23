@@ -1,28 +1,35 @@
 import {group} from '../core/util.mjs'
 import {coversGuard,insideRange} from '../core/branches.mjs'
+import {branchSite,argumentIndex,matchesArgument,transfer,argumentValues} from './arguments.mjs'
 export {coversGuard,insideRange}
+export {callSite,branchSite} from './arguments.mjs'
 
-// Path-local evidence. A lookup is tied to the exact target and source
-// operation, including its uncertainty when the call is still hypothetical.
-export function callSite(s) {
-  return JSON.stringify([s.file,s.from,s.to,s.line,s.column,s.end ?? s.line])
-}
-
-export function branchSite(s) {
-  return callSite(s)+(s.uncertaintyId ?? '')
-}
-
-export function branchIndex(branches) {
-  if (!branches) return
-  return {guards:group(branches.guards,row=>row.from),actuals:group(branches.actuals,branchSite),
-    captures:group(branches.captures ?? [],row=>row.to),
-    labels:new Set(branches.guards.map(row=>row.literal))}
+export function branchIndex(branches,model,symbols) {
+  const reviewed = new Map()
+  for (const u of model?.uncertainties ?? []) {
+    const flow = u.evidence?.flow
+    if (u.status==='resolved' && flow?.parameter && !flow.truncated) reviewed.set(u.id,flow)
+  }
+  if (!branches && !reviewed.size) return
+  const guards = branches?.guards ?? []
+  return {guards:group(guards,row=>row.from),actuals:group(branches?.actuals ?? [],branchSite),
+    captures:group(branches?.captures ?? [],row=>row.to),labels:new Set(guards.map(row=>row.literal)),
+    ...(reviewed.size && {reviewed,symbols,inputs:argumentIndex(model,{symbols},u=>reviewed.has(u.id))})}
 }
 
 export function argumentsFor(index,edge,caller) {
   if (!index) return
+  const values = selectors(index,edge,caller)
+  if (!index.inputs) return values
+  const bindings = transfer(index.inputs,edge,caller)
+  // Only host-bound arguments can restrict an admitted edge. Keep the
+  // serialized values in the context key across cycles and alternate paths.
+  return bindings ? new Map([...(values ?? []),...argumentValues(bindings)]) : values
+}
+
+export function selectors(index,edge,caller) {
   if (edge.activation || edge.kind==='consume' && edge.consumption!=='await') {
-    for (const step of edge.activation ?? []) caller = argumentsFor(index,step,caller)
+    for (const step of edge.activation ?? []) caller = selectors(index,step,caller)
     const owner = edge.activation?.at(-1).to ?? edge.from
     if (owner===edge.to) return caller
     if (!caller) return
@@ -58,6 +65,8 @@ export function admits(index,values,from,site) {
     }
   }
   if (!values) return true
+  const flow = index.reviewed?.get(site.uncertaintyId)
+  if (flow && !matchesArgument(flow,values,index.symbols,site.to ?? site.binding)) return false
   for (const g of index.guards.get(from) ?? []) {
     if (values.has(g.index) && (values.get(g.index)===g.literal)!==g.when && coversGuard(g,site)) return false
   }

@@ -72,7 +72,7 @@ const flow = object({
   activation:{...list(object({...point,from:string,to:string},[...Object.keys(point),'from','to'])),minItems:1,maxItems:64},
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
   consumption:choice(...resumptions,'any','await'),resourceKind,
-  parameter:object({owner:string,index:transferFields.index,resourceKind},['owner','index']),
+  parameter:object({owner:string,index:transferFields.index,resourceKind},['owner','index']),unboundInputs:{const:true},
   effects:{...list(object({kind:choice('read','write'),target:string,method:string},['kind','target','method'])),maxItems:128},
   targets:{...list(string),uniqueItems:true,maxItems:64},
   origins:{...list(string),uniqueItems:true,maxItems:128},steps:{...list(flowStep),maxItems:64}
