@@ -134,6 +134,7 @@ class FileSlots:
         self.signatures, self.tuples, self.named = {}, {}, {}
         self.shifted = False
         self.results, self.stores, self.operations = defaultdict(list), defaultdict(list), defaultdict(list)
+        self.path_gaps = defaultdict(list)
         self.local_uses, self.locals = {}, {}
         self.walks = Walks(self.locals)
         # A package initializer is outside this pass over function bodies.
@@ -240,6 +241,8 @@ class FileSlots:
                 ref.shape == ('stream',) and self.signatures[caller][0] == ('file',)):
             ref = None
         self.results[caller].append(ref)
+        if self.signatures[caller][0] == ('string',) and (not ref or ref.value.get('literal')):
+            self.path_gaps[caller].append(at)
         # Ordinary one-expression returns are already emitted by Transfers.
         # A non-leading slot has no unindexed result transfer. Only an
         # explicit unpacking can receive its source via align().
@@ -329,6 +332,11 @@ class FileSlots:
         target = value['result']
         returns = self.results.get(target, ())
         dependencies.add(target)
+        # A stable string projection can forward the whole open result.
+        # Keep its result link (including unknown return sites), never
+        # substitute one branch or confer file access flags on a handle.
+        if ref.producer and len(returns) > 1 and target in self.path_sources:
+            return Source(value)
         if not ref.producer or len(returns) != 1:
             return
         result = self.source(returns[0], dependencies, depth+1)
@@ -351,19 +359,70 @@ class FileSlots:
             source = {**source, 'resourceKind': 'directory' if 'directory' in domain else 'file'}
         return Source(source, mode, substituted)
 
-    def specialize(self, g):
-        # Bind an unambiguous result at this call only. Keep
-        # ordinary result steps when no substitution is needed.
-        if not self.local_uses:
+    def independent_paths(self, g, independent):
+        """Keep field-based string alternatives through ordinary path wrappers.
+
+        An opaque fallback is still a possible return. It cannot select a
+        field or lend that field's approval to the whole operation. Restrict
+        this fallback to emitted returns that need no caller substitution.
+        """
+        if not self.results:
             return
-        incoming = Counter((r.get('to'), r['index']) for r in g.data['flow']
-                           if r['kind'] == 'argument' and r.get('to') in self.signatures)
-        shared = {target for (target, index), count in incoming.items() if count > 1}
+        rows = defaultdict(list)
+        for row in g.data.get('flow', ()):
+            if row['kind'] == 'result' and row['from'] in self.results:
+                rows[row['from']].append(row['value'])
+        wrappers, direct = {}, set()
+        for target, choices in self.results.items():
+            if target in independent or self.signatures[target][0] != ('string',):
+                continue
+            known = [c for c in choices if c and not c.value.get('literal')]
+            if not choices or len(known) + len(self.path_gaps.get(target, ())) != len(choices):
+                continue
+            if any(c.alternatives or not ('symbol' in c.value or 'result' in c.value) for c in known):
+                continue
+            # Do not restore a discarded alias or a different return slot
+            # through a less precise, independent syntax transfer.
+            if rows[target] != [c.value for c in known]:
+                continue
+            if any('symbol' in c.value for c in known):
+                direct.add(target)
+            wrappers[target] = {c.value['result'] for c in known if 'result' in c.value}
+        # A helper may contribute only an opaque fallback. A cycle or a
+        # caller-dependent return cannot justify forwarding its result.
+        classified, pending = set(independent), set(wrappers)
+        for _ in range(9):
+            ready = {target for target in pending if wrappers[target] <= classified}
+            if not ready:
+                break
+            independent.update(t for t in ready if t in direct or not wrappers[t].isdisjoint(independent))
+            classified.update(ready)
+            pending.difference_update(ready)
+        # Record only unknowns reachable from a result with a real field.
+        needed = independent.intersection(wrappers)
+        stack = list(needed)
+        while stack:
+            for child in wrappers.get(stack.pop(), ()):
+                if child not in needed:
+                    needed.add(child)
+                    stack.append(child)
+        for target in sorted(needed.intersection(self.path_gaps)):
+            for at in self.path_gaps[target]:
+                emit(g, at, target, 'result', dict(unknown=True))
+
+    def specialize(self, g):
         # Multiple directly returned fields carry no invocation-specific
         # inputs. Keep the original open union when no one source wins.
         independent = {target for target, choices in self.results.items() if choices and
                        all(choice and choice.category in ('file', 'string') and
                            all('symbol' in value for value in choice.values) for choice in choices)}
+        self.independent_paths(g, independent)
+        self.path_sources = {target for target in independent if self.signatures[target][0] == ('string',)}
+        if not self.local_uses:
+            return
+        incoming = Counter((r.get('to'), r['index']) for r in g.data['flow']
+                           if r['kind'] == 'argument' and r.get('to') in self.signatures)
+        shared = {target for (target, index), count in incoming.items() if count > 1}
 
         def keep(row):
             pending = self.local_uses.get(id(row.get('operation')))
