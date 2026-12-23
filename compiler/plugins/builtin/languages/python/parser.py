@@ -7,7 +7,7 @@ from .lib.facts_python import Scope, Source, module_index, dotted, FUNCTIONS
 from .lib.bindings import implementations, member_change, origin, standard
 from .lib.value_flow import Transfers
 from .lib.providers import Providers
-from .lib import descriptors, iterators, paths
+from .lib import branches, descriptors, iterators, paths
 from .lib.locations import Location, Protocol, collection, locations, operations, effects, replacements
 
 
@@ -197,7 +197,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
     class Inspect(ast.NodeVisitor):
         def __init__(self, node, caller, parent=None, prefix=''):
-            self.flow = Transfers(self, node, at, transfers, outer_writes)
+            self.flow = Transfers(self, node, at, transfers, outer_writes, out['syntax'])
             self.caller = self.parameter_owner = caller
             self.prefix, self.anonymous = prefix, {}
             self.parent = parent
@@ -978,6 +978,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 self.evaluation(n,'__bool__')
 
         def visit_If(self,n):
+            branches.inspect(self,n)
             self.truth(n.test)
             self.generic_visit(n)
 

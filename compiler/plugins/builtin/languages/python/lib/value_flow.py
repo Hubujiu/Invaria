@@ -3,7 +3,7 @@ import ast
 from hashlib import sha256
 from .locations import Uses
 from .return_guards import returning
-from . import paths
+from . import branches, paths
 from .bindings import binding, origin
 
 
@@ -15,8 +15,9 @@ def key(node):
 
 
 class Transfers:
-    def __init__(self, scope, node, at, rows, outer_writes):
+    def __init__(self, scope, node, at, rows, outer_writes, syntax):
         self.scope, self.node, self.at, self.rows = scope, node, at, rows
+        self.syntax = syntax
         self.outer_writes = outer_writes
         self.methods = {}
         self.assignments = {}
@@ -260,6 +261,7 @@ class Transfers:
             fields['to'] = target['symbol']
             if target.get('imported'):
                 fields['imported'] = True
+            branches.arguments(self,n,fields['to'],offset,fields.get('imported'))
         for i, arg in enumerate(n.args,offset):
             if isinstance(arg, ast.Starred):
                 break
