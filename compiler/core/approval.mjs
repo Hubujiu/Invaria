@@ -36,14 +36,20 @@ export function locationKind(s) {
 function coversInputs(u,extra) {
   const {flow} = u.evidence
   if (flow?.unboundInputs) return false
-  if (!flow?.parameter) return true
+  if (!flow?.parameter && !(flow?.targets?.length && flow.steps?.some(step=>step.viaResult))) return true
   if (flow.truncated) return false
+  // An additional target has no argument at any of these call sites. A
+  // complete review would otherwise make it active on every path. A partial
+  // review may still document other possibilities for investigation.
+  if (flow.role==='invoke') return !extra.accesses?.length &&
+    flow.targets.every(id=>extra.calls?.some(c=>c.to===id)) &&
+    extra.calls?.every(c=>flow.targets.includes(c.to))
   const has = (id,kind)=>extra.accesses?.some(a=>a.binding===id && a.kind===kind)
-  if (flow.role==='invoke') return flow.targets.every(id=>extra.calls?.some(c=>c.to===id))
-  if (flow.effects) return flow.effects.every(e=>has(e.target,e.kind))
+  if (flow.effects) return !extra.calls?.length && flow.effects.every(e=>has(e.target,e.kind)) &&
+    extra.accesses?.every(a=>flow.effects.some(e=>e.kind===a.kind && e.target===a.binding))
   const bound = u.subject.effectBound
   if (u.subject.kind==='access' && ['may-read','may-write'].includes(bound))
-    return flow.targets.every(id=>has(id,bound.slice(4)))
+    return flow.targets.every(id=>has(id,bound.slice(4))) && extra.accesses?.every(a=>flow.targets.includes(a.binding))
   return true
 }
 

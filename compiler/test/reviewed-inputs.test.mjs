@@ -91,6 +91,7 @@ for (const kind of ['call','state','file']) for (const lang of ['js','py','go'])
     async({check,resolve,targets})=>{
       await check('possible')
       await assert.rejects(resolve([targets[0]]),{code:'INVALID_RESOLUTION'})
+      if (kind==='call') await assert.rejects(resolve([...targets,symbol('CallerB')]),{code:'INVALID_RESOLUTION'})
       await check('possible')
       await resolve(targets)
       await check('confirmed')
