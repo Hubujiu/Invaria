@@ -189,6 +189,14 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid((!step.imported || step.to) && (step.kind!=='store' && step.kind!=='default' || step.to),
       id + ': missing value transfer destination')
     const consumes = step.kind==='invoke' && (step.channel==='iterator' || step.channel==='await')
+    if (step.producerSite) {
+      const src = step.producerSite
+      index.check(src)
+      invalid(consumes && step.value.result && !step.alternatives && src.file===step.file &&
+        (!owner || owner.line<=src.line && owner.end>=src.end &&
+          (owner.line!==src.line || owner.column<=src.column)),
+        id + ': invalid origin of consumed result')
+    }
     invalid(!step.direct || step.kind==='invoke' && step.channel!=='iterator',id + ': invalid immediate await')
     const replaces = step.kind==='replace'
     if (step.shadow || step.operator)

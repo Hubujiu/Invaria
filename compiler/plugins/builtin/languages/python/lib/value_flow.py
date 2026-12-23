@@ -75,6 +75,13 @@ class Transfers:
                     return
                 scope = scope.parent
 
+    def producer(self, node, value, scope=None):
+        if value.get('result'):
+            owner, expr = origin(scope or self.scope,node)
+            if isinstance(expr,ast.Call) and owner.caller == self.scope.caller:
+                return dict(producerSite=self.at(expr))
+        return {}
+
     def deferred_source(self, node, depth=0):
         # A consumer needs a value slot. A bare declaration or a path
         # projection cannot identify a generator or coroutine instance.
@@ -232,6 +239,7 @@ class Transfers:
             called = direct and 'result' in value
             site = n.value if called else n
             self.emit(site,'invoke',value,channel='await',expression=self.scope.scope.src.expr(site)[:360],
+                      **self.producer(n.value,value),
                       **({'direct':True} if called else {}))
         elif direct:
             # await callback() consumes the result of invoking the callable,

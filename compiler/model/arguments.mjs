@@ -41,8 +41,17 @@ export function argumentIndex(p,g) {
   return {index,captures}
 }
 
-export function transfer({index,captures},edge,caller) {
+export function transfer(inputs,edge,caller) {
+  const {index,captures} = inputs
   if (!index.size || edge.uncertaintyId && edge.provenance!=='candidate') return
+  if (edge.activation) {
+    // Replay only argument bindings. The producer's effects already
+    // belong to its call. The later consumption must not run them again.
+    for (const step of edge.activation) caller = transfer(inputs,step,caller)
+    const producer = edge.activation.at(-1).to
+    if (producer===edge.to) return caller
+    edge = {from:producer,to:edge.to}
+  }
   const slots = index.get(branchSite(edge))
   const lexical = !edge.uncertaintyId && caller && captures.get(edge.to)
   if (!slots && !lexical) return

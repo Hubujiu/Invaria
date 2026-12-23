@@ -47,7 +47,14 @@ export function deferredScopes(ts,ast,{classes,declarations,ids,ir,location,sour
     if (constant(decl) && ts.isIdentifier(decl.name)) return origin(decl.initializer,depth+1)
     if (ts.isClassLike(decl)) return decl
   }
-  function candidate(n,value) {
+  function enclosing(node) {
+    for (let p=node;p;p=p.parent) {
+      if (scopes.has(p)) return scopes.get(p)
+      if (fn(p)) return declarations.get(p)?.id
+    }
+    return prefix+'<module>'
+  }
+  function candidate(n,value,from) {
     if (ts.isNewExpression(n) && constructors.size) {
       const cls = origin(n.expression)
       if (constructors.has(cls) && !ts.getDecorators(cls)?.length)
@@ -76,7 +83,9 @@ export function deferredScopes(ts,ast,{classes,declarations,ids,ir,location,sour
     // Merely passing a generator function must not execute its body.
     const receiver = value(iterator)
     if (!receiver?.result && !receiver?.owner && !receiver?.registry) return
+    const source = receiver.result && origin(iterator)
     return {value:receiver,channel:'iterator',...(syncOnly && {key:'sync'}),
+      ...(source && ts.isCallExpression(source) && enclosing(source)===from && {producerSite:location(source)}),
       expression:n.getText().slice(0,360)}
   }
   return {scopes,candidate,registrations}

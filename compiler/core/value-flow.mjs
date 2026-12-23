@@ -1,6 +1,7 @@
 import { bySite, compare, digest, ensure, group, hash, siteOf, stable, unique } from './util.mjs'
 import { resumptions } from './schema.mjs'
 import { invalidateMethods, memberReplacements } from './methods.mjs'
+import { activationReader } from './activation.mjs'
 
 // A value graph and a call graph answer different questions. A function
 // arriving in a parameter, a returned value or a registry slot can explain
@@ -435,15 +436,17 @@ export function bindValueFlow(facts,language,dependency,observe) {
   }
   for (const {row,plugin,flow} of invalidations?.pending ?? []) observe(row,plugin,flow)
   if (resumes) {
+    const activate = activationReader(facts,calls,point,resolve)
     const existing = group(facts.uncertainties.filter(u=>u.subject.kind==='call' && !u.subject.evaluation &&
       !u.evidence.candidateSetClosed && u.subject.effectBound!=='may-escape' && u.kind!=='conditional-inactive'),
     u=>location(u.enclosing,u.site))
     for (const {row,plugin} of consumers) {
       if (immediate.has(row)) continue
       const guards = row.sourceGuards ? [...(row.guards ?? []),...row.sourceGuards] : row.guards
-      const flow = follow(row.value,'invoke',undefined,undefined,row.channel==='await' ? 'await' : row.key ?? 'any',
+      const common = follow(row.value,'invoke',undefined,undefined,row.channel==='await' ? 'await' : row.key ?? 'any',
         undefined,undefined,guards)
-      if (!flow) continue
+      if (!common) continue
+      const flow = activate(row,common)
       const linked = existing.get(point(row))?.filter(u=>!row.expressionHash ||
         u.reason.expression && hash(u.reason.expression)===row.expressionHash)
       // Reuse an existing open .next() when unambiguous. A for-of

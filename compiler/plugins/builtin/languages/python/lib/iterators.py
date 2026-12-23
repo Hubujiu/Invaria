@@ -75,6 +75,7 @@ def enter(flow, expr, asynchronous):
     value = flow.deferred_source(expr)
     if value:
         flow.emit(expr,'invoke',value,channel='iterator',key='async-enter' if asynchronous else 'enter',
+                  **flow.producer(expr,value),
                   expression=flow.scope.scope.src.expr(expr)[:360])
 
 
@@ -101,6 +102,7 @@ def consume(flow, expr, *, site=None, asynchronous=False, acquire=True, source_s
         value = dict(result=method)
     if value:
         flow.emit(site,'invoke',value,channel='iterator',key='async' if asynchronous else 'sync',
+                  **flow.producer(expr,value,scope),
                   expression=flow.scope.scope.src.expr(site)[:360])
 
 

@@ -18,8 +18,12 @@ function operationKey(e) {
 // A speculative step is only available at an operation with a compatible
 // effect, or as an explicit *partial* proposal at that operation.
 function* alternatives(p,g,u,args,values) {
-  for (const edge of operationCandidates(p,g,u,args))
-    if (admits(g.branches,values,u.enclosing,edge)) yield edge
+  const flow = u.evidence.flow
+  for (const edge of operationCandidates(p,g,u,args)) {
+    if (!admits(g.branches,values,u.enclosing,edge)) continue
+    yield flow?.activation && edge.kind==='call' && edge.to===flow.targets[0] ?
+      {...edge,activation:flow.activation} : edge
+  }
 }
 
 function* operationCandidates(p,g,u,args) {
@@ -367,6 +371,7 @@ export function effectQuery(p,g,args,page,brief) {
   const result = page(rows,args)
   const step = e=>({...brief(e),...(e.plugin && {plugin:e.plugin}),...(e.method && {method:e.method}),
     ...(e.conditions && {conditions:e.conditions}),
+    ...(e.activation && {activation:e.activation}),
     ...(e.dispatchRanges && {dispatchRanges:e.dispatchRanges}),
     ...(e.consumption && {consumption:e.consumption}),...(e.argumentSite && {argumentSite:e.argumentSite}),
     ...(e.provenance==='candidate' && {status:e.status,...(e.actor && {actor:e.actor})})})

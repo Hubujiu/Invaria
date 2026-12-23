@@ -348,7 +348,7 @@ function analyze(file,{ts,program,checker},paths,options) {
       anchor(n,'decl-anchor',from,{ name:decl.name,symbolId:decl.id,annotations,...(init && { value:shape(init) }) })
       if (fn(n)) from = decl.id
     }
-    const candidate = deferred.candidate(n,flow.value)
+    const candidate = deferred.candidate(n,flow.value,from)
     const construction = candidate && ts.isNewExpression(n)
     if (construction) flag(n,'dynamic-dispatch',from,'Construction may evaluate instance fields')
     const initializer = ts.isPropertyDeclaration(n) && deferred.scopes.get(n.initializer)
