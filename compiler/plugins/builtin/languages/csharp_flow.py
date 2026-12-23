@@ -162,6 +162,7 @@ class Binding(NamedTuple):
     offset: int
     ref: Origin
     local_function: Member | None = None
+    factory: bool = False
 
 
 class Scope:
@@ -527,14 +528,17 @@ class Scope:
                 self.unstable.add(last_name(name))
             shape = self.ctx.shape(field(n.parent, 'type'), self.hidden)
             ref = self.operand(init)
+            factory = False
             if first(n.parent, 'implicit_type'):
                 shape = ref.shape
+                factory = ref == UNBOUND and self.unknown_factory(init)
             # Preserve static collection identity for a lexical copy only
             # until an intervening call or store could replace its source.
             # A fixed allocation can outlive that boundary, not a rebind.
             state = self.state(clean(init))
             exact = ref.direct and ref.shape == shape and state and state.static and ref.category in CONTAINERS
-            self.locals[last_name(name)].append(Binding(self.block(n), n.end_byte, ref if exact else ref.project(shape)))
+            self.locals[last_name(name)].append(Binding(self.block(n), n.end_byte, ref if exact else ref.project(shape),
+                                                        factory=factory))
         elif n.type in ('declaration_pattern', 'declaration_expression', 'catch_declaration', 'recursive_pattern'):
             name = field(n, 'name')
             if name:
@@ -645,6 +649,39 @@ class Scope:
             self.observe(n, ref, kind, 'System.Array.' + method, argument=argument(arg))
         return True
 
+    def unknown_factory(self, n):
+        """An unresolved call may return a named item. Exclude dynamic dispatch."""
+        n = clean(n)
+        if not n:
+            return False
+        if n.type == 'identifier':
+            row = self.lookup(last_name(n), n)
+            return bool(row and row.factory and last_name(n) not in self.unstable)
+        if n.type != 'invocation_expression' or not (fn := clean(field(n, 'function'))) or \
+                fn.type not in ('identifier', 'member_access_expression') or generic_call(fn) or self.members(fn):
+            return False
+        root = parts(fn)[0] or fn
+        while root and root.type in SELECTORS:
+            if self.operand(root).category == 'dynamic':
+                return False
+            root = parts(root)[0]
+        if not root or root.type not in ('identifier', 'this') or self.operand(root).category == 'dynamic':
+            return False
+        return all(not by_reference(a) and self.operand(argument(a)).category != 'dynamic' for a in arguments(n))
+
+    def possible_element(self, expected, value, arg, role):
+        if not known_type(expected, lexical=True):
+            return False
+        # A missing assembly can leave both the declaration and the operand
+        # with the same lexical type. Never identify two anonymous unknowns.
+        if expected == value.shape:
+            return True
+        if role != 'item' or expected.category not in ('instance', 'reference'):
+            return False
+        if value == UNBOUND:
+            return self.unknown_factory(argument(arg))
+        return known_type(value.shape, lexical=True) and self.index.possible_base(self.caller, value.shape, expected)
+
     def collection_operation(self, n, fn, receiver, method, args, values, dynamic):
         if receiver.category not in CONTAINERS or generic_call(fn):
             return
@@ -654,9 +691,9 @@ class Scope:
         item = None
         if names and receiver.category in ('list', 'collection'):
             order = positions(names, args)
-            if not order or any(by_reference(arg) for arg in args):
+            if dynamic or not order or any(by_reference(arg) for arg in args):
                 return
-            for pos, value in zip(order, values):
+            for pos, value, arg in zip(order, values, args):
                 role = names[pos]
                 if role == 'array':
                     expected = Shape('array', arity=1, element=shape.element)
@@ -670,7 +707,9 @@ class Scope:
                         direct = False
                         continue
                 if not known_type(expected) or value.shape != expected:
-                    return
+                    if not self.possible_element(expected, value, arg, role):
+                        return
+                    direct = False
             if method == 'CopyTo':
                 if len(args) != 2 and shape.name != 'System.Collections.Generic.List':
                     return

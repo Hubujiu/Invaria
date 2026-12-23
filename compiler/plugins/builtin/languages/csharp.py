@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from csharp_types import TYPES, UNKNOWN, Context, Shape, last_name, modifiers, owner_name, qualified, type_parameters
 from declarations import Unit, ancestors
+from graph import cst_fingerprint, structural_digest
 from syntax import comment, field, first, header, text, walk
 
 
@@ -103,6 +104,7 @@ class Index:
     def __init__(self, g, units, reflection):
         self.g, self.reflection = g, reflection
         self.types, self.prefixes, self.delegates = defaultdict(list), set(), {}
+        self.bases = defaultdict(list)
         self.fixed = set()
         self.unmodeled = set()
         self.members, self.initialized, self.names = defaultdict(list), defaultdict(set), defaultdict(set)
@@ -143,6 +145,15 @@ class Index:
                     self.names[name].update(last_name(field(d, 'name')) for d in body.named_children
                                             if d.type in ('method_declaration', 'property_declaration', 'event_declaration'))
                 contexts[n] = Context(self, unit, n, globals_)
+        for decl, ctx in contexts.items():
+            if bases := first(decl, 'base_list'):
+                proof = structural_digest([ctx.unit.file.encode(), ctx.owner.encode(), ctx.imports.encode(),
+                                           cst_fingerprint(bases).encode()])
+                for base in bases.named_children:
+                    typ = field(base, 'type') if base.type == 'primary_constructor_base_type' else base
+                    shape = ctx.shape(typ)
+                    if shape.name and shape.category in ('reference', 'instance'):
+                        self.bases[ctx.owner].append((shape, proof))
         self.work = []
         for unit in units:
             members = list(unit.members(contexts))
@@ -192,6 +203,28 @@ class Index:
                             init.type in ('implicit_object_creation_expression', 'array_creation_expression') or
                             init.type == 'object_creation_expression' and ctx.shape(field(init, 'type')) == m.shape):
                         self.fixed.add(m.symbol)
+
+    def possible_base(self, caller, source, target):
+        """Only walk visible declarations. This never ranks or binds an overload."""
+        if source.category != 'instance' or target.category not in ('instance', 'reference'):
+            return False
+        pending, seen, proofs = [source.name], set(), set()
+        while pending and len(seen) < 64:
+            owner = pending.pop()
+            if owner in seen:
+                continue
+            seen.add(owner)
+            for base, proof in self.bases.get(owner, ()):
+                proofs.add(proof.encode())
+                if base == target:
+                    # A type header has no executable symbol to depend on.
+                    # Include only the inspected headers in the lexical proof.
+                    scopes = self.g.data['scopes'][caller.partition('#')[0]]
+                    scopes[caller] = structural_digest([scopes[caller].encode(), *sorted(proofs)])
+                    return True
+                if base.category == 'instance':
+                    pending.append(base.name)
+        return False
 
 
 def analyze(g, roots, reflection):

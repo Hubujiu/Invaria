@@ -92,11 +92,13 @@ STRING = Shape('string', 'System.String')
 INT = Shape('value', 'int')
 
 
-def known_type(shape):
-    """An identity conversion needs more than a shared coarse category."""
-    if shape.category in ('reference', 'dynamic') or shape.category == 'callback' and not shape.name:
+def known_type(shape, *, lexical=False):
+    """Unresolved names can support an open operation, never overload selection."""
+    if shape.category == 'reference' and not (lexical and shape.name) or shape.category == 'dynamic' or \
+            shape.category == 'callback' and not shape.name:
         return False
-    return (not shape.element or known_type(shape.element)) and all(known_type(arg) for arg in shape.arguments)
+    return (not shape.element or known_type(shape.element, lexical=lexical)) and \
+        all(known_type(arg, lexical=lexical) for arg in shape.arguments)
 
 
 def modifiers(decl):
@@ -267,8 +269,6 @@ class Context:
         alias = self.aliases.get(raw)
         args = generic_args(alias or n)
         name = self.resolve(raw, hidden, len(args))
-        if not name:
-            return UNKNOWN
 
         def shapes():
             # Sibling using aliases are not in scope within a using itself.
@@ -276,6 +276,10 @@ class Context:
             blocked = (*hidden, *self.aliases) if alias else hidden
             return tuple(self.shape(a, blocked, depth+1) for a in args)
 
+        if not name:
+            if not raw or raw.partition('.')[0] in hidden or raw in self.aliases:
+                return UNKNOWN
+            return Shape('reference', raw, arguments=shapes())
         if name in self.index.types:
             if name in self.index.delegates:
                 return Shape('callback', name, self.index.delegates[name], arguments=shapes())
@@ -299,7 +303,7 @@ class Context:
             return Shape('callback', name, len(args) + DELEGATES[name], arguments=shapes())
         if name in HANDLES:
             return Shape('file', name)
-        return UNKNOWN
+        return Shape('reference', name, arguments=shapes())
 
 
 def collection_effect(shape, method, count):
