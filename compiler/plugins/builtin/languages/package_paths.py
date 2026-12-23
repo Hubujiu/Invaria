@@ -171,6 +171,12 @@ def file_effects(uses, n, obj, method):
         ref = ref or uses.operand(arg)
         if not ref or ref.category not in categories:
             return
+        if not uses.java and ref.alternatives:
+            # A branch can join a derived child path and a direct filename.
+            # The root designation belongs to each value independently.
+            for value in ref.values:
+                report(arg, kind, categories, domain, label, ref._replace(value=value, alternatives=()))
+            return
         if not uses.java and kind == 'write' and len(ref.shape) > 1 and ref.shape[1] in ('File', 'ReadDirFile'):
             return
         # A pre-existing os.File or Java Path field already has a file slot.

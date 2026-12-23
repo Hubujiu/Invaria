@@ -101,7 +101,8 @@ class GoTypes:
         if row:
             shape = row.shape or {}
             chain = shape.get('chain', ())
-            if shape.get('module') and len(chain) == 1 and set(chain[0]) == {'name'}:
+            if shape.get('module') and len(chain) == 1 and set(chain[0]) == {'name'} and \
+                    not any(uses.imports.get(root) == shape['module'] for root in uses.hidden):
                 return shape['module'] + '.' + chain[0]['name']
             return
         if self.aliases and (item := uses.binding(name)) and item['target'] in self.aliases:

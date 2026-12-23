@@ -65,6 +65,11 @@ type Pair struct { source, destination string }
 func child(name string) string { root:=p.Dir(name); return p.Join(root, "copy") }
 func (b *Pair) Move(){ os.Rename(b.source, child(b.destination)) }
 func (b *Pair) Check(){ os.ReadDir(p.Dir(b.source)) }
+func (b *Pair) Choose(flag bool){
+  key:=p.Join(b.source,"member")
+  if flag {key=b.destination}
+  os.ReadFile(key)
+}
 func (b *Pair) Base(){ os.Stat(p.Base(b.source)) }
 func (b *Pair) Hide(p fake){ os.Stat(p.Dir(b.source)) }
 `,f=>{
@@ -75,6 +80,9 @@ func (b *Pair) Hide(p fake){ os.Stat(p.Dir(b.source)) }
   assert.notEqual(rows[0].evidence.argumentSite.column,rows[1].evidence.argumentSite.column)
   assert.deepEqual(rows[1].evidence.flow.steps.map(s=>s.kind),['result','argument'])
   assert.deepEqual(targets(f,'Check'),[['may-read',id('Pair.source::directory')]])
+  assert.deepEqual(targets(f,'Choose').map(([,target])=>target).sort(),[
+    id('Pair.destination::file'),id('Pair.source::directory')
+  ])
   for (const fn of ['Base','Hide']) assert.deepEqual(targets(f,fn),[])
 }))
 
@@ -136,11 +144,12 @@ func (r *Record) Probe(){ check(r.path) }
 func (r *Record) Shadow(check func(string)){ check(r.path) }
 func (r *Record) Local(){ fn:=os.Lstat; fn(r.path) }
 func (r *Record) Fake(os fake){ other:=os.Stat; other(r.path) }
+func (r *Record) Type(){ type os fake; other:=os.Stat; other(r.path) }
 func (r *Record) Rebind(){ probe:=os.Stat; probe=fakeCheck; probe(r.path) }
 `,async(f,{refresh})=>{
   const expected = [['may-read',id('Record.path::file')]]
   for (const fn of ['Probe','Local']) assert.deepEqual(targets(f,fn),expected)
-  for (const fn of ['Shadow','Fake','Rebind']) assert.deepEqual(targets(f,fn),[])
+  for (const fn of ['Shadow','Fake','Type','Rebind']) assert.deepEqual(targets(f,fn),[])
   for (const suffix of ['func replace(){ check=fakeCheck }','var p = &check','func setup(){ go func(){check=fakeCheck}() }','']) {
     const {facts,sync} = await refresh({[lib]:declaration+suffix})
     assert.deepEqual(targets(facts,'Probe'),suffix?[]:expected)
