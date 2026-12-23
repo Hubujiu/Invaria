@@ -323,7 +323,10 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid(!step.value.invocation || step.kind==='result' && owner?.kind==='function',
       id + ': invocation result must be returned from a function')
     invalid(step.kind!=='replace' || !step.value.resourceKind,id + ': invalid replacement value')
-    invalid(!step.method || step.kind==='receiver' && !step.operation,id + ': invalid receiver method')
+    invalid(!step.method || step.kind==='receiver' && !step.operation ||
+      step.kind==='invoke' && step.value.registry && step.value.channel==='property' &&
+      step.value.key===step.method && !step.value.requiresMethod && !step.channel && !step.guards &&
+      !step.alternatives && !step.direct,id + ': invalid receiver method')
     if (!step.operation) continue
     invalid(step.kind==='receiver',id + ': value operation requires a receiver')
     const {kind,method,certainty,argumentSite,resourceKind,previous} = step.operation

@@ -469,7 +469,15 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     if (matches?.length!==1) continue
     const [{kind,value,method,direct,alternatives,guards}] = matches
     if (u.subject.kind==='resource' && kind!=='invoke') continue
-    const flow = follow(value,kind,undefined,method,undefined,direct,alternatives,guards)
+    let flow = follow(value,kind,undefined,method,undefined,direct,alternatives,guards)
+    // A named property may hold a stored callback. Only if there is no
+    // such binding may a linked provider's declared method supply an
+    // alternative receiver effect. A spelling alone is never evidence.
+    if (!flow && kind==='invoke' && method && u.subject.kind==='call') {
+      const id=resolve(value.registry,value.imported)
+      if (symbols.get(id)?.operations?.some(op=>op.method===method))
+        flow = follow({symbol:id},'receiver',undefined,method)
+    }
     if (flow) u.evidence.flow = flow
   }
   for (const {row,plugin} of operations) {

@@ -11,7 +11,15 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
   const {unwrap,outer,member,symbol,constant,literal,fn,write,reassigned} = ast
   const rows = [], boundaries = new WeakSet(), explicitCalls = new WeakSet()
   const states = new Set([...declarations.values()].filter(d=>d.kind==='state').map(d=>d.id))
-  const collection = node=>fields?.collection(node) ?? captures?.collection(node)
+  const shared = new Map([...declarations.values()].filter(d=>d.kind==='state' &&
+    ['Array','Object'].includes(d.protocol)).map(d=>[d.id,d]))
+  function moduleContainer(node) {
+    if (!shared.size) return
+    const n=unwrap(node)
+    if (!ts.isIdentifier(n)) return
+    return shared.get(binding(n)?.symbol)
+  }
+  const collection = node=>fields?.collection(node) ?? captures?.collection(node) ?? moduleContainer(node)
   function operationAt(call) {
     return staticOperation(call) ?? containerOperation(ts,ast,call,collection)
   }
@@ -323,7 +331,10 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       const operation = operationAt(n)
       const invocation = !candidate && target && (!target.symbol || target.declared) && (!operation || target.imported)
       if (invocation) {
-        emit(n,from,'invoke',target,explicit?.guards && {guards:explicit.guards})
+        const method=target.registry && target.imported && target.channel==='property' && member(callee) &&
+          receiverMethod(ts,ast,n)
+        emit(n,from,'invoke',target,explicit?.guards ? {guards:explicit.guards} :
+          method && method===target.key ? {method} : {})
         fields?.invoked.add(n)
         if (target.declared) {
           boundaries.add(n)
@@ -339,7 +350,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       if (operation && member(callee) && collection(callee.expression)) boundaries.add(n)
       if (member(callee)) {
         const base = value(callee.expression) ?? projections.selected(callee.expression)
-        if (!candidate && !invocation && captures?.collection(callee.expression)) {
+        if (!candidate && !invocation && (captures?.collection(callee.expression) || moduleContainer(callee.expression))) {
           emit(n,from,'receiver',base,operation ? {method:operation.method} : {})
         } else if (!candidate && !invocation && (base?.owner || base?.result ||
             base?.registry && base.requiresMethod)) {

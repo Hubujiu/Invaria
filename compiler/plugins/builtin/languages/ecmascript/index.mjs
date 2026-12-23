@@ -7,7 +7,7 @@ import { commonExports } from './commonjs.mjs'
 import { transfers } from './flow.mjs'
 import { propertyDispatch } from './accessors.mjs'
 import { instanceFields, privateName } from './fields.mjs'
-import { collectionType, collectionMethods, replacements } from './collections.mjs'
+import { containerType, collectionMethods, replacements } from './collections.mjs'
 import { propertyWrites } from './writes.mjs'
 import { filesystem } from './filesystem.mjs'
 import { capturedContainers } from './captures.mjs'
@@ -129,7 +129,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     }
     ids.add(id)
     const init = variable && unwrap(n.initializer)
-    const protocol = variable && constant(n) && collectionType(ts,ast,init)
+    const protocol = variable && constant(n) && containerType(ts,ast,init)
     const kind = variable ? protocol ? 'state' : 'value' : 'function'
     const doc = ref ? ts.displayPartsToString(ref.getDocumentationComment(checker)) : ''
     const item = { ...site,id,name,kind,doc,...(protocol && {protocol}) }

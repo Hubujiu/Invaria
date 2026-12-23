@@ -54,15 +54,16 @@ export function propertyWrites(ts,{mutations,mutators,unwrap,literal,symbol,cons
   function bind(shape) {
     function record(receiver,key) {
       const base = shape(receiver)
+      const global = !base.target && !base.local && !base.module
       let id
       if (base.namespace && !base.chain.length) id = namespace(base)
       else if (base.target && !base.chain.length && !base.dynamic) id = base.target
-      else if (!base.local && !base.module && base.chain.length===1 && base.chain[0].name==='prototype')
+      else if (global && base.chain.length===1 && base.chain[0].name==='prototype')
         id = 'prototype:'+base.root
-      else if (!base.local && !base.module && base.root==='globalThis' && base.chain.length===2 &&
+      else if (global && base.root==='globalThis' && base.chain.length===2 &&
           base.chain[1].name==='prototype')
         id = 'prototype:'+base.chain[0].name
-      else if (!base.local && !base.module && !base.chain.length && base.root==='Object')
+      else if (global && !base.chain.length && base.root==='Object')
         id = 'builtin:Object'
       else id = lexical(receiver)
       if (!id) return
