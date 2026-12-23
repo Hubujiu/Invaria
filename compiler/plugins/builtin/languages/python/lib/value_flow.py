@@ -371,7 +371,11 @@ class Transfers:
             else:
                 value = self.value(expr)
                 if not value and expr is not None and not (isinstance(expr,ast.Constant) and expr.value is None):
-                    self.syntax.setdefault('untrackedReturns', []).append({**self.at(expr), 'from': self.scope.caller})
+                    options = paths.assigned(self,expr,n,returned=True)
+                    for _, option in options:
+                        self.emit(expr, 'result', option)
+                    if not options or not all(v for _, v in options):
+                        self.syntax.setdefault('untrackedReturns', []).append({**self.at(expr), 'from': self.scope.caller})
                 single = value and not value.get('awaited') and expr is n.value and self.node.body == [n] and (
                     value.get('owner') == self.scope.caller and value.get('stable')
                     or value.get('result') and isinstance(expr, ast.Call))

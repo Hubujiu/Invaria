@@ -1,6 +1,7 @@
 """Open resource observations at resolved Python path APIs."""
 import ast
 from .bindings import binding, member_change, origin, standard, unchanged
+from .local_paths import choices
 from . import path_roles
 from .path_roles import PATH
 
@@ -162,6 +163,15 @@ def project(value, relation):
     elif inner and inner != relation:
         relation = 'derived'
     return dict(value,resourceKind='directory',pathRelation=relation)
+
+
+def assigned(flow, expr, site, returned=False):
+    path = derived(flow, expr)
+    if returned and not path:
+        return ()
+    root, relation = path or (expr, None)
+    return [(source, project(value, relation) if value else None)
+            for source, value in choices(flow, root, site, returned)]
 
 
 def derived(flow, node):
@@ -412,9 +422,14 @@ def observe(flow, node):
         # For a bound method the earlier receiver is outside the call.
         # Its local alias is the witness at this operation.
         site = path if (path.lineno,path.col_offset) >= (node.lineno,node.col_offset) else node.func
+        source = path
+        if site is path and value.get('literal'):
+            options = assigned(flow,path,node)
+            if options and options[0][1]:
+                source, value = options[0]
         spec = operand(flow.scope,node,method,'path' if untyped_path else domain,role)
         for action in actions:
-            flow.uses.operation(node,value,action,method,producer=path,
+            flow.uses.operation(node,value,action,method,producer=source,
                                 operand=spec,
                                 resourceKind=value.get('resourceKind',domain),argumentSite=flow.at(site))
 

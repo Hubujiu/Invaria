@@ -1,5 +1,6 @@
 import { hash } from '../../../../core/util.mjs'
 import { composePath } from '../../../../core/path-origin.mjs'
+import { localPaths } from './local-paths.mjs'
 import { containerOperation, receiverMethod } from './collections.mjs'
 import { projectedArguments } from './projections.mjs'
 import { returning } from './return-guards.mjs'
@@ -187,18 +188,15 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
   // Preserve a directory root across a join and any subsequent helper calls.
   // A stable module constant also has an identity, even when its literal
   // initializer does not denote a function, registry or state binding.
+  function projectPath(path,base) {
+    if (!base || !path?.directory) return base
+    return {...base,resourceKind:'directory',pathRelation:composePath(path.relation,base.pathRelation)}
+  }
   function payload(node,depth=0) {
     if (!node || depth>12) return
     const n = unwrap(node)
     const path = ts.isCallExpression(n) && files.derived(n)
-    if (path) {
-      const base = payload(path.base,depth+1)
-      if (base) {
-        if (!path.directory) return base
-        return {...base,resourceKind:'directory',pathRelation:composePath(path.relation,base.pathRelation)}
-      }
-      return
-    }
+    if (path) return projectPath(path,payload(path.base,depth+1))
     const slot = fields?.lookup(n)
     if (files.descriptor(n) || slot && (slot.decl.type?.kind===ts.SyntaxKind.NumberKeyword ||
         files.descriptor(slot.initial))) return
@@ -290,6 +288,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
     }
   }
   const untrackedReturns = []
+  const local=localPaths(ts,ast,{files,declarations,parameters,payload,projectPath})
   function returned(n,from,expression) {
     let owner = n.parent
     while (owner && !fn(owner)) owner = owner.parent
@@ -308,7 +307,9 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       } else {
         // A returned alias cannot borrow an invocation at another site.
         const origin=payload(expr)
-        if (!origin && expr.kind!==ts.SyntaxKind.NullKeyword && !ts.isVoidExpression(expr) &&
+        const paths=origin ? undefined : local.results(expr,n,from)
+        if (paths) for (const value of paths) emit(expr,from,'result',value)
+        if (!origin && !paths?.every(Boolean) && expr.kind!==ts.SyntaxKind.NullKeyword && !ts.isVoidExpression(expr) &&
             !(ts.isIdentifier(expr) && expr.text==='undefined' && !symbol(expr)?.declarations?.length))
           untrackedReturns.push({...location(expr),from})
         const projected=single && expr===unwrap(expression) && !origin?.awaited &&
@@ -414,11 +415,11 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
           emit(n,from,'argument',source,{index,...destination,...at})
         }
       }
-      return files.observe(n,payload,(base,operation,address)=>{
+      return files.observe(n,arg=>local.operand(arg,n,from),(base,operation,address)=>{
         // A named path designates the file at this operation. Loading the
         // path reference must not create a second access to its carrier.
         if (fields?.lookup(address)?.id===base.symbol && base.symbol) fields.addresses.add(address)
-        emit(n,from,'receiver',base,{operation,...(base.result && producer(address,from,files.derived))})
+        emit(n,from,'receiver',base,{operation,...(base.result && producer(local.source(address),from,files.derived))})
       })
     }
   }
