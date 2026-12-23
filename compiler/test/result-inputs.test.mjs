@@ -209,3 +209,30 @@ for (const lang of ['ts','js','py','cs']) {
       }
     }))
 }
+
+for (const lang of ['js','ts','py','cs']) {
+  const actual = lang==='py' ? '*x' : '...x'
+  const code = cases[lang].replace('child(right)','child("anonymous")')
+    .replace('child(x)',lang==='cs'?'child(x)':'child('+actual+')')
+  test(lang+' anonymous factory arguments cannot borrow named roots from sibling calls',scenario(lang,code,
+    async({pick,view,decide,id,read})=>{
+      const [known,missing] = pick('through')
+      const left = id('left::directory')
+      assert.deepEqual(known.evidence.flow.targets,[left])
+      const check = async u=>{
+        const flow = u.evidence.flow
+        assert.deepEqual(flow.targets,[])
+        assert.equal(flow.resourceKind,'directory')
+        assert.equal(flow.unboundInputs,true)
+        assert.deepEqual(flow.inputGaps.map(g=>[g.kind,g.from,g.owner,g.index]),
+          [['argument',u.enclosing,id('child'),0]])
+        await assert.rejects(decide(u,[left]),{code:'INVALID_RESOLUTION'})
+      }
+      await check(missing)
+      if (lang!=='cs') await check(pick('inner')[0])
+      assert.deepEqual(await view('through','possible'),['read:'+left])
+      assert.deepEqual(await view('through','confirmed'),[])
+      const restored = await read(cases[lang])
+      assert.deepEqual(restored.pick('through')[1].evidence.flow.targets,[id('right::directory')])
+    }))
+}

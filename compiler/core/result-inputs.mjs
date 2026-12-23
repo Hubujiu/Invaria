@@ -43,6 +43,7 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
     }
     if (!actuals) index()
     const steps=[],providers=new Set(),seen=new Set(),stamp=[]
+    let missing
     function project(value,from,at) {
       const to=resolve(value.result,value.imported)
       const edges=calls.get(point({...at,from})), callee=symbols.get(to)
@@ -62,7 +63,19 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
       if (parameters.get(slot(to,formal.index))?.some(r=>r.kind==='default')) return
       const inputs=actuals.get(point(call))?.filter(arg=>arg.to===to &&
         (arg.index===formal.index || formal.keyword && arg.index===formal.keyword))
-      if (inputs?.length!==1) return
+      if (!inputs?.length) {
+        // The invocation is exact but the supplied value has no named
+        // transfer (e.g. a literal or a spread). A sibling invocation's
+        // named root cannot supply this argument.
+        const resourceKind=pathKind(value.resourceKind,formal.resourceKind)
+        if (resourceKind) missing={
+          gap:{...siteOf(call),from,owner:to,kind:'argument',index:formal.index},
+          value:{literal:true,resourceKind},steps,extra:unique([...providers,row.from]),
+          stamp:[...stamp,[from,to,ordinal.get(call),output,formal.index,'unbound']]
+        }
+        return
+      }
+      if (inputs.length!==1) return
       const [arg]=inputs
       if (arg.guards || arg.sourceGuards || arg.declared || arg.value.awaited || arg.value.pathOnly) return
       // Reusing the same helper is safe at a different call site. Returning
@@ -79,6 +92,7 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
       return resourceKind ? {...source,resourceKind,...(pathRelation && {pathRelation})} : source
     }
     const value=project(row.value,row.from,at)
+    if (missing) return missing
     // Only a witnessed path construction licenses this substitution.
     // A general return of an opaque value still needs the ordinary union.
     if (!value?.resourceKind) return
@@ -89,7 +103,7 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
     if (!row.operation.resourceKind) return
     const match=select(row)
     if (!match) return
-    if (match.gap) {
+    if (match.gap && !match.value) {
       const flow=follow(row.value,'receiver',row.operation)
       return {...flow,inputGaps:[match.gap,...(flow.inputGaps ?? [])].slice(0,16),
         inputGapCount:1+(flow.inputGapCount ?? 0),...(flow.targets.length && {unboundInputs:true}),
@@ -100,6 +114,7 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
     const origins=unique([...flow.origins,...extra])
     if (origins.length>128 || flow.truncated || steps.length+flow.steps.length>64) return
     return {...flow,steps:[...steps,...flow.steps],origins,
+      ...(match.gap && {inputGaps:[match.gap],inputGapCount:1,unboundInputs:true}),
       digest:digest([flow.digest,'projected-result',stamp,extra.map(signature)])}
   }
   return {operand,select}

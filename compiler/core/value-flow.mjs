@@ -267,7 +267,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     // Each parameter must retain its incoming value. Conditional inputs
     // apply only on the matching hypothetical dispatch, never a static edge.
     let parameter = !!value.stable && !consumption && !alternatives
-    let supplied = false, iterators
+    let supplied = false, multipleReturns = false, iterators
     // A replacement is evidence against this transfer, not an implementation
     // to invoke. Retain even an empty result so subsequent edits to the
     // replacement also invalidate a review made while it was present.
@@ -380,6 +380,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         // A context manager requires entry into its matching context.
         matches = !table ? results.get(id) : consumption==='any' ?
           table.all.filter(row=>row.key==='sync' || row.key==='async') : table.keys.get(consumption)
+        if (domain && !table && matches?.length>1) multipleReturns=true
       }
       if (symbols.has(id)) origins.add(id)
       for (const row of matches ?? []) {
@@ -394,10 +395,6 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         if (selected?.gap) missingResults.set(point(row),selected.gap)
         if (selected?.value) {
           for (const id of selected.extra) origins.add(id)
-          for (const step of selected.steps) {
-            evidence.push(['projected-result',identity(step)])
-            if (steps.length<64) steps.push({...step})
-          }
         }
         // An unknown branch of a factory must survive a chain of wrappers.
         // It is neither a source symbol nor another use of a known sibling.
@@ -419,7 +416,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         if (paths && current.pathRelation)
           next={...next,pathRelation:composePath(current.pathRelation,value.pathRelation)}
         if (paths && losesRoot(value.pathRelation))
-          missingResults.set(point(row),{...siteOf(row),kind:'path',from,owner:from})
+          missingResults.set(point(row),{...siteOf(row),kind:'path',from,owner:to ?? from})
         if (waiting) next = {...next,waiting}
         const key = stable(next)
         if (consumption && row.channel==='iterator' && !waiting) {
@@ -446,12 +443,21 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
           ...(kind==='store' && {selected:row.channel==='iterator' ? consumption!=='any' :
             current.key!==undefined && row.key!==undefined,
             ...(row.channel && {channel:row.channel})})})
+        // Describe the argument before its producer, in the same
+        // backwards order as a traversal without call-site projection.
+        if (selected?.value) for (const step of selected.steps) {
+          evidence.push(['projected-result',identity(step)])
+          if (steps.length<64) steps.push({...step})
+        }
       }
     }
     // The operation is a syntax observation even if no caller supplies an
     // identifiable resource. Keep that frontier distinct from an optional
     // hint for a call which already has its own uncertainty.
-    const gaps = supplied && check ? check.finish() : []
+    const gaps = supplied && check ? check.finish().filter(gap=>{
+      const moreSpecific=missingResults.get(point(gap))
+      return gap.kind!=='source' || moreSpecific?.kind!=='path' || moreSpecific.owner!==gap.owner
+    }) : []
     for (const gap of missingResults.values()) gaps.push(gap)
     const absent = !targets.size && !truncated && !observed && !delayed && !blocked
     if (absent && (!gaps.length || consumption)) {
@@ -505,7 +511,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       result.inputGapCount = gaps.length
     }
     if (gaps.some(g=>g.kind==='path') || gaps.length && ids.length ||
-        supplied && !result.parameter && (ids.length>1 || result.truncated))
+        (supplied || multipleReturns) && !result.parameter && (ids.length>1 || result.truncated))
       result.unboundInputs = true
     // A registry contributes its own identity to an update through an
     // element. Only a value that actually reached the receiver can supply
