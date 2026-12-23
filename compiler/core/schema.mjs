@@ -44,7 +44,7 @@ const flowValue = {oneOf:[
   object({literal:{const:true}},['literal']),
   object({protocol:string},['protocol']),
   object({symbol:string,imported:boolean,declared:boolean,resourceKind},['symbol']),
-  object({owner:string,index:{anyOf:[slot,string]},keyword:string,resourceKind,awaited:{const:true}},['owner','index']),
+  object({owner:string,index:{anyOf:[slot,string]},keyword:string,resourceKind,awaited:{const:true},stable:{const:true}},['owner','index']),
   object({registry:string,imported:boolean,key:selector,channel:choice('entry','property'),requiresMethod:string,resourceKind,
     awaited:{const:true}},['registry']),
   object({result:string,imported:boolean,resourceKind,awaited:{const:true}},['result'])

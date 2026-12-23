@@ -20,7 +20,7 @@ function argumentIndex(p,g) {
   const index = new Map(), captures = new Map()
   for (const u of p.uncertainties) {
     const flow = u.evidence.flow
-    if (!flow?.parameter || flow.declared || flow.truncated || !pending(u)) continue
+    if (!flow?.parameter || flow.truncated || !pending(u)) continue
     const owner = g.symbols.get(flow.parameter.owner), inner = g.symbols.get(u.enclosing)
     // A directly called nested function can use a lexical parameter from
     // this invocation of its parent. Escaping the closure loses that link.

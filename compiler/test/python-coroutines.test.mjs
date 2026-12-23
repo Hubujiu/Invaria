@@ -49,7 +49,7 @@ async def stream():
     [12,5,"await slots['p']",false],[13,18,'work()',true]
   ])
   assert.deepEqual(steps.filter(s=>s.direct && !s.channel).map(s=>s.value),[
-    {owner:id('use'),index:1,keyword:'cb'},{registry:id('slots'),key:'f'}])
+    {owner:id('use'),index:1,keyword:'cb',stable:true},{registry:id('slots'),key:'f'}])
   assert.deepEqual(steps.find(s=>s.kind==='result').value,{result:'src/remote.py#work',imported:true,awaited:true})
 })
 

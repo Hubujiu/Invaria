@@ -107,13 +107,13 @@ class Transfers:
                         params = scope.flow.node.args
                         if name in scope.positions:
                             index = scope.positions[name]
-                            result = dict(owner=scope.parameter_owner, index=index)
+                            result = dict(owner=scope.parameter_owner, index=index, stable=True)
                             if index >= len(params.posonlyargs):
                                 result['keyword'] = name
                             return result
                         if name in {p.arg for p in params.kwonlyargs}:
                             # Keyword-only slots have no positional index.
-                            return dict(owner=scope.parameter_owner, index=name)
+                            return dict(owner=scope.parameter_owner, index=name, stable=True)
                         return
                     impl = scope.implementations.get(name)
                     if impl and impl.decorator_list:

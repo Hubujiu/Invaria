@@ -106,7 +106,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
       return false
     })
   }
-  const functionInputs = []
+  const functionInputs = [], linkedArguments = new WeakSet()
   for (const row of inputs) {
     const {kind,from,index} = row
     if (kind==='argument' || kind==='decorate') {
@@ -120,7 +120,11 @@ export function bindValueFlow(facts,language,dependency,observe) {
       // weaker origin visible and never add that missing call.
       const declared = kind==='argument' && !linked && row.declared && symbols.get(ref)?.kind==='function' && ref
       const destination = callee || declared
-      if (destination && index!==undefined) push(parameters,slot(destination,index),{...row,to:destination})
+      if (destination && index!==undefined) {
+        const input = {...row,to:destination}
+        push(parameters,slot(destination,index),input)
+        if (callee) linkedArguments.add(input)
+      }
       const target = resolve(row.value.symbol,row.value.imported)
       // Handing over a function value does not imply that it will be
       // invoked. Preserve the exact input slot even at external boundaries.
@@ -185,9 +189,10 @@ export function bindValueFlow(facts,language,dependency,observe) {
     const queue = [value], receivers = new Set()
     let truncated = false, declared = false, delayed = false, awaited = false
     // Only an unbroken chain of actual argument transfers can refine a
-    // particular invocation. Defaults, registries, producers, declared
-    // candidates and abbreviated previews still describe a global union.
-    let parameter = !!value.owner && !consumption
+    // particular invocation. Each parameter must retain its incoming value.
+    // An input can be a declared receiver candidate, but the call passing it
+    // must be independently linked. Never promote a candidate to a fact.
+    let parameter = !!value.stable && !consumption
     for (const current of queue) {
       const id = resolve(sourceId(current),current.imported)
       if (!id) continue
@@ -261,8 +266,8 @@ export function bindValueFlow(facts,language,dependency,observe) {
         const {kind,from,value,index,to} = row
         if (row.declared) declared = true
         const source = resolve(sourceId(value),value.imported)
-        if (parameter && (kind!=='argument' || !current.owner || !to || !source ||
-            !value.symbol && value.owner!==from)) parameter = false
+        if (parameter && (!linkedArguments.has(row) || !current.stable || !source ||
+            !value.symbol && !(value.stable && value.owner===from))) parameter = false
         evidence.push([identity(row),source])
         // Once a path is derived from a directory, forwarding it through
         // more slots cannot designate one exact file at the root.
@@ -306,7 +311,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
       ...(declared && {declared:true}),
       ...(truncated ? {truncated:true} :
         evidence.length>steps.length || providers.length>128 ? {truncated:true,previewOnly:true} : {})}
-    if (parameter && !declared && !result.truncated && steps.length && ids.length)
+    if (parameter && !result.truncated && steps.length && ids.length)
       result.parameter = {owner:value.owner,index:value.index}
     else for (const step of steps) {
       delete step.sourceIndex
