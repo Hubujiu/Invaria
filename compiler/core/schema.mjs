@@ -40,6 +40,7 @@ const candidate = fields({ ...point, name: string, symbolId: string }, ['symbolI
 const slot = {type:'integer',minimum:0}
 const selector = {anyOf:[{type:'string'},{type:'number'}]}
 const channel = choice('entry','property','iterator','await')
+export const resumptions = ['sync','async','enter','async-enter']
 const resourceKind = choice('file','directory')
 const flowValue = {oneOf:[
   object({literal:{const:true}},['literal']),
@@ -67,7 +68,7 @@ const flowStep = object({...transferFields,source:string,sourceIndex:transferFie
   selected:boolean,channel},['file','line','column','from','kind'])
 const flow = object({
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
-  consumption:choice('sync','async','any','await'),resourceKind,
+  consumption:choice(...resumptions,'any','await'),resourceKind,
   parameter:object({owner:string,index:transferFields.index},['owner','index']),
   effects:{...list(object({kind:choice('read','write'),target:string,method:string},['kind','target','method'])),maxItems:128},
   targets:{...list(string),uniqueItems:true,maxItems:64},
@@ -234,7 +235,7 @@ export const L3Projection = fields({
   capabilities:list(record), uncertainties:list(Uncertainty), coverage:record, diagnostics:list(record),
   branches:object({guards,actuals:actuals({uncertaintyId:string})},['guards','actuals']),
   functionInputs:list(functionInput),
-  deferredResults:list(object({...point,from:string,to:string,uncertaintyId:string,consumption:choice('sync','async','await','forward')},
+  deferredResults:list(object({...point,from:string,to:string,uncertaintyId:string,consumption:choice(...resumptions,'await','forward')},
     ['file','line','column','end','from','to','consumption']))
 },['functionInputs','deferredResults','branches'])
 export const schemas = { Site, Uncertainty, ParseError, Resolution, BusinessBindings, LanguageIR, FrameworkIR, LinkedFacts,

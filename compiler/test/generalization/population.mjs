@@ -55,7 +55,7 @@ export function checkBatch(batch,identity,sites) {
         assert(!seen.has(key),label+' duplicate effect '+key)
         seen.add(key)
         assert(Array.isArray(hit.path) && hit.path.length,label+' missing witness')
-        if (view==='deferred') assert(['sync','async','await'].includes(hit.consumption),label+' invalid consumption')
+        if (view==='deferred') assert(['sync','async','await','enter','async-enter'].includes(hit.consumption),label+' invalid consumption')
         else assert(!('consumption' in hit),label+' mislabeled conditional effect')
         let possible = false, consumed = false
         for (const [j,step] of hit.path.entries()) {

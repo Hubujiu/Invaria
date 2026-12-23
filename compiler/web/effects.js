@@ -54,6 +54,7 @@ function flowEvidence(u,compact) {
   const receiver = flow.role==='receiver'
   const body = mark(section((receiver?'接收者来源':'函数值来源')+' · 开放候选',
     el('p','subtle',flow.consumption==='await'?'此处等待异步结果。创建协程时无法确认其函数体已执行。':
+      flow.consumption?.endsWith('enter')?'此处可能进入上下文。仅创建管理器无法确认其函数体已执行。':
       flow.consumption?'此处可能推进迭代器。创建或传递迭代器不代表函数体已运行。':
       receiver?'接收者的身份不能单独证明读取或写入。':'值传递可提供调用目标线索，实际调用仍需独立证据。'),
     evidenceList(flow.targets,id=>mark(linkedRow(receiver?'接收者候选':'调用候选',id),'flowTarget',id))),'flowRole',flow.role)
@@ -97,7 +98,10 @@ function effectPath(path) {
     const source = candidate?'候选':e.provenance==='conditional'?'假设消费':provenance[e.provenance]
     return mark(el('li','',el('div','wrap',tag(source,candidate?'amber':e.provenance==='static'?'static':'violet'),
       el('b','',e.kind==='consume'?'执行延迟函数体':relation[e.kind]),siteLink(e,false,true),e.plugin && el('small','mono',e.plugin)),
-      e.consumption && tag(({await:'等待异步结果',forward:'转交返回值',async:'异步迭代'})[e.consumption] ?? '消费迭代器','amber'),
+      e.consumption && tag(({await:'等待异步结果',forward:'转交返回值',async:'异步迭代',enter:'进入上下文','async-enter':'异步进入上下文'})[e.consumption] ?? '消费迭代器','amber'),
+      e.conditions?.map(r=>el('div','wrap',tag(r.known?'实参匹配':'分支条件未定',r.known?'static':'amber'),
+        el('small','mono',typeof r.index==='number'?'第 '+(r.index+1)+' 个参数':'消息字段'),siteLink(r,false,true),
+        el('small','mono','至 '+r.end+':'+r.endColumn+' 前'))),
       e.dispatchRanges?.map(r=>el('div','wrap',tag('候选分支','amber'),siteLink(r,false,true),
         el('small','mono','至 '+r.end+':'+r.endColumn+' 前'))),
       e.argumentSite && el('div','wrap',tag('资源实参'),siteLink(e.argumentSite,false,true)),
@@ -132,13 +136,14 @@ function effectItem(item) {
   return card
 }
 function effectBoundary(item) {
-  const gap = {'parse-error':'解析失败','depth-limit':'已到查询深度上限','deferred-result':'返回值可能延迟执行'}
+  const gap = {'parse-error':'解析失败','depth-limit':'已到查询深度上限','context-limit':'已到调用上下文上限','deferred-result':'返回值可能延迟执行'}
   const title = gap[item.kind] ?? item.kind
   const body = el('div','effect-boundary',el('div','wrap',el('strong','',title),siteLink(item,false,true),
     item.actor && tag(provenance[item.actor],'violet'),effectIssue(item.id)),
     item.from && el('span','mono',item.from),item.bindingId && row('业务绑定',item.bindingId))
   if (item.kind==='deferred-result') {
-    const why = {forward:'转交的返回值',sync:'迭代时执行',async:'异步迭代时执行',await:'等待时执行'}
+    const why = {forward:'转交的返回值',sync:'迭代时执行',async:'异步迭代时执行',await:'等待时执行',
+      enter:'进入上下文时执行','async-enter':'异步进入上下文时执行'}
     body.append(linkedRow(why[item.consumption],item.to),
       el('p','subtle','当前路径仅返回该值。后续消费可能触发的读写需要另行查看。'))
   }

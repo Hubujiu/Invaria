@@ -1,4 +1,5 @@
 import { bySite, compare, digest, ensure, group, hash, siteOf, stable, unique } from './util.mjs'
+import { resumptions } from './schema.mjs'
 import { invalidateMethods, memberReplacements } from './methods.mjs'
 
 // A value graph and a call graph answer different questions. A function
@@ -111,7 +112,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
     if (returned.length) facts.deferredResults = returned
     // Only the host can mark a resumable body, using a validated producer
     // registration. Its symbol remains distinct from the callable factory.
-    for (const {to,consumption} of returned) if (consumption==='sync' || consumption==='async') {
+    for (const {to,consumption} of returned) if (resumptions.includes(consumption)) {
       const body = symbols.get(to)
       ensure(body?.kind==='function' && (!body.execution || body.execution===consumption),
         'PLUGIN_CONTRACT','Conflicting iterator body '+to)
@@ -314,7 +315,10 @@ export function bindValueFlow(facts,language,dependency,observe) {
         // a return inside its body. Follow ordinary wrapper functions
         // until we reach the specific producer of a consumed value.
         const table = consumption && registries.get(slot(id,'iterator'))
-        matches = !table ? results.get(id) : consumption==='any' ? table.all : table.keys.get(consumption)
+        // A generic iterator consumer can use either iterator protocol.
+        // A context manager requires entry into its matching context.
+        matches = !table ? results.get(id) : consumption==='any' ?
+          table.all.filter(row=>row.key==='sync' || row.key==='async') : table.keys.get(consumption)
       }
       if (symbols.has(id)) origins.add(id)
       for (const row of matches ?? []) {
@@ -421,7 +425,8 @@ export function bindValueFlow(facts,language,dependency,observe) {
     u=>location(u.enclosing,u.site))
     for (const {row,plugin} of consumers) {
       if (immediate.has(row)) continue
-      const flow = follow(row.value,'invoke',undefined,undefined,row.channel==='await' ? 'await' : row.key ?? 'any')
+      const flow = follow(row.value,'invoke',undefined,undefined,row.channel==='await' ? 'await' : row.key ?? 'any',
+        undefined,undefined,row.guards)
       if (!flow) continue
       const linked = existing.get(point(row))?.filter(u=>!row.expressionHash ||
         u.reason.expression && hash(u.reason.expression)===row.expressionHash)

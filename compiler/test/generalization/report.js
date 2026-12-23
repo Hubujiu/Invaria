@@ -82,7 +82,7 @@ function showWitness(p,entry) {
   if (!witness) return []
   const [file,line,column,name] = witness.target
   return section('匹配依据',link(p,{file,line},name+' · '+file+'#L'+line+(column?' · 第 '+column+' 列':'')),
-    witness.consumption && note('仅在调用者继续'+({sync:'迭代',async:'异步迭代',await:'等待'})[witness.consumption]+'时可能发生。'),
+    witness.consumption && note('仅在调用者继续'+({sync:'迭代',async:'异步迭代',await:'等待',enter:'进入上下文','async-enter':'异步进入上下文'})[witness.consumption]+'时可能发生。'),
     ...witness.path.map(([file,line,column,kind,provenance],i)=>el('p','line',
       el('b','',String(i+1).padStart(2,'0')),link(p,{file,line}),el('small','',kind+' · '+provenance))),
     endpoint!==undefined && note('末端位置'+(endpoint?'相符':'未匹配')+' · 路径类型'+(mode?'相符':'未匹配')))

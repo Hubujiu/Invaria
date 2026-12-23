@@ -2,7 +2,7 @@ import { ensure, group, unique, bySite, position, digest, hash, compare, siteOf,
 import { lineIndex, excerpt } from './snapshot.mjs'
 import { bindValueFlow } from './value-flow.mjs'
 import { bindBranches, checkBranches } from './branches.mjs'
-import { Site, Uncertainty, Resource, validate, LanguageIR, FrameworkIR, LinkedFacts } from './schema.mjs'
+import { Site, Uncertainty, Resource, validate, LanguageIR, FrameworkIR, LinkedFacts, resumptions } from './schema.mjs'
 
 const types = { language:LanguageIR, framework:FrameworkIR, linker:LinkedFacts }
 export const collections = ['symbols','imports','reexports','calls','accesses','references','anchors','resources','operations',
@@ -200,7 +200,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
         id + ': invalid awaitable consumption')
       step.scopeDigest = owner ? index.scopeHash(owner) : index.fileHash(step.file)
     } else if (step.channel==='iterator') {
-      invalid((step.key===undefined && consumes || ['sync','async'].includes(step.key)) && !step.requiresMethod,
+      invalid((step.key===undefined && consumes || resumptions.includes(step.key)) && !step.requiresMethod,
         id + ': invalid iterator protocol')
       if (consumes) {
         invalid(!step.value.resourceKind && (step.value.owner || step.value.result || step.value.registry),
@@ -216,7 +216,9 @@ export function normalize(plugin, raw, index, symbols, variant) {
     }
     invalid(consumes || step.expression===undefined && !step.scopeDigest,id + ': invalid consumption site')
     if (step.guards) {
-      invalid(['invoke','argument','store'].includes(step.kind) && !['iterator','await'].includes(step.channel) &&
+      const producer = consumes && step.channel==='iterator' && step.declared && !step.value.imported &&
+        symbols.get(step.value.result)?.kind==='function'
+      invalid(['invoke','argument','store'].includes(step.kind) && (!['iterator','await'].includes(step.channel) || producer) &&
         (step.declared || step.value.declared) && !step.alternatives,id + ': only declared dispatches can be guarded')
       for (const guard of step.guards) {
         const type = symbols.get(guard.owner)
@@ -518,7 +520,8 @@ function bindSyntax(facts,language) {
       return
     }
     if (flow.consumption) {
-      const code = flow.consumption==='await' ? 'AWAIT_BODY' : 'ITERATOR_BODY'
+      const code = flow.consumption==='await' ? 'AWAIT_BODY' :
+        flow.consumption.endsWith('enter') ? 'CONTEXT_BODY' : 'ITERATOR_BODY'
       const row = issue('dynamic-dispatch',step,'Consumption can resume a deferred body',{code,expression:step.expression})
       const id = 'unc_'+digest([facts.variant,plugin,row.enclosing,row.kind,code]).slice(0,16)
       const u = {...row,id,plugin,layer:'language',codeDigest:step.scopeDigest,evidence:{...row.evidence,flow}}
