@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "phase": 5,
-  "inputs": "249e7ccaff7563747985e2db456ba1967a81e75ff772a7924f067c3913d4cdc1",
+  "inputs": "0834669a996e59113346bc5bc5dd62fe6139a8271958af26bc97da783fa33973",
   "capabilities": {
     "commands": [
       "assumptions",
@@ -4181,8 +4181,8 @@
         "linked": 1
       },
       "metrics": {
-        "coldMs": 763.370614000014,
-        "editMs": 64.54907900001854
+        "coldMs": 1569.4931000000797,
+        "editMs": 81.18126899993513
       },
       "id": "l2-incremental/early-cutoff",
       "suite": "l2-incremental",
@@ -4475,7 +4475,7 @@
         "mutations": 3
       },
       "metrics": {
-        "files": 496,
+        "files": 507,
         "verdict": "review"
       },
       "id": "resolution-loop/self-analysis",
@@ -5068,7 +5068,7 @@
         "firstTokens": 87,
         "positionTokens": 89,
         "routeTokens": 239,
-        "walkMs": 643.827724999981
+        "walkMs": 842.6079519999912
       },
       "overBudget": false,
       "id": "navigation-budget/paging",
@@ -5098,14 +5098,14 @@
           "files": 50,
           "source": 2659,
           "inspect": 577,
-          "resolve": 127
+          "resolve": 130
         },
         {
           "sample": "fan-in",
           "files": 164,
           "source": 143874,
           "inspect": 611,
-          "resolve": 130
+          "resolve": 131
         }
       ],
       "overBudget": true,
@@ -5122,7 +5122,7 @@
       },
       "metrics": {
         "commands": 56,
-        "saveToMcpMs": 1052.7
+        "saveToMcpMs": 1543.7
       },
       "overBudget": true,
       "regression": "live-generation-regression",
