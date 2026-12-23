@@ -236,3 +236,44 @@ for (const lang of ['js','ts','py','cs']) {
       assert.deepEqual(restored.pick('through')[1].evidence.flow.targets,[id('right::directory')])
     }))
 }
+
+const relay = {
+  js:`import fs from 'node:fs'
+import path from 'node:path'
+const root='named'
+function child(value){return path.join(value,'item')}
+function emit(location){fs.writeFileSync(location,'value')}
+function forward(location){emit(location)}
+export function anonymous(){forward(child('anonymous'))}
+export function unrelated(){fs.readFileSync(child(root))}`,
+  py:`from os.path import join
+root='named'
+def child(value): return join(value,'item')
+def emit(location): open(location,'w')
+def forward(location): emit(location)
+def anonymous(): forward(child('anonymous'))
+def unrelated(): open(child(root),'r')`
+}
+for (const [lang,code] of Object.entries(relay))
+  test(lang+' does not transfer a sibling root through an anonymous result and a relay',scenario(lang,code,
+    async({id,pick,view,decide,read})=>{
+      const root=id('root::directory')
+      const check=async u=>{
+        assert(u.evidence.flow.inputGaps.some(g=>g.kind==='argument' && g.owner===id('child')))
+        assert(u.evidence.flow.unboundInputs)
+        await assert.rejects(decide(u,[root]),{code:'INVALID_RESOLUTION'})
+        assert.deepEqual(await view('anonymous','possible'),[])
+        assert.deepEqual(await view('anonymous','confirmed'),[])
+        assert.deepEqual(await view('unrelated','possible'),['read:'+root])
+      }
+      const [missing]=pick('emit')
+      assert.deepEqual(missing.evidence.flow.targets,[])
+      assert.equal(missing.evidence.flow.resourceKind,'directory')
+      await check(missing)
+      const {pick:current}=await read(code+'\n'+(lang==='js' ?
+        'export function known(){forward(child(root))}' : 'def known(): forward(child(root))'))
+      const [mixed]=current('emit')
+      assert.deepEqual(mixed.evidence.flow.targets,[root])
+      await check(mixed)
+      assert.deepEqual(await view('known','possible'),['write:'+root])
+    }))

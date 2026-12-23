@@ -267,7 +267,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     // Each parameter must retain its incoming value. Conditional inputs
     // apply only on the matching hypothetical dispatch, never a static edge.
     let parameter = !!value.stable && !consumption && !alternatives
-    let supplied = false, multipleReturns = false, iterators
+    let supplied = false, multipleReturns = false, projectedGap, iterators
     // A replacement is evidence against this transfer, not an implementation
     // to invoke. Retain even an empty result so subsequent edits to the
     // replacement also invalidate a review made while it was present.
@@ -405,8 +405,13 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
           continue
         }
         const source = resolve(sourceId(value),value.imported)
-        if (parameter && (!linkedArguments.has(row) && !conditional.has(row) || !current.stable || !source ||
-            !value.symbol && !(value.stable && value.owner===from))) parameter = false
+        // A witnessed call with a missing factory input transfers no named
+        // source at this exact slot. Keep that negative transfer separate
+        // from other calls, including through ordinary forwarding helpers.
+        const unnamed = selected?.gap && selected.value?.literal
+        if (unnamed) projectedGap = pathKind(projectedGap,value.resourceKind)
+        if (parameter && (!linkedArguments.has(row) && !conditional.has(row) || !current.stable ||
+            !unnamed && (!source || !value.symbol && !(value.stable && value.owner===from)))) parameter = false
         evidence.push([identity(row),source,...(selected?.stamp ? [selected.stamp] : []),
           ...(conditional.has(row) ? ['conditional'] : [])])
         // Once a path is derived from a directory, forwarding it through
@@ -477,7 +482,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       ...(gaps.length ? ['input-gaps',gaps.map(identity)] : []),
       truncated || providers.length>128 ? (allFiles ??= digest([...files].sort(([a],[b])=>compare(a,b)))) : null])
     const result = {role,open:true,targets:ids,origins:providers.slice(0,128),digest:proof,steps,
-      ...(domain && {resourceKind:pathKind(domain,value.resourceKind)}),
+      ...(domain && {resourceKind:pathKind(pathKind(domain,value.resourceKind),!ids.length && projectedGap)}),
       ...(operand && {operand}),...(paths && paths.fields()),
       ...(paths && value.pathRelation && {pathRelation:value.pathRelation}),
       ...(consumption && {consumption}),...(awaited && {consumption:'await'}),
@@ -510,7 +515,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       result.inputGaps = gaps.slice(0,16)
       result.inputGapCount = gaps.length
     }
-    if (gaps.some(g=>g.kind==='path') || gaps.length && ids.length ||
+    if (projectedGap || gaps.some(g=>g.kind==='path') || gaps.length && ids.length ||
         (supplied || multipleReturns) && !result.parameter && (ids.length>1 || result.truncated))
       result.unboundInputs = true
     // A registry contributes its own identity to an update through an

@@ -73,6 +73,18 @@ test('A copy review stays on one operand even when another valid access accompan
     assert.equal(await status(dest),'pending')
     assert.deepEqual(await effect('copy'),['read '+left])
     await decide(dest,[write])
+    const model=(await run('model')).model
+    const projected=(await run('projection')).projection
+    const {items}=await run('effects',{start:id('copy'),groupBy:'operation'})
+    for (const [u,role] of [[source,'source'],[dest,'destination']]) {
+      const approved=model.accesses.find(a=>a.uncertaintyId===u.id)
+      const witness=items.find(i=>i.path.at(-1).uncertaintyId===u.id).path.at(-1)
+      for(const edge of [approved,witness,projected.accesses.find(a=>a.uncertaintyId===u.id)]) {
+        assert.deepEqual(edge.operand,{object:'file',action:'contents',role})
+        assert.deepEqual(edge.argumentSite,u.evidence.argumentSite)
+        assert.deepEqual(edge.pathRelations,['child'])
+      }
+    }
     await reopen(source)
     assert.deepEqual(await active(run,source),[])
     assert.deepEqual(await active(run,dest),['write '+right])
