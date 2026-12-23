@@ -232,10 +232,10 @@ class Transfers:
             if registry:
                 return dict(registry=registry.pop('symbol'), **registry, **key(node.slice))
         elif (base := paths.derived(self,node)):
-            path, directory = base
+            path, relation = base
             value = self.value(path, depth+1)
             if value:
-                return dict(value,resourceKind='directory') if directory else value
+                return paths.project(value,relation)
         elif isinstance(node, ast.Call):
             dest = self.symbol(node.func)
             if dest:

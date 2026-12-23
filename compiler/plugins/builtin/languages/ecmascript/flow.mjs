@@ -1,4 +1,5 @@
 import { hash } from '../../../../core/util.mjs'
+import { composePath } from '../../../../core/path-origin.mjs'
 import { containerOperation, receiverMethod } from './collections.mjs'
 import { projectedArguments } from './projections.mjs'
 import { returning } from './return-guards.mjs'
@@ -192,7 +193,10 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
     const path = ts.isCallExpression(n) && files.derived(n)
     if (path) {
       const base = payload(path.base,depth+1)
-      if (base) return path.directory ? {...base,resourceKind:'directory'} : base
+      if (base) {
+        if (!path.directory) return base
+        return {...base,resourceKind:'directory',pathRelation:composePath(path.relation,base.pathRelation)}
+      }
       return
     }
     const slot = fields?.lookup(n)

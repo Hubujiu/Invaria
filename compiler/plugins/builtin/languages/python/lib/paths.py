@@ -153,20 +153,55 @@ def absolute(scope, node):
     return False
 
 
+def project(value, relation):
+    if not relation:
+        return value
+    inner = value.get('pathRelation')
+    if inner == 'outside' or relation == 'outside':
+        relation = 'outside'
+    elif inner and inner != relation:
+        relation = 'derived'
+    return dict(value,resourceKind='directory',pathRelation=relation)
+
+
 def derived(flow, node):
-    """Return the witnessed base of a constructed path and whether it is a directory."""
+    """Return a witnessed base and the lexical relationship of a suffix."""
+    def suffix(parts):
+        if not parts:
+            return
+        depth = 0
+        for part in parts:
+            _, value = origin(flow.scope,part)
+            if not isinstance(value,ast.Constant) or not isinstance(value.value,(str,bytes)):
+                return 'derived'
+            text = value.value.decode('latin-1') if isinstance(value.value,bytes) else value.value
+            if any(c in text for c in ('\\',':','\0')):
+                return 'derived'
+            for segment in text.split('/'):
+                if not segment or segment == '.':
+                    continue
+                depth += -1 if segment == '..' else 1
+                if depth < 0:
+                    return 'outside'
+        return 'child' if depth else 'derived'
+
     def join(parts):
         # A later absolute component discards the previous base. Do not
         # evaluate or concatenate components, including environment values.
         if not parts or any(isinstance(arg,ast.Starred) for arg in parts):
             return
+        uncertain = False
         for index in range(len(parts)-1,0,-1):
             reset = absolute(flow.scope,parts[index])
             if reset is None:
-                return
+                uncertain = True
             if reset:
-                return parts[index], index < len(parts)-1
-        return parts[0], len(parts) > 1
+                break
+        else:
+            index = 0
+        relation = suffix(parts[index+1:])
+        if not uncertain or relation == 'outside':
+            return parts[index], relation
 
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div) and path_object(flow, node.left):
         return join([node.left,node.right])
@@ -179,7 +214,7 @@ def derived(flow, node):
           and path_method(flow,node.func)):
         if node.func.attr == 'joinpath':
             return join([node.func.value,*node.args])
-        return node.func.value, False
+        return node.func.value, None
 
 
 def opening(flow, call):

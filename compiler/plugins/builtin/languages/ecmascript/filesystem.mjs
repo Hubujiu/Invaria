@@ -109,7 +109,23 @@ export function filesystem(ts,ast,bindings,resolve,location) {
     if (resolved) for (let i=args.length-1;i>0;i--) {
       if (absolute(args[i],flavor,depth+1)) { index = i; break }
     }
-    return {base:args[index] ?? call.arguments[0],directory:index+1<args.length,flavor,resolved}
+    return {base:args[index] ?? call.arguments[0],directory:index+1<args.length,flavor,resolved,
+      relation:suffix(args.slice(index+1))}
+  }
+  function suffix(parts) {
+    if (!parts.length) return
+    let depth=0
+    for (const part of parts) {
+      const text=literal(part)
+      if (typeof text!=='string' || /[\\:\0]/.test(text)) return 'derived'
+      for (const segment of text.split('/')) {
+        if (!segment || segment==='.') continue
+        if (segment==='..') {
+          if (--depth<0) return 'outside'
+        } else depth++
+      }
+    }
+    return depth ? 'child' : 'derived'
   }
   // A numeric descriptor can be accepted in the same argument position
   // as a path. Do not turn it into a named location when it is forwarded.
@@ -158,6 +174,37 @@ export function filesystem(ts,ast,bindings,resolve,location) {
         [ts.SyntaxKind.NullKeyword,ts.SyntaxKind.TrueKeyword,ts.SyntaxKind.FalseKeyword].includes(n.kind)) return false
     return !ts.isIdentifier(n) || n.text!=='undefined' || !!symbol(n)?.declarations?.length
   }
+  function recursive(options,shallow,deep) {
+    if (!options) return shallow
+    const n=unwrap(options)
+    if (ts.isFunctionLike(n) || ts.isStringLiteralLike(n) || ts.isNumericLiteral(n)) return shallow
+    if (!ts.isObjectLiteralExpression(n)) return 'unknown'
+    let result=shallow
+    for (const p of n.properties) {
+      if (!ts.isPropertyAssignment(p) || ts.isComputedPropertyName(p.name) || p.name.text==='__proto__')
+        return 'unknown'
+      if (p.name.text!=='recursive') continue
+      const kind=unwrap(p.initializer).kind
+      result=kind===ts.SyntaxKind.TrueKeyword ? deep : kind===ts.SyntaxKind.FalseKeyword ? shallow : 'unknown'
+    }
+    return result
+  }
+  function operand(method,args,index,multiple) {
+    const api=method.replace(/Sync$/,'')
+    let object='path', action='node'
+    if (['writeFile','readFile','appendFile','createReadStream','createWriteStream',
+      'openAsBlob','truncate','copyFile'].includes(api)) {
+      object='file'
+      action='contents'
+    } else if (['mkdir','rmdir','readdir','opendir'].includes(api)) {
+      object='directory'
+      action=recursive(args[1],['readdir','opendir'].includes(api)?'entries':'node',
+        api==='mkdir'?'ancestors':'subtree')
+    } else if (api==='cp') action=recursive(args[2],'contents','subtree')
+    else if (api==='rm') action=recursive(args[1],'node','subtree')
+    else if (api==='unlink') object='file'
+    return {object,action,...(multiple && {role:index?'destination':'source'})}
+  }
   function observe(call,pathValue,emit) {
     const ref = binding(call.expression)
     if (!ref?.method) return
@@ -171,6 +218,7 @@ export function filesystem(ts,ast,bindings,resolve,location) {
       if (!value && !unnamedPath(n,spec.effects.length>1)) continue
       const [kind,domain] = effect.split('-')
       emit(value ?? {literal:true},{kind,method:ref.method,certainty:'open',expression:call.getText().slice(0,360),
+        operand:operand(ref.method,call.arguments,index,spec.effects.length>1),
         resourceKind:domain ?? 'file',argumentSite:location(arg)},n)
       found = true
     }

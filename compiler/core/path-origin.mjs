@@ -8,3 +8,22 @@ export function composePath(outer,inner) {
   if (outer===inner && (outer==='child' || outer==='parent')) return outer
   return 'derived'
 }
+
+export function losesRoot(relation) {
+  return relation==='outside' || relation==='reset'
+}
+
+// Several operand expressions may resolve to the same logical root. Keep
+// each lexical relationship at the operation without multiplying resources.
+export function pathOrigins() {
+  const paths=new Map()
+  function add(target,relation='self') {
+    const item={target,relation}
+    paths.set(JSON.stringify([target,relation]),item)
+  }
+  function fields() {
+    if (!paths.size) return {}
+    return {paths:[...paths.keys()].sort().map(key=>paths.get(key))}
+  }
+  return {add,fields}
+}

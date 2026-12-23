@@ -7,6 +7,7 @@ import { memberLineage, instanceInputs } from './lineage.mjs'
 import { projectedWrites } from './import-writes.mjs'
 import { inputCoverage } from './input-coverage.mjs'
 import { resultInputs, markReturnGaps } from './result-inputs.mjs'
+import { composePath, losesRoot, pathOrigins } from './path-origin.mjs'
 import { defaultInputs } from './default-inputs.mjs'
 
 // A value graph and a call graph answer different questions. A function
@@ -251,14 +252,15 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
   let allFiles
   const cached = new Map(), negative = new WeakSet()
   function follow(value,role,operation,method,consumption,direct,alternatives,guards) {
-    const observed = !!operation, domain = operation?.resourceKind
+    const observed = !!operation, domain = operation?.resourceKind, operand=operation?.operand
     // A backwards worklist terminates on cycles and does not enumerate paths.
     // A bounded preview can never confer completeness. If traversal itself
     // overflows, any source change must invalidate a decision about the site.
-    const cacheKey = stable([value,role,observed,domain,method,consumption,direct,alternatives,guards])
+    const cacheKey = stable([value,role,observed,domain,operand,method,consumption,direct,alternatives,guards])
     if (cached.has(cacheKey)) return cached.get(cacheKey)
     const check = role!=='replace' ? coverage() : undefined
     const missingResults = new Map()
+    const paths = (domain || operand) && pathOrigins()
     const queue = [value,...(alternatives ?? [])], receivers = new Set()
     const visited = new Set(queue.map(v=>stable(v))), targets = new Set(), origins = new Set(), steps = [], evidence = []
     let truncated = false, declared = false, delayed = false, awaited = false
@@ -305,6 +307,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
           continue
         }
         const s = symbols.get(id)
+        if (paths && losesRoot(current.pathRelation)) { origins.add(id); continue }
         // A path can name the same file as a stored handle. Passing the
         // path supplies neither the handle itself nor its parent directory.
         if (current.pathOnly && (domain!=='file' || kind!=='file')) { origins.add(id); continue }
@@ -324,6 +327,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
           if (target!==id) origins.add(id)
           if (targets.size>=64 && !targets.has(target)) { truncated = true; break }
           targets.add(target)
+          if (paths) paths.add(target,current.pathRelation)
           if (!method || role!=='receiver' || s.operations?.some(op=>op.method===method)) check?.accept(current)
           if (role==='receiver' && method && target===id) receivers.add(target)
         }
@@ -399,6 +403,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         // It is neither a source symbol nor another use of a known sibling.
         if (value.unknown) {
           evidence.push([identity(row)])
+          if (steps.length<64) steps.push({...siteOf(row),kind,from})
           if (check) missingResults.set(point(row),{...siteOf(row),kind:'result',from,owner:from})
           continue
         }
@@ -411,6 +416,10 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         // more slots cannot designate one exact file at the root.
         let next = observed && current.resourceKind ?
           {...value,resourceKind:pathKind(current.resourceKind,value.resourceKind)} : value
+        if (paths && current.pathRelation)
+          next={...next,pathRelation:composePath(current.pathRelation,value.pathRelation)}
+        if (paths && losesRoot(value.pathRelation))
+          missingResults.set(point(row),{...siteOf(row),kind:'path',from,owner:from})
         if (waiting) next = {...next,waiting}
         const key = stable(next)
         if (consumption && row.channel==='iterator' && !waiting) {
@@ -431,6 +440,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
           ...(parameter && value.owner && {sourceIndex:value.index}),
           ...(parameter && current.index!==index && {formalIndex:current.index}),
           ...(parameter && value.resourceKind && {resourceKind:value.resourceKind}),
+          ...(paths && value.pathRelation && {pathRelation:value.pathRelation}),
           ...(parameter && value.pathOnly && {pathOnly:true}),
           ...(source && {source}),...(index!==undefined && {index}),...(row.declared && {declared:true}),
           ...(kind==='store' && {selected:row.channel==='iterator' ? consumption!=='any' :
@@ -456,12 +466,14 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     // The dependency graph can only visit providers included in the stored
     // evidence. An omitted provider may itself import a changed helper.
     const proof = digest([value,role,...(alternatives ? [alternatives] : []),
-      ...(domain?[domain]:[]),...(consumption?[consumption]:[]),...(awaited?['await']:[]),
+      ...(domain?[domain]:[]),...(operand?[operand]:[]),...(consumption?[consumption]:[]),...(awaited?['await']:[]),
       evidence,providers.map(signature),ids.map(signature),
       ...(gaps.length ? ['input-gaps',gaps.map(identity)] : []),
       truncated || providers.length>128 ? (allFiles ??= digest([...files].sort(([a],[b])=>compare(a,b)))) : null])
     const result = {role,open:true,targets:ids,origins:providers.slice(0,128),digest:proof,steps,
-      ...(domain && {resourceKind:domain}),
+      ...(domain && {resourceKind:pathKind(domain,value.resourceKind)}),
+      ...(operand && {operand}),...(paths && paths.fields()),
+      ...(paths && value.pathRelation && {pathRelation:value.pathRelation}),
       ...(consumption && {consumption}),...(awaited && {consumption:'await'}),
       ...(declared && {declared:true}),
       ...(truncated ? {truncated:true} :
@@ -492,7 +504,8 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       result.inputGaps = gaps.slice(0,16)
       result.inputGapCount = gaps.length
     }
-    if (gaps.length && ids.length || supplied && !result.parameter && (ids.length>1 || result.truncated))
+    if (gaps.some(g=>g.kind==='path') || gaps.length && ids.length ||
+        supplied && !result.parameter && (ids.length>1 || result.truncated))
       result.unboundInputs = true
     // A registry contributes its own identity to an update through an
     // element. Only a value that actually reached the receiver can supply
@@ -559,7 +572,14 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
   project=resultInputs({calls,parameters,results,symbols,linkedArguments,signature,resolve,point,slot,pathKind,follow})
   for (const {row,plugin} of operations) {
     const selected=project.operand(row)
-    observe(row,plugin,selected ?? follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards))
+    let flow=selected ?? follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards)
+    if (losesRoot(flow.pathRelation)) {
+      const gap={...siteOf(row.operation.argumentSite ?? row),from:row.from,owner:row.from,kind:'path'}
+      flow={...flow,inputGaps:[gap,...(flow.inputGaps ?? [])].slice(0,16),
+        inputGapCount:1+(flow.inputGapCount ?? 0),unboundInputs:true,
+        digest:digest([flow.digest,'path-withdrawn',flow.pathRelation])}
+    }
+    observe(row,plugin,flow)
   }
   for (const {row,plugin,flow} of invalidations?.pending ?? []) observe(row,plugin,flow)
   if (resumes) {
