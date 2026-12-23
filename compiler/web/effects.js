@@ -85,6 +85,9 @@ function flowEvidence(u,compact) {
   if (gaps) body.append(gaps)
   if (flow.operand) {
     body.append(operandLine(flow.operand,flow.pathRelation && [flow.pathRelation]))
+    if (flow.pathReview) body.append(
+      el('p','subtle','同一变量在其他操作中指向以下资源。此处的路径类型仍待确认。'),
+      evidenceList(flow.pathReview,id=>linkedRow('须复核的资源',id)))
     if (flow.pathUses) {
       body.append(tag('路径类型依据 · '+flow.pathUseCount))
       if (!compact) body.append(evidenceList(flow.pathUses,s=>el('div','wrap',

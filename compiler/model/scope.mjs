@@ -93,7 +93,7 @@ export function scopeUncertainties({model,context,facts,lexical},work,{store}) {
     const old = u.status==='stale' ? u.resolution.supplementalFacts : {}
     const names = (u.evidence.symbolHints ?? []).map(h=>h.symbolId)
     const flow = u.evidence.flow
-    const staticHints = [...names,...(u.relatedResources ?? []),...(flow?.targets ?? [])]
+    const staticHints = [...names,...(u.relatedResources ?? []),...(flow?.targets ?? []),...(flow?.pathReview ?? [])]
     const businessHints = [...(u.businessTargets ?? []),...(old.calls ?? []).map(e=>e.to),...(old.accesses ?? []).map(e=>e.binding)]
     const hints = [...staticHints,...businessHints]
     const hinted = hints.map(id=>home.get(fileOf(id))).filter(Boolean)
@@ -130,7 +130,7 @@ export function scopeUncertainties({model,context,facts,lexical},work,{store}) {
     }
     // Keep a known resource identity separate from its module. In
     // particular a stale write is not evidence about every sibling.
-    const precise = u.evidence.dispatchWindows || flow?.role==='receiver' && flow.targets.length ||
+    const precise = u.evidence.dispatchWindows || flow?.role==='receiver' && (flow.targets.length || flow.pathReview) ||
       !staticModules.length && related.length && (flow?.targets.length || businessHints.length)
     u.entities = touched.length ? touched : model.entities.filter(e => tables?.has(e.id) || unresolvedResource && databaseEntities.has(e.id) ||
       importedOwners.includes(e.owner) || !precise &&

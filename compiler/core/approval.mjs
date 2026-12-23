@@ -41,7 +41,7 @@ export function openPath(flow) {
 // question and could produce a false negative in both policy and queries.
 function coversInputs(u,extra) {
   const {flow} = u.evidence
-  if (flow?.unboundInputs) return false
+  if (flow?.unboundInputs || flow?.pathReview) return false
   // A witnessed path operand cannot be exchanged for a different owner's
   // location just because both locations have the same kind. An anonymous
   // path still admits a reviewed binding in its compatible domain.
@@ -115,6 +115,7 @@ export function checkCompletion(u,status,extra,symbols) {
   ensure(accountsForOperation(u,status,extra,symbols),'INVALID_RESOLUTION',
     u.id+(u.evidence.dispatchInvalidated ? ': the original dispatch evidence no longer applies' :
       u.evidence.dispatchWindows ? ': a conditional dispatch cannot confirm the entire target, leave it partial' :
+      u.evidence.flow?.pathReview ? ': another operation uses the same path with a different or unverified type, leave it partial' :
       u.evidence.flow?.unboundInputs ? ': the supplied inputs cannot be separated, leave the binding partial' :
       status==='resolved' && !coversInputs(u,extra) ? ': include the observed effects of every supplied input or leave the binding partial' :
       u.evidence.update ? ': review each part of the update separately on compatible resources' :

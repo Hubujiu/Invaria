@@ -1,6 +1,7 @@
 import { ensure, group, unique, bySite, position, digest, hash, compare, siteOf, canonical, stable, isObject } from './util.mjs'
 import { lineIndex, excerpt } from './snapshot.mjs'
 import { bindValueFlow } from './value-flow.mjs'
+import { reviewPaths } from './path-review.mjs'
 import { bindBranches, checkBranches } from './branches.mjs'
 import { guardedMembers, guardDependencies, guardSource } from './guard-inputs.mjs'
 import { Site, Uncertainty, Resource, validate, LanguageIR, FrameworkIR, LinkedFacts, resumptions } from './schema.mjs'
@@ -751,6 +752,7 @@ export function sealFacts(facts,language) {
     exported.get(file).add(id)
   }
   const symbols = new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
+  reviewPaths(facts,symbols)
   const namespaces = new Map()
   for (const u of facts.uncertainties) {
     const { possibleTargets, targetFile, targetSymbol } = u.subject

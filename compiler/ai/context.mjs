@@ -134,6 +134,7 @@ export function contextReader(facts,store) {
       for (const key of targets) add(key,'flow-target')
       for (const key of origins) add(key,'flow-origin')
       if (evidence.flow.callback?.receiver) add(evidence.flow.callback.receiver,'flow-origin')
+      for (const key of evidence.flow.pathReview ?? []) add(key,'flow-origin')
       const seen = new Set()
       for (const step of [...steps,...pathUses]) if (step.from===step.file+'#<module>') {
         const key = JSON.stringify([step.file,step.line,step.end])

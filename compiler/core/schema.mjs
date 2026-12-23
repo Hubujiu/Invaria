@@ -99,6 +99,7 @@ const flow = object({
   callback:object({protocol:string,method:string,index:slot,receiver:string,call:object(point,Object.keys(point))},
     ['protocol','method','index','call']),
   consumption:choice(...resumptions,'any','await'),resourceKind,operand,pathRelation,
+  pathReview:{...list(string),minItems:1,maxItems:256,uniqueItems:true},
   pathUses:{...list(object({...point,from:string,method:string,object:resourceKind},
     [...Object.keys(point),'from','method','object'])),maxItems:16},pathUseCount:integer,
   paths:{...list(object({target:string,relation:evaluatedPath},['target','relation'])),maxItems:384,uniqueItems:true},
