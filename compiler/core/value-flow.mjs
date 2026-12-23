@@ -37,7 +37,7 @@ export function deferredBodies(language) {
 // A producer's own effects do not account for later use of its return
 // value. Record the producer/body relation without manufacturing a call.
 // Retain forwarding edges once per site, even through recursive wrappers.
-function returnedBodies(inputs,symbols,resolve) {
+function returnedBodies(inputs,symbols,resolve,facts,invocations) {
   const entries = [], forwarded = new Map(), seen = new Set(), queue = []
   function remember(edge) {
     entries.push(edge)
@@ -58,6 +58,27 @@ function returnedBodies(inputs,symbols,resolve) {
     }
   }
   for (const producer of queue) for (const edge of forwarded.get(producer) ?? []) remember(edge)
+  // A later review can identify the producer returned by a dynamic call.
+  // Retain the exact operation and only its upstream return chain. No
+  // candidate or review from L1 is needed to construct these syntax facts.
+  const dynamic = new Set()
+  for (const u of facts.uncertainties) {
+    if (u.subject.kind!=='call' || !['may-call','unknown-effect'].includes(u.subject.effectBound)) continue
+    const expressions = invocations.get(location(u.enclosing,u.site))
+    if (!expressions) continue
+    const sha = u.reason.expressionHash ?? (u.reason.expression && hash(u.reason.expression))
+    if (expressions.includes(sha)) {
+      u.returnedCall = true
+      dynamic.add(u.enclosing)
+    }
+  }
+  const transfers = []
+  for (const producer of dynamic) for (const edge of forwarded.get(producer) ?? []) {
+    if (seen.has(producer)) continue
+    transfers.push(edge)
+    dynamic.add(edge.from)
+  }
+  if (transfers.length) facts.returnTransfers = transfers.sort(bySite)
   return entries.sort(bySite)
 }
 
@@ -66,8 +87,10 @@ function returnedBodies(inputs,symbols,resolve) {
 // third-file registration are visible even when the callee came from cache.
 export function bindValueFlow(facts,language,dependency,observe) {
   const inputs = [], operations = [], consumers = [], replacements = [], uses = new Map()
+  const invocations = new Map()
   for (const {ir,plugin} of language.values()) for (const row of ir.syntax?.flow ?? []) {
-    if (row.operation) {
+    if (row.value.invocation) push(invocations,point(row),row.value.invocation)
+    else if (row.operation) {
       if (row.operation.certainty==='open') operations.push({row,plugin})
     } else if (row.kind==='replace') replacements.push({row,plugin})
     else if (row.kind==='invoke' && row.channel) consumers.push({row,plugin})
@@ -84,7 +107,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
   const resolve = (id,imported)=>imported ? Object.hasOwn(facts.exports,id) && facts.exports[id] : id
   const conflicts = memberReplacements(replacements,symbols,resolve)
   if (deferred || inputs.some(row=>row.channel==='iterator')) {
-    const returned = returnedBodies(inputs,symbols,resolve)
+    const returned = returnedBodies(inputs,symbols,resolve,facts,invocations)
     if (returned.length) facts.deferredResults = returned
     // Only the host can mark a resumable body, using a validated producer
     // registration. Its symbol remains distinct from the callable factory.

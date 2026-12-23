@@ -43,6 +43,7 @@ const channel = choice('entry','property','iterator','await')
 const resourceKind = choice('file','directory')
 const flowValue = {oneOf:[
   object({literal:{const:true}},['literal']),
+  object({invocation:sha},['invocation']),
   object({protocol:string},['protocol']),
   object({symbol:string,imported:boolean,declared:boolean,resourceKind,pathOnly:{const:true}},['symbol']),
   object({owner:string,index:{anyOf:[slot,string]},keyword:string,resourceKind,awaited:{const:true},stable:{const:true}},['owner','index']),
@@ -88,9 +89,9 @@ export const Uncertainty = fields({
   storageUses:list(object({from:string,method:string,storage:{anyOf:[string,{type:'null'}]},incomplete:boolean},
     ['from','method','storage'])),
   providerWrites:{...list(string),uniqueItems:true},providerModules:{...list(string),uniqueItems:true},
-  evaluationProviders:{...list(string),uniqueItems:true},classReceiver:boolean
+  evaluationProviders:{...list(string),uniqueItems:true},classReceiver:boolean,returnedCall:{const:true}
 }, ['astDigest','dependencyDigest','relatedResources','storageUses','providerSymbols','providerWrites','providerModules',
-  'evaluationProviders','classReceiver'])
+  'evaluationProviders','classReceiver','returnedCall'])
 export const ParseError = object({
   plugin: string, site: Site, code: choice('SYNTAX','TYPE','TOOL','ENCODING'), message: string
 }, ['site','code','message'])
@@ -224,7 +225,7 @@ export const L3Projection = fields({
   schema:{const:3}, variant:string, reasoning:Reasoning, verdict:choice('blocked','review','pass'), topology:record,
   capabilities:list(record), uncertainties:list(Uncertainty), coverage:record, diagnostics:list(record),
   functionInputs:list(functionInput),
-  deferredResults:list(object({...point,from:string,to:string,consumption:choice('sync','async','await','forward')},
+  deferredResults:list(object({...point,from:string,to:string,uncertaintyId:string,consumption:choice('sync','async','await','forward')},
     ['file','line','column','end','from','to','consumption']))
 },['functionInputs','deferredResults'])
 export const schemas = { Site, Uncertainty, ParseError, Resolution, BusinessBindings, LanguageIR, FrameworkIR, LinkedFacts,

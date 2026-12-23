@@ -1,4 +1,4 @@
-import { group, unique, siteOf } from '../core/util.mjs'
+import { bySite, group, unique, siteOf } from '../core/util.mjs'
 
 export const pending = u => !['resolved','dismissed'].includes(u.status)
 const firstSentence = text => text?.split(/[。！？\r\n]|[.!?]\s/)[0].trim().slice(0,160)
@@ -66,6 +66,36 @@ function edgeList(model,facts,home,symbols) {
   return result
 }
 
+// A decision resolves an invocation, not the later consumption of its
+// result. Recompute these links for each projection, leaving L2 untouched.
+function deferredProjection(model,facts) {
+  const base = facts.deferredResults
+  if (!base?.length) return base
+  const pendingRows = []
+  for (const u of model.uncertainties) if (u.returnedCall) {
+    const targets = new Set()
+    if (u.status==='resolved' || u.status==='partial')
+      for (const call of u.resolution.supplementalFacts.calls ?? []) targets.add(call.to)
+    if (pending(u) && u.evidence.flow?.role==='invoke' && !u.evidence.flow.consumption)
+      for (const target of u.evidence.flow.targets) targets.add(target)
+    for (const to of targets) pendingRows.push({...siteOf(u.site),from:u.enclosing,to,
+      uncertaintyId:u.id,consumption:'forward'})
+  }
+  if (!pendingRows.length) return base
+  const key = e=>JSON.stringify([e.from,e.to,e.line,e.column,e.end])
+  const seen = new Set(base.map(key))
+  const upstream = group([...pendingRows,...(facts.returnTransfers ?? [])],e=>e.to)
+  const producers = new Set(base.map(e=>e.from))
+  const result = [...base]
+  for (const producer of producers) for (const e of upstream.get(producer) ?? []) {
+    if (seen.has(key(e))) continue
+    seen.add(key(e))
+    producers.add(e.from)
+    result.push(e)
+  }
+  return result.sort(bySite)
+}
+
 export function deriveL3(model,facts) {
   const home = new Map(model.modules.flatMap(m => m.files.map(file => [file,m.id])))
   const symbolMap = new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
@@ -114,7 +144,7 @@ export function deriveL3(model,facts) {
   return { schema:3,variant:model.variant,verdict:model.verdict,reasoning:model.reasoning,
     ...(facts.candidateSets && {candidateSets:facts.candidateSets}),
     ...(facts.functionInputs && {functionInputs:facts.functionInputs}),
-    ...(facts.deferredResults && {deferredResults:facts.deferredResults}),
+    ...(facts.deferredResults && {deferredResults:deferredProjection(model,facts)}),
     topology:{ modules,edges:edgeList(model,facts,home,symbolMap),dependencies:model.dependencies },
     entities:model.entities,contracts:model.contracts,symbols:[...symbolMap.values()],files:facts.files,
     capabilities,uncertainties:model.uncertainties,coverage,diagnostics:model.diagnostics,

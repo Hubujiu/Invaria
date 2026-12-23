@@ -128,6 +128,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
       // Only the selected language parser supplies syntax for this snapshot.
       // Never trust a cached framework's copy of an enclosing fingerprint.
       delete row.astDigest
+      delete row.returnedCall
       delete row.dependencyDigest
       if (row.evidence.symbolHints || row.evidence.flow || row.evidence.argumentSite) {
         row.evidence = {...row.evidence}
@@ -223,7 +224,8 @@ export function normalize(plugin, raw, index, symbols, variant) {
     }
     if (step.alternatives) {
       invalid(!step.operation && !step.channel && ['invoke','receiver'].includes(step.kind) &&
-        step.alternatives.every(value=>!value.literal && !value.protocol && !value.pathOnly && digest(value)!==digest(step.value)),
+        step.alternatives.every(value=>!value.literal && !value.protocol && !value.invocation &&
+          !value.pathOnly && digest(value)!==digest(step.value)),
         id + ': alternatives require distinct values for one open use')
     }
     for (const value of [step.value,...(step.alternatives ?? [])]) if (value.owner) {
@@ -233,6 +235,8 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid(!step.value.literal || step.operation?.resourceKind && step.operation.certainty==='open',
       id + ': a literal is only an observation about an unnamed resource')
     invalid(!step.value.protocol || step.kind==='replace',id + ': protocol requires a replacement')
+    invalid(!step.value.invocation || step.kind==='result' && owner?.kind==='function',
+      id + ': invocation result must be returned from a function')
     invalid(step.kind!=='replace' || !step.value.resourceKind,id + ': invalid replacement value')
     invalid(!step.method || step.kind==='receiver' && !step.operation,id + ': invalid receiver method')
     if (!step.operation) continue

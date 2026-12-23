@@ -275,3 +275,6 @@ class Transfers:
                     pending.extend((expr.orelse, expr.body))
             else:
                 self.emit(expr if isinstance(expr, ast.Call) else n, 'result', self.value(expr))
+                if isinstance(expr, ast.Call):
+                    key = sha256(self.scope.scope.src.expr(expr)[:360].encode()).hexdigest()
+                    self.emit(expr, 'result', dict(invocation=key))

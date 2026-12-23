@@ -71,3 +71,51 @@ test('a matching consumer can be reviewed independently from its producer and ex
     assert.equal((await effects('drain','possible')).total,0)
     assert.equal(edit.factsSha,(await ask('sync',{full:true})).factsSha)
   }))
+
+for (const [lang,source,op,producer] of [
+  ['js',`const state = new Map()
+    function* stream(){state.set(1,2);yield 2}
+    export function pick(factory){factory();return factory()}
+    export function chain(factory){return pick(factory)}`,'state.set(1,2)','stream'],
+  ['py',`state = {}
+def stream():
+    state[1]=2
+    yield 2
+def pick(factory):
+    factory(); return factory()
+def chain(factory):
+    return pick(factory)`,'state[1]=2','stream']
+]) test(lang+' a reviewed producer preserves its return boundary through wrappers until invalidated',async()=>{
+  const file='src/api.'+lang
+  await fixture({[file]:source},async(root,put)=>{
+    const ask=(name,args={})=>bus.dispatch(name,args,{root})
+    const read=(start='chain',view='deferred')=>ask('effects',{start,view,kind:'write'})
+    await ask('sync')
+    const {facts}=await ask('facts')
+    const sites=facts.uncertainties.filter(u=>u.reason.expression==='factory()')
+    assert.equal(sites.length,2)
+    assert(!sites[0].returnedCall)
+    assert(sites[1].returnedCall)
+    const target=file+'#'+producer
+    const decide=u=>ask('uncertainty resolve',{id:u.id,to:target,rationale:'Bind a controlled generator factory.'})
+    await decide(sites[0])
+    assert.equal((await read()).total,0)
+    await decide(sites[1])
+    assert.deepEqual((await ask('facts')).facts,facts)
+    for (const start of ['pick','chain']) {
+      const q=await read(start)
+      assert.equal(q.complete,false)
+      assert.equal(q.truth,'unknown')
+      assert.deepEqual(q.items.map(i=>i.assumptions),[[sites[1].id]])
+      assert.equal(q.items[0].path.at(-2).kind,'consume')
+      assert.equal((await read(start,'confirmed')).total,0)
+      assert.equal((await read(start,'possible')).total,0)
+    }
+    put({[file]:source.replace(op,op.replace('2','3'))})
+    const edit=await ask('sync')
+    assert.deepEqual(new Set(edit.stale),new Set(sites.map(u=>u.id)))
+    assert.equal((await read()).total,0)
+    assert.equal((await read()).truth,'unknown')
+    assert.equal(edit.factsSha,(await ask('sync',{full:true})).factsSha)
+  })
+})

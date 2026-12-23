@@ -135,13 +135,16 @@ function returnedSteps(p,g,node,visit) {
       if (!calls) {
         calls = new Map()
         const add = e=>{
-          if (e.kind==='call' && !calls.has(callSite(e))) calls.set(callSite(e),e)
+          if (e.kind!=='call') return
+          const key = callSite(e)
+          if (!calls.has(key)) calls.set(key,e)
+          if (e.uncertaintyId) calls.set(key+e.uncertaintyId,e)
         }
         for (const e of g.outgoing.get(node.id) ?? []) add(e)
         for (const u of g.byCaller.get(node.id) ?? [])
           for (const e of alternatives(p,g,u,node.args)) add(e)
       }
-      const witness = calls.get(callSite(row))
+      const witness = calls.get(callSite(row)+(row.uncertaintyId ?? ''))
       if (witness) visit({...witness,consumption:'forward'},true,true)
       else missing++
       continue

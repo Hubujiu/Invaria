@@ -489,7 +489,8 @@ class Scope:
         for value in values:
             if target := value.get('symbol') or value.get('registry') or value.get('result'):
                 self.g.depend(self.caller, target)
-        at = self.call_site(n) if kind in ('invoke', 'receiver', 'argument') else self.unit.site(n)
+        returned = kind == 'result' and n and n.type == 'invocation_expression'
+        at = self.call_site(n) if returned or kind in ('invoke', 'receiver', 'argument') else self.unit.site(n)
         if kind in ('invoke', 'receiver'):
             # All alternatives explain a single expression. The wire format
             # bounds that union; leave a wider dispatch unresolved.
@@ -501,6 +502,8 @@ class Scope:
             values = values[:1]
         for value in values:
             emit(self.g, at, self.caller, kind, value, **extra)
+        if returned:
+            emit(self.g, at, self.caller, 'result', dict(invocation=cst_fingerprint(n)))
 
     def observe(self, n, ref, kind, method, direct=False, argument=None, domain=None):
         operation = dict(kind=kind, method=method, expression=text(n)[:360],

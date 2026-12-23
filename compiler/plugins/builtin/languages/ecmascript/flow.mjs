@@ -272,6 +272,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       } else {
         // A returned alias cannot borrow an invocation at another site.
         emit(ts.isCallExpression(expr) ? expr : n,from,'result',payload(expr))
+        if (ts.isCallExpression(expr)) emit(expr,from,'result',{invocation:hash(expr.getText().slice(0,360))})
       }
     }
   }
