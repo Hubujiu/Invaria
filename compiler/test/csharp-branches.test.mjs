@@ -57,9 +57,10 @@ for (const action of ['dismiss','resolve']) {
         assert.deepEqual(await bindings(start),[])
       }
       for (const start of [id('Audit'),inner,id('Forward')]) {
-        assert.deepEqual(await possible(start,'read'),[rows])
+        assert.deepEqual(await possible(start,'read'),[rows,count].sort())
         assert.deepEqual(await possible(start),[rows,count].sort())
       }
+      assert.deepEqual(await bindings(method('Store'),'read'),[count])
       const edge = f.uncertainties.find(u=>u.enclosing===method('Log'))
       await run('uncertainty '+action,{id:edge.id,rationale:'Inspect this logging path under the given inputs.',
         ...(action==='resolve' ? {to:method('Store')} : {})})
@@ -71,7 +72,7 @@ for (const action of ['dismiss','resolve']) {
       assert.equal((await run('uncertainty inspect',{id:edge.id})).uncertainty.status,'stale')
       assert.deepEqual(await bindings(method('Log')),[])
       assert.deepEqual(await possible(outer),[rows,count].sort())
-      assert.deepEqual(await possible(outer,'read'),[rows])
+      assert.deepEqual(await possible(outer,'read'),[rows,count].sort())
       assert.equal(changed.factsSha,(await run('sync',{full:true})).factsSha)
     }))
 }
