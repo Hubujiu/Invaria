@@ -1,0 +1,504 @@
+[
+  {
+    "repo": "hashicorp/golang-lru",
+    "rev": "2bb29091a6c341aba625d23fea354c4fbaef5d6f",
+    "cohort": "release",
+    "lang": "go",
+    "sites": [
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "Purge",
+        "role": "method",
+        "line": 39,
+        "column": 1,
+        "end": 47,
+        "endColumn": 2
+      },
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "Add",
+        "role": "method",
+        "line": 50,
+        "column": 1,
+        "end": 68,
+        "endColumn": 2
+      },
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "Get",
+        "role": "method",
+        "line": 71,
+        "column": 1,
+        "end": 77,
+        "endColumn": 2
+      },
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "Contains",
+        "role": "method",
+        "line": 81,
+        "column": 1,
+        "end": 84,
+        "endColumn": 2
+      },
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "Peek",
+        "role": "method",
+        "line": 88,
+        "column": 1,
+        "end": 94,
+        "endColumn": 2
+      },
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "Remove",
+        "role": "method",
+        "line": 98,
+        "column": 1,
+        "end": 104,
+        "endColumn": 2
+      },
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "RemoveOldest",
+        "role": "method",
+        "line": 107,
+        "column": 1,
+        "end": 113,
+        "endColumn": 2
+      },
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "GetOldest",
+        "role": "method",
+        "line": 116,
+        "column": 1,
+        "end": 121,
+        "endColumn": 2
+      },
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "Keys",
+        "role": "method",
+        "line": 124,
+        "column": 1,
+        "end": 132,
+        "endColumn": 2
+      },
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "Values",
+        "role": "method",
+        "line": 135,
+        "column": 1,
+        "end": 143,
+        "endColumn": 2
+      },
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "Len",
+        "role": "method",
+        "line": 146,
+        "column": 1,
+        "end": 148,
+        "endColumn": 2
+      },
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "Cap",
+        "role": "method",
+        "line": 151,
+        "column": 1,
+        "end": 153,
+        "endColumn": 2
+      },
+      {
+        "file": "simplelru/lru.go",
+        "owner": "LRU",
+        "name": "Resize",
+        "role": "method",
+        "line": 156,
+        "column": 1,
+        "end": 166,
+        "endColumn": 2
+      }
+    ]
+  },
+  {
+    "repo": "apache/commons-collections",
+    "rev": "6222b1249370c1d808dd2729cd6c50732d6f0b5c",
+    "cohort": "release",
+    "lang": "java",
+    "sites": [
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "CircularFifoQueue",
+        "role": "constructor",
+        "line": 84,
+        "column": 5,
+        "end": 86,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "CircularFifoQueue",
+        "role": "constructor",
+        "line": 95,
+        "column": 5,
+        "end": 98,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "CircularFifoQueue",
+        "role": "constructor",
+        "line": 106,
+        "column": 5,
+        "end": 113,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "add",
+        "role": "method",
+        "line": 123,
+        "column": 5,
+        "end": 142,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "clear",
+        "role": "method",
+        "line": 147,
+        "column": 5,
+        "end": 153,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "element",
+        "role": "method",
+        "line": 169,
+        "column": 5,
+        "end": 175,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "get",
+        "role": "method",
+        "line": 184,
+        "column": 5,
+        "end": 194,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "isAtFullCapacity",
+        "role": "method",
+        "line": 217,
+        "column": 5,
+        "end": 219,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "isEmpty",
+        "role": "method",
+        "line": 226,
+        "column": 5,
+        "end": 229,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "isFull",
+        "role": "method",
+        "line": 239,
+        "column": 5,
+        "end": 242,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "iterator",
+        "role": "method",
+        "line": 249,
+        "column": 5,
+        "end": 311,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "maxSize",
+        "role": "method",
+        "line": 318,
+        "column": 5,
+        "end": 321,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "offer",
+        "role": "method",
+        "line": 331,
+        "column": 5,
+        "end": 334,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "peek",
+        "role": "method",
+        "line": 336,
+        "column": 5,
+        "end": 342,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "poll",
+        "role": "method",
+        "line": 344,
+        "column": 5,
+        "end": 350,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "remove",
+        "role": "method",
+        "line": 382,
+        "column": 5,
+        "end": 398,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+        "owner": "CircularFifoQueue",
+        "name": "size",
+        "role": "method",
+        "line": 405,
+        "column": 5,
+        "end": 418,
+        "endColumn": 6
+      }
+    ]
+  },
+  {
+    "repo": "sindresorhus/yocto-queue",
+    "rev": "72a8fa96a9d389765cdf2bb9c6daba8302fc375d",
+    "cohort": "release",
+    "lang": "js",
+    "sites": [
+      {
+        "file": "index.js",
+        "owner": "Queue",
+        "name": "constructor",
+        "role": "constructor",
+        "line": 20,
+        "column": 2,
+        "end": 22,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Queue",
+        "name": "enqueue",
+        "role": "method",
+        "line": 24,
+        "column": 2,
+        "end": 36,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Queue",
+        "name": "dequeue",
+        "role": "method",
+        "line": 38,
+        "column": 2,
+        "end": 53,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Queue",
+        "name": "peek",
+        "role": "method",
+        "line": 55,
+        "column": 2,
+        "end": 64,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Queue",
+        "name": "clear",
+        "role": "method",
+        "line": 66,
+        "column": 2,
+        "end": 70,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Queue",
+        "name": "size",
+        "role": "getter",
+        "line": 72,
+        "column": 2,
+        "end": 74,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Queue",
+        "name": "[Symbol.iterator]",
+        "role": "method",
+        "line": 76,
+        "column": 2,
+        "end": 83,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Queue",
+        "name": "drain",
+        "role": "method",
+        "line": 85,
+        "column": 2,
+        "end": 89,
+        "endColumn": 3
+      }
+    ]
+  },
+  {
+    "repo": "pallets-eco/cachelib",
+    "rev": "1c4089c370cda818ac75d1d0e674b88e605b5200",
+    "cohort": "release",
+    "lang": "py",
+    "sites": [
+      {
+        "file": "src/cachelib/simple.py",
+        "owner": "SimpleCache",
+        "name": "__init__",
+        "role": "constructor",
+        "line": 33,
+        "column": 5,
+        "end": 44,
+        "endColumn": 39
+      },
+      {
+        "file": "src/cachelib/simple.py",
+        "owner": "SimpleCache",
+        "name": "get",
+        "role": "method",
+        "line": 77,
+        "column": 5,
+        "end": 84,
+        "endColumn": 28
+      },
+      {
+        "file": "src/cachelib/simple.py",
+        "owner": "SimpleCache",
+        "name": "set",
+        "role": "method",
+        "line": 86,
+        "column": 5,
+        "end": 93,
+        "endColumn": 24
+      },
+      {
+        "file": "src/cachelib/simple.py",
+        "owner": "SimpleCache",
+        "name": "add",
+        "role": "method",
+        "line": 95,
+        "column": 5,
+        "end": 107,
+        "endColumn": 24
+      },
+      {
+        "file": "src/cachelib/simple.py",
+        "owner": "SimpleCache",
+        "name": "delete",
+        "role": "method",
+        "line": 109,
+        "column": 5,
+        "end": 111,
+        "endColumn": 58
+      },
+      {
+        "file": "src/cachelib/simple.py",
+        "owner": "SimpleCache",
+        "name": "has",
+        "role": "method",
+        "line": 113,
+        "column": 5,
+        "end": 119,
+        "endColumn": 29
+      },
+      {
+        "file": "src/cachelib/simple.py",
+        "owner": "SimpleCache",
+        "name": "clear",
+        "role": "method",
+        "line": 121,
+        "column": 5,
+        "end": 124,
+        "endColumn": 41
+      },
+      {
+        "file": "src/cachelib/simple.py",
+        "owner": "SimpleCache",
+        "name": "inc",
+        "role": "method",
+        "line": 126,
+        "column": 5,
+        "end": 128,
+        "endColumn": 43
+      },
+      {
+        "file": "src/cachelib/simple.py",
+        "owner": "SimpleCache",
+        "name": "dec",
+        "role": "method",
+        "line": 130,
+        "column": 5,
+        "end": 132,
+        "endColumn": 43
+      }
+    ]
+  }
+]
