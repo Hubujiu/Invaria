@@ -144,6 +144,14 @@ export function normalize(plugin, raw, index, symbols, variant) {
       invalid(!row.evidence.inputGaps && !row.evidence.inputGapCount && !row.evidence.inputGapDigest &&
         !row.evidence.implicit && !row.evidence.update,id + ': only the host can bind operation inputs')
       invalid(!row.evidence.dispatchInvalidated,id + ': only the host can withdraw a dispatch')
+      if (row.evidence.dispatchBlocked) {
+        const {dispatchWindows,candidates,candidateSetClosed,setDigest,candidateCount} = row.evidence
+        invalid(layer==='language' && row.subject.kind==='call' &&
+          ['may-call','unknown-effect'].includes(row.subject.effectBound) &&
+          !dispatchWindows && !candidateSetClosed && !candidates.length && !candidateCount && !setDigest &&
+          !row.subject.possibleTargets && !row.subject.targetSymbol && !row.subject.targetFile,
+          id + ': a blocked dispatch requires an open language call with no delivery target')
+      }
       if (row.evidence.dispatchGuards) {
         const {dispatchWindows,candidates,setDigest,candidateCount} = row.evidence
         invalid(dispatchWindows && !setDigest && !candidateCount && candidates.length===dispatchWindows.length &&
@@ -530,6 +538,7 @@ export function evidenceDigest(u, supplemental, symbols, structural=!!u.astDiges
     ...(!structural && u.evidence.argumentSite ? ['argument',u.evidence.argumentSite] : []),
     u.evidence.setDigest,u.evidence.candidateSetClosed,
     ...(u.evidence.dispatchWindows ? ['dispatch-windows',u.evidence.dispatchWindows] : []),
+    ...(u.evidence.dispatchBlocked ? ['dispatch-blocked'] : []),
     ...(u.evidence.dispatchGuards ? ['dispatch-guards',u.evidence.dispatchGuards,u.evidence.dispatchInvalidated] : []),
     ...(u.evidence.missingLinkKey ? ['missing-link',u.evidence.missingLinkKey] : []),
     ...(u.evidence.update ? ['update',u.evidence.update,u.evidence.implicit] : []),
@@ -568,6 +577,7 @@ export function withinCandidates(view,u,ids) {
 }
 
 export function candidateIds(view,u) {
+  if (u.evidence.dispatchBlocked) return []
   return [...new Set([...staticCandidates(view,u),...(u.evidence.symbolHints ?? []).map(h=>h.symbolId),
     ...(u.evidence.flow?.targets ?? []),...(u.relatedResources ?? []),...(u.businessTargets ?? [])])]
 }

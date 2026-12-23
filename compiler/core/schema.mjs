@@ -130,14 +130,14 @@ const actuals = metadata=>list({...object({...argument,to:string,...literals,sou
   [...Object.keys(argument),'to']),oneOf:exclusive(['literal','literals','sourceIndex'])})
 const evidence = fields({
   candidates: { ...list(candidate), uniqueItems: true, maxItems: 16 },
-  dispatchWindows:{...list(dispatchWindow),minItems:1,maxItems:16},
+  dispatchWindows:{...list(dispatchWindow),minItems:1,maxItems:16},dispatchBlocked:{const:true},
   dispatchGuards,dispatchInvalidated:{...list(string),minItems:1,maxItems:16,uniqueItems:true},
   flow,missingLinkKey:string,argumentSite:Site,implicit:{const:'previous-value'},update:string,
   inputGaps,inputGapCount:integer,inputGapDigest:sha,
   symbolHints:list(object({provider:string,symbolId:string},['provider','symbolId'])),
   candidateSetClosed: boolean, origin: Site, spelling: Site, expansionDigest:sha, setDigest: sha, candidateCount:{type:'integer',minimum:0}
 }, ['origin','spelling','expansionDigest','setDigest','candidateCount','symbolHints','flow','missingLinkKey','argumentSite',
-  'dispatchWindows','dispatchGuards','dispatchInvalidated','implicit','update','inputGaps','inputGapCount','inputGapDigest'])
+  'dispatchWindows','dispatchBlocked','dispatchGuards','dispatchInvalidated','implicit','update','inputGaps','inputGapCount','inputGapDigest'])
 export const Uncertainty = fields({
   id: { type:'string', pattern:'^unc_[0-9a-f]{16,64}$' }, layer, plugin: string, kind: choice(...kinds),
   site: Site, enclosing: string, codeDigest: sha, astDigest:sha, dependencyDigest:sha, subject, reason, evidence,

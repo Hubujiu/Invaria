@@ -586,7 +586,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     read:row=>project.callback(row,value=>follow(value,'invoke',undefined,undefined,undefined,undefined,undefined,
       useGuards(row),true))})
   for (const u of facts.uncertainties) {
-    if (u.evidence.flow?.callback || u.evidence.dispatchGuards || u.evidence.candidateSetClosed ||
+    if (u.evidence.flow?.callback || u.evidence.dispatchBlocked || u.evidence.dispatchGuards || u.evidence.candidateSetClosed ||
         !['call','access','resource'].includes(u.subject.kind) ||
         u.subject.effectBound==='may-escape' || u.subject.evaluation) continue
     let matches = uses.get(location(u.enclosing,u.site))

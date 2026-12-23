@@ -16,7 +16,7 @@ export function executionMatches(symbol,flow) {
 export function needsHuman(u,status,business,receipt,extra) {
   if (!['resolved','dismissed'].includes(status)) return false
   const {flow,candidateSetClosed} = u.evidence
-  if (u.localReview || u.evidence.dispatchWindows || u.evidence.dispatchInvalidated || u.subject.propertyOperation ||
+  if (u.localReview || u.evidence.dispatchBlocked || u.evidence.dispatchWindows || u.evidence.dispatchInvalidated || u.subject.propertyOperation ||
       flow?.consumption || flow?.callback ||
       u.evidence.inputGaps || flow?.inputGaps || flow?.unboundInputs || flow?.parameter && flow.targets.length>1) return true
   if (u.subject.effectBound==='may-write' || flow?.effects?.some(e=>e.kind==='write') ||
@@ -69,6 +69,9 @@ function coversInputs(u,extra) {
 // A partial method suggestion can help explain a receiver. A separate
 // update operand and its write-back already own distinct questions.
 export function acceptsRelation(u,kind) {
+  // A delivery can be suspended before its first observable operation.
+  // Neither an access nor a whole callback can represent an empty prefix.
+  if (u.evidence.dispatchBlocked) return false
   if (u.evidence.flow?.callback) return kind==='call'
   const {effectBound} = u.subject
   const update = u.evidence.update || u.evidence.implicit==='previous-value'
@@ -119,6 +122,7 @@ export function accountsForOperation(u,status,extra,symbols) {
 export function checkCompletion(u,status,extra,symbols) {
   ensure(accountsForOperation(u,status,extra,symbols),'INVALID_RESOLUTION',
     u.id+(u.localReview?.missing ? ': required local review files are missing from this snapshot' :
+      u.evidence.dispatchBlocked ? ': this dispatch has no executable window before the wait' :
       u.evidence.dispatchInvalidated ? ': the original dispatch evidence no longer applies' :
       u.evidence.dispatchWindows ? ': a conditional dispatch cannot confirm the entire target, leave it partial' :
       u.evidence.flow?.pathReview ? ': another operation uses the same path with a different or unverified type, leave it partial' :

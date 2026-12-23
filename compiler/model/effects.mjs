@@ -31,7 +31,7 @@ function* alternatives(p,g,u,args,values) {
 
 function* operationCandidates(p,g,u,args) {
   const {kind,effectBound} = u.subject
-  if (!pending(u) || u.kind==='conditional-inactive' || effectBound==='may-escape' ||
+  if (!pending(u) || u.evidence.dispatchBlocked || u.kind==='conditional-inactive' || effectBound==='may-escape' ||
       !['call','access','resource'].includes(kind)) return
   const partial = u.status==='partial' && u.resolution
   const matches = id=>matchesArgument(u.evidence.flow,args,g.symbols,id)
@@ -307,6 +307,7 @@ function boundary(p,{node,gap,u},step) {
   const candidates = pending(u) && candidateIds(p,u)
   const coverage = u.evidence.flow ?? u.evidence
   return {id,status,action,scope,kind,...siteOf(u.site),from:u.enclosing,effectBound:subject.effectBound,path,
+    ...(u.evidence.dispatchBlocked && {dispatchBlocked:true}),
     ...(coverage.operand && {operand:coverage.operand}),
     ...(coverage.pathUses && {pathUseCount:coverage.pathUseCount,pathUses:coverage.pathUses}),
     ...(coverage.paths && {paths:coverage.paths}),...(coverage.pathRelation && {pathRelation:coverage.pathRelation}),
