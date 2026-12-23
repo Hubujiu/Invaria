@@ -1377,6 +1377,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
     visitor = Inspect(tree,module)
     visitor.visit(tree)
+    visitor.flow.finish()
     import_writes.finish()
     providers.finish(dependencies,transfers)
     queues.finish(out,problem,dependencies)

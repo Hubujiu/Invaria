@@ -285,7 +285,13 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       }
     }
   }
+  const missing = []
   function returned(n,from,expression) {
+    let owner = n.parent
+    while (owner && !fn(owner)) owner = owner.parent
+    // A duplicate declaration may leave the ordinary visitor in its
+    // enclosing scope. Its result cannot belong to that scope.
+    if (declarations.get(owner)?.id!==from) return
     const single = n===expression || ts.isBlock(n.parent) && n.parent.statements.length===1 &&
       fn(n.parent.parent) && n.parent.parent.body===n.parent
     const pending = [expression]
@@ -298,12 +304,38 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       } else {
         // A returned alias cannot borrow an invocation at another site.
         const origin=payload(expr)
+        if (!origin && expr.kind!==ts.SyntaxKind.NullKeyword && !ts.isVoidExpression(expr) &&
+            !(ts.isIdentifier(expr) && expr.text==='undefined' && !symbol(expr)?.declarations?.length))
+          missing.push({expr,from})
         const projected=single && expr===unwrap(expression) && !origin?.awaited &&
           (origin?.owner===from && origin.stable || origin?.result && ts.isCallExpression(expr))
         emit(ts.isCallExpression(expr) ? expr : n,from,'result',origin,projected ? {singleReturn:true} : {})
         if (ts.isCallExpression(expr)) emit(expr,from,'result',{invocation:hash(expr.getText().slice(0,360))})
       }
     }
+  }
+  function finish() {
+    projections.finish()
+    if (!missing.length) return
+    // Mark a gap only when it can compete with a tracked result. Trace
+    // local wrappers back from known origins, then down each return arm.
+    // An isolated literal and a cycle without an origin need no transfer.
+    const known = new Set(), parents = new Map(), children = new Map()
+    function link(graph,owner,target) {
+      if (!graph.has(owner)) graph.set(owner,[])
+      graph.get(owner).push(target)
+    }
+    for (const {kind,from,value} of rows) {
+      if (kind!=='result' || value.invocation) continue
+      if (!value.result || value.imported) known.add(from)
+      else {
+        link(parents,value.result,from)
+        link(children,from,value.result)
+      }
+    }
+    for (const graph of [parents,children])
+      for (const owner of known) for (const target of graph.get(owner) ?? []) known.add(target)
+    for (const {expr,from} of missing) if (known.has(from)) emit(expr,from,'result',{unknown:true})
   }
   function visit(n,from,candidate) {
     if (candidate) {
@@ -409,5 +441,5 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       })
     }
   }
-  return {visit,rows,value,boundaries,explicitCalls,finish:projections.finish}
+  return {visit,rows,value,boundaries,explicitCalls,finish}
 }
