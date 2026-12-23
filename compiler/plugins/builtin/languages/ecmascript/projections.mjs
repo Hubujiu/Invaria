@@ -64,7 +64,7 @@ export function projectedWrites(ts,ast,{source,lookup,context,replace}) {
   function unconditional(owner,site) {
     if (!site || owner.asteriskToken || owner.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)) return false
     if (site===owner.body) return true
-    if (site.parent!==owner.body) return false
+    if (site.parent!==owner.body || !ts.isBlock(owner.body)) return false
     for (const s of owner.body.statements) {
       if (s===site) return true
       if (!ts.isExpressionStatement(s) && !ts.isVariableStatement(s) && !ts.isEmptyStatement(s)) break

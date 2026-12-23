@@ -401,6 +401,7 @@ test('a local mutation through a helper affects only subsequent uses on its own 
     function patch(box){box.inner.rows.clear=noop}
     function optional(box){if(flag)box.inner.rows.clear=noop}
     function delayed(box){return ()=>box.inner.rows.clear=noop}
+    const factory = box=>()=>box.inner.rows.clear=noop
     class Ledger {
       #box={inner:{rows:new Map()}}
       before(){this.#box.inner.rows.clear(); patch(this.#box); this.#box.inner.rows.clear(); this.#box.inner.rows.get(1)}
@@ -408,11 +409,12 @@ test('a local mutation through a helper affects only subsequent uses on its own 
       choose(){if(flag)patch(this.#box);this.#box.inner.rows.clear()}
       maybe(){optional(this.#box);this.#box.inner.rows.clear()}
       schedule(){delayed(this.#box);this.#box.inner.rows.clear()}
+      retain(){factory(this.#box);this.#box.inner.rows.clear()}
     }
   `,({current:f})=>{
     const effects = fn=>f.uncertainties.filter(u=>u.enclosing===id(fn+'@1') && u.reason.expression.includes('.rows.'))
       .map(u=>u.evidence.flow?.effects?.map(e=>e.method) ?? [])
     assert.deepEqual(effects('before'),[['clear'],[],['get']])
     assert.deepEqual(effects('after'),[[]])
-    for (const fn of ['choose','maybe','schedule']) assert.deepEqual(effects(fn),[['clear']])
+    for (const fn of ['choose','maybe','schedule','retain']) assert.deepEqual(effects(fn),[['clear']])
   }))
