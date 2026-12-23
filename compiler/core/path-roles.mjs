@@ -5,13 +5,27 @@ import {bySite,digest,group,siteOf,stable,unique} from './util.mjs'
 // Compare declarations inside the same lexical owner, never path strings.
 // A child or a parent of a directory says nothing about the type of the
 // entry passed to a move. Nor does a stream held by the same variable.
-export function pathRoles(operations,resolve,point,signature) {
+export function pathRoles(operations,resolve,point,signature,accesses,language) {
+  if (!operations.some(({row})=>row.operation.operand?.object==='path')) return (row,read)=>read(row)
   const typed = new Map(), pairs = new Map()
+  // A write to the value carrying a path breaks identity between uses in
+  // this scope. Some references have no writable value slot: their
+  // declaration instead depends on the scope that can replace them.
+  // Neither signal is a write to the file or directory itself.
+  const writers = new Map()
+  function writersOf(id) {
+    if (!writers.has(id)) {
+      const syntax = language.get(id.split('#')[0])?.ir.syntax
+      writers.set(id,new Set(syntax?.dependencies?.[id]))
+    }
+    return writers.get(id)
+  }
+  for (const {kind,binding,from} of accesses) if (kind==='write') writersOf(binding).add(from)
   function key({value,from,sourceGuards}) {
     if (value.resourceKind || value.pathRelation || value.pathOnly || sourceGuards) return
     if (value.symbol) {
       const id = resolve(value.symbol,value.imported)
-      if (id) return stable([from,id])
+      if (id && !writersOf(id).has(from)) return stable([from,id])
     } else if (value.owner && value.stable) return stable([from,value.owner,value.index])
   }
   const moved = []
