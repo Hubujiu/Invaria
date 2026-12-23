@@ -67,10 +67,17 @@ def qualified(scope, node):
 
 def standard(scope, node):
     path = qualified(scope, node)
-    if not path:
-        return
+    if path and unchanged(scope, path):
+        return path
+
+
+def unchanged(scope, path):
+    """Check an imported API or the method of a witnessed standard type."""
     while scope:
-        if not hasattr(scope, 'protocol_changes'):
+        # During module indexing later aliases have not necessarily been
+        # recorded yet. A later alias can witness a rewrite of this API.
+        if getattr(scope,'protocol_initializers',None) != len(scope.initializers):
+            scope.protocol_initializers = len(scope.initializers)
             changed = scope.protocol_changes = set()
             for target in scope.scope.member_changes:
                 base, member = member_change(scope, target)
@@ -78,9 +85,9 @@ def standard(scope, node):
                 if change:
                     changed.add(change + '.' + member if member else change)
         if any(path == key or path.startswith(key + '.') for key in scope.protocol_changes):
-            return
+            return False
         scope = scope.parent
-    return path
+    return True
 
 
 def member_change(scope, target):

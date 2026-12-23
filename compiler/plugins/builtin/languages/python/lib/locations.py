@@ -8,7 +8,7 @@ import ast
 from collections import defaultdict
 from typing import NamedTuple
 from .bindings import binding, member_change, origin, standard
-from . import paths
+from . import paths, path_roles
 
 
 protocols = {
@@ -88,6 +88,7 @@ class Location(NamedTuple):
     handle: ast.Call | None = None
     path: bool = False
     direct: bool = False
+    nonpath: bool = False
 
     def value(self):
         return dict(symbol=self.ident, declared=True)
@@ -145,7 +146,16 @@ def locations(owner, declaration, init, stores, declare):
         if protocol:
             symbol.update(protocol=protocol.name, operations=[
                 op for op in operations[protocol.name] if op['kind'] in protocol.actions])
-        result[name] = Location(symbol['id'],target,protocol,handle,paths.path_object(init.flow,value))
+        scalar = paths.value_kind(init,value)
+        if scalar and not protocol:
+            symbol['valueKind'] = scalar
+        nonpath = scalar or isinstance(value,ast.Call) and standard(init,value.func) in paths.OPEN
+        result[name] = Location(symbol['id'],target,protocol,handle,paths.path_object(init.flow,value),
+                                nonpath=bool(nonpath))
+        if handle and protocol.actions:
+            path_roles.remember(init.flow,opened[0],result[name])
+        elif not protocol and value is not None:
+            path_roles.remember(init.flow,value,result[name])
     return result
 
 
@@ -157,6 +167,8 @@ class Uses:
         self.handles = set()
         self.consumed = set()
         self.observed = set()
+        self.saved_paths = {}
+        self.path_domains = None
 
     def receiver(self, node):
         scope, node = origin(self.flow.scope, node)
@@ -263,6 +275,7 @@ class Uses:
         self.operation(n,ref,'read' if read else 'write','[]' if read else 'del[]' if isinstance(n.ctx,ast.Del) else '[]=')
 
     def call(self, n):
+        path_roles.forward(self.flow,n)
         paths.observe(self.flow, n)
         if not isinstance(n.func,ast.Attribute):
             return False
