@@ -3,15 +3,24 @@
 The field remains an independent handle. Only a compatible later operation
 can observe an opening path, and a joined path can name its root at most.
 """
-from collections import defaultdict
+from collections import Counter, defaultdict
+from typing import NamedTuple
 
+from graph import cst_fingerprint
 from package_flow import emit, unwrap
-from package_go import arguments
+from package_go import arguments, builtin
 from package_go_control import nil_value, statements
-from package_go_readers import parts
+from package_go_literals import value as constant
+from package_go_readers import Locals, buffer_size, parts
 from package_go_walk import Walks
 from package_types import Origin, go_name, type_parameters
 from syntax import field, text
+
+
+class Source(NamedTuple):
+    value: dict
+    flags: frozenset | None = None
+    substituted: bool = False
 
 
 def carrier(uses, node):
@@ -46,18 +55,44 @@ def initialized(uses, item):
         return entry.target
 
 
+def empty_buffer(uses, arg, nil_empty=True):
+    n = unwrap(arg)
+    if not n:
+        return False
+    if nil_value(uses, n):
+        return nil_empty
+    if n.type == 'composite_literal':
+        return not statements(field(n, 'body'))
+    if n.type == 'type_conversion_expression':
+        value = unwrap(field(n, 'operand'))
+        return text(value) in ('""', '``') or nil_empty and nil_value(uses, value)
+    if n.type == 'call_expression' and text(field(n, 'function')) == 'make' and builtin(uses, 'make', n):
+        args = arguments(n)
+        if len(args) in (2, 3) and args[0].type == 'slice_type':
+            length = constant(uses, args[1], uses.imports)
+            return type(length) is int and length == 0
+    return False
+
+
 def demand(uses, call, operation):
     method = operation['method']
     args = arguments(call)
-    if method in ('os.File.Read', 'os.File.ReadAt', 'os.File.Write', 'os.File.WriteAt', 'os.File.WriteString'):
-        arg = unwrap(args[0])
-        if not arg or nil_value(uses, arg) or text(arg) in ('""', '``') or \
-                arg.type == 'composite_literal' and not statements(field(arg, 'body')):
+    if method in ('os.File.Read', 'os.File.ReadAt', 'os.File.Write', 'os.File.WriteAt') and empty_buffer(uses, args[0]):
+        return
+    if method in ('os.File.WriteString', 'io.WriteString') and text(unwrap(args[-1])) in ('""', '``'):
+        return
+    if method in ('io.ReadFull', 'io.ReadAtLeast') and empty_buffer(uses, args[1]):
+        return
+    if method == 'io.CopyBuffer' and empty_buffer(uses, args[2], nil_empty=False):
+        return
+    if method in ('io.CopyN', 'io.ReadAtLeast'):
+        minimum = constant(uses, args[2], uses.imports)
+        length = buffer_size(uses, args[1]) if method == 'io.ReadAtLeast' else 0
+        if type(minimum) is int and (minimum <= 0 or length and minimum > length):
             return
     if method in ('os.File.WriteAt', 'os.File.ReadAt', 'os.File.Truncate'):
-        size = unwrap(args[-1])
-        if size and size.type == 'unary_expression' and text(field(size, 'operator')) == '-' and \
-                field(size, 'operand').type == 'int_literal' and text(field(size, 'operand')) != '0':
+        size = constant(uses, args[-1], uses.imports)
+        if type(size) is int and size < 0:
             return
     if method == 'os.File.WriteAt':
         return 'WriteAt'
@@ -90,10 +125,10 @@ def paired(uses, node, pairs):
 
 class FileSlots:
     def __init__(self, index):
-        self.walks = Walks()
-        self.signatures, self.pairs = {}, set()
+        self.signatures, self.pairs, self.named = {}, set(), {}
         self.results, self.stores, self.operations = defaultdict(list), defaultdict(list), defaultdict(list)
-        self.local_uses = {}
+        self.local_uses, self.locals = {}, {}
+        self.walks = Walks(self.locals)
         self.unknown, self.escaped = set(), set()
         for target, (fn, package, imports) in index.results.items():
             result = parts(field(fn, 'result'))
@@ -108,6 +143,8 @@ class FileSlots:
                     continue
                 self.pairs.add(target)
             self.signatures[target] = shape, len(parts(field(fn, 'parameters')))
+            if name := result[0][0]:
+                self.named[target] = name
 
     def result(self, uses, n, target):
         signature = self.signatures.get(target)
@@ -117,19 +154,51 @@ class FileSlots:
         if len(arguments(n)) == arity:
             return Origin(dict(result=target), shape, producer=(uses, n))
 
+    def local_info(self, uses):
+        scope = uses.go.branches.scopes.get(uses.caller)
+        if scope:
+            if uses.caller not in self.locals:
+                self.locals[uses.caller] = Locals(scope)
+            return self.locals[uses.caller]
+
+    def escaped_local(self, uses, arg):
+        item = unwrap(arg)
+        if item and item.type == 'identifier':
+            info = self.local_info(uses)
+            return not info or info.opaque or text(item) in info.unsafe
+
     def returned(self, uses, node, at):
         caller = uses.caller
         if caller not in self.signatures:
             return
         group = next(iter(statements(node)), None)
         items = statements(group)
-        if not items or nil_value(uses, items[0]):
+        info = self.local_info(uses)
+        # A deferred closure can overwrite even an explicit named return.
+        # Do not promote that value or a mutable captured alias to a source.
+        if not info or info.opaque or self.named.get(caller) in info.unsafe or items and self.escaped_local(uses, items[0]):
+            self.results[caller].append(None)
             return
-        ref = uses.operand(items[0])
+        if items:
+            if nil_value(uses, items[0]):
+                return
+            ref = uses.operand(items[0])
+        elif name := self.named.get(caller):
+            row = uses.local(name, node)
+            ref = row and (row.declaration or row.block) == field(uses.fn, 'body') and row.origin
+            # A result variable is mutable even when its initializer is a
+            # direct expression of a stable formal. Read that expression
+            # only for a unique, dominating one-to-one assignment.
+            initial = row and info.definitions.get(row.offset)
+            if ref and ref.category == 'string' and initial and initial.type == 'assignment_statement' and \
+                    text(unwrap(field(initial, 'left'))) == name and text(field(initial, 'operator')) == '=':
+                ref = uses.operand(field(initial, 'right'))
+        else:
+            return
         self.results[caller].append(ref)
         # An ordinary one-expression return is already emitted by Transfers.
         # The error slot must not be interpreted as a path or handle.
-        if caller in self.pairs and len(items) == 2 and ref:
+        if caller in self.pairs and len(items) in (0, 2) and ref:
             for value in ref.values:
                 if not value.get('literal'):
                     emit(uses.g, at, caller, 'result', value)
@@ -168,15 +237,18 @@ class FileSlots:
         if nil_value(uses, rhs):
             return
         ref = uses.operand(rhs)
-        if not ref or ref.category not in ('stream', 'file') or not ref.producer or ref.alternatives:
+        if not ref or ref.category not in ('stream', 'file') or not ref.producer or ref.alternatives or \
+                self.escaped_local(uses, rhs):
             self.unknown.add(target)
             return
         self.stores[target].append((uses.caller, at, ref))
 
     def consume(self, uses, node, arg, ref, operation):
         self.walks.observe(uses, node, arg, ref, operation)
-        if ref.producer and (ref.value.get('result') in self.pairs or ref.category == 'stream'):
-            self.local_uses[id(operation)] = ref, demand(uses, node, operation)
+        if ref.producer and (ref.value.get('result') in self.signatures or ref.category == 'stream'):
+            if self.escaped_local(uses, arg):
+                self.escaped.add(id(ref.producer))
+            self.local_uses[id(operation)] = ref, demand(uses, node, operation), node
             return
         target = ref.value.get('symbol')
         if ref.shape != ('file',) or not target or uses.shapes.get(target) != ('file',):
@@ -195,61 +267,85 @@ class FileSlots:
         if not ref or ref.alternatives or ref.value.get('literal') or depth > 8 or id(ref.producer) in self.escaped:
             return
         value = ref.value
-        producer, flags = ref.producer if ref.category == 'stream' and ref.producer else (ref.producer, None)
+        if ref.category == 'stream' and ref.producer:
+            path, flags = ref.producer
+            source = self.source(path, dependencies, depth+1)
+            if source:
+                domains = value.get('resourceKind'), source.value.get('resourceKind')
+                domain = 'directory' if 'directory' in domains else 'file'
+                return Source({**source.value, 'resourceKind': domain}, flags, source.substituted)
+            return
         if 'result' not in value:
             if 'symbol' in value or 'owner' in value:
-                return value, flags
+                return Source(value)
             return
         target = value['result']
         returns = self.results.get(target, ())
-        if not producer or len(returns) != 1:
-            return
         dependencies.add(target)
+        if not ref.producer or len(returns) != 1:
+            return
         result = self.source(returns[0], dependencies, depth+1)
         if not result:
             return
-        source, mode = result
+        source, mode, substituted = result
         domain = [value.get('resourceKind'), source.get('resourceKind')]
         if 'owner' in source:
-            uses, call = producer
+            uses, call = ref.producer
             args = arguments(call)
             if source['owner'] != target or not source.get('stable') or source['index'] >= len(args):
                 return
             item = self.source(uses.operand(args[source['index']]), dependencies, depth+1)
             if not item:
                 return
-            source, incoming = item
+            source, incoming, substituted = item.value, item.flags, True
             domain.append(source.get('resourceKind'))
             mode = mode or incoming
         if any(domain):
             source = {**source, 'resourceKind': 'directory' if 'directory' in domain else 'file'}
-        return source, flags or mode
+        return Source(source, mode, substituted)
 
     def specialize(self, g):
-        # A multi-result helper can be called independently for several
-        # objects. Bind its leading result at this call only, retaining
-        # the producing declarations in the dependency digest.
+        # Bind an unambiguous leading result at this call only. Keep
+        # ordinary result steps when no substitution is needed.
         if not self.local_uses:
             return
+        incoming = Counter((r.get('to'), r['index']) for r in g.data['flow']
+                           if r['kind'] == 'argument' and r.get('to') in self.signatures)
+        shared = {target for (target, index), count in incoming.items() if count > 1}
+        # Multiple directly returned fields carry no invocation-specific
+        # inputs. Keep the original open union when no one source wins.
+        independent = {target for target, choices in self.results.items() if choices and
+                       all(choice and choice.category in ('file', 'string') and
+                           all('symbol' in value for value in choice.values) for choice in choices)}
+
         def keep(row):
             pending = self.local_uses.get(id(row.get('operation')))
             if not pending:
                 return True
-            ref, key = pending
-            if not key:
+            ref, key, node = pending
+            dependencies = set()
+            result = self.source(ref, dependencies)
+            for dependency in dependencies:
+                g.depend(row['from'], dependency)
+            flags = ref.producer[1] if ref.category == 'stream' else result and result.flags
+            at = g.loc(row['file'], node.start_byte, node.end_byte)
+            provider = ref.value.get('result')
+            unresolved = not result and provider in self.signatures and provider not in independent
+            if not key or flags and not compatible(flags, key) or unresolved or id(ref.producer) in self.escaped:
+                # Preserve the attempted operation as open even if the
+                # descriptor cannot justify an effect on this location.
+                g.problem({**at, 'from': row['from'], 'expressionHash': cst_fingerprint(node)},
+                          row['operation']['method'] + ' attempted without proven file access', 'dynamic-dispatch')
                 return False
-            if ref.category == 'stream':
-                flags = ref.producer[1]
-                return not flags or compatible(flags, key)
-            if ref.value.get('result') in self.pairs:
-                dependencies = set()
-                result = self.source(ref, dependencies)
-                if result:
-                    if result[1] and not compatible(result[1], key):
-                        return False
-                    row['value'] = result[0]
-                    for dependency in dependencies:
-                        g.depend(row['from'], dependency)
+            if result:
+                # An indirect use of a parameter is never evidence of a
+                # direct use. Keep its unbound result/argument proof intact.
+                if 'owner' not in result.value and (ref.value.get('result') in self.pairs or
+                        result.substituted and not shared.isdisjoint(dependencies)):
+                    row['value'] = result.value
+                target = result.value.get('symbol')
+                if ref.category == 'file' and target and g.ids[target].get('slot', {}).get('kind') == 'file':
+                    self.operations[target].append((row['from'], at, row['operation'], key))
             return True
         g.data['flow'] = [row for row in g.data['flow'] if keep(row)]
 
@@ -263,10 +359,9 @@ class FileSlots:
             for owner, at, ref in self.stores[target]:
                 dependencies = set()
                 result = self.source(ref, dependencies)
-                if not result or not result[1]:
+                if not result or not result.flags:
                     break
-                value, flags = result
-                stores.append((owner, at, value, flags, dependencies))
+                stores.append((owner, at, result.value, result.flags, dependencies))
             else:
                 # The existing handle observation and this path observation
                 # are separate, open operations. No assignment executes I/O.

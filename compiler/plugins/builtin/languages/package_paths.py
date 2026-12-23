@@ -144,7 +144,9 @@ def path_origin(uses, n, depth):
         if category == 'stream':
             flags = open_options(uses, args[1]) if name == 'os.OpenFile' else \
                 {'os.O_RDONLY'} if name == 'os.Open' else {'os.O_RDWR'}
-            return result._replace(producer=(base.producer, flags))
+            # Keep the path as it was evaluated at open time. Assigning the
+            # returned handle to a mutable local does not rebind that path.
+            return result._replace(producer=(base, frozenset(flags) if flags else None))
         return result._replace(producer=base.producer)
 
 
