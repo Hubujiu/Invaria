@@ -45,7 +45,10 @@ function coversInputs(u,extra) {
   // path still admits a reviewed binding in its compatible domain.
   const rooted = flow?.resourceKind && flow.operand && flow.paths?.length
   if (flow?.callback && (!flow.targets.length || flow.inputGaps)) return false
-  if (!rooted && !flow?.callback && !flow?.parameter &&
+  // A directly observed method has the same receiver obligations as a
+  // method on a parameter. A re-export's spelling can differ from its owner.
+  const receiverAccess = flow?.role==='receiver' && flow.effects?.length && extra.accesses?.length
+  if (!rooted && !receiverAccess && !flow?.callback && !flow?.parameter &&
       !(flow?.targets?.length && flow.steps?.some(step=>step.viaResult))) return true
   if (flow.truncated) return false
   // An additional target has no argument at any of these call sites. A
@@ -65,14 +68,15 @@ function coversInputs(u,extra) {
 
 // For an observed operation the kind is known, even when its receiver is
 // open. Other upper bounds (e.g. a dynamic call) can admit other outcomes.
-export function accountsForOperation(u,status,extra,symbols) {
+export function accountsForOperation(u,status,extra,symbols,review) {
   if (u.localReview?.missing && ['resolved','dismissed'].includes(status)) return false
+  const direct = review?.actor==='human' && !review.business && {extra,symbols,facts:review.facts}
   for (const {to} of extra.calls ?? []) {
     const edge=relationEvidence(u,'call',to,symbols.get(to))
     if (!edge || status==='resolved' && (edge.dispatchRanges || !matchesEffect(u,'call'))) return false
   }
   for (const {kind,binding} of extra.accesses ?? [])
-    if (!relationEvidence(u,kind,binding,symbols.get(binding)) || status==='resolved' && !matchesEffect(u,kind,true)) return false
+    if (!relationEvidence(u,kind,binding,symbols.get(binding)) || status==='resolved' && !matchesEffect(u,kind,direct)) return false
   if (status==='resolved' && !coversInputs(u,extra)) return false
   const {flow} = u.evidence
   if (status!=='resolved' || u.subject.kind!=='access' || flow?.role!=='receiver') return true
@@ -98,8 +102,8 @@ export function accountsForOperation(u,status,extra,symbols) {
   })
 }
 
-export function checkCompletion(u,status,extra,symbols) {
-  ensure(accountsForOperation(u,status,extra,symbols),'INVALID_RESOLUTION',
+export function checkCompletion(u,status,extra,symbols,review) {
+  ensure(accountsForOperation(u,status,extra,symbols,review),'INVALID_RESOLUTION',
     u.id+(u.localReview?.missing ? ': required local review files are missing from this snapshot' :
       u.subject.effectBound==='may-escape' ? ': a value escape cannot establish an invocation or access' :
       u.evidence.dispatchBlocked ? ': this dispatch has no executable window before the wait' :

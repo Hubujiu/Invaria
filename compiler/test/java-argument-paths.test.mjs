@@ -60,13 +60,34 @@ const inspect=(source,check,extras={})=>fixture({[file]:source,...extras},async(
 const operations=(...bindings)=>bindings.flatMap(b=>['read '+b,'write '+b]).sort()
 
 test('Static Java helpers retain the selected file operand across fixed factories and aliases',()=>inspect(source,
-  async(f,{hits,query,issued})=>{
+  async(f,{hits,query,issued,run})=>{
     assert.deepEqual(await hits('direct'),operations(parent))
     assert.deepEqual(await hits('indirect'),operations(sibling))
     assert.deepEqual(await hits('live'),operations(loose))
     assert.deepEqual(await hits('merged'),operations(parent,sibling))
     assert.deepEqual(await hits('touch'),operations(parent,sibling,loose))
-    assert.deepEqual(await hits('dynamic'),operations(parent,sibling,loose))
+    // All six alternatives remain visible at the helper. An unknown
+    // argument has no witness connecting it to another caller's path.
+    assert.deepEqual(await hits('dynamic'),[])
+    const review=await query('dynamic',{view:'frontiers'})
+    assert.equal(review.staticTruth,'unknown')
+    const open=review.items.filter(row=>row.from===id('touch') && ['may-read','may-write'].includes(row.effectBound))
+    assert.deepEqual(open.map(row=>row.effectBound).sort(),['may-read','may-write'])
+    assert.deepEqual(open.flatMap(row=>row.candidates.map(target=>row.effectBound.slice(4)+' '+target)).sort(),
+      operations(parent,sibling,loose))
+    for (const row of open) {
+      assert.equal(row.candidateCount,3)
+      assert.equal(row.candidateSetClosed,false)
+      assert.equal(row.unboundInputs,true)
+      assert(row.inputGaps.some(g=>g.kind==='argument' && g.from===id('dynamic') && g.owner===id('touch') &&
+        g.index===0 && g.line===20 && g.column===20))
+      const accesses=row.candidates.map(binding=>({from:id('touch'),binding,kind:row.effectBound.slice(4)}))
+      await assert.rejects(run('uncertainty resolve',{id:row.id,supplementalFacts:{accesses},
+        rationale:'These are the inputs of the other callers.'}),{code:'INVALID_RESOLUTION'})
+    }
+    const confirmed=await query('dynamic',{view:'confirmed'})
+    assert.equal(confirmed.truth,'unknown')
+    assert.deepEqual(confirmed.items,[])
     assert.deepEqual((await query('indirect',{binding:parent})).items,[])
     const projection=f.symbols.find(s=>s.id===id('variant.<path>'))
     assert.equal(projection.kind,'value')

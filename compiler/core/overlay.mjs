@@ -78,7 +78,7 @@ export function driftReason(resolution,uncertainty,symbols,context,facts) {
   const {status,supplementalFacts:extra,provenance,business} = resolution
   if (provenance.actor==='ai' && needsHuman(uncertainty,status,business,reviewed(context,uncertainty,facts?.variant),extra))
     return 'review-required'
-  if (!accountsForOperation(uncertainty,status,extra,symbols)) return 'evidence-changed'
+  if (!accountsForOperation(uncertainty,status,extra,symbols,{actor:provenance.actor,business,facts})) return 'evidence-changed'
 }
 export function revalidated(resolution,uncertainty,symbols,context,facts) {
   if (!resolution || ['stale','pending'].includes(resolution.status)) return resolution

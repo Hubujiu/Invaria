@@ -96,7 +96,8 @@ export const importResolutions = defineOp({
         checkClaim(row)
         const checked=withReview(u,context,facts,symbols,row.supplementalFacts,row.business?.evidence)
         checkApproval(checked,row.status,row.business,reviewed(context,u,facts.variant),row.supplementalFacts,row.provenance.actor)
-        checkCompletion(checked,row.status,row.supplementalFacts,symbols)
+        checkCompletion(checked,row.status,row.supplementalFacts,symbols,
+          {actor:row.provenance.actor,business:row.business,facts})
         pending.delete(u.id)
         imported.push(row)
       }

@@ -66,7 +66,7 @@ export const decisions = Object.entries(statusOf).map(([action,status]) => defin
         reviewed(context,u,facts.variant)
       checkApproval(u,status,null,review,extra,actor)
     }
-    checkCompletion(u,status,extra,symbols)
+    checkCompletion(u,status,extra,symbols,{actor,facts})
     store.resolution(makeDecision(u,symbols,extra,{status,rationale,actor,actorId,confidence}))
     return { change:{ id,before,after:status,actor } }
   }
