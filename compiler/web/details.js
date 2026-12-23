@@ -222,6 +222,8 @@ function issueDetail(u,compact=false) {
   if (u.scopeBeforeBoth) children.append(row('未关联文件资源和补充候选时的范围',scopes[u.scopeBeforeBoth]))
   if (u.subject.evaluation) children.append(row('求值操作',u.subject.evaluation))
   if (u.subject.receiverSymbol) children.append(linkedRow('求值接收者',u.subject.receiverSymbol))
+  if (u.evidence.dispatchBlocked)
+    children.append(el('p','subtle','此处的执行在首个可观察操作前等待。后续行为需要独立的触发依据。'))
   if (u.localReview) {
     const {files,missing,digest} = u.localReview
     children.append(row('本地复核文件',files+' 份 · '+digest.slice(0,16)),

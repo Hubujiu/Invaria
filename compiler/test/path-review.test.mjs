@@ -83,6 +83,8 @@ for (const [ext,code] of Object.entries(probes)) {
       assert.equal(pending.action,'block')
       assert.equal(model.verdict,'blocked')
       assert(!(await ask('effects',{view:'possible',start:id('Erase')})).items.some(e=>e.binding===tree))
+      const boundaries=await ask('effects',{view:'frontiers',start:id('Erase')})
+      assert.deepEqual(boundaries.items.find(e=>e.id===u.id).pathReview,[tree])
       const {context}=(await ask('bindings context',{ids:[u.id]})).items[0]
       assert.deepEqual(context.issue.evidence.flow.pathReview,[tree])
       assert(context.symbols.some(s=>s.id===tree))

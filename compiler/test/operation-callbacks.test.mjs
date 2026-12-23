@@ -44,12 +44,14 @@ export function generator(){rows.map(function* later(x){save(x)})}
 `,async({facts,ask,writes})=>{
   const items=callbacks(facts)
   const invoke=items.filter(u=>u.enclosing===id('invoke'))
+  const boundaries=await ask('effects',{view:'frontiers',start:id('invoke'),limit:32})
   assert.deepEqual(invoke.map(u=>u.evidence.flow.callback.protocol),['Array','Set','Map'])
   for (const u of invoke) {
     const {flow,candidateSetClosed}=u.evidence
     assert.equal(u.subject.effectBound,'may-call')
     assert.equal(flow.role,'invoke')
     assert.equal(flow.callback.index,0)
+    assert.deepEqual(boundaries.items.find(e=>e.id===u.id).callback,flow.callback)
     assert.deepEqual(flow.targets,[provider+'#save'])
     assert.equal(candidateSetClosed,false)
     assert.equal(u.site.line,flow.callback.call.line)
