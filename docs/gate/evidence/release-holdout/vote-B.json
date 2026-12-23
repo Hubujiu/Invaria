@@ -1,0 +1,627 @@
+[
+  {
+    "repo": "hashicorp/golang-lru",
+    "field": "items",
+    "line": 19,
+    "rows": [
+      {
+        "name": "Purge",
+        "line": 39,
+        "read": "direct",
+        "write": "direct",
+        "evidence": [
+          40,
+          44
+        ],
+        "reason": "遍历 items 取出键值，并逐键删除。"
+      },
+      {
+        "name": "Add",
+        "line": 50,
+        "read": "direct",
+        "write": "both",
+        "evidence": [
+          52,
+          54,
+          60,
+          62,
+          65,
+          170,
+          171,
+          178
+        ],
+        "reason": "直接查键并更新已有值或插入新项，超出容量时经 removeOldest 和 removeElement 删键。"
+      },
+      {
+        "name": "Get",
+        "line": 71,
+        "read": "direct",
+        "write": "none",
+        "evidence": [
+          72,
+          73,
+          74
+        ],
+        "reason": "查 items 取值，调整顺序只操作 evictList。"
+      },
+      {
+        "name": "Contains",
+        "line": 81,
+        "read": "direct",
+        "write": "none",
+        "evidence": [
+          82
+        ],
+        "reason": "直接查询 items 中是否有此键。"
+      },
+      {
+        "name": "Peek",
+        "line": 88,
+        "read": "direct",
+        "write": "none",
+        "evidence": [
+          90,
+          91
+        ],
+        "reason": "按键读出条目并返回值。"
+      },
+      {
+        "name": "Remove",
+        "line": 98,
+        "read": "direct",
+        "write": "indirect",
+        "evidence": [
+          99,
+          100,
+          178
+        ],
+        "reason": "直接查键，命中后由 removeElement 从 items 删键。"
+      },
+      {
+        "name": "RemoveOldest",
+        "line": 107,
+        "read": "none",
+        "write": "indirect",
+        "evidence": [
+          108,
+          109,
+          110,
+          178
+        ],
+        "reason": "从 evictList 取得最旧条目，调用 removeElement 删键，未查询 items。"
+      },
+      {
+        "name": "GetOldest",
+        "line": 116,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          117,
+          118
+        ],
+        "reason": "条目来自 evictList，没有访问 items。"
+      },
+      {
+        "name": "Keys",
+        "line": 124,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          125,
+          127,
+          128
+        ],
+        "reason": "按 evictList 的长度分配切片，遍历链表取键。"
+      },
+      {
+        "name": "Values",
+        "line": 135,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          136,
+          138,
+          139
+        ],
+        "reason": "按 evictList 的长度分配切片，遍历链表取值。"
+      },
+      {
+        "name": "Len",
+        "line": 146,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          147
+        ],
+        "reason": "返回 evictList 的长度。"
+      },
+      {
+        "name": "Cap",
+        "line": 151,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          152
+        ],
+        "reason": "仅返回容量字段 size。"
+      },
+      {
+        "name": "Resize",
+        "line": 156,
+        "read": "none",
+        "write": "indirect",
+        "evidence": [
+          147,
+          157,
+          161,
+          162,
+          170,
+          171,
+          178
+        ],
+        "reason": "Len 查询链表长度，缩容时经 removeOldest 和 removeElement 从 items 删键。"
+      }
+    ]
+  },
+  {
+    "repo": "apache/commons-collections",
+    "field": "elements",
+    "line": 61,
+    "rows": [
+      {
+        "name": "CircularFifoQueue",
+        "line": 84,
+        "read": "indirect",
+        "write": "initial",
+        "evidence": [
+          85,
+          111,
+          112
+        ],
+        "reason": "委托容量构造器建立空数组并读取其长度。"
+      },
+      {
+        "name": "CircularFifoQueue",
+        "line": 95,
+        "read": "indirect",
+        "write": "indirect",
+        "evidence": [
+          54,
+          96,
+          97,
+          111,
+          112,
+          131
+        ],
+        "reason": "容量构造器读取新数组长度，继承的 AbstractCollection.addAll 逐项调用 add 写入数组。"
+      },
+      {
+        "name": "CircularFifoQueue",
+        "line": 106,
+        "read": "direct",
+        "write": "initial",
+        "evidence": [
+          111,
+          112
+        ],
+        "reason": "建立空数组，直接读取 elements.length 设置容量。"
+      },
+      {
+        "name": "add",
+        "line": 123,
+        "read": "indirect",
+        "write": "both",
+        "evidence": [
+          127,
+          128,
+          131,
+          388,
+          390
+        ],
+        "reason": "直接写入尾槽，满队列时先由 remove 读取并清空首槽。"
+      },
+      {
+        "name": "clear",
+        "line": 147,
+        "read": "none",
+        "write": "direct",
+        "evidence": [
+          149,
+          150,
+          151,
+          152
+        ],
+        "reason": "重置标志和索引后用 Arrays.fill 覆盖全部槽位。"
+      },
+      {
+        "name": "element",
+        "line": 169,
+        "read": "indirect",
+        "write": "none",
+        "evidence": [
+          171,
+          174,
+          341
+        ],
+        "reason": "非空时调用 peek 读取首槽。"
+      },
+      {
+        "name": "get",
+        "line": 184,
+        "read": "direct",
+        "write": "none",
+        "evidence": [
+          185,
+          192,
+          193
+        ],
+        "reason": "检查范围并计算环形索引后直接读取相应槽位。"
+      },
+      {
+        "name": "isAtFullCapacity",
+        "line": 217,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          218,
+          409,
+          410,
+          411,
+          412,
+          414
+        ],
+        "reason": "用索引和标志计算队列大小，再与 maxElements 比较。"
+      },
+      {
+        "name": "isEmpty",
+        "line": 226,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          228,
+          409,
+          410,
+          411,
+          412,
+          414
+        ],
+        "reason": "size 仅根据索引、标志和容量判断队列大小。"
+      },
+      {
+        "name": "isFull",
+        "line": 239,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          241
+        ],
+        "reason": "直接返回常量 false。"
+      },
+      {
+        "name": "iterator",
+        "line": 249,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          251,
+          253,
+          254,
+          255,
+          263,
+          270,
+          274,
+          305
+        ],
+        "reason": "仅创建迭代器并初始化游标与标志，访问数组的 next 和 remove 此时未执行。"
+      },
+      {
+        "name": "maxSize",
+        "line": 318,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          320
+        ],
+        "reason": "仅返回容量字段 maxElements。"
+      },
+      {
+        "name": "offer",
+        "line": 331,
+        "read": "indirect",
+        "write": "indirect",
+        "evidence": [
+          333,
+          127,
+          128,
+          131,
+          388,
+          390
+        ],
+        "reason": "委托 add 写尾槽，队满时还会经 remove 读取并清空首槽。"
+      },
+      {
+        "name": "peek",
+        "line": 336,
+        "read": "direct",
+        "write": "none",
+        "evidence": [
+          338,
+          341
+        ],
+        "reason": "非空时直接返回 elements 的首槽值。"
+      },
+      {
+        "name": "poll",
+        "line": 344,
+        "read": "indirect",
+        "write": "indirect",
+        "evidence": [
+          346,
+          349,
+          388,
+          390
+        ],
+        "reason": "非空时调用 remove 读取并清空首槽。"
+      },
+      {
+        "name": "remove",
+        "line": 382,
+        "read": "direct",
+        "write": "direct",
+        "evidence": [
+          384,
+          388,
+          389,
+          390
+        ],
+        "reason": "直接读取首槽，取到非空元素时将其槽位置空。"
+      },
+      {
+        "name": "size",
+        "line": 405,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          409,
+          410,
+          411,
+          412,
+          414,
+          417
+        ],
+        "reason": "以 start、end、full 和 maxElements 计算大小，未读取数组。"
+      }
+    ]
+  },
+  {
+    "repo": "sindresorhus/yocto-queue",
+    "field": "#head",
+    "line": 16,
+    "rows": [
+      {
+        "name": "constructor",
+        "line": 20,
+        "read": "none",
+        "write": "initial",
+        "evidence": [
+          21,
+          67
+        ],
+        "reason": "通过 clear 在新队列上把头指针初始化为空。"
+      },
+      {
+        "name": "enqueue",
+        "line": 24,
+        "read": "direct",
+        "write": "direct",
+        "evidence": [
+          27,
+          28,
+          31
+        ],
+        "reason": "检查头指针是否为空，空队列时直接将新节点设为头节点。"
+      },
+      {
+        "name": "dequeue",
+        "line": 38,
+        "read": "direct",
+        "write": "direct",
+        "evidence": [
+          39,
+          40,
+          44,
+          48,
+          52
+        ],
+        "reason": "读取头节点，非空时将头指针移到下一节点并检查新头。"
+      },
+      {
+        "name": "peek",
+        "line": 55,
+        "read": "direct",
+        "write": "none",
+        "evidence": [
+          56,
+          60
+        ],
+        "reason": "检查头指针并读取头节点的值。"
+      },
+      {
+        "name": "clear",
+        "line": 66,
+        "read": "none",
+        "write": "direct",
+        "evidence": [
+          67
+        ],
+        "reason": "直接将头指针重置为 undefined。"
+      },
+      {
+        "name": "size",
+        "line": 72,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          73
+        ],
+        "reason": "仅返回计数器 #size。"
+      },
+      {
+        "name": "[Symbol.iterator]",
+        "line": 76,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          76,
+          77,
+          80,
+          81
+        ],
+        "reason": "调用只创建生成器，消费时才读取头节点并遍历。"
+      },
+      {
+        "name": "drain",
+        "line": 85,
+        "read": "none",
+        "write": "none",
+        "evidence": [
+          85,
+          86,
+          87
+        ],
+        "reason": "调用只创建生成器，消费时才检查头指针并调用 dequeue。"
+      }
+    ]
+  },
+  {
+    "repo": "pallets-eco/cachelib",
+    "field": "_cache",
+    "line": 42,
+    "rows": [
+      {
+        "name": "__init__",
+        "line": 33,
+        "read": "none",
+        "write": "initial",
+        "evidence": [
+          42
+        ],
+        "reason": "在新实例上为 _cache 建立空字典。"
+      },
+      {
+        "name": "get",
+        "line": 77,
+        "read": "direct",
+        "write": "none",
+        "evidence": [
+          80,
+          81,
+          82
+        ],
+        "reason": "按键读取过期时间和缓存值。"
+      },
+      {
+        "name": "set",
+        "line": 86,
+        "read": "indirect",
+        "write": "both",
+        "evidence": [
+          91,
+          64,
+          47,
+          66,
+          50,
+          52,
+          68,
+          69,
+          56,
+          58,
+          59,
+          92
+        ],
+        "reason": "经 _prune 检查字典长度，超限时可遍历并删除旧项，随后直接按键写入。"
+      },
+      {
+        "name": "add",
+        "line": 95,
+        "read": "indirect",
+        "write": "both",
+        "evidence": [
+          100,
+          64,
+          47,
+          66,
+          50,
+          52,
+          68,
+          69,
+          56,
+          58,
+          59,
+          103,
+          116,
+          106
+        ],
+        "reason": "经 _prune 检查并按需删项，再由 has 查询键，缺失或过期时直接写入。"
+      },
+      {
+        "name": "delete",
+        "line": 109,
+        "read": "direct",
+        "write": "direct",
+        "evidence": [
+          111
+        ],
+        "reason": "pop 删除命中的项，并用取回的值判断键是否存在。"
+      },
+      {
+        "name": "has",
+        "line": 113,
+        "read": "direct",
+        "write": "none",
+        "evidence": [
+          116,
+          117
+        ],
+        "reason": "直接按键读取条目并检查过期时间。"
+      },
+      {
+        "name": "clear",
+        "line": 121,
+        "read": "direct",
+        "write": "direct",
+        "evidence": [
+          123,
+          124
+        ],
+        "reason": "清空字典后通过布尔值检查字典是否为空。"
+      },
+      {
+        "name": "inc",
+        "line": 126,
+        "read": "unknown",
+        "write": "unknown",
+        "evidence": [
+          6,
+          10,
+          127,
+          128
+        ],
+        "reason": "锁内委托给父类 inc，所选文件没有其实现，无法确认对 _cache 的读写路径。"
+      },
+      {
+        "name": "dec",
+        "line": 130,
+        "read": "unknown",
+        "write": "unknown",
+        "evidence": [
+          6,
+          10,
+          131,
+          132
+        ],
+        "reason": "锁内委托给父类 dec，所选文件没有其实现，无法确认对 _cache 的读写路径。"
+      }
+    ]
+  }
+]
