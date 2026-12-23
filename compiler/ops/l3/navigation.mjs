@@ -134,8 +134,12 @@ export const navigation = [
   query('deps','查看模块间直接依赖',{module:string,...paging},['module'],[],(p,args)=>
     page(p.topology.dependencies.filter(d=>!args.module || d.from===args.module || d.to===args.module),args)),
   query('findings','查看规则命中与复核提示',{entity:string,rule:string,action:choice('block','review','warn'),...paging},
-    ['entity'],[],(p,args)=>page(p.diagnostics.filter(d=>(!args.entity || d.entity===args.entity) &&
-      (!args.rule || d.rule===args.rule) && (!args.action || d.action===args.action)),args)),
+    ['entity'],[],(p,args)=>{
+      const owner = args.entity && p.entities.find(e=>e.id===args.entity)?.owner
+      return page(p.diagnostics.filter(d=>(!args.entity || d.entity===args.entity ||
+        (owner && d.rule==='PRIVATE_ENTRY' && d.owner===owner)) &&
+        (!args.rule || d.rule===args.rule) && (!args.action || d.action===args.action)),args)
+    }),
   query('explain','根据标识查看规则详情和证据',{id:string,...paging},['id'],['id'],
     (p,args,store)=>explain(p,store,args),{diagnostic:record})
 ]

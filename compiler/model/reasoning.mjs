@@ -58,7 +58,7 @@ export function conclusions(model,policy) {
   for (const entity of model.entities) {
     for (const rule of ['OWNER_WRITE','ENTRY_SCOPE','PRIVATE_ENTRY'])
       check(rule,{entity:entity.id},u=>u.entities.includes(entity.id) || blind(u),
-        d=>rule==='PRIVATE_ENTRY' ? model.entities.some(e=>e.id===d.entity && e.owner===entity.owner) : d.entity===entity.id)
+        d=>rule==='PRIVATE_ENTRY' ? d.owner===entity.owner : d.entity===entity.id)
   }
   const boundary = u=>u.scope!=='INTERNAL_CONTAINED' || decision(u)
   for (const [id,limit] of Object.entries(policy.dependencies ?? {}))

@@ -1,6 +1,6 @@
 import { posix } from 'node:path'
 import { eachBuild } from '../../core/stage.mjs'
-import { group } from '../../core/util.mjs'
+import { group, unique } from '../../core/util.mjs'
 import { policySite } from '../../core/policy.mjs'
 import { pathEdges, writeIndex } from '../../model/paths.mjs'
 import { ids } from '../../model/reasoning.mjs'
@@ -16,7 +16,12 @@ export const ownership = eachBuild('l1.evalOwnership',({facts,model,context}) =>
       report('OWNER_WRITE',a,'只有 ' + e.owner + ' 可以写入 ' + e.id,{entity:e.id})
   }
   for (const [owner,rules] of owners) {
+    // Public entry names are checked against the owner independently of
+    // resource binding. Keep the owner boundary even if every binding fails.
+    // The optional entity anchor must be valid and independent of policy order.
     const allowed = new Set(rules.flatMap(e => e.targets).filter(Boolean))
+    const [entity] = unique(rules.filter(e=>byBinding.get(e.binding)===e).map(e=>e.id))
+    const scope = {owner,...(entity && {entity})}
     for (const e of rules) {
       if (byBinding.get(e.binding)!==e) {
         e.paths = e.targets.map(()=>null)
@@ -46,13 +51,13 @@ export const ownership = eachBuild('l1.evalOwnership',({facts,model,context}) =>
         const target = facts.exports[key]
         if (name === '*' || allowed.has(target) || !target) continue
         rejected.add(dep.file + '\0' + target)
-        report('PRIVATE_ENTRY',dep,'导入未公开的入口 ' + key,{entity:rules[0].id})
+        report('PRIVATE_ENTRY',dep,'导入未公开的入口 ' + key,scope)
       }
     }
     for (const row of [...model.calls,...facts.references]) {
       if (home.get(symbols.get(row.to)?.file) !== owner || home.get(row.file) === owner ||
         allowed.has(row.to) || rejected.has(row.file + '\0' + row.to)) continue
-      report('PRIVATE_ENTRY',row,'引用未公开的入口 ' + row.to,{entity:rules[0].id})
+      report('PRIVATE_ENTRY',row,'引用未公开的入口 ' + row.to,scope)
     }
   }
 })
