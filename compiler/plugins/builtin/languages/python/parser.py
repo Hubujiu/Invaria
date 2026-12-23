@@ -7,7 +7,7 @@ from .lib.facts_python import Scope, Source, module_index, dotted, FUNCTIONS
 from .lib.bindings import implementations, member_change, origin, standard
 from .lib.value_flow import Transfers
 from .lib.providers import Providers
-from .lib import iterators, paths
+from .lib import descriptors, iterators, paths
 from .lib.locations import Location, Protocol, collection, locations, operations, effects, replacements
 
 
@@ -147,6 +147,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
         out['uncertainties'].append(dict(site=at(n), enclosing=caller, kind=kind, subject=subject,
             reason=dict(code=kind.upper().replace('-','_'), summary=summary, expression=src.expr(n)[:360]),
             evidence=dict(candidates=[], candidateSetClosed=False)))
+        return out['uncertainties'][-1]
 
     def declare(n, name, kind, export):
         ident = file + '#' + name
@@ -560,7 +561,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                          **({'initializedAttribute':initialized} if initialized else {}),
                          **({'receiverReturns':paths} if paths else {}))
             for decorator in n.decorator_list:
-                if dotted(decorator) not in ('staticmethod','classmethod','property'):
+                if standard(self,decorator) not in ('builtins.staticmethod','builtins.classmethod','builtins.property'):
                     problem(decorator,self.caller,'framework-lifecycle','Decorator can replace this declaration')
             # A default is evaluated in the defining scope. Preserve only
             # named origins for parameter receivers, never an inferred value.
@@ -600,7 +601,9 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 # Resolve replacements through the same lexical scopes that
                 # will later describe the methods' operations.
                 child.method_scopes = {f:child.function_scope(f) for f in child.defs if isinstance(f,FUNCTIONS)}
+                descriptors.prepare(child,n)
                 stores = replacements(child.method_scopes)
+                child.static_methods = {k:v for k,v in child.static_methods.items() if k not in stores and None not in stores}
                 child.methods = instance_methods[decl['id']] = {
                     name:child.defs[f]['id'] for name,f in child.implementations.items()
                     if not f.decorator_list and None not in stores and name not in stores}
@@ -811,6 +814,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
         def visit_Delete(self,n):
             if isinstance(n,ast.AugAssign):
                 self.dict_union(n)
+                if isinstance(n.target,ast.Attribute):
+                    self.flow.assignments[n.target] = (n,None)
             targets = (a for a in ast.walk(n) if isinstance(a,ast.Attribute) and isinstance(a.ctx,ast.Del))
             for target in [n.target] if isinstance(n,ast.AugAssign) else targets:
                 self.mutation(target,self.attribute_writes(target))
@@ -822,6 +827,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             if isinstance(n,ast.Assign) and any(isinstance(t,(ast.Tuple,ast.List)) for t in n.targets):
                 iterators.consume(self.flow,n.value)
             for target,value in assignment_pairs(n,self.initializers):
+                if isinstance(target,ast.Attribute):
+                    self.flow.assignments[target] = (n,value)
                 self.flow.store(target,value)
                 if n.value is None or not isinstance(target,(ast.Name,ast.Attribute)):
                     continue
@@ -918,7 +925,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             return {}
 
         def visit_Attribute(self,n):
-            self.flow.uses.attribute(n)
+            if not descriptors.evaluate(self.flow,n,problem):
+                self.flow.uses.attribute(n)
             if isinstance(n.ctx,ast.Load):
                 ref = self.attribute_module(n.value)
                 if ref.get('namespace') and ref.get('targetFile'):
@@ -1193,12 +1201,18 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
         def instance_method(self,receiver,method):
             owner = self.flow.uses.receiver(receiver)
             if owner:
-                return owner.methods.get(method)
+                return owner.methods.get(method) or owner.static_methods.get(method)
             scope, value = origin(self,receiver)
+            if isinstance(value,ast.Name) and self.providers.static:
+                ref = scope.shape(value)
+                if ref.get('kind')=='type' and not ref.get('chain'):
+                    return self.providers.static_methods.get(ref.get('target'),{}).get(method)
             if isinstance(value,ast.Call):
                 ref = scope.shape(value.func)
                 if ref.get('kind')=='type' and not ref.get('chain'):
-                    ident = instance_methods.get(ref.get('target'),{}).get(method)
+                    owner = ref.get('target')
+                    ident = (instance_methods.get(owner,{}).get(method) or
+                             self.providers.static_methods.get(owner,{}).get(method))
                     if ident:
                         current = self
                         while current:

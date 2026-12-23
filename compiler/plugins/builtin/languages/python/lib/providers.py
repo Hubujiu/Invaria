@@ -13,6 +13,9 @@ HOOKS = {'__new__','__init__','__getattribute__','__setattr__'}
 class Providers:
     def __init__(self):
         self.classes = {}
+        self.static_methods = {}
+        self.static = set()
+        self.delete_hooks = set()
         self.owners = {}
         self.intercepted = set()
         self.methods = {}
@@ -28,6 +31,10 @@ class Providers:
         if node.decorator_list or node.keywords or child.scope.star:
             return
         self.classes[decl] = child.methods
+        self.static_methods[decl] = child.static_methods
+        self.static.update(child.static_methods.values())
+        if '__delattr__' in child.scope.names:
+            self.delete_hooks.add(decl)
         if any(hook in child.scope.names for hook in ('__new__','__getattribute__','__setattr__')):
             self.intercepted.add(decl)
         for fn, scope in child.method_scopes.items():
@@ -75,8 +82,14 @@ class Providers:
         if self.available(owner,name):
             return self.classes.get(owner, {}).get(name)
 
-    def guards(self, *ids):
+    def guards(self, *ids, member=None, deleting=False):
         touched = defaultdict(set)
+        if member:
+            touched[self.owners[ids[0]]].add(member)
+        if deleting:
+            if self.owners[ids[0]] in self.delete_hooks:
+                return
+            touched[self.owners[ids[0]]].add('__delattr__')
         for ident in ids:
             member = self.members.get(ident) or self.methods[ident].flow.node.name
             touched[self.owners[ident]].add(member)
@@ -158,6 +171,9 @@ class Providers:
         # Receiver uses are emitted before the end of their module. Revoke
         # even an earlier hint if a later declaration can replace its method.
         def allowed(row):
+            for guard in row.get('guards', ()):
+                if any(not self.available(guard['owner'], name) for name in guard['members']):
+                    return False
             for ident in (row['value'].get('symbol'), row.get('to')):
                 if ident in self.methods and not self.available(self.owners[ident],self.methods[ident].flow.node.name):
                     return False
@@ -170,7 +186,7 @@ class Providers:
             target = row.get('to') if row.get('declared') else None
             if not target and row['value'].get('declared'):
                 target = row['value'].get('symbol')
-            if target in self.methods:
+            if target in self.methods and not row.get('guards'):
                 row['guards'] = self.guards(target)
         for scope, call, owner, args in self.constructors:
             target = self.method(owner,'__init__')

@@ -99,7 +99,7 @@ def replacements(scopes):
     stores = defaultdict(set)
     for method,scope in scopes.items():
         params = method.args.posonlyargs + method.args.args
-        if not params or method.decorator_list:
+        if not params or (method.decorator_list and not scope.flow.bound_decorator):
             continue
         for field in scope.scope.member_changes:
             base, name = member_change(scope,field)

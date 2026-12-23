@@ -19,6 +19,9 @@ class Transfers:
         self.scope, self.node, self.at, self.rows = scope, node, at, rows
         self.outer_writes = outer_writes
         self.methods = {}
+        self.assignments = {}
+        self.descriptors, self.static_methods = {}, {}
+        self.bound_decorator = False
         self.awaited_calls = set()
         self.instance = False
         self.uses = Uses(self)
@@ -27,12 +30,14 @@ class Transfers:
         # The lexical owner of the first argument can nominate a method.
         # A subclass, descriptor or instance replacement can still override it.
         args = self.node.args.posonlyargs + self.node.args.args
-        if not args or self.node.decorator_list or declaration.scope.star:
+        if not args or (self.node.decorator_list and not self.bound_decorator) or declaration.scope.star:
             return
         self.instance = True
         self.uses.fields = declaration.slots
         self.uses.handles = {item.handle for item in declaration.slots.values() if item.handle}
         self.methods = declaration.methods
+        self.descriptors = declaration.descriptors
+        self.static_methods = declaration.static_methods
 
     def emit(self, n, kind, value, **extra):
         if value:
@@ -57,7 +62,7 @@ class Transfers:
         if isinstance(node,ast.Attribute):
             method = scope.instance_method(node.value,node.attr)
             if method:
-                return method, 1
+                return method, 0 if method in scope.providers.static else 1
         elif isinstance(node,ast.Name):
             while scope:
                 if node.id in scope.masked or scope.scope.star or node.id in self.outer_writes:
