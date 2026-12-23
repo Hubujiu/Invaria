@@ -237,7 +237,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
       const projects = step.kind==='receiver' && step.operation?.certainty==='open' &&
         step.operation.resourceKind && step.operation.argumentSite
       const passed = step.kind==='argument' && step.to && !step.declared && !step.memberView
-      invalid((consumes || projects || passed || step.singleReturn) && step.value.result && !step.alternatives && src.file===step.file &&
+      invalid((consumes || projects || passed) && step.value.result && !step.alternatives && src.file===step.file &&
         (!owner || owner.line<=src.line && owner.end>=src.end &&
           (owner.line!==src.line || owner.column<=src.column)),
         id + ': invalid origin of consumed result')

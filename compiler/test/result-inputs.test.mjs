@@ -153,3 +153,32 @@ test('a contradictory or missing producer cannot authorize the other operand',as
     assert(!observed[1].steps.some(s=>s.viaResult))
   }
 })
+
+for (const [lang,pair] of Object.entries({
+  js:'const a=child(x),b=child(y);copyFileSync(a,b)',
+  ts:'const a=child(x),b=child(y);copyFileSync(a,b)',
+  py:'a=child(x); b=child(y); copyfile(a,b)',
+  cs:'var a=child(x);var b=child(y);File.Copy(a,b)'
+})) {
+  const code=cases[lang].replace(/(?:copyFileSync|copyfile|File\.Copy)\(child\(x\),child\(y\)\)/,pair)
+  test(lang+' aliases retain the original call sites independently of their use',scenario(lang,code,
+    async({pick,view,read,decide,id})=>{
+      const [a,b]=pick('inner')
+      const dirs=['left','right'].map(n=>id(n+'::directory'))
+      for (const u of [a,b]) {
+        const arg=u.evidence.flow.steps.find(s=>s.viaResult && s.kind==='argument')
+        assert(arg.column<u.evidence.argumentSite.column)
+        await decide(u,dirs)
+      }
+      const query=()=>view('via','confirmed')
+      assert.deepEqual(await query(),['read:'+dirs[0],'write:'+dirs[1]])
+      const moved=await read('\n'+code)
+      assert.deepEqual(moved.change.stale,[])
+      assert.deepEqual(await query(),['read:'+dirs[0],'write:'+dirs[1]])
+      const edit=await read(code.replace('child(x)','child(y)').replace('a,b)','b,a)'))
+      assert(edit.change.stale.includes(a.id))
+      assert.deepEqual(await query(),[])
+      assert.deepEqual((await read(code)).change.stale,[])
+      assert.deepEqual(await query(),[])
+    }))
+}

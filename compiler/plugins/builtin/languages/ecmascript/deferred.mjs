@@ -120,5 +120,16 @@ export function deferredScopes(ts,ast,{classes,declarations,ids,ir,location,sour
       ...(source && ts.isCallExpression(source) && enclosing(source)===from && {producerSite:location(source)}),
       expression:n.getText().slice(0,360)}
   }
-  return {scopes,candidate,registrations}
+  // Both a deferred consumer and a resource operation may refer to an
+  // earlier, immutable local. Neither can borrow a call from another scope.
+  function producer(input,from,derived) {
+    let n=origin(input)
+    for (let depth=0;n && ts.isCallExpression(n) && depth<=12;depth++) {
+      if (enclosing(n)!==from) return
+      const path=derived(n)
+      if (!path) return {producerSite:location(n)}
+      n=origin(path.base)
+    }
+  }
+  return {scopes,candidate,registrations,producer}
 }

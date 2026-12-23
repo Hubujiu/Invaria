@@ -352,12 +352,13 @@ function analyze(file,{ts,program,checker},paths,options) {
   const files = filesystem(ts,ast,bindings,resolve,location)
   classifyValues(ts,ast,files,declarations,fields)
   const branches = branchArguments(ts,ast,{declarations,location,position,module})
-  const flow = transfers(ts,ast,{shape,declarations,location,resolve,staticOperation:operationAt,fields,files,captures,branches})
+  const deferred = deferredScopes(ts,ast,{classes,declarations,ids,ir,location,source:sf})
+  const flow = transfers(ts,ast,{shape,declarations,location,resolve,staticOperation:operationAt,fields,files,
+    captures,branches,producer:deferred.producer})
   const accessor = fields && propertyDispatch(ts,ast,{classes,fields,declarations,flag,flow,location})
   for (const row of dispatch) flow.rows.push(row)
   if (fields) for (const slot of fields.slots) ir.symbols.push(slot)
   if (captures) for (const slot of captures.slots) ir.symbols.push(slot)
-  const deferred = deferredScopes(ts,ast,{classes,declarations,ids,ir,location,source:sf})
   for (const row of deferred.registrations) flow.rows.push(row)
   function visit(n,from) {
     const enclosing = from

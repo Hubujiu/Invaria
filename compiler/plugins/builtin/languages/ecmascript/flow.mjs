@@ -7,7 +7,7 @@ import { prototypeCalls } from './prototype-calls.mjs'
 // Emit value origins using the same lexical bindings as calls. Looking up
 // a member is distinct from invoking its receiver. Only the linker knows
 // whether an imported name and its actual provider coincide.
-export function transfers(ts,ast,{shape,declarations,location,resolve,staticOperation,fields,files,captures,branches}) {
+export function transfers(ts,ast,{shape,declarations,location,resolve,staticOperation,fields,files,captures,branches,producer}) {
   const {unwrap,outer,member,symbol,constant,literal,fn,write,reassigned} = ast
   const rows = [], boundaries = new WeakSet(), explicitCalls = new WeakSet()
   const states = new Set([...declarations.values()].filter(d=>d.kind==='state').map(d=>d.id))
@@ -395,14 +395,17 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
         const destination = target?.symbol ? {to:target.symbol,...(target.imported && {imported:true}),
           ...(target.declared && {declared:true}),...(explicit?.guards && {guards:explicit.guards}),
           ...proof} : proof
-        if (!projections.argument(n,arg,from,index,destination))
-          emit(n,from,'argument',payload(arg),{index,...destination})
+        if (!projections.argument(n,arg,from,index,destination)) {
+          const source=payload(arg)
+          const at=source?.result && destination.to && !destination.declared && producer(arg,from,files.derived)
+          emit(n,from,'argument',source,{index,...destination,...at})
+        }
       }
       return files.observe(n,payload,(base,operation,address)=>{
         // A named path designates the file at this operation. Loading the
         // path reference must not create a second access to its carrier.
         if (fields?.lookup(address)?.id===base.symbol && base.symbol) fields.addresses.add(address)
-        emit(n,from,'receiver',base,{operation})
+        emit(n,from,'receiver',base,{operation,...(base.result && producer(address,from,files.derived))})
       })
     }
   }

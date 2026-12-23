@@ -143,8 +143,12 @@ class Transfers:
         return node
 
     def producer(self, node, value, scope=None):
-        if value.get('result'):
+        if value and value.get('result'):
             owner, expr = origin(scope or self.scope,node)
+            for _ in range(12):
+                if owner is not self.scope or not (path := paths.derived(self,expr)):
+                    break
+                owner, expr = origin(owner,path[0])
             if isinstance(expr,ast.Call) and owner.caller == self.scope.caller:
                 return dict(producerSite=self.at(expr))
         return {}
@@ -340,13 +344,17 @@ class Transfers:
             if target.get('imported'):
                 fields['imported'] = True
             branches.arguments(self,n,fields['to'],offset,fields.get('imported'))
+        def send(expr, index):
+            value = self.value(expr)
+            at = self.producer(expr,value) if fields.get('to') and not fields.get('declared') else {}
+            self.emit(n, 'argument', value, index=index, **fields, **at)
         for i, arg in enumerate(n.args,offset):
             if isinstance(arg, ast.Starred):
                 break
-            self.emit(n, 'argument', self.value(arg), index=i, **fields)
+            send(arg,i)
         for arg in n.keywords:
             if arg.arg:
-                self.emit(n, 'argument', self.value(arg.value), index=arg.arg, **fields)
+                send(arg.value,arg.arg)
 
     def result(self, n):
         if (not isinstance(self.node,(ast.FunctionDef,ast.AsyncFunctionDef)) or self.scope.scope.generator

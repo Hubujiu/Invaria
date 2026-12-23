@@ -230,7 +230,7 @@ class Uses:
         if slot:
             return slot.value()
 
-    def operation(self, node, ref, kind, method, **extra):
+    def operation(self, node, ref, kind, method, producer=None, **extra):
         # The same entry may be created and then mutated by a single nested
         # expression. Retain its outermost read and write per nominal slot.
         if ref.get('symbol') and not extra.get('resourceKind'):
@@ -243,7 +243,8 @@ class Uses:
             extra['previous'] = dict(self.flow.at(node),expression=text)
             node = self.augmented[node]
             text = self.flow.scope.scope.src.expr(node)[:360]
-        self.flow.emit(node,'receiver',ref,operation=dict(kind=kind,method=method,certainty='open',expression=text,**extra))
+        at = self.flow.producer(producer,ref) if producer else {}
+        self.flow.emit(node,'receiver',ref,**at,operation=dict(kind=kind,method=method,certainty='open',expression=text,**extra))
 
     def attribute(self, n):
         if n in self.consumed:

@@ -615,6 +615,8 @@ class Scope:
             if target := value.get('symbol') or value.get('registry') or value.get('result'):
                 self.g.depend(self.caller, target)
         returned = kind == 'result' and n and n.type == 'invocation_expression'
+        if kind == 'argument' and extra.get('to') and not extra.get('declared'):
+            extra.update(self.producer_site(ref))
         at = self.call_site(n) if returned or kind in ('invoke', 'receiver', 'argument') else self.unit.site(n)
         if kind in ('invoke', 'receiver'):
             # All alternatives explain a single expression. The wire format
@@ -647,16 +649,20 @@ class Scope:
             operation['previous'] = {**self.unit.site(previous), 'expression': text(previous)[:360]}
         for value in ref.values:
             if value and (not value.get('literal') or domain):
-                emit(self.g, self.unit.site(n), self.caller, 'receiver', value, operation=operation)
+                source = self.producer_site(ref) if argument and domain else {}
+                emit(self.g, self.unit.site(n), self.caller, 'receiver', value, operation=operation, **source)
                 if value.get('symbol'):
                     self.g.depend(self.caller, value['symbol'])
 
-    def consume(self, n, ref, asynchronous):
-        extra = {}
+    def producer_site(self, ref):
         if ref.producer and ref.value.get('result') and not ref.alternatives and not self.guarded:
             caller, origin = ref.producer
             if caller == self.caller and not any(self.operand(argument(a)).category == 'dynamic' for a in arguments(origin)):
-                extra['producerSite'] = self.call_site(origin)
+                return {'producerSite': self.call_site(origin)}
+        return {}
+
+    def consume(self, n, ref, asynchronous):
+        extra = self.producer_site(ref)
         for value in ref.values:
             if value.get('resourceKind') or not (value.keys() & {'result', 'owner', 'registry'}):
                 continue

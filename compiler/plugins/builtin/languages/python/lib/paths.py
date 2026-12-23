@@ -349,7 +349,7 @@ def observe(flow, node):
         # Its local alias is the witness at this operation.
         site = path if (path.lineno,path.col_offset) >= (node.lineno,node.col_offset) else node.func
         for action in actions:
-            flow.uses.operation(node,value,action,method,
+            flow.uses.operation(node,value,action,method,producer=path,
                                 resourceKind=value.get('resourceKind',domain),argumentSite=flow.at(site))
 
     for endpoint in explicit(flow,node,name):

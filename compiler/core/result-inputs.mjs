@@ -32,7 +32,11 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
     const anchor=row.operation.argumentSite
     const direct=anchor && point({...anchor,from:row.from}), selected=point({...at,from:row.from})
     const targets=calls.get(selected)
-    if (direct && direct!==selected && calls.get(direct)?.some(c=>c.to===owner) ||
+    const before=(a,b)=>a.line<b.line || a.line===b.line && a.column<b.column
+    // A saved producer precedes the whole operation. An inline producer
+    // must belong to this operand and cannot supersede its direct call.
+    if (direct && direct!==selected && (calls.get(direct)?.some(c=>c.to===owner) ||
+        !before(at,row) && (before(at,anchor) || at.end>anchor.end)) ||
         targets?.length!==1 || targets[0].to!==owner) {
       const flow=follow(row.value,'receiver',row.operation)
       const gap={...siteOf(anchor ?? at),from:row.from,owner,kind:'result'}
@@ -55,7 +59,7 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
       const output=result.value
       steps.push({...siteOf(result),kind:'result',from:to,viaResult:true,
         source:output.result ? resolve(output.result,output.imported) : output.owner})
-      const formal=output.result ? project(output,to,result.producerSite ?? result) : output
+      const formal=output.result ? project(output,to,result) : output
       if (!formal?.stable || formal.owner!==to) return
       if (parameters.get(slot(to,formal.index))?.some(r=>r.kind==='default')) return
       const inputs=actuals.get(point(call))?.filter(arg=>arg.to===to &&
