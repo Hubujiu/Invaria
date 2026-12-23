@@ -27,7 +27,7 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
   }
   function select(row) {
     const at=row.producerSite ?? row.operation?.argumentSite
-    if (!at || !row.value.result || row.sourceGuards || row.alternatives) return
+    if (!at || !row.value.result || row.alternatives) return
     const owner=resolve(row.value.result,row.value.imported)
     if (!results.get(owner)?.some(r=>r.singleReturn)) return
     const anchor=row.operation?.argumentSite
@@ -41,6 +41,9 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
         targets?.length!==1 || targets[0].to!==owner) {
       return {gap:{...siteOf(anchor ?? at),from:row.from,owner,kind:'result'}}
     }
+    // A guard can withdraw a producer. It cannot witness the invocation
+    // or permit a guarded result to substitute an argument from another use.
+    if (row.sourceGuards) return
     if (!actuals) index()
     const steps=[],providers=new Set(),seen=new Set(),stamp=[]
     let missing
@@ -104,7 +107,7 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
     const match=select(row)
     if (!match) return
     if (match.gap && !match.value) {
-      const flow=follow(row.value,'receiver',row.operation)
+      const flow=follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards)
       return {...flow,inputGaps:[match.gap,...(flow.inputGaps ?? [])].slice(0,16),
         inputGapCount:1+(flow.inputGapCount ?? 0),...(flow.targets.length && {unboundInputs:true}),
         digest:digest([flow.digest,'missing-producer',match.gap.owner,signature(row.from)])}

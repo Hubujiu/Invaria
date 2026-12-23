@@ -405,6 +405,10 @@ function analyze(file,{ts,program,checker},paths,options) {
   if (dispatch.length) {
     const protectedMethods = new Map(dispatch.filter(r=>r.guards).map(r=>[r.value.symbol,r.guards]))
     for (const row of flow.rows) {
+      // A consumer of this.make() depends on that producer, even when
+      // the call was saved in a local or fed to a second guarded method.
+      if (row.kind!=='replace' && row.value.result && !row.value.imported && protectedMethods.has(row.value.result))
+        row.sourceGuards = protectedMethods.get(row.value.result)
       if (row.guards || row.channel || row.alternatives || !['invoke','store','argument'].includes(row.kind)) continue
       const method = row.declared ? row.to : row.value.declared && row.value.symbol
       if (protectedMethods.has(method)) row.guards = protectedMethods.get(method)
