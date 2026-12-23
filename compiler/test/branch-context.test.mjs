@@ -173,7 +173,7 @@ test('missing or colliding argument witnesses never filter a call and malformed 
   function bind(actuals,guards=[guard],calls=[row]) {
     const ir = normalize(plugin,{symbols,anchors:[],syntax:{scopes:{},actuals,guards}},index,members,'demo')
     const facts = {calls,uncertainties:[],exports:{}}
-    bindBranches(facts,new Map([[file,{ir,plugin:plugin.id}]]),members)
+    bindBranches(facts,new Map([[file,{ir,plugin:plugin.id}]]),structuredClone(members))
     return facts.branches
   }
   assert.equal(bind([row]).actuals.length,1)
@@ -219,4 +219,91 @@ test('unmatched labels coalesce, real context overflow leaves an explicit gap an
     assert.equal(q.truth,'unknown')
     assert.equal((await path('store')).truth,'unknown')
     assert.equal(limited.factsSha,(await scan(true)).factsSha)
+  }))
+
+test('a change in a constant behind a cross-file call chain revokes only dependent dispatches',
+  ()=>fixture({'src/entry.ts':`import {relay} from './steps'
+class Adapter {
+  #send() { relay() }
+  call() { this.#send() }
+}`},async(root,put)=>{
+    const ask = (name,args={})=>bus.dispatch(name,args,{root})
+    const code = `export const active=new Map(), inactive=new Map()
+const leaf='off', copy=leaf, alias=copy
+function select(key:string){
+  if(key===alias) active.set(0,1)
+  else inactive.set(0,1)
+}
+function dispatch(){select("on")}
+export function relay(){dispatch()}`
+    const change = text=>put({'src/steps.ts':text})
+    const writes = async()=>(await ask('effects',{start:'call',kind:'write'})).items.map(i=>i.binding)
+    change(code)
+    const original = await ask('sync')
+    const {facts} = await ask('facts')
+    const u = facts.uncertainties.find(u=>u.reason.expression==='this.#send()')
+    await ask('uncertainty resolve',{id:u.id,to:u.evidence.flow.targets[0],rationale:'Fixture only.'})
+    assert.deepEqual(await writes(),['src/steps.ts#inactive'])
+    change('// shift\n'+code+'\nfunction independent(){return 9}')
+    assert.deepEqual((await ask('sync')).stale,[])
+    change(code.replace("'off'","'on'"))
+    const after = await ask('sync')
+    assert.deepEqual(after.stale,[u.id])
+    assert.deepEqual(await writes(),[])
+    assert.equal(after.factsSha,(await ask('sync',{full:true})).factsSha)
+    change(code)
+    assert.equal((await ask('sync')).factsSha,original.factsSha)
+    assert.deepEqual(await writes(),[])
+  }))
+
+test('an unforwarded parameter still guards a later invocation behind argument-free calls',
+  run(`from defs import middle
+def entry(): middle('no')
+`,async({scan,ask,put,writes})=>{
+    const {facts} = await scan()
+    const u = facts.uncertainties.find(u=>u.reason.expression==='fn()')
+    await ask('uncertainty resolve',{id:u.id,to:'src/defs.py#save',rationale:'Test dispatch.'})
+    assert.equal((await writes('entry')).truth,'false')
+    put({[file]:"from defs import middle\ndef entry(): middle('yes')\n"})
+    const after = await scan()
+    assert.deepEqual(after.stale,[u.id])
+    assert.equal((await writes('entry')).truth,'unknown')
+    assert.equal(after.factsSha,(await scan(true)).factsSha)
+  },{'src/defs.py':`red={}
+def save(): red[1]=0
+def accept(key):
+    if key=='yes': fn()
+def relay(): accept('yes')
+def middle(key):
+    if key=='yes': relay()
+`}))
+
+test('a skipped branch contributes neither review frontiers nor a sibling entry violation to another caller',
+  run(`rows={}
+archive={}
+def writer(mode, callback=None):
+    if mode=='save':
+        callback()
+        rows[0]=0
+    else:
+        archive[0]=0
+def save(): writer('save')
+def store(mode): writer(mode)
+def mixed():
+    store('other')
+    save()
+def read(): writer('other')
+`,async({ask,scan,route,writes,path})=>{
+    const entities = {data:{...policy.entities.data,public:['writer','save']},alt:{...policy.entities.alt,public:['writer','store']}}
+    await ask('policy import',{policy:{...policy,entities}})
+    const {model} = await scan()
+    assert(model.diagnostics.some(d=>d.rule==='ENTRY_SCOPE' && d.entity==='data'))
+    const check = await route('read')
+    assert.equal(check.truth,'false')
+    assert.deepEqual(check.uncertainFrontiers,[])
+    assert.equal((await path('read')).truth,'false')
+    const mixed = await writes('mixed',{binding:'data'})
+    assert.equal(mixed.total,1)
+    assert.equal(mixed.items[0].diagnostics,undefined)
+    assert.equal((await writes('store',{binding:'data'})).items[0].diagnostics[0].rule,'ENTRY_SCOPE')
   }))

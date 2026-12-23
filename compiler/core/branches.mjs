@@ -1,6 +1,12 @@
 import {bySite,digest,ensure,group,unique} from './util.mjs'
 import {componentDigests} from './component-digests.mjs'
 
+export function insideRange(r,site) {
+  return r.file===site.file &&
+    (r.line<site.line || r.line===site.line && r.column<=site.column) &&
+    (r.end>site.line || r.end===site.line && r.endColumn>site.column)
+}
+
 // The parser owns ranges and immutable inputs. Never accept either from a
 // model response, a framework hint or an imported review.
 export function checkBranches(syntax,symbols,index,plugin) {
@@ -107,10 +113,30 @@ function bindBranchEvidence(facts,symbols) {
       calls.map(a=>[a.to,a.index,a.literal,a.sourceIndex])
     ],targets:unique([...calls.map(a=>a.to),...(edges.get(id) ?? [])])}
   })
+  // A call can be controlled by a parameter it never forwards. Follow only
+  // the branch containing that call, then retain the dependence through
+  // ordinary unguarded helpers, including recursive wrappers.
+  const incoming = new Map(), controlled = new Set(), byCaller = group(facts.calls,c=>c.from)
+  function condition(edge,terms) {
+    if (!incoming.has(edge.to)) incoming.set(edge.to,[])
+    incoming.get(edge.to).push([edge.from,terms])
+    controlled.add(edge.to)
+  }
+  const controls = new Map()
+  for (const edge of facts.calls) {
+    const guards = tests.get(edge.from)
+    if (!guards || !into.has(edge.from)) continue
+    const terms = guards.filter(g=>insideRange(g,edge)).map(g=>[g.index,g.literal,g.when])
+    if (terms.length) controls.set(edge,terms)
+  }
+  for (const [edge,terms] of controls) condition(edge,terms)
+  for (const id of controlled) for (const edge of byCaller.get(id) ?? [])
+    if (!controls.has(edge)) condition(edge,[])
   const upstream = componentDigests(id=>{
     const inputs = into.get(id) ?? []
-    return {local:inputs.map(a=>[a.from,a.index,a.literal,a.sourceIndex]),
-      targets:unique(inputs.filter(a=>a.sourceIndex!==undefined).map(a=>a.from))}
+    const gates = incoming.get(id) ?? []
+    return {local:[inputs.map(a=>[a.from,a.index,a.literal,a.sourceIndex]),gates],
+      targets:unique([...inputs.filter(a=>a.sourceIndex!==undefined).map(a=>a.from),...gates.map(g=>g[0])])}
   })
   const basis = new Map()
   for (const owner of active) {
@@ -122,8 +148,8 @@ function bindBranchEvidence(facts,symbols) {
   for (const u of facts.uncertainties) {
     const {flow} = u.evidence
     const providers = unique([u.enclosing,...(flow?.targets ?? []),...(flow?.origins ?? [])]).filter(id=>basis.has(id))
-    if (!providers.length) continue
+    if (!providers.length && !controlled.has(u.enclosing)) continue
     u.dependencyDigest = digest([u.dependencyDigest,providers.map(id=>[id,basis.get(id)]),
-      into.has(u.enclosing) ? upstream(u.enclosing) : null])
+      into.has(u.enclosing) || controlled.has(u.enclosing) ? upstream(u.enclosing) : null])
   }
 }

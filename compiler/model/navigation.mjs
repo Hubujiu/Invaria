@@ -287,11 +287,15 @@ export function route(p,store,args) {
     result.externalSites = count
     if (args.caller) {
       const start = g.target(args.caller)
-      if (proof && g.branches) {
+      if (g.branches) {
         const hit = witnesses(g,start,e.binding,64,true,{entry,owner:e.owner})
         const {path,entered,staticPath,staticEntered,truncated} = hit
         const {uncertain,assumed} = boundaries(p,start,hit.parents)
-        const remaining = [...new Set([...uncertainFrontiers,...uncertain])]
+        // The entry summary is unconditional. Keep independent global
+        // gaps but take local frontiers from the actual caller traversal.
+        const local = new Set(p.uncertainties.filter(u=>!u.scopeBeforeTruncation &&
+          !(u.module!==e.owner && u.targetModules.includes(e.owner))).map(u=>u.id))
+        const remaining = [...new Set([...uncertainFrontiers.filter(id=>!local.has(id)),...uncertain])]
         return {...base,entry,caller:start,externalSites:count,connected:!!path,
           ...pathConclusion(path,remaining,assumed,truncated,!!staticPath),
           ...(truncated && {truncated}),uncertainFrontiers:remaining,

@@ -249,13 +249,30 @@ function walk(p,g,roots,depth,mode,entry) {
     if (node && admits(branches,node.values,id,site)) return node
     return variants.get(id)?.find(n=>admits(branches,n.values,id,site))
   }
-  return {reached,hits,limits,clipped,unmatched,at}
+  // An entry violation can belong to another invocation of a shared
+  // helper. Follow its entire recorded path with this caller's arguments.
+  function permits(path) {
+    const first = path[0].from
+    const source = reached.get(first)
+    if (!source) return false
+    for (const n of variants.get(first) ?? [source]) {
+      if (n.distance+path.length>depth) continue
+      let values = n.values, compatible = true
+      for (const e of path) {
+        if (!admits(branches,values,e.from,e)) { compatible = false; break }
+        values = argumentsFor(branches,e,values)
+      }
+      if (compatible) return true
+    }
+    return false
+  }
+  return {reached,hits,limits,clipped,unmatched,at,permits}
 }
 
 // Relate findings to their exact reachable write, including violations that
 // did not happen to be on the shortest path. Multiple resources can share a
 // call site. The entity and reviewed edge must agree as well as the location.
-function ownership(p,reachable,depth) {
+function ownership(p,confirmed,depth) {
   const invalid = new Set(p.diagnostics.filter(d=>d.rule==='BINDING').map(d=>d.entity))
   const byId = new Map(p.entities.filter(e=>!invalid.has(e.id)).map(e=>[e.id,e]))
   const entities = new Map()
@@ -269,14 +286,12 @@ function ownership(p,reachable,depth) {
     const binding = byId.get(d.entity)?.binding
     if (!binding) continue
     if (d.rule==='OWNER_WRITE') {
-      writes ??= new Set(p.accesses.filter(a=>a.kind==='write' && reachable(a.from,a)?.distance<depth)
+      writes ??= new Set(p.accesses.filter(a=>a.kind==='write' && confirmed.at(a.from,a)?.distance<depth)
         .map(a=>at(a,a.binding)))
       if (!writes.has(at(d,binding))) continue
     } else if (d.rule==='ENTRY_SCOPE') {
-      const {calls,write} = d.shorterPath ?? d.path
-      const first = p.calls[calls[0]] ?? p.accesses[write]
-      const source = reachable(first.from,first)
-      if (!source || source.distance+calls.length>=depth) continue
+      const applies = path=>confirmed.permits([...path.calls.map(i=>p.calls[i]),p.accesses[path.write]])
+      if (!applies(d.path) && !(d.shorterPath && applies(d.shorterPath))) continue
     } else continue
     if (!diagnostics.has(binding)) diagnostics.set(binding,[])
     diagnostics.get(binding).push(d)
@@ -315,7 +330,7 @@ function collect(p,g,start,depth) {
   // The shortest effective path may use a reviewed shortcut. A second BFS
   // preserves a longer, purely static proof inside the same depth budget.
   const direct = assumptions.some(({u})=>u.status==='resolved') ? walk(p,g,roots,depth,'static') : confirmed
-  return {start,roots,depth,confirmed,direct,frontiers,assumptions,...ownership(p,confirmed.at,depth)}
+  return {start,roots,depth,confirmed,direct,frontiers,assumptions,...ownership(p,confirmed,depth)}
 }
 
 function pathTo(node,step) {

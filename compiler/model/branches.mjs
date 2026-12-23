@@ -1,4 +1,6 @@
 import {group} from '../core/util.mjs'
+import {insideRange} from '../core/branches.mjs'
+export {insideRange}
 
 // Path-local evidence. A lookup is tied to the exact target and source
 // operation, including its uncertainty when the call is still hypothetical.
@@ -28,12 +30,6 @@ export function argumentsFor(index,edge,caller) {
     if (value) values.set(row.index,index.labels.has(value) ? value : '*')
   }
   if (values.size) return values
-}
-
-export function insideRange(r,site) {
-  return r.file===site.file &&
-    (r.line<site.line || r.line===site.line && r.column<=site.column) &&
-    (r.end>site.line || r.end===site.line && r.endColumn>site.column)
 }
 
 // Unknown inputs leave all alternatives reachable. Only an incompatible
