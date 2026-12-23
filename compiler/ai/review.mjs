@@ -2,7 +2,7 @@ import { createAnalysts, validateAnswer } from './analysts.mjs'
 import { bindEvidence, businessContext, proposalBasis, ruleFacts, selectedBindings } from '../core/business.mjs'
 import { staticCandidates } from '../core/facts.mjs'
 import { supplied } from '../core/overlay.mjs'
-import { accountsForOperation, checkCompletion } from '../core/approval.mjs'
+import { acceptsRelation, accountsForOperation, checkCompletion } from '../core/approval.mjs'
 import { digest, ensure, stable, unique } from '../core/util.mjs'
 
 export async function analyzeBatch(contexts,analysts,concurrency=2,signal) {
@@ -53,7 +53,7 @@ export function reconcile(context,votes,u,facts,symbols,business) {
   // A business-method candidate is still useful for a potential write,
   // but it cannot explain away the write effect (as in manual P0 rules).
   const matchesEffect = compatible && (effect==='unknown-effect' || effect==='may-'+a.effect)
-  if (u.evidence.update && !matchesEffect) return {...votes,status:'abstained'}
+  if (!acceptsRelation(u,a.effect)) return {...votes,status:'abstained'}
   // Include the supplied definitions even if both readers missed one in
   // their citations. A changed guard or implementation must expire the rule.
   let evidence = unique([...a.evidence,...b.evidence,...context.sources.map(s=>s.symbol ?? s.file)])

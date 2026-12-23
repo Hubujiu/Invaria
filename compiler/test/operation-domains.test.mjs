@@ -58,6 +58,12 @@ test('Complete receiver reviews retain the observed operation on memory, files a
       assert(!accountsForOperation(u,'resolved',access(u,wrong,kind),symbols),name)
       assert(accountsForOperation(u,'partial',access(u,wrong,kind),symbols),name)
       assert(accountsForOperation(u,'resolved',access(u,correct,kind),symbols),name)
+      const valid=access(u,correct,kind).accesses[0]
+      const other=kind==='read'?'write':'read'
+      assert(!accountsForOperation(u,'partial',access(u,correct,other),symbols),name)
+      for (const invalid of [access(u,wrong,kind).accesses[0],{...valid,kind:other}])
+        assert(!accountsForOperation(u,'resolved',{accesses:[valid,invalid]},symbols),name)
+      assert(!accountsForOperation(u,'resolved',{accesses:[valid],calls:[{from:u.enclosing,to:id('inspect')}]},symbols),name)
       await assert.rejects(run('uncertainty resolve',{...request,binding:wrong}),invalid)
       await assert.rejects(run('uncertainty resolve',{...request,binding:correct},'ai'),{code:'HUMAN_REQUIRED'})
       const rule={id:name,from:u.enclosing,uncertaintyId:u.id,kind,target:correct,complete:true,evidence:[file],rationale}

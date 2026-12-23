@@ -47,13 +47,24 @@ function coversInputs(u,extra) {
   return true
 }
 
+// A partial method suggestion can help explain a receiver. A separate
+// update operand and its write-back already own distinct questions.
+export function acceptsRelation(u,kind) {
+  const {effectBound} = u.subject
+  const update = u.evidence.update || u.evidence.implicit==='previous-value'
+  if (kind==='call') return !update
+  const observed = u.subject.kind==='access' && u.evidence.flow?.role==='receiver' &&
+    ['may-read','may-write'].includes(effectBound)
+  return !(update || observed) || effectBound==='may-'+kind
+}
+
 // For an observed operation the kind is known, even when its receiver is
 // open. Other upper bounds (e.g. a dynamic call) can admit other outcomes.
 export function accountsForOperation(u,status,extra,symbols) {
   // The operand read and the write-back have independent review sites.
   // Even a partial declaration must not make its sibling appear covered.
-  if ((u.evidence.update || u.evidence.implicit==='previous-value') &&
-      (extra.calls?.length || extra.accesses?.some(a=>'may-'+a.kind!==u.subject.effectBound))) return false
+  if (extra.calls?.length && !acceptsRelation(u,'call') ||
+      extra.accesses?.some(a=>!acceptsRelation(u,a.kind))) return false
   if (extra.calls?.some(c=>u.evidence.dispatchInvalidated?.includes(c.to))) return false
   if (status==='resolved' && !coversInputs(u,extra)) return false
   if (extra.calls?.some(c=>!executionMatches(symbols.get(c.to),u.evidence.flow))) return false
@@ -64,6 +75,9 @@ export function accountsForOperation(u,status,extra,symbols) {
   if (status!=='resolved' || u.subject.kind!=='access' || flow?.role!=='receiver') return true
   const effect = u.subject.effectBound
   if (!['may-read','may-write'].includes(effect)) return true
+  // Each observed operand has its own approval. Adding one valid access
+  // must not authorize another operand, a call, or an incompatible domain.
+  if (extra.calls?.length || !extra.accesses?.length) return false
   const receivers = flow.targets.map(id=>symbols.get(id))
   const kinds = new Set(receivers.map(locationKind).filter(Boolean))
   if (!kinds.size && flow.resourceKind) kinds.add(flow.resourceKind)
@@ -72,11 +86,10 @@ export function accountsForOperation(u,status,extra,symbols) {
   // that distinction. A shortened evidence preview still has all targets.
   const memoryOnly = !kinds.size && receivers.length>0 && (!flow.truncated || flow.previewOnly) &&
     receivers.every(s=>s?.kind==='state' && !s.slot?.provisional && ['value','collection'].includes(s.slot?.kind))
-  return extra.accesses?.some(a=>{
-    if ('may-'+a.kind!==effect) return false
+  return extra.accesses.every(a=>{
     const kind = locationKind(symbols.get(a.binding))
     return kinds.size ? kinds.has(kind) : !memoryOnly || !kind
-  }) ?? false
+  })
 }
 
 export function checkCompletion(u,status,extra,symbols) {
