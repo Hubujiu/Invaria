@@ -75,6 +75,13 @@ const flow = object({
 },['role','open','digest','targets','origins','steps'])
 const dispatchRange = object({...point,endColumn:integer},[...Object.keys(point),'endColumn'])
 const dispatchWindow = object({target:string,ranges:{...list(dispatchRange),minItems:1,maxItems:16}},['target','ranges'])
+// Only probes inside the same lexical function may reference its formal
+// slots. A message selector is a different namespace from a parameter.
+const argument = {...point,from:string,index:{anyOf:[slot,{type:'string',pattern:'^message:[0-9a-f]{64}$'}]}}
+const branch = {...argument,endColumn:integer,literal:sha,when:boolean}
+const guards = list(object(branch,Object.keys(branch)))
+const actuals = metadata=>list({ ...object({...argument,to:string,literal:sha,sourceIndex:slot,...metadata},
+  [...Object.keys(argument),'to']),oneOf:['literal','sourceIndex'].map(key=>({properties:{[key]:{}},required:[key]})) })
 const evidence = fields({
   candidates: { ...list(candidate), uniqueItems: true, maxItems: 16 },
   dispatchWindows:{...list(dispatchWindow),minItems:1,maxItems:16},
@@ -173,7 +180,8 @@ export const LanguageIR = object({
   reexports: list(located({target:string,name:string,imported:string,exclude:list(string)},['target','name','imported'])),
   anchors: list(Anchor), dependencies: list(string),
   skipped: list(Site), surface: {}, engine: string,
-  syntax: object({scopes:dictionary(sha),dependencies:dictionary(list(string)),flow:list(flowInput)},['scopes'])
+  syntax: object({scopes:dictionary(sha),dependencies:dictionary(list(string)),flow:list(flowInput),
+    guards,actuals:actuals({imported:{const:true}})},['scopes'])
 }, ['symbols','anchors'])
 export const FrameworkIR = object({
   ...common, resources: list(Resource),
@@ -224,10 +232,11 @@ const functionInput = object({...point,from:string,kind:choice('argument','decor
 export const L3Projection = fields({
   schema:{const:3}, variant:string, reasoning:Reasoning, verdict:choice('blocked','review','pass'), topology:record,
   capabilities:list(record), uncertainties:list(Uncertainty), coverage:record, diagnostics:list(record),
+  branches:object({guards,actuals:actuals({uncertaintyId:string})},['guards','actuals']),
   functionInputs:list(functionInput),
   deferredResults:list(object({...point,from:string,to:string,uncertaintyId:string,consumption:choice('sync','async','await','forward')},
     ['file','line','column','end','from','to','consumption']))
-},['functionInputs','deferredResults'])
+},['functionInputs','deferredResults','branches'])
 export const schemas = { Site, Uncertainty, ParseError, Resolution, BusinessBindings, LanguageIR, FrameworkIR, LinkedFacts,
   Manifest, SymbolHints, Reasoning, L1Model, L3Projection }
 

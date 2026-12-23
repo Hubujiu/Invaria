@@ -3,6 +3,7 @@ import { executionMatches } from '../core/approval.mjs'
 import { ensure, group, siteOf, unique } from '../core/util.mjs'
 import { pending } from './projection.mjs'
 import { pathConclusion } from './reasoning.mjs'
+import { callSite, branchSite, branchIndex, insideRange, admits, argumentsFor, branchProof, valueKey } from './branches.mjs'
 
 const resource = s => s?.kind==='state' || s?.kind==='resource'
 const keyOf = (kind,id) => kind+'\0'+id
@@ -11,10 +12,6 @@ const fileOf = id => id.split('#')[0]
 // A global union is useful at a helper's entry. On a particular path,
 // carry actual arguments only across a uniquely linked call.
 // The transfer proof is emitted by the host, never an approval or a hint.
-function callSite(s) {
-  return JSON.stringify([s.file,s.from,s.to,s.line,s.column,s.end ?? s.line])
-}
-
 const parameterKey = (owner,index)=>JSON.stringify([owner,index])
 
 function argumentIndex(p,g) {
@@ -117,9 +114,7 @@ function* alternatives(p,g,u,args) {
 // A witnessed dispatch range restricts only the first hop in the receiver.
 // Once that hop calls another function it can reach the whole callee.
 function inDispatch(ranges,site) {
-  return !ranges || ranges.some(r=>r.file===site.file &&
-    (r.line<site.line || r.line===site.line && r.column<=site.column) &&
-    (r.end>site.line || r.end===site.line && r.endColumn>site.column))
+  return !ranges || ranges.some(r=>insideRange(r,site))
 }
 
 // Returned values can be ignored. An explicit consumption scenario walks
@@ -130,7 +125,7 @@ function returnedSteps(p,g,node,visit) {
   if (!rows) return 0
   let missing = 0, calls
   for (const row of rows) {
-    if (!inDispatch(node.via?.dispatchRanges,row)) continue
+    if (!inDispatch(node.via?.dispatchRanges,row) || !admits(g.branches,node.values,node.id,row)) continue
     if (row.consumption==='forward') {
       if (!calls) {
         calls = new Map()
@@ -163,6 +158,8 @@ function returnedSteps(p,g,node,visit) {
 // arriving via a confirmed path must not consume a candidate path, or vice versa.
 function walk(p,g,roots,depth,mode,entry) {
   const reached = new Map(), tentative = new Set(), hits = new Map(), limits = new Map()
+  const branches = g.branches ??= branchIndex(p.branches)
+  const variants = new Map(), broad = new Set(roots)
   let clipped = false
   const speculative = mode==='possible' || mode==='deferred'
   const inputs = speculative && (g.argumentIndex ??= argumentIndex(p,g))
@@ -170,7 +167,8 @@ function walk(p,g,roots,depth,mode,entry) {
   // Collapse equal sets, including on cycles. A bounded candidate traversal
   // never determines completeness or changes a confirmed/negative answer.
   const contexts = new Map()
-  const queue = roots.map(id=>({id,distance:0,possible:!!entry,via:entry,returning:mode==='deferred'}))
+  const queue = roots.map(id=>({id,distance:0,possible:!!entry,via:entry,returning:mode==='deferred',
+    values:entry && argumentsFor(branches,entry)}))
   for (const root of queue) reached.set(root.id,root)
   for (const node of queue) {
     const ranges = node.via?.dispatchRanges
@@ -178,25 +176,39 @@ function walk(p,g,roots,depth,mode,entry) {
       if (edge.kind==='reference' || mode==='static' && edge.uncertaintyId) return
       const call = edge.kind==='call' || edge.kind==='consume'
       const args = call && inputs && transfer(inputs,edge,node.args)
+      const values = call && argumentsFor(branches,edge,node.values)
       let states,signature
-      if (args || edge.dispatchRanges || returning) {
+      if (values || args || edge.dispatchRanges || returning) {
         const key = keyOf(returning ? 'return' : possible,edge.to)
         if (!contexts.has(key)) contexts.set(key,new Set())
         states = contexts.get(key)
-        signature = JSON.stringify([edge.dispatchRanges,args && [...args.keys()].sort().map(i=>[i,[...args.get(i)].sort()])])
+        signature = JSON.stringify([valueKey(values),edge.dispatchRanges,
+          args && [...args.keys()].sort().map(i=>[i,[...args.get(i)].sort()])])
         if (states.has(signature)) return
-        if (states.size>=64) { clipped = true; return }
-      } else if (call && (possible ? tentative : reached).has(edge.to)) return
+        if (states.size>=64) {
+          clipped = true
+          if (!speculative) limits.set(node.id,{...node,contextLimit:true})
+          return
+        }
+      } else if (call && (possible ? tentative : broad).has(edge.to)) return
       if (node.distance>=depth) {
         // A confirmed call can still lead to an unseen candidate downstream.
         if (call || possible || mode!=='possible') limits.set(node.id,node)
         return
       }
+      edge = branchProof(branches,node,edge)
       if (call) {
-        const next = {id:edge.to,prior:node,via:edge,distance:node.distance+1,possible,args,returning}
+        const next = {id:edge.to,prior:node,via:edge,distance:node.distance+1,possible,args,returning,values}
         if (states) states.add(signature)
         else if (possible) tentative.add(edge.to)
-        else reached.set(edge.to,next)
+        else broad.add(edge.to)
+        if (!possible) {
+          if (!reached.has(edge.to)) reached.set(edge.to,next)
+          else if (branches) {
+            if (!variants.has(edge.to)) variants.set(edge.to,[reached.get(edge.to)])
+            variants.get(edge.to).push(next)
+          }
+        }
         queue.push(next)
       } else if (possible===speculative) {
         const key = keyOf(edge.kind,edge.to)
@@ -207,20 +219,26 @@ function walk(p,g,roots,depth,mode,entry) {
       unmatched += returnedSteps(p,g,node,visit)
       continue
     }
-    for (const e of g.outgoing.get(node.id) ?? []) if (inDispatch(ranges,e)) visit(e,node.possible)
+    for (const e of g.outgoing.get(node.id) ?? [])
+      if (inDispatch(ranges,e) && admits(branches,node.values,node.id,e)) visit(e,node.possible)
     if (speculative) for (const u of g.byCaller.get(node.id) ?? []) {
-      if (!inDispatch(ranges,u.site)) continue
+      if (!inDispatch(ranges,u.site) || !admits(branches,node.values,node.id,u.site)) continue
       if (pending(u) && u.evidence.flow?.truncated && !u.evidence.flow.previewOnly) clipped = true
       for (const e of alternatives(p,g,u,node.args)) visit(e,true)
     }
   }
-  return {reached,hits,limits,clipped,unmatched}
+  function at(id,site) {
+    const node = reached.get(id)
+    if (node && admits(branches,node.values,id,site)) return node
+    return variants.get(id)?.find(n=>admits(branches,n.values,id,site))
+  }
+  return {reached,hits,limits,clipped,unmatched,at}
 }
 
 // Relate findings to their exact reachable write, including violations that
 // did not happen to be on the shortest path. Multiple resources can share a
 // call site. The entity and reviewed edge must agree as well as the location.
-function ownership(p,reached,depth) {
+function ownership(p,reachable,depth) {
   const invalid = new Set(p.diagnostics.filter(d=>d.rule==='BINDING').map(d=>d.entity))
   const byId = new Map(p.entities.filter(e=>!invalid.has(e.id)).map(e=>[e.id,e]))
   const entities = new Map()
@@ -234,13 +252,13 @@ function ownership(p,reached,depth) {
     const binding = byId.get(d.entity)?.binding
     if (!binding) continue
     if (d.rule==='OWNER_WRITE') {
-      writes ??= new Set(p.accesses.filter(a=>a.kind==='write' && reached.get(a.from)?.distance<depth)
+      writes ??= new Set(p.accesses.filter(a=>a.kind==='write' && reachable(a.from,a)?.distance<depth)
         .map(a=>at(a,a.binding)))
       if (!writes.has(at(d,binding))) continue
     } else if (d.rule==='ENTRY_SCOPE') {
       const {calls,write} = d.shorterPath ?? d.path
       const first = p.calls[calls[0]] ?? p.accesses[write]
-      const source = reached.get(first.from)
+      const source = reachable(first.from,first)
       if (!source || source.distance+calls.length>=depth) continue
     } else continue
     if (!diagnostics.has(binding)) diagnostics.set(binding,[])
@@ -266,7 +284,7 @@ function collect(p,g,start,depth) {
       frontiers.push({node:reached.get(root),gap:{kind:'deferred-result',...edge}})
   }
   for (const u of p.uncertainties) {
-    const node = reached.get(u.enclosing)
+    const node = confirmed.at(u.enclosing,u.site)
     if (node) (pending(u)?frontiers:assumptions).push({node,u})
   }
   const errors = group(p.diagnostics.filter(d=>d.rule==='PARSE_ERROR'),d=>d.file)
@@ -276,11 +294,11 @@ function collect(p,g,start,depth) {
     for (const d of errors.get(file) ?? []) frontiers.push({node,gap:{id:d.id,kind:'parse-error',...siteOf(d)}})
     errors.delete(file)
   }
-  for (const node of limits.values()) frontiers.push({node,gap:{kind:'depth-limit',from:node.id}})
+  for (const node of limits.values()) frontiers.push({node,gap:{kind:node.contextLimit?'context-limit':'depth-limit',from:node.id}})
   // The shortest effective path may use a reviewed shortcut. A second BFS
   // preserves a longer, purely static proof inside the same depth budget.
   const direct = assumptions.some(({u})=>u.status==='resolved') ? walk(p,g,roots,depth,'static') : confirmed
-  return {start,roots,depth,confirmed,direct,frontiers,assumptions,...ownership(p,reached,depth)}
+  return {start,roots,depth,confirmed,direct,frontiers,assumptions,...ownership(p,confirmed.at,depth)}
 }
 
 function pathTo(node,step) {
@@ -362,6 +380,7 @@ export function effectQuery(p,g,args,page,brief) {
   } else if (view!=='confirmed') rows = index[view]
   const result = page(rows,args)
   const step = e=>({...brief(e),...(e.plugin && {plugin:e.plugin}),...(e.method && {method:e.method}),
+    ...(e.conditions && {conditions:e.conditions}),
     ...(e.dispatchRanges && {dispatchRanges:e.dispatchRanges}),
     ...(e.consumption && {consumption:e.consumption}),...(e.argumentSite && {argumentSite:e.argumentSite}),
     ...(e.provenance==='candidate' && {status:e.status,...(e.actor && {actor:e.actor})})})
@@ -384,5 +403,6 @@ export function effectQuery(p,g,args,page,brief) {
 
 // The offline map embeds these same functions, without serializing a graph
 // or a list of paths per entry into each projection.
-export const effectKernel = {resource,keyOf,fileOf,missingSource,callSite,parameterKey,argumentIndex,transfer,executionMatches,alternatives,inDispatch,returnedSteps,walk,
+export const effectKernel = {resource,keyOf,fileOf,missingSource,callSite,branchSite,branchIndex,insideRange,admits,argumentsFor,branchProof,valueKey,
+  parameterKey,argumentIndex,transfer,executionMatches,alternatives,inDispatch,returnedSteps,walk,
   ownership,collect,pathTo,boundary,effect,effectQuery}

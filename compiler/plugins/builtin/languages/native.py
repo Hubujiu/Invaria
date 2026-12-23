@@ -19,8 +19,9 @@ def parse(data, profile):
     for file, scopes in graph['scopes'].items():
         if scopes:
             by_file[file]['syntax'] = {'scopes': scopes}
-    for row in graph.get('flow', ()):
-        by_file[row['file']]['syntax'].setdefault('flow', []).append(row)
+    for field in ('flow', 'guards', 'actuals'):
+        for row in graph.get(field, ()):
+            by_file[row['file']]['syntax'].setdefault(field, []).append(row)
     for owner, targets in graph['dependencies'].items():
         syntax = by_file[owner.split('#',1)[0]].get('syntax')
         if syntax and owner in syntax['scopes']:

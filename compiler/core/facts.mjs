@@ -1,6 +1,7 @@
 import { ensure, group, unique, bySite, position, digest, hash, compare, siteOf, canonical, isObject } from './util.mjs'
 import { lineIndex, excerpt } from './snapshot.mjs'
 import { bindValueFlow } from './value-flow.mjs'
+import { bindBranches, checkBranches } from './branches.mjs'
 import { Site, Uncertainty, Resource, validate, LanguageIR, FrameworkIR, LinkedFacts } from './schema.mjs'
 
 const types = { language:LanguageIR, framework:FrameworkIR, linker:LinkedFacts }
@@ -169,6 +170,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
       (argumentSite.line>step.line || argumentSite.column>=step.column),id + ': argument outside operation')
   }
   for (const access of data.accesses ?? []) checkArgument(access,access.argumentSite)
+  if (data.syntax) checkBranches(data.syntax,symbols,index,id)
   for (const step of data.syntax?.flow ?? []) {
     index.check(step)
     const owner = symbols.get(step.from)
@@ -627,5 +629,6 @@ export function sealFacts(facts,language) {
     counts.set(u.id,n+1)
     u.id = 'unc_' + digest([u.id,n]).slice(0,16)
   }
+  bindBranches(facts,language,symbols)
   return canonical(facts)
 }
