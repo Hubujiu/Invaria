@@ -178,21 +178,21 @@ export function bindValueFlow(facts,language,dependency,observe) {
   }
   let allFiles
   const cached = new Map()
-  function follow(value,role,operation,method,consumption,direct) {
+  function follow(value,role,operation,method,consumption,direct,alternatives) {
     const observed = !!operation, domain = operation?.resourceKind
     // A backwards worklist terminates on cycles and does not enumerate paths.
     // A bounded preview can never confer completeness. If traversal itself
     // overflows, any source change must invalidate a decision about the site.
-    const cacheKey = stable([value,role,observed,domain,method,consumption,direct])
+    const cacheKey = stable([value,role,observed,domain,method,consumption,direct,alternatives])
     if (cached.has(cacheKey)) return cached.get(cacheKey)
-    const visited = new Set([stable(value)]), targets = new Set(), origins = new Set(), steps = [], evidence = []
-    const queue = [value], receivers = new Set()
+    const queue = [value,...(alternatives ?? [])], receivers = new Set()
+    const visited = new Set(queue.map(v=>stable(v))), targets = new Set(), origins = new Set(), steps = [], evidence = []
     let truncated = false, declared = false, delayed = false, awaited = false
     // Only an unbroken chain of actual argument transfers can refine a
     // particular invocation. Each parameter must retain its incoming value.
     // An input can be a declared receiver candidate, but the call passing it
     // must be independently linked. Never promote a candidate to a fact.
-    let parameter = !!value.stable && !consumption
+    let parameter = !!value.stable && !consumption && !alternatives
     for (const current of queue) {
       const id = resolve(sourceId(current),current.imported)
       if (!id) continue
@@ -302,7 +302,8 @@ export function bindValueFlow(facts,language,dependency,observe) {
     const ids = unique(targets), providers = unique(origins)
     // The dependency graph can only visit providers included in the stored
     // evidence. An omitted provider may itself import a changed helper.
-    const proof = digest([value,role,...(domain?[domain]:[]),...(consumption?[consumption]:[]),...(awaited?['await']:[]),
+    const proof = digest([value,role,...(alternatives ? [alternatives] : []),
+      ...(domain?[domain]:[]),...(consumption?[consumption]:[]),...(awaited?['await']:[]),
       evidence,providers.map(signature),ids.map(signature),
       truncated || providers.length>128 ? (allFiles ??= digest([...files].sort(([a],[b])=>compare(a,b)))) : null])
     const result = {role,open:true,targets:ids,origins:providers.slice(0,128),digest:proof,steps,
@@ -340,14 +341,16 @@ export function bindValueFlow(facts,language,dependency,observe) {
     if (u.evidence.candidateSetClosed || !['call','access','resource'].includes(u.subject.kind) ||
         u.subject.effectBound==='may-escape' || u.subject.evaluation) continue
     let matches = uses.get(location(u.enclosing,u.site))
-    if (matches && u.reason.expression) {
-      const sha = hash(u.reason.expression)
+    if (matches) {
+      // Chained expressions can share a line, column and final line. A
+      // parser-supplied discriminator requires a matching expression.
+      const sha = u.reason.expressionHash ?? (u.reason.expression && hash(u.reason.expression))
       matches = matches.filter(m=>!m.expressionHash || m.expressionHash===sha)
     }
     if (matches?.length!==1) continue
-    const [{kind,value,method,direct}] = matches
+    const [{kind,value,method,direct,alternatives}] = matches
     if (u.subject.kind==='resource' && kind!=='invoke') continue
-    const flow = follow(value,kind,undefined,method,undefined,direct)
+    const flow = follow(value,kind,undefined,method,undefined,direct,alternatives)
     if (flow) u.evidence.flow = flow
   }
   for (const {row,plugin} of operations) {

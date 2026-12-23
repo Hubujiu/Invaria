@@ -173,8 +173,13 @@ export function normalize(plugin, raw, index, symbols, variant) {
       }
     }
     invalid(consumes || step.expression===undefined && !step.scopeDigest,id + ': invalid consumption site')
-    if (step.value.owner) {
-      const source = symbols.get(step.value.owner)
+    if (step.alternatives) {
+      invalid(!step.operation && !step.channel && ['invoke','receiver'].includes(step.kind) &&
+        step.alternatives.every(value=>!value.literal && !value.protocol && digest(value)!==digest(step.value)),
+        id + ': alternatives require distinct values for one open use')
+    }
+    for (const value of [step.value,...(step.alternatives ?? [])]) if (value.owner) {
+      const source = symbols.get(value.owner)
       invalid(source?.kind==='function' && source.file===step.file,id + ': unknown parameter owner')
     }
     invalid(!step.value.literal || step.operation?.resourceKind && step.operation.certainty==='open',
@@ -302,7 +307,7 @@ export function evidenceDigest(u, supplemental, symbols, structural=!!u.astDiges
   }
   // expression is an excerpt, including comments and whitespace. When
   // syntax is available its tokens are already covered by the scope digest.
-  const {expression,...reason} = u.reason
+  const {expression,expressionHash,...reason} = u.reason
   // Macro origin and spelling may move with the definition. Clang scopes
   // include the macro tokens and expanded cursor tree independently of line.
   const location = site => structural && u.evidence.expansionDigest ? [site?.file,u.evidence.expansionDigest] : site

@@ -31,7 +31,8 @@ const subject = fields({
   evaluation:string, receiverSymbol:string, viaModule:string,
   possibleTargets:{...list(string),uniqueItems:true},dispatchFiles:{...list(string),uniqueItems:true}
 }, ['targetSymbol','resourceName','targetFile','possibleTargets','dispatchFiles','parameter','evaluation','receiverSymbol','viaModule'])
-const reason = fields({ code: string, summary: string, expression: { type: 'string' } }, ['expression'])
+const reason = fields({ code: string, summary: string, expression: { type: 'string' },expressionHash:sha },
+  ['expression','expressionHash'])
 const candidate = fields({ ...point, name: string, symbolId: string }, ['symbolId','end'])
 // Value transfers are syntax, not calls. A parameter belongs to the declaring
 // function even when a nested closure uses it. Import keys are rebound after
@@ -54,6 +55,7 @@ const transferFields = {...point,from:string,kind:transfer,to:string,index:{anyO
 const valueOperation = object({kind:choice('read','write'),method:string,certainty:choice('direct','open'),
   expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,resourceKind},['kind','method','certainty'])
 const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,method:string,
+  alternatives:{...list(flowValue),minItems:1,maxItems:15,uniqueItems:true},
   expression:{type:'string',maxLength:360},scopeDigest:sha,
   imported:boolean,direct:{const:true},expressionHash:sha,operation:valueOperation},
   ['file','line','column','from','kind','value'])
