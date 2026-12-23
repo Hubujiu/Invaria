@@ -117,3 +117,47 @@ test('untracked literals and a duplicate local function name never manufacture a
     assert(results.some(r=>r.from===file+'#select' && r.value.symbol===file+'#get'))
   }
 })
+
+for (const lang of ['js','ts','py']) {
+  test(lang+' links a literal alternative across modules without assigning it a sibling resource',async()=>{
+    const py=lang==='py', file='src/main.'+lang, other='src/other.'+lang
+    const outside=expr=>py?'def fallback(): return '+expr:'export function fallback(){return '+expr+'}'
+    const inner=py?`from os.path import join
+from other import fallback
+right='right'
+def choose(flag):
+    if flag: return fallback()
+    return join(right,'leaf')
+def use(flag): open(choose(flag),'w')`:`import {join} from 'node:path'
+import {writeFileSync} from 'node:fs'
+import {fallback} from './other'
+const right='right'
+function choose(flag){if(flag)return fallback();return join(right,'leaf')}
+export function use(flag){writeFileSync(choose(flag),'')}`
+    const none=outside(py?'None':'null')
+    await fixture({[file]:inner,[other]:none},async(root,put)=>{
+      const ask=(op,args={})=>pool.run(()=>bus.dispatch(op,args,{root}))
+      async function scan(code) {
+        if (code) put({[other]:code})
+        const edit=await ask('sync')
+        const {facts}=await ask('facts')
+        assert.equal(edit.factsSha,(await ask('sync',{full:true})).factsSha)
+        return {edit,u:issue(facts)}
+      }
+      const first=await scan()
+      const decide={id:first.u.id,rationale,kind:'write',binding:file+'#right::directory'}
+      assert(!first.u.evidence.flow.inputGaps)
+      await ask('uncertainty resolve',decide)
+      const {edit,u}=await scan(outside("'elsewhere'"))
+      assert(edit.stale.includes(first.u.id))
+      assert.deepEqual(u.evidence.flow.targets,[decide.binding])
+      assert.deepEqual(u.evidence.flow.inputGaps.map(g=>[g.kind,g.owner]),[['result',other+'#fallback']])
+      await assert.rejects(ask('uncertainty resolve',decide),{code:'INVALID_RESOLUTION'})
+      const {items:[{context}]}=await ask('bindings context',{ids:[u.id]})
+      assert(context.sources.some(s=>s.symbol===other+'#fallback'))
+      const restored=await scan(none)
+      assert.equal(restored.edit.factsSha,first.edit.factsSha)
+      assert.equal((await ask('effects',{start:file+'#use',kind:'write',view:'confirmed'})).total,0)
+    })
+  })
+}

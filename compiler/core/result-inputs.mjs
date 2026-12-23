@@ -104,3 +104,33 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
   }
   return {operand,select}
 }
+
+// A lexer need not know if a returned expression competes with an
+// identifiable resource. Do this once after linking imports and re-exports.
+// First find wrappers of known values, then every alternative of those
+// wrappers. A cycle without an origin cannot invent a return or a target.
+export function markReturnGaps(language,results,resolve) {
+  const sites=[]
+  for (const {ir} of language.values())
+    for (const row of ir.syntax?.untrackedReturns ?? []) sites.push(row)
+  if (!sites.length) return
+  const known=new Set(),parents=new Map(),children=new Map()
+  function link(index,from,to) {
+    if (!index.has(from)) index.set(from,[])
+    index.get(from).push(to)
+  }
+  for (const [from,rows] of results) for (const {value} of rows) {
+    if (value.unknown) continue
+    if (!value.result) known.add(from)
+    else {
+      const source=resolve(value.result,value.imported)
+      if (!source) continue
+      link(parents,source,from)
+      link(children,from,source)
+    }
+  }
+  for (const index of [parents,children])
+    for (const owner of known) for (const next of index.get(owner) ?? []) known.add(next)
+  for (const site of sites) if (known.has(site.from))
+    link(results,site.from,{...site,kind:'result',value:{unknown:true}})
+}

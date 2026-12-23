@@ -49,6 +49,7 @@ export function checkBranches(syntax,symbols,index,plugin) {
       'PLUGIN_CONTRACT',plugin+': invalid imported argument target')
   }
   for (const row of syntax.actuals ?? []) checkCall(row)
+  for (const row of syntax.untrackedReturns ?? []) scope(row,false)
   for (const row of syntax.callShapes ?? []) {
     checkCall(row)
     ensure(Number.isSafeInteger(row.positional) && !row.absent?.some(i=>i>=row.positional),

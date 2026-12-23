@@ -76,7 +76,6 @@ class Transfers:
         self.awaited_calls = set()
         self.saved_calls = None
         self.instance = False
-        self.missing_results = []
         self.uses = Uses(self)
 
     def receiver(self, declaration):
@@ -372,10 +371,7 @@ class Transfers:
             else:
                 value = self.value(expr)
                 if not value and expr is not None and not (isinstance(expr,ast.Constant) and expr.value is None):
-                    root = self.scope
-                    while root.parent:
-                        root = root.parent
-                    root.flow.missing_results.append((self.scope.caller,expr))
+                    self.syntax.setdefault('untrackedReturns', []).append({**self.at(expr), 'from': self.scope.caller})
                 single = value and not value.get('awaited') and expr is n.value and self.node.body == [n] and (
                     value.get('owner') == self.scope.caller and value.get('stable')
                     or value.get('result') and isinstance(expr, ast.Call))
@@ -384,31 +380,3 @@ class Transfers:
                 if isinstance(expr, ast.Call):
                     key = sha256(self.scope.scope.src.expr(expr)[:360].encode()).hexdigest()
                     self.emit(expr, 'result', dict(invocation=key))
-
-    def finish(self):
-        """Keep a missing return arm only where a tracked sibling can reach the same consumer."""
-        if not self.missing_results:
-            return
-        known, parents, children = set(), {}, {}
-        for row in self.rows:
-            value = row['value']
-            if row['kind'] != 'result' or 'invocation' in value:
-                continue
-            owner = row['from']
-            if 'result' not in value or value.get('imported'):
-                known.add(owner)
-            else:
-                parents.setdefault(value['result'], []).append(owner)
-                children.setdefault(owner, []).append(value['result'])
-        # Discover wrappers of real origins first. Then visit their other
-        # return arms, including local helpers returning only opaque values.
-        for graph in (parents, children):
-            pending = list(known)
-            for owner in pending:
-                for target in graph.get(owner, ()):
-                    if target not in known:
-                        known.add(target)
-                        pending.append(target)
-        for owner, expr in self.missing_results:
-            if owner in known:
-                self.rows.append({**self.at(expr), 'from': owner, 'kind': 'result', 'value': {'unknown': True}})

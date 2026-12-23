@@ -226,6 +226,7 @@ export const LanguageIR = object({
   anchors: list(Anchor), dependencies: list(string),
   skipped: list(Site), surface: {}, engine: string,
   syntax: object({scopes:dictionary(sha),dependencies:dictionary(list(string)),flow:list(flowInput),
+    untrackedReturns:list(object({...point,from:string},[...Object.keys(point),'from'])),
     callShapes:list(object({...point,from:string,to:string,imported:{const:true},positional:slot,
       keywords:{...list(string),minItems:1,uniqueItems:true},absent:{...list(slot),minItems:1,uniqueItems:true}},
       [...Object.keys(point),'from','to','positional'])),

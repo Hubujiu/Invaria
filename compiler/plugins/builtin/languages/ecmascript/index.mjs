@@ -398,6 +398,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     }
   }
   if (flow.rows.length) ir.syntax.flow = flow.rows
+  if (flow.untrackedReturns.length) ir.syntax.untrackedReturns = flow.untrackedReturns
   branches.finish(ir.syntax)
   ir.dependencies = [...dependencies]
   return ir

@@ -6,7 +6,7 @@ import { guardDispatch } from './dispatch.mjs'
 import { memberLineage, instanceInputs } from './lineage.mjs'
 import { projectedWrites } from './import-writes.mjs'
 import { inputCoverage } from './input-coverage.mjs'
-import { resultInputs } from './result-inputs.mjs'
+import { resultInputs, markReturnGaps } from './result-inputs.mjs'
 import { defaultInputs } from './default-inputs.mjs'
 
 // A value graph and a call graph answer different questions. A function
@@ -217,6 +217,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     } else if (kind==='result') push(results,from,row)
   }
   if (functionInputs.length) facts.functionInputs = functionInputs.sort(bySite)
+  markReturnGaps(language,results,resolve)
   const resumes = consumers.length && (deferred || inputs.some(r=>r.channel==='iterator'))
   if (!replacements.length && !operations.length && !resumes && (!uses.size || !facts.uncertainties.length)) return
   const files = new Map(facts.files.map(({file,hash})=>[file,hash]))
