@@ -95,14 +95,20 @@ class FieldIndex:
                 shape = self.go.describe(typ, package, imports, hidden)
             if shape[0] in ('file', 'string', 'map', 'slice', 'pointer_array') or shape[0] in CHANNELS:
                 self.results[target] = shape
+        shadowed_make = {package for target, (fn, package, _) in functions.items()
+                         if fn.type == 'function_declaration' and g.ids[target]['name'] == 'make'}
+        shadowed_make.update(package for target, (_, package, _) in self.globals.items()
+                             if g.ids[target]['name'] == 'make')
         for target, (decl, package, imports) in self.globals.items():
             evidence = []
             shape = self.go.global_shape(decl, package, imports, g.ids[target]['name'], evidence)
             self.families[target], self.shapes[target] = shape[0], shape
             if shape[0] in CHANNELS:
                 initial = self.go.initializer(decl, g.ids[target]['name'])
-                if not initial or initial.type != 'call_expression' or text(field(initial, 'function')) != 'make' or \
-                        'make' in imports or '.' in imports or (*package, 'make') in self.go.specs:
+                args = arguments(initial) if initial and initial.type == 'call_expression' else []
+                if len(args) not in (1, 2) or text(field(initial, 'function')) != 'make' or \
+                        'make' in imports or '.' in imports or (*package, 'make') in self.go.specs or \
+                        package in shadowed_make or self.go.describe(args[0], package, imports, ())[0] not in CHANNELS:
                     self.go.channels.unallocated.add(target)
             if shape[0] in CHANNELS and evidence:
                 scopes = g.data['scopes'][g.ids[target]['file']]

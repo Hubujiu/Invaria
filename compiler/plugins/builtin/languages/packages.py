@@ -478,6 +478,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             if n.type in ('type_spec', 'type_alias'):
                 uses.hidden.add(text(field(n, 'name')))
             elif n.type in ('send_statement', 'unary_expression', 'range_clause', 'return_statement',
+                             'receive_statement', 'assignment_statement',
                              'call_expression', 'go_statement'):
                 uses.go.channels.observe(uses, n, at, builtin)
         if n.type in ('variable_declarator','resource','short_var_declaration','var_spec','const_spec') or n.type in LOCAL_TYPES:

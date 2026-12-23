@@ -2,8 +2,9 @@
 from collections import defaultdict
 
 from package_flow import emit, unwrap
+from package_go_delivery import delivery, message, selected
 from package_go_state import package_target
-from syntax import field, first, text, walk
+from syntax import field, first, text
 
 
 CHANNELS = frozenset(('channel', 'send_only', 'receive_only'))
@@ -16,87 +17,16 @@ def direction(typ):
     return 'send_only' if '<-' in tokens else 'channel'
 
 
-def statements(node):
-    return [c for c in node.named_children if 'comment' not in c.type and c.type != 'empty_statement']
-
-
-def entry_receive(uses, node, builtin):
-    """Never expose an unrelated select arm or operations preceding a receive.
-
-    A call candidate enters the whole function, not a slice of its CFG. Limit
-    hints to an initial top-level receive or range, possibly preceded by local
-    construction. Other receive sites still leave the boundary open.
-    """
-    # Saving a closure containing a receive does not schedule its body.
-    parent = uses.fn
-    while parent:
-        if parent.type == 'func_literal' and (parent.parent.type != 'call_expression' or
-                                               field(parent.parent, 'function') != parent):
-            return False
-        parent = parent.parent
-    stmt = node.parent
-    if node.type == 'range_clause':
-        if stmt.type != 'for_statement':
-            return False
-    elif stmt.type == 'expression_list' and stmt.named_child_count == 1:
-        stmt = stmt.parent
-        if stmt.type != 'short_var_declaration' or field(stmt, 'right') != node.parent:
-            return False
-    elif stmt.type != 'expression_statement':
-        return False
-    direct = stmt
-    if stmt.parent.type == 'labeled_statement':
-        stmt = stmt.parent
-    if stmt.parent.type != 'statement_list' or stmt.parent.parent != field(uses.fn, 'body'):
-        return False
-    body = statements(stmt.parent)
-    index = body.index(stmt)
-    for prior in body[:index]:
-        if prior.type not in ('short_var_declaration', 'var_declaration'):
-            return False
-        for n in walk(prior):
-            if n.type in ('selector_expression', 'index_expression', 'func_literal', 'unary_expression'):
-                return False
-            if n.type == 'identifier' and package_target(uses, n):
-                return False
-            if n.type == 'call_expression':
-                name = text(field(n, 'function'))
-                if name not in ('make', 'new') or not builtin(uses, name, n):
-                    return False
-    tail = body[index+1:]
-    if node.type == 'range_clause':
-        # Finishing a range requires closure or a separate exit. The tail
-        # is not evidence of what handling one ordinary send can do.
-        if tail:
-            return False
-        tail = [field(direct, 'body')]
-    elif direct.type == 'short_var_declaration':
-        names = statements(field(direct, 'left'))
-        if len(names) == 2:
-            # A closed channel can select !ok. An entire-function hint
-            # is only suitable for an unambiguous positive delivery arm.
-            guard = tail[0] if len(tail) == 1 else None
-            if not guard or guard.type != 'if_statement' or field(guard, 'initializer') or \
-                    field(guard, 'alternative') or text(unwrap(field(guard, 'condition'))) != text(names[1]):
-                return False
-            tail = [field(guard, 'consequence')]
-    for part in tail:
-        for n in walk(part):
-            if n.type in ('select_statement', 'if_statement', 'expression_switch_statement',
-                          'type_switch_statement', 'range_clause') or \
-                    n.type == 'unary_expression' and text(field(n, 'operator')) == '<-':
-                return False
-    return True
-
-
 class Channels:
     def __init__(self):
         self.locals = {}
-        self.receivers = defaultdict(set)
+        self.receivers = []
+        self.receives = set()
         self.sends = []
         self.launches = []
         self.waits = set()
         self.unallocated = set()
+        self.replacements = set()
 
     def local(self, uses, block, name, typ, value):
         # A copy can establish that "range" is a channel receive. It cannot
@@ -138,9 +68,39 @@ class Channels:
                 return uses.families.get(target), target
         return None, None
 
+    def replacement(self, uses, n):
+        """Only the declaration matters when invalidating a field hypothesis."""
+        target = unwrap(n)
+        if not target:
+            return
+        if target.type == 'selector_expression':
+            ref = uses.reference(target)
+            member = ref[0] if ref else uses.go.local_member(uses, field(target, 'operand'), text(field(target, 'field')))
+            if uses.families.get(member) in CHANNELS:
+                self.replacements.add((member, uses.caller))
+        elif target.type == 'unary_expression' and text(field(target, 'operator')) == '*':
+            base = unwrap(field(target, 'operand'))
+            if not base or base.type != 'identifier':
+                return
+            row = uses.local(text(base), base)
+            owner = uses.owner if uses.receiver(base) else row and uses.go.instances.get((row.block, text(base)))
+            for members in uses.go.members.get(owner, {}).values():
+                for member in members:
+                    if uses.families.get(member.target) in CHANNELS:
+                        self.replacements.add((member.target, uses.caller))
+
     def observe(self, uses, n, at, builtin):
         g = uses.g
         site = {**at, 'from': uses.caller}
+        if n.type == 'assignment_statement' or n.type in ('range_clause', 'receive_statement') and \
+                any(c.type == '=' for c in n.children):
+            for target in field(n, 'left').named_children:
+                self.replacement(uses, target)
+            if n.type != 'range_clause':
+                return
+        if n.type == 'unary_expression' and text(field(n, 'operator')) == '&':
+            self.replacement(uses, field(n, 'operand'))
+            return
         if n.type == 'go_statement':
             if not first(n, 'call_expression'):
                 g.problem(site, 'Unresolved Go goroutine launch', 'unmodeled-boundary')
@@ -168,7 +128,9 @@ class Channels:
             site.update(g.loc(uses.file, arrow.start_byte, n.end_byte))
             if category in CHANNELS and symbol:
                 g.depend(uses.caller, symbol)
-            self.sends.append((site, symbol if category == 'channel' else None))
+            target = symbol if category == 'channel' else None
+            tags = message(uses, field(n, 'value')) if target else {}
+            self.sends.append((site, target, tags))
             uses.go.state.calls[uses.caller].append((n, None))
             return
         if n.type == 'range_clause':
@@ -185,8 +147,9 @@ class Channels:
         else:
             return
         self.waits.add(uses.caller)
-        if category == 'channel' and symbol and entry_receive(uses, n, builtin):
-            self.receivers[symbol].add(uses.caller)
+        self.receives.add(n)
+        if category == 'channel' and symbol:
+            self.receivers.append((symbol, uses, n, builtin))
         if category in CHANNELS and symbol:
             g.depend(uses.caller, symbol)
         uses.go.state.calls[uses.caller].append((n, None))
@@ -198,8 +161,11 @@ class Channels:
         # outside either caller. Rely on resolved writes, not the spelling
         # of a possibly shadowed local. The channel retains the dependencies
         # so a later edit to the writer also invalidates an existing review.
-        symbols = {symbol for _, symbol in self.sends if symbol}
+        symbols = {symbol for _, symbol, _ in self.sends if symbol}
         unstable = set(self.unallocated)
+        for symbol, owner in self.replacements:
+            unstable.add(symbol)
+            g.depend(symbol, owner)
         for row in g.data['accesses']:
             symbol = row['binding']
             if symbol in symbols and (row['kind'] == 'write' or row.get('method') == '&'):
@@ -220,21 +186,43 @@ class Channels:
                 for target in targets:
                     if target:
                         g.depend(caller, target)
-        for site, symbol in self.sends:
+        # Resolve case labels after the entire scope has been visited, so a
+        # shadow introduced between a receive and its switch is visible.
+        by_symbol = defaultdict(lambda: defaultdict(list))
+        for symbol, uses, node, builtin in self.receivers:
+            if symbol in symbols and symbol not in unstable:
+                plan = delivery(uses, node, builtin)
+                if plan is not None:
+                    by_symbol[symbol][uses.caller].append(plan)
+        for site, symbol, tags in self.sends:
             proof = {}
             summary = 'Go channel send does not establish receipt or completion'
             if symbol in unstable:
                 summary += '. No stable allocated channel is known for this declaration'
             elif symbol:
-                receivers = self.receivers.get(symbol, set())
+                receivers = by_symbol.get(symbol, {})
                 # Avoid a quadratic preview with many producers and consumers.
                 # Too many matches give no usable hint, never a closed set.
                 if len(receivers) > 64:
                     summary += '. Receiver candidates omitted because the search limit was exceeded'
                 elif receivers:
-                    dest = receivers - {site['from']}
-                    proof['candidates'] = [{k: g.ids[key][k] for k in ('file', 'line', 'column', 'end', 'name')}
-                                           for key in sorted(dest)]
-                    for key in dest:
-                        g.depend(site['from'], key)
+                    dest, windows = [], []
+                    for target, plans in sorted(receivers.items()):
+                        if target == site['from']:
+                            continue
+                        ranges = selected(plans, tags)
+                        if ranges is None:
+                            continue
+                        dest.append(target)
+                        if ranges:
+                            windows.append(dict(target=target, ranges=ranges))
+                    if windows and len(dest) > 16:
+                        summary += '. Receiver ranges omitted because the search limit was exceeded'
+                    else:
+                        proof['candidates'] = [{k: g.ids[key][k] for k in ('file', 'line', 'column', 'end', 'name')}
+                                               for key in dest]
+                        if windows:
+                            proof['dispatchWindows'] = windows
+                        for key in dest:
+                            g.depend(site['from'], key)
             g.problem({**site, 'proof': proof}, summary, 'unmodeled-boundary')

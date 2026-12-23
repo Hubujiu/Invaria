@@ -355,3 +355,183 @@ test('Go assignments to a different channel and a shadow do not invalidate deliv
     assert.deepEqual(targets(issues(changed.facts,entry('Send'))[0]),[worker('Take')])
     assert.equal((await effects(entry('Send'),types+'#N')).truth,'true')
   }))
+
+const delivery={
+  [api]:`package shop
+var Jobs=make(chan int)
+var Other=make(chan int)
+func Send(){ Jobs <- 1 }
+func Alternate(){ Other <- 2 }
+func Both(){ Send(); Alternate() }
+`,
+  [service]:`package shop
+var Work,Selected,Positive,Survived,Closed,Idle,Elsewhere,Done int
+func Drain(){ for v:=range Jobs { Work+=v }; Closed++ }
+func Choose(){ /* 🚲 */ select { case <-Jobs: Selected++; case <-Other: Elsewhere++; default: Idle++ }; Done++ }
+func Handle(){ _,ok:=<-Jobs; if ok { Positive++ } else { Closed++ }; Done++ }
+func Leave(){ _,ok:=<-Jobs; if !ok { Closed++; return }; Survived++ }
+func ClosedOnly(){ _,ok:=<-Jobs; if !ok { Closed++ } }
+`
+}
+
+test('Go delivery ranges include the active arm and exclude closure, competing select arms and cleanup',()=>
+  scan(delivery,async(f,{run,effects})=>{
+    const sender=entry('Send'), other=entry('Alternate'), choose=worker('Choose')
+    const [send]=issues(f,sender)
+    assert.deepEqual(targets(send),['Choose','Drain','Handle','Leave'].map(worker))
+    assert.equal(send.evidence.dispatchWindows.length,4)
+    const exact=send.evidence.dispatchWindows.find(w=>w.target===choose).ranges
+    const line=delivery[service].split('\n')[3]
+    const column=line.indexOf('Selected++')+1
+    assert.deepEqual(exact,[{file:service,line:4,column,end:4,endColumn:column+'Selected++'.length}])
+    for (const [start,names] of [[sender,['Work','Selected','Positive','Survived']],
+      [other,['Elsewhere']],[entry('Both'),['Work','Selected','Positive','Survived','Elsewhere']]]) {
+      const found=await effects(start,undefined,'write','possible')
+      open(found)
+      assert.deepEqual(found.items.map(item=>item.binding).sort(),names.map(worker).sort())
+      for (const hit of found.items) assert(hit.path.some(edge=>edge.dispatchRanges))
+      assert.equal((await effects(start,undefined)).total,0)
+    }
+    assert.equal((await effects(choose,worker('Idle'))).staticTruth,'true')
+    await assert.rejects(run('uncertainty resolve',{id:send.id,to:choose,rationale:'A single arm cannot confirm a whole call.'}),
+      {code:'INVALID_RESOLUTION'})
+  }))
+
+const packets={
+  [types]:`package shop
+type Action int
+const(
+    enable Action=iota
+    pause
+    erase
+)
+type Packet struct { key Action; id int }
+var Jobs=make(chan Packet,8)
+`,
+  [api]:`package shop
+func Enable(){ Jobs <- Packet{key:enable,id:1} }
+func Pause(){ Jobs <- Packet{id:2,key:pause} }
+func Unknown(k Action){ Jobs <- Packet{key:k} }
+func Shadow(){ enable:=pause; Jobs <- Packet{key:enable} }
+func Omitted(){ Jobs <- Packet{id:7} }
+`,
+  [service]:`package shop
+var Writes,Pauses,Removals,Idle,Exit int
+func record(){ Writes++ }
+func Worker(){
+  for msg:=range Jobs {
+    switch msg.key {
+    case enable: record()
+    case pause: Pauses++
+    case erase: Removals++
+    default: Idle++
+    }
+  }
+  Exit++
+}
+`
+}
+
+test('Go explicit message tags choose matching handler statements without confirming delivery',()=>
+  scan(packets,async(f,{run,refresh,effects})=>{
+    const send=entry('Enable'),[issue]=issues(f,send)
+    assert.deepEqual(targets(issue),[worker('Worker')])
+    const candidates=start=>effects(start,undefined,'write','possible')
+    const active=await candidates(send)
+    open(active)
+    assert.deepEqual(active.items.map(i=>i.binding),[worker('Writes')])
+    assert.deepEqual(active.items[0].path.map(e=>e.to),['Worker','record','Writes'].map(worker))
+    assert.equal(active.items[0].path[0].dispatchRanges[0].line,7)
+    assert.equal(active.items[0].path[1].dispatchRanges,undefined)
+    assert.deepEqual((await candidates(entry('Pause'))).items.map(i=>i.binding),[worker('Pauses')])
+    for (const name of ['Unknown','Shadow','Omitted']) {
+      assert.deepEqual(targets(issues(f,entry(name))[0]),[])
+      open(await candidates(entry(name)))
+      assert.equal((await candidates(entry(name))).total,0)
+    }
+    await run('uncertainty dismiss',{id:issue.id,rationale:'Reviewed a prior handler only.'})
+    const changed=await refresh({[service]:packets[service].replace('record()\n    case','Pauses++\n    case')})
+    assert(changed.sync.stale.includes(issue.id))
+    assert.deepEqual((await candidates(send)).items.map(i=>i.binding),[worker('Pauses')])
+    assert.equal(changed.sync.factsSha,(await refresh({},true)).sync.factsSha)
+    for (const action of ['msg.key=pause','p:=&msg; p.key=pause','enable:=pause; _=enable']) {
+      const edit=await refresh({[service]:packets[service].replace('switch msg.key',action+'; switch msg.key')})
+      assert.deepEqual(targets(issues(edit.facts,send)[0]),[],action)
+      assert.equal((await candidates(send)).total,0)
+    }
+  }))
+
+test('Go dispatch overflow leaves an open frontier and never publishes partial ranges',()=>{
+  const receiver=(count,ranges=1)=>'package shop\nvar N,Closed int\n'+Array.from({length:count},(_,i)=>
+    'func Dispatch'+i+'(){for value:=range Jobs{'+('switch value {case 1:N++};').repeat(ranges)+'};Closed++}').join('\n')
+  return scan({...delivery,[service]:receiver(1,16)},async(f,{effects,refresh})=>{
+    const sender=entry('Send')
+    assert.equal(issues(f,sender)[0].evidence.dispatchWindows[0].ranges.length,16)
+    for(const source of [receiver(1,17),receiver(17)]) {
+      const {facts}=await refresh({[service]:source})
+      assert.deepEqual(targets(issues(facts,sender)[0]),[])
+      const result=await effects(sender,worker('N'),'write','possible')
+      open(result)
+      assert.equal(result.total,0)
+    }
+  })
+})
+
+test('Go nested tag switches cannot borrow unrelated events or contradictory guards',()=>scan({
+  [types]:packets[types].replace('id int','id int; batches []int')+'var Other=make(chan int)\n',
+  [api]:packets[api],
+  [service]:`package shop
+var Good,Blocked,Identical,Wrong int
+func Serve(){ for msg:=range Jobs {
+  for _,i:=range msg.batches { switch msg.key {case enable:Good+=i} }
+} }
+func Paused(){ for msg:=range Jobs {
+  for range Other { switch msg.key {case enable:Blocked++} }
+} }
+func Double(){ for msg:=range Jobs {
+  if msg.key==pause { switch msg.key {case enable:Identical++} }
+} }
+func Never(){ for msg:=range Jobs {
+  if false { switch msg.key {case enable:Wrong++} }
+} }`
+},async(f,{effects})=>{
+  const start=entry('Enable')
+  assert.deepEqual(targets(issues(f,start)[0]),[worker('Serve')])
+  const result=await effects(start,undefined,'write','possible')
+  open(result)
+  assert.deepEqual(result.items.map(row=>row.binding),[worker('Good')])
+}))
+
+test('Go a custom make function is not an allocation even with an explicit channel result',()=>scan({
+  [types]:`package shop
+var count int
+var Queue chan int = make(count)
+var N int`,
+  [api]:slot[api],
+  [service]:slot[service]+'func make(x int) chan int { return nil }\n'
+},async(f,{effects})=>{
+  assert.deepEqual(targets(issues(f,entry('Send'))[0]),[])
+  const query=await effects(entry('Send'),types+'#N','write','possible')
+  open(query)
+  assert.equal(query.total,0)
+}))
+
+test('Go channel member replacement invalidates its declaration without affecting a distinct type',()=>
+  scan(model,async(f,{refresh,effects})=>{
+    const start=entry('Submit')
+    assert.deepEqual(targets(issues(f,start)[0]),[worker('Worker')])
+    for (const change of [
+      'func reset[T any](x *Desk[T]){x.pending=nil}',
+      'func (x *Desk[T]) replace(){ *x=Desk[T]{} }',
+      'func (x *Desk[T]) leak() *Inbox[T] {return &x.pending}'
+    ]) {
+      const {facts}=await refresh({[service]:model[service]+change+'\n'})
+      assert.deepEqual(targets(issues(facts,start)[0]),[],change)
+      const result=await effects(start,types+'#Totals.cells','write','possible')
+      open(result)
+      assert.equal(result.total,0)
+    }
+    const {facts}=await refresh({[service]:model[service]+
+      'type Other struct{pending chan int}\nfunc (x *Other) reset(){ x.pending=nil }\n'})
+    assert.deepEqual(targets(issues(facts,start)[0]),[worker('Worker')])
+  }))
