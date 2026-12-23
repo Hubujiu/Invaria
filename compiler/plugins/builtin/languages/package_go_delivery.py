@@ -150,11 +150,41 @@ def safe_uses(name, n):
                 use.type == 'call_expression' and field(use, 'function') == target)
 
 
+def discriminator(tag, name):
+    member = ''
+    if tag and tag.type == 'selector_expression':
+        member = text(field(tag, 'field'))
+        tag = field(tag, 'operand')
+    if tag and tag.type == 'identifier' and text(tag) == name:
+        return member
+
+
+def compared_exit(uses, guard, name, after):
+    """An equality immediately after receipt has no intervening definitions."""
+    if field(guard, 'initializer') or field(guard, 'alternative'):
+        return
+    test = unwrap(field(guard, 'condition'))
+    if not test or test.type != 'binary_expression' or text(field(test, 'operator')) != '==':
+        return
+    actions = statements(first(field(guard, 'consequence'), 'statement_list'))
+    if not after.leaves(actions):
+        return
+    left, right = field(test, 'left'), field(test, 'right')
+    for tag, value in ((left, right), (right, left)):
+        member = discriminator(unwrap(tag), name)
+        if member is not None and (key := constant(uses, value)):
+            prefix = [action_range(uses, actions[:-1])] if len(actions) > 1 else []
+            return {ExitArm((member, key), frozenset()): [*prefix, after.span]}
+
+
 def routes(uses, parts, received, after=None):
-    """Only an exact switch discriminator can select an individual dispatch arm."""
+    """Only an exact message discriminator can select a dispatch arm."""
     name = text(received)
     if not name or name == '_':
         return
+    if after and len(parts) == 1 and parts[0].type == 'if_statement':
+        if result := compared_exit(uses, parts[0], name, after):
+            return result
     choices = defaultdict(list)
     for part in parts:
         for n in walk(part):
@@ -164,14 +194,8 @@ def routes(uses, parts, received, after=None):
                 return
             if n.type != 'expression_switch_statement':
                 continue
-            tag = field(n, 'value')
-            if field(n, 'initializer') or not tag:
-                return
-            member = ''
-            if tag.type == 'selector_expression':
-                member = text(field(tag, 'field'))
-                tag = field(tag, 'operand')
-            if tag.type != 'identifier' or text(tag) != name:
+            member = discriminator(field(n, 'value'), name)
+            if field(n, 'initializer') or member is None:
                 return
             # A nested switch may depend on another property of this message.
             # It cannot borrow a different channel's event, an unrelated guard
@@ -334,14 +358,26 @@ def delivery(uses, n, builtin, waits, barriers):
         assignment = stmt
     elif stmt.type != 'expression_statement':
         return
+    head = None
     context = initial(uses, stmt, builtin, waits)
     if not context:
         if arm:
             return repeated_select(uses, stmt, arm, assignment, builtin, waits, barriers)
-        return
+        # A plain receive may be the first statement in an endless loop.
+        # Only an explicit exit earns a window, never the entire worker.
+        if n.type == 'range_clause' or stmt.parent.type != 'statement_list':
+            return
+        head = stmt.parent.parent.parent
+        if not endless(head) or statements(stmt.parent)[0] != stmt:
+            return
+        context = initial(uses, head, builtin, waits)
+        if not context:
+            return
     tail, prefix = context
     if arm:
         parts = statements(first(arm, 'statement_list'))
+    elif head:
+        parts = statements(stmt.parent)[1:]
     elif n.type == 'range_clause':
         parts = statements(first(field(stmt, 'body'), 'statement_list'))
     else:
@@ -351,16 +387,21 @@ def delivery(uses, n, builtin, waits, barriers):
         return
     if len(names) == 2:
         parts = successful(parts, names[1])
-    limited = prefix or arm or n.type == 'range_clause' and tail or len(names) == 2
+    limited = head or prefix or arm or n.type == 'range_clause' and tail or len(names) == 2
     if not parts:
         return None if limited else {}
-    if linear(node for part in parts for node in walk(part)):
+    if not head and linear(node for part in parts for node in walk(part)):
         return {None: [action_range(uses, parts)]} if limited else {}
-    after = loop_exit(uses, stmt, tail, barriers) if n.type == 'range_clause' else None
+    after = loop_exit(uses, head or stmt, tail, barriers) if head or n.type == 'range_clause' else None
+    if head and not after:
+        return
     if after and after.leaves(parts):
         prefix = [action_range(uses, parts[:-1])] if len(parts) > 1 else []
         return {None: [*prefix, after.span]}
-    return routes(uses, parts, names[0] if names else None, after)
+    plan = routes(uses, parts, names[0] if names else None, after)
+    if head and plan:
+        return {k: v for k, v in plan.items() if isinstance(k, ExitArm)} or None
+    return plan
 
 
 def selected(plans, tags):

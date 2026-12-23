@@ -242,3 +242,45 @@ test('Go editing a break target, successor or nil proof invalidates the earlier 
       assert.equal(restored.sync.factsSha,(await refresh({},true)).sync.factsSha)
     }
   }))
+
+test('Go immediate equality breaks match declared constants at a range, select or direct receive',()=>
+  check(senders,`package desk
+var First,Chosen,Direct,Closed,Wrong int
+func listen(){ for s:=range Inbox{ if stop==(s){ break } }; First++ }
+func selectArm(){ root: for { select { case s:= <-Inbox: if s==stop { break root } } }; Chosen++ }
+func immediate(){ for { v:= <-Inbox; if v==stop {break} }; Direct++ }
+func plain(){ for { <-Inbox; break }; Closed++ }
+func notFirst(){ for { <-Side; v:= <-Inbox; if v==stop {break} }; Wrong++ }
+func incomplete(){ for { v,ok:= <-Inbox; if !ok { break }; if v==stop {break} }; Wrong++ }
+func hidden(){ for s:=range Inbox { if stop:=reset; s==stop {break} }; Wrong++ }
+func mutated(){ for s:=range Inbox { s=stop; if s==stop {break} }; Wrong++ }
+func compound(){ for s:=range Inbox { if s==stop||s==reset {break} }; Wrong++ }
+func inverse(){ for s:=range Inbox { if s!=stop {break} }; Wrong++ }
+func local(){ for { select { case s:= <-Inbox: if s==stop { break } } }; Wrong++ }
+func notAnExit(){ for { <-Inbox; Wrong++ }; Wrong++ }
+`,async(f,{writes})=>{
+    assert.deepEqual(issue(f,'Stop').evidence.candidates.map(c=>c.name).sort(),['immediate','listen','plain','selectArm'])
+    for(const name of ['Stop','Forward']) await writes(name,['First','Chosen','Direct','Closed'])
+    for(const name of ['Ping','Tick','Reset']) await writes(name,['Closed'])
+    await writes('Begin',[])
+  }))
+
+test('Go a projected selector can control a loop exit only through a proven message field',()=>
+  check(generic,`package desk
+var Cleaned,Wrong int
+func (d *Desk[V]) Listen(){
+  for event:=range d.pipe { if event.Kind=="stop" { break } }
+  Cleaned++
+}
+func (d *Desk[V]) Unknown(){
+  for event:=range d.pipe { if event.Kind==choice() { break } }
+  Wrong++
+}
+`,async(f,{writes,refresh})=>{
+    await writes('Exit',['Cleaned'])
+    await writes('Empty',['Cleaned'])
+    await writes('Visit',[])
+    await refresh({[app]:generic.replace('Kind string','Kind T')})
+    await writes('Omitted',[])
+    await writes('Exit',[])
+  }))
