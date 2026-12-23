@@ -1,12 +1,12 @@
 import {bySite, compare, digest, siteOf, unique} from './util.mjs'
-import {importedWrites} from './import-writes.mjs'
+import {memberWrites} from './import-writes.mjs'
 
 const key = (name,method)=>JSON.stringify([name,method])
 
 // Declarations can be replaced without modifying the module that reads
 // them. Index explicit type-member writes only after export resolution.
 // This is separate from instance operations on a particular collection.
-export function memberReplacements(rows,symbols,resolve,anchors=[]) {
+export function memberReplacements(rows,symbols,resolve,facts,inputs) {
   const writes = new Map(), protocols = new Map()
   const positions = new Set()
   function add(owner,member,row) {
@@ -31,15 +31,7 @@ export function memberReplacements(rows,symbols,resolve,anchors=[]) {
   }
   // A helper can replace a member of the type it receives. The writer
   // and the argument need not be declared in the same module.
-  const declarations = anchors.filter(a=>a.kind==='decl-anchor' &&
-    (a.forwardedImports || a.parameterWrites || a.mutates || a.memberMutations))
-  for (const {key:path,sites} of importedWrites(declarations)) {
-    const dot = path.lastIndexOf('.')
-    if (dot<=path.indexOf('#')) continue
-    const ref = path.slice(0,dot), member = path.slice(dot+1)
-    const owner = symbols.has(ref) ? ref : resolve(ref,true)
-    const target = symbols.get(owner)
-    if (target?.kind!=='type' || sites.some(a=>a.plugin!==target.plugin)) continue
+  for (const {owner,member,sites} of memberWrites(facts,inputs,symbols,resolve)) {
     for (const site of sites) add(owner,member==='*' ? undefined : member,
       {...siteOf(site),from:site.from,kind:'replace',value:{symbol:owner},key:member})
   }
