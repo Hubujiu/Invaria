@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "phase": 5,
-  "inputs": "83fb0f44958da9775ef71e64be24d5a3f97336600811c4f517354a693874de47",
+  "inputs": "249e7ccaff7563747985e2db456ba1967a81e75ff772a7924f067c3913d4cdc1",
   "capabilities": {
     "commands": [
       "assumptions",
@@ -10,10 +10,12 @@
       "bindings import",
       "bindings preview",
       "bindings reviews",
+      "callbacks",
       "capabilities",
       "check",
       "coverage",
       "deps",
+      "effects",
       "explain",
       "export",
       "facts",
@@ -92,9 +94,11 @@
       "l3.publishAtomic",
       "l3.publishOptional",
       "l3.query.assumptions",
+      "l3.query.callbacks",
       "l3.query.capabilities",
       "l3.query.coverage",
       "l3.query.deps",
+      "l3.query.effects",
       "l3.query.explain",
       "l3.query.facts",
       "l3.query.find",
@@ -4177,8 +4181,8 @@
         "linked": 1
       },
       "metrics": {
-        "coldMs": 80.41460699998424,
-        "editMs": 26.417506999976467
+        "coldMs": 763.370614000014,
+        "editMs": 64.54907900001854
       },
       "id": "l2-incremental/early-cutoff",
       "suite": "l2-incremental",
@@ -4471,7 +4475,7 @@
         "mutations": 3
       },
       "metrics": {
-        "files": 213,
+        "files": 496,
         "verdict": "review"
       },
       "id": "resolution-loop/self-analysis",
@@ -4629,7 +4633,6 @@
         "rules": 5,
         "callsBefore": 17,
         "callsAfter": 25,
-        "uncertainties": 435,
         "resolved": 8,
         "partial": 2,
         "verdict": "review",
@@ -4637,10 +4640,14 @@
         "managerEditStale": 10,
         "callsAfterManagerEdit": 17,
         "autoReactivated": 0,
-        "withoutEvidence": "resolved"
+        "withoutEvidence": "resolved",
+        "uncertainties": 435
       },
       "metrics": {
-        "archiveBytes": 14729
+        "archiveBytes": 14729,
+        "totalUncertainties": 448,
+        "valueOperations": 6,
+        "unresolvedResumes": 7
       },
       "regression": "stale-miss",
       "id": "business-bindings/saleor-dispatch",
@@ -5021,9 +5028,9 @@
       "metrics": {
         "market": {
           "files": 12,
-          "cost": 379,
+          "cost": 417,
           "source": 1452,
-          "ratio": 0.2610192837465565
+          "ratio": 0.2871900826446281
         },
         "mixed": {
           "files": 12,
@@ -5061,7 +5068,7 @@
         "firstTokens": 87,
         "positionTokens": 89,
         "routeTokens": 239,
-        "walkMs": 375.24210900004255
+        "walkMs": 643.827724999981
       },
       "overBudget": false,
       "id": "navigation-budget/paging",
@@ -5091,7 +5098,7 @@
           "files": 50,
           "source": 2659,
           "inspect": 577,
-          "resolve": 129
+          "resolve": 127
         },
         {
           "sample": "fan-in",
@@ -5114,8 +5121,8 @@
         "cliMcp": true
       },
       "metrics": {
-        "commands": 54,
-        "saveToMcpMs": 567.4
+        "commands": 56,
+        "saveToMcpMs": 1052.7
       },
       "overBudget": true,
       "regression": "live-generation-regression",
@@ -5139,6 +5146,62 @@
     {
       "id": "watch-mcp-live/mcp-worker",
       "suite": "watch-mcp-live",
+      "phase": 5,
+      "ok": true
+    },
+    {
+      "actual": [
+        "CRITICAL_PROTECTED",
+        0,
+        1
+      ],
+      "regression": "provenance-leak",
+      "id": "semantic-flow/owner-frontier",
+      "suite": "semantic-flow",
+      "phase": 5,
+      "ok": true
+    },
+    {
+      "actual": {
+        "readers": 2,
+        "rounds": 2,
+        "admitted": 0
+      },
+      "regression": "stale-miss",
+      "id": "semantic-flow/review-reanalysis",
+      "suite": "semantic-flow",
+      "phase": 5,
+      "ok": true
+    },
+    {
+      "actual": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "id": "semantic-flow/lexical-execution",
+      "suite": "semantic-flow",
+      "phase": 5,
+      "ok": true
+    },
+    {
+      "actual": [
+        1,
+        0,
+        1
+      ],
+      "id": "semantic-flow/operation-contract",
+      "suite": "semantic-flow",
+      "phase": 5,
+      "ok": true
+    },
+    {
+      "actual": {
+        "rejected": 8
+      },
+      "id": "semantic-flow/invalid-transfer",
+      "suite": "semantic-flow",
       "phase": 5,
       "ok": true
     },
