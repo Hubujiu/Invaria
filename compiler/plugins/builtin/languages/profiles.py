@@ -13,7 +13,6 @@ identifiers = {'identifier', 'simple_identifier', 'name', 'constant', 'self', 'v
 separators = {'.', '::', '?.', '\\'}
 writes = {'=', '+=', '-=', '*=', '/=', '%=', '++', '--', '&=', '|=', '^=', '<<=', '>>=', '??=', '||=', '&&=', '**=', '.='}
 mutators = {
-    'csharp': {'Add', 'TryAdd', 'Remove', 'Clear', 'Update', 'Insert', 'RemoveAt', 'AddOrUpdate'},
     'kotlin': {'put', 'putAll', 'add', 'remove', 'clear', 'set', 'replace', 'removeAt'},
     'scala': {'update', 'put', 'addOne', 'remove', 'clear', 'set', 'append'},
     'ruby': {'store', 'clear', 'update', 'merge!', 'delete', 'delete_if', 'push', 'replace', 'pop'},
@@ -30,7 +29,8 @@ reflection_apis = {
     'php': {'call_user_func_array','forward_static_call','forward_static_call_array',
             'ReflectionMethod','ReflectionClass','ReflectionFunction','ReflectionProperty'},
     'csharp': {'GetMethods','GetMember','GetMembers','GetFields','GetProperties','InvokeMember',
-               'CreateDelegate','CreateInstance','GetRuntimeMethod','GetRuntimeField','GetRuntimeProperty'},
+               'CreateDelegate','CreateInstance','GetRuntimeMethod','GetRuntimeField','GetRuntimeProperty',
+               'GetExport','TryGetExport','GetDelegateForFunctionPointer','SetDllImportResolver'},
     'kotlin': {'forName','getMethod','getMethods','getDeclaredMethod','getDeclaredMethods','getField',
                'getDeclaredField','getFields','getDeclaredFields','callBy'},
     'scala': {'forName','getMethod','getDeclaredMethod','getField','getDeclaredField','reflectMethod','reflectField'},
@@ -132,8 +132,6 @@ class Resolver:
             options = [self.u.imports[head] + path[1:]]
         elif head in ('this', 'self', 'Self', 'static', '$this'):
             options = [context + path[1:]]
-        elif head == 'global' and self.u.lang == 'csharp':
-            options = [path[1:]]
         else:
             options = [context[:i] + path for i in range(len(context), -1, -1)]
             imports = [base + path for base in self.u.bare if base + path in self.defs]
@@ -180,8 +178,7 @@ class Resolver:
             if n in declarations or n.type not in identifiers:
                 continue
             if ((at(i) in dynamic or at(i) in reflection_apis.get(u.lang,()) or
-                    (u.lang=='php' and at(i).lower() in ('call_user_func','call_user_func_array')) or (u.lang == 'csharp' and at(i) in
-                    ('GetExport', 'TryGetExport', 'GetDelegateForFunctionPointer', 'SetDllImportResolver'))) and
+                    (u.lang=='php' and at(i).lower() in ('call_user_func','call_user_func_array'))) and
                     at(i+1) in ('(', '<')):
                 g.problem(u.site(n), 'Dynamic dispatch ' + at(i), 'reflection')
                 continue
@@ -213,15 +210,6 @@ class Resolver:
                             path[-1] in self.names and (j != i or at(j+1) in ('(', '['))):
                         g.problem(site, 'Unresolved ' + u.lang + ' reference ' + '.'.join(path))
                     continue
-            if isinstance(target, dict):
-                if at(j+1) == '(' and j+1 in brackets:
-                    args = nodes[j+1].parent
-                    g.anchor(u.site(n,nodes[brackets[j+1]]), 'foreign', caller,
-                             declaration=target, arguments=[text(k) for k in args.named_children],
-                             boundary={})
-                else:
-                    g.problem(site, 'Foreign function used indirectly', 'callback-escape')
-                continue
             if g.ids[target]['kind'] == 'function':
                 if at(j+1) == '(' and j+1 in brackets:
                     g.ref(u.site(n, nodes[brackets[j+1]]), caller, target, 'call')
@@ -269,21 +257,13 @@ class Resolver:
 
 
 def analyze(g, roots, profile):
+    if profile == 'csharp':
+        from csharp import analyze as csharp
+        return csharp(g, roots, dynamic | reflection_apis[profile])
     units = [Unit(g, f, n, profile) for f, n in roots.items()]
     defs = {}
     ambiguous = set()
     for unit in units:
-        for node, key in unit.foreign.items():
-            if key in defs:
-                g.problem(unit.site(node), 'Ambiguous foreign declaration ' + '.'.join(key))
-                ambiguous.add(key)
-                continue
-            params = field(node,'parameters')
-            defs[key] = dict(name=key[-1], returnType=text(field(node,'returns')),
-                parameters=[text(field(n,'type')) for n in params.named_children if n.type=='parameter'],
-                annotations=[text(n) for n in node.named_children if n.type=='attribute_list'],
-                imports=[text(n) for n in unit.root.named_children if n.type=='using_directive'],
-                modifiers=[text(n) for n in node.named_children if n.type=='modifier'])
         for d in unit.defs:
             if d.path in defs:
                 g.problem(unit.site(d.node), 'Ambiguous definition ' + '.'.join(d.path))

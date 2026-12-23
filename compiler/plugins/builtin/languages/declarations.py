@@ -6,7 +6,7 @@ from syntax import comment, field, first, text, walk, header
 
 # Qualifiers are syntax-level namespaces, not architectural modules.
 functions = {
-    'csharp': {'method_declaration'}, 'kotlin': {'function_declaration'},
+    'csharp': {'method_declaration', 'constructor_declaration'}, 'kotlin': {'function_declaration'},
     'scala': {'function_definition'}, 'swift': {'function_declaration'},
     'ruby': {'singleton_method', 'method'}, 'php': {'function_definition', 'method_declaration'},
     'lua': {'function_declaration'}, 'dart': {'function_signature'}
@@ -42,7 +42,7 @@ def scope(n):
 
 def storage(lang, n, table):
     if lang == 'csharp':
-        if n.type == 'variable_declarator' and n.parent.parent.type == 'field_declaration':
+        if n.type == 'variable_declarator' and n.parent.parent.type in ('field_declaration', 'event_field_declaration'):
             return field(n, 'name')
         if n.type == 'property_declaration':
             return field(n, 'name')
