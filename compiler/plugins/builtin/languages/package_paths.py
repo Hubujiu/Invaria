@@ -35,6 +35,8 @@ FS_METHODS = {
     'GlobFS': ('Glob',), 'ReadLinkFS': ('Lstat', 'ReadLink')
 }
 GO_LIST = ('ReadDir', 'Readdir', 'Readdirnames')
+GO_FLAGS = {'os.O_RDONLY', 'os.O_WRONLY', 'os.O_RDWR', 'os.O_APPEND', 'os.O_CREATE',
+            'os.O_EXCL', 'os.O_SYNC', 'os.O_TRUNC'}
 NIO = 'java.nio.file.Files.'
 JAVA_DIRS = {
     'list': ('read', 1, 1), 'walk': ('read', 1, None), 'find': ('read', 3, None),
@@ -136,10 +138,17 @@ def path_origin(uses, n, depth):
         return
     base = uses.operand(args[0], depth+1)
     if base and base.category == 'string':
-        return derived(base, category, domain)
+        result = derived(base, category, domain)
+        if uses.java:
+            return result
+        if category == 'stream':
+            flags = open_options(uses, args[1]) if name == 'os.OpenFile' else \
+                {'os.O_RDONLY'} if name == 'os.Open' else {'os.O_RDWR'}
+            return result._replace(producer=(base.producer, flags))
+        return result._replace(producer=base.producer)
 
 
-def open_flags(uses, flags):
+def open_options(uses, flags):
     # Do not guess the mode of a runtime integer or a same-named user flag.
     stack, names = [flags], set()
     while stack:
@@ -148,11 +157,28 @@ def open_flags(uses, flags):
             stack.extend((field(n, 'left'), field(n, 'right')))
         elif n.type == 'selector_expression':
             name = qualified_call(uses, field(n, 'operand'), text(field(n, 'field')))
-            if not name or not name.startswith('os.O_'):
-                return ()
+            if name not in GO_FLAGS:
+                return
             names.add(name)
+        elif n.type == 'int_literal' and text(n) == '0':
+            names.add('os.O_RDONLY')
         else:
-            return ()
+            return
+    if {'os.O_WRONLY', 'os.O_RDWR'} <= names:
+        return
+    # O_RDONLY is zero. Creation and truncation affect the path at open
+    # time but do not grant the returned descriptor permission to write.
+    if not names & {'os.O_WRONLY', 'os.O_RDWR'}:
+        names.add('os.O_RDONLY')
+    elif 'os.O_WRONLY' in names:
+        names.discard('os.O_RDONLY')
+    return frozenset(names)
+
+
+def open_flags(uses, flags):
+    names = open_options(uses, flags)
+    if not names:
+        return ()
     effects = []
     if names & {'os.O_RDONLY', 'os.O_RDWR'}:
         effects.append('read')
@@ -188,7 +214,9 @@ def file_effects(uses, n, obj, method):
             domain = None
         if ref.value.get('resourceKind') == 'directory':
             domain = 'directory'
-        uses.send(n, ref, kind, label, False, argument=arg, resource=domain)
+        operation = uses.send(n, ref, kind, label, False, argument=arg, resource=domain)
+        if not uses.java:
+            uses.go.files.consume(uses, n, ref, operation)
         emitted = True
 
     if uses.java:

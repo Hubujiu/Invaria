@@ -7,6 +7,7 @@ from syntax import field, first, walk, text, comment
 from package_flow import Transfers, registry, interface_method, method_owner
 from package_fields import FieldIndex, FieldUses
 from package_go import STANDARD, Selection, builtin
+from package_go_files import FileSlots
 from package_go_generics import target as instantiated
 from package_go_readers import reader_consumers
 from package_java import deferred_result, factory_origin, inherited_names, java_imports
@@ -197,6 +198,8 @@ def analyze(g,roots,profile,options):
     if java:
         fields.conditions = BooleanWindows(fields.results)
         fields.iteration = Iteration(fields.results)
+    else:
+        fields.go.files = FileSlots(fields)
     fields.seal(g)
     import_sites = defaultdict(list)
     for anchor in g.data['anchors']:
@@ -243,6 +246,7 @@ def analyze(g,roots,profile,options):
     else:
         fields.go.channels.seal(g)
         reader_consumers(g, fields.go.branches)
+        fields.go.files.seal(g)
         fields.go.state.seal()
 
 
@@ -378,6 +382,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         target = flow.static_target(n, obj, method) or declared_method(n, obj, method)
         if java and target in fields.factories:
             return factory_origin(uses, target, n, depth)
+        if not java and (result := uses.go.files.result(uses, n, target)):
+            return result
         if target in fields.results:
             return Origin(dict(result=target), fields.results[target])
 
@@ -512,6 +518,9 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             if n.type == 'return_statement':
                 deferred_result(uses, n)
         if not java:
+            if n.type in ('assignment_statement', 'keyed_element', 'unary_expression', 'range_clause',
+                          'receive_statement', 'return_statement'):
+                uses.go.files.observe(uses, n, at)
             if n.type in ('type_spec', 'type_alias'):
                 uses.hidden.add(text(field(n, 'name')))
             elif n.type in ('send_statement', 'unary_expression', 'range_clause', 'return_statement',
