@@ -123,7 +123,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       const captured = captures?.collection(n)
       if (captured) return {symbol:captured.id,declared:true}
       const ref = symbol(n), decl = ref?.valueDeclaration
-      if (!decl || reassigned.has(ref)) return
+      if (!decl || reassigned.has(ref) && !captures?.fallback(n)) return
       if (ts.isParameter(decl) && !decl.dotDotDotToken && ts.isIdentifier(decl.name)) {
         const owner = declarations.get(decl.parent)?.id
         const index = parameters(decl.parent).indexOf(decl)
@@ -207,7 +207,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
     if (slot?.parent || slot?.children) return
     if (ts.isIdentifier(n)) {
       const ref = symbol(n), d = ref?.valueDeclaration
-      if (!d || reassigned.has(ref)) return
+      if (!d || reassigned.has(ref) && !captures?.fallback(n)) return
       if (captures?.collection(n)) return value(n)
       // Primitive metadata such as string length is not a resource lookup.
       if (ts.isParameter(d)) return reading && primitive(d.type) ? undefined : value(n)
@@ -275,7 +275,12 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       if (target?.registry) store(n,from,target,target.key===undefined ? {} : {key:target.key},n.right)
     } else if (fn(n)) {
       for (const [index,p] of parameters(n).entries()) {
-        if (p.initializer && ts.isIdentifier(p.name)) emit(p,from,'default',payload(p.initializer),{to:from,index})
+        if (!ts.isIdentifier(p.name)) continue
+        const fallback = captures?.fallback(p.name)
+        // Keep real arguments in the parameter's input set. The container
+        // created on the fallback path is one more possible receiver.
+        if (fallback) emit(fallback.guard ?? p,from,'default',{symbol:fallback.id,declared:true},{to:from,index})
+        else if (p.initializer) emit(p,from,'default',payload(p.initializer),{to:from,index})
       }
       if (ts.isArrowFunction(n) && !ts.isBlock(n.body) && !n.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword))
         emit(n.body,from,'result',payload(n.body))

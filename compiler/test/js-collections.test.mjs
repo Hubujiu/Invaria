@@ -115,6 +115,30 @@ test('a projected argument survives forwarding, destructuring, recursion and an 
     assert.deepEqual(f.accesses,[])
   }))
 
+test('an immutable alias or constant key addresses one leaf, never the enclosing object',()=>
+  scenario(`
+    function patched(state){state.groups=other;state.groups.rows.push(2)}
+    function changed({groups: {rows}}){rows.push=noop;rows.push(3)}
+    class Ledger {
+      #box={table:new Map(),groups:{rows:[]}}
+      run(k){
+        const name='table'
+        this.#box[name].set(k,1)
+        const map=this.#box.table, rows=this.#box.groups.rows
+        rows[0]=k
+        patched(this.#box)
+        changed(this.#box)
+        return map.size
+      }
+    }`,({current:f})=>{
+    method(f,'this.#box[name].set(k,1)',slot('table'),'write','set')
+    for (const [expression,member] of [['map.size','table'],['rows[0]=k','groups.rows']])
+      assert.deepEqual(issue(f,expression).evidence.flow.targets,[slot(member)])
+    for (const expression of ['state.groups.rows.push(2)','rows.push(3)'])
+      assert.equal(issue(f,expression).evidence.flow?.effects,undefined)
+    assert.deepEqual(f.accesses,[])
+  }))
+
 test('a chained lookup and mutation use distinct receivers and require a concrete stored container',()=>
   scenario(`
     class Ledger {
@@ -219,5 +243,49 @@ test('an imported constructor selects only its instance implementation through a
     assert.equal((await run('effects',{start,view:'possible'})).total,0)
     const {current:patched}=await refresh({[alias]:reexport('Changed')})
     assert.equal(dispatch(patched),undefined)
+    const {current:overridden}=await refresh({[alias]:reexport('Disk'),
+      [file]:use+'\nObject.defineProperty(Port.prototype,"send",desc)'})
+    assert.equal(dispatch(overridden).role,'receiver')
+    assert.equal(dispatch(overridden).effects,undefined)
+    assert.equal((await run('effects',{start,view:'possible'})).total,0)
   })
 })
+
+test('a captured default or initial fallback offers a native candidate only while the binding survives',()=>
+  scenario(`
+    function defaults(queue=new Set()){return key=>queue.add(key)}
+    function fallback(store){store=store||new Map();return value=>store.set(1,value)}
+    function coalesce(items){items??=[];return value=>items.push(value)}
+    function reassigned(store){store ||= new Map();store=other;return x=>store.set(2,x)}
+    function nested(store){store ||= new Map();return x=>{store=other;store.set(3,x)}}
+    function different(store){store=external || new Map();return x=>store.set(4,x)}
+    function fake(Map,store){store=store??new Map();return x=>store.set(5,x)}
+    function conditional(store){if (flag) store=new Map();return x=>store.set(6,x)}
+    function local(store){store ||= new Map();store.set(7,true)}
+    function detached(store){store ||= new Map();return store.set}
+    function fixed(store){store ||= new Map();store.set=noop;return x=>store.set(8,x)}
+  `,({current:f})=>{
+    method(f,'queue.add(key)',id('defaults.queue'),'write','add')
+    method(f,'store.set(1,value)',id('fallback.store'),'write','set')
+    method(f,'items.push(value)',id('coalesce.items'),'write','push')
+    for (const i of [2,3,4,5,6,8])
+      assert.equal(issue(f,'store.set('+i+',x)').evidence.flow?.effects,undefined)
+    assert.deepEqual(f.symbols.filter(s=>s.slot).map(s=>s.name),
+      ['defaults.queue','fallback.store','coalesce.items','fixed.store'])
+    assert.deepEqual(f.accesses,[])
+  }))
+
+test('a captured fallback coexists with actual arguments, including a different native protocol',()=>
+  scenario(`
+    const supplied=new Set()
+    function factory(queue=new Set()){return value=>queue.add(value)}
+    function create(cache){cache ||= new Map(); return key=>cache.add(key)}
+    factory(supplied)
+    create(supplied)
+  `,({current:f})=>{
+    const flow = issue(f,'queue.add(value)').evidence.flow
+    assert.deepEqual(flow.effects.map(e=>e.target),[id('factory.queue'),id('supplied')])
+    assert.deepEqual(flow.steps.map(s=>s.kind).sort(),['argument','default'])
+    method(f,'cache.add(key)',id('supplied'),'write','add')
+    assert.deepEqual(f.accesses,[])
+  }))
