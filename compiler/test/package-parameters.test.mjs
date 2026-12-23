@@ -160,3 +160,27 @@ test('Go ignores shadowed assignments and never publishes a prefix of an oversiz
         assert.equal((await run('effects',{start:'left',view:'possible'})).complete,false)
       }
     }))
+
+const cases = {
+  go:[
+    ['switch {case flag:f=drop; default:f()}', ['red']],
+    ['ch:=make(chan int); select {case <-ch:f=drop; default:f()}', ['red']],
+    ['switch {case flag:f=drop; fallthrough; default:f()}',union],
+    ['switch {case flag:f=drop; default:}; f()',union]
+  ],
+  java:[
+    ['switch(flag?1:0){case 1: f=Store::drop; break; default:f.run();}', ['red']],
+    ['switch(flag?1:0){case 1 -> f=Store::drop; default -> f.run();}', ['red']],
+    ['switch(flag?1:0){case 1: f=Store::drop; default:f.run();}',union],
+    ['switch(flag?1:0){case 1 -> f=Store::drop; default -> {}} f.run();',union]
+  ]
+}
+for (const [ext,program] of Object.entries({go,java}))
+  test(ext+': a switch arm reaches later arms only through permitted fallthrough',()=>
+    sample(ext,program(''),async({run,writes,put})=>{
+      for (const [body,expected] of cases[ext]) {
+        put({[file(ext)]:program(body).replace('drop,false','fill,false')})
+        await run('sync')
+        assert.deepEqual(await writes('left'),expected,body)
+      }
+    }))

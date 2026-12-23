@@ -58,6 +58,21 @@ def unstable(value):
     return value
 
 
+def falls_through(arm):
+    if arm.type not in ('switch_block_statement_group', 'expression_case', 'default_case'):
+        return False
+    last = arm
+    while last and last.type in ('switch_block_statement_group', 'expression_case', 'default_case',
+                                 'block', 'statement_list'):
+        last = next((n for n in reversed(last.named_children) if 'comment' not in n.type), None)
+    if arm.type == 'switch_block_statement_group':
+        # A traditional Java switch continues unless the arm transfers control.
+        return not last or last.type not in ('break_statement', 'return_statement', 'continue_statement',
+                                             'throw_statement', 'yield_statement')
+    # Go requires explicit fallthrough. Select and type switches never have it.
+    return last and last.type == 'fallthrough_statement'
+
+
 class Binding(NamedTuple):
     block: object
     offset: int
@@ -178,18 +193,29 @@ class Scope:
                            (field(branch, 'consequence'), field(branch, 'alternative')))
             loop = branch.type in ('for_statement', 'while_statement', 'enhanced_for_statement',
                                    'do_statement') and child == field(branch, 'body')
-            if conditional or loop:
+            case = branch.type in ('select_statement', 'expression_switch_statement', 'type_switch_statement',
+                                   'switch_block') and child.type in ('expression_case', 'type_case',
+                                   'default_case', 'communication_case', 'switch_rule', 'switch_block_statement_group')
+            if conditional or loop or case:
                 # Delay the join until after the whole conditional. Otherwise
                 # the first arm would supply a value inside its sibling.
                 incoming = self.lookup(name, branch)
                 if not incoming:
                     break
                 self.bind(name, new._replace(block=child))
+                if case and falls_through(child):
+                    carry = self.merge(self.lookup(name, child) or incoming, new, child.end_byte)
+                    arm = child
+                    while arm and falls_through(arm):
+                        arm = arm.next_named_sibling
+                        while arm and 'comment' in arm.type:
+                            arm = arm.next_named_sibling
+                        if arm:
+                            self.bind(name, carry._replace(block=arm))
                 key = name, branch
                 new = self.merge(self.joins.get(key, incoming), new, branch.end_byte)
                 self.joins[key] = new
-            elif not self.java and branch.type in ('for_statement', 'expression_case', 'type_case',
-                                                    'communication_case', 'default_case'):
+            elif not self.java and branch.type == 'for_statement':
                 self.bind(name, new._replace(block=branch))
                 new = self.merge(old, new, branch.end_byte)
                 break
