@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "revision": "2039ecc02cba9e5c2dd9f880f9c47fe9db64495a",
+  "base": "bea903465db7bd84ce0705ef9ec5ae50d8e0724b",
+  "inputSha256": "053016c36d4d3b3e8ca923e5a92b9a92079e120a0795b3f34e94094eb80b9aef",
+  "scopeSha256": "f1d94001ffe12ce883c56d149f0f2fbe685d00fe6028870ac93854ab5926b2e7",
+  "inventorySha256": "10ab44e0b1c2a027b9cad8d54bc345a52e14ce7fdd8072410495802c4086d88e",
+  "entries": 85,
+  "pairs": 124,
+  "projects": 6,
+  "contexts": 8,
+  "artifacts": {
+    "predictions.json": "bcdd7ef3733981abcb5c19bee12f860ded2d263eab414ce6dc187342b42fcb67",
+    "metadata.json": "779eb77d25684f0bef190a2ed35c366943ad77050a49d1a28f6930877b34b4fd",
+    "baseline.json": "4b78565989522c9d7d7f0b67563831b5e00c4a6eef1db3d4c5a0d698ee75649f",
+    "baseline-metadata.json": "72485cb4248a4cdcba8904f30b83e779dec30fda095b7a151c88cd70231ca978",
+    "requests.json": "1396c47a38f15f9060e5bb55918207ec658835f3acf7b934a017f084e5f62433"
+  }
+}

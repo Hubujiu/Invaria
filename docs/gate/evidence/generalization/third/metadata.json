@@ -1,0 +1,1844 @@
+{
+  "version": 1,
+  "predictions": "cca5fe60be9282f0f08be39d50ff593d269508d86aa0ed1f4ff7d8bb95ebff43",
+  "projects": [
+    {
+      "group": "resources",
+      "repo": "theskumar/python-dotenv",
+      "rev": "4fbc6ff07215367ece731006855e732d1405992c",
+      "cohort": "third",
+      "lang": "py",
+      "inputs": "cc3e0ca21fbb232fcb11707e44dd666ecb1e8dc44d0350aa3bf9b6d2d9adb101",
+      "declarations": [
+        {
+          "address": [
+            "src/dotenv/main.py",
+            52,
+            9,
+            "DotEnv.dotenv_path"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "dotenv_path",
+            "owner": "DotEnv"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/main.py",
+            57,
+            9,
+            "DotEnv.stream"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "stream",
+            "owner": "DotEnv"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/main.py",
+            58,
+            9,
+            "DotEnv._dict"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_dict",
+            "owner": "DotEnv"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/main.py",
+            59,
+            9,
+            "DotEnv.verbose"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "verbose",
+            "owner": "DotEnv"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/main.py",
+            60,
+            9,
+            "DotEnv.encoding"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "encoding",
+            "owner": "DotEnv"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/main.py",
+            61,
+            9,
+            "DotEnv.interpolate"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "interpolate",
+            "owner": "DotEnv"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/main.py",
+            62,
+            9,
+            "DotEnv.override"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "override",
+            "owner": "DotEnv"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/parser.py",
+            51,
+            9,
+            "Position.chars"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "chars",
+            "owner": "Position"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/parser.py",
+            52,
+            9,
+            "Position.line"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "line",
+            "owner": "Position"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/parser.py",
+            73,
+            9,
+            "Reader.string"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "string",
+            "owner": "Reader"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/parser.py",
+            74,
+            9,
+            "Reader.position"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "position",
+            "owner": "Reader"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/parser.py",
+            75,
+            9,
+            "Reader.mark"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "mark",
+            "owner": "Reader"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/variables.py",
+            31,
+            9,
+            "Literal.value"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "value",
+            "owner": "Literal"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/variables.py",
+            50,
+            9,
+            "Variable.name"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "name",
+            "owner": "Variable"
+          }
+        },
+        {
+          "address": [
+            "src/dotenv/variables.py",
+            51,
+            9,
+            "Variable.default"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "default",
+            "owner": "Variable"
+          }
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "dbader/schedule",
+      "rev": "82a43db1b938d8fdf60103bd41f329e06c8d3651",
+      "cohort": "third",
+      "lang": "py",
+      "inputs": "d6795089c0b30a3dc15f6b8b376c6f0f9a4d457b12d46671c7c90266e3fd7c8c",
+      "declarations": [
+        {
+          "address": [
+            "schedule/__init__.py",
+            87,
+            9,
+            "Scheduler.jobs"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "jobs",
+            "owner": "Scheduler"
+          }
+        },
+        {
+          "address": [
+            "schedule/__init__.py",
+            228,
+            9,
+            "Job.interval"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "interval",
+            "owner": "Job"
+          }
+        },
+        {
+          "address": [
+            "schedule/__init__.py",
+            229,
+            9,
+            "Job.latest"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "latest",
+            "owner": "Job"
+          }
+        },
+        {
+          "address": [
+            "schedule/__init__.py",
+            230,
+            9,
+            "Job.job_func"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "job_func",
+            "owner": "Job"
+          }
+        },
+        {
+          "address": [
+            "schedule/__init__.py",
+            233,
+            9,
+            "Job.unit"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "unit",
+            "owner": "Job"
+          }
+        },
+        {
+          "address": [
+            "schedule/__init__.py",
+            236,
+            9,
+            "Job.at_time"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "at_time",
+            "owner": "Job"
+          }
+        },
+        {
+          "address": [
+            "schedule/__init__.py",
+            239,
+            9,
+            "Job.at_time_zone"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "at_time_zone",
+            "owner": "Job"
+          }
+        },
+        {
+          "address": [
+            "schedule/__init__.py",
+            242,
+            9,
+            "Job.last_run"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "last_run",
+            "owner": "Job"
+          }
+        },
+        {
+          "address": [
+            "schedule/__init__.py",
+            245,
+            9,
+            "Job.next_run"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "next_run",
+            "owner": "Job"
+          }
+        },
+        {
+          "address": [
+            "schedule/__init__.py",
+            249,
+            9,
+            "Job.start_day"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "start_day",
+            "owner": "Job"
+          }
+        },
+        {
+          "address": [
+            "schedule/__init__.py",
+            252,
+            9,
+            "Job.cancel_after"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "cancel_after",
+            "owner": "Job"
+          }
+        },
+        {
+          "address": [
+            "schedule/__init__.py",
+            254,
+            9,
+            "Job.tags"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "tags",
+            "owner": "Job"
+          }
+        },
+        {
+          "address": [
+            "schedule/__init__.py",
+            255,
+            9,
+            "Job.scheduler"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "scheduler",
+            "owner": "Job"
+          }
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "sindresorhus/quick-lru",
+      "rev": "651b51f02e3bae95918c51d8f4fd4fb5d8effda2",
+      "cohort": "third",
+      "lang": "js",
+      "inputs": "b0ac11da78af470d20e14df8c4abb12ee35ac64e8fe9a7f2cad263ae0c5069ec",
+      "declarations": [
+        {
+          "address": [
+            "index.js",
+            20,
+            2,
+            "QuickLRU.private:cache"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "private:cache",
+            "owner": "QuickLRU"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            21,
+            2,
+            "QuickLRU.private:oldCache"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "private:oldCache",
+            "owner": "QuickLRU"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            22,
+            2,
+            "QuickLRU.private:maxSize"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:maxSize",
+            "owner": "QuickLRU"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            23,
+            2,
+            "QuickLRU.private:maxAge"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:maxAge",
+            "owner": "QuickLRU"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            24,
+            2,
+            "QuickLRU.private:onEviction"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:onEviction",
+            "owner": "QuickLRU"
+          }
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "sony/gobreaker",
+      "rev": "fed8e9eb35f9cd3e5c2a67842c924346c3e1fbdd",
+      "cohort": "third",
+      "lang": "go",
+      "inputs": "c8fd658e39b2f19bb67d608240cf770d720ca3368d25f6cfcd3091bfc6d5d299",
+      "declarations": [
+        {
+          "address": [
+            "v2/counter.go",
+            8,
+            2,
+            "Counts.Requests"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Requests",
+            "owner": "gobreaker.Counts"
+          }
+        },
+        {
+          "address": [
+            "v2/counter.go",
+            9,
+            2,
+            "Counts.TotalSuccesses"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "TotalSuccesses",
+            "owner": "gobreaker.Counts"
+          }
+        },
+        {
+          "address": [
+            "v2/counter.go",
+            10,
+            2,
+            "Counts.TotalFailures"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "TotalFailures",
+            "owner": "gobreaker.Counts"
+          }
+        },
+        {
+          "address": [
+            "v2/counter.go",
+            11,
+            2,
+            "Counts.TotalExclusions"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "TotalExclusions",
+            "owner": "gobreaker.Counts"
+          }
+        },
+        {
+          "address": [
+            "v2/counter.go",
+            12,
+            2,
+            "Counts.ConsecutiveSuccesses"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ConsecutiveSuccesses",
+            "owner": "gobreaker.Counts"
+          }
+        },
+        {
+          "address": [
+            "v2/counter.go",
+            13,
+            2,
+            "Counts.ConsecutiveFailures"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ConsecutiveFailures",
+            "owner": "gobreaker.Counts"
+          }
+        },
+        {
+          "address": [
+            "v2/counter.go",
+            55,
+            2,
+            "rollingCounts.age"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "age",
+            "owner": "gobreaker.rollingCounts"
+          }
+        },
+        {
+          "address": [
+            "v2/counter.go",
+            56,
+            2,
+            "rollingCounts.buckets"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "buckets",
+            "owner": "gobreaker.rollingCounts"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            84,
+            2,
+            "Settings.Name"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Name",
+            "owner": "gobreaker.Settings"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            85,
+            2,
+            "Settings.MaxRequests"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "MaxRequests",
+            "owner": "gobreaker.Settings"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            86,
+            2,
+            "Settings.Interval"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Interval",
+            "owner": "gobreaker.Settings"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            87,
+            2,
+            "Settings.BucketPeriod"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "BucketPeriod",
+            "owner": "gobreaker.Settings"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            88,
+            2,
+            "Settings.Timeout"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Timeout",
+            "owner": "gobreaker.Settings"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            89,
+            2,
+            "Settings.ReadyToTrip"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ReadyToTrip",
+            "owner": "gobreaker.Settings"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            90,
+            2,
+            "Settings.OnStateChange"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "OnStateChange",
+            "owner": "gobreaker.Settings"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            91,
+            2,
+            "Settings.IsSuccessful"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "IsSuccessful",
+            "owner": "gobreaker.Settings"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            92,
+            2,
+            "Settings.IsExcluded"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "IsExcluded",
+            "owner": "gobreaker.Settings"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            97,
+            2,
+            "CircuitBreaker.name"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "name",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            98,
+            2,
+            "CircuitBreaker.maxRequests"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "maxRequests",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            99,
+            2,
+            "CircuitBreaker.interval"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "interval",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            100,
+            2,
+            "CircuitBreaker.bucketPeriod"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "bucketPeriod",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            101,
+            2,
+            "CircuitBreaker.timeout"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "timeout",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            102,
+            2,
+            "CircuitBreaker.readyToTrip"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "readyToTrip",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            103,
+            2,
+            "CircuitBreaker.isSuccessful"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "isSuccessful",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            104,
+            2,
+            "CircuitBreaker.isExcluded"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "isExcluded",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            105,
+            2,
+            "CircuitBreaker.onStateChange"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "onStateChange",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            107,
+            2,
+            "CircuitBreaker.mutex"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "mutex",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            108,
+            2,
+            "CircuitBreaker.state"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "state",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            109,
+            2,
+            "CircuitBreaker.generation"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "generation",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            110,
+            2,
+            "CircuitBreaker.counts"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "counts",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            111,
+            2,
+            "CircuitBreaker.start"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "start",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/gobreaker.go",
+            112,
+            2,
+            "CircuitBreaker.expiry"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "expiry",
+            "owner": "gobreaker.CircuitBreaker"
+          }
+        },
+        {
+          "address": [
+            "v2/twostep_gobreaker.go",
+            7,
+            2,
+            "TwoStepCircuitBreaker.cb"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "cb",
+            "owner": "gobreaker.TwoStepCircuitBreaker"
+          }
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "JakeWharton/DiskLruCache",
+      "rev": "3e016356cfc7e5f9644a7a732fe0223e9742e024",
+      "cohort": "third",
+      "lang": "java",
+      "inputs": "9c61a590ee041ac7660a7ccdf216a436ac0eb9a3e2b881f20f5dbbcf727cbd63",
+      "declarations": [
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            142,
+            22,
+            "DiskLruCache.directory"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "directory",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            143,
+            22,
+            "DiskLruCache.journalFile"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "journalFile",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            144,
+            22,
+            "DiskLruCache.journalFileTmp"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "journalFileTmp",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            145,
+            22,
+            "DiskLruCache.journalFileBackup"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "journalFileBackup",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            146,
+            21,
+            "DiskLruCache.appVersion"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "appVersion",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            147,
+            16,
+            "DiskLruCache.maxSize"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "maxSize",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            148,
+            21,
+            "DiskLruCache.valueCount"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "valueCount",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            149,
+            16,
+            "DiskLruCache.size"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "size",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            150,
+            18,
+            "DiskLruCache.journalWriter"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "journalWriter",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            151,
+            46,
+            "DiskLruCache.lruEntries"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "lruEntries",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            153,
+            15,
+            "DiskLruCache.redundantOpCount"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "redundantOpCount",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            160,
+            16,
+            "DiskLruCache.nextSequenceNumber"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "nextSequenceNumber",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            163,
+            28,
+            "DiskLruCache.executorService"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "executorService",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            165,
+            32,
+            "DiskLruCache.cleanupCallable"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "cleanupCallable",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            678,
+            26,
+            "DiskLruCache.Snapshot.key"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "key",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Snapshot"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            679,
+            24,
+            "DiskLruCache.Snapshot.sequenceNumber"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "sequenceNumber",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Snapshot"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            680,
+            33,
+            "DiskLruCache.Snapshot.ins"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "ins",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Snapshot"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            681,
+            26,
+            "DiskLruCache.Snapshot.lengths"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "lengths",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Snapshot"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            730,
+            25,
+            "DiskLruCache.Editor.entry"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "entry",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Editor"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            731,
+            29,
+            "DiskLruCache.Editor.written"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "written",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Editor"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            732,
+            21,
+            "DiskLruCache.Editor.hasErrors"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "hasErrors",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Editor"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            733,
+            21,
+            "DiskLruCache.Editor.committed"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "committed",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Editor"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            889,
+            26,
+            "DiskLruCache.Entry.key"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "key",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Entry"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            892,
+            26,
+            "DiskLruCache.Entry.lengths"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "lengths",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Entry"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            895,
+            21,
+            "DiskLruCache.Entry.readable"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "readable",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Entry"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            898,
+            20,
+            "DiskLruCache.Entry.currentEditor"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "currentEditor",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Entry"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            901,
+            18,
+            "DiskLruCache.Entry.sequenceNumber"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "sequenceNumber",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache.Entry"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/StrictLineReader.java",
+            49,
+            29,
+            "StrictLineReader.in"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "in",
+            "owner": "com.jakewharton.disklrucache.StrictLineReader"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/StrictLineReader.java",
+            50,
+            25,
+            "StrictLineReader.charset"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "charset",
+            "owner": "com.jakewharton.disklrucache.StrictLineReader"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/StrictLineReader.java",
+            58,
+            18,
+            "StrictLineReader.buf"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "buf",
+            "owner": "com.jakewharton.disklrucache.StrictLineReader"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/StrictLineReader.java",
+            59,
+            15,
+            "StrictLineReader.pos"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "pos",
+            "owner": "com.jakewharton.disklrucache.StrictLineReader"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/StrictLineReader.java",
+            60,
+            15,
+            "StrictLineReader.end"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "end",
+            "owner": "com.jakewharton.disklrucache.StrictLineReader"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            142,
+            22,
+            "DiskLruCache.directory::directory"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "directory",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          },
+          "location": "directory"
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            143,
+            22,
+            "DiskLruCache.journalFile::file"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "journalFile",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          },
+          "location": "file"
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            144,
+            22,
+            "DiskLruCache.journalFileTmp::file"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "journalFileTmp",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          },
+          "location": "file"
+        },
+        {
+          "address": [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            145,
+            22,
+            "DiskLruCache.journalFileBackup::file"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "journalFileBackup",
+            "owner": "com.jakewharton.disklrucache.DiskLruCache"
+          },
+          "location": "file"
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "robfig/cron",
+      "rev": "bc59245fe10efaed9d51b56900192527ed733435",
+      "cohort": "third",
+      "lang": "go",
+      "inputs": "31e9311063d3b9d9ed05c3e3f8695d4281a6c4a732cf22fdddf5b19f6b573fb4",
+      "declarations": [
+        {
+          "address": [
+            "chain.go",
+            16,
+            2,
+            "Chain.wrappers"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "wrappers",
+            "owner": "cron.Chain"
+          }
+        },
+        {
+          "address": [
+            "constantdelay.go",
+            8,
+            2,
+            "ConstantDelaySchedule.Delay"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Delay",
+            "owner": "cron.ConstantDelaySchedule"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            14,
+            2,
+            "Cron.entries"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "entries",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            15,
+            2,
+            "Cron.chain"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "chain",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            16,
+            2,
+            "Cron.stop"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "stop",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            17,
+            2,
+            "Cron.add"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "add",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            18,
+            2,
+            "Cron.remove"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "remove",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            19,
+            2,
+            "Cron.snapshot"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "snapshot",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            20,
+            2,
+            "Cron.running"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "running",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            21,
+            2,
+            "Cron.logger"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "logger",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            22,
+            2,
+            "Cron.runningMu"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "runningMu",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            23,
+            2,
+            "Cron.location"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "location",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            24,
+            2,
+            "Cron.parser"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "parser",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            25,
+            2,
+            "Cron.nextID"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "nextID",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            26,
+            2,
+            "Cron.jobWaiter"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "jobWaiter",
+            "owner": "cron.Cron"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            53,
+            2,
+            "Entry.ID"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ID",
+            "owner": "cron.Entry"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            56,
+            2,
+            "Entry.Schedule"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Schedule",
+            "owner": "cron.Entry"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            60,
+            2,
+            "Entry.Next"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Next",
+            "owner": "cron.Entry"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            63,
+            2,
+            "Entry.Prev"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Prev",
+            "owner": "cron.Entry"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            66,
+            2,
+            "Entry.WrappedJob"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "WrappedJob",
+            "owner": "cron.Entry"
+          }
+        },
+        {
+          "address": [
+            "cron.go",
+            71,
+            2,
+            "Entry.Job"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Job",
+            "owner": "cron.Entry"
+          }
+        },
+        {
+          "address": [
+            "logger.go",
+            39,
+            2,
+            "printfLogger.logger"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "logger",
+            "owner": "cron.printfLogger"
+          }
+        },
+        {
+          "address": [
+            "logger.go",
+            40,
+            2,
+            "printfLogger.logInfo"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "logInfo",
+            "owner": "cron.printfLogger"
+          }
+        },
+        {
+          "address": [
+            "parser.go",
+            49,
+            2,
+            "Parser.options"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "options",
+            "owner": "cron.Parser"
+          }
+        },
+        {
+          "address": [
+            "spec.go",
+            8,
+            2,
+            "SpecSchedule.Second"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Second",
+            "owner": "cron.SpecSchedule"
+          }
+        },
+        {
+          "address": [
+            "spec.go",
+            8,
+            10,
+            "SpecSchedule.Minute"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Minute",
+            "owner": "cron.SpecSchedule"
+          }
+        },
+        {
+          "address": [
+            "spec.go",
+            8,
+            18,
+            "SpecSchedule.Hour"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Hour",
+            "owner": "cron.SpecSchedule"
+          }
+        },
+        {
+          "address": [
+            "spec.go",
+            8,
+            24,
+            "SpecSchedule.Dom"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Dom",
+            "owner": "cron.SpecSchedule"
+          }
+        },
+        {
+          "address": [
+            "spec.go",
+            8,
+            29,
+            "SpecSchedule.Month"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Month",
+            "owner": "cron.SpecSchedule"
+          }
+        },
+        {
+          "address": [
+            "spec.go",
+            8,
+            36,
+            "SpecSchedule.Dow"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Dow",
+            "owner": "cron.SpecSchedule"
+          }
+        },
+        {
+          "address": [
+            "spec.go",
+            11,
+            2,
+            "SpecSchedule.Location"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Location",
+            "owner": "cron.SpecSchedule"
+          }
+        },
+        {
+          "address": [
+            "spec.go",
+            16,
+            2,
+            "bounds.min"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "min",
+            "owner": "cron.bounds"
+          }
+        },
+        {
+          "address": [
+            "spec.go",
+            16,
+            7,
+            "bounds.max"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "max",
+            "owner": "cron.bounds"
+          }
+        },
+        {
+          "address": [
+            "spec.go",
+            17,
+            2,
+            "bounds.names"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "names",
+            "owner": "cron.bounds"
+          }
+        }
+      ],
+      "issues": {}
+    }
+  ]
+}
