@@ -32,6 +32,32 @@ function sample(...inputs) {
   return {...facts,topology:{modules:[]},entities:[],diagnostics:[]}
 }
 const paths = p=>effects(p,{start:id('start'),view:'possible',kind:'write'})
+test('a wait before the first operation stays unknown and cannot project a later operation',()=>{
+  const blocked = {candidateSetClosed:false,candidates:[],dispatchBlocked:true}
+  const issue = {...raw(),evidence:blocked}
+  const model = sample(issue), [u]=model.uncertainties
+  const result = paths(model)
+  assert.equal(result.truth,'unknown')
+  assert.deepEqual(result.items,[])
+  assert.equal(effects(model,{start:id('start'),view:'frontiers'}).items[0].dispatchBlocked,true)
+  assert(needsHuman(u,'dismissed',null,null,{}))
+  for (const extra of [{calls:[{from:id('start'),to:id('receive')}]},
+    {accesses:[{from:id('start'),binding:id('right'),kind:'write'}]}]) {
+    for (const status of ['resolved','partial'])
+      assert.throws(()=>checkCompletion(u,status,extra,source),{code:'INVALID_RESOLUTION'})
+    u.status='partial'
+    u.resolution={business:{id:'obsolete'},provenance:{actor:'human'},supplementalFacts:extra}
+    assert.deepEqual(paths({...model}).items,[])
+  }
+  const ordinary=sample({...issue,evidence:{candidateSetClosed:false,candidates:[]}}).uncertainties[0]
+  assert.notEqual(evidenceDigest(ordinary,{},source),evidenceDigest(u,{},source))
+  for (const patch of [{candidateSetClosed:true},{candidateCount:2},{candidates:raw().evidence.candidates},
+    {dispatchWindows:[window(block(4,5))]},{dispatchBlocked:false}])
+    assert.throws(()=>sample({...issue,evidence:{...blocked,...patch}}),{code:'PLUGIN_CONTRACT'})
+  for (const patch of [{kind:'access'},{effectBound:'may-write'},{targetSymbol:id('receive')}])
+    assert.throws(()=>sample({...issue,subject:{...issue.subject,...patch}}),{code:'PLUGIN_CONTRACT'})
+})
+
 test('dispatch windows use half-open UTF-16 spans on the receiver only and do not merge unrelated contexts',()=>{
   const p = sample(raw([window(block(4,6))]),raw([window(block(8,9))],6))
   const query = paths(p)
