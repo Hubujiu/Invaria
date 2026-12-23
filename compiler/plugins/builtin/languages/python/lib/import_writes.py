@@ -4,18 +4,34 @@ from collections import defaultdict
 from .bindings import origin, standard
 
 
+FUNCTION_STATE = {'__code__', '__defaults__', '__kwdefaults__'}
+
+
 def mutation_evidence(writes):
     """Keep member details separate from the original declaration identities."""
     if not writes:
         return {}
     evidence = dict(mutates=[w for w in writes if isinstance(w,str)])
     members = [w for w in writes if isinstance(w,tuple)]
+    # Changing the body or argument defaults affects the original callable.
+    # Keep the exact write as well, including for a string patch target.
+    for write in writes:
+        name = write if isinstance(write,str) else '.'.join((write[0],*write[1]))
+        owner,_,field = name.rpartition('.')
+        if field in FUNCTION_STATE and '#' in owner:
+            root,_,method = owner.rpartition('.')
+            if '#' in root:
+                members.append((root,(method,)))
+            elif owner not in evidence['mutates']:
+                evidence['mutates'].append(owner)
     if members:
         evidence['memberMutations'] = members
     return evidence
 
 
 def imported_member(ref, suffix):
+    if ref.get('kind')=='type' and ref.get('target') and not ref['chain'] and not ref.get('beforeBinding'):
+        return '.'.join([ref['target'],*suffix])
     if not ref.get('module') or any('args' in part for part in ref['chain']):
         return
     tail = [part['name'] for part in ref['chain']] + list(suffix)
@@ -39,8 +55,9 @@ def actuals(node):
 
 
 class ImportWrites:
-    def __init__(self, file):
+    def __init__(self, file, imported):
         self.file = file
+        self.imported = imported
         self.parameters = defaultdict(set)
         self.inputs = {}
         self.calls = defaultdict(list)
@@ -52,8 +69,11 @@ class ImportWrites:
         chain = ref['chain']
         if not any('args' in part for part in chain):
             if ref.get('parameter') and ref['root'] in scope.scope.parameters:
-                self.parameters[scope.caller].add((ref['root'],tuple(p['name'] for p in chain)))
-            if ref.get('targetFile') and ref.get('target') and chain:
+                suffix = tuple(p['name'] for p in chain)
+                self.parameters[scope.caller].add((ref['root'],suffix))
+                if len(suffix)>1 and suffix[-1] in FUNCTION_STATE:
+                    self.parameters[scope.caller].add((ref['root'],suffix[:-1]))
+            if (ref.get('targetFile') or ref.get('kind')=='type') and ref.get('target') and chain:
                 yield ref['target'],tuple(p['name'] for p in chain)
         elif (ref.get('target') and chain[0].get('rootCall') and len(chain)>1 and
                 not any('args' in part for part in chain[1:])):
@@ -95,6 +115,34 @@ class ImportWrites:
         if isinstance(node.func,ast.Attribute) and node.func.attr=='start':
             self.patch(scope,node.func.value)
 
+    def patch_keys(self, name):
+        """A dotted patch path can name a local module or a member of a class.
+
+        Resolve the parent using the same roots and ambiguity checks as an
+        import. The resolver also tracks missing and shadowing module files.
+        """
+        words = name.split('.')
+        if len(words)<2 or not all(word.isidentifier() for word in words[:-1]) or not (
+                words[-1].isidentifier() or words[-1]=='*'):
+            return []
+        keys = ['import:'+words[0]+'#'+'.'.join(words[1:])]
+        ref = self.imported('.'.join(words[:-1]))
+        if ref.get('targetFile'):
+            members = words[len(ref['module'].split('.')):]
+            keys.append(ref['targetFile']+'#'+'.'.join(members))
+        return keys
+
+    @staticmethod
+    def multiple_keys(scope, node):
+        for kw in node.keywords:
+            if kw.arg in ('target','spec','create','spec_set','autospec','new_callable'):
+                continue
+            if kw.arg is None and isinstance(kw.value,ast.Dict):
+                for key in kw.value.keys:
+                    yield scope.attribute_key(key)
+            else:
+                yield kw.arg or '*'
+
     def patch(self, scope, expr):
         """A bare patcher is inert until used as a decorator, context or started."""
         source, node = origin(scope,expr)
@@ -108,17 +156,15 @@ class ImportWrites:
         if name.endswith(('.object','.multiple')) and obj:
             keys = [scope.attribute_key(node.args[1] if len(node.args)>1 else keywords.get('attribute'))]
             if name.endswith('.multiple'):
-                keys = [k or '*' for k in keywords if k!='target']
+                keys = self.multiple_keys(source,node)
             for key in keys:
-                if isinstance(obj,ast.Constant) and isinstance(obj.value,str) and obj.value.isidentifier():
-                    scope.mutation(expr,['import:'+obj.value+'#'+key])
+                if name.endswith('.multiple') and isinstance(obj,ast.Constant) and isinstance(obj.value,str):
+                    scope.mutation(expr,self.patch_keys(obj.value+'.'+key))
                 else:
                     target = ast.Attribute(value=obj,attr=key,ctx=ast.Store())
                     scope.mutation(expr,source.attribute_writes(target))
         elif isinstance(obj,ast.Constant) and isinstance(obj.value,str):
-            package, _, member = obj.value.partition('.')
-            if package.isidentifier() and member:
-                scope.mutation(expr,['import:'+package+'#'+member])
+            scope.mutation(expr,self.patch_keys(obj.value))
 
     def finish(self):
         # Forward only a bare parameter between directly linked functions.

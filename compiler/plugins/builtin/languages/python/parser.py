@@ -8,6 +8,7 @@ from .lib.bindings import implementations, member_change, origin, standard
 from .lib.value_flow import Transfers
 from .lib.providers import Providers
 from .lib.import_writes import ImportWrites, mutation_evidence
+from .lib.queues import Queues
 from .lib import branches, class_suite, descriptors, iterators, paths
 from .lib.locations import Location, Protocol, collection, locations, operations, effects, replacements
 
@@ -123,7 +124,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
     module_aliases = {}
     instance_methods = {}
     providers = Providers()
-    import_writes = ImportWrites(file)
+    queues = Queues(file,providers,module_aliases)
     out['syntax'] = dict(scopes=scopes, dependencies={})
     transfers = []
 
@@ -185,6 +186,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 return dict(module=key,targetFile=target,namespace=True)
             return dict(module=key,targetFile=target,target=target+'#'+words[i], imported=words[i])
         return dict(module=words[0],imported='.'.join(words[1:]) or words[0])
+
+    import_writes = ImportWrites(file,imported)
 
     def edge(n, caller, ref, kind, method='', **metadata):
         loc = {**at(n), 'from':caller}
@@ -632,6 +635,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                         not child.method_scopes[init].scope.generator):
                     child.slots = locations(decl['name'],child,child.method_scopes[init],stores,declare)
                 providers.register(decl['id'],n,child,stores)
+                queues.register(child,n,stores)
             # Keep class-local rebindings and method overrides visible to
             # consumers of this declaration, including in other modules.
             attrs = {}
@@ -1148,7 +1152,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                     ref.pop('kind',None)
                     anchor(arg,'access',self.caller,effect='unknown',expression=src.expr(arg)[:360],**ref)
             data.pop('kind',None)
-            anchor(n,'call',self.caller,expression=src.expr(n)[:360],**data)
+            site = anchor(n,'call',self.caller,expression=src.expr(n)[:360],**data)
+            queues.call(self,n,site)
             self.generic_visit(n)
 
         def call_write(self,n,arguments=None):
@@ -1358,6 +1363,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
     visitor.visit(tree)
     import_writes.finish()
     providers.finish(dependencies,transfers)
+    queues.finish(out,problem,dependencies)
     # A module consisting exclusively of star imports can supply possible
     # declaration sources. Keep each ambiguous import and never put a name
     # in exports based on this hint. A mixed or unresolved module stays open.
