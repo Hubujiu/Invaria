@@ -11,6 +11,7 @@ from package_flow import emit, interface_method, unwrap
 from package_go import GoTypes, arguments, builtin, container_effects
 from package_go_channels import CHANNELS
 from package_java import factory_parameter, java_alias, java_effects, java_origin, java_shape, separate_paths
+from package_java_paths import ReferenceReads, path_field
 from package_paths import file_effects, path_origin
 from package_types import (COLLECTIONS, JAVA_COLLECTIONS, METHODS, SHARED, Origin, collection_effect,
                            java_name, java_owner, modifiers, qualified, type_parameters)
@@ -20,6 +21,8 @@ from syntax import comment, field, first, text
 class FieldIndex:
     def __init__(self, java):
         self.java = java
+        if java:
+            self.reference_reads = ReferenceReads()
         self.types = defaultdict(list)
         self.members, self.families = defaultdict(dict), {}
         self.hidden, self.names = {}, {}
@@ -296,6 +299,10 @@ class FieldUses:
                 mode = self.receiver(field(n, 'object'))
                 if target and mode:
                     return target, mode == 'direct', False
+            if n.type in ('identifier', 'field_access') and len(self.java_scope.frames) > 1:
+                target = self.java_scope.outer_field(n)
+                if target and path_field(self.shapes[target]):
+                    return target, True, False
         elif n.type == 'selector_expression':
             ref = self.selection(field(n, 'operand'), text(field(n, 'field')), True)
             if not ref or not ref[0] or self.g.ids[ref[0]]['kind'] != 'state':
@@ -459,6 +466,8 @@ class FieldUses:
             return  # Package variables use their own access records.
         base = outer(n)
         parent = base.parent
+        if self.java and path_field(ref.shape):
+            self.java_scope.index.reference_reads.observe(self, n, ref, base)
         if self.java and category == 'array' and parent.type == 'field_access' and \
                 field(parent, 'object') == base and text(field(parent, 'field')) == 'length':
             self.send(n, ref, 'read', 'length', direct, parent)
@@ -507,7 +516,10 @@ class FieldUses:
                 # A value receiver can replace its own copy of a map/slice
                 # header. Subsequent indexed writes need no longer be shared.
                 return
-            if not indexed and self.fn.type == 'constructor_declaration' and value['symbol'] not in self.initialized:
+            # A nested constructor can assign its enclosing instance's
+            # field. Only initialization of its own member is exempt.
+            if not indexed and self.fn.type == 'constructor_declaration' and \
+                    value['symbol'] in self.members.values() and value['symbol'] not in self.initialized:
                 self.initialized.add(value['symbol'])
                 if operator == '=' and parent.parent.type == 'expression_statement' and \
                         parent.parent.parent.type == 'constructor_body':
