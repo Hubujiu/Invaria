@@ -78,8 +78,9 @@ def analyze(g,roots,profile,options):
     definitions, containers, arities = defaultdict(list), defaultdict(set), {}
     units = []
     directories, exported_go = defaultdict(dict), defaultdict(dict)
-    package_types, package_dirs = defaultdict(set), defaultdict(set)
+    package_types, package_dirs = defaultdict(Counter), defaultdict(set)
     if java:
+        fields.package_types = package_types
         fields.handoffs = ReaderHandoffs()
         fields.hidden.update(inherited_names(roots))
         for root in roots.values():
@@ -262,6 +263,10 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         root,dot,tail = name.partition('.')
         if root in imports:
             return imports[root]+dot+tail
+        # A source type in the compilation unit's package takes precedence
+        # over a wildcard, even when the desired member does not exist.
+        if java and dot and root in fields.package_types[uses.java_scope.package]:
+            return qualified(uses.java_scope.package, name)
         if java and len(wildcards)==1 and root[:1].isupper():
             return wildcards[0]+'.'+name
         if not dot:
@@ -275,7 +280,16 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
     def lookup(name):
         # A Go selector uses its import's directory even when package names coincide.
         table = imported.get(name.partition('.')[0], {}) if not java and '.' in name else definitions
-        return table.get(canonical(name), ())
+        key = canonical(name)
+        if java:
+            owner = key.rpartition('.')[0]
+            namespace, _, simple = owner.rpartition('.')
+            if fields.package_types.get(namespace, {}).get(simple, 0) > 1 or len(fields.types.get(owner, ())) > 1:
+                return ()
+            if '.' in name and (name.partition('.')[0] in uses.hidden or
+                                uses.java_scope.package and not namespace):
+                return ()  # Hidden types and inaccessible unnamed-package declarations.
+        return table.get(key, ())
 
     def raw_binding(name):
         matches = lookup(name)

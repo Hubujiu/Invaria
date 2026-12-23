@@ -204,24 +204,36 @@ def factory_parameter(fn, shape, imports, hidden):
     if len(body) != 1 or body[0].type != 'return_statement' or body[0].named_child_count != 1:
         return
     expr = unwrap(body[0].named_children[0])
-    if not expr:
+    if not expr or fn.has_error:
         return
-    parent_path = False
+    parent_path = child = False
     expected = (shape,)
     if expr.type == 'object_creation_expression':
         name = java_name(field(expr, 'type'), imports, hidden)
         args = arguments(expr)
         parent_path = name == FILE and len(args) == 2
         valid = parent_path or len(args) in CONSTRUCTORS.get(name, ())
-        if name != shape[1] or not valid or first(expr, 'class_body'):
+        if shape != ('stream', name) or not valid or first(expr, 'class_body'):
             return
         allocation = expr
         expr = unwrap(args[0])
         expected = (('string',),) if name == FILE and not parent_path else (('string',), ('stream', FILE))
-    elif expr.type == 'method_invocation' and shape[1] == CHANNEL and \
-            text(field(expr, 'name')) == 'getChannel' and not arguments(expr):
+    elif expr.type == 'method_invocation':
+        method, args = text(field(expr, 'name')), arguments(expr)
+        if shape == ('stream', CHANNEL) and method == 'getChannel' and not args:
+            expected = tuple(('stream', name) for name in (RANDOM, INPUT, OUTPUT))
+        elif 'static' not in modifiers(fn):
+            return
+        elif shape == ('file',) and method == 'toPath' and not args:
+            expected = (('stream', FILE),)
+        elif shape == ('stream', FILE) and method == 'toFile' and not args:
+            expected = (('file',),)
+        elif shape == ('file',) and method in ('normalize', 'toAbsolutePath', 'resolve') and \
+                len(args) == int(method == 'resolve'):
+            child = method == 'resolve'
+        else:
+            return
         expr = unwrap(field(expr, 'object'))
-        expected = tuple(('stream', name) for name in (RANDOM, INPUT, OUTPUT))
     if not expr or expr.type not in ('identifier', 'field_access'):
         return
     params = [p for p in field(fn, 'parameters').named_children if 'comment' not in p.type]
@@ -229,7 +241,7 @@ def factory_parameter(fn, shape, imports, hidden):
         name = field(p, 'name')
         if text(name) == text(expr):
             if (source := java_shape(p, name, imports, hidden)) in expected:
-                return child_path(fn, allocation, expr, args[1], i, source) if parent_path else Factory(i, source)
+                return child_path(fn, allocation, expr, args[1], i, source) if parent_path else Factory(i, source, child)
             return
     # A single expression under a receiver field is independent of the
     # child name. Keep the result edge so an edit to the root invalidates
@@ -245,8 +257,11 @@ def factory_origin(uses, target, n, depth):
         return Origin(dict(result=target), shape)
     if spec:
         base = uses.operand(arguments(n)[spec.index], depth+1)
-        if base and base.value and base.shape == spec.source:
+        if base and base.value and (base.shape == spec.source or
+                                    spec.source == ('file',) and base.shape == ('path',)):
             uses.g.depend(uses.caller, target)
+            if shape == ('file',):
+                return derived(base, 'file', 'directory' if spec.child else 'file')
             if spec.child:
                 base = derived(base, 'stream', 'directory')
             return base.project(shape)
@@ -297,7 +312,9 @@ def java_origin(uses, n, depth):
     if method == 'getChannel' and handle(base) in (RANDOM, INPUT, OUTPUT):
         return base.project(('stream', CHANNEL))
     if method == 'toPath' and handle(base) == FILE:
-        return base.project(('path',))
+        # A later Path parameter can hide its Java File carrier. Preserve
+        # the storage domain so an I/O operation cannot target the value slot.
+        return derived(base, 'path', 'file')
     if handle(base) == FILE and method in ('getPath', 'getAbsolutePath', 'getAbsoluteFile'):
         return base.project(base.shape if method == 'getAbsoluteFile' else ('string',))
     if method == 'toFile' and base and base.category in ('file', 'path'):

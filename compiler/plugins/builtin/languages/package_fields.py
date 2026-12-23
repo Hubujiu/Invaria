@@ -88,6 +88,10 @@ class FieldIndex:
                     else:
                         self.results[target] = shape
                     continue
+                if shape[0] == 'file' and 'static' in modifiers(fn) and \
+                        (spec := factory_parameter(fn, shape, imports, hidden)):
+                    self.factories[target] = shape, spec
+                    continue
             else:
                 self.go.register_generic(target, fn, package, imports)
                 self.go.sorting.declare(self.go, g, target, fn, package)
@@ -406,6 +410,10 @@ class FieldUses:
     def alias(self, n):
         ref = self.operand(n)
         if ref and ref.category in SHARED and (self.java or ref.category != 'array'):
+            if self.java and ref.category == 'path':
+                # A computed Path and a declared Path can reach the same
+                # local. Keep file/directory provenance on each value.
+                return ref.project(('file',))
             return ref.project(ref.shape)
 
     def send(self, n, ref, kind, method, direct, expression=None, argument=None, resource=None):

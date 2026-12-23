@@ -229,3 +229,178 @@ class Location {
     assert.equal(issue.status,'stale')
   })
 })
+
+test('Static Java path returns preserve each caller, conversion and parent directory independently',()=>{
+  const helper='src/PathsOnly.java'
+  const declarations=`package example;
+import java.io.File;
+import java.nio.file.Path;
+class PathsOnly {
+  static Path identity(Path input) { return input; }
+  static Path choose(Path a, Path b) { return b; }
+  static Path fromFile(File input) { return input.toPath(); }
+  static File fromPath(Path input) { return input.toFile(); }
+  static Path child(Path root, String name) { return root.resolve(name); }
+  static Path absolute(Path input) { return input.toAbsolutePath(); }
+  static File beneath(File root, String name) { return new File(root,name); }
+  static Path many(Path input) { return input; }
+  static Path many(File input) { return input.toPath(); }
+}`
+  const source=`package example;
+import java.io.File;
+import java.nio.file.*;
+class Location {
+  Path left, right;
+  File a, b;
+  void one() throws Exception { Files.delete(PathsOnly.identity(left)); }
+  void two() throws Exception { Files.delete(PathsOnly.identity(right)); }
+  void first() throws Exception { Files.delete(PathsOnly.choose(right,left)); }
+  void second() throws Exception { Files.delete(PathsOnly.choose(left,right)); }
+  void conversion() throws Exception { Files.delete(PathsOnly.fromFile(a)); }
+  void another() throws Exception { Files.delete(PathsOnly.fromFile(b)); }
+  void asFile() { PathsOnly.fromPath(left).delete(); }
+  void reverse() { PathsOnly.fromPath(right).delete(); }
+  void inside() throws Exception { Files.delete(PathsOnly.child(left,"one")); }
+  void outside() throws Exception { Files.delete(PathsOnly.child(right,"two")); }
+  void deep() throws Exception { Files.delete(PathsOnly.absolute(left.resolve("one"))); }
+  void doubleConversion() { PathsOnly.fromPath(b.toPath()).delete(); }
+  void unknown() throws Exception { Files.delete(PathsOnly.identity(obtain())); }
+  void ambiguous() throws Exception { Files.delete(PathsOnly.many(right)); }
+  Path prepare() { return PathsOnly.fromFile(b); }
+  File build() { return PathsOnly.beneath(a,"test"); }
+  File direct() { return new File(b,"test"); }
+  Object shadow() { class File { File(java.io.File parent,String leaf) {} } return new File(a,"test"); }
+}`
+  return inspect(source,async(f,{sync,run,query})=>{
+    const writes=async method=>(await query(method,{kind:'write'})).items.map(row=>{
+      assert.equal(row.truth,'unknown')
+      return row.binding
+    })
+    for (const [target,methods] of [
+      ['left',['one','first','asFile']],['right',['two','second','reverse']],
+      ['a::file',['conversion']],['b::file',['another','doubleConversion']],
+      ['left::directory',['inside','deep']],['right::directory',['outside']]
+    ]) for (const method of methods) assert.deepEqual(await writes(method),[slot(target)],method)
+    for (const name of ['unknown','ambiguous','prepare','build','direct','shadow'])
+      assert.deepEqual(await writes(name),[],name)
+    assert(!f.calls.some(c=>c.from===id('ambiguous')))
+    for (const name of ['unknown','ambiguous']) assert.equal((await query(name)).complete,false)
+    for (const [name,target] of [['prepare','b'],['build','a'],['direct','b']])
+      assert.deepEqual(observations(f,name),[['read',slot(target)]])
+    assert.deepEqual(observations(f,'shadow'),[])
+    const u=issues(f,'first').find(u=>u.reason.code==='VALUE_WRITE')
+    await run('uncertainty resolve',{id:u.id,actor:'human',kind:'write',binding:slot('left'),
+      rationale:'Checked the second argument for this operation.'})
+    const normalized=await sync({[helper]:declarations.replace('return b;','return b.normalize();')})
+    assert.deepEqual(normalized.stale,[u.id])
+    assert.deepEqual(await writes('first'),[slot('left')])
+    assert.equal(normalized.factsSha,(await sync({},true)).factsSha)
+    const moved=await sync({[helper]:declarations.replace('return b;','return a;')})
+    assert.deepEqual(await writes('first'),[slot('right')])
+    assert.deepEqual(await writes('second'),[slot('left')])
+    assert.equal(moved.factsSha,(await sync({},true)).factsSha)
+    const restored=await sync({[helper]:declarations})
+    assert.equal(restored.factsSha,(await sync({},true)).factsSha)
+    assert.equal((await run('uncertainty inspect',{id:u.id})).uncertainty.status,'stale')
+  },{[helper]:declarations})
+})
+
+test('Java File to Path forwarding never changes the file operation into a write to memory',()=>inspect(`
+import java.io.File;
+import java.nio.file.*;
+class Location {
+  File source;
+  Path path;
+  String name;
+  static void erase(Path target) throws Exception { Files.delete(target); }
+  static void relay(Path target) throws Exception { erase(target); }
+  static Path converted(File file) { return file.toPath(); }
+  void viaFile() throws Exception { erase(source.toPath()); }
+  void viaAlias() throws Exception { var alias=source.toPath(); relay(alias); }
+  void viaFactory() throws Exception { relay(converted(source)); }
+  void literal() throws Exception { erase(path); }
+  void computed() throws Exception { erase(Path.of(name)); }
+  void nested() throws Exception { relay(source.toPath().resolve("child")); }
+}`,async(f,{query})=>{
+  for (const [name,target] of [['viaFile','source::file'],['viaAlias','source::file'],['viaFactory','source::file'],
+    ['literal','path'],['computed','name::file'],['nested','source::directory']]) {
+    const result=await query(name,{kind:'write'})
+    assert.deepEqual(result.items.map(x=>x.binding),[slot(target)],name)
+    assert.equal(result.truth,'unknown')
+    assert.deepEqual((await query(name,{kind:'write',view:'confirmed'})).items,[])
+  }
+  const operation=issues(f,'erase').find(u=>u.reason.code==='VALUE_WRITE')
+  assert.deepEqual(operation.evidence.flow.targets,[slot('path'),slot('source::file'),
+    slot('source::directory'),slot('name::file')].sort())
+  assert.deepEqual(operation.evidence.flow.parameter,{owner:id('erase'),index:0})
+}))
+
+test('Joining a computed Java directory path and a direct file retains both roles in either order',()=>inspect(`
+import java.nio.file.*;
+class Location {
+  Path root, item;
+  static Path child(Path folder,String name) { return folder.resolve(name); }
+  void early(boolean change) throws Exception {
+    Path path=root.resolve("a"); if(change) path=item; Files.delete(path);
+  }
+  void late(boolean change) throws Exception {
+    Path path=item; if(change) path=root.resolve("a"); Files.delete(path);
+  }
+  void first(boolean change) throws Exception {
+    Path path=child(root,"a"); if(change) path=item; Files.delete(path);
+  }
+  void second(boolean change) throws Exception {
+    Path path=item; if(change) path=child(root,"a"); Files.delete(path);
+  }
+  void replaced() throws Exception { Path path=root.resolve("a"); path=item; Files.delete(path); }
+}`,async(f,{query})=>{
+  for (const method of ['early','late','first','second']) {
+    const answer=await query(method,{kind:'write'})
+    assert.deepEqual(answer.items.map(x=>x.binding).sort(),[slot('item'),slot('root::directory')],method)
+    assert(answer.items.every(i=>i.truth==='unknown'))
+  }
+  assert.deepEqual((await query('replaced',{kind:'write'})).items.map(x=>x.binding),[slot('item')])
+  assert.deepEqual(f.resources.map(r=>r.id),[slot('root::directory')])
+}))
+
+test('A Java path helper must come from the visible package without inventing a wildcard match',()=>{
+  const local='src/Chooser.java', remote='src/remote/Chooser.java', anonymous='src/unnamed/Chooser.java'
+  const named=`package sample;
+public class Chooser {
+  public static java.nio.file.Path pick(java.nio.file.Path first,java.nio.file.Path second) { return first; }
+}`
+  const other=named.replace('package sample;','package remote;').replace('return first;','return second;')
+  const source=(imports='import remote.*;')=>`package sample;
+${imports}
+class Location {
+  java.nio.file.Path left, right;
+  void run() throws Exception { java.nio.file.Files.delete(Chooser.pick(left,right)); }
+  <Chooser> void masked() throws Exception { java.nio.file.Files.delete(Chooser.pick(left,right)); }
+}`
+  return inspect(source(),async(f,{sync,query})=>{
+    const verify=async(facts,provider,target)=>{
+      assert.deepEqual(facts.calls.filter(c=>c.from===id('run')).map(c=>c.to),provider?[provider+'#pick']:[])
+      assert(!facts.calls.some(c=>c.from===id('masked')))
+      for (const name of ['run','masked']) {
+        const answer=await query(name,{kind:'write'})
+        assert.equal(answer.complete,false)
+        assert.deepEqual(answer.items.map(i=>i.binding),name==='run' && target?[slot(target)]:[],name)
+      }
+    }
+    await verify(f,local,'left')
+    for (const [changes,provider,target] of [
+      [{[file]:source('import remote.*; import missing.*;')},local,'left'],
+      [{[local]:null}],
+      [{[file]:source('')}],
+      [{[file]:source()},remote,'right'],
+      [{[local]:'package sample; class Chooser {}'}],
+      [{[local]:named,'src/duplicate.java':'package sample; class Chooser {}'}],
+      [{'src/duplicate.java':null,[file]:source('import remote.Chooser;')},remote,'right'],
+      [{[file]:source()},local,'left']
+    ]) {
+      const changed=await sync(changes)
+      await verify(changed.facts,provider,target)
+      assert.equal(changed.factsSha,(await sync({},true)).factsSha)
+    }
+  },{[local]:named,[remote]:other,[anonymous]:named.replace('package sample;','')})
+})

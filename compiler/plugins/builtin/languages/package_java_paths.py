@@ -2,7 +2,7 @@
 from collections import defaultdict, deque
 
 from package_go import arguments
-from package_java import FILE
+from package_java import FILE, handle
 from package_types import Origin, modifiers
 from syntax import field, text
 
@@ -70,7 +70,14 @@ class ReferenceReads:
         elif not value.get('symbol') or uses.member(n) != value['symbol']:
             return
         parent = expression.parent
-        if parent.type == 'argument_list' and parent.parent.type == 'method_invocation':
+        if parent.type == 'argument_list' and parent.parent.type == 'object_creation_expression':
+            # File(File, String) composes a child name without touching the
+            # directory. Reuse the constructor binding and shadow checks.
+            call = parent.parent
+            args = arguments(call)
+            if len(args) != 2 or args[0] != expression or handle(uses.operand(call)) != FILE:
+                return
+        elif parent.type == 'argument_list' and parent.parent.type == 'method_invocation':
             call = parent.parent
             # In f(a).g(b) both invocations can have exactly the same source
             # coordinates. Require the input's own lexical declaration too.
@@ -82,11 +89,13 @@ class ReferenceReads:
             site = uses.caller, at['line'], at['column'], at['end']
             index = arguments(call).index(expression)
             self.arguments[site, binding['target'], index] = parameter, (uses, n, ref, expression)
-        elif observes_value(expression, ref.shape):
-            if parameter:
-                self.observed.add(parameter)
-            else:
-                read_reference(uses, n, ref, expression)
+            return
+        elif not observes_value(expression, ref.shape):
+            return
+        if parameter:
+            self.observed.add(parameter)
+        else:
+            read_reference(uses, n, ref, expression)
 
     def seal(self, g):
         # An I/O operand alone has no independent value-use proof. Follow
