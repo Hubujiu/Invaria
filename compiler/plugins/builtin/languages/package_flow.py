@@ -94,6 +94,10 @@ class Transfers:
         member = self.fields.value(n)
         if member:
             return member
+        if not self.java and n.type == 'selector_expression':
+            target = self.fields.go.local_member(self.fields, field(n, 'operand'), text(field(n, 'field')))
+            if target in self.fields.callables:
+                return dict(registry=target)
         if n.type == 'identifier':
             local = self.local(text(n), n)
             if local:
@@ -239,29 +243,40 @@ class Transfers:
             return value
 
     def struct_callback(self, n, at):
+        """A keyed literal can store a callable. Only a later use invokes it."""
         literal = n.parent.parent
         if literal.type != 'composite_literal':
             return
         typ = field(literal, 'type')
         name = text(field(typ, 'type') if typ.type == 'generic_type' else typ)
         key = unwrap(field(n, 'key'))
-        if not key or key.type != 'identifier' or name in self.fields.hidden or self.local(name, n):
+        if not key or key.type != 'identifier' or name in self.fields.hidden or name in self.fields.imports or \
+                self.local(name, n):
             return
         owner = (*self.fields.package, name)
         entries = self.fields.go.members.get(owner, {}).get(text(key), ())
         if len(entries) == 1 and entries[0].target in self.fields.callables:
-            self.send(at, 'store', self.value(field(n, 'value')), to=entries[0].target)
+            self.store_callable(at, entries[0].target, field(n, 'value'))
+
+    def store_callable(self, at, target, source):
+        choices = self.alternatives(source) if not self.java else ()
+        if choices is not None:
+            self.send(at, 'store', self.value(source), to=target)
+            for other in choices:
+                self.send(at, 'store', other, to=target)
 
     def assignment(self, n, at):
         lhs = unwrap(field(n, 'left'))
         if lhs and lhs.type in ('identifier', 'field_access', 'selector_expression') and \
                 text(field(n, 'operator')) == '=':
             target = self.fields.member(lhs)
+            if not target and not self.java and lhs.type == 'selector_expression':
+                target = self.fields.go.local_member(self.fields, field(lhs, 'operand'), text(field(lhs, 'field')))
             if not target and not self.local(text(lhs).partition('.')[0], n):
                 ref = self.binding(text(lhs))
                 target = ref and ref['target']
             if target in self.fields.callables:
-                self.send(at, 'store', self.value(field(n, 'right')), to=target)
+                self.store_callable(at, target, field(n, 'right'))
         if lhs and lhs.type in ('index_expression', 'array_access'):
             target = self.value(lhs)
             if target and target.get('registry'):
