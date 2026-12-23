@@ -175,6 +175,12 @@ export function normalize(plugin, raw, index, symbols, variant) {
       owner.line<=step.line && owner.end>=(step.end ?? step.line),
       id + ': invalid value transfer scope')
     const indexed = step.kind==='argument' || step.kind==='default'
+    if (step.value.pathOnly) {
+      const target = symbols.get(step.value.symbol)
+      invalid(step.kind==='argument' && !step.value.imported && step.value.declared &&
+        step.value.resourceKind==='file' && target?.slot?.kind==='file' && target.file===step.file,
+        id + ': a path-only argument must refer to a declared file slot')
+    }
     invalid(indexed===(step.index!==undefined),id + ': invalid value transfer index')
     invalid((!step.imported || step.to) && (step.kind!=='store' && step.kind!=='default' || step.to),
       id + ': missing value transfer destination')
@@ -217,7 +223,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
     }
     if (step.alternatives) {
       invalid(!step.operation && !step.channel && ['invoke','receiver'].includes(step.kind) &&
-        step.alternatives.every(value=>!value.literal && !value.protocol && digest(value)!==digest(step.value)),
+        step.alternatives.every(value=>!value.literal && !value.protocol && !value.pathOnly && digest(value)!==digest(step.value)),
         id + ': alternatives require distinct values for one open use')
     }
     for (const value of [step.value,...(step.alternatives ?? [])]) if (value.owner) {

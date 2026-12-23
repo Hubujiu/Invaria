@@ -235,6 +235,9 @@ export function bindValueFlow(facts,language,dependency,observe) {
         // function passed to a consumer cannot resume its own body.
         if (consumption || waiting) continue
         const s = symbols.get(id)
+        // A path can name the same file as a stored handle. Passing the
+        // path supplies neither the handle itself nor its parent directory.
+        if (current.pathOnly && (domain!=='file' || kind!=='file')) { origins.add(id); continue }
         if (s?.execution==='await' && role==='invoke') {
           if (!direct) { origins.add(id); delayed = true; continue }
           awaited = true
