@@ -61,8 +61,8 @@
         "reviewer": "saleor-replay-reviewer",
         "reviewRationale": "管理器批量插入 EventPayload，逐对将载荷文件写入私有存储，再批量更新文件字段。关闭逐个实例保存仍会写文件。存储后端按配置动态加载，无法穷尽其副作用。后续创建投递记录属于另一调用。",
         "answersDigest": "989ebe42682bf895bfb13c6b5f29e104f0437508cd830e7cece675ba1746b223",
-        "basisDigest": "c8799df38995fbdbca852f937c7fc9404bc583828b37b8423bf2b76709699326",
-        "declarationDigest": "728989dbdc23f6f575e47ad4daa7744491748ce6121b41e5b19f4d7d54900e7c"
+        "basisDigest": "e2d268d2c1d0f69a7ccd528ad13d4a295b079f3f5086baeb3b8c4563c0ee5292",
+        "declarationDigest": "f9d9acd47a03d7490dd49a1431a1f302935218dbf204d27b7939a80a2f84c4c3"
       }
     },
     {
@@ -99,8 +99,8 @@
         "reviewer": "saleor-replay-reviewer",
         "reviewRationale": "尾批有数据时，管理器批量插入 EventPayload，将配对的载荷写入私有存储，再批量更新文件路径。关闭逐个实例保存仍会写文件。存储后端按配置动态加载，现有证据无法穷尽其副作用。后续创建投递记录属于另一次调用。",
         "answersDigest": "3918a3d2e6eb60d4086042e00f449d84c4cc0b52593a035a4b6cb8065c44e153",
-        "basisDigest": "1dccd323be779e2bb94ec9b4ba6d4597ce8f3662c9ffeb3214b76bb446643c6e",
-        "declarationDigest": "68f6afc5f8ca6b2d8c592a1b3554ad9b7cd6b176fbaf5b21a027289f90eae9b6"
+        "basisDigest": "8b1a1690175588e8fe9ef89c4f6d48d7bf44407f20f9fb8241e90cecac1e6858",
+        "declarationDigest": "833bd48341641bdbd88acfe6604f644c15586fc3c753352d8c6c2d444070b1c1"
       }
     },
     {
@@ -137,8 +137,8 @@
         "reviewer": "saleor-replay-reviewer",
         "reviewRationale": "管理器先插入事件载荷记录，再通过文件字段将内容写入私有存储，默认还会保存实例以回写文件路径。私有存储按运行时配置动态加载，现有证据无法排除后端的额外写入。后续创建投递记录属于另一次调用。",
         "answersDigest": "3891fe878753ed9be160066bb6513a4dbe61da934c3213565532975648058b0f",
-        "basisDigest": "c52b4763e71f52edeaa5c718505a48ee919284e57a72c8c5cdf32c2ab098087a",
-        "declarationDigest": "4e795aba8c0b2ce00e4208094169f0ab04e191ecd13b12acc1d3c3df3cfc24c2"
+        "basisDigest": "a5e4075a6e3e4e7bf9c4b1a30333a66a77eb1a4e85ff7b2804ca2f4aa348f120",
+        "declarationDigest": "3e6cb649441c746e80732bb531b28de9ce9613316e609bba32771619b345eb58"
       }
     },
     {
@@ -175,8 +175,8 @@
         "reviewer": "saleor-replay-reviewer",
         "reviewRationale": "管理器批量插入事件载荷，向私有存储写入配对的文件，再批量更新文件路径。关闭逐个实例保存仍会写文件。存储后端按运行时配置动态加载，无法穷尽其写入副作用。投递记录由下一条调用更新。",
         "answersDigest": "5dce1c2f06ac7d6dd4b313c9a8e1c773cee67e1956db8e0cb34cd35bbf9f4596",
-        "basisDigest": "c3261387eaebd469d5149051a2a636447a8b856902d6e85db211cf85692da19e",
-        "declarationDigest": "9cceb569c4a5c37ea5697b4de75a8db6fa7230d56e6d0c7671d34628891c1937"
+        "basisDigest": "32534191b6049cc8a837a503e5991ee51d079e9ea91a40279a60f425c7eb1405",
+        "declarationDigest": "f485c4c55f6137ea793f46df72f5738b2db9971599dbdbbc5d55763f92fc0f0d"
       }
     },
     {
@@ -213,8 +213,8 @@
         "reviewer": "saleor-replay-reviewer",
         "reviewRationale": "管理器先插入事件载荷记录，再通过文件字段将内容写入私有存储，并默认将文件路径保存回该记录。存储后端按运行时配置动态加载，现有证据无法穷尽后端的写入效果。投递记录由下一次调用创建。",
         "answersDigest": "dcccba5ae0e973b822dffcb7ae45c0a89e08d8ad1283360976a029b34974a869",
-        "basisDigest": "a1c245641c7a51b65c151b9fe22a4be46c826ef1f57c24584e54962ef97facf7",
-        "declarationDigest": "3713944031d3ae2f2b6437b716f95be9203e8fac5dd610f1bf7384240518f51b"
+        "basisDigest": "fe1acd93d0c63229582f230235a250916d52e7a84782bc0d6aac23d93f91dfc1",
+        "declarationDigest": "d15ca6724b4e3c4cefdb7f7df159a9b52a8c35265bf7cd5006352c3ebb586a95"
       }
     }
   ]

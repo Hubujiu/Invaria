@@ -7,8 +7,8 @@
     "to": "StockManager = models.Manager.from_queryset(WarehouseQueryset)"
   },
   "sitesSha": "76945b1a8347d60cbe075ecbeb9a2c1ffb333af5f889e356a98e240dc0b93b92",
-  "originalFactsSha": "5ce909692961896cbea6ca6dc43b2b8de44a1be60d6a0d65feb3bc69e1bc1dd5",
-  "editedFactsSha": "82fc7da15a66a3c61be84e8b3f44ad576ac27d7786de2e927472909e3648dbbc",
+  "originalFactsSha": "1dd93b81cdd2e3acb41229b460298810412f79a9ac8533ced1e164f6e6bb6c46",
+  "editedFactsSha": "82c7c2553ebcbacfb85d6b5de8005959b06af51d6c2e060d757336f72aa4414c",
   "incrementalMatchesFull": true,
   "restored": true,
   "reasons": {

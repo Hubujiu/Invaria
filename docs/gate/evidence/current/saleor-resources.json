@@ -2,8 +2,8 @@
   "saleor": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
   "command": "node --max-old-space-size=8192 compiler/test/validate-saleor-ai.mjs --saleor <checkout>",
   "snapshotSha": "ec8fbe02995c08771bf8025fe3afb661269eda3025433992db42e728fa14bede",
-  "pluginsSha": "e798f81710918a37ba98949a89d47464f2f05366bb85368a2671b461052c1e5b",
-  "factsSha": "5ce909692961896cbea6ca6dc43b2b8de44a1be60d6a0d65feb3bc69e1bc1dd5",
+  "pluginsSha": "63e91b110a9245b450bcaf51393806894887e8b45a44c00376ad6742b3df312f",
+  "factsSha": "1dd93b81cdd2e3acb41229b460298810412f79a9ac8533ced1e164f6e6bb6c46",
   "sourceSha256": "df36488adc0706916c09c15ac627bc3d7d9aea3dcdf0ae6d53c220c6dd9dd1cc",
   "sitesSha256": "aa262359c069d477d1d5939fc379fb080cbd18200379567689eb9498aa92ed3c",
   "inventory": {
@@ -296,7 +296,7 @@
           "name": "private_storage",
           "plugin": "fw-django-orm",
           "storage": "django-file",
-          "storageBasis": "71e1191887595c3cb64e65ed49995d33c00b379736100ebcbd4b6c384b792bb7",
+          "storageBasis": "023cb379d84994f424c725166a0a00eddfd911ea96bc3d6d927654f1428ed46c",
           "storageClass": "saleor/core/__init__.py#PrivateStorage",
           "storageConfig": {
             "assignments": [
@@ -487,13 +487,13 @@
       ]
     },
     "votesDigest": "abbf478f41cf8a26764c54f60e936bda823500a4037e63074fe6f601f2c9b71c",
-    "bindingsSha256": "a9fa0e3c0a33afeb63d857473f857111a94497cf4e172b5781e5f6231424ee0d"
+    "bindingsSha256": "17a72d0a6e3160de38910e8a0f62870491b1a5ae3d53db1bd337b2df1205e480"
   },
   "approval": {
     "simulated": true,
     "generationBefore": 1,
     "generationAfter": 2,
-    "reviewDigest": "0c7d55ce9ca34c3d9e2e2d1b597afe3cf0637c38f87f59b0032d34c5dbc3a44a",
+    "reviewDigest": "ecd0635a7e5b3d62dae10863a0310cf66b6a79fe4c6f5ac8f816fbd732cd13ff",
     "humanRequired": 1,
     "resolved": 1,
     "partial": 5,
