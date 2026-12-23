@@ -138,6 +138,8 @@ export function normalize(plugin, raw, index, symbols, variant) {
         delete row.evidence.argumentSite
       }
       validate(Uncertainty,row,id,'PLUGIN_CONTRACT')
+      invalid(!row.evidence.inputGaps && !row.evidence.inputGapCount && !row.evidence.inputGapDigest &&
+        !row.evidence.implicit && !row.evidence.update,id + ': only the host can bind operation inputs')
       invalid(!row.evidence.dispatchInvalidated,id + ': only the host can withdraw a dispatch')
       if (row.evidence.dispatchGuards) {
         const {dispatchWindows,candidates,setDigest,candidateCount} = row.evidence
@@ -477,6 +479,7 @@ export function evidenceDigest(u, supplemental, symbols, structural=!!u.astDiges
     ...(u.evidence.dispatchGuards ? ['dispatch-guards',u.evidence.dispatchGuards,u.evidence.dispatchInvalidated] : []),
     ...(u.evidence.missingLinkKey ? ['missing-link',u.evidence.missingLinkKey] : []),
     ...(u.evidence.update ? ['update',u.evidence.update,u.evidence.implicit] : []),
+    ...(u.evidence.inputGapDigest ? ['untracked-inputs',u.evidence.inputGapDigest] : []),
     u.evidence.candidates.map(c => c.symbolId ? describe(c.symbolId) : [c.file,c.name,c.line,c.column]),
     ...(u.subject.receiverSymbol ? [describe(u.subject.receiverSymbol)] : []),
     ...(u.classReceiver ? ['class-receiver'] : []),

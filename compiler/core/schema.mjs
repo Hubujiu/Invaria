@@ -72,12 +72,15 @@ const flowInput = object({...transferFields,value:flowValue,key:selector,channel
   ['file','line','column','from','kind','value'])
 const flowStep = object({...transferFields,source:string,sourceIndex:transferFields.index,formalIndex:transferFields.index,conditional:{const:true},
   resourceKind,pathOnly:{const:true},selected:boolean,channel},['file','line','column','from','kind'])
+const inputGaps = {...list(object({...point,from:string,kind:choice('argument','external','source'),owner:string,
+  index:transferFields.index},[...Object.keys(point),'from','kind','owner','index'])),minItems:1,maxItems:16}
 const flow = object({
   activation:{...list(object({...point,from:string,to:string,conditional:{const:true}},
     [...Object.keys(point),'from','to'])),minItems:1,maxItems:64},
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
   consumption:choice(...resumptions,'any','await'),resourceKind,
   parameter:object({owner:string,index:transferFields.index,resourceKind},['owner','index']),unboundInputs:{const:true},
+  inputGaps,inputGapCount:integer,
   effects:{...list(object({kind:choice('read','write'),target:string,method:string},['kind','target','method'])),maxItems:128},
   targets:{...list(string),uniqueItems:true,maxItems:64},
   origins:{...list(string),uniqueItems:true,maxItems:128},steps:{...list(flowStep),maxItems:64}
@@ -106,10 +109,11 @@ const evidence = fields({
   dispatchWindows:{...list(dispatchWindow),minItems:1,maxItems:16},
   dispatchGuards,dispatchInvalidated:{...list(string),minItems:1,maxItems:16,uniqueItems:true},
   flow,missingLinkKey:string,argumentSite:Site,implicit:{const:'previous-value'},update:string,
+  inputGaps,inputGapCount:integer,inputGapDigest:sha,
   symbolHints:list(object({provider:string,symbolId:string},['provider','symbolId'])),
   candidateSetClosed: boolean, origin: Site, spelling: Site, expansionDigest:sha, setDigest: sha, candidateCount:{type:'integer',minimum:0}
 }, ['origin','spelling','expansionDigest','setDigest','candidateCount','symbolHints','flow','missingLinkKey','argumentSite',
-  'dispatchWindows','dispatchGuards','dispatchInvalidated','implicit','update'])
+  'dispatchWindows','dispatchGuards','dispatchInvalidated','implicit','update','inputGaps','inputGapCount','inputGapDigest'])
 export const Uncertainty = fields({
   id: { type:'string', pattern:'^unc_[0-9a-f]{16,64}$' }, layer, plugin: string, kind: choice(...kinds),
   site: Site, enclosing: string, codeDigest: sha, astDigest:sha, dependencyDigest:sha, subject, reason, evidence,

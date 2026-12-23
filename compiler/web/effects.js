@@ -50,7 +50,8 @@ function inputEvidence(id,site) {
 }
 function flowEvidence(u,compact) {
   const flow = u.evidence.flow
-  if (!['invoke','receiver'].includes(flow?.role)) return null
+  const gaps = missingInputs(flow ?? u.evidence,compact)
+  if (!['invoke','receiver'].includes(flow?.role)) return gaps
   const receiver = flow.role==='receiver'
   const body = mark(section((receiver?'接收者来源':'函数值来源')+' · 开放候选',
     el('p','subtle',flow.consumption==='await'?'此处等待异步结果。创建协程时无法确认其函数体已执行。':
@@ -59,6 +60,7 @@ function flowEvidence(u,compact) {
       receiver?'接收者的身份不能单独证明读取或写入。':'值传递可提供调用目标线索，实际调用仍需独立证据。'),
     evidenceList(flow.targets,id=>mark(linkedRow(receiver?'接收者候选':'调用候选',id),'flowTarget',id))),'flowRole',flow.role)
   if (flow.truncated) body.append(tag('只展示部分来源，候选集仍开放','amber'))
+  if (gaps) body.append(gaps)
   if (u.evidence.argumentSite) body.append(el('div','wrap',tag('资源实参'),siteLink(u.evidence.argumentSite,false,true)))
   if (u.evidence.implicit==='previous-value') body.append(tag('更新前读取旧值'))
   if (flow.effects?.length) body.append(evidenceList(flow.effects,e=>linkedRow('可能'+relation[e.kind]+' · '+e.method,e.target)))
@@ -72,6 +74,19 @@ function flowEvidence(u,compact) {
     evidenceList(flow.origins,id=>linkedRow('来源',id,symbols.get(id) ?? flow.steps.find(s=>s.from===id)))))
   body.append(row('值传递摘要',flow.digest.slice(0,16)))
   return body
+}
+function missingInputs(evidence,compact) {
+  if (!evidence.inputGaps) return null
+  const {inputGapCount:count,inputGaps:sites}=evidence
+  const labels={argument:'调用缺少实参依据',external:'外部形参来源未明',source:'实参来源未确认'}
+  const title=tag('输入证据缺口 · '+count,'amber')
+  if (compact) return title
+  return mark(el('div','',title,el('p','subtle',evidence.unboundInputs ?
+    '已知候选不能覆盖全部输入，只能保留部分声明。':'输入来源未确定，关闭此处需要人工复核。'),
+    count>sites.length && el('small','','仅展示前 '+sites.length+' 处'),
+    evidenceList(sites,s=>el('div','transfer',el('div','wrap',tag(labels[s.kind]),siteLink(s,false,true)),
+      linkedRow(Number.isInteger(s.index)?'第 '+(s.index+1)+' 个参数':s.index,s.owner),
+      s.from!==s.owner && row('传入位置',s.from)))),'inputGaps',count)
 }
 
 // The explorer needs only outgoing calls and accesses. Names already come
@@ -149,6 +164,7 @@ function effectBoundary(item) {
   const body = el('div','effect-boundary',el('div','wrap',el('strong','',title),siteLink(item,false,true),
     item.actor && tag(provenance[item.actor],'violet'),effectIssue(item.id)),
     item.from && el('span','mono',item.from),item.bindingId && row('业务绑定',item.bindingId))
+  if (item.inputGapCount) body.append(missingInputs(item,true))
   if (item.kind==='deferred-result') {
     const why = {forward:'转交的返回值',sync:'迭代时执行',async:'异步迭代时执行',await:'等待时执行',
       enter:'进入上下文时执行','async-enter':'异步进入上下文时执行'}

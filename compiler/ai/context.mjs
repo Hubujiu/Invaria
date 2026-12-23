@@ -117,6 +117,15 @@ export function contextReader(facts,store) {
     ensure(context.sources.length,'AI_INVALID_CONTEXT','The enclosing source exceeds the context budget')
     const candidates = staticCandidates(facts,u)
     for (const key of candidates) add(key,'candidate')
+    const coverage = evidence.flow ?? evidence
+    if (coverage.inputGaps) {
+      if (coverage.inputGaps.length<coverage.inputGapCount) context.truncated = true
+      for (const gap of coverage.inputGaps) {
+        add(gap.owner,'flow-origin')
+        if (gap.from!==gap.file+'#<module>') add(gap.from,'flow-origin')
+        else if (!source(gap,'flow-origin')) context.truncated = true
+      }
+    }
     if (evidence.flow) {
       // An argument or registration can be several calls away. Include its
       // origin, without reading a previous vote or inferring an execution.

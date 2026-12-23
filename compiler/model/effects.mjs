@@ -294,7 +294,10 @@ function boundary(p,{node,gap,u},step) {
   if (gap) return {...gap,path}
   const {id,status,action,scope,kind,subject,resolution} = u
   const candidates = pending(u) && candidateIds(p,u)
+  const coverage = u.evidence.flow ?? u.evidence
   return {id,status,action,scope,kind,...siteOf(u.site),from:u.enclosing,effectBound:subject.effectBound,path,
+    ...(coverage.inputGapCount && {inputGapCount:coverage.inputGapCount,inputGaps:coverage.inputGaps}),
+    ...(coverage.unboundInputs && {unboundInputs:true}),
     ...(u.evidence.implicit && {implicit:u.evidence.implicit}),
     ...(u.evidence.argumentSite && {argumentSite:u.evidence.argumentSite}),
     ...(candidates && {candidateCount:candidates.length,candidates:candidates.slice(0,4),

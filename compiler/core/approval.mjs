@@ -17,7 +17,7 @@ export function needsHuman(u,status,business,receipt,extra) {
   if (!['resolved','dismissed'].includes(status)) return false
   const {flow,candidateSetClosed} = u.evidence
   if (u.evidence.dispatchWindows || u.evidence.dispatchInvalidated || u.subject.propertyOperation || flow?.consumption ||
-      flow?.unboundInputs || flow?.parameter && flow.targets.length>1) return true
+      u.evidence.inputGaps || flow?.inputGaps || flow?.unboundInputs || flow?.parameter && flow.targets.length>1) return true
   if (u.subject.effectBound==='may-write' || flow?.effects?.some(e=>e.kind==='write') ||
       extra.accesses?.some(a=>a.kind==='write')) return true
   if (u.subject.kind==='access' && flow?.role==='receiver') return true

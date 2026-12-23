@@ -5,6 +5,7 @@ import { activationReader } from './activation.mjs'
 import { guardDispatch } from './dispatch.mjs'
 import { memberLineage, instanceInputs } from './lineage.mjs'
 import { projectedWrites } from './import-writes.mjs'
+import { inputCoverage } from './input-coverage.mjs'
 
 // A value graph and a call graph answer different questions. A function
 // arriving in a parameter, a returned value or a registry slot can explain
@@ -160,6 +161,8 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     })
   }
   const functionInputs = [], linkedArguments = new WeakSet(), conditional = new WeakSet()
+  const callers = group(facts.calls,c=>c.to)
+  const coverage = inputCoverage(callers,symbols,point,linkedArguments,conditional)
   const indirect = [], bound = new WeakMap()
   for (const row of inputs) {
     const {kind,from,index} = row
@@ -242,7 +245,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       ...(invalidations?.changes.get(id) ?? [])]
   }
   let allFiles
-  const cached = new Map()
+  const cached = new Map(), negative = new WeakSet()
   function follow(value,role,operation,method,consumption,direct,alternatives,guards) {
     const observed = !!operation, domain = operation?.resourceKind
     // A backwards worklist terminates on cycles and does not enumerate paths.
@@ -250,6 +253,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     // overflows, any source change must invalidate a decision about the site.
     const cacheKey = stable([value,role,observed,domain,method,consumption,direct,alternatives,guards])
     if (cached.has(cacheKey)) return cached.get(cacheKey)
+    const check = role!=='replace' ? coverage() : undefined
     const queue = [value,...(alternatives ?? [])], receivers = new Set()
     const visited = new Set(queue.map(v=>stable(v))), targets = new Set(), origins = new Set(), steps = [], evidence = []
     let truncated = false, declared = false, delayed = false, awaited = false
@@ -309,6 +313,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
           if (target!==id) origins.add(id)
           if (targets.size>=64 && !targets.has(target)) { truncated = true; break }
           targets.add(target)
+          if (!method || role!=='receiver' || s.operations?.some(op=>op.method===method)) check?.accept(current)
           if (role==='receiver' && method && target===id) receivers.add(target)
         }
         continue
@@ -318,6 +323,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         supplied = true
         matches = parameters.get(slot(id,current.index)) ?? []
         if (current.keyword) matches = matches.concat(parameters.get(slot(id,current.keyword)) ?? [])
+        check?.parameter(current,id,matches,current===value)
       } else if (current.registry) {
         const proven = supported(id,current,'read')
         const s = symbols.get(id)
@@ -325,6 +331,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
             (s.slot?.kind==='collection' || s.operations?.length)) {
           if (targets.size>=64 && !targets.has(id)) { truncated = true; break }
           targets.add(id)
+          if (!method) check?.accept(current)
         }
         const table = proven && registries.get(slot(id,current.channel))
         if (table) matches = current.key===undefined ? table.all :
@@ -343,6 +350,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
           if (consumption==='await') {
             if (targets.size>=64 && !targets.has(id)) { truncated = true; break }
             targets.add(id)
+            check?.accept(current)
             declared = true
           }
           continue
@@ -378,6 +386,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         if (consumption && row.channel==='iterator' && !waiting) {
           if (targets.size>=64 && !targets.has(source)) { truncated = true; break }
           targets.add(source)
+          check?.accept(current)
           if (value.declared) declared = true
         } else if (!visited.has(key)) {
           // Drain previously discovered values even after hitting the bound.
@@ -385,6 +394,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
           if (queue.length>=256) truncated = true
           else { visited.add(key); queue.push(next) }
         }
+        check?.edge(current,row,key)
         origins.add(from)
         if (steps.length<64) steps.push({...siteOf(row),kind,from,...(to && {to}),
           ...(parameter && conditional.has(row) && {conditional:true}),
@@ -401,13 +411,23 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     // The operation is a syntax observation even if no caller supplies an
     // identifiable resource. Keep that frontier distinct from an optional
     // hint for a call which already has its own uncertainty.
-    if (!targets.size && !truncated && !observed && !delayed && !blocked) { cached.set(cacheKey,null); return }
+    const gaps = supplied && check ? check.finish() : []
+    const absent = !targets.size && !truncated && !observed && !delayed && !blocked
+    if (absent && (!gaps.length || consumption)) {
+      cached.set(cacheKey,null)
+      return
+    }
+    for (const gap of gaps) {
+      origins.add(gap.from)
+      origins.add(gap.owner)
+    }
     const ids = unique(targets), providers = unique(origins)
     // The dependency graph can only visit providers included in the stored
     // evidence. An omitted provider may itself import a changed helper.
     const proof = digest([value,role,...(alternatives ? [alternatives] : []),
       ...(domain?[domain]:[]),...(consumption?[consumption]:[]),...(awaited?['await']:[]),
       evidence,providers.map(signature),ids.map(signature),
+      ...(gaps.length ? ['input-gaps',gaps.map(identity)] : []),
       truncated || providers.length>128 ? (allFiles ??= digest([...files].sort(([a],[b])=>compare(a,b)))) : null])
     const result = {role,open:true,targets:ids,origins:providers.slice(0,128),digest:proof,steps,
       ...(domain && {resourceKind:domain}),
@@ -427,7 +447,12 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     // Losing the path-specific proof does not make all known invocations
     // interchangeable. Preserve this distinction even when the preview
     // ends before the first argument transfer.
-    if (supplied && !result.parameter && (ids.length>1 || result.truncated)) result.unboundInputs = true
+    if (gaps.length) {
+      result.inputGaps = gaps.slice(0,16)
+      result.inputGapCount = gaps.length
+    }
+    if (gaps.length && ids.length || supplied && !result.parameter && (ids.length>1 || result.truncated))
+      result.unboundInputs = true
     // A registry contributes its own identity to an update through an
     // element. Only a value that actually reached the receiver can supply
     // the method contract. The registry and the element need not share it.
@@ -440,14 +465,18 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       result.digest = digest([proof,effects])
     }
     if (result.unboundInputs) result.digest = digest([result.digest,'unbound-inputs'])
+    if (absent) negative.add(result)
     cached.set(cacheKey,result)
     return result
   }
-  if (indirect.length) {
-    for (const {argument,origins} of instanceInputs({indirect,uses,point,follow,resolve,symbols,facts})) {
-      push(parameters,slot(argument.to,argument.index),argument)
-      conditional.add(argument)
-      bound.set(argument,origins)
+  if (uses.size) {
+    for (const entry of instanceInputs({indirect,uses,point,follow,resolve,symbols,facts})) {
+      if (!calls.has(point(entry.site))) push(callers,entry.to,entry.site)
+      for (const argument of entry.arguments) {
+        push(parameters,slot(argument.to,argument.index),argument)
+        conditional.add(argument)
+        bound.set(argument,entry.origins)
+      }
     }
     cached.clear()
   }
@@ -478,7 +507,13 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       if (symbols.get(id)?.operations?.some(op=>op.method===method))
         flow = follow({symbol:id},'receiver',undefined,method)
     }
-    if (flow) u.evidence.flow = flow
+    // Absence is not a callback invocation. The gap still requires human
+    // review and changes to the supplying call must expire any such review.
+    if (negative.has(flow)) {
+      u.evidence.inputGaps = flow.inputGaps
+      u.evidence.inputGapCount = flow.inputGapCount
+      u.evidence.inputGapDigest = flow.digest
+    } else if (flow) u.evidence.flow = flow
   }
   for (const {row,plugin} of operations) {
     observe(row,plugin,follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards))

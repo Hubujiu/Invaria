@@ -80,7 +80,7 @@ export function reconcile(context,votes,u,facts,symbols,business) {
     })
   // A star import or class-relative manager can dispatch elsewhere. A
   // subclass may also replace an inherited file field or its descriptor.
-  const open = u.evidence.flow || u.evidence.dispatchWindows || u.evidence.dispatchInvalidated ||
+  const open = u.evidence.flow || u.evidence.inputGaps || u.evidence.dispatchWindows || u.evidence.dispatchInvalidated ||
     u.subject.viaModule || u.classReceiver || u.providerWrites?.length || u.providerModules?.length ||
     resource?.inherited && fields?.length
   const rule = {id:'ai.'+u.id,variant:facts.variant,from:u.enclosing,uncertaintyId:u.id,

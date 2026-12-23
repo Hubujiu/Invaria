@@ -1,4 +1,4 @@
-import { compare, digest, hash, siteOf } from './util.mjs'
+import { compare, digest, group, hash, siteOf } from './util.mjs'
 import { memberReplacements } from './methods.mjs'
 
 // A base declaration supplies a possible implementation only for a named
@@ -95,21 +95,30 @@ export function memberLineage({language,symbols,resolve,makeDependency,facts,rep
 // apply this to general callback tables, defaults, mutable registrations,
 // competing uses at the same site, or a target supplied by a resolution.
 export function* instanceInputs({indirect,uses,point,follow,resolve,symbols,facts}) {
-  const pending = new Set(indirect.map(point)), sites = new Map()
+  const args = group(indirect,point), sites = new Map()
   for (const u of facts.uncertainties) {
     if (u.subject.kind!=='call' || u.kind==='conditional-inactive' ||
         !['may-call','unknown-effect'].includes(u.subject.effectBound) ||
         u.evidence.dispatchGuards || u.evidence.candidateSetClosed) continue
     const key = point({...u.site,from:u.enclosing})
-    if (pending.has(key)) sites.set(key,sites.has(key) ? null : u)
+    if (uses.has(key)) sites.set(key,sites.has(key) ? null : u)
   }
-  for (const row of indirect) {
-    const key = point(row), matches = uses.get(key), u = sites.get(key)
-    if (!u || matches?.length!==1 || row.declared || row.guards) continue
+  // Index the invocation even if no argument row survived extraction.
+  // Its absence can revoke completeness but cannot create an argument.
+  for (const [key,u] of sites) {
+    const matches = uses.get(key)
+    if (!u || matches.length!==1) continue
     const [{kind,value,expressionHash,alternatives,guards}] = matches
-    if (kind!=='invoke' || alternatives || guards || expressionHash!==row.expressionHash ||
-        (u.reason.expressionHash ?? (u.reason.expression && hash(u.reason.expression)))!==expressionHash ||
-        !value.registry || value.channel || typeof value.key!=='string' || value.requiresMethod) continue
+    if (kind!=='invoke' || alternatives || !expressionHash ||
+        (u.reason.expressionHash ?? (u.reason.expression && hash(u.reason.expression)))!==expressionHash) continue
+    const [site] = matches
+    if (value.symbol && value.declared) {
+      const flow = follow(value,'invoke',undefined,undefined,undefined,undefined,undefined,guards)
+      if (flow?.declared && !flow.truncated && !flow.consumption && flow.targets.length===1)
+        yield {site,to:flow.targets[0],arguments:[]}
+      continue
+    }
+    if (guards || !value.registry || value.channel || typeof value.key!=='string' || value.requiresMethod) continue
     const owner = resolve(value.registry,value.imported)
     if (symbols.get(owner)?.kind!=='type') continue
     const flow = follow(value,'invoke')
@@ -118,6 +127,8 @@ export function* instanceInputs({indirect,uses,point,follow,resolve,symbols,fact
     if (!flow.steps.every((s,i)=>s.kind==='store' && !s.channel && s.selected &&
         symbols.get(s.to)?.kind==='type' && (!i || s.to===flow.steps[i-1].source))) continue
     const [to] = flow.targets
-    yield {argument:{...row,to,declared:true,dispatchDigest:flow.digest},origins:flow.origins}
+    const rows = (args.get(key) ?? []).filter(row=>!row.declared && !row.guards && expressionHash===row.expressionHash)
+    yield {site,to,origins:flow.origins,
+      arguments:rows.map(row=>({...row,to,declared:true,dispatchDigest:flow.digest}))}
   }
 }
