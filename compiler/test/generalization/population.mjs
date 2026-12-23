@@ -36,10 +36,18 @@ export function checkBatch(batch,identity,sites) {
     assert(typeof complete==='boolean' && Number.isSafeInteger(frontiers) && frontiers>=0,where)
     assert(truncated===undefined || typeof truncated==='boolean',where)
     if (complete) assert(frontiers===0 && !truncated,where+' incomplete search')
-    for (const view of ['confirmed','possible']) {
+    const views = ['confirmed','possible']
+    if ('deferred' in result) {
+      assert.equal(identity.group,'resources')
+      assert.equal(typeof result.deferredTruncated,'boolean')
+      assert(Number.isSafeInteger(result.unmatchedReturns) && result.unmatchedReturns>=0,where)
+      if (result.deferredTruncated || result.unmatchedReturns) assert(frontiers>0,where)
+      views.push('deferred')
+    }
+    for (const view of views) {
       const hits = result[view], label = where+' '+view
       assert(Array.isArray(hits),label)
-      if (view==='possible' && hits.length) assert(frontiers>0,label+' without a frontier')
+      if (view!=='confirmed' && hits.length) assert(frontiers>0,label+' without a frontier')
       const seen = new Set()
       for (const hit of hits) {
         assert(hit && ['read','write'].includes(hit.kind) && address(hit.target),label+' invalid effect')
@@ -47,14 +55,22 @@ export function checkBatch(batch,identity,sites) {
         assert(!seen.has(key),label+' duplicate effect '+key)
         seen.add(key)
         assert(Array.isArray(hit.path) && hit.path.length,label+' missing witness')
-        let possible = false
+        if (view==='deferred') assert(['sync','async','await'].includes(hit.consumption),label+' invalid consumption')
+        else assert(!('consumption' in hit),label+' mislabeled conditional effect')
+        let possible = false, consumed = false
         for (const [j,step] of hit.path.entries()) {
           assert(located(step) && step.length===5,label+' invalid position')
+          if (step[3]==='consume') {
+            assert(view==='deferred' && !consumed && j<hit.path.length-1 && step[4]==='conditional',label+' invalid consumption step')
+            consumed = true
+            continue
+          }
           assert.equal(step[3],j===hit.path.length-1 ? hit.kind : 'call',label+' wrong operation')
           assert(['static','candidate'].includes(step[4]),label+' invalid provenance')
           if (step[4]==='candidate') possible = true
         }
-        assert.equal(possible,view==='possible',label+' wrong witness bucket')
+        assert.equal(consumed,view==='deferred',label+' wrong consumption bucket')
+        if (!consumed) assert.equal(possible,view==='possible',label+' wrong witness bucket')
       }
     }
   }
@@ -64,7 +80,7 @@ export function checkBatch(batch,identity,sites) {
     if (identity.group==='resources') {
       if ('unmatched' in row) {
         assert(Number.isSafeInteger(row.unmatched) && row.unmatched>=0 && row.unmatched!==1,where)
-        for (const key of ['declaration','confirmed','possible','complete','frontiers','truncated']) {
+        for (const key of ['declaration','confirmed','possible','deferred','unmatchedReturns','deferredTruncated','complete','frontiers','truncated']) {
           assert(!(key in row),where+' unmatched entry with '+key)
         }
       } else {

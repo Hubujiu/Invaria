@@ -91,3 +91,26 @@ test('route effects belong to the supplied handlers and invocation follows actua
     r=>{r.calls = [entry]}
   ]) assert.throws(()=>check(corrupt),assert.AssertionError)
 })
+
+test('a conditional witness needs one consumption step and cannot masquerade as a primary path',()=>{
+  const row = sample('resources')
+  const path = [['api.ts',2,4,'call','candidate'],['api.ts',4,2,'consume','conditional'],['data.ts',9,1,'write','static']]
+  Object.assign(row,{deferred:[{kind:'write',target,consumption:'async',path}],unmatchedReturns:0,deferredTruncated:false})
+  validate('resources',row)
+  for (const corrupt of [
+    r=>r.deferred[0].path.splice(1,1),
+    r=>r.deferred[0].path.push(path[1]),
+    r=>r.deferred[0].path.unshift(path[1]),
+    r=>r.deferred[0].path[1][4]='static',
+    r=>r.deferred[0].consumption='forward',
+    r=>r.confirmed=r.deferred.splice(0),
+    r=>r.possible[0].path=path,
+    r=>r.unmatchedReturns=-1,
+    r=>r.deferredTruncated=null,
+    r=>{ r.possible=[]; r.complete=true; r.frontiers=0 }
+  ]) {
+    const bad = structuredClone(row)
+    corrupt(bad)
+    assert.throws(()=>validate('resources',bad),assert.AssertionError)
+  }
+})

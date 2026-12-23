@@ -231,3 +231,27 @@ test('a parameter transfer cannot borrow a different call span or declaring colu
   assert.deepEqual(predict({endColumn:16}),[])
   assert.deepEqual(predict({},{column:6}),[])
 })
+
+test('consumption gains and extra hypotheses use the original denominator without changing the primary score',()=>{
+  const slot={owner:'Pager',member:'pages',kind:'collection'}, address=['lib.ts',1,10,'Pager.pages']
+  const metadata={declarations:[{address,slot}]}
+  const definitions={table:{storage:'memory'}}
+  const locations={table:{declarations:[{...slot,file:address[0],line:1}]}}
+  const primary=[{site:0,resource:'table',read:'indirect',readAt:[{file:'lib.ts',line:9,mode:'indirect'}],
+    write:'none',writeAt:[]}]
+  const second=[{...primary[0],read:'yes',write:'no'}]
+  const deferred=['read','write'].map(kind=>({kind,target:address,consumption:'sync',
+    path:[['lib.ts',3,1,'consume','conditional'],['lib.ts',9,1,kind,'static']]}))
+  const row={site:0,declaration:['lib.ts',2],confirmed:[],possible:[],deferred}
+  const items=[]
+  evaluateStorage({primary,second,definitions,locations},[row],metadata,items,[],true)
+  const m=counts(items)
+  assert.equal(m.read.missed,1)
+  assert.equal(m.readEndpoint.missed,1)
+  assert.equal(m.write.extra,0)
+  assert.equal(m.readWithConsumption.candidate,1)
+  assert.equal(m.readWithConsumption.confirmed,0)
+  assert.equal(m.readWithConsumptionMode.candidate,1)
+  assert.equal(m.writeWithConsumption.extra,1)
+  for (const kind of ['read','write']) assert.equal(m[kind].total,m[kind+'WithConsumption'].total)
+})

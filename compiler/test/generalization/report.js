@@ -11,6 +11,8 @@ const tabs = {
 const metrics = {
   read:'读取资源',write:'写入资源',entry:'入口声明',readEndpoint:'读取末端位置',writeEndpoint:'写入末端位置',
   readMode:'读取的直接或间接路径',writeMode:'写入的直接或间接路径',
+  readWithConsumption:'读取资源 · 含后续消费',writeWithConsumption:'写入资源 · 含后续消费',
+  readWithConsumptionMode:'读取路径与末端 · 含后续消费',writeWithConsumptionMode:'写入路径与末端 · 含后续消费',
   externalAsLocal:'外部调用被认作本地',writeTarget:'写入目标',writeSite:'发生写入的位置',callback:'开放回调',
   constructor:'构造器',local:'本地调用目标',callbackTarget:'回调目标',handler:'处理器声明',referenceInside:'注册位置内的引用',
   plainEntry:'普通入口',registrationAsExecution:'注册被认作执行',wrappedEntry:'包装后的入口',
@@ -80,6 +82,7 @@ function showWitness(p,entry) {
   if (!witness) return []
   const [file,line,column,name] = witness.target
   return section('匹配依据',link(p,{file,line},name+' · '+file+'#L'+line+(column?' · 第 '+column+' 列':'')),
+    witness.consumption && note('仅在调用者继续'+({sync:'迭代',async:'异步迭代',await:'等待'})[witness.consumption]+'时可能发生。'),
     ...witness.path.map(([file,line,column,kind,provenance],i)=>el('p','line',
       el('b','',String(i+1).padStart(2,'0')),link(p,{file,line}),el('small','',kind+' · '+provenance))),
     endpoint!==undefined && note('末端位置'+(endpoint?'相符':'未匹配')+' · 路径类型'+(mode?'相符':'未匹配')))
@@ -233,6 +236,7 @@ function setup() {
       '未覆盖包含未知路径及错误完整排除。版本对照随项目、分组和搜索变化，状态筛选仅影响下方记录。'),
       note('单列项含 '+c.disputed+' 个标注分歧、'+c.unknown+' 个未知和 '+c.initial+' 个初始化。'+
         (version>=2?'标签已公开，当前成绩只用于回归。':version===1?'当前版本的预测已在揭晓独立标注前保存。':'基线未读取后续模型建议。')))
+    if (metric.includes('WithConsumption')) compare.append(note('补充情景假设调用者继续消费返回值。新增路径一律计为候选，原始读写及末端位置指标保持独立。'))
     if (tab==='unseen') compare.append(note('原基线无法读取含空格的路径。对照版只替换路径读取模块，保留全部 89 个入口。'))
     if (current.review) {
       const report = current.review

@@ -31,6 +31,7 @@ const resourceLabels = ['projects','sites','scope','resources-reference'].map(n=
 export function score(receipt,metadata,analysis,data=here,resourcesOnly=false,receipts) {
   const population = references(data,resourcesOnly)
   assert.equal(receipt.version,3)
+  assert(receipt.deferred===undefined || receipt.deferred===true)
   assert.equal(metadata.version,1)
   assert.equal(receipt.projects.length,population.length)
   assert.equal(metadata.projects.length,population.length)
@@ -47,7 +48,11 @@ export function score(receipt,metadata,analysis,data=here,resourcesOnly=false,re
     assert(Array.isArray(declarations))
     const items = [], flags = []
     let projected
-    if (identity.group==='resources') evaluateStorage(source,rows,info,items,flags)
+    if (identity.group==='resources') {
+      for (const row of rows) if (row.declaration)
+        assert.equal('deferred' in row,!!receipt.deferred,identity.repo+' mixed consumption measurements')
+      evaluateStorage(source,rows,info,items,flags,receipt.deferred)
+    }
     else if (identity.group==='delegates') projected = evaluateDelegates(source,rows,info,items,flags)
     else evaluateDispatch(source,rows,info,items,flags)
     if (answers) compareAnalysis(source,projected,rows,answers.get(identity.repo) ?? [],items,flags)

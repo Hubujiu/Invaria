@@ -22,7 +22,7 @@ const sort = values=>unique(values.filter(Boolean))
 // Use exact source positions, never bare names. Return all predicted targets,
 // including targets absent from the sample. A callback supplied to an API
 // and an invocation on the API are separate predictions.
-export function predictions(facts,sites,prefix,projection,snapshot) {
+export function predictions(facts,sites,prefix,projection,snapshot,{deferred=false}={}) {
   // Older facts record the same missing key in the linker's summary. Apply
   // this adapter to both inputs so that a file-wide search hint never scores
   // as an executable target on either side.
@@ -45,7 +45,7 @@ export function predictions(facts,sites,prefix,projection,snapshot) {
   // Run a common read-only traversal on both snapshots. Do not assume
   // that the older executable itself had an effects command.
   const cache = new Map()
-  function reach(start) {
+  function reach(start,resource=false) {
     if (cache.has(start)) return cache.get(start)
     const data = {}
     for (const view of ['confirmed','possible']) {
@@ -56,6 +56,15 @@ export function predictions(facts,sites,prefix,projection,snapshot) {
       data.complete = result.staticComplete
       data.frontiers = result.counts.frontiers
     }
+    // Keep the original buckets independent of the additional consumption
+    // scenario. Its conditional step must never look like a direct call.
+    if (deferred && resource) {
+      const result = effects(projection,{start,view:'deferred',limit:Infinity})
+      data.deferred = result.items.map(({kind,binding,path,consumption})=>({kind,target:address(binding),consumption,
+        path:path.map(s=>[s.file.slice(prefix.length),s.line,s.column,s.kind,s.provenance])}))
+      data.unmatchedReturns = result.counts.unmatchedReturns
+      data.deferredTruncated = result.deferredTruncated
+    }
     cache.set(start,data)
     return data
   }
@@ -65,7 +74,7 @@ export function predictions(facts,sites,prefix,projection,snapshot) {
       const match = facts.symbols.filter(s=>fn(s.id) && s.file===point.file && s.line===point.line &&
         s.column===point.column && s.end===point.end)
       if (match.length!==1) return {site,unmatched:match.length}
-      return {site,declaration:address(match[0].id),...reach(match[0].id)}
+      return {site,declaration:address(match[0].id),...reach(match[0].id,true)}
     }
     const collision = sites.some(s=>same(s,raw) && s.endColumn!==raw.endColumn)
     const fragment = site=>{
@@ -181,15 +190,17 @@ export async function eachProject({root,data=here,engine=resolve(here,'../../..'
 
 async function run() {
   const string = {type:'string'}
-  const {values} = parseArgs({options:{root:string,out:string,data:string,engine:string,dump:string,resourcesOnly:{type:'boolean'}}})
+  const {values} = parseArgs({options:{root:string,out:string,data:string,engine:string,dump:string,
+    resourcesOnly:{type:'boolean'},deferred:{type:'boolean'}}})
   const {root,out,dump} = values
   assert(root && out,'Pass --root <source mirrors> --out <new receipt.json>')
   const receipt = {version:3,projects:[]}
+  if (values.deferred) receipt.deferred = true
   if (dump) mkdirSync(dump,{recursive:true})
   await eachProject(values,async ({sites,facts,prefix,ask,snapshot,...project})=>{
     if (dump) writeFileSync(join(dump,project.repo.replace('/','--')+'.json'),json(facts))
     const {projection} = await ask('projection')
-    const rows = predictions(facts,sites,prefix,projection,snapshot)
+    const rows = predictions(facts,sites,prefix,projection,snapshot,values)
     receipt.projects.push({...project,errors:facts.parseErrors.map(e=>[e.site,e.code]),rows})
     console.log(project.repo,rows.length,'sites,',facts.parseErrors.length,'errors')
   })

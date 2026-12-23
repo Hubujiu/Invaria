@@ -23,7 +23,7 @@ export function binding(address,storage,locations,metadata) {
 const effect = (row,key)=>row.initializes && key==='write' ? 'initial' :
   row[key]==='unknown' ? 'unknown' : row[key]==='none' || row[key]==='no' ? 'no' : 'yes'
 
-export function evaluateStorage(data,rows,metadata,items,flags) {
+export function evaluateStorage(data,rows,metadata,items,flags,includeDeferred=false) {
   const {primary,second,definitions,locations} = data
   const seen = new Set()
   const cache = new Map()
@@ -45,6 +45,8 @@ export function evaluateStorage(data,rows,metadata,items,flags) {
     items.push(outcome('entry',site,'yes',!!row.declaration,false))
     if (!row.declaration) flags.push({site,type:'unmatched',count:row.unmatched})
     if (row.truncated) flags.push({site,type:'truncated'})
+    if (row.deferredTruncated) flags.push({site,type:'deferredTruncated'})
+    if (row.unmatchedReturns) flags.push({site,type:'unmatchedReturns',count:row.unmatchedReturns})
     const keys = primary.filter(r=>r.site===site).map(r=>r.resource)
     const operations = uniqueRows([...(row.confirmed ?? []),...(row.possible ?? [])].map(r=>[r.kind,r.target]))
     for (const [kind,address] of operations) {
@@ -52,6 +54,10 @@ export function evaluateStorage(data,rows,metadata,items,flags) {
       if (types.has('target')) continue
       const type = ['ambiguous','carrier','proxy','other','outside'].find(t=>types.has(t))
       flags.push({site,type,kind,address})
+    }
+    for (const {kind,target:address,consumption} of row.deferred ?? []) {
+      if (!keys.some(k=>classify(site,k,address)==='target'))
+        flags.push({site,type:'deferredOutside',kind,address,consumption})
     }
   }
   for (const [i,a] of primary.entries()) {
@@ -81,6 +87,16 @@ export function evaluateStorage(data,rows,metadata,items,flags) {
         extra.mode = mode(witness)
       }
       items.push(outcome(kind,site,truth,proved.length,tentative.length,extra))
+      // A conditional scenario cannot promote a hit, erase a negative or
+      // change the endpoint score of the primary, unconsumed query.
+      if (includeDeferred) {
+        const later = (row.deferred ?? []).filter(match)
+        const conditional = !witness && (later.find(mode) ?? later.find(location) ?? later[0])
+        items.push(outcome(kind+'WithConsumption',site,truth,proved.length,tentative.length || later.length,
+          conditional ? {...extra,witness:conditional,endpoint:location(conditional),mode:mode(conditional)} : extra))
+        if (truth==='yes') items.push(outcome(kind+'WithConsumptionMode',site,'yes',proved.some(mode),
+          tentative.some(mode) || later.some(mode),{resource}))
+      }
       if (truth==='yes') {
         items.push(outcome(kind+'Endpoint',site,'yes',proved.some(location),tentative.some(location),{resource}))
         items.push(outcome(kind+'Mode',site,'yes',proved.some(mode),tentative.some(mode),{resource}))
