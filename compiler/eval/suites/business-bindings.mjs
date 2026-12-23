@@ -351,10 +351,11 @@ export const cases = {
     return {actual:['partial','stale','evidence'],regression:'provenance-leak'}
   }),
   'saleor-dispatch':async()=>{
-    const {archiveBytes,uncertainties,dispatchUncertainties,valueOperations,...report} = await validateSaleor(undefined,bus.dispatch)
+    const {archiveBytes,uncertainties,dispatchUncertainties,valueOperations,unresolvedResumes,...report} =
+      await validateSaleor(undefined,bus.dispatch)
     // Compare the unchanged dispatch cohort to the original oracle. The
     // validator also checks every new observation and the original site set.
     const actual = {...report,uncertainties:dispatchUncertainties}
-    return {actual,metrics:{archiveBytes,totalUncertainties:uncertainties,valueOperations},regression:'stale-miss'}
+    return {actual,metrics:{archiveBytes,totalUncertainties:uncertainties,valueOperations,unresolvedResumes},regression:'stale-miss'}
   }
 }
