@@ -2,7 +2,7 @@
 from package_flow import unwrap
 from package_go import arguments
 from package_types import GO_FILE, JAVA_FILES, Origin
-from resource_operands import joined, operand, project
+from resource_operands import entry_transfer, joined, operand, project
 from syntax import field, text
 
 
@@ -231,6 +231,7 @@ def file_effects(uses, n, obj, method):
     name = qualified_call(uses, obj, method) if uses.java else go_call(uses, n, obj, method)
     args = arguments(n)
     emitted = False
+    moving = [] if name in ('os.Rename', NIO + 'move') else None
 
     def report(arg, kind, categories, domain=None, label=name, ref=None, role=None, relation=None):
         nonlocal emitted
@@ -264,6 +265,8 @@ def file_effects(uses, n, obj, method):
             ref = ref._replace(value=project(ref.value, 'directory', relation))
         description = nio_operand(method, role) if uses.java else go_operand(label, role)
         operation = uses.send(n, ref, kind, label, False, argument=arg, resource=domain, operand=description)
+        if moving is not None and ref.value:
+            moving.append(operation)
         if not uses.java:
             uses.go.files.consume(uses, n, arg, ref, operation)
         emitted = True
@@ -323,4 +326,6 @@ def file_effects(uses, n, obj, method):
         if pair:
             report(args[0], 'write' if method == 'WriteTo' else 'read', ('file', 'stream'), label=label,
                    role='destination' if role == 'source' else 'source')
+    if moving is not None:
+        entry_transfer(moving)
     return emitted

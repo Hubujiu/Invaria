@@ -23,7 +23,7 @@ function parse(language, code) {
 }
 
 test('C# keeps the observed file, directory action and lexical projection independent',()=>{
-  const {scopes,roles,rows} = parse('csharp',`using System.IO;
+  const {scopes,roles,rows,operations} = parse('csharp',`using System.IO;
 class Archive {
  static string root = "box", backup = "copy", target = "final";
  public static void Run(string input, string leaf) {
@@ -40,6 +40,7 @@ class Archive {
   File.WriteAllText(Path.Join(root,"/suffix"),"x");
   File.WriteAllText(Path.Combine(root,"sub","..","name"),"x");
   Directory.Move(destDirName:target,sourceDirName:root);
+  File.Move(root,target);
   File.Replace(destinationBackupFileName:backup,destinationFileName:target,sourceFileName:root);
   File.Copy(destFileName:target,sourceFileName:root);
  }
@@ -54,6 +55,8 @@ class Archive {
     ['child','derived','outside','reset','derived','derived'].map(r=>['file','contents',r]))
   assert.equal(rows('System.IO.File.WriteAllText')[0].value.index,0)
   assert.deepEqual(roles('System.IO.Directory.Move'),[['write','destination'],['write','source']])
+  assert.deepEqual(roles('System.IO.File.Move'),[['write','source'],['write','destination']])
+  assert(!operations.some(r=>r.operation.transfersEntry))
   assert.deepEqual(roles('System.IO.File.Replace'),[['write','backup'],['write','destination'],['write','source']])
   assert.deepEqual(roles('System.IO.File.Copy'),[['write','destination'],['read','source']])
 })
@@ -80,7 +83,7 @@ class Archive {
 })
 
 test('Go distinguishes generated children, virtual roots and the two ends of a transfer',()=>{
-  const {scopes,roles,flow} = parse('go',`package routes
+  const {scopes,roles,flow,operations} = parse('go',`package routes
 import "os"
 import "io"
 import "io/fs"
@@ -116,6 +119,8 @@ func Run(leaf string, a,b *os.File){
   assert.deepEqual(scopes('os.MkdirTemp'),[['directory','node','child']])
   assert.deepEqual(scopes('os.ReadDir'),[['directory','entries','parent']])
   assert.deepEqual(scopes('os.Rename'),[['path','node','child','source'],['path','node','derived','destination']])
+  assert.deepEqual(operations.filter(r=>r.operation.transfersEntry).map(r=>r.operation.method),
+    ['os.Rename','os.Rename'])
   assert.deepEqual(scopes('os.RemoveAll'),[['path','subtree','self']])
   // A leading slash does not reset the prefix in filepath.Join.
   assert.deepEqual(scopes('os.WriteFile').slice(0,5),
@@ -134,8 +139,16 @@ func Run(leaf string, a,b *os.File){
   assert.equal(visitor.value.pathRelation,'derived')
 })
 
+test('A missing endpoint cannot pair up with the next move at the same line',()=>{
+  const {rows} = parse('go',`package routes
+import "os"
+func Run(path string){os.Rename(path,os.Getenv("TO"));os.Rename(path,"new")}`)
+  assert.deepEqual(rows('os.Rename').map(({operation:o})=>[o.operand.role,o.transfersEntry]),
+    [['source',undefined],['source',true],['destination',true]])
+})
+
 test('Java keeps NIO factories, File handles and directory listings attached to their operand',()=>{
-  const {scopes,roles} = parse('java',`import java.nio.file.*;
+  const {scopes,roles,operations} = parse('java',`import java.nio.file.*;
 import java.io.*;
 class Archive {
  static final Path root=Path.of("box");
@@ -148,6 +161,7 @@ class Archive {
   Files.list(root.getParent());
   Files.walk(root);
   Files.move(root.resolve("tmp"),root.resolve(leaf));
+  Files.copy(root,root.resolve("copy"));
   Files.writeString(root.resolve("../escape"),"x");
   Files.writeString(reset(root),"x");
   Files.writeString(root.resolve("child").resolve("file"),"x");
@@ -163,6 +177,9 @@ class Archive {
   assert.deepEqual(scopes(nio+'list'),[['directory','entries','parent']])
   assert.deepEqual(scopes(nio+'walk'),[['path','subtree','self']])
   assert.deepEqual(scopes(nio+'move'),[['path','node','child','source'],['path','node','derived','destination']])
+  assert.deepEqual(roles(nio+'copy'),[['read','source'],['write','destination']])
+  assert.deepEqual(operations.filter(r=>r.operation.transfersEntry).map(r=>r.operation.method),
+    [nio+'move',nio+'move','java.io.File.renameTo','java.io.File.renameTo'])
   assert.deepEqual(scopes(nio+'writeString'),['outside','reset','child'].map(r=>['file','contents',r]))
   assert.deepEqual(scopes('java.io.File.mkdirs'),[['directory','ancestors','child']])
   assert.deepEqual(scopes('java.io.File.list'),[['directory','entries','parent']])

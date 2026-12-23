@@ -10,6 +10,17 @@ def operand(obj, action='node', role=None):
     return result
 
 
+def entry_transfer(operations):
+    """Link only the two observed path endpoints of a verified move."""
+    if len(operations) != 2:
+        return
+    for op, role in zip(operations, ('source', 'destination')):
+        if op.get('operand') != operand('path', 'node', role):
+            return
+    for op in operations:
+        op['transfersEntry'] = True
+
+
 def project(value, domain, relation=None):
     """Keep the path's carrier separate from the object at the call site."""
     if not value or not domain or value.get('literal'):

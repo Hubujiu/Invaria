@@ -8,7 +8,7 @@ from package_go import arguments
 from package_java_tasks import CALLABLE, POOLS, RUNNABLE
 from package_paths import derived, qualified_call
 from package_types import Origin, collection_imports, java_family, java_name, modifiers, qualified
-from resource_operands import joined, operand
+from resource_operands import entry_transfer, joined, operand
 from syntax import field, first, text
 
 
@@ -390,6 +390,7 @@ def java_effects(uses, n, obj, method, ref):
         return
     args = arguments(n)
     role = STREAMS.get(name, name)
+    moving = [] if name == FILE and method == 'renameTo' else None
 
     def report(value, arg, effect, domain='file'):
         # A handle over a child path designates its parent directory. A
@@ -399,8 +400,10 @@ def java_effects(uses, n, obj, method, ref):
             if source:
                 kind = 'directory' if source.get('resourceKind') == 'directory' else domain
                 ref = value._replace(value=source, alternatives=())
-                uses.send(n, ref, effect, name+'.'+method, False, argument=arg, resource=kind,
-                          operand=handle_operand(name, method, arg == obj, effect))
+                operation = uses.send(n, ref, effect, name+'.'+method, False, argument=arg, resource=kind,
+                                      operand=handle_operand(name, method, arg == obj, effect))
+                if moving is not None:
+                    moving.append(operation)
 
     if name == FILE and len(args) in DIRECTORIES.get(method, ()):
         report(ref, obj, 'write' if method in ('mkdir', 'mkdirs') else 'read', 'directory')
@@ -422,10 +425,11 @@ def java_effects(uses, n, obj, method, ref):
     elif len(args) in WRITES.get(role, {}).get(method, ()) or \
             name == 'java.io.DataOutputStream' and len(args) in DATA_WRITES.get(method, ()):
         report(ref, obj, 'write')
-        if name == FILE and method == 'renameTo':
+        if moving is not None:
             other = uses.operand(args[0])
             if handle(other) == FILE:
                 report(other, args[0], 'write')
+                entry_transfer(moving)
     else:
         return
     return True
