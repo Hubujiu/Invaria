@@ -14,7 +14,10 @@ export function bindingWrites(ts,ast,source,declarations,bindings) {
   }
   // A mutable array initializer cannot support an ordinary receiver
   // projection. Its methods may still invalidate earlier key evidence.
-  for (const [node,item] of declarations) if (item.kind==='value' && ts.isVariableDeclaration(node)) {
+  const writable=new Set()
+  for (const [node,item] of declarations) {
+    if (item.kind==='state' || item.kind==='value') writable.add(item.id)
+    if (item.kind!=='value' || !ts.isVariableDeclaration(node)) continue
     const names=mutating(containerType(ts,ast,node.initializer))
     if (names.length) possible[item.id]=names
   }
@@ -57,7 +60,10 @@ export function bindingWrites(ts,ast,source,declarations,bindings) {
       if (binding?.namespace && binding.targetFile && typeof name==='string')
         target=binding.targetFile+'#'+name
     }
-    if (!target || local && !['state','value'].includes(local.kind)) return
+    // The checker can attach an exported function to the receiver of
+    // exports.member = () => … or resolve an alias via bindings alone.
+    // Check the final local identity, including namespace self-imports.
+    if (!target || index===undefined && target.startsWith(source.fileName+'#') && !writable.has(target)) return
     const scope=statement(site)
     if (!sites.has(scope)) sites.set(scope,new Map())
     sites.get(scope).set(JSON.stringify([target,method,index]),{target,...(method && {method}),

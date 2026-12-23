@@ -152,3 +152,25 @@ test('binding write records only name available bindings and lexical inputs',()=
     {possible:{[parameter.target]:['push']}},{possible:{[local.target]:['push','push']}},{}
   ]) assert.throws(()=>check(invalid),{code:'PLUGIN_CONTRACT'})
 })
+
+test('export assignments, function aliases and self-imports require a writable local identity',()=>{
+  const factory="exports.build=()=>true; const invoke=()=>0;const alias=invoke;alias.memo=1;"+
+    "Object.assign(invoke,{flag:true}); const names=[];names.push('x');function change(p){p.push('y')}"
+  const files={'src/create.js':factory,'src/other.cjs':factory,
+    'src/cycle.ts':"export const names=[];import * as own from './cycle';own.names.push('x');own.missing.push('y')"}
+  const units=parse({files,paths:Object.keys(files),virtualStubs:{},options:{}}).byFile
+  for (const [file,ir] of Object.entries(units)) {
+    const symbols=new Map(ir.symbols.map(s=>[s.id,s]))
+    const check=unit=>normalize({id:'lang-demo',manifest:{kind:'language'}},structuredClone(unit),
+      sourceIndex(files),symbols,'test')
+    check(ir)
+    const {sites}=ir.syntax.bindingWrites
+    const named=[[file+'#names',undefined]]
+    if (!file.endsWith('.ts')) named.push([file+'#change',0])
+    assert.deepEqual(sites.map(s=>[s.target,s.index]),named)
+    // A forged direct write to a function (or a missing self-import)
+    // still fails normalization, even with a lexical dependency on it.
+    sites[0].target=file+(file.endsWith('.ts')?'#missing':'#invoke')
+    assert.throws(()=>check(ir),{code:'PLUGIN_CONTRACT'})
+  }
+})
