@@ -38,7 +38,10 @@ export function containerType(ts,ast,node) {
 }
 
 export function operationsFor(ast,protocol,replaced) {
-  const names = protocol==='Array' ? [...array.keys()] : protocols.get(protocol) ?? []
+  const names = protocol==='Array' ? [...array.keys()] : [...(protocols.get(protocol) ?? [])]
+  // Iteration methods on an open receiver are candidates. Creating an
+  // iterator alone never establishes a static read of a module-level map.
+  if (protocol==='Map' || protocol==='Set') names.push('keys','values','entries')
   return names.filter(method=>!replaced(method) && !ast.writes.replaced('prototype:'+protocol,method))
     .map(method=>({method,kind:effects.get(method) ?? array.get(method)}))
 }

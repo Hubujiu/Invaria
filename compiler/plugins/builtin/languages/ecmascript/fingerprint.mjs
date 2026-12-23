@@ -24,6 +24,7 @@ export function fingerprint(ts,source,declarations,bindings,{symbol,literal,fn},
     const field = fields?.get(node)
     if (field) {
       slot = field.id
+      if (field.parent) (dependencies[slot] ??= new Set()).add(field.parent)
       const constructor = declarations.get(field.ctor)
       if (constructor) (dependencies[slot] ??= new Set()).add(constructor.id)
     }

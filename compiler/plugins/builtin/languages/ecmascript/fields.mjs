@@ -1,5 +1,6 @@
 import { hash, position } from '../../../../core/util.mjs'
 import { containerType, containerOperation, operationsFor } from './collections.mjs'
+import { selections } from './projections.mjs'
 
 export const privateName = name=>'private:'+name.text.slice(1)
 
@@ -9,8 +10,9 @@ export const privateName = name=>'private:'+name.text.slice(1)
 export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
   const {unwrap,outer,fn,constant,member,symbol,write} = ast
   const K = ts.SyntaxKind
+  const select = selections(ts,ast)
   const declarations = new Map(), scopes = new Map(), slots = [], rows = []
-  const initialized = new Set(), initializers = new Map(), invoked = new WeakSet()
+  const initialized = new Set(), initializers = new Map(), invoked = new WeakSet(), addresses = new WeakSet()
   const decorated = n=>!!ts.getDecorators(n)?.length
   const unavailable = n=>decorated(n) || n.modifiers?.some(m=>
     [K.StaticKeyword,K.DeclareKeyword,K.AbstractKeyword,K.AccessorKeyword].includes(m.kind))
@@ -64,6 +66,39 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
           d.parent.parent.parent.moduleSpecifier?.text==='node:fs/promises') return 'file'
     }
     return 'value'
+  }
+  // A literal can hold several independent collections. Keep the lexical
+  // owner, use the full path for identity, and locate each leaf at the
+  // property which actually creates it. A wrapper is not a native receiver.
+  function children(parent,value,depth=0) {
+    if (!ts.isObjectLiteralExpression(value) || depth>=12) return
+    const properties = new Map()
+    for (const p of value.properties) {
+      if (!p.name) return
+      const name = select.key(p.name)
+      if (!name || name==='__proto__') return
+      properties.set(name,properties.has(name) ? null : p)
+    }
+    for (const [member,decl] of properties) {
+      if (!decl || !ts.isPropertyAssignment(decl) || !ts.isIdentifierText(member,ts.ScriptTarget.Latest)) continue
+      const initial = unwrap(decl.initializer), protocol = containerType(ts,ast,initial)
+      if (!protocol) continue
+      const name = parent.data.name+'.'+member, id = source.fileName+'#'+name
+      if (ids.has(id)) continue
+      const slot = {owner:parent.data.slot.owner,member,kind:'collection'}
+      const data = {...location(decl),id,name,kind:'state',slot}
+      const child = {id,data,protocol,decl,parent}
+      if (protocol==='Object') {
+        children(child,initial,depth+1)
+        if (!child.children) continue
+      }
+      ids.add(id)
+      parent.children ??= new Map()
+      parent.children.set(member,child)
+      scopes.set(decl,{id,kind:slot.kind,parent:parent.id})
+      slots.push(data)
+      initializers.set(decl,{slot:child,initial})
+    }
   }
   function describe(node,owner) {
     if (decorated(node) || node.flags & ts.NodeFlags.Ambient) return
@@ -136,7 +171,10 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
       const slot = {id,branded,data,protocol,decl}
       slots.push(data)
       fields.set(member,slot)
-      if (initial && !item.parameter) initializers.set(assignment ?? decl,{slot,initial:unwrap(initial)})
+      if (initial && !item.parameter) {
+        initializers.set(assignment ?? decl,{slot,initial:unwrap(initial)})
+        if (protocol==='Object') children(slot,unwrap(initial))
+      }
     }
     if (fields.size) declarations.set(node,fields)
   }
@@ -172,13 +210,20 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
     const owner = receiver(aliasOf(n),depth+1)
     if (owner && context(n)===owner) return owner
   }
-  function lookup(node,depth=0) {
-    if (!node || depth>12) return
-    const n = unwrap(node)
+  function field(n) {
     if (member(n)) {
       const owner = receiver(n.expression)
       if (owner) return declarations.get(owner.parent)?.get(fieldName(n))
-    } else return lookup(aliasOf(n),depth+1)
+    }
+  }
+  const resolved = new WeakMap()
+  function lookup(node) {
+    if (!node || resolved.has(node)) return resolved.get(node)
+    const origin = select.source(node,field)
+    let slot = origin?.direct
+    if (slot) for (const name of origin.path) slot = slot?.children?.get(name)
+    resolved.set(node,slot)
+    return slot
   }
 
   // Invalidate a protocol or delegate when its field is replaced. A write
@@ -189,9 +234,11 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
     if (!changed.has(target)) changed.set(target,new Set())
     changed.get(target).add(key==='__proto__' ? undefined : key)
   }
-  function replaced(target,key) {
+  function replaced(target,key,branded=false) {
     const keys = changed.get(target)
-    return keys?.has(key) || keys?.has(undefined)
+    // A computed property write or descriptor cannot overwrite a private
+    // field. A literal string spelling its internal ID is not a private name.
+    return keys?.has(key) || !branded && keys?.has(undefined)
   }
   function localClass(node) {
     const n = unwrap(node)
@@ -209,40 +256,52 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
     if (owner) {
       if (assignment && ts.isPropertyAccessExpression(assignment) && ts.isPrivateIdentifier(assignment.name))
         name = privateName(assignment.name)
+      else if (typeof name==='string' && name.startsWith('private:')) return
       replace(owner.parent,name)
     }
     if (member(n) && fieldName(n)==='prototype') replace(localClass(n.expression),name)
     replace(lookup(n),name)
   })
   const delegates = new Map()
+  function methods(target) {
+    if (!unique.has(target) || decorated(target) || target.flags & ts.NodeFlags.Ambient) return
+    if (delegates.has(target)) return delegates.get(target)
+    const members = new Map()
+    for (const m of target.members) {
+      if (!m.name || m.modifiers?.some(t=>t.kind===K.StaticKeyword)) continue
+      const name = key(m.name)
+      if (!name && ts.isComputedPropertyName(m.name)) { members.clear(); break }
+      if (!name || name.startsWith('private:')) continue
+      members.set(name,!members.has(name) && ts.isMethodDeclaration(m) && m.body &&
+        !unavailable(m) && !replaced(target,name) ? m : undefined)
+    }
+    delegates.set(target,members)
+    return members
+  }
   for (const [site,{slot,initial}] of initializers) {
-    const owner = ts.isPropertyDeclaration(site) ? site.parent : context(site)?.parent
-    if (replaced(owner,slot.data.slot.member)) continue
+    const owner = slot.parent ?? (ts.isPropertyDeclaration(site) ? site.parent : context(site)?.parent)
+    if (replaced(owner,slot.data.slot.member,slot.branded)) continue
+    // Nested initializers are indexed inside out, so check the path up to
+    // the root even when the parent's protocol has not been assigned yet.
+    if (slot.parent) {
+      let valid = true
+      for (let p=slot.parent;p;p=p.parent) if (replaced(p.parent,p.data.slot.member) || !p.parent && !p.initial)
+        valid = false
+      if (!valid) continue
+    }
     slot.initial = initial
     if (slot.protocol) {
       slot.data.protocol = slot.protocol
       slot.data.operations = operationsFor(ast,slot.protocol,name=>replaced(slot,name))
     } else if (ts.isNewExpression(initial)) {
-      const target = localClass(initial.expression)
-      if (!target) continue
-      if (!delegates.has(target)) {
-        const methods = new Map()
-        for (const m of target.members) {
-          if (!m.name || m.modifiers?.some(t=>t.kind===K.StaticKeyword)) continue
-          const name = key(m.name)
-          if (!name && ts.isComputedPropertyName(m.name)) { methods.clear(); break }
-          methods.set(name,!methods.has(name) && ts.isMethodDeclaration(m) && m.body &&
-            !unavailable(m) && !replaced(target,name) ? m : undefined)
-        }
-        delegates.set(target,methods)
-      }
-      slot.delegate = delegates.get(target)
+      slot.delegate = methods(localClass(initial.expression))
     }
   }
   function delegate(node) {
     const slot = lookup(node.expression), name = fieldName(node)
-    if (slot?.delegate && name && !name.startsWith('private:') && !replaced(slot,name))
-      return slot.delegate.get(name)
+    if (!slot?.initial || !name || name.startsWith('private:') || replaced(slot,name)) return
+    if (slot.delegate) return {method:slot.delegate.get(name)}
+    if (!slot.protocol && ts.isNewExpression(slot.initial)) return {ctor:slot.initial.expression,name}
   }
   function collection(node) {
     const item = lookup(node)?.data
@@ -267,18 +326,25 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
   }
   function visit(n,from) {
     let alias, slot
-    if (member(n)) {
-      const owner = receiver(n.expression)
-      if (owner) slot = declarations.get(owner.parent)?.get(fieldName(n))
-    }
+    if (member(n)) slot = field(n)
     else if (ts.isIdentifier(n) && aliasNames.has(n.text) && !ts.isDeclarationName(n)) {
       alias = aliases.get(symbol(n))
       slot = alias?.slot
     }
+    if (addresses.has(n)) {
+      if (alias) alias.receiver = true
+      return
+    }
+    if (!slot && (member(n) || ts.isIdentifier(n) && !ts.isDeclarationName(n) && !ts.isPartOfTypeNode(n))) {
+      const selected = lookup(n)
+      if (selected?.parent || selected?.children) slot = selected
+    }
     if (!slot) return
     let node = outer(n)
     const d = node.parent
-    if (constant(d) && d.initializer===node && ts.isIdentifier(d.name)) {
+    const composite = slot.parent || slot.children
+    if (slot.children && member(d) && d.expression===node && lookup(d)?.parent===slot) return
+    if (!composite && constant(d) && d.initializer===node && ts.isIdentifier(d.name)) {
       const ref = symbol(d.name)
       if (ref?.declarations?.length===1 && !reassigned.has(ref)) {
         if (!alias) {
@@ -310,6 +376,22 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
     }
     if (initialized.has(p) && p.left===node) return
     const action = write(node)
+    if (composite) {
+      // Passing a wrapper or a collection reference, returning it and
+      // extracting a method are all distinct from inspecting its contents.
+      const protocol = slot.data.protocol
+      if (!nested && !action) {
+        if (['Map','Set','Array'].includes(protocol) &&
+            (ts.isSpreadElement(p) || ts.isForOfStatement(p) && p.expression===node))
+          emit(ts.isSpreadElement(p)?p:node,from,slot,{kind:'read',method:'iterate',certainty:'open'})
+        return
+      }
+      if (nested && (slot.children || !protocol)) return
+      if (nested && protocol!=='Array') {
+        if (action || !['Map','Set'].includes(protocol) || fieldName(d)!=='size' ||
+            replaced(slot,'size') || ast.writes.replaced('prototype:'+protocol,'size')) return
+      }
+    }
     if (action) emit(action.site,from,slot,{kind:'write',method:action.method,
       certainty:slot.branded && !nested && action.method!=='delete'?'direct':'open'})
     else read(node,from,slot,!nested)
@@ -318,5 +400,5 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
     for (const root of roots) if (root.used || !root.receiver) read(root.node,root.from,root.slot,true)
     return roots.length ? rows.sort(position) : rows
   }
-  return {slots,scopes,visit,finish,reference,delegate,collection,initializers,invoked,lookup}
+  return {slots,scopes,visit,finish,reference,delegate,methods,collection,initializers,invoked,addresses,lookup}
 }

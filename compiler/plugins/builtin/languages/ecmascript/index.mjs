@@ -149,6 +149,8 @@ function analyze(file,{ts,program,checker},paths,options) {
   }
   const declarationsById = new Map(ir.symbols.map(s => [s.id,s]))
   ast.writes.bind(shape)
+  const fields = classes.length ? instanceFields(ts,sf,ast,classes,location,reassigned,ids) : undefined
+  const dispatch = []
   const operationAt = collectionMethods(ts,ast,shape,declarationsById)
   const fileSymbol = checker.getSymbolAtLocation(sf)
   if (fileSymbol) for (const exp of checker.getExportsOfModule(fileSymbol)) {
@@ -156,6 +158,26 @@ function analyze(file,{ts,program,checker},paths,options) {
         ts.isPropertyAssignment(d) || ts.isShorthandPropertyAssignment(d))) continue
     const s = exp.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exp) : exp
     const d = s?.valueDeclaration
+    // An instance method is reachable only through the constructor's
+    // actual export. Keep this dispatch table separate from ordinary
+    // properties (including same-named static methods) and Map entries.
+    if (d && ts.isClassDeclaration(d) && d.parent===sf && d.name && !declarations.has(d) &&
+        s.declarations?.length===1 && !reassigned.has(s)) {
+      const name = d.name.text, id = file+'#'+name
+      const methods = fields?.methods(d)
+      if (!ids.has(id) && methods?.size) {
+        const item = {...location(d),id,name,kind:'type'}
+        ids.add(id)
+        declarations.set(d,item)
+        declarationsById.set(id,item)
+        ir.symbols.push(item)
+        for (const [key,m] of methods) {
+          const target = declarations.get(m)?.id
+          if (target) dispatch.push({...location(m),from:module,kind:'store',to:id,key,
+            value:{symbol:target,declared:true}})
+        }
+      }
+    }
     const decl = declarations.get(d) ?? declarations.get(d?.initializer)
     if (d && ts.isVariableDeclaration(d) && constant(d) && !reassigned.has(s) && d.initializer && !fn(d.initializer)) {
       const ref = shape(d.initializer)
@@ -215,7 +237,8 @@ function analyze(file,{ts,program,checker},paths,options) {
     const data = shape(n), chain = data.chain, last = chain.at(-1)
     const method = last?.name, direct = data.direct
     const parent = n.parent
-    const nested = member(parent) && parent.expression === n && ts.isCallExpression(parent.parent)
+    const nested = member(parent) && parent.expression === n && ts.isCallExpression(parent.parent) &&
+      !flow.boundaries.has(n)
     const expression = n.getText().slice(0,360)
     const subject = { kind:'call',effectBound:'may-call',...(data.target && {targetSymbol:data.target}),
       ...(data.parameter && {parameter:true}),
@@ -287,11 +310,11 @@ function analyze(file,{ts,program,checker},paths,options) {
           {subject:{kind:'access',targetSymbol:binding.target,effectBound:'may-escape'}})
     }
   }
-  const fields = classes.length ? instanceFields(ts,sf,ast,classes,location,reassigned,ids) : undefined
   const captures = capturedContainers(ts,sf,ast,locals,declarations,bindings,location,ids)
   const files = filesystem(ts,ast,bindings,resolve,location)
   classifyValues(ts,ast,files,declarations,fields)
   const flow = transfers(ts,ast,{shape,declarations,location,resolve,staticOperation:operationAt,fields,files,captures})
+  for (const row of dispatch) flow.rows.push(row)
   if (fields) for (const slot of fields.slots) ir.symbols.push(slot)
   if (captures) for (const slot of captures.slots) ir.symbols.push(slot)
   const deferred = deferredScopes(ts,ast,{classes,declarations,ids,ir,location,source:sf})
@@ -316,6 +339,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     ts.forEachChild(n,child => visit(child,fn(n) && ts.isComputedPropertyName(child) ? enclosing : from))
   }
   visit(sf,module)
+  flow.finish()
   replacements(ts,ast,{declarations,location,shape,flow,fields,deferred,source:sf})
   ir.syntax = fingerprint(ts,sf,declarations,bindings,ast,fields?.scopes,deferred.scopes)
   if (fields) for (const row of fields.finish()) flow.rows.push(row)

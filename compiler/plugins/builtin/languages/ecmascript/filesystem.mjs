@@ -162,7 +162,7 @@ export function filesystem(ts,ast,bindings,resolve,location) {
       if (!value) continue
       const [kind,domain] = effect.split('-')
       emit(value,{kind,method:ref.method,certainty:'open',expression:call.getText().slice(0,360),
-        resourceKind:domain ?? 'file',argumentSite:location(arg)})
+        resourceKind:domain ?? 'file',argumentSite:location(arg)},n)
       found = true
     }
     return found

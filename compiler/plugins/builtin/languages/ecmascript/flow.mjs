@@ -1,12 +1,13 @@
 import { hash } from '../../../../core/util.mjs'
 import { containerOperation, receiverMethod } from './collections.mjs'
+import { projectedArguments } from './projections.mjs'
 
 // Emit value origins using the same lexical bindings as calls. Looking up
 // a member is distinct from invoking its receiver. Only the linker knows
 // whether an imported name and its actual provider coincide.
 export function transfers(ts,ast,{shape,declarations,location,resolve,staticOperation,fields,files,captures}) {
   const {unwrap,outer,member,symbol,constant,literal,fn,write,reassigned} = ast
-  const rows = []
+  const rows = [], boundaries = new WeakSet()
   const states = new Set([...declarations.values()].filter(d=>d.kind==='state').map(d=>d.id))
   const collection = node=>fields?.collection(node) ?? captures?.collection(node)
   function operationAt(call) {
@@ -14,6 +15,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
   }
   // TypeScript's leading this parameter has no runtime argument slot.
   const parameters = owner=>ts.getThisParameter(owner) ? owner.parameters.slice(1) : owner.parameters
+  const projections = projectedArguments(ts,ast,{declarations,fields,parameters,emit})
   function emit(node,from,kind,value,extra={}) {
     if (value) rows.push({...location(node),from,kind,value,...extra,
       ...(!extra.operation && ['invoke','receiver'].includes(kind) && {expressionHash:hash(node.getText().slice(0,360))})})
@@ -26,6 +28,14 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
   // Index each class once, including non-method declarations that make a
   // lookup ambiguous. A string property named "#f" cannot access private #f.
   const methods = new Map()
+  const overrides = new Map()
+  if (fields) ast.writes.each((receiver,key)=>{
+    const ref = shape(receiver)
+    if (!ref.targetFile || !ref.target || ref.dynamic ||
+        ref.chain.length!==1 || ref.chain[0].name!=='prototype') return
+    if (!overrides.has(ref.target)) overrides.set(ref.target,new Set())
+    overrides.get(ref.target).add(key)
+  })
   const keyOf = (owner,name,privateName)=>
     (owner.modifiers?.some(m=>m.kind===ts.SyntaxKind.StaticKeyword) ? 'static':'instance')+
     (privateName?'#':'.')+name
@@ -63,8 +73,16 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       }
     }
     if (member(node)) {
-      const id = declarations.get(fields?.delegate(node))?.id
+      const delegate = fields?.delegate(node)
+      const id = declarations.get(delegate?.method)?.id
       if (id) return {symbol:id,declared:true}
+      if (delegate?.ctor) {
+        const provider = shape(delegate.ctor)
+        const changes = overrides.get(provider.target)
+        if (provider.target && provider.targetFile && !provider.dynamic && !provider.chain.length &&
+            !changes?.has(undefined) && !changes?.has(delegate.name))
+          return {registry:provider.target,imported:true,key:delegate.name}
+      }
     }
     if (member(node) && node.expression.kind===ts.SyntaxKind.ThisKeyword) {
       const key = ts.isPropertyAccessExpression(node) ? node.name.text : literal(node.argumentExpression)
@@ -82,7 +100,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
   function table(node,depth=0) {
     if (!node || depth>12) return
     const n = unwrap(node), value = binding(n)
-    if (value) return {registry:value.symbol,...(value.imported && {imported:true})}
+    if (value?.symbol) return {registry:value.symbol,...(value.imported && {imported:true})}
     if (!ts.isIdentifier(n)) return
     const ref = symbol(n), d = ref?.valueDeclaration
     if (!d || !constant(d) || !d.initializer || reassigned.has(ref)) return
@@ -130,7 +148,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
     if (ts.isCallExpression(n)) {
       const callee = unwrap(n.expression)
       const called = binding(callee) ?? (fn(callee) && value(callee,depth+1))
-      if (called) return {result:called.symbol,...(called.imported && {imported:true})}
+      if (called?.symbol) return {result:called.symbol,...(called.imported && {imported:true})}
       const method = operationAt(n)?.method
       if (method==='get' || method==='at') {
         const source = entries(callee.expression)
@@ -154,7 +172,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
     const slot = fields?.lookup(n)
     if (files.descriptor(n) || slot && (slot.decl.type?.kind===ts.SyntaxKind.NumberKeyword ||
         files.descriptor(slot.initial))) return
-    const direct = fields?.reference(n) ?? value(n)
+    const direct = fields?.reference(n) ?? value(n) ?? projections.selected(n)
     if (direct) return direct
     if (!ts.isIdentifier(n)) return
     const ref = symbol(n), d = ref?.valueDeclaration
@@ -182,6 +200,11 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
     if (!node || depth>12) return
     const n = unwrap(node), direct = binding(n)
     if (direct) return direct.imported || states.has(direct.symbol) ? direct : undefined
+    // The field visitor already owns accesses through an immutable alias
+    // to a nested collection. Recovering its parent registry here would
+    // report the same operation twice, with two different identities.
+    const slot = fields?.lookup(n)
+    if (slot?.parent || slot?.children) return
     if (ts.isIdentifier(n)) {
       const ref = symbol(n), d = ref?.valueDeclaration
       if (!d || reassigned.has(ref)) return
@@ -204,7 +227,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
     if ((member(p) || ts.isCallExpression(p) || ts.isNewExpression(p)) && p.expression===node ||
         ts.isTaggedTemplateExpression(p) && p.tag===node || ts.isPartOfTypeNode(n)) return
     const action = write(node), site = action?.site ?? node
-    const base = receiver(n.expression,!action)
+    const base = receiver(n.expression,!action) ?? projections.selected(n.expression)
     if (!base) return
     emit(site,from,'receiver',base,{operation:{
       kind:action ? 'write':'read',method:action?.method ?? (ts.isElementAccessExpression(n) ? '[]':'.'),
@@ -275,16 +298,22 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       if (invocation) {
         emit(n,from,'invoke',target)
         fields?.invoked.add(n)
+        if (target.declared) boundaries.add(n)
       }
+      // A chained lookup and the operation on its result have separate
+      // receivers. Neither site can borrow the other's method contract.
+      if (operation && member(callee) && collection(callee.expression)) boundaries.add(n)
       if (member(callee)) {
-        const base = value(callee.expression)
+        const base = value(callee.expression) ?? projections.selected(callee.expression)
         if (!candidate && !invocation && captures?.collection(callee.expression)) {
           emit(n,from,'receiver',base,operation ? {method:operation.method} : {})
-        } else if (!candidate && base?.owner) {
+        } else if (!candidate && !invocation && (base?.owner || base?.result ||
+            base?.registry && base.requiresMethod)) {
           const name = ts.isPropertyAccessExpression(callee) ? callee.name.text : literal(callee.argumentExpression)
           const method = receiverMethod(ts,ast,n)
-          emit(n,from,['call','apply'].includes(name) ? 'invoke':'receiver',base,
-            method && !ast.writes.replaced(ast.writes.lexical(callee.expression),method) ? {method} : {})
+          if (base.owner || method) emit(n,from,['call','apply'].includes(name) ? 'invoke':'receiver',base,
+            method && !projections.replaced(base,method) &&
+              !ast.writes.replaced(ast.writes.lexical(callee.expression),method) ? {method} : {})
         }
         if (operation?.method==='set' && n.arguments.length>=2 &&
             !ts.isSpreadElement(n.arguments[0]))
@@ -297,12 +326,18 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       }
       for (const [index,arg] of n.arguments.entries()) {
         if (ts.isSpreadElement(arg)) break
-        emit(n,from,'argument',payload(arg),{index,
-          ...(target?.symbol && {to:target.symbol,...(target.imported && {imported:true}),
-            ...(target.declared && {declared:true})})})
+        const destination = target?.symbol ? {to:target.symbol,...(target.imported && {imported:true}),
+          ...(target.declared && {declared:true})} : {}
+        if (!projections.argument(n,arg,from,index,destination))
+          emit(n,from,'argument',payload(arg),{index,...destination})
       }
-      return files.observe(n,payload,(base,operation)=>emit(n,from,'receiver',base,{operation}))
+      return files.observe(n,payload,(base,operation,address)=>{
+        // A named path designates the file at this operation. Loading the
+        // path reference must not create a second access to its carrier.
+        if (fields?.lookup(address)?.id===base.symbol && base.symbol) fields.addresses.add(address)
+        emit(n,from,'receiver',base,{operation})
+      })
     }
   }
-  return {visit,rows,value}
+  return {visit,rows,value,boundaries,finish:projections.finish}
 }
