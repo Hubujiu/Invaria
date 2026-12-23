@@ -1,0 +1,316 @@
+{
+  "version": 1,
+  "protocolDigest": "1eb5e53fbb49bd3e9d7b2c48b7f1f542aa0ad44589bfcf776d815a30fd172e0f",
+  "rows": [
+    {
+      "index": 0,
+      "group": "resources",
+      "repo": "theskumar/python-dotenv",
+      "rev": "4fbc6ff07215367ece731006855e732d1405992c",
+      "inputs": "cc3e0ca21fbb232fcb11707e44dd666ecb1e8dc44d0350aa3bf9b6d2d9adb101",
+      "id": "unc_eba03d188f249b36",
+      "sites": [
+        1
+      ],
+      "bound": "may-read",
+      "contextDigest": "675c17e7e836dfd0175aaf963a4b4d1442798cbb1f0d374414353e39fbc8bcb4",
+      "proposer": {
+        "effect": "read",
+        "targets": [
+          "src/dotenv/main.py#DotEnv._dict"
+        ],
+        "evidence": [
+          "src/dotenv/main.py#DotEnv.dict",
+          "src/dotenv/main.py#DotEnv.__init__",
+          "src/dotenv/main.py#DotEnv._dict"
+        ],
+        "complete": true,
+        "rationale": "The constructor declares the instance cache. Both interpolation branches populate that same slot before the final return reads it."
+      },
+      "reviewer": {
+        "effect": "read",
+        "targets": [
+          "src/dotenv/main.py#DotEnv._dict"
+        ],
+        "evidence": [
+          "src/dotenv/main.py#DotEnv.dict",
+          "src/dotenv/main.py#DotEnv.__init__"
+        ],
+        "complete": true,
+        "rationale": "The constructor declares the cache on this instance. Both interpolation paths assign that same slot before the final return reads it. The receiver never changes and the return performs no lookup inside the mapping."
+      }
+    },
+    {
+      "index": 1,
+      "group": "resources",
+      "repo": "theskumar/python-dotenv",
+      "rev": "4fbc6ff07215367ece731006855e732d1405992c",
+      "inputs": "cc3e0ca21fbb232fcb11707e44dd666ecb1e8dc44d0350aa3bf9b6d2d9adb101",
+      "id": "unc_9b37327b858f0c53",
+      "sites": [
+        0
+      ],
+      "bound": "may-write",
+      "contextDigest": "7d2293c5e4eabdd25b5212275165e53fb118c61a739a94fe1977fc851b953055",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "src/dotenv/main.py#DotEnv.dotenv_path"
+        ],
+        "evidence": [
+          "src/dotenv/main.py#DotEnv.__init__",
+          "src/dotenv/main.py#DotEnv.dotenv_path"
+        ],
+        "complete": true,
+        "rationale": "For a string argument the constructor stores the expanded path back into the instance field it initialized two lines earlier. The branch determines whether this assignment runs."
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "src/dotenv/main.py#DotEnv.dotenv_path"
+        ],
+        "evidence": [
+          "src/dotenv/main.py#DotEnv.__init__",
+          "src/dotenv/main.py#DotEnv.dotenv_path"
+        ],
+        "complete": true,
+        "rationale": "For a string argument, the constructor stores the expanded path in the instance field declared two lines earlier. Expansion computes a path without writing a file, and this assignment has one destination."
+      }
+    },
+    {
+      "index": 2,
+      "group": "resources",
+      "repo": "dbader/schedule",
+      "rev": "82a43db1b938d8fdf60103bd41f329e06c8d3651",
+      "inputs": "d6795089c0b30a3dc15f6b8b376c6f0f9a4d457b12d46671c7c90266e3fd7c8c",
+      "id": "unc_6b0117964a964c5e",
+      "sites": [
+        3
+      ],
+      "bound": "may-read",
+      "contextDigest": "9d4c906bed0ec6316179a541eac71564f8981efae167bea1fe0acba240daf5ad",
+      "proposer": {
+        "effect": "read",
+        "targets": [
+          "src/schedule/__init__.py#Scheduler.jobs"
+        ],
+        "evidence": [
+          "src/schedule/__init__.py#Scheduler.get_jobs",
+          "src/schedule/__init__.py#Scheduler.__init__",
+          "src/schedule/__init__.py#Scheduler.jobs",
+          "src/schedule/__init__.py#jobs"
+        ],
+        "complete": true,
+        "rationale": "The tagged comprehension reads its iterable directly from the list initialized on the scheduler. The module alias refers to the default scheduler’s list. The truncated Job definition concerns the elements, while this access selects the collection."
+      },
+      "reviewer": {
+        "effect": "read",
+        "targets": [
+          "src/schedule/__init__.py#Scheduler.jobs"
+        ],
+        "evidence": [
+          "src/schedule/__init__.py#Scheduler.get_jobs",
+          "src/schedule/__init__.py#Scheduler.__init__",
+          "src/schedule/__init__.py#jobs"
+        ],
+        "complete": true,
+        "rationale": "The tagged comprehension iterates the list initialized on the scheduler instance. The module alias references the default instance's list and adds no separate lookup here. The tag test and truncated Job methods do not affect which collection this expression reads."
+      }
+    },
+    {
+      "index": 3,
+      "group": "resources",
+      "repo": "dbader/schedule",
+      "rev": "82a43db1b938d8fdf60103bd41f329e06c8d3651",
+      "inputs": "d6795089c0b30a3dc15f6b8b376c6f0f9a4d457b12d46671c7c90266e3fd7c8c",
+      "id": "unc_336d7431b0af1594",
+      "sites": [
+        4
+      ],
+      "bound": "may-write",
+      "contextDigest": "bf6004eb85d21248f55dddb7a1bd604afff2e43e720fc28815985e3b09c4a7ec",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "src/schedule/__init__.py#Scheduler.jobs"
+        ],
+        "evidence": [
+          "src/schedule/__init__.py#Scheduler.clear",
+          "src/schedule/__init__.py#Scheduler.__init__",
+          "src/schedule/__init__.py#Scheduler.jobs",
+          "src/schedule/__init__.py#jobs",
+          "src/schedule/__init__.py#Job"
+        ],
+        "complete": false,
+        "rationale": "With a tag, full-slice replacement writes the filtered contents into the existing scheduler list. The default scheduler’s module alias observes that same list. The filter accepts arbitrary hashable tags, so the supplied code cannot exclude additional effects during membership tests."
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "src/schedule/__init__.py#Scheduler.jobs"
+        ],
+        "evidence": [
+          "src/schedule/__init__.py#Scheduler.clear",
+          "src/schedule/__init__.py#Scheduler.__init__",
+          "src/schedule/__init__.py#jobs",
+          "src/schedule/__init__.py#Job"
+        ],
+        "complete": true,
+        "rationale": "With a tag supplied, the full slice assignment replaces the contents of the scheduler's list in place. The filter reads each job's tags. The module alias can observe the same list on the default instance without any separate assignment."
+      }
+    },
+    {
+      "index": 4,
+      "group": "resources",
+      "repo": "sindresorhus/quick-lru",
+      "rev": "651b51f02e3bae95918c51d8f4fd4fb5d8effda2",
+      "inputs": "b0ac11da78af470d20e14df8c4abb12ee35ac64e8fe9a7f2cad263ae0c5069ec",
+      "id": "unc_be5bc7a0e56e05f7",
+      "sites": [
+        0
+      ],
+      "bound": "may-read",
+      "contextDigest": "0ab2221da7cf44548c007c3ec853944329bf16107b8c7c8e6b1d2dc30902a665",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "evidence": [
+          "src/index.js#<callback>@1",
+          "src/index.js#QuickLRU.private:maxAge"
+        ],
+        "complete": false,
+        "rationale": "The constructor inspects the maxAge property on its options parameter to choose a lifetime. The private cache field receives that choice. No symbol identifies the input property."
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "evidence": [
+          "src/index.js#<callback>@1",
+          "src/index.js#QuickLRU.private:maxAge"
+        ],
+        "complete": false,
+        "rationale": "The type test reads maxAge from the constructor options. The private cache field is the assignment destination, and the input property lacks a state ID."
+      }
+    },
+    {
+      "index": 5,
+      "group": "resources",
+      "repo": "JakeWharton/DiskLruCache",
+      "rev": "3e016356cfc7e5f9644a7a732fe0223e9742e024",
+      "inputs": "9c61a590ee041ac7660a7ccdf216a436ac0eb9a3e2b881f20f5dbbcf727cbd63",
+      "id": "unc_ed4ecd2ef318fe4f",
+      "sites": [
+        17
+      ],
+      "bound": "may-read",
+      "contextDigest": "b550dad54f84d214ea52e016f0a59e1f290df223cfbed89a6f240a446cb739d9",
+      "proposer": {
+        "effect": "read",
+        "targets": [
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#DiskLruCache.directory::directory"
+        ],
+        "evidence": [
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#newInputStream",
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#DiskLruCache.directory::directory",
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#getCleanFile",
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#DiskLruCache.<init>",
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#DiskLruCache.Entry.key"
+        ],
+        "complete": false,
+        "rationale": "Opening the input stream accesses a clean entry path built from the cache directory, entry key and index. The directory resource covers the parent tree, but the selected child file has no separate ID."
+      },
+      "reviewer": {
+        "effect": "read",
+        "targets": [
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#DiskLruCache.directory::directory"
+        ],
+        "evidence": [
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#newInputStream",
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#DiskLruCache.directory::directory",
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#getCleanFile",
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#DiskLruCache.<init>",
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#DiskLruCache.Entry.key"
+        ],
+        "complete": false,
+        "rationale": "For a readable entry, the stream opens a file whose path combines the cache directory, entry key and index. Only the containing directory has a resource ID."
+      }
+    },
+    {
+      "index": 6,
+      "group": "resources",
+      "repo": "JakeWharton/DiskLruCache",
+      "rev": "3e016356cfc7e5f9644a7a732fe0223e9742e024",
+      "inputs": "9c61a590ee041ac7660a7ccdf216a436ac0eb9a3e2b881f20f5dbbcf727cbd63",
+      "id": "unc_113bc3c216e2e877",
+      "sites": [
+        1
+      ],
+      "bound": "may-write",
+      "contextDigest": "229c654569fde7363620f246d3e4c627b1dacd991a0bb0b36dd5f82e60f0af83",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#DiskLruCache.lruEntries"
+        ],
+        "evidence": [
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#get",
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#DiskLruCache.lruEntries"
+        ],
+        "complete": true,
+        "rationale": "The map is constructed with access ordering enabled. A successful lookup can move an entry to the most recently used position and mutate the map. The journal append occurs later."
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#DiskLruCache.lruEntries"
+        ],
+        "evidence": [
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#get",
+          "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java#DiskLruCache.lruEntries"
+        ],
+        "complete": true,
+        "rationale": "The LinkedHashMap is constructed in access order. A hit on a non-tail entry moves it to the end, mutating the map before any later journal activity."
+      }
+    },
+    {
+      "index": 7,
+      "group": "resources",
+      "repo": "robfig/cron",
+      "rev": "bc59245fe10efaed9d51b56900192527ed733435",
+      "inputs": "31e9311063d3b9d9ed05c3e3f8695d4281a6c4a732cf22fdddf5b19f6b573fb4",
+      "id": "unc_e45a7cfa967c3503",
+      "sites": [
+        3
+      ],
+      "bound": "may-write",
+      "contextDigest": "3109a867f5a867c6fd3279381e8512da3d9b79313ce144558ae275c954f01b10",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "src/cron.go#Cron.entries"
+        ],
+        "evidence": [
+          "src/cron.go#Schedule",
+          "src/cron.go#Cron.entries",
+          "src/cron.go#Cron.running"
+        ],
+        "complete": true,
+        "rationale": "When the scheduler is stopped, it appends the new entry and saves the resulting slice back into the entries field, even if the backing array changes. The channel send belongs to the other branch."
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "src/cron.go#Cron.entries"
+        ],
+        "evidence": [
+          "src/cron.go#Schedule",
+          "src/cron.go#Cron.entries",
+          "src/cron.go#Cron.running"
+        ],
+        "complete": true,
+        "rationale": "While the scheduler is stopped, the appended slice is stored back in its entries field even if allocation changes. The running branch uses a separate channel operation."
+      }
+    }
+  ],
+  "dryRun": true
+}

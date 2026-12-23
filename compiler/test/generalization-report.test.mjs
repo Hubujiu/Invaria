@@ -1,7 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {comparison,page as html} from './generalization/report.mjs'
+import {regression} from './generalization/records.mjs'
 import {offline,load} from '../eval/browser.mjs'
+
+test('the sealed regression and the blind round stay separately selectable offline',async()=>{
+  const data=comparison(...regression().map(run=>[run]))
+  await offline(async page=>{
+    await load(page,html(data))
+    await page.locator('nav [data-tab="fourth"]').click()
+    const badge=()=>page.locator('.stat strong').allTextContents()
+    const version=page.locator('#version')
+    assert.equal(await version.inputValue(),'2')
+    assert.deepEqual(await badge(),['99','20','61','18','0'])
+    await version.selectOption('1')
+    assert.deepEqual(await badge(),['99','14','40','45','0'])
+    await version.selectOption('2')
+    await page.locator('#metric').selectOption('write')
+    assert.deepEqual(await badge(),['86','10','54','22','0'])
+  })
+})
 
 test('offline comparison preserves both frozen populations, negative judgments and independent citations',async()=>{
   const data = comparison()

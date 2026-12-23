@@ -1,0 +1,388 @@
+{
+  "version": 1,
+  "protocolDigest": "1eb5e53fbb49bd3e9d7b2c48b7f1f542aa0ad44589bfcf776d815a30fd172e0f",
+  "rows": [
+    {
+      "index": 0,
+      "group": "resources",
+      "repo": "theskumar/python-dotenv",
+      "rev": "4fbc6ff07215367ece731006855e732d1405992c",
+      "inputs": "cc3e0ca21fbb232fcb11707e44dd666ecb1e8dc44d0350aa3bf9b6d2d9adb101",
+      "id": "unc_eba03d188f249b36",
+      "sites": [
+        1
+      ],
+      "bound": "may-read",
+      "contextDigest": "675c17e7e836dfd0175aaf963a4b4d1442798cbb1f0d374414353e39fbc8bcb4",
+      "proposer": {
+        "effect": "read",
+        "targets": [
+          [
+            "src/dotenv/main.py",
+            58,
+            9,
+            "DotEnv._dict"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "read",
+        "targets": [
+          [
+            "src/dotenv/main.py",
+            58,
+            9,
+            "DotEnv._dict"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "read",
+        "targets": [
+          [
+            "src/dotenv/main.py",
+            58,
+            9,
+            "DotEnv._dict"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 1,
+      "group": "resources",
+      "repo": "theskumar/python-dotenv",
+      "rev": "4fbc6ff07215367ece731006855e732d1405992c",
+      "inputs": "cc3e0ca21fbb232fcb11707e44dd666ecb1e8dc44d0350aa3bf9b6d2d9adb101",
+      "id": "unc_9b37327b858f0c53",
+      "sites": [
+        0
+      ],
+      "bound": "may-write",
+      "contextDigest": "7d2293c5e4eabdd25b5212275165e53fb118c61a739a94fe1977fc851b953055",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "src/dotenv/main.py",
+            52,
+            9,
+            "DotEnv.dotenv_path"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "src/dotenv/main.py",
+            52,
+            9,
+            "DotEnv.dotenv_path"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "src/dotenv/main.py",
+            52,
+            9,
+            "DotEnv.dotenv_path"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 2,
+      "group": "resources",
+      "repo": "dbader/schedule",
+      "rev": "82a43db1b938d8fdf60103bd41f329e06c8d3651",
+      "inputs": "d6795089c0b30a3dc15f6b8b376c6f0f9a4d457b12d46671c7c90266e3fd7c8c",
+      "id": "unc_6b0117964a964c5e",
+      "sites": [
+        3
+      ],
+      "bound": "may-read",
+      "contextDigest": "9d4c906bed0ec6316179a541eac71564f8981efae167bea1fe0acba240daf5ad",
+      "proposer": {
+        "effect": "read",
+        "targets": [
+          [
+            "schedule/__init__.py",
+            87,
+            9,
+            "Scheduler.jobs"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "read",
+        "targets": [
+          [
+            "schedule/__init__.py",
+            87,
+            9,
+            "Scheduler.jobs"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "read",
+        "targets": [
+          [
+            "schedule/__init__.py",
+            87,
+            9,
+            "Scheduler.jobs"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 3,
+      "group": "resources",
+      "repo": "dbader/schedule",
+      "rev": "82a43db1b938d8fdf60103bd41f329e06c8d3651",
+      "inputs": "d6795089c0b30a3dc15f6b8b376c6f0f9a4d457b12d46671c7c90266e3fd7c8c",
+      "id": "unc_336d7431b0af1594",
+      "sites": [
+        4
+      ],
+      "bound": "may-write",
+      "contextDigest": "bf6004eb85d21248f55dddb7a1bd604afff2e43e720fc28815985e3b09c4a7ec",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "schedule/__init__.py",
+            87,
+            9,
+            "Scheduler.jobs"
+          ]
+        ],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "schedule/__init__.py",
+            87,
+            9,
+            "Scheduler.jobs"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "schedule/__init__.py",
+            87,
+            9,
+            "Scheduler.jobs"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 4,
+      "group": "resources",
+      "repo": "sindresorhus/quick-lru",
+      "rev": "651b51f02e3bae95918c51d8f4fd4fb5d8effda2",
+      "inputs": "b0ac11da78af470d20e14df8c4abb12ee35ac64e8fe9a7f2cad263ae0c5069ec",
+      "id": "unc_be5bc7a0e56e05f7",
+      "sites": [
+        0
+      ],
+      "bound": "may-read",
+      "contextDigest": "0ab2221da7cf44548c007c3ec853944329bf16107b8c7c8e6b1d2dc30902a665",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "status": "abstained"
+    },
+    {
+      "index": 5,
+      "group": "resources",
+      "repo": "JakeWharton/DiskLruCache",
+      "rev": "3e016356cfc7e5f9644a7a732fe0223e9742e024",
+      "inputs": "9c61a590ee041ac7660a7ccdf216a436ac0eb9a3e2b881f20f5dbbcf727cbd63",
+      "id": "unc_ed4ecd2ef318fe4f",
+      "sites": [
+        17
+      ],
+      "bound": "may-read",
+      "contextDigest": "b550dad54f84d214ea52e016f0a59e1f290df223cfbed89a6f240a446cb739d9",
+      "proposer": {
+        "effect": "read",
+        "targets": [
+          [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            142,
+            22,
+            "DiskLruCache.directory::directory"
+          ]
+        ],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "read",
+        "targets": [
+          [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            142,
+            22,
+            "DiskLruCache.directory::directory"
+          ]
+        ],
+        "complete": false
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "read",
+        "targets": [
+          [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            142,
+            22,
+            "DiskLruCache.directory::directory"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 6,
+      "group": "resources",
+      "repo": "JakeWharton/DiskLruCache",
+      "rev": "3e016356cfc7e5f9644a7a732fe0223e9742e024",
+      "inputs": "9c61a590ee041ac7660a7ccdf216a436ac0eb9a3e2b881f20f5dbbcf727cbd63",
+      "id": "unc_113bc3c216e2e877",
+      "sites": [
+        1
+      ],
+      "bound": "may-write",
+      "contextDigest": "229c654569fde7363620f246d3e4c627b1dacd991a0bb0b36dd5f82e60f0af83",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            151,
+            46,
+            "DiskLruCache.lruEntries"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            151,
+            46,
+            "DiskLruCache.lruEntries"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+            151,
+            46,
+            "DiskLruCache.lruEntries"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 7,
+      "group": "resources",
+      "repo": "robfig/cron",
+      "rev": "bc59245fe10efaed9d51b56900192527ed733435",
+      "inputs": "31e9311063d3b9d9ed05c3e3f8695d4281a6c4a732cf22fdddf5b19f6b573fb4",
+      "id": "unc_e45a7cfa967c3503",
+      "sites": [
+        3
+      ],
+      "bound": "may-write",
+      "contextDigest": "3109a867f5a867c6fd3279381e8512da3d9b79313ce144558ae275c954f01b10",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "cron.go",
+            14,
+            2,
+            "Cron.entries"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "cron.go",
+            14,
+            2,
+            "Cron.entries"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "cron.go",
+            14,
+            2,
+            "Cron.entries"
+          ]
+        ],
+        "complete": false
+      }
+    }
+  ],
+  "dryRun": true,
+  "audit": {
+    "dryRun": true,
+    "reviewed": 8,
+    "pending": 8,
+    "admitted": 0
+  },
+  "answersSha256": "6097e0d67ced68ac45955d73d2944f0005186942067c70792145f7bc0adcac4f"
+}

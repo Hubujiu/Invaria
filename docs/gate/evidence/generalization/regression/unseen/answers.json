@@ -1,0 +1,394 @@
+{
+  "version": 1,
+  "protocolDigest": "1eb5e53fbb49bd3e9d7b2c48b7f1f542aa0ad44589bfcf776d815a30fd172e0f",
+  "rows": [
+    {
+      "index": 0,
+      "group": "resources",
+      "repo": "piskvorky/sqlitedict",
+      "rev": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+      "inputs": "ee00a4063637376b3eceb74fbf475d7565dfe36d3adc7986e27b66e69e341dec",
+      "id": "unc_6961af71b217a446",
+      "sites": [
+        15
+      ],
+      "bound": "may-read",
+      "contextDigest": "1030ccd6ee5ea675ab8e6b80d52bc1a92fd70be2fbad37b06b5c688e0fb258d0",
+      "proposer": {
+        "effect": "read",
+        "targets": [
+          "src/sqlitedict.py#SqliteDict.encode_key"
+        ],
+        "evidence": [
+          "src/sqlitedict.py#SqliteDict.__setitem__",
+          "src/sqlitedict.py#SqliteDict.encode_key",
+          "src/sqlitedict.py#SqliteDict.__init__"
+        ],
+        "complete": false,
+        "rationale": "构造函数把传入的键编码器保存在实例属性中。通过只读检查后，准备语句参数时需先读取该属性，再调用取出的对象。接收者的属性查找范围未封闭，无法穷尽可能的绑定。"
+      },
+      "reviewer": {
+        "effect": "read",
+        "targets": [
+          "src/sqlitedict.py#SqliteDict.encode_key"
+        ],
+        "evidence": [
+          "src/sqlitedict.py#SqliteDict.__init__",
+          "src/sqlitedict.py#SqliteDict.encode_key",
+          "src/sqlitedict.py#SqliteDict.__setitem__"
+        ],
+        "complete": false,
+        "rationale": "构造方法将传入的键编码器保存到实例属性。通过只读检查后，赋值方法会先读取该属性，才能用它处理键。接收者的候选集合仍开放，无法穷尽其他绑定。"
+      }
+    },
+    {
+      "index": 1,
+      "group": "resources",
+      "repo": "piskvorky/sqlitedict",
+      "rev": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+      "inputs": "ee00a4063637376b3eceb74fbf475d7565dfe36d3adc7986e27b66e69e341dec",
+      "id": "unc_1984cbed0a01b07f",
+      "sites": [
+        1
+      ],
+      "bound": "may-write",
+      "contextDigest": "24f4fdc985858a0e16239ccfbfd00d37e89573eeca69c07f168a25058475c834",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "src/sqlitedict.py#SqliteDict.conn"
+        ],
+        "evidence": [
+          "src/sqlitedict.py#SqliteDict.__enter__",
+          "src/sqlitedict.py#SqliteDict.conn",
+          "src/sqlitedict.py#SqliteDict",
+          "src/sqlitedict.py#SqliteMultithread"
+        ],
+        "complete": false,
+        "rationale": "When the connection is absent or null, context entry stores a newly created worker in the connection field. Its startup can create a SQLite file or change journal mode, and no database resource ID is supplied."
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "src/sqlitedict.py#SqliteDict.conn"
+        ],
+        "evidence": [
+          "src/sqlitedict.py#SqliteDict.__enter__",
+          "src/sqlitedict.py#SqliteDict.conn",
+          "src/sqlitedict.py#SqliteDict",
+          "src/sqlitedict.py#SqliteMultithread"
+        ],
+        "complete": false,
+        "rationale": "A missing or cleared connection is replaced on entry. Creating the worker can also create the SQLite file or change its journal mode, and no database resource ID is supplied."
+      }
+    },
+    {
+      "index": 2,
+      "group": "resources",
+      "repo": "sindresorhus/emittery",
+      "rev": "01326449864d598fa13e94f14d106516332326cc",
+      "inputs": "aa9c1353c16730cfb56ea28a6c0441e31c8c6966f5f7d255ade1920f5c333576",
+      "id": "unc_c35755f0c7ccc712",
+      "sites": [
+        16
+      ],
+      "bound": "may-read",
+      "contextDigest": "293656c1b4c6cd5b969f3ce8e4bbd18cd4f45c1df79b753f8e62e77c8fa46bf2",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "evidence": [
+          "src/index.js#listenerCount@1",
+          "src/index.js#getEventProducers",
+          "src/index.js#getProducerKey",
+          "src/index.js#iterator"
+        ],
+        "complete": false,
+        "rationale": "The lookup returns the producer set for this event and the expression reads its size if present. The symbols include the lookup function and key sentinel but no state ID for the set."
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "evidence": [
+          "src/index.js#listenerCount@1",
+          "src/index.js#getEventProducers",
+          "src/index.js#getProducerKey",
+          "src/index.js#iterator"
+        ],
+        "complete": false,
+        "rationale": "The helper retrieves a producer set by event key, and the optional access reads its size when present. Neither that set nor its backing map has a state ID."
+      }
+    },
+    {
+      "index": 3,
+      "group": "resources",
+      "repo": "sindresorhus/emittery",
+      "rev": "01326449864d598fa13e94f14d106516332326cc",
+      "inputs": "aa9c1353c16730cfb56ea28a6c0441e31c8c6966f5f7d255ade1920f5c333576",
+      "id": "unc_f737e8d409a6b62b",
+      "sites": [
+        15
+      ],
+      "bound": "may-write",
+      "contextDigest": "dcf4d53a4ecce3b3e8915bac4f36b8182cad063ef4be862b905410274576bb2d",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "src/index.js#init@1.lifecycle"
+        ],
+        "evidence": [
+          "src/index.js#init@1",
+          "src/index.js#init@1.lifecycle",
+          "src/index.js#<callback>@19",
+          "src/index.js#callAndUnsetDeinitFn"
+        ],
+        "complete": true,
+        "rationale": "If listeners exist and initialization returns a function, the assignment stores it on the lifecycle object already registered for this event. The disposer captures that same object."
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "src/index.js#init@1.lifecycle"
+        ],
+        "evidence": [
+          "src/index.js#init@1",
+          "src/index.js#init@1.lifecycle",
+          "src/index.js#<callback>@19",
+          "src/index.js#callAndUnsetDeinitFn"
+        ],
+        "complete": true,
+        "rationale": "With existing listeners, a function returned by initialization is stored on the lifecycle object already retained in the event map. The disposer later reads that same object."
+      }
+    },
+    {
+      "index": 4,
+      "group": "resources",
+      "repo": "natefinch/lumberjack",
+      "rev": "4cb27fcfbb0f35cb48c542c5ea80b7c1d18933d0",
+      "inputs": "f234260449f5953e260017583a9d9ae674a5c02d15206e9b91c2c2dd543e4d58",
+      "id": "unc_47be53dd01ca3bbf",
+      "sites": [
+        0
+      ],
+      "bound": "may-read",
+      "contextDigest": "8cf9f58f8ba12595228242253b170fa416a4b7687983d6eb21b0d19adf41f1ba",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "evidence": [
+          "src/lumberjack.go#Write"
+        ],
+        "complete": false,
+        "rationale": "The length comes from the incoming byte slice. No state or resource symbol identifies that parameter, and the logger size and file are consulted elsewhere."
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "evidence": [
+          "src/lumberjack.go#Write",
+          "src/lumberjack.go#Logger.size"
+        ],
+        "complete": false,
+        "rationale": "The length operation inspects the incoming byte slice. No state ID represents that parameter, and the logger size field tracks a separate quantity."
+      }
+    },
+    {
+      "index": 5,
+      "group": "resources",
+      "repo": "natefinch/lumberjack",
+      "rev": "4cb27fcfbb0f35cb48c542c5ea80b7c1d18933d0",
+      "inputs": "f234260449f5953e260017583a9d9ae674a5c02d15206e9b91c2c2dd543e4d58",
+      "id": "unc_41e77b529e22d397",
+      "sites": [
+        0
+      ],
+      "bound": "may-write",
+      "contextDigest": "ce72cfe766848a8f88de32c0af3617f52ab3a410936fdfe4e314e6e4174d3c87",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "src/lumberjack.go#Logger.file"
+        ],
+        "evidence": [
+          "src/lumberjack.go#Write",
+          "src/lumberjack.go#Logger.file",
+          "src/lumberjack.go#openExistingOrNew",
+          "src/lumberjack.go#openNew"
+        ],
+        "complete": false,
+        "rationale": "The open paths store a writable file handle in the logger. Sending the input bytes through that handle can modify the log file. A separate backing file ID is unavailable, and the size update follows this call."
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "src/lumberjack.go#Logger.file"
+        ],
+        "evidence": [
+          "src/lumberjack.go#Write",
+          "src/lumberjack.go#Logger.file",
+          "src/lumberjack.go#openExistingOrNew",
+          "src/lumberjack.go#openNew"
+        ],
+        "complete": true,
+        "rationale": "Both open paths store an OS file in the logger. This call writes bytes through that handle. The size counter changes in the following statement."
+      }
+    },
+    {
+      "index": 6,
+      "group": "resources",
+      "repo": "square/tape",
+      "rev": "445cd3fd0a7b3ec48c9ea3e0e86663fe6d3735d8",
+      "inputs": "ed73f52463ded7790c29fb177338c1e6c7f148d8e2e3ee7915f198a9b3be4d96",
+      "id": "unc_dd5faf01b724c2c0",
+      "sites": [
+        1
+      ],
+      "bound": "may-read",
+      "contextDigest": "71e3db4a6ffa730aa3b8a11e72f9440f5ea1c628d1b54549b8229dde97758f68",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "evidence": [
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#add@2",
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#add@1"
+        ],
+        "complete": false,
+        "rationale": "The bounds check reads the length of the caller-provided byte array. The forwarding overload also receives that array as a parameter. No state symbol identifies its source."
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "evidence": [
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#add@2",
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#add@1"
+        ],
+        "complete": false,
+        "rationale": "The range check reads the length of a caller-provided byte array. The forwarding overload supplies the same external array, with no matching state symbol."
+      }
+    },
+    {
+      "index": 7,
+      "group": "resources",
+      "repo": "square/tape",
+      "rev": "445cd3fd0a7b3ec48c9ea3e0e86663fe6d3735d8",
+      "inputs": "ed73f52463ded7790c29fb177338c1e6c7f148d8e2e3ee7915f198a9b3be4d96",
+      "id": "unc_d29545e7fd952a5f",
+      "sites": [
+        8
+      ],
+      "bound": "may-write",
+      "contextDigest": "625e04fc655af6f50c3af3bda3dd1e8d8ba8f540b8948e8c823c23b1f02df177",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#QueueFile.raf::file"
+        ],
+        "evidence": [
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#clear",
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#QueueFile.raf::file",
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#QueueFile.raf",
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#ZEROES",
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#QueueFile.<init>"
+        ],
+        "complete": true,
+        "rationale": "With zeroing enabled, clear seeks past the header and writes zeros through the stored random-access handle to the end of the initial block. This call targets the queue file."
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#QueueFile.raf::file"
+        ],
+        "evidence": [
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#clear",
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#QueueFile.raf::file",
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#QueueFile.raf",
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#ZEROES",
+          "src/tape/src/main/java/com/squareup/tape2/QueueFile.java#QueueFile.<init>"
+        ],
+        "complete": false,
+        "rationale": "When zeroing is enabled, the supplied RandomAccessFile overwrites the region after the header with zeros. A subclass could override the write method and add other effects."
+      }
+    },
+    {
+      "index": 8,
+      "group": "resources",
+      "repo": "BlueRaja/High-Speed-Priority-Queue-for-C-Sharp",
+      "rev": "33f4fd3fcc69a30edf9dc61021efcdb7f0f2c850",
+      "inputs": "039323ca5b9dfb5b6560774fa26d7a63d083e01d8d6351ef786c59927bfabe88",
+      "id": "unc_71d9fabf49cdc6b3",
+      "sites": [
+        9
+      ],
+      "bound": "may-read",
+      "contextDigest": "579520e329f262e21e905e3fd50f209bea8d098465590293164c534b71de7d15",
+      "proposer": {
+        "effect": "read",
+        "targets": [
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue._numNodes"
+        ],
+        "evidence": [
+          "src/Priority Queue/GenericPriorityQueue.cs#Resize",
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue._numNodes",
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue.<init>@3"
+        ],
+        "complete": true,
+        "rationale": "In a debug build, requesting too little capacity formats the current node count into the exception. That expression reads the private counter initialized by the constructor."
+      },
+      "reviewer": {
+        "effect": "read",
+        "targets": [
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue._numNodes"
+        ],
+        "evidence": [
+          "src/Priority Queue/GenericPriorityQueue.cs#Resize",
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue._numNodes",
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue.<init>@3"
+        ],
+        "complete": true,
+        "rationale": "The debug exception message for a capacity below the current count reads the private node count initialized by the queue constructor."
+      }
+    },
+    {
+      "index": 9,
+      "group": "resources",
+      "repo": "BlueRaja/High-Speed-Priority-Queue-for-C-Sharp",
+      "rev": "33f4fd3fcc69a30edf9dc61021efcdb7f0f2c850",
+      "inputs": "039323ca5b9dfb5b6560774fa26d7a63d083e01d8d6351ef786c59927bfabe88",
+      "id": "unc_91c06b5e09d8551d",
+      "sites": [
+        5
+      ],
+      "bound": "may-write",
+      "contextDigest": "8c3ac2201775b3b060d900ddb77e0dac881300aa69a08989b0474c2c8275a0f1",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue._nodes"
+        ],
+        "evidence": [
+          "src/Priority Queue/GenericPriorityQueue.cs#Clear",
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue._nodes",
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue._numNodes",
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue.<init>@3"
+        ],
+        "complete": true,
+        "rationale": "Array.Clear resets the occupied slots of the queue backing array starting at index one. The count supplies the range and is reset by a separate assignment."
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue._nodes"
+        ],
+        "evidence": [
+          "src/Priority Queue/GenericPriorityQueue.cs#Clear",
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue._nodes",
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue._numNodes",
+          "src/Priority Queue/GenericPriorityQueue.cs#GenericPriorityQueue.<init>@3"
+        ],
+        "complete": true,
+        "rationale": "Array.Clear resets occupied slots in the backing array starting at index one. The count supplies the range length and is reset separately."
+      }
+    }
+  ],
+  "dryRun": true
+}

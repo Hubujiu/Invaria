@@ -8,8 +8,40 @@ import {compareAnalysis,evaluationRows} from './generalization/review-score.mjs'
 import {population} from './generalization/population.mjs'
 import {effects} from '../model/navigation.mjs'
 import {counts,outcome} from './generalization/outcomes.mjs'
-import {align} from './generalization/records.mjs'
+import {align,archive,batches,regression} from './generalization/records.mjs'
 import {evidence,frozen,frozenSecond,frozenThird,frozenFourth,read,score} from './generalization/score.mjs'
+
+test('post-disclosure regression covers the same populations without converting a hypothesis into a proof',()=>{
+  const rounds=regression()
+  const projects=rounds.flatMap(r=>r.predictions.projects)
+  assert.equal(new Set(projects.map(p=>p.repo)).size,39)
+  assert.equal(new Set(projects.map(p=>p.lang)).size,6)
+  assert.equal(projects.reduce((n,p)=>n+p.rows.length,0),707)
+  assert(projects.every(p=>!p.errors.length))
+  const totals = key=>rounds.reduce((n,r)=>n+r.score.summary.review[key],0)
+  assert.deepEqual(['contexts','admitted','completeDrafts'].map(totals),[67,0,0])
+  for (const [i,{id,history}] of batches.entries()) {
+    const {review}=rounds[i].score.summary
+    const requests=read(join(archive,id,'requests.json'))
+    const prior=read(join(evidence,history,'answers.json'))
+    const {answers,missing}=align(requests,prior)
+    assert.equal(missing.length,[33,9,4,6][i])
+    const fresh=read(join(archive,id,'answers.json'))
+    assert.deepEqual(fresh.rows.filter(row=>!missing.includes(row.index)),answers.rows)
+    assert.equal(review.live,false)
+    assert.equal(review.statuses.partial+review.statuses.abstained,review.contexts)
+  }
+  for (const [key,yes,no,confirmed,candidate,extra] of [
+    ['read',274,243,32,201,3],['write',221,270,19,161,2]
+  ]) {
+    const rows=rounds.map(r=>r.score.summary.byGroup.resources.metrics[key])
+    const sum=field=>rows.reduce((n,r)=>n+r[field],0)
+    assert.deepEqual(['total','yes','no','confirmed','candidate','missed','extra'].map(sum),
+      [540,yes,no,confirmed,candidate,yes-confirmed-candidate,extra])
+    assert.equal(sum('falseNegative'),0)
+    assert.equal(sum('falsePositive'),0)
+  }
+})
 
 test('fourth blind pass retains every entry, original parser failures and independently disputed labels',()=>{
   const {base,first}=frozenFourth()

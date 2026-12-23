@@ -1,0 +1,436 @@
+{
+  "version": 1,
+  "protocolDigest": "1eb5e53fbb49bd3e9d7b2c48b7f1f542aa0ad44589bfcf776d815a30fd172e0f",
+  "rows": [
+    {
+      "index": 0,
+      "group": "resources",
+      "repo": "piskvorky/sqlitedict",
+      "rev": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+      "inputs": "ee00a4063637376b3eceb74fbf475d7565dfe36d3adc7986e27b66e69e341dec",
+      "id": "unc_6961af71b217a446",
+      "sites": [
+        15
+      ],
+      "bound": "may-read",
+      "contextDigest": "1030ccd6ee5ea675ab8e6b80d52bc1a92fd70be2fbad37b06b5c688e0fb258d0",
+      "proposer": {
+        "effect": "read",
+        "targets": [
+          [
+            "sqlitedict.py",
+            217,
+            9,
+            "SqliteDict.encode_key"
+          ]
+        ],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "read",
+        "targets": [
+          [
+            "sqlitedict.py",
+            217,
+            9,
+            "SqliteDict.encode_key"
+          ]
+        ],
+        "complete": false
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "read",
+        "targets": [
+          [
+            "sqlitedict.py",
+            217,
+            9,
+            "SqliteDict.encode_key"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 1,
+      "group": "resources",
+      "repo": "piskvorky/sqlitedict",
+      "rev": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+      "inputs": "ee00a4063637376b3eceb74fbf475d7565dfe36d3adc7986e27b66e69e341dec",
+      "id": "unc_1984cbed0a01b07f",
+      "sites": [
+        1
+      ],
+      "bound": "may-write",
+      "contextDigest": "24f4fdc985858a0e16239ccfbfd00d37e89573eeca69c07f168a25058475c834",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "sqlitedict.py",
+            222,
+            9,
+            "SqliteDict.conn"
+          ]
+        ],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "sqlitedict.py",
+            222,
+            9,
+            "SqliteDict.conn"
+          ]
+        ],
+        "complete": false
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "sqlitedict.py",
+            222,
+            9,
+            "SqliteDict.conn"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 2,
+      "group": "resources",
+      "repo": "sindresorhus/emittery",
+      "rev": "01326449864d598fa13e94f14d106516332326cc",
+      "inputs": "aa9c1353c16730cfb56ea28a6c0441e31c8c6966f5f7d255ade1920f5c333576",
+      "id": "unc_c35755f0c7ccc712",
+      "sites": [
+        16
+      ],
+      "bound": "may-read",
+      "contextDigest": "293656c1b4c6cd5b969f3ce8e4bbd18cd4f45c1df79b753f8e62e77c8fa46bf2",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "status": "abstained"
+    },
+    {
+      "index": 3,
+      "group": "resources",
+      "repo": "sindresorhus/emittery",
+      "rev": "01326449864d598fa13e94f14d106516332326cc",
+      "inputs": "aa9c1353c16730cfb56ea28a6c0441e31c8c6966f5f7d255ade1920f5c333576",
+      "id": "unc_f737e8d409a6b62b",
+      "sites": [
+        15
+      ],
+      "bound": "may-write",
+      "contextDigest": "dcf4d53a4ecce3b3e8915bac4f36b8182cad063ef4be862b905410274576bb2d",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "index.js",
+            1014,
+            9,
+            "init@1.lifecycle"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "index.js",
+            1014,
+            9,
+            "init@1.lifecycle"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "index.js",
+            1014,
+            9,
+            "init@1.lifecycle"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 4,
+      "group": "resources",
+      "repo": "natefinch/lumberjack",
+      "rev": "4cb27fcfbb0f35cb48c542c5ea80b7c1d18933d0",
+      "inputs": "f234260449f5953e260017583a9d9ae674a5c02d15206e9b91c2c2dd543e4d58",
+      "id": "unc_47be53dd01ca3bbf",
+      "sites": [
+        0
+      ],
+      "bound": "may-read",
+      "contextDigest": "8cf9f58f8ba12595228242253b170fa416a4b7687983d6eb21b0d19adf41f1ba",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "status": "abstained"
+    },
+    {
+      "index": 5,
+      "group": "resources",
+      "repo": "natefinch/lumberjack",
+      "rev": "4cb27fcfbb0f35cb48c542c5ea80b7c1d18933d0",
+      "inputs": "f234260449f5953e260017583a9d9ae674a5c02d15206e9b91c2c2dd543e4d58",
+      "id": "unc_41e77b529e22d397",
+      "sites": [
+        0
+      ],
+      "bound": "may-write",
+      "contextDigest": "ce72cfe766848a8f88de32c0af3617f52ab3a410936fdfe4e314e6e4174d3c87",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "lumberjack.go",
+            111,
+            2,
+            "Logger.file"
+          ]
+        ],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "lumberjack.go",
+            111,
+            2,
+            "Logger.file"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "lumberjack.go",
+            111,
+            2,
+            "Logger.file"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 6,
+      "group": "resources",
+      "repo": "square/tape",
+      "rev": "445cd3fd0a7b3ec48c9ea3e0e86663fe6d3735d8",
+      "inputs": "ed73f52463ded7790c29fb177338c1e6c7f148d8e2e3ee7915f198a9b3be4d96",
+      "id": "unc_dd5faf01b724c2c0",
+      "sites": [
+        1
+      ],
+      "bound": "may-read",
+      "contextDigest": "71e3db4a6ffa730aa3b8a11e72f9440f5ea1c628d1b54549b8229dde97758f68",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "status": "abstained"
+    },
+    {
+      "index": 7,
+      "group": "resources",
+      "repo": "square/tape",
+      "rev": "445cd3fd0a7b3ec48c9ea3e0e86663fe6d3735d8",
+      "inputs": "ed73f52463ded7790c29fb177338c1e6c7f148d8e2e3ee7915f198a9b3be4d96",
+      "id": "unc_d29545e7fd952a5f",
+      "sites": [
+        8
+      ],
+      "bound": "may-write",
+      "contextDigest": "625e04fc655af6f50c3af3bda3dd1e8d8ba8f540b8948e8c823c23b1f02df177",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            98,
+            26,
+            "QueueFile.raf::file"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            98,
+            26,
+            "QueueFile.raf::file"
+          ]
+        ],
+        "complete": false
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            98,
+            26,
+            "QueueFile.raf::file"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 8,
+      "group": "resources",
+      "repo": "BlueRaja/High-Speed-Priority-Queue-for-C-Sharp",
+      "rev": "33f4fd3fcc69a30edf9dc61021efcdb7f0f2c850",
+      "inputs": "039323ca5b9dfb5b6560774fa26d7a63d083e01d8d6351ef786c59927bfabe88",
+      "id": "unc_71d9fabf49cdc6b3",
+      "sites": [
+        9
+      ],
+      "bound": "may-read",
+      "contextDigest": "579520e329f262e21e905e3fd50f209bea8d098465590293164c534b71de7d15",
+      "proposer": {
+        "effect": "read",
+        "targets": [
+          [
+            "Priority Queue/GenericPriorityQueue.cs",
+            16,
+            21,
+            "GenericPriorityQueue._numNodes"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "read",
+        "targets": [
+          [
+            "Priority Queue/GenericPriorityQueue.cs",
+            16,
+            21,
+            "GenericPriorityQueue._numNodes"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "read",
+        "targets": [
+          [
+            "Priority Queue/GenericPriorityQueue.cs",
+            16,
+            21,
+            "GenericPriorityQueue._numNodes"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 9,
+      "group": "resources",
+      "repo": "BlueRaja/High-Speed-Priority-Queue-for-C-Sharp",
+      "rev": "33f4fd3fcc69a30edf9dc61021efcdb7f0f2c850",
+      "inputs": "039323ca5b9dfb5b6560774fa26d7a63d083e01d8d6351ef786c59927bfabe88",
+      "id": "unc_91c06b5e09d8551d",
+      "sites": [
+        5
+      ],
+      "bound": "may-write",
+      "contextDigest": "8c3ac2201775b3b060d900ddb77e0dac881300aa69a08989b0474c2c8275a0f1",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "Priority Queue/GenericPriorityQueue.cs",
+            17,
+            25,
+            "GenericPriorityQueue._nodes"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "Priority Queue/GenericPriorityQueue.cs",
+            17,
+            25,
+            "GenericPriorityQueue._nodes"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "Priority Queue/GenericPriorityQueue.cs",
+            17,
+            25,
+            "GenericPriorityQueue._nodes"
+          ]
+        ],
+        "complete": false
+      }
+    }
+  ],
+  "dryRun": true,
+  "audit": {
+    "dryRun": true,
+    "reviewed": 10,
+    "pending": 10,
+    "admitted": 0
+  },
+  "answersSha256": "936321a7bf1153bbe28e298dd66c5728b953f19550bf1990943e115f7fed7ae7"
+}
