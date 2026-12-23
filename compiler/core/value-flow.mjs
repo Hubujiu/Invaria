@@ -23,6 +23,7 @@ const push = (index,key,value)=>{
 }
 const identity = ({file,line,column,end,expressionHash,producerSite,...record})=>record
 const sourceId = value=>value.symbol ?? value.registry ?? value.result ?? value.owner
+const useGuards = ({guards,sourceGuards})=>sourceGuards ? [...(guards ?? []),...sourceGuards] : guards
 // A path constructed relative to a directory does not identify a single
 // file in that directory. Preserve the weaker identity through all hops.
 const pathKind = (left,right)=>left==='directory' || right==='directory' ? 'directory' : left ?? right
@@ -561,7 +562,8 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       matches = matches.filter(m=>!m.expressionHash || m.expressionHash===sha)
     }
     if (matches?.length!==1) continue
-    const [{kind,value,method,direct,alternatives,guards}] = matches
+    const [{kind,value,method,direct,alternatives}] = matches
+    const guards = useGuards(matches[0])
     if (u.subject.kind==='resource' && kind!=='invoke') continue
     let flow = follow(value,kind,undefined,method,undefined,direct,alternatives,guards)
     // A named property may hold a stored callback. Only if there is no
@@ -600,7 +602,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     u=>location(u.enclosing,u.site))
     for (const {row,plugin} of consumers) {
       if (immediate.has(row)) continue
-      let guards = row.sourceGuards ? [...(row.guards ?? []),...row.sourceGuards] : row.guards
+      let guards = useGuards(row)
       if (row.consumerProtocol) {
         const {protocol,member} = row.consumerProtocol
         guards = [...(guards ?? []),{owner:row.from,plugin,protocol,members:[member]}]
