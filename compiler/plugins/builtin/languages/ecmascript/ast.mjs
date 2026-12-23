@@ -120,9 +120,9 @@ export function syntax(ts,checker,source) {
   function write(node) {
     const p = node.parent, K = ts.SyntaxKind
     if (ts.isBinaryExpression(p) && p.left===node && ts.isAssignmentOperator(p.operatorToken.kind))
-      return {site:p,method:p.operatorToken.getText()}
+      return {site:p,method:p.operatorToken.getText(),previous:p.operatorToken.kind!==K.EqualsToken}
     if ((ts.isPrefixUnaryExpression(p) || ts.isPostfixUnaryExpression(p)) &&
-        [K.PlusPlusToken,K.MinusMinusToken].includes(p.operator)) return {site:p,method:ts.tokenToString(p.operator)}
+        [K.PlusPlusToken,K.MinusMinusToken].includes(p.operator)) return {site:p,method:ts.tokenToString(p.operator),previous:true}
     if (ts.isDeleteExpression(p)) return {site:p,method:'delete'}
     if (ts.isAssignmentTarget(node))
       return {site:node,method:ts.isForOfStatement(p) ? 'of' : ts.isForInStatement(p) ? 'in' : '='}
