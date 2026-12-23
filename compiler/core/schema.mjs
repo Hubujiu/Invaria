@@ -239,6 +239,11 @@ export const LanguageIR = object({
   syntax: object({scopes:dictionary(sha),dependencies:dictionary(list(string)),flow:list(flowInput),
     guardInputs:{...dictionary(object({from:string,inputs:{...list(string),uniqueItems:true,minItems:1,maxItems:64}},
       ['from','inputs'])),minProperties:1,maxProperties:4096},
+    bindingWrites:{...object({
+      sites:{...list(object({from:string,target:string,index:slot,method:string,digest:sha,
+        inputs:{...list(string),uniqueItems:true,maxItems:64}},['from','target','digest'])),minItems:1,maxItems:65536},
+      possible:{...dictionary({...list(string),uniqueItems:true,minItems:1,maxItems:32}),minProperties:1,maxProperties:4096}
+    },[]),minProperties:1},
     untrackedReturns:list(object({...point,from:string},[...Object.keys(point),'from'])),
     callShapes:list(object({...point,from:string,to:string,imported:{const:true},positional:slot,
       keywords:{...list(string),minItems:1,uniqueItems:true},absent:{...list(slot),minItems:1,uniqueItems:true}},

@@ -210,7 +210,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
       slots.add(name)
     }
   }
-  const {members,operators,producers} = guardedMembers(data.syntax,symbols,id)
+  const {members,operators,producers} = guardedMembers(data.syntax,symbols,id,index.sources)
   for (const step of data.syntax?.flow ?? []) {
     index.check(step)
     const owner = symbols.get(step.from)

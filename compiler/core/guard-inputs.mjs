@@ -1,4 +1,5 @@
 import {componentDigests} from './component-digests.mjs'
+import {guardWrites} from './guard-writes.mjs'
 import {digest,ensure,unique} from './util.mjs'
 
 const dependencies = (syntax,id)=>syntax?.dependencies && Object.hasOwn(syntax.dependencies,id)
@@ -18,7 +19,7 @@ export function guardSource({value,kind,channel,declared}) {
 
 // Only a declaration-site store establishes a type/member pair. A later
 // transfer can carry its guard but cannot invent that original declaration.
-export function guardedMembers(syntax,symbols,plugin) {
+export function guardedMembers(syntax,symbols,plugin,files) {
   const members = new Map(), operators = new Set(), producers = new Map()
   for (const row of syntax?.flow ?? []) {
     if (row.kind!=='store' || row.imported || row.channel || !row.value.declared || row.value.imported ||
@@ -39,6 +40,24 @@ export function guardedMembers(syntax,symbols,plugin) {
     }
   }
   const sources = new Map()
+  const linked=syntax?.bindingWrites?.sites && new Set(Object.values(syntax.dependencies ?? {}).flat())
+  for (const target of Object.keys(syntax?.bindingWrites?.possible ?? {}))
+    ensure(symbols.get(target)?.kind==='value' && Object.hasOwn(syntax.scopes,target) &&
+      Object.hasOwn(files,symbols.get(target).file),
+      'PLUGIN_CONTRACT',plugin+': invalid potential binding mutation')
+  for (const {from,target,index,inputs} of syntax?.bindingWrites?.sites ?? []) {
+    const owner=symbols.get(from), declaration=symbols.get(target)
+    const file=owner?.file ?? (from.endsWith('#<module>') && from.slice(0,-'#<module>'.length))
+    if (!sources.has(from)) sources.set(from,new Set(dependencies(syntax,from)))
+    const local=target.startsWith(file+'#')
+    ensure(file && Object.hasOwn(files,file) && Object.hasOwn(syntax.scopes,from) && (index!==undefined ?
+      declaration?.kind==='function' && declaration.file===file && owner?.kind==='function' &&
+        declaration.line<=owner.line && declaration.end>=owner.end :
+      linked.has(target) && (local ? ['value','state'].includes(declaration?.kind) &&
+        declaration.file===file : target.includes('#'))) &&
+      (!inputs || inputs.every(id=>sources.get(from).has(id))),
+      'PLUGIN_CONTRACT',plugin+': invalid binding write')
+  }
   for (const [to,{from,inputs}] of Object.entries(syntax?.guardInputs ?? {})) {
     const declaration = members.get(to), source = symbols.get(from)
     if (!sources.has(from)) sources.set(from,new Set(dependencies(syntax,from)))
@@ -58,12 +77,14 @@ export function guardDependencies(facts,language,direct,resolve) {
     for (const [id,inputs] of Object.entries(ir.syntax?.guardInputs ?? {})) guards.set(id,inputs)
   if (!guards.size) return direct
   const symbols = new Map(facts.symbols.map(s=>[s.id,s])), nodes = new Map(), sealed = new Map()
+  const changes=guardWrites(facts,language,symbols,resolve)
   const seal = componentDigests(id=>{
     if (!nodes.has(id)) {
       const s = symbols.get(id), file = s?.file
       const names = dependencies(language.get(file)?.ir.syntax,id)
-      const targets = unique(names.map(name=>resolve(facts,file,name)))
-      nodes.set(id,{targets,local:s && [s.kind,s.astDigest,s.signature,direct(id,file)]})
+      const edits=changes(id)
+      const targets = unique([...names.map(name=>resolve(facts,file,name)),...edits.flatMap(e=>e.inputs)])
+      nodes.set(id,{targets,local:s && [s.kind,s.astDigest,s.signature,direct(id,file),...edits]})
     }
     return nodes.get(id)
   })
