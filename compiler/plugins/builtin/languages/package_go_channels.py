@@ -117,7 +117,7 @@ class Channels:
             self.replacement(uses, field(n, 'operand'))
             return
         if n.type == 'go_statement':
-            if not first(n, 'call_expression'):
+            if not first(n, 'call_expression', 'type_conversion_expression'):
                 g.problem(site, 'Unresolved Go goroutine launch', 'unmodeled-boundary')
             return
         if n.type == 'return_statement':

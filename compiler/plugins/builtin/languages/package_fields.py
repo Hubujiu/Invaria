@@ -86,6 +86,7 @@ class FieldIndex:
                         self.results[target] = shape
                     continue
             else:
+                self.go.register_generic(target, fn, package, imports)
                 typ = field(fn, 'result')
                 if typ and typ.type == 'parameter_list':
                     params = [p for p in typ.named_children if p.type == 'parameter_declaration']
@@ -133,7 +134,11 @@ class FieldIndex:
                 else:
                     names = decl.children_by_field_name('name')
                     if not names:
-                        self.go.add_field(key, decl)
+                        embedded = self.go.embedded_value(key, decl, hidden)
+                        if embedded:
+                            names = [embedded]
+                        else:
+                            self.go.add_field(key, decl)
                     entries.extend((decl, ident, False) for ident in names)
             counts = Counter(text(ident) for _, ident, _ in entries)
             for decl, ident, static in entries:
@@ -372,6 +377,8 @@ class FieldUses:
         if self.java and n.type in ('object_creation_expression', 'method_invocation'):
             if origin := java_origin(self, n, depth):
                 return origin
+        if not self.java and n.type == 'type_conversion_expression':
+            return self.call_result(n, depth)
         if n.type in ('call_expression', 'method_invocation'):
             if not self.java and text(field(n, 'function')) == 'append' and builtin(self, 'append', n):
                 args = arguments(n)

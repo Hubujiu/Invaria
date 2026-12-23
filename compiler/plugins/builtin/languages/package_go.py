@@ -5,6 +5,7 @@ from typing import NamedTuple
 from graph import cst_fingerprint
 from package_flow import unwrap
 from package_go_channels import Channels, direction
+from package_go_generics import declaration, target as instantiated
 from package_go_state import PackageState
 from package_types import GO_COLLECTIONS, go_name, type_parameters
 from syntax import field, text
@@ -46,6 +47,22 @@ class GoTypes:
         self.initializers = {}
         self.aliases = {}
         self.changed = defaultdict(set)
+        self.generics = {}
+        self.returned_instances = {}
+
+    def register_generic(self, target, fn, package, imports):
+        if not (params := declaration(fn)):
+            return
+        self.generics[target] = params
+        typ = field(fn, 'result')
+        while typ and typ.type in ('pointer_type', 'parenthesized_type'):
+            typ = typ.named_children[-1]
+        name = go_name(typ) if typ else ''
+        key = (*package, name)
+        spec = self.specs.get(key)
+        if spec and name not in type_parameters(fn) and name not in imports and \
+                field(spec[0], 'type').type == 'struct_type':
+            self.returned_instances[target] = key
 
     def observe_alias_write(self, package, n):
         """Disqualify an API alias on replacement or escape of its address.
@@ -169,6 +186,17 @@ class GoTypes:
                 typ = next(iter(arguments(value)), None)
         return self.describe(typ, package, imports, (), evidence)
 
+    def embedded_value(self, key, decl, hidden):
+        # A by-value embedded struct declares a field named for its type.
+        # Returning the entire value reads that field, while projection
+        # through it continues to select the actual nested member.
+        typ = field(decl, 'type')
+        name = go_name(typ)
+        spec = self.specs.get((*key[:2], name))
+        if name and name not in hidden and spec and field(spec[0], 'type').type == 'struct_type' and \
+                not any(c.type == '*' for c in decl.children):
+            return field(typ, 'type') or typ
+
     def add_field(self, key, decl, member=None, target=None):
         typ = field(decl, 'type')
         pointer = typ.type == 'pointer_type' or any(c.type == '*' for c in decl.children)
@@ -178,7 +206,7 @@ class GoTypes:
         name = go_name(base)
         child = (*key[:2], name) if name else None
         selection = Selection(target, child, pointer)
-        if member is None:
+        if not decl.children_by_field_name('name'):
             # The embedded type's own name is selectable even if it promotes
             # no known members. A qualified external type stays unresolved.
             member = name or text(field(base, 'name'))
@@ -196,6 +224,10 @@ class GoTypes:
         typ = field(n, 'type')
         value = unwrap(value)
         if not typ and value:
+            if value.type in ('call_expression', 'type_conversion_expression'):
+                key = self.returned_instances.get(instantiated(uses, value))
+                if key:
+                    self.instances[block, name] = key
             if value.type == 'unary_expression' and text(field(value, 'operator')) == '&':
                 value = unwrap(field(value, 'operand'))
             if value and value.type == 'composite_literal':

@@ -1,5 +1,6 @@
 """Package-local variable and function-value transfers for the CST front ends."""
 from graph import cst_fingerprint
+from package_go_generics import actuals, target as instantiated
 from syntax import text, first, field
 
 
@@ -97,14 +98,13 @@ class Transfers:
             local = self.local(text(n), n)
             if local:
                 return local.value
-        if not self.java and n.type in ('index_expression','type_instantiation_expression'):
-            # A function instantiation and an index operation have overlapping
-            # syntax. Require a lexically bound function, not a state or type.
-            base = field(n, 'type') or field(n, 'operand')
-            if base and not self.local(text(base).partition('.')[0], n):
-                ref = self.binding(text(base))
-                if ref and self.g.ids[ref['target']]['kind']=='function':
-                    return dict(symbol=ref['target'])
+        if not self.java and n.type in ('index_expression', 'type_instantiation_expression',
+                                        'call_expression', 'type_conversion_expression'):
+            if target := instantiated(self.fields, n):
+                return dict(symbol=target) if n.type in ('index_expression', 'type_instantiation_expression') else \
+                    dict(result=target)
+            if n.type == 'call_expression' and field(n, 'type_arguments'):
+                return
         if self.java and n.type == 'method_reference':
             children = [c for c in n.named_children if 'comment' not in c.type]
             if len(children) != 2 or self.fields.bound_root(children[0], n):
@@ -196,6 +196,10 @@ class Transfers:
         target = None if not self.java and n.parent.type == 'go_statement' else self.static_target(n, obj, method)
         fields = dict(to=target) if target else dict(to=declared, declared=True) if declared else {}
         arguments = [c for c in field(n, 'arguments').named_children if 'comment' not in c.type]
+        self.arguments(at, arguments, fields)
+        return operation, fingerprint, launch
+
+    def arguments(self, at, arguments, fields):
         for index, arg in enumerate(arguments):
             value = self.value(arg)
             choices = self.alternatives(arg)
@@ -208,13 +212,45 @@ class Transfers:
                 for other in origin.alternatives:
                     if not other.get('literal'):
                         self.send(at, 'argument', other, index=index, **fields)
-        return operation, fingerprint, launch
+
+    def generic_call(self, n, at):
+        target = instantiated(self.fields, n)
+        if not target:
+            if n.type != 'call_expression' or not field(n, 'type_arguments'):
+                return False
+            self.g.problem({**at, 'from': self.caller}, 'Unresolved generic application', 'dynamic-dispatch')
+            self.fields.go.state.calls[self.caller].append((n, None))
+            return True
+        scheduled = n.parent.type == 'go_statement'
+        self.arguments(at, actuals(n), dict(to=target, **(dict(declared=True) if scheduled else {})))
+        if scheduled:
+            extras = dict(expressionHash=cst_fingerprint(n))
+            launch = dict(symbol=target, declared=True), extras
+            self.fields.go.channels.launches.append(({**at, 'from': self.caller, **extras}, launch))
+        else:
+            self.g.ref(at, self.caller, target, 'call')
+        self.fields.go.state.calls[self.caller].append((n, None if scheduled else target))
+        return True
 
     def assigned(self, n):
         value = self.value(n)
         if value and (value.get('owner') or self.g.ids.get(value.get('symbol'), {}).get('kind') == 'function' or
                       self.fields.shared_type(value)):
             return value
+
+    def struct_callback(self, n, at):
+        literal = n.parent.parent
+        if literal.type != 'composite_literal':
+            return
+        typ = field(literal, 'type')
+        name = text(field(typ, 'type') if typ.type == 'generic_type' else typ)
+        key = unwrap(field(n, 'key'))
+        if not key or key.type != 'identifier' or name in self.fields.hidden or self.local(name, n):
+            return
+        owner = (*self.fields.package, name)
+        entries = self.fields.go.members.get(owner, {}).get(text(key), ())
+        if len(entries) == 1 and entries[0].target in self.fields.callables:
+            self.send(at, 'store', self.value(field(n, 'value')), to=entries[0].target)
 
     def assignment(self, n, at):
         lhs = unwrap(field(n, 'left'))
@@ -255,6 +291,13 @@ class Transfers:
         if target and self.g.ids[target]['kind'] == 'state':
             self.send(at, 'invoke', dict(registry=target))
         elif not local:
+            # A known type conversion has no body. Unknown or ambiguous
+            # generic calls must still prevent an exhaustive negative.
+            if base.type == 'type_identifier' and (text(base) in self.fields.hidden or
+                    (*self.fields.package, text(base)) in self.fields.go.specs):
+                return
+            self.fields.go.state.calls[self.caller].append((n, None))
+            self.g.problem({**at, 'from': self.caller}, 'Unresolved generic application', 'dynamic-dispatch')
             return
         self.fields.go.state.calls[self.caller].append((n, None))
         self.g.problem({**at, 'from': self.caller}, 'Indexed callable requires review', 'dynamic-key')

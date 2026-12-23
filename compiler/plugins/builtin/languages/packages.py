@@ -7,6 +7,7 @@ from syntax import field, first, walk, text, comment
 from package_flow import Transfers, registry, interface_method, method_owner
 from package_fields import FieldIndex, FieldUses
 from package_go import STANDARD, Selection, builtin
+from package_go_generics import target as instantiated
 from package_java import declared_candidate, deferred_iterator, factory_origin, inherited_names, java_imports
 from package_types import Origin, collection_effect, java_owner, modifiers, qualified
 from package_scopes import Binding, LOCAL_TYPES, SHADOWS, Scope, initialized_closure
@@ -347,6 +348,12 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             return declared_candidate(uses, container, n, obj, method, definitions, arities)
 
     def call_result(n, depth=0):
+        if not java:
+            generic = instantiated(uses, n)
+            if generic in fields.results:
+                return Origin(dict(result=generic), fields.results[generic])
+            if generic or n.type == 'type_conversion_expression' or field(n, 'type_arguments'):
+                return
         obj, method = receiver(n)
         target = flow.static_target(n, obj, method) or declared_method(n, obj, method)
         if java and target in fields.factories:
@@ -487,6 +494,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             bind(n)
         elif n.type in SHADOWS:
             scope.shadow(n)
+        elif not java and n.type == 'keyed_element':
+            flow.struct_callback(n, at)
         elif n.type in ('assignment_expression','assignment_statement'):
             flow.assignment(n,at)
             names = expressions(field(n, 'left'))
@@ -502,6 +511,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
                     scope.replace(text(name), n, row, Binding(row.block, n.end_byte, value=flow.assigned(val),
                                   method=row.method, receiver_alias=bool(uses.receiver(val)), origin=uses.alias(val),
                                   anonymous=uses.anonymous_object(val), alternatives=flow.alternatives(val)))
+        elif not java and n.type in ('call_expression', 'type_conversion_expression') and flow.generic_call(n, at):
+            continue
         elif n.type == 'type_conversion_expression' and not java:
             flow.indexed_conversion(n,at)
         elif n.type == 'return_statement' and n.named_child_count == 1:
