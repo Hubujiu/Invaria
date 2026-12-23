@@ -224,7 +224,9 @@ def path_result(scope, api, method, args, depth, obj=None):
 
 def observe_handle(scope, call, ref, kind, label, argument):
     for value in ref.values:
-        domain = value.get('resourceKind') or ('file' if value.get('literal') else None)
+        # A parameter or result can lack a concrete slot. The known stream
+        # operation still requires a file, even with no incoming caller.
+        domain = value.get('resourceKind') or (None if 'symbol' in value else 'file')
         scope.observe(call, Origin(value, ref.shape), kind, label, argument=argument, domain=domain)
 
 

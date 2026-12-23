@@ -211,9 +211,13 @@ def file_effects(uses, n, obj, method):
         # For a string, track a separate logical resource behind the value.
         if ref.category in ('stream', 'path') and domain != 'directory':
             domain = ref.value.get('resourceKind', 'file')
-        elif not uses.java and ref.category == 'file' and domain == 'file' and \
-                ('owner' in ref.value or uses.g.ids.get(ref.value.get('symbol'), {}).get('slot', {}).get('kind') == 'file'):
-            domain = None
+        elif not uses.java and ref.category == 'file' and domain != 'directory':
+            # A named handle already has its own slot. An unsupplied
+            # parameter or a factory result still requires a file domain.
+            if 'owner' in ref.value or 'result' in ref.value:
+                domain = 'file'
+            elif uses.g.ids.get(ref.value.get('symbol'), {}).get('slot', {}).get('kind') == 'file':
+                domain = None
         if ref.value.get('resourceKind') == 'directory':
             domain = 'directory'
         operation = uses.send(n, ref, kind, label, False, argument=arg, resource=domain)

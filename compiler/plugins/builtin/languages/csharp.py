@@ -205,7 +205,10 @@ class Index:
                 name = owner + '.' + name
             if len(group) > 1:
                 name += '@' + str(next(i for i, d in enumerate(group, 1) if d is m))
-            slot = dict(owner=ctx.owner, member=m.name, kind=m.shape.slot) if m.instance_field else None
+            # Static handles retain their public symbol IDs. Their storage
+            # domain is the same as that of an instance handle.
+            has_slot = m.instance_field or m.kind == 'state' and m.shape.slot == 'file'
+            slot = dict(owner=ctx.owner, member=m.name, kind=m.shape.slot) if has_slot else None
             site = unit.site(field(m.node, 'name'), m.container) if m.instance_field else unit.site(m.container)
             export = not (m.instance_field or m.private or 'protected' in modifiers(m.container))
             m.symbol = g.symbol(site, name, m.kind, export, comment(m.container),

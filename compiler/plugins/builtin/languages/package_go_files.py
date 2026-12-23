@@ -12,6 +12,7 @@ from package_go import arguments, builtin
 from package_go_control import nil_value, statements
 from package_go_literals import value as constant
 from package_go_readers import Locals, buffer_size, parts
+from package_go_state import package_target
 from package_go_walk import Walks
 from package_types import Origin, go_name, type_parameters
 from syntax import field, text
@@ -25,6 +26,10 @@ class Source(NamedTuple):
 
 def carrier(uses, node):
     node = unwrap(node)
+    if target := package_target(uses, node):
+        if uses.shapes.get(target) == ('file',):
+            return target
+        return
     if not node or node.type != 'selector_expression':
         return
     ref = uses.reference(node)
@@ -131,7 +136,11 @@ class FileSlots:
         self.results, self.stores, self.operations = defaultdict(list), defaultdict(list), defaultdict(list)
         self.local_uses, self.locals = {}, {}
         self.walks = Walks(self.locals)
-        self.unknown, self.escaped = set(), set()
+        # A package initializer is outside this pass over function bodies.
+        # Its handle can remain a candidate, but later assignments alone
+        # cannot identify the path of every value held by this slot.
+        self.unknown = {target for target, (decl, _, _) in index.globals.items() if field(decl, 'value')}
+        self.escaped = set()
         for target, (fn, package, imports) in index.results.items():
             result = parts(field(fn, 'result'))
             if not result or fn.has_error or type_parameters(fn):

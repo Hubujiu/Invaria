@@ -95,6 +95,13 @@ class PackageState:
         symbol = package_target(uses, n)
         if not symbol:
             return
+        if uses.families.get(symbol) == 'file':
+            # Moving the descriptor does not transfer bytes. A replacement
+            # still changes the evidence for consumers of this slot.
+            uses.g.depend(uses.caller, symbol)
+            if operator:
+                uses.g.depend(symbol, uses.caller)
+            return
         if parent.type in ('short_var_declaration', 'var_spec') and uses.families.get(symbol) not in ('string', 'value'):
             return  # A retained map or slice alias is not an entry read.
         if operator and uses.families.get(symbol) == 'map':

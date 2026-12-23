@@ -125,11 +125,14 @@ class FieldIndex:
                          if fn.type == 'function_declaration' and g.ids[target]['name'] == 'make'}
         shadowed_make.update(package for target, (_, package, _) in self.globals.items()
                              if g.ids[target]['name'] == 'make')
+        handles = {}
         for target, (decl, package, imports) in self.globals.items():
             evidence = []
             shape = self.go.global_shape(decl, package, imports, g.ids[target]['name'], evidence)
             self.go.record_alias(target, decl, imports, g.ids[target]['name'])
             self.families[target], self.shapes[target] = shape[0], shape
+            if shape[0] == 'file' and g.ids[target]['kind'] == 'state' and package[1]:
+                handles[target] = dict(owner=package[1], member=g.ids[target]['name'], kind='file')
             if shape[0] in CHANNELS:
                 initial = self.go.initializer(decl, g.ids[target]['name'])
                 args = arguments(initial) if initial and initial.type == 'call_expression' else []
@@ -137,9 +140,15 @@ class FieldIndex:
                         'make' in imports or '.' in imports or (*package, 'make') in self.go.specs or \
                         package in shadowed_make or self.go.describe(args[0], package, imports, ())[0] not in CHANNELS:
                     self.go.channels.unallocated.add(target)
-            if evidence and (shape[0] in CHANNELS or shape[0] in ('slice', 'array', 'pointer_array', 'map')):
+            if evidence and (shape[0] in CHANNELS or shape[0] in ('slice', 'array', 'pointer_array', 'map', 'file')):
                 scopes = g.data['scopes'][g.ids[target]['file']]
                 scopes[target] = structural_digest([scopes[target].encode(), *evidence])
+        if handles:
+            # A Go alias can be declared later or in another file. Attach
+            # the proved slot to both the lookup index and the emitted row.
+            for row in g.data['symbols']:
+                if slot := handles.get(row['id']):
+                    row['slot'] = g.ids[row['id']]['slot'] = slot
         for key, declarations in self.types.items():
             if len(declarations) != 1:
                 continue
