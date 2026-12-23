@@ -157,12 +157,21 @@ export async function validateSaleor(checkout,invoke=cli) {
     assert.equal(model.accesses.length,baseline.accesses)
     assert.equal(model.uncertainties.length,baseline.uncertainties)
     const operations = model.uncertainties.filter(u=>u.reason.code.startsWith('VALUE_'))
-    const dispatch = model.uncertainties.filter(u=>!u.reason.code.startsWith('VALUE_'))
+    const resumes = model.uncertainties.filter(u=>u.reason.code==='UNRESOLVED_RESUME')
+    const dispatch = model.uncertainties.filter(u=>!u.reason.code.startsWith('VALUE_') && u.reason.code!=='UNRESOLVED_RESUME')
     if (!checkout) {
       // Pin every pre-existing operation in the original three-file gate
       // independently of the new, still-unbound parameter observations.
       const positions = dispatch.map(u=>JSON.stringify([u.site,u.subject.effectBound,u.kind,u.reason.expression]))
       assert.equal(digest(positions),'294e4d138603b0beba29cd54e29e048010b5a089cb23e1c448190353078f363c')
+      // The same source also consumes values whose producer was reassigned.
+      // Preserve the old dispatch digest and pin these additional sites.
+      assert.deepEqual(resumes.map(u=>[u.site.line,u.site.column,u.reason.expression]),
+        [[128,52],[179,23],[185,22],[606,52],[607,62],[822,52],[890,22]].map(([line,column])=>
+          [line,column,line===179?'stocks':'order_lines_info']))
+      assert(resumes.every(u=>u.site.file==='saleor/warehouse/management.py' && u.site.end===u.site.line &&
+        u.kind==='dynamic-dispatch' && u.status==='pending' && u.subject.effectBound==='may-call' &&
+        !u.evidence.candidateSetClosed && !u.evidence.candidates.length))
       assert.deepEqual(operations.map(u=>u.site.line),[286,287,554,937,938,951])
       assert(operations.every(u=>u.status==='pending' && u.subject.effectBound==='may-read' &&
         u.subject.parameter && u.evidence.flow.open && !u.evidence.flow.targets.length))
@@ -232,7 +241,7 @@ export async function validateSaleor(checkout,invoke=cli) {
 
     return {saleor:pin.ref,files:Object.keys(files).length,rules:config.bindings.length,
       callsBefore:baseline.calls,callsAfter:model.calls.length,uncertainties:baseline.uncertainties,
-      dispatchUncertainties:dispatch.length,valueOperations:operations.length,
+      dispatchUncertainties:dispatch.length,valueOperations:operations.length,unresolvedResumes:resumes.length,
       resolved:complete.length,partial:partial.length,verdict:model.verdict,archiveBytes,
       unaffectedEditStale:kept.stale.length,managerEditStale:changed.stale.length,
       callsAfterManagerEdit:after.calls.length,autoReactivated:affected.length-remaining,

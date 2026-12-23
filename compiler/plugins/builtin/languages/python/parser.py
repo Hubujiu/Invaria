@@ -1005,7 +1005,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             # at the same operation. Leave one independent review location.
             if site not in self.unresolved_resumes:
                 self.unresolved_resumes.add(site)
-                problem(site,self.caller,'dynamic-dispatch','The consumed value has no unique producer')
+                row = problem(site,self.caller,'dynamic-dispatch','The consumed value has no unique producer')
+                row['reason']['code'] = 'UNRESOLVED_RESUME'
 
         def visit_Await(self,n):
             self.flow.awaited(n)
