@@ -63,8 +63,10 @@ export function propertyWrites(ts,{mutations,mutators,unwrap,literal,symbol,cons
       else if (global && base.root==='globalThis' && base.chain.length===2 &&
           base.chain[1].name==='prototype')
         id = 'prototype:'+base.chain[0].name
-      else if (global && !base.chain.length && base.root==='Object')
-        id = 'builtin:Object'
+      else if (global && !base.chain.length && ['Object','Symbol','globalThis'].includes(base.root))
+        id = 'builtin:'+base.root
+      else if (global && base.root==='globalThis' && base.chain.length===1 && base.chain[0].name==='Symbol')
+        id = 'builtin:Symbol'
       else id = lexical(receiver)
       if (!id) return
       if (!changed.has(id)) changed.set(id,new Set())

@@ -4,6 +4,8 @@ import { projectedWrites, selections } from './projections.mjs'
 import { privateRebindings } from './rebindings.mjs'
 
 export const privateName = name=>'private:'+name.text.slice(1)
+const wellKnown = new Set(['asyncDispose','asyncIterator','dispose','hasInstance','isConcatSpreadable',
+  'iterator','match','matchAll','replace','search','species','split','toPrimitive','toStringTag','unscopables'])
 
 // A slot describes one lexical instance declaration, never a particular
 // runtime object. Only an ECMAScript private name has a non-overridable brand.
@@ -255,6 +257,25 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     const owner = receiver(aliasOf(n),depth+1,includeStatic)
     if (owner && context(n,includeStatic)===owner) return owner
   }
+  // A symbol key and a string key cannot shadow each other. This does
+  // not resolve the symbol or make an instance method a static call.
+  function symbolKey(name) {
+    if (!ts.isComputedPropertyName(name) || ast.globals.has('Symbol') ||
+        ast.writes.replaced('builtin:globalThis','Symbol')) return false
+    const intrinsic=n=>ts.isIdentifier(n) && n.text==='Symbol' && !symbol(n)?.declarations?.length
+    let expr=unwrap(name.expression)
+    for (let i=0;i<12;i++) {
+      const alias=aliasOf(expr)
+      if (!alias) break
+      expr=unwrap(alias)
+    }
+    const invoked=ts.isCallExpression(expr)
+    const target=invoked ? unwrap(expr.expression) : expr
+    if (invoked && intrinsic(target)) return true
+    if (!member(target) || !intrinsic(unwrap(target.expression))) return false
+    const key=fieldName(target)
+    return (invoked ? key==='for' : wellKnown.has(key)) && !ast.writes.replaced('builtin:Symbol',key)
+  }
   function field(n) {
     if (member(n)) {
       const owner = receiver(n.expression)
@@ -340,7 +361,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
       for (const name of declarations.get(cls)?.keys() ?? []) own.add(name)
       for (const m of cls.members) if (ts.isPropertyDeclaration(m) && !unavailable(m)) {
         const name = key(m.name)
-        if (!name && ts.isComputedPropertyName(m.name)) return
+        if (!name && ts.isComputedPropertyName(m.name) && !symbolKey(m.name)) return
         if (name) own.add(name)
       }
       const base = cls.heritageClauses?.find(c=>c.token===K.ExtendsKeyword)?.types[0]?.expression
@@ -374,7 +395,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     for (const m of target.members) {
       if (!m.name || m.modifiers?.some(t=>t.kind===K.StaticKeyword) || ast.overloads.erased.has(m)) continue
       const name = key(m.name)
-      if (!name && ts.isComputedPropertyName(m.name)) { members.clear(); return members }
+      if (!name && ts.isComputedPropertyName(m.name) && !symbolKey(m.name)) { members.clear(); return members }
       if (!name || name.startsWith('private:')) continue
       members.set(name,!members.has(name) && ts.isMethodDeclaration(m) && m.body &&
         !unavailable(m) && !ast.overloads.invalid.has(m) && !m.parameters.some(decorated) &&
