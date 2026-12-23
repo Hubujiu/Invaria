@@ -1306,7 +1306,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
     visitor = Inspect(tree,module)
     visitor.visit(tree)
-    providers.finish(dependencies)
+    providers.finish(dependencies,transfers)
     # A module consisting exclusively of star imports can supply possible
     # declaration sources. Keep each ambiguous import and never put a name
     # in exports based on this hint. A mixed or unresolved module stays open.

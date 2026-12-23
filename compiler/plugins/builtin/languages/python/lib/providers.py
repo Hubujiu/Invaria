@@ -11,8 +11,11 @@ from .bindings import member_change, origin
 class Providers:
     def __init__(self):
         self.classes = {}
+        self.owners = {}
+        self.intercepted = set()
         self.methods = {}
         self.stores = {}
+        self.members = {}
         self.invocations = []
         self.pending = {}
         self.constructors = []
@@ -23,8 +26,12 @@ class Providers:
         if node.decorator_list or node.keywords or child.scope.star:
             return
         self.classes[decl] = child.methods
+        if any(hook in child.scope.names for hook in ('__new__','__getattribute__','__setattr__')):
+            self.intercepted.add(decl)
         for fn, scope in child.method_scopes.items():
-            self.methods[child.defs[fn]['id']] = scope
+            ident = child.defs[fn]['id']
+            self.methods[ident] = scope
+            self.owners[ident] = decl
         if None in stores:
             return
         # Limit this to stores of the actual receiver. A branch writing
@@ -32,6 +39,8 @@ class Providers:
         for name, slot in child.slots.items():
             if not slot.protocol and stores.get(name):
                 self.stores[slot.ident] = set(stores[name])
+                self.members[slot.ident] = name
+                self.owners[slot.ident] = decl
 
     def changed(self, scope, target):
         base, name = member_change(scope, target)
@@ -46,10 +55,16 @@ class Providers:
             slot = source.flow.uses.field(base)
             if slot:
                 self.patches[slot.ident].add(name)
+        elif isinstance(base,ast.Call):
+            self.patches[base].add(name)
+
+    def available(self, key, name):
+        changes = self.patches.get(key)
+        return key not in self.intercepted and not (changes and
+                (name in changes or changes.intersection({None,'__init__','__new__','__getattribute__','__setattr__'})))
 
     def method(self, owner, name):
-        changed = self.patches.get(owner, ())
-        if name not in changed and None not in changed:
+        if self.available(owner,name):
             return self.classes.get(owner, {}).get(name)
 
     @staticmethod
@@ -74,6 +89,8 @@ class Providers:
         if not isinstance(node.func,ast.Attribute):
             return
         target = scope.instance_method(node.func.value,node.func.attr)
+        if not target or target != self.method(self.owners.get(target),node.func.attr):
+            return
         factory = self.methods.get(target)
         if not factory or factory.scope.generator or not isinstance(factory.flow.node, ast.FunctionDef):
             return
@@ -85,24 +102,51 @@ class Providers:
 
     def sources(self, writes, assignments):
         sources = []
+        cleared = False
         for target in sorted(writes,key=lambda t:(t.lineno,t.col_offset)):
             if target not in assignments:
                 return []
-            scope, value = assignments[target]
+            scope, stmt = assignments[target]
+            value = stmt.value
+            if scope.flow.node.name=='__init__' and stmt in scope.flow.node.body:
+                cleared = isinstance(value,ast.Constant) and value.value is None
             if isinstance(value,ast.Constant) and value.value is None:
                 continue
             found = self.provider(scope,value)
             if not found:
                 return []
             sources.append(found)
-        return sources
+        return [] if cleared else sources
 
-    def finish(self, dependencies):
+    @staticmethod
+    def cleared_before(call,writes,assignments):
+        # Only a straight-line assignment in the same method can kill the
+        # value here. A reset in a different method retains the open path.
+        for target in sorted(writes,key=lambda t:(t.lineno,t.col_offset),reverse=True):
+            if target not in assignments or (target.lineno,target.col_offset)>=(call.lineno,call.col_offset):
+                continue
+            scope, stmt = assignments[target]
+            node = scope.flow.node
+            if not node.lineno<=call.lineno<=node.end_lineno:
+                continue
+            return stmt in node.body and isinstance(stmt.value,ast.Constant) and stmt.value.value is None
+        return False
+
+    def finish(self, dependencies, transfers):
         if not self.classes:
             return
         for scope in self.scopes:
             for target in scope.scope.member_changes:
                 self.changed(scope,target)
+        # Receiver uses are emitted before the end of their module. Revoke
+        # even an earlier hint if a later declaration can replace its method.
+        def allowed(row):
+            for ident in (row['value'].get('symbol'), row.get('to')):
+                if ident in self.methods and not self.available(self.owners[ident],self.methods[ident].flow.node.name):
+                    return False
+            return True
+        if self.intercepted or self.patches:
+            transfers[:] = [row for row in transfers if allowed(row)]
         for scope, call, owner, args in self.constructors:
             target = self.method(owner,'__init__')
             if target:
@@ -114,13 +158,15 @@ class Providers:
         for scope in self.methods.values():
             for stmt in ast.walk(scope.flow.node):
                 if isinstance(stmt,ast.Assign) and len(stmt.targets)==1 and isinstance(stmt.targets[0],ast.Attribute):
-                    assignments[stmt.targets[0]] = scope,stmt.value
+                    assignments[stmt.targets[0]] = scope,stmt
                 elif isinstance(stmt,ast.AnnAssign) and isinstance(stmt.target,ast.Attribute):
-                    assignments[stmt.target] = scope,stmt.value
+                    assignments[stmt.target] = scope,stmt
         cache, registered = {}, set()
         for call, row, args in self.invocations:
             holder, name = row['value']['symbol'],call.func.attr
-            if holder not in self.stores or name in self.patches.get(holder,()) or None in self.patches.get(holder,()):
+            if (holder not in self.stores or not self.available(holder,name) or
+                    not self.available(self.owners[holder],self.members[holder]) or
+                    self.cleared_before(call,self.stores[holder],assignments)):
                 continue
             if holder not in cache:
                 cache[holder] = self.sources(self.stores[holder],assignments)
@@ -129,11 +175,11 @@ class Providers:
                 continue
             owner = origins[0][0]
             method = self.method(owner,name)
-            if not method:
+            if not method or any(not self.available(creation,name) for _,_,creation in origins):
                 continue
             if (holder,name) not in registered:
                 registered.add((holder,name))
-                dependencies.setdefault(holder,set()).add(owner)
+                dependencies.setdefault(holder,set()).update((owner,self.owners[holder]))
                 for _, producer, creation in origins:
                     producer.flow.emit(creation,'store',dict(symbol=method,declared=True),
                                        to=holder,channel='property',key=name)

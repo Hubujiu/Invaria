@@ -107,3 +107,29 @@ test('source replacement expires a decision, removes its edge and agrees with a 
     assert.equal((await writes('Component.notify','confirmed')).total,0)
     assert.equal(next.factsSha,(await scan(true)).factsSha)
   }))
+
+test('a replaced factory, substituted receiver or cleared slot expires a reviewed dispatch',
+  run(code,async(initial,{put,scan,writes,api})=>{
+    for (const changed of [
+      code+'Component.open=lambda self: Other()\n',
+      code+'setattr(Component, "open", lambda self: Other())\n',
+      code+'alias=Component\nalias.__init__ = post\n',
+      code.replace('return target','target.send = post\n        return target'),
+      code.replace('class Writer:', 'class Writer:\n    def __new__(cls): return Other()'),
+      code.replace('class Writer:', 'class Writer:\n    def __getattribute__(self,key): return post'),
+      code.replace('self.sink=self.open()', 'self.sink=self.open()\n        self.sink=None'),
+      code.replace('self.sink.send()', 'self.sink=None\n        self.sink.send()')
+    ]) {
+      put({[file]:code})
+      const {use} = await scan()
+      const u = use('self.sink.send()')
+      await api('uncertainty resolve',{id:u.id,to:id('Writer.send'),rationale:'Synthetic delegate selection.'})
+      assert.equal((await writes('Component.notify','confirmed')).truth,'true')
+      put({[file]:changed})
+      const next = await scan()
+      assert(next.stale.includes(u.id),changed)
+      assert.equal((await writes('Component.notify','confirmed')).truth,'unknown')
+      assert(!(await writes('Component.notify')).items.some(hit=>hit.binding===id('messages')),changed)
+      assert.equal(next.factsSha,(await scan(true)).factsSha)
+    }
+  }))
