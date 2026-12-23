@@ -173,11 +173,31 @@ test('a local-only source file stays out of all retrieval routes, including its 
     await ask('bindings generate',{ids:[id],dryRun:true})
     assert.equal(requests.length,2)
     assert(requests.every(r=>!r.context.sources.some(s=>s.file===settings)))
+    await sync({[cfg]:doc([],[{...selector,files:[api]}])})
+    const omitted=await ask('bindings generate',{ids:[id],dryRun:true})
+    assert.equal(omitted.items[0].reason,'AI_INVALID_CONTEXT')
+    assert.equal(requests.length,2)
     await sync({[cfg]:doc([],[{...selector,files:[start.split('#')[0]]}])})
     const skipped=await ask('bindings generate',{ids:[id]})
     assert.deepEqual(skipped.counts,{failed:1})
     assert.equal(skipped.items[0].reason,'AI_INVALID_CONTEXT')
     assert.equal(requests.length,2)
+  }))
+
+test('an excluded implementation in a multi-hop argument step never reaches either reader',
+  fixtureWithFiles(async({ask,sync,facts,requests})=>{
+    const flow='src/client/flow.ts', target='src/client/writer.ts'
+    await sync({[flow]:`import {change} from './writer'
+export function apply(cb){cb()}
+function relay(fn){apply(fn)}
+export function run(){relay(change)}`,
+      [target]:'export function change(){}',
+      [cfg]:doc([],[{symbol:flow+'#apply',files:[target]}])})
+    const u=(await facts()).uncertainties.find(u=>u.enclosing===flow+'#apply')
+    assert.deepEqual(u.evidence.flow.targets,[target+'#change'])
+    const generated=await ask('bindings generate',{ids:[u.id],dryRun:true})
+    assert.equal(generated.items[0].reason,'AI_INVALID_CONTEXT')
+    assert.equal(requests.length,0)
   }))
 
 test('selector files are existing snapshot keys, never a new source or an executable selector',()=>{

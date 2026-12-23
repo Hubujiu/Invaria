@@ -5,6 +5,17 @@ import { ensure, group, unique } from '../core/util.mjs'
 import { pythonContext } from './python-context.mjs'
 import { branchReader } from './branches.mjs'
 
+// A declaration can be absent from the excerpts yet still occur in a
+// candidate, a transfer step, a guarded window or a path witness. Decline
+// that job rather than sending a modified, apparently complete target set.
+function referencedLocally(value,excluded) {
+  if (typeof value==='string') {
+    const i=value.indexOf('#')
+    return excluded.has(value) || i>0 && excluded.has(value.slice(0,i))
+  }
+  return value && typeof value==='object' && Object.values(value).some(v=>referencedLocally(v,excluded))
+}
+
 // Work from the committed L2 graph only. Neither a previous answer nor the
 // other reader's guesses should become inputs to an independent analysis.
 export function contextReader(facts,store,excluded=new Set()) {
@@ -277,6 +288,8 @@ export function contextReader(facts,store,excluded=new Set()) {
     }
     branches(context)
     ensure(Buffer.byteLength(JSON.stringify(context))<=128*1024,'AI_INVALID_CONTEXT','Context exceeds 128 KiB')
+    ensure(!excluded.size || !referencedLocally(context,excluded),
+      'AI_INVALID_CONTEXT','A source reference is reserved for local review')
     return context
   }
 }
