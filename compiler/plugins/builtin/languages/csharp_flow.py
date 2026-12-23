@@ -926,13 +926,15 @@ class Scope:
                 base.parent.type == 'postfix_unary_expression' and base.parent.children[-1].type == '!':
             base = base.parent
         p = base.parent
+        # Selecting the row in rows[i][j] observes the outer container.
+        # Only the innermost receiver name is part of that same observation.
+        indexed = n.type == 'element_access_expression'
         if p.type in SELECTORS or p.type == 'invocation_expression' and field(p, 'function') == base or \
-                p.type == 'element_access_expression' and field(p, 'expression') == base or \
+                not indexed and p.type == 'element_access_expression' and field(p, 'expression') == base or \
                 p.type in ('foreach_statement', 'tuple_pattern') and field(p, 'left') == base or \
                 p.type == 'assignment_expression' and p.parent.type in ('initializer_expression', 'with_initializer_expression') \
                 and field(p, 'left') == base:
             return
-        indexed = n.type == 'element_access_expression'
         if indexed:
             ref = self.operand(field(n, 'expression'))
             if ref.category not in INDEXED or ref.category != 'array' and len(arguments(n)) != 1:
