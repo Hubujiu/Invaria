@@ -60,6 +60,7 @@ function flowEvidence(u,compact) {
     evidenceList(flow.targets,id=>mark(linkedRow(receiver?'接收者候选':'调用候选',id),'flowTarget',id))),'flowRole',flow.role)
   if (flow.truncated) body.append(tag('只展示部分来源，候选集仍开放','amber'))
   if (u.evidence.argumentSite) body.append(el('div','wrap',tag('资源实参'),siteLink(u.evidence.argumentSite,false,true)))
+  if (u.evidence.implicit==='previous-value') body.append(tag('更新前读取旧值'))
   if (flow.effects?.length) body.append(evidenceList(flow.effects,e=>linkedRow('可能'+relation[e.kind]+' · '+e.method,e.target)))
   if (compact) {
     body.append(button('查看传递依据','text-link',()=>openIssue(u.id),'查看传递依据',icon('arrow-right',13)))
@@ -109,6 +110,7 @@ function effectPath(path) {
       e.dispatchRanges?.map(r=>el('div','wrap',tag('候选分支','amber'),siteLink(r,false,true),
         el('small','mono','至 '+r.end+':'+r.endColumn+' 前'))),
       e.argumentSite && el('div','wrap',tag('资源实参'),siteLink(e.argumentSite,false,true)),
+      e.implicit==='previous-value' && tag('更新前读取旧值'),
       el('div','wrap mono',el('span','',e.from),icon('arrow-right',13),el('span','',e.to)),
       e.bindingId && row('业务绑定',e.bindingId),effectIssue(e.uncertaintyId)),'step',e.provenance)
   }))

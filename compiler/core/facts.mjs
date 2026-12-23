@@ -181,7 +181,13 @@ export function normalize(plugin, raw, index, symbols, variant) {
       (argumentSite.end ?? argumentSite.line)<=(step.end ?? step.line) &&
       (argumentSite.line>step.line || argumentSite.column>=step.column),id + ': argument outside operation')
   }
-  for (const access of data.accesses ?? []) checkArgument(access,access.argumentSite)
+  for (const access of data.accesses ?? []) {
+    checkArgument(access,access.argumentSite)
+    if (access.previous) {
+      invalid(access.kind==='write' && !access.argumentSite,id+': previous value requires an in-place write')
+      checkArgument(access,access.previous)
+    }
+  }
   if (data.syntax) checkBranches(data.syntax,symbols,index,id)
   const owners = new Set(), slots = new Set()
   for (const link of data.syntax?.bases ?? []) {
@@ -318,13 +324,19 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid(!step.method || step.kind==='receiver' && !step.operation,id + ': invalid receiver method')
     if (!step.operation) continue
     invalid(step.kind==='receiver',id + ': value operation requires a receiver')
-    const {kind,method,certainty,argumentSite,resourceKind} = step.operation
+    const {kind,method,certainty,argumentSite,resourceKind,previous} = step.operation
     checkArgument(step,argumentSite)
+    if (previous) {
+      invalid(kind==='write' && !resourceKind && !step.value.resourceKind && !argumentSite,
+        id+': previous value requires an in-place write')
+      checkArgument(step,previous)
+    }
     if (certainty==='direct') {
       invalid(step.value.symbol && !step.value.imported && !resourceKind && !step.value.resourceKind,
         id + ': direct access needs a bound symbol')
       data.accesses ??= []
       data.accesses.push({...siteOf(step),from:step.from,binding:step.value.symbol,kind,method,
+        ...(previous && {previous:siteOf(previous)}),
         ...(argumentSite && {argumentSite})})
     } else {
       // An indirect operation may only acquire a concrete receiver after
@@ -515,7 +527,7 @@ function syntaxLocations(ir) {
     const owner = row.enclosing ?? row.from ?? site.file+'#<module>'
     if (!scopes.has(owner)) scopes.set(owner,new Map())
     const sites = scopes.get(owner)
-    for (const point of [site,row.memberSite,row.operation?.argumentSite]) if (point) {
+    for (const point of [site,row.memberSite,row.operation?.argumentSite,row.operation?.previous]) if (point) {
       const key = point.line+':'+point.column
       if (!sites.has(key)) sites.set(key,sites.size)
     }
@@ -605,7 +617,7 @@ function bindSyntax(facts,language) {
       facts.uncertainties.push(u)
       return
     }
-    const {kind,method,scopeDigest,expression,argumentSite} = step.operation
+    const {kind,method,scopeDigest,expression,argumentSite,previous} = step.operation
     const subject = {kind:'access',effectBound:'may-'+kind,
       ...(step.value.owner && {parameter:true}),
       ...(step.value.symbol && !step.value.imported && flow.targets.length===1 && {targetSymbol:flow.targets[0]})}
@@ -616,6 +628,18 @@ function bindSyntax(facts,language) {
       ...(argumentSite && {argumentSite})}}
     validate(Uncertainty,u,plugin,'PLUGIN_CONTRACT')
     facts.uncertainties.push(u)
+    // A compound update reads its left operand even if a later conversion,
+    // guard or write fails. Reviewing one operation cannot close the other.
+    if (previous) {
+      const code = 'UPDATE_INPUT'
+      const input = issue('mutable-alias',{...previous,from:step.from},'Read the previous value for '+method,
+        {subject:{...subject,effectBound:'may-read'},code,expression:previous.expression})
+      const id = 'unc_'+digest([facts.variant,plugin,input.enclosing,input.kind,code]).slice(0,16)
+      const read = {...input,id,plugin,layer:'language',codeDigest:scopeDigest,
+        evidence:{...input.evidence,flow,implicit:'previous-value'}}
+      validate(Uncertainty,read,plugin,'PLUGIN_CONTRACT')
+      facts.uncertainties.push(read)
+    }
   },makeDependency)
   const locations = new Map()
   for (const u of facts.uncertainties) {

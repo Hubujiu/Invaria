@@ -520,6 +520,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
       }
     }
     if (action) emit(action.site,from,slot,{kind:'write',method:action.method,
+      ...(action.previous && {previous:{...location(node),expression:node.getText(source).slice(0,360)}}),
       certainty:slot.branded && !nested && action.method!=='delete'?'direct':'open'})
     else read(node,from,slot,!nested)
   }

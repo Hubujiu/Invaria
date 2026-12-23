@@ -55,6 +55,7 @@ const flowValue = {oneOf:[
 const transfer = choice('argument','default','store','result','invoke','receiver','decorate','replace')
 const transferFields = {...point,from:string,kind:transfer,to:string,index:{anyOf:[slot,string]},declared:boolean}
 const valueOperation = object({kind:choice('read','write'),method:string,certainty:choice('direct','open'),
+  previous:object({...point,expression:{...string,maxLength:360}},[...Object.keys(point),'expression']),
   expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,resourceKind},['kind','method','certainty'])
 const memberGuard = object({owner:string,imported:{const:true},operator:string,protocol:string,
   members:{...list(string),minItems:1,maxItems:16,uniqueItems:true}},['owner','members'])
@@ -104,11 +105,11 @@ const evidence = fields({
   candidates: { ...list(candidate), uniqueItems: true, maxItems: 16 },
   dispatchWindows:{...list(dispatchWindow),minItems:1,maxItems:16},
   dispatchGuards,dispatchInvalidated:{...list(string),minItems:1,maxItems:16,uniqueItems:true},
-  flow,missingLinkKey:string,argumentSite:Site,
+  flow,missingLinkKey:string,argumentSite:Site,implicit:{const:'previous-value'},
   symbolHints:list(object({provider:string,symbolId:string},['provider','symbolId'])),
   candidateSetClosed: boolean, origin: Site, spelling: Site, expansionDigest:sha, setDigest: sha, candidateCount:{type:'integer',minimum:0}
 }, ['origin','spelling','expansionDigest','setDigest','candidateCount','symbolHints','flow','missingLinkKey','argumentSite',
-  'dispatchWindows','dispatchGuards','dispatchInvalidated'])
+  'dispatchWindows','dispatchGuards','dispatchInvalidated','implicit'])
 export const Uncertainty = fields({
   id: { type:'string', pattern:'^unc_[0-9a-f]{16,64}$' }, layer, plugin: string, kind: choice(...kinds),
   site: Site, enclosing: string, codeDigest: sha, astDigest:sha, dependencyDigest:sha, subject, reason, evidence,
@@ -184,7 +185,8 @@ export const SymbolFact = located({
 }, ['id','name','kind','end'])
 export const Resource = located({id:string,name:string,kind:string,...resourceDetails},['id','name','kind'])
 export const Call = located({ from: string, to: string })
-export const Access = located({ from: string, binding: string, kind: choice('read','write'), argumentSite:Site },['from','binding','kind'])
+export const Access = located({ from: string, binding: string, kind: choice('read','write'), argumentSite:Site,
+  previous:object(point,Object.keys(point)) },['from','binding','kind'])
 const tuple = (...items)=>({type:'array',items,minItems:items.length,maxItems:items.length})
 const memberPath = list({type:'string'})
 export const Anchor = located({

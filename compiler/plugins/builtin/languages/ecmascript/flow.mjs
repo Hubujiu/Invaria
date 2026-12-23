@@ -239,6 +239,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
     if (!base) return
     emit(site,from,'receiver',base,{operation:{
       kind:action ? 'write':'read',method:action?.method ?? (ts.isElementAccessExpression(n) ? '[]':'.'),
+      ...(action?.previous && {previous:{...location(node),expression:node.getText().slice(0,360)}}),
       certainty:'open',expression:site.getText().slice(0,360)
     }})
   }

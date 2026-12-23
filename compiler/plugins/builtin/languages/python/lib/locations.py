@@ -167,6 +167,7 @@ class Uses:
         self.handles = set()
         self.consumed = set()
         self.observed = set()
+        self.augmented = {}
         self.saved_paths = {}
         self.path_domains = None
 
@@ -238,6 +239,10 @@ class Uses:
                 return
             self.observed.add(key)
         text = self.flow.scope.scope.src.expr(node)[:360]
+        if kind=='write' and node in self.augmented:
+            extra['previous'] = dict(self.flow.at(node),expression=text)
+            node = self.augmented[node]
+            text = self.flow.scope.scope.src.expr(node)[:360]
         self.flow.emit(node,'receiver',ref,operation=dict(kind=kind,method=method,certainty='open',expression=text,**extra))
 
     def attribute(self, n):

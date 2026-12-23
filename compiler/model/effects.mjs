@@ -35,6 +35,7 @@ function* operationCandidates(p,g,u,args) {
   const partial = u.status==='partial' && u.resolution
   const matches = id=>matchesArgument(u.evidence.flow,args,g.symbols,id)
   const meta = {...siteOf(u.site),from:u.enclosing,uncertaintyId:u.id,provenance:'candidate',status:u.status,plugin:u.plugin,
+    ...(u.evidence.implicit && {implicit:u.evidence.implicit}),
     ...(u.evidence.argumentSite && {argumentSite:u.evidence.argumentSite}),
     ...(u.evidence.flow?.consumption && {consumption:u.evidence.flow.consumption})}
   if (partial) {
@@ -294,6 +295,7 @@ function boundary(p,{node,gap,u},step) {
   const {id,status,action,scope,kind,subject,resolution} = u
   const candidates = pending(u) && candidateIds(p,u)
   return {id,status,action,scope,kind,...siteOf(u.site),from:u.enclosing,effectBound:subject.effectBound,path,
+    ...(u.evidence.implicit && {implicit:u.evidence.implicit}),
     ...(u.evidence.argumentSite && {argumentSite:u.evidence.argumentSite}),
     ...(candidates && {candidateCount:candidates.length,candidates:candidates.slice(0,4),
       candidateSetClosed:u.evidence.candidateSetClosed}),
@@ -362,6 +364,7 @@ export function effectQuery(p,g,args,page,brief) {
   } else if (view!=='confirmed') rows = index[view]
   const result = page(rows,args)
   const step = e=>({...brief(e),...(e.plugin && {plugin:e.plugin}),...(e.method && {method:e.method}),
+    ...(e.implicit && {implicit:e.implicit}),
     ...(e.conditions && {conditions:e.conditions}),
     ...(e.activation && {activation:e.activation}),
     ...(e.dispatchRanges && {dispatchRanges:e.dispatchRanges}),

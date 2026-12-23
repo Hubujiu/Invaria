@@ -30,7 +30,8 @@ function linker(id,domain,resolve) {
         }
         if (c.kind === 'call') facts.calls.push({ ...site,to:p.id })
         else if (c.kind === 'reference') facts.references.push({ ...site,to:p.id,context:c.context ?? 'callback' })
-        else facts.accesses.push({ ...site,binding:p.id,kind:c.kind,method:c.method ?? c.kind })
+        else facts.accesses.push({ ...site,binding:p.id,kind:c.kind,method:c.method ?? c.kind,
+          ...(c.previous && {previous:c.previous}) })
       }
       return facts
     }

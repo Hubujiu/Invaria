@@ -764,6 +764,9 @@
               ],
               "additionalProperties": true
             },
+            "implicit": {
+              "const": "previous-value"
+            },
             "symbolHints": {
               "type": "array",
               "items": {
@@ -1627,6 +1630,35 @@
                   "column"
                 ],
                 "additionalProperties": true
+              },
+              "previous": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "file",
+                  "line",
+                  "column",
+                  "end"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -2419,6 +2451,9 @@
                       "column"
                     ],
                     "additionalProperties": true
+                  },
+                  "implicit": {
+                    "const": "previous-value"
                   },
                   "symbolHints": {
                     "type": "array",
@@ -4253,6 +4288,42 @@
                           "open"
                         ]
                       },
+                      "previous": {
+                        "type": "object",
+                        "properties": {
+                          "file": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          },
+                          "line": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "column": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "end": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "expression": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S",
+                            "maxLength": 360
+                          }
+                        },
+                        "required": [
+                          "file",
+                          "line",
+                          "column",
+                          "end",
+                          "expression"
+                        ],
+                        "additionalProperties": false
+                      },
                       "expression": {
                         "type": "string",
                         "maxLength": 360
@@ -4714,6 +4785,35 @@
                   "column"
                 ],
                 "additionalProperties": true
+              },
+              "previous": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "file",
+                  "line",
+                  "column",
+                  "end"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -5506,6 +5606,9 @@
                       "column"
                     ],
                     "additionalProperties": true
+                  },
+                  "implicit": {
+                    "const": "previous-value"
                   },
                   "symbolHints": {
                     "type": "array",
@@ -6357,6 +6460,35 @@
                   "column"
                 ],
                 "additionalProperties": true
+              },
+              "previous": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "file",
+                  "line",
+                  "column",
+                  "end"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -7149,6 +7281,9 @@
                       "column"
                     ],
                     "additionalProperties": true
+                  },
+                  "implicit": {
+                    "const": "previous-value"
                   },
                   "symbolHints": {
                     "type": "array",
@@ -8899,6 +9034,9 @@
                     ],
                     "additionalProperties": true
                   },
+                  "implicit": {
+                    "const": "previous-value"
+                  },
                   "symbolHints": {
                     "type": "array",
                     "items": {
@@ -9215,6 +9353,35 @@
                   "column"
                 ],
                 "additionalProperties": true
+              },
+              "previous": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "file",
+                  "line",
+                  "column",
+                  "end"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -10171,6 +10338,9 @@
                       "column"
                     ],
                     "additionalProperties": true
+                  },
+                  "implicit": {
+                    "const": "previous-value"
                   },
                   "symbolHints": {
                     "type": "array",

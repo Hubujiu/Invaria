@@ -88,11 +88,21 @@ export function revalidated(resolution,uncertainty,symbols,context,facts) {
 }
 
 export function overlay(facts,resolutions,symbols,context) {
-  const calls = [...facts.calls], accesses = [...facts.accesses]
+  const calls = [...facts.calls], accesses = []
+  for (const access of facts.accesses) {
+    // L2 retains one syntax operation. Both effects reach the active
+    // model, anchored at the operand and at the enclosing update.
+    if (access.previous) {
+      const {previous,...write} = access
+      accesses.push({...write,...previous,kind:'read',implicit:'previous-value'})
+    }
+    accesses.push(access)
+  }
   const uncertainties = facts.uncertainties.map(u => {
     const decision = revalidated(resolutions.get(u.id),u,symbols,context,facts)
     if (decision?.status === 'resolved') {
       const meta = { ...siteOf(u.site),uncertaintyId:u.id,provenance:decision.provenance.actor,
+        ...(u.evidence.implicit && {implicit:u.evidence.implicit}),
         ...(decision.business && {bindingId:decision.business.id}) }
       for (const c of decision.supplementalFacts.calls ?? [])
         calls.push({...c,...meta,...activationEvidence(u,c.to)})

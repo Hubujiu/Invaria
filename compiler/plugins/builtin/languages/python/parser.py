@@ -201,7 +201,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
         elif kind == 'reference':
             out['references'].append(dict(**loc,to=ref['target'],context='callback'))
         else:
-            out['accesses'].append(dict(**loc,binding=ref['target'],kind=kind,method=method))
+            out['accesses'].append(dict(**loc,binding=ref['target'],kind=kind,method=method,
+                                        **({'previous':metadata['previous']} if 'previous' in metadata else {})))
 
     class Inspect(ast.NodeVisitor):
         def __init__(self, node, caller, parent=None, prefix=''):
@@ -848,6 +849,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
         def visit_Delete(self,n):
             if isinstance(n,ast.AugAssign):
+                self.flow.uses.augmented[n.target] = n
                 self.dict_union(n)
                 if isinstance(n.target,ast.Attribute):
                     self.flow.assignments[n.target] = (n,None)
@@ -1305,7 +1307,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             if isinstance(n.ctx,ast.Load) and (not isinstance(n.slice,ast.Slice) or n.slice.step):
                 self.evaluation(n.value,'__getitem__')
             if data.get('target') and (data.get('targetFile') or data.get('kind')=='state') and not data['chain']:
-                edge(n,self.caller,data,'read' if isinstance(n.ctx,ast.Load) else 'write','[]')
+                edge(n,self.caller,data,'read' if isinstance(n.ctx,ast.Load) else 'write','[]',
+                     **({'previous':at(n)} if n in self.flow.uses.augmented else {}))
             elif data.get('module') and data.get('alias'):
                 data.pop('kind',None)
                 anchor(n,'access',self.caller,effect='read' if isinstance(n.ctx,ast.Load) else 'write',

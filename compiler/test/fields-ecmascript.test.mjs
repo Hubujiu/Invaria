@@ -260,7 +260,8 @@ test('private methods with the same spelling retain independent field targets af
         assert.deepEqual(facts.uncertainties.find(u=>u.enclosing===entry).evidence.flow.targets,[method])
         assert.equal((await run('effects',{start:entry})).truth,'unknown')
         const possible = await run('effects',{start:entry,view:'possible'})
-        assert.deepEqual(possible.items.map(r=>r.binding),[binding])
+        assert.deepEqual(possible.items.map(r=>[r.kind,r.binding]).sort(),
+          i===0 ? [['write',binding]] : [['read',binding],['write',binding]])
         assert.equal((await run('effects',{start:method})).staticTruth,'true')
       }
     }
