@@ -32,7 +32,7 @@ function argumentIndex(p,g) {
       if (!index.has(at)) index.set(at,new Map())
       const slots = index.get(at), key = parameterKey(step.to,step.formalIndex ?? step.index)
       if (!slots.has(key)) slots.set(key,new Map())
-      slots.get(key).set(parameterKey(step.source,step.sourceIndex),step)
+      slots.get(key).set(JSON.stringify([step.source,step.sourceIndex,step.resourceKind,step.pathOnly]),step)
     }
   }
   return {index,captures}
@@ -48,9 +48,14 @@ function transfer({index,captures},edge,caller) {
     if (owner===edge.from && caller.has(key)) args.set(key,caller.get(key))
   for (const [slot,values] of slots ?? []) {
     const ids = new Set()
-    for (const [key,step] of values) {
-      if (step.sourceIndex===undefined) ids.add(step.source)
-      else if (caller?.has(key)) for (const id of caller.get(key)) ids.add(id)
+    for (const step of values.values()) {
+      const key = parameterKey(step.source,step.sourceIndex)
+      if (step.sourceIndex===undefined) ids.add(JSON.stringify([step.source,step.resourceKind,step.pathOnly]))
+      else if (caller?.has(key)) for (const stored of caller.get(key)) {
+        const [id,domain,pathOnly] = JSON.parse(stored)
+        const kind = domain==='directory' ? domain : step.resourceKind ?? domain
+        ids.add(JSON.stringify([id,kind,pathOnly || step.pathOnly || null]))
+      }
       // A forwarded argument of unknown origin cannot exclude another
       // alternative on this invocation.
       else { ids.clear(); break }
@@ -84,7 +89,19 @@ function* alternatives(p,g,u,args) {
   let flow = u.evidence.flow
   const allowed = flow?.parameter && args?.get(parameterKey(flow.parameter.owner,flow.parameter.index))
   if (allowed) {
-    const matches = id=>allowed.has(id) || allowed.has(g.symbols.get(id)?.location?.via)
+    // The same declaration can name the file itself in one invocation
+    // and the base directory of a derived path in another.
+    const values = Array.from(allowed,v=>JSON.parse(v))
+    const matches = id=>{
+      const {location} = g.symbols.get(id) ?? {}
+      return values.some(([source,kind,pathOnly])=>{
+        if (source!==(location?.via ?? id)) return false
+        if (!flow.resourceKind) return !pathOnly
+        const directory = [flow.resourceKind,flow.parameter.resourceKind,kind].includes('directory')
+        if (directory && pathOnly) return false
+        return (location?.kind ?? 'file')===(directory ? 'directory' : 'file')
+      })
+    }
     flow = {...flow,targets:flow.targets.filter(matches),effects:flow.effects?.filter(e=>matches(e.target))}
   }
   if (kind==='call' && flow?.role==='receiver') for (const {kind,target,method} of flow.effects ?? []) {

@@ -175,3 +175,23 @@ class Service {
     assert.equal((await query('enter',{view:'confirmed',binding:parent,kind:'write'})).total,0)
   })
 })
+
+test('a shared declaration retains its domain at each call and across a forwarding helper',()=>inspect(`import java.io.File;
+class Service {
+  final File root;
+  Service(File value){ root=value; }
+  private File child(String token){ return new File(root,token); }
+  static void touch(File path){ if(path.exists()) path.delete(); }
+  static void forward(File path){ touch(path); }
+  void plain(){ touch(root); }
+  void nested(){ touch(child("item")); }
+  void raw(){ forward(root); }
+  void derived(){ forward(child("archive")); }
+  void unknown(File input){ forward(input); }
+}`,async(f,{hits,issued})=>{
+  const direct=id('Service.root::file')
+  for (const name of ['plain','raw']) assert.deepEqual(await hits(name),operations(direct))
+  for (const name of ['nested','derived']) assert.deepEqual(await hits(name),operations(parent))
+  for (const name of ['unknown','forward','touch']) assert.deepEqual(await hits(name),operations(direct,parent))
+  assert(issued(f).evidence.flow.steps.some(s=>s.resourceKind==='directory'))
+}))

@@ -352,6 +352,8 @@ export function bindValueFlow(facts,language,dependency,observe) {
         if (steps.length<64) steps.push({...siteOf(row),kind,from,...(to && {to}),
           ...(parameter && value.owner && {sourceIndex:value.index}),
           ...(parameter && current.index!==index && {formalIndex:current.index}),
+          ...(parameter && value.resourceKind && {resourceKind:value.resourceKind}),
+          ...(parameter && value.pathOnly && {pathOnly:true}),
           ...(source && {source}),...(index!==undefined && {index}),...(row.declared && {declared:true}),
           ...(kind==='store' && {selected:row.channel==='iterator' ? consumption!=='any' :
             current.key!==undefined && row.key!==undefined,
@@ -376,10 +378,12 @@ export function bindValueFlow(facts,language,dependency,observe) {
       ...(truncated ? {truncated:true} :
         evidence.length>steps.length || providers.length>128 ? {truncated:true,previewOnly:true} : {})}
     if (parameter && !result.truncated && steps.length && ids.length)
-      result.parameter = {owner:value.owner,index:value.index}
+      result.parameter = {owner:value.owner,index:value.index,...(value.resourceKind && {resourceKind:value.resourceKind})}
     else for (const step of steps) {
       delete step.sourceIndex
       delete step.formalIndex
+      delete step.resourceKind
+      delete step.pathOnly
     }
     // A registry contributes its own identity to an update through an
     // element. Only a value that actually reached the receiver can supply
