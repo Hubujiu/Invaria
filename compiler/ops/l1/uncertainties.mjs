@@ -7,17 +7,16 @@ import { bySite, group, unique } from '../../core/util.mjs'
 import { L1Model, validate } from '../../core/schema.mjs'
 
 export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},work,{store}) => {
-  const { home,symbols } = context
+  const { home,symbols,byBinding } = context
   const owners = new Set(model.entities.map(e => e.owner))
   const byTable = new Map(), databaseEntities = new Set()
   const protectedPaths = new Map()
-  const byBinding = new Map(model.entities.map(e=>[e.binding,e.id]))
   function connect(fn,id) {
     if (!fn) return
     if (!protectedPaths.has(fn)) protectedPaths.set(fn,new Set())
     protectedPaths.get(fn).add(id)
   }
-  for (const entity of model.entities) {
+  for (const entity of byBinding.values()) {
     const s = symbols.get(entity.binding)
     if (s?.table || s?.storage==='sql-table') {
       databaseEntities.add(entity.id)
@@ -30,7 +29,7 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
     connect(entity.binding,entity.id)
     for (const entry of entity.targets) connect(entry,entity.id)
   }
-  const seeds = model.accesses.filter(a=>byBinding.has(a.binding)).map(a=>[a.from,byBinding.get(a.binding)])
+  const seeds = model.accesses.filter(a=>byBinding.has(a.binding)).map(a=>[a.from,byBinding.get(a.binding).id])
   for (const {symbol,entity} of store.upstream(model.calls,seeds)) connect(symbol,entity)
   const imports = group(facts.imports,imp => imp.file)
   for (const u of model.uncertainties) {

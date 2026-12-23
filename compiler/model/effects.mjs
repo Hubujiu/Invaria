@@ -90,11 +90,11 @@ function walk(p,g,roots,depth,mode) {
 // did not happen to be on the shortest path. Multiple resources can share a
 // call site. The entity and reviewed edge must agree as well as the location.
 function ownership(p,reached,depth) {
-  const byId = new Map(p.entities.map(e=>[e.id,e]))
   const invalid = new Set(p.diagnostics.filter(d=>d.rule==='BINDING').map(d=>d.entity))
+  const byId = new Map(p.entities.filter(e=>!invalid.has(e.id)).map(e=>[e.id,e]))
   const entities = new Map()
-  for (const [binding,list] of group(p.entities,e=>e.binding)) {
-    if (list.length===1 && !invalid.has(list[0].id)) entities.set(binding,list[0])
+  for (const [binding,list] of group(byId.values(),e=>e.binding)) {
+    if (list.length===1) entities.set(binding,list[0])
   }
   const diagnostics = new Map()
   const at = (site,binding)=>JSON.stringify([site.file,site.line,site.column,binding,site.uncertaintyId])

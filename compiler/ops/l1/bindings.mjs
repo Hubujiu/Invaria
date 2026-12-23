@@ -49,7 +49,7 @@ export const bind = eachBuild('l1.bindEntities',({facts,model,context}) => {
     ...facts.resources.filter(s=>s.kind==='resource' && s.location)]
     .filter(s=>s.id.startsWith(s.file+'#') && (!Object.hasOwn(facts.exports,s.id) || facts.exports[s.id]===s.id))
     .map(s=>s.id))
-  const assigned = new Set()
+  const candidates = []
   for (const [id,e] of Object.entries(policy.entities)) {
     const { owner } = e
     const base = model.modules.find(m => m.id === owner).roots[0].replace(/\/\*$/,'')
@@ -59,10 +59,6 @@ export const bind = eachBuild('l1.bindEntities',({facts,model,context}) => {
     const binding = choices.length === 1 ? choices[0] : e.binding
     const symbol = symbols.get(binding)
     const storage = home.get(symbol?.file)
-    if (choices.length !== 1 || !storage || !['resource','state'].includes(symbol?.kind) || assigned.has(binding))
-      report('BINDING',policySite,(exact ? '受保护位置需要唯一的成员或资源声明 ' : '受保护状态需要唯一的导出声明 ') +
-        e.binding,{entity:id})
-    assigned.add(binding)
     const targets = e.public.map(name => {
       const options = name.includes('#') ? unique([base + '/' + name,name].map(k => facts.exports[k]).filter(Boolean)) :
         logical(owner + '#' + name)
@@ -71,6 +67,18 @@ export const bind = eachBuild('l1.bindEntities',({facts,model,context}) => {
       report('ENTRY',policySite,'无法唯一绑定公开入口 ' + owner + '#' + name,{entity:id})
       return null
     })
-    model.entities.push({id,owner,storage,binding,entries:e.public,targets,...(e.bindingMode && {bindingMode:e.bindingMode})})
+    const entity = {id,owner,storage,binding,entries:e.public,targets,...(e.bindingMode && {bindingMode:e.bindingMode})}
+    model.entities.push(entity)
+    if (choices.length===1 && storage && ['resource','state'].includes(symbol?.kind)) candidates.push(entity)
+  }
+  // A miss can still spell a real symbol. Retain the requested name for
+  // diagnostics, but only unique declarations can establish ownership.
+  // Resolve aliases together so policy order cannot choose the winner.
+  const byBinding = context.byBinding = new Map()
+  for (const [binding,rows] of group(candidates,e=>e.binding)) if (rows.length===1) byBinding.set(binding,rows[0])
+  for (const e of model.entities) if (byBinding.get(e.binding)!==e) {
+    delete e.storage
+    report('BINDING',policySite,(e.bindingMode==='location' ? '受保护位置需要唯一的成员或资源声明 ' :
+      '受保护状态需要唯一的导出声明 ') + policy.entities[e.id].binding,{entity:e.id})
   }
 })

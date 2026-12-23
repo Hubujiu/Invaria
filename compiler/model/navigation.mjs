@@ -60,13 +60,28 @@ export function search(projection,store,{query,module,includeSource=true,offset=
 }
 
 const graphs = new WeakMap()
+const bindingGap = (p,id)=>p.diagnostics.find(d=>d.rule==='BINDING' && d.entity===id)
+function unbound(frontiers) {
+  const uncertainFrontiers = [...new Set(frontiers)]
+  return {connected:false,...pathConclusion(null,uncertainFrontiers),uncertainFrontiers}
+}
+
 function graph(p) {
   if (graphs.has(p)) return graphs.get(p)
   const symbols = new Map(p.symbols.map(s=>[s.id,s]))
   const modules = new Map(p.topology.modules.flatMap(m=>m.files.map(f=>[f,m.id])))
-  const target = key => {
+  const target = (key,gaps) => {
     const entity = p.entities.find(e=>e.id === key)
-    if (entity) return entity.binding
+    if (entity) {
+      const gap = bindingGap(p,key)
+      if (gap) {
+        // Trace can represent an unknown endpoint. A reference list cannot
+        // distinguish a failed binding from a real target with zero users.
+        ensure(gaps,'UNKNOWN_TARGET','Unbound entity '+key+' (BINDING '+gap.id+')')
+        gaps.push(gap.id)
+      }
+      return entity.binding
+    }
     if (symbols.has(key) || modules.has(key) || key.endsWith('#<module>') && modules.has(key.split('#')[0])) return key
     const matches = p.symbols.filter(s => s.name === key || modules.get(s.file)+'#'+s.name === key)
     ensure(matches.length === 1,'UNKNOWN_TARGET','Expected one entity, symbol or file: ' + key)
@@ -186,7 +201,8 @@ function boundaries(p,start,parents) {
 }
 
 export function trace(p,args) {
-  const g = graph(p), start = g.target(args.start), end = g.target(args.end)
+  const g = graph(p), gaps = [], start = g.target(args.start,gaps), end = g.target(args.end,gaps)
+  if (gaps.length) return {start,end,...unbound(gaps),...page([],args)}
   const {path,parents,truncated,staticPath} = witnesses(g,start,end,args.depth ?? 64,p.entities.some(e=>e.id===args.end))
   const {uncertain,assumed} = boundaries(p,start,parents)
   return {start,end,connected:!!path,...pathConclusion(path,uncertain,assumed,truncated,!!staticPath),
@@ -227,10 +243,13 @@ export function route(p,store,args) {
   const e = p.entities.find(e=>e.id===args.entity)
   ensure(e,'NO_ENTITY','Unknown entity '+args.entity)
   const base = {entity:e.id,owner:e.owner,binding:e.binding,verdict:p.verdict}
-  if (!args.entry && e.targets.length!==1) return {...base,entries:e.entries,uncertainFrontiers:e.uncertainFrontiers}
+  const gap = bindingGap(p,e.id)
+  if (!args.entry && e.targets.length!==1)
+    return {...base,entries:e.entries,uncertainFrontiers:e.uncertainFrontiers,...(gap && unbound([gap.id,...e.uncertainFrontiers]))}
   const i = args.entry ? Math.max(e.entries.indexOf(args.entry),e.targets.indexOf(args.entry)) : 0
   ensure(i>=0,'NO_ENTRY','Unknown public entry '+args.entry)
   const entry = e.targets[i], proof = e.paths[i]
+  if (gap) return {...base,entry,...unbound([gap.id,...e.proofs[i].uncertainFrontiers])}
   const read = sourceReader(store)
   const show = edge => ({...brief(edge),...(args.includeSource!==false && {source:read(edge).source.trim()})})
   const {truth,staticTruth,assumptions,uncertainFrontiers} = e.proofs[i]

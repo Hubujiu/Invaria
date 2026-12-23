@@ -7,10 +7,9 @@ import { ids } from '../../model/reasoning.mjs'
 import { cycles, dependencyLimits, moduleLinks, describeLink } from '../../model/dependencies.mjs'
 
 export const ownership = eachBuild('l1.evalOwnership',({facts,model,context}) => {
-  const { home,symbols,report } = context
+  const { home,symbols,report,byBinding } = context
   const { paths } = writeIndex(model,home,symbols)
   const owners = group(model.entities,e => e.owner)
-  const byBinding = new Map(model.entities.map(e => [e.binding,e]))
   for (const a of model.accesses) {
     const e = byBinding.get(a.binding)
     if (e && a.kind === 'write' && home.get(a.file) !== e.owner)
@@ -19,6 +18,10 @@ export const ownership = eachBuild('l1.evalOwnership',({facts,model,context}) =>
   for (const [owner,rules] of owners) {
     const allowed = new Set(rules.flatMap(e => e.targets).filter(Boolean))
     for (const e of rules) {
+      if (byBinding.get(e.binding)!==e) {
+        e.paths = e.targets.map(()=>null)
+        continue
+      }
       const trace = paths(e)
       e.paths = e.targets.map(trace)
       for (const entry of allowed) {
