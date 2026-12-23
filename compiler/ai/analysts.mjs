@@ -26,6 +26,7 @@ export function validateAnswer(answer,context) {
   const files = new Set(context.sources.map(s=>s.file))
   const kinds = answer.effect==='call' ? ['function'] : ['state','resource']
   if (!answer.targets.every(id=>kinds.includes(symbols.get(id)?.kind) &&
+      !context.issue?.evidence?.dispatchInvalidated?.includes(id) &&
       executionMatches(symbols.get(id),context.issue?.evidence?.flow)) ||
       !answer.evidence.every(ref=>symbols.has(ref) || files.has(ref))) throw invalid()
   return answer

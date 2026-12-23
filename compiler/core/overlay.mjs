@@ -28,6 +28,8 @@ export function supplied(input,u,symbols,view) {
       'INVALID_RESOLUTION','Unknown or incompatible target ' + (e.to ?? e.binding))
     if (e.to) ensure(executionMatches(target,u.evidence.flow),'INVALID_RESOLUTION',
       'Calling this body requires a matching consumption site: '+e.to)
+    if (e.to) ensure(!u.evidence.dispatchInvalidated?.includes(e.to),'INVALID_RESOLUTION',
+      'The original dispatch evidence no longer applies: '+e.to)
   }
   return facts
 }

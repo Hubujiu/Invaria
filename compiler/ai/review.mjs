@@ -2,6 +2,7 @@ import { createAnalysts, validateAnswer } from './analysts.mjs'
 import { bindEvidence, businessContext, proposalBasis, ruleFacts, selectedBindings } from '../core/business.mjs'
 import { staticCandidates } from '../core/facts.mjs'
 import { supplied } from '../core/overlay.mjs'
+import { accountsForOperation, checkCompletion } from '../core/approval.mjs'
 import { digest, ensure, stable, unique } from '../core/util.mjs'
 
 export async function analyzeBatch(contexts,analysts,concurrency=2,signal) {
@@ -78,12 +79,15 @@ export function reconcile(context,votes,u,facts,symbols,business) {
     })
   // A star import or class-relative manager can dispatch elsewhere. A
   // subclass may also replace an inherited file field or its descriptor.
-  const open = u.evidence.flow || u.subject.viaModule || u.classReceiver || u.providerWrites?.length || u.providerModules?.length ||
+  const open = u.evidence.flow || u.evidence.dispatchWindows || u.evidence.dispatchInvalidated ||
+    u.subject.viaModule || u.classReceiver || u.providerWrites?.length || u.providerModules?.length ||
     resource?.inherited && fields?.length
-  const complete = matchesEffect && a.complete && b.complete && !context.truncated && !open && storageCovered &&
-    known.every(id=>targets.includes(id))
   const rule = {id:'ai.'+u.id,variant:facts.variant,from:u.enclosing,uncertaintyId:u.id,
-    kind:a.effect,targets,evidence,complete,rationale:a.rationale}
+    kind:a.effect,targets,evidence,complete:false,rationale:a.rationale}
+  // A unanimous claim can exceed the representable scope of a decision.
+  // Do the same check as preview before writing the managed draft.
+  rule.complete = matchesEffect && a.complete && b.complete && !context.truncated && !open && storageCovered &&
+    known.every(id=>targets.includes(id)) && accountsForOperation(u,'resolved',ruleFacts(rule,u,facts),symbols)
   const meta = {proposer,reviewer,reviewRationale:b.rationale,answersDigest:digest([a,b]),
     basisDigest:proposalBasis(rule,u,facts,symbols,business)}
   rule.analysis = {...meta,declarationDigest:digest([rule,meta])}
@@ -92,8 +96,9 @@ export function reconcile(context,votes,u,facts,symbols,business) {
   const check = businessContext(JSON.stringify({version:1,bindings:[rule]}))
   check.indexes = business.indexes
   for (const {rule:verified} of selectedBindings(check,[{variant:facts.variant,facts}])) {
-    supplied({supplementalFacts:ruleFacts(verified,u,facts)},u,symbols,facts)
+    const extra = supplied({supplementalFacts:ruleFacts(verified,u,facts)},u,symbols,facts)
+    checkCompletion(u,rule.complete?'resolved':'partial',extra,symbols)
     bindEvidence(verified,u,facts,symbols,business)
   }
-  return {...votes,status:complete?'proposed':'partial',rule}
+  return {...votes,status:rule.complete?'proposed':'partial',rule}
 }
