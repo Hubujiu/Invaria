@@ -79,6 +79,16 @@ def parse_tree(parser, profile, data):
             if not retry.root_node.has_error:
                 tree = retry
     root = tree.root_node
+    errors = diagnostics(parser, profile, root, data)
+    if errors and profile == 'go' and b'new' in data:
+        from package_go_syntax import expression_calls
+        retry = expression_calls(parser, root, data)
+        if retry:
+            return retry, []
+    return root, errors
+
+
+def diagnostics(parser, profile, root, data):
     errors = []
     stack = [root] if root.has_error else []
     while stack:
@@ -105,7 +115,7 @@ def parse_tree(parser, profile, data):
     if profile == 'go' and errors == [root] and not data.endswith(b'\n') and \
             not parser.parse(data + b'\n').root_node.has_error:
         errors.clear()
-    return root, errors
+    return errors
 
 
 def extract(profile, files, options):
