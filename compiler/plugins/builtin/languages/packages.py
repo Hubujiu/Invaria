@@ -9,6 +9,7 @@ from package_fields import FieldIndex, FieldUses
 from package_go import STANDARD, Selection, builtin
 from package_go_generics import target as instantiated
 from package_java import deferred_result, factory_origin, inherited_names, java_imports
+from package_java_handoffs import ReaderHandoffs
 from package_java_links import JavaScope
 from package_java_tasks import submitted
 from package_types import Origin, collection_effect, java_owner, modifiers, qualified
@@ -74,6 +75,7 @@ def analyze(g,roots,profile,options):
     directories, exported_go = defaultdict(dict), defaultdict(dict)
     package_types, package_dirs = defaultdict(set), defaultdict(set)
     if java:
+        fields.handoffs = ReaderHandoffs()
         fields.hidden.update(inherited_names(roots))
         for root in roots.values():
             pkg = first(root, 'package_declaration')
@@ -227,7 +229,9 @@ def analyze(g,roots,profile,options):
                 for scope in pending:
                     pending.extend(scope.children(g, file))
                     inspect(g, file, scope, container, imports, wildcards, bindings, arities, fields, imported)
-    if not java:
+    if java:
+        fields.handoffs.seal(g, definitions)
+    else:
         fields.go.channels.seal(g)
         fields.go.state.seal()
 

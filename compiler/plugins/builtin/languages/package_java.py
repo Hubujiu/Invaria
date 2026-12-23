@@ -369,6 +369,8 @@ def deferred_result(uses, n):
     expressions = [c for c in n.named_children if 'comment' not in c.type]
     if len(expressions) != 1 or not (value := unwrap(expressions[0])) or value.type == 'null_literal':
         return
+    handoffs = uses.java_scope.index.handoffs
+    handoffs.observe(uses, value)
     name = java_name(typ, uses.imports, uses.hidden)
     if name in ITERATORS:
         message = 'Iterator consumption is deferred'
@@ -384,6 +386,8 @@ def deferred_result(uses, n):
                     'java.io.Reader.nullReader', 'java.io.Writer.nullWriter'):
             return
         kind = 'read' if name in INPUTS or STREAMS.get(name) in ('input', 'reader') else 'write'
+        if kind == 'read' and value.type == 'array_access':
+            handoffs.readers.append((uses, value, name))
         if kind == 'read' and value.type == 'object_creation_expression':
             # Opening a file and handing its reader to a caller permits
             # a later read. Neither an unused allocation nor an arbitrary

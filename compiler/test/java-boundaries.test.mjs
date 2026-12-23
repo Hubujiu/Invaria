@@ -270,3 +270,57 @@ class Other { void submit(Runnable request) {} }
     assert.equal(change.factsSha,(await sync({},true)).factsSha)
   })
 })
+
+test('Returned reader arrays require an unaliased private handoff from a real file',()=>{
+  const source=`import java.io.*;
+class Service {
+  File first, second;
+  private static class Reading {
+    private final InputStream[] contents;
+    private Reading(InputStream[] incoming) { this.contents=incoming; }
+    InputStream select(int i) { return contents[i]; }
+    InputStream absent() { return contents[1]; }
+    int width() { return contents.length; }
+  }
+  Reading acquire() throws Exception {
+    InputStream[] ports=new InputStream[2];
+    ports[0]=new FileInputStream(first);
+    return new Reading(ports);
+  }
+}
+`
+  return scan(source,async(f,{query,sync,inspect})=>{
+    const hits=async name=>(await query(name)).items.filter(x=>x.location).map(x=>{
+      assert.equal(x.truth,'unknown')
+      return x.binding
+    })
+    for(const name of ['acquire','select']) assert.deepEqual(await hits(name),[id('Service.first::file')])
+    for(const name of ['absent','width']) assert.deepEqual(await hits(name),[])
+    const pick=f=>inspect(f,'select').find(u=>u.reason.code==='VALUE_READ')
+    const changed=await sync({[file]:source.replace('FileInputStream(first)','FileInputStream(second)')})
+    assert.deepEqual(await hits('select'),[id('Service.second::file')])
+    assert.notEqual(pick(f).evidence.flow.digest,pick(changed.facts).evidence.flow.digest)
+    assert.equal(changed.factsSha,(await sync({},true)).factsSha)
+    const store='ports[0]=new FileInputStream(first);'
+    const rejected=[
+      source.replace(store,'ports[0]=new ByteArrayInputStream(new byte[1]);'),
+      source.replace(store,store+' ports[1]=new ByteArrayInputStream(new byte[1]);'),
+      source.replace(store,store+' escape(ports);'),
+      source.replace(store,store+' ports=new InputStream[2];'),
+      source.replace(store,'Runnable r=()->{'+store+'};'),
+      source.replace('private final InputStream[]','private InputStream[]'),
+      source.replace('private Reading(','public Reading('),
+      source.replace('this.contents=incoming;','this.contents=incoming; escape(incoming);'),
+      source.replace('int width()', 'void clear(){ contents[0]=null; } int width()'),
+      source.replace('Reading acquire()', 'void outside(Reading r){ escape(r.contents); } Reading acquire()'),
+      source.replace('Reading acquire()', 'Reading other(InputStream[] a){ return new Reading(a); } Reading acquire()'),
+      source.replace('Reading acquire()', 'Reading other = new Reading(new InputStream[0]); Reading acquire()')
+    ]
+    for (const [index,text] of rejected.entries()) {
+      const changed=await sync({[file]:text})
+      for(const name of ['acquire','select']) assert.deepEqual(await hits(name),[],String(index))
+      assert.equal((await query('select')).complete,false)
+      assert.equal(changed.factsSha,(await sync({},true)).factsSha)
+    }
+  })
+})
