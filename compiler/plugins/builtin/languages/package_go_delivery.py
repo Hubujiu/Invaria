@@ -27,7 +27,8 @@ def constant(uses, node):
         return n.type, text(n)
     if n.type in ('true', 'false') and literal_value(uses, n, uses.imports) is not None:
         return n.type, text(n)
-    if n.type != 'identifier' or uses.local(text(n), n):
+    if n.type != 'identifier' or uses.local(text(n), n) or text(n) in uses.hidden or \
+            text(n) in uses.imports or '.' in uses.imports or (*uses.package, text(n)) in uses.go.specs:
         return
     ref = uses.binding(text(n))
     if ref and uses.g.ids[ref['target']]['kind'] == 'value':

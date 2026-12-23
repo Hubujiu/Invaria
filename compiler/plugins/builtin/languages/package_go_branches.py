@@ -6,9 +6,13 @@ from typing import NamedTuple
 
 from package_flow import unwrap
 from package_go_delivery import action_range, selected, statements
-from package_go_generics import actuals
-from package_go_literals import Constants, Scalar, literal, scalar
+from package_go_generics import actuals, formals, local_type, receiver_slots
+from package_go_literals import ALIASES, INTEGERS, Constants, Scalar, literal, scalar
 from syntax import field, first, text, walk
+
+
+PREDECLARED = frozenset((*INTEGERS, *ALIASES, 'string', 'bool', 'float32', 'float64',
+                         'complex64', 'complex128', 'any', 'error'))
 
 
 class Parameter(NamedTuple):
@@ -30,19 +34,71 @@ def guard(uses, parts, index, digest, when):
     return {**action_range(uses, parts), 'from': uses.caller, 'index': index, 'literal': digest, 'when': when}
 
 
+def known_argument(uses, name, imports):
+    """Require a unique local or predeclared type, including alias chains."""
+    seen = set()
+    while name not in seen and len(seen) < 16:
+        if name in imports or '.' in imports or uses.binding(name):
+            return False
+        seen.add(name)
+        key = (*uses.package, name)
+        if key not in uses.go.specs:
+            return name in PREDECLARED
+        spec = uses.go.specs[key]
+        if not spec or spec[0].has_error or formals(spec[0]) != ():
+            return False
+        decl, imports = spec
+        typ = field(decl, 'type')
+        if typ.type != 'type_identifier':
+            return typ.type == 'struct_type'
+        name = text(typ)
+    return False
+
+
 class Branches:
     def __init__(self):
         self.constants = Constants()
         self.scopes = {}
         self.calls = {}
         self.params = {}
+        self.variadic = set()
+        self.shadowed = defaultdict(set)
         self.reachable = set()
         self.channels = {}
         self.recorded = set()
 
-    def channel(self, target, typ, imports):
+    def channel(self, target, typ, imports, owner=None):
         if typ and typ.type == 'channel_type':
-            self.channels[target] = field(typ, 'value'), imports
+            self.channels[target] = field(typ, 'value'), imports, owner
+
+    def message_spec(self, uses, n, element, imports, slots):
+        # Match the message type before reading its selector. A payload may
+        # use receiver slots, but the selector itself must have a fixed type.
+        declared, source = local_type(element), local_type(field(n, 'type'))
+        if not declared or not source or declared[0] != source[0] or len(declared[1]) != len(source[1]):
+            return
+        name = source[0]
+        if name in slots or name in imports or name in uses.imports or '.' in imports or '.' in uses.imports or \
+                name in uses.hidden or uses.local(name, n) or uses.binding(name):
+            return
+        spec = uses.go.specs.get((*uses.package, name))
+        if not spec or spec[0].has_error or field(spec[0], 'type').type != 'struct_type':
+            return
+        params = formals(spec[0])
+        if params is None or len(params) != len(source[1]):
+            return
+        for formal, actual in zip(declared[1], source[1]):
+            if uses.local(actual, n) or actual in self.shadowed[uses.caller]:
+                return
+            if formal in slots:
+                if slots[formal] != actual:
+                    return
+                continue
+            if formal != actual or formal in imports or actual in uses.imports or actual in uses.hidden:
+                return
+            if not known_argument(uses, actual, imports):
+                return
+        return spec, params
 
     def forwarded(self, at, symbol, node):
         """Accept only the parameter itself, or a direct field initializer
@@ -53,20 +109,19 @@ class Branches:
         if not scope or not n or symbol not in self.channels or dirname(symbol) != dirname(at['file']):
             return {}
         uses = scope.uses
-        element, imports = self.channels[symbol]
+        element, imports, owner = self.channels[symbol]
+        slots = receiver_slots(uses, owner)
+        if slots is None:
+            return {}
         if n.type != 'composite_literal':
             param = self.parameter(uses, n)
-            if param and param.kind == scalar(uses, element, imports):
+            if param and param.kind == scalar(uses, element, imports, slots):
                 return {'': param}
             return {}
-        typ = field(n, 'type')
-        name = text(typ)
-        if typ.type != 'type_identifier' or name != text(element) or name in uses.imports or \
-                name in imports or name in uses.hidden or uses.local(name, n):
+        result = self.message_spec(uses, n, element, imports, slots)
+        if not result:
             return {}
-        spec = uses.go.specs.get((*uses.package, name))
-        if not spec or field(spec[0], 'type').type != 'struct_type' or field(spec[0], 'type_parameters'):
-            return {}
+        spec, params = result
         fields = {}
         for decl in statements(first(field(spec[0], 'type'), 'field_declaration_list')):
             for ident in decl.children_by_field_name('name'):
@@ -80,7 +135,7 @@ class Branches:
             member = text(key)
             seen.add(member)
             param = self.parameter(uses, field(item, 'value'))
-            if param and param.kind == scalar(uses, fields.get(member), spec[1]):
+            if param and param.kind == scalar(uses, fields.get(member), spec[1], params):
                 sources[member] = param
         return sources
 
@@ -136,7 +191,13 @@ class Branches:
             return
         self.scopes[uses.caller] = scope
         params = []
-        for p in statements(field(uses.fn, 'parameters')):
+        declared = statements(field(uses.fn, 'parameters'))
+        for p in declared:
+            if p.type == 'variadic_parameter_declaration' and p == declared[-1]:
+                # The tail is a slice. No scalar label can be proved from
+                # it, but it cannot move an earlier positional argument.
+                self.variadic.add(uses.caller)
+                break
             if p.type != 'parameter_declaration':
                 return
             names = p.children_by_field_name('name')
@@ -154,6 +215,8 @@ class Branches:
         if not n or n.type != 'identifier':
             return
         name = text(n)
+        if name in uses.hidden:
+            return
         for i, item in enumerate(self.params.get(uses.caller, ())):
             if item and item[0] == name and active(uses, name, i, n):
                 return Parameter(i, item[1])
@@ -221,7 +284,11 @@ class Branches:
         if not params:
             return
         args = actuals(n)
-        if len(args) != len(params):
+        spread = [i for i, arg in enumerate(args) if arg.type == 'variadic_argument']
+        if target in self.variadic:
+            if len(args) < len(params) or spread and (spread != [len(params)] or len(args) != len(params)+1):
+                return
+        elif spread or len(args) != len(params):
             return
         for i, (arg, dest) in enumerate(zip(args, params)):
             if not dest:
@@ -249,7 +316,9 @@ class Branches:
             uses, calls, guards = scope.uses, {}, []
             jumps = False
             for n in scope.nodes():
-                if n.type in ('call_expression', 'type_conversion_expression'):
+                if n.type in ('type_spec', 'type_alias'):
+                    self.shadowed[owner].add(text(field(n, 'name')))
+                elif n.type in ('call_expression', 'type_conversion_expression'):
                     at = g.loc(uses.file, n.start_byte, n.end_byte)
                     key = owner, at['line'], at['column'], at['end']
                     if len(targets.get(key, ())) == 1:

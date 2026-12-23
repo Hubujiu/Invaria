@@ -3,7 +3,58 @@
 Go's grammar can represent the same function as a conversion, an indexed
 expression or a call with type arguments, depending on its argument list.
 """
-from syntax import field, text
+from syntax import field, first, text
+
+
+def formals(decl):
+    params = field(decl, 'type_parameters')
+    if not params:
+        return ()
+    names = tuple(text(ident) for p in params.named_children for ident in p.children_by_field_name('name'))
+    if names and len(names) == len(set(names)) and '_' not in names:
+        return names
+
+
+def local_type(typ):
+    """A local named type with simple, explicit type arguments, in order."""
+    if not typ or typ.has_error:
+        return
+    if typ.type == 'type_identifier':
+        return text(typ), ()
+    if typ.type != 'generic_type' or field(typ, 'type').type != 'type_identifier':
+        return
+    arguments = []
+    for arg in field(typ, 'type_arguments').named_children:
+        if 'comment' in arg.type:
+            continue
+        actual = [c for c in arg.named_children if 'comment' not in c.type]
+        if arg.type != 'type_elem' or len(actual) != 1 or actual[0].type != 'type_identifier':
+            return
+        arguments.append(text(actual[0]))
+    if arguments:
+        return text(field(typ, 'type')), tuple(arguments)
+
+
+def receiver_slots(uses, owner):
+    """Go permits receiver type parameters to rename the declared slots."""
+    if not owner:
+        return {}
+    spec = uses.go.specs.get(owner)
+    names = formals(spec[0]) if spec and not spec[0].has_error else None
+    if names == ():
+        return {}
+    if not names or owner != uses.owner or uses.fn.type != 'method_declaration':
+        return
+    receiver = first(field(uses.fn, 'receiver'), 'parameter_declaration')
+    typ = field(receiver, 'type')
+    if typ.type == 'pointer_type':
+        typ = typ.named_children[-1]
+    instance = local_type(typ)
+    if not instance or instance[0] != owner[-1]:
+        return
+    args = instance[1]
+    if len(args) == len(names) == len(set(args)) and '_' not in args:
+        return dict(zip(names, args))
 
 
 def declaration(fn):

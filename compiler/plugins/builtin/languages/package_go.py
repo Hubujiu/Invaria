@@ -209,8 +209,8 @@ class GoTypes:
 
     def add_field(self, key, decl, member=None, target=None):
         typ = field(decl, 'type')
-        if target and typ.type == 'channel_type' and (spec := self.specs.get(key)) and not type_parameters(spec[0]):
-            self.branches.channel(target, typ, spec[1])
+        if target and typ.type == 'channel_type' and (spec := self.specs.get(key)):
+            self.branches.channel(target, typ, spec[1], key)
         pointer = typ.type == 'pointer_type' or any(c.type == '*' for c in decl.children)
         base = typ.named_children[-1] if typ.type == 'pointer_type' else typ
         if base.type == 'generic_type':

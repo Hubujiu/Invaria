@@ -52,7 +52,7 @@ def scalar(uses, typ, imports, hidden=()):
                 return
             return Scalar(base, identity or (base,))
         spec = uses.go.specs.get(key)
-        if not spec:
+        if not spec or uses.binding(name):
             return
         decl, imports = spec
         if type_parameters(decl):
@@ -200,7 +200,8 @@ class Constants:
         if n.type != 'identifier':
             return expected.digest(value(uses, n, uses.imports))
         name = text(n)
-        if name in uses.hidden or name in uses.imports or '.' in uses.imports or uses.local(name, n):
+        if name in uses.hidden or name in uses.imports or '.' in uses.imports or uses.local(name, n) or \
+                (*uses.package, name) in uses.go.specs:
             return
         ref = uses.binding(name)
         if ref:
