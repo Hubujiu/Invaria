@@ -167,6 +167,42 @@ for(const ext of ['ts','py']){
       },{granted:true}))
   }
 
+  const entry=run(py?'def Run(cb,x): cb(x)\ndef Other(cb): cb()':
+    'export function Run(cb,x){cb(x)} export function Other(cb){cb()}')
+  for(const route of ['human','business','ai']){
+    test(ext+' undo of a downstream '+route+' choice never restores an expired AI call',()=>
+      scenario(ext,entry,async({id,ask,ai,put,call,effects,sync})=>{
+        const file='src/Relay.'+ext,to=file+'#Step'
+        // The dynamic key in the AI case has its own review contract.
+        const key=py?'import Entry\nops=vars(Entry)\ndef Step(k): ops[k]()':
+          'import * as ops from "./Entry"; export function Step(k){ops[k]()}'
+        put({[file]:route==='ai'?key:py?'def Step(cb): cb()':'export function Step(cb){cb()}'})
+        await sync()
+        const step=async()=>(await ask('model')).model.uncertainties.find(u=>u.enclosing===to&&u.subject.kind==='call')
+        const downstream=await step()
+        await ai('uncertainty resolve',{id:(await call('Other')).id,to:id('Idle'),rationale})
+        const other=await call('Other')
+        await ai('uncertainty resolve',{id:(await call()).id,to,rationale})
+        assert.equal((await call()).status,'resolved')
+        const review=route==='ai'?ai:ask
+        if(route==='business'){
+          put({[cfg]:{version:1,bindings:[{id:'step',from:to,uncertaintyId:downstream.id,kind:'call',
+            target:id('Save'),rationale,complete:true,evidence:[file]}]}})
+          await ask('bindings import')
+        }else await review('uncertainty resolve',{id:downstream.id,to:id('Save'),rationale})
+        assert.equal((await step()).status,'resolved')
+        await stale(call,effects)
+        await review('undo')
+        assert.equal((await step()).status,'pending')
+        await stale(call,effects)
+        assert.deepEqual(await call('Other'),other)
+        const model=await ask('model'),facts=await ask('facts')
+        await sync(entry,{full:true})
+        assert.deepEqual((await ask('model')).model,model.model)
+        assert.deepEqual((await ask('facts')).facts,facts.facts)
+      },{single:true}))
+  }
+
   const helper=py?'def step(): pass':'function step(){}'
   const before=code.replace(py?'Idle(): pass':'Idle(){}',py?'Idle(): step()':'Idle(){step()}')+helper
   const after=before.replace(helper,py?'def step(): Red.clear()':'function step(){Red.clear()}')
