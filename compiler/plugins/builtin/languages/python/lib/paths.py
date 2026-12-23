@@ -2,10 +2,10 @@
 import ast
 from .bindings import binding, member_change, origin, standard, unchanged
 from . import path_roles
+from .path_roles import PATH
 
 
 OPEN = {'builtins.open', 'io.open'}
-PATH = {'pathlib.Path', 'pathlib.PosixPath', 'pathlib.WindowsPath'}
 OS_PATH = {
     'os.makedirs': ('name','directory','write'),
     'os.mkdir': ('path','directory','write'),
@@ -19,6 +19,7 @@ OS_PATH = {
 }
 MEMBERS = {'open','read_text','read_bytes','write_text','write_bytes','mkdir','rmdir','iterdir','unlink',
            'is_file','is_dir','touch'}
+PATH_METADATA = {'stat','lstat','exists','rename','replace'}
 METADATA = {'os.path.exists','os.path.lexists','os.stat','os.lstat'}
 MOVES = {'os.rename','os.replace','shutil.move'}
 
@@ -110,6 +111,48 @@ def path_method(flow, method, depth=0):
     return True
 
 
+def bound(flow, call, methods):
+    """Follow a simple bound-method alias in the current lexical scope."""
+    scope, attr = origin(flow.scope,call.func)
+    if (scope is flow.scope and isinstance(attr,ast.Attribute) and attr.attr in methods
+            and path_method(flow,attr)):
+        return attr
+
+
+def absolute(scope, node):
+    """Look through path constructors without evaluating their arguments."""
+    pending, seen = [(scope,node)], set()
+    while pending:
+        scope, value = origin(*pending.pop())
+        if value in seen:
+            continue
+        if len(seen) >= 64:
+            return None
+        seen.add(value)
+        if isinstance(value,ast.Constant) and isinstance(value.value,(str,bytes)):
+            text = value.value.decode('latin-1') if isinstance(value.value,bytes) else value.value
+            if text.startswith(('/','\\')) or text[1:2] == ':':
+                return True
+            if '..' in text.replace('\\','/').split('/'):
+                # The logical root may no longer contain this child.
+                return None
+        elif isinstance(value,ast.Call):
+            name = standard(scope,value.func)
+            if name in ('os.path.abspath','os.path.realpath') and value.args:
+                return True
+            if name in PATH or name in ('os.fspath','os.path.join'):
+                pending.extend((scope,arg) for arg in value.args)
+            elif (isinstance(value.func,ast.Attribute) and value.func.attr in ('joinpath','absolute','resolve')
+                  and path_method(scope.flow,value.func)):
+                if value.func.attr != 'joinpath':
+                    return True
+                pending.extend((scope,arg) for arg in (value.func.value,*value.args))
+        elif (isinstance(value,ast.BinOp) and isinstance(value.op,ast.Div)
+              and path_object(scope.flow,value.left)):
+            pending.extend(((scope,value.left),(scope,value.right)))
+    return False
+
+
 def derived(flow, node):
     """Return the witnessed base of a constructed path and whether it is a directory."""
     def join(parts):
@@ -118,10 +161,11 @@ def derived(flow, node):
         if not parts or any(isinstance(arg,ast.Starred) for arg in parts):
             return
         for index in range(len(parts)-1,0,-1):
-            _, value = origin(flow.scope,parts[index])
-            if isinstance(value,ast.Constant) and isinstance(value.value,str):
-                if value.value.startswith(('/','\\')) or value.value[1:2] == ':':
-                    return parts[index], index < len(parts)-1
+            reset = absolute(flow.scope,parts[index])
+            if reset is None:
+                return
+            if reset:
+                return parts[index], index < len(parts)-1
         return parts[0], len(parts) > 1
 
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div) and path_object(flow, node.left):
@@ -149,8 +193,8 @@ def opening(flow, call):
                 return
             if (path := argument(call,0,'file')) is not None and not value_kind(flow.scope,path):
                 return path, 1
-        if isinstance(call.func,ast.Attribute) and call.func.attr == 'open' and path_method(flow,call.func):
-            return call.func.value, 0
+        if method := bound(flow,call,('open',)):
+            return method.value, 0
 
 
 def value_kind(scope, value):
@@ -249,8 +293,8 @@ def explicit(flow, node, name=None):
         if src and dst:
             yield src, 'file', ('read',), name
             yield dst, 'file', ('write',), name
-    elif isinstance(node.func,ast.Attribute) and node.func.attr in MEMBERS and path_method(flow,node.func):
-        path, method = node.func.value, node.func.attr
+    elif attr := bound(flow,node,MEMBERS):
+        path, method = attr.value, attr.attr
         if method in ('is_dir','is_file') and not accepts(node,(),('follow_symlinks',)):
             return
         if method == 'touch' and not accepts(node,('mode','exist_ok')):
@@ -277,16 +321,14 @@ def untyped(flow, node, name):
             if src and dst:
                 yield src, 'write', name
                 yield dst, 'write', name
-    elif isinstance(node.func,ast.Attribute) and node.func.attr in ('stat','lstat','exists','rename','replace'):
-        method = node.func.attr
-        if not path_method(flow,node.func):
-            return
+    elif attr := bound(flow,node,PATH_METADATA):
+        method = attr.attr
         if method in ('rename','replace'):
             if accepts(node,('target',)) and (dst := argument(node,0,'target')):
-                yield node.func.value, 'write', method
+                yield attr.value, 'write', method
                 yield dst, 'write', method
         elif accepts(node,(),() if method == 'lstat' else ('follow_symlinks',)):
-            yield node.func.value, 'read', method
+            yield attr.value, 'read', method
 
 
 def observe(flow, node):
@@ -303,9 +345,12 @@ def observe(flow, node):
     def emit(path, domain, actions, method):
         if not actions or not (value := reference(flow,path,domain)):
             return
+        # For a bound method the earlier receiver is outside the call.
+        # Its local alias is the witness at this operation.
+        site = path if (path.lineno,path.col_offset) >= (node.lineno,node.col_offset) else node.func
         for action in actions:
             flow.uses.operation(node,value,action,method,
-                                resourceKind=value.get('resourceKind',domain),argumentSite=flow.at(path))
+                                resourceKind=value.get('resourceKind',domain),argumentSite=flow.at(site))
 
     for endpoint in explicit(flow,node,name):
         emit(*endpoint)

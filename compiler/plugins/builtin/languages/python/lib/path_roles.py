@@ -4,6 +4,20 @@ from collections import defaultdict
 from .bindings import binding, origin, standard
 
 
+PATH = {'pathlib.Path','pathlib.PosixPath','pathlib.WindowsPath'}
+
+
+def path_source(scope, path):
+    """A single Path(x) or fspath(x) still names x. A join does not."""
+    for _ in range(12):
+        scope, source = origin(scope,path)
+        if not (isinstance(source,ast.Call) and len(source.args)==1 and not source.keywords and
+                standard(scope,source.func) in PATH | {'os.fspath'}):
+            return scope,source
+        path = source.args[0]
+    return scope,None
+
+
 def captured(flow, path):
     """The same constructor input can be stored after its first path use.
 
@@ -11,7 +25,9 @@ def captured(flow, path):
     the local before both uses. Neither a previous version nor a nested
     binding can identify the persisted path.
     """
-    scope, source = origin(flow.scope, path)
+    if not flow.uses.saved_paths:
+        return
+    scope, source = path_source(flow.scope,path)
     if scope is not flow.scope or not isinstance(source, ast.Name):
         return
     saved = flow.uses.saved_paths.get(source.id)
@@ -21,7 +37,7 @@ def captured(flow, path):
 
 def remember(flow, path, slot):
     """Record a unique constructor store, not a write to its contents."""
-    scope, source = origin(flow.scope, path)
+    scope, source = path_source(flow.scope,path)
     if scope is not flow.scope or not isinstance(source, ast.Name):
         return
     name = source.id
@@ -79,24 +95,17 @@ def local_calls(node):
         stack.extend(ast.iter_child_nodes(item))
 
 
-def identity(flow, path, depth=0):
+def identity(flow, path):
     """Use a declaration or its exact initializer, never expression text."""
-    if depth > 12:
-        return
     if saved := captured(flow,path):
         return saved.ident
-    scope, source = origin(flow.scope,path)
+    scope, source = path_source(flow.scope,path)
     if isinstance(source,ast.Name):
         if owner := binding(scope,source.id):
             return owner,source.id
     elif isinstance(source,ast.Attribute):
         if slot := scope.flow.uses.field(source):
             return slot.ident
-    elif (isinstance(source,ast.Call) and len(source.args) == 1 and not source.keywords and
-          standard(scope,source.func) in ('pathlib.Path','pathlib.PosixPath','pathlib.WindowsPath','os.fspath')):
-        # Constructing a new Path around a value preserves its address.
-        # A path join, parent or relative conversion does not.
-        return identity(scope.flow,source.args[0],depth+1) or (source if source is not path else None)
     elif source is not path:
         return source
 

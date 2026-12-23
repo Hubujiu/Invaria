@@ -6,7 +6,7 @@ import {fixture} from './helpers.mjs'
 const file = 'src/files.py'
 const id = name=>file+'#'+name
 const inspect = (code,check,extra={})=>fixture({[file]:code,...extra},async (root,write)=>{
-  const ask = (cmd,args={})=>bus.dispatch(cmd,args,{root})
+  const ask = (cmd,args={},actor='human')=>bus.dispatch(cmd,args,{root,actor})
   async function scan(full=false) {
     const {factsSha} = await ask('sync',{full})
     const {facts} = await ask('facts')
@@ -309,4 +309,104 @@ class Handles:
 `,({paths,facts})=>{
   assert.deepEqual(paths,[])
   assert.deepEqual(facts.resources,[])
+}))
+
+test('a later absolute component discards the previous path even under nested constructors',()=>inspect(`
+from pathlib import Path
+import os
+ROOT = Path('catalog')
+OVERRIDE = Path('/independent')
+RAW_ROOT = b'catalog'
+RAW = b'/alternate'
+def operate():
+    os.remove(ROOT / Path('/other'))
+    (ROOT / OVERRIDE).is_file()
+    ROOT.joinpath(OVERRIDE, 'child').touch()
+    os.path.isfile(os.path.join(RAW_ROOT, RAW))
+    (ROOT / 'relative').touch()
+    os.remove(ROOT / '../outside')
+`,({paths})=>{
+  assert.deepEqual(summary(paths),[
+    ["os.remove(ROOT / Path('/other'))",'write'],
+    ['(ROOT / OVERRIDE).is_file()','read',id('OVERRIDE::file')],
+    ["ROOT.joinpath(OVERRIDE, 'child').touch()",'write',id('OVERRIDE::directory')],
+    ['os.path.isfile(os.path.join(RAW_ROOT, RAW))','read',id('RAW::file')],
+    ["(ROOT / 'relative').touch()",'write',id('ROOT::directory')],
+    ["os.remove(ROOT / '../outside')",'write']
+  ])
+}))
+
+test('bound Path method aliases keep their receiver and point inside the invoking expression',()=>inspect(`
+from pathlib import Path
+RECORD = Path('record')
+NEXT = Path('next')
+def operate():
+    create = RECORD.touch
+    inspect = RECORD.stat
+    publish = RECORD.replace
+    create()
+    inspect()
+    publish(NEXT)
+def shadow():
+    create = RECORD.touch
+    create = callback
+    create()
+`,({paths})=>{
+  const source = id('RECORD::file')
+  assert.deepEqual(summary(paths),[
+    ['create()','write',source],['inspect()','read',source],
+    ['publish(NEXT)','write',source],['publish(NEXT)','write',id('NEXT::file')]
+  ])
+  assert(paths.every(u=>u.evidence.argumentSite.line===u.site.line))
+}))
+
+test('synthetic review of one rename operand cannot approve the other operand or survive a type change',()=>{
+  const source = `
+from pathlib import Path
+ORIGINAL = Path('first')
+NEW = Path('second')
+def migrate():
+    ORIGINAL.is_file()
+    ORIGINAL.rename(NEW)
+`
+  return inspect(source,async ({paths,factsSha},{ask,scan,write})=>{
+    const [from,to] = at(paths,'ORIGINAL.rename(NEW)')
+    assert.notEqual(from.id,to.id)
+    const decision = {id:to.id,binding:id('NEW::file'),kind:'write',rationale:'Check the destination of a synthetic rename.'}
+    const effects = (view='confirmed')=>ask('effects',{start:'migrate',kind:'write',view})
+    assert.equal((await effects()).total,0)
+    await assert.rejects(ask('uncertainty resolve',decision,'ai'),{code:'HUMAN_REQUIRED'})
+    await ask('uncertainty resolve',decision)
+    assert.deepEqual((await effects()).items.map(x=>[x.binding,x.assumptions]),[[decision.binding,[to.id]]])
+    assert.equal(factsSha,(await scan()).factsSha)
+    assert.equal((await effects('possible')).items.some(x=>x.binding===id('ORIGINAL::file')),true)
+    write({[file]:source.replace('is_file','is_dir')})
+    const next = await scan()
+    assert.equal((await effects()).total,0)
+    assert.equal(next.factsSha,(await scan(true)).factsSha)
+    assert.deepEqual(at(next.paths,'ORIGINAL.rename(NEW)').flatMap(x=>x.evidence.flow.targets),
+      [id('ORIGINAL::directory'),id('NEW::directory')])
+    write({[file]:source})
+    await scan()
+    assert.equal((await effects()).total,0)
+  })
+})
+
+test('only a single path wrapper preserves the constructor input when locating a future stream',()=>inspect(`
+from pathlib import Path
+from os import fspath, remove
+def prepare(p): remove(p)
+def unrelated(p): remove(p)
+class One:
+    def __init__(self, x):
+        prepare(fspath(x))
+        self.storage = Path(x).open("r")
+class Two:
+    def __init__(self, x):
+        unrelated(x)
+        self.storage = Path(x, "item").open("r")
+`,({paths})=>{
+  assert.deepEqual(summary(paths),[
+    ['remove(p)','write',id('One.storage')],['remove(p)','write']
+  ])
 }))
