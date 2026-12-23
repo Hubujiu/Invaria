@@ -4,6 +4,8 @@
 
 ## 版本固定后的独立验证
 
+[按入口查看证据和两份判断](gate/evidence/release-holdout/report.html) · [逐项原始计分](gate/evidence/release-holdout/counts.json)
+
 [最后一组的计划、原始判断、路径与复现命令](gate/evidence/release-holdout/METHODS.md)与下方四批分开保存。引擎 `6f025f1` 冻结后，另取 4 个未参与前四批的仓库，分别用 Go、Java、JavaScript 和 Python 实现。在每个容器类中预先指定一个状态字段，按原枚举规则取得 47 个入口。两名分析者各自阅读固定文件，预测封存后才将判断并入计分。没有为这些样本修改引擎。
 
 | 方向 | 正例 | 静态确认 | 仅候选 | 未覆盖 | 负例 | 完整排除的负例 |
