@@ -8,6 +8,7 @@ import { projectedWrites } from './import-writes.mjs'
 import { inputCoverage } from './input-coverage.mjs'
 import { resultInputs, markReturnGaps } from './result-inputs.mjs'
 import { composePath, losesRoot, pathOrigins } from './path-origin.mjs'
+import { pathRoles } from './path-roles.mjs'
 import { defaultInputs } from './default-inputs.mjs'
 
 // A value graph and a call graph answer different questions. A function
@@ -26,7 +27,8 @@ const sourceId = value=>value.symbol ?? value.registry ?? value.result ?? value.
 const useGuards = ({guards,sourceGuards})=>sourceGuards ? [...(guards ?? []),...sourceGuards] : guards
 // A path constructed relative to a directory does not identify a single
 // file in that directory. Preserve the weaker identity through all hops.
-const pathKind = (left,right)=>left==='directory' || right==='directory' ? 'directory' : left ?? right
+const pathKind = (left,right)=>left==='directory' || right==='directory' ? 'directory' :
+  left==='path' ? right ?? left : left ?? right
 
 // Frameworks can consume values through implicit protocols. Let an
 // explicit consumption select a registered body without treating every
@@ -308,6 +310,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
           continue
         }
         const s = symbols.get(id)
+        if (kind==='path') { origins.add(id); continue }
         if (paths && losesRoot(current.pathRelation)) { origins.add(id); continue }
         // A path can name the same file as a stored handle. Passing the
         // path supplies neither the handle itself nor its parent directory.
@@ -482,8 +485,9 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       evidence,providers.map(signature),ids.map(signature),
       ...(gaps.length ? ['input-gaps',gaps.map(identity)] : []),
       truncated || providers.length>128 ? (allFiles ??= digest([...files].sort(([a],[b])=>compare(a,b)))) : null])
+    const resourceKind = domain && pathKind(pathKind(domain,value.resourceKind),ids.length ? undefined : projectedGap)
     const result = {role,open:true,targets:ids,origins:providers.slice(0,128),digest:proof,steps,
-      ...(domain && {resourceKind:pathKind(pathKind(domain,value.resourceKind),!ids.length && projectedGap)}),
+      ...(resourceKind && resourceKind!=='path' && {resourceKind}),
       ...(operand && {operand}),...(paths && paths.fields()),
       ...(paths && value.pathRelation && {pathRelation:value.pathRelation}),
       ...(consumption && {consumption}),...(awaited && {consumption:'await'}),
@@ -583,9 +587,11 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     } else if (flow) u.evidence.flow = flow
   }
   project=resultInputs({calls,parameters,results,symbols,linkedArguments,signature,resolve,point,slot,pathKind,follow})
+  const withRoles = pathRoles(operations,resolve,point,signature)
+  const operationFlow = row=>project.operand(row) ??
+    follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards)
   for (const {row,plugin} of operations) {
-    const selected=project.operand(row)
-    let flow=selected ?? follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards)
+    let flow=withRoles(row,operationFlow)
     if (losesRoot(flow.pathRelation)) {
       const gap={...siteOf(row.operation.argumentSite ?? row),from:row.from,owner:row.from,kind:'path'}
       flow={...flow,inputGaps:[gap,...(flow.inputGaps ?? [])].slice(0,16),

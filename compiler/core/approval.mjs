@@ -30,6 +30,12 @@ export function locationKind(s) {
   return s?.location?.kind ?? (s?.slot?.kind==='file' ? 'file' : undefined)
 }
 
+// A path operand without an established type may refer to either kind of
+// storage. A child expression still designates its enclosing directory.
+export function openPath(flow) {
+  return flow?.operand?.object==='path' && !flow.pathRelation && flow.resourceKind!=='directory'
+}
+
 // A decision covers an operation, not one invocation of a shared helper.
 // Omitting an independently supplied input would erase that caller's open
 // question and could produce a false negative in both policy and queries.
@@ -90,7 +96,10 @@ export function accountsForOperation(u,status,extra,symbols) {
   if (extra.calls?.length || !extra.accesses?.length) return false
   const receivers = flow.targets.map(id=>symbols.get(id))
   const kinds = new Set(receivers.map(locationKind).filter(Boolean))
-  if (!kinds.size && flow.resourceKind) kinds.add(flow.resourceKind)
+  if (!kinds.size && openPath(flow)) {
+    kinds.add('file')
+    kinds.add('directory')
+  } else if (!kinds.size && flow.resourceKind) kinds.add(flow.resourceKind)
   // A known memory operation cannot be satisfied by file I/O alone. An
   // unknown alias, a provisional slot or an incomplete search cannot make
   // that distinction. A shortened evidence preview still has all targets.

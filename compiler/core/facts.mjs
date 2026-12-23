@@ -365,6 +365,11 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid(step.kind==='receiver',id + ': value operation requires a receiver')
     const {kind,method,certainty,argumentSite,resourceKind,previous,operand} = step.operation
     checkArgument(step,argumentSite)
+    if (resourceKind==='path') invalid(operand?.object==='path' && argumentSite && certainty==='open',
+      id+': an untyped path needs an open operand')
+    if (step.operation.transfersEntry) invalid(operand?.object==='path' && operand.action==='node' &&
+      ['source','destination'].includes(operand.role) && certainty==='open' && kind==='write' && argumentSite && resourceKind,
+      id+': an entry transfer needs a source or destination path write')
     if (operand) invalid(!previous && (operand.object!=='file' ||
       !['entries','subtree','ancestors'].includes(operand.action)),
     id+': incompatible filesystem operation')

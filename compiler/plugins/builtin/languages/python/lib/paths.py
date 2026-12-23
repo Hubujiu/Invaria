@@ -439,10 +439,11 @@ def observe(flow, node):
             if options and options[0][1]:
                 source, value = options[0]
         spec = operand(flow.scope,node,method,'path' if untyped_path else domain,role)
+        transfer = dict(transfersEntry=True) if role and untyped_path and method != 'shutil.move' else {}
         for action in actions:
             flow.uses.operation(node,value,action,method,producer=source,
                                 operand=spec,
-                                resourceKind=value.get('resourceKind',domain),argumentSite=flow.at(site))
+                                resourceKind=value.get('resourceKind',domain),argumentSite=flow.at(site),**transfer)
 
     roles = ('source','destination')
     for index,endpoint in enumerate(explicit(flow,node,name)):
@@ -465,3 +466,7 @@ def observe(flow, node):
             # root even when the entry being inspected has no known type.
             if kind := (flow.value(path) or {}).get('resourceKind'):
                 emit(path,kind,(action,),method,role,True)
+            elif action == 'write':
+                # A move of unknown type can affect either a file or a
+                # directory. Do not turn a path argument into a memory write.
+                emit(path,'path',(action,),method,role,True)

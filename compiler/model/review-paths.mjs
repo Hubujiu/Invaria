@@ -1,4 +1,4 @@
-import { locationKind } from '../core/approval.mjs'
+import { locationKind, openPath } from '../core/approval.mjs'
 import { staticCandidates } from '../core/facts.mjs'
 import { group, unique } from '../core/util.mjs'
 import { effectKernel } from './effects.mjs'
@@ -32,6 +32,7 @@ function openOperation(facts,u) {
   const input = flow?.parameter || flow?.unboundInputs || u.subject.parameter
   if (flow?.targets.length && !input) return
   const write = u.subject.kind==='access' && u.subject.effectBound==='may-write'
+  if (write && openPath(flow)) return 'path'
   if (write && flow?.resourceKind) return flow.resourceKind
   // Only an observed write or a modeled mutating method establishes a
   // memory operation. The spelling of an arbitrary method is insufficient.
@@ -77,7 +78,8 @@ function entryVisibility(facts,{home,symbols,byBinding,databaseEntities},sites) 
   }
   function includes(file,entity,kind) {
     const group = runtime.get(file), {groups,shared,domain} = visible.get(entity)
-    return (kind==='call' || domain===kind) && (shared || !group || groups.has(undefined) || groups.has(group))
+    const compatible = kind==='call' || domain===kind || kind==='path' && ['file','directory'].includes(domain)
+    return compatible && (shared || !group || groups.has(undefined) || groups.has(group))
   }
   return {observe,contact,includes}
 }

@@ -64,7 +64,8 @@ const transfer = choice('argument','default','store','result','invoke','receiver
 const transferFields = {...point,from:string,kind:transfer,to:string,index:{anyOf:[slot,string]},declared:boolean}
 const valueOperation = object({kind:choice('read','write'),method:string,certainty:choice('direct','open'),
   previous:object({...point,expression:{...string,maxLength:360}},[...Object.keys(point),'expression']),
-  expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,resourceKind,operand},['kind','method','certainty'])
+  expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,
+  resourceKind:choice('file','directory','path'),operand,transfersEntry:{const:true}},['kind','method','certainty'])
 const memberGuard = object({owner:string,imported:{const:true},operator:string,protocol:string,
   members:{...list(string),minItems:1,maxItems:16,uniqueItems:true}},['owner','members'])
 const guardsOfMember = {...list(memberGuard),minItems:1,maxItems:16,uniqueItems:true}
@@ -91,6 +92,8 @@ const flow = object({
     [...Object.keys(point),'from','to'])),minItems:1,maxItems:64},
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
   consumption:choice(...resumptions,'any','await'),resourceKind,operand,pathRelation,
+  pathUses:{...list(object({...point,from:string,method:string,object:resourceKind},
+    [...Object.keys(point),'from','method','object'])),maxItems:16},pathUseCount:integer,
   paths:{...list(object({target:string,relation:evaluatedPath},['target','relation'])),maxItems:384,uniqueItems:true},
   parameter:object({owner:string,index:transferFields.index,resourceKind},['owner','index']),unboundInputs:{const:true},
   inputGaps,inputGapCount:integer,

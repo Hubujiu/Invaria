@@ -225,6 +225,7 @@ export function filesystem(ts,ast,bindings,resolve,location) {
       const [kind,domain] = effect.split('-')
       emit(value ?? {literal:true},{kind,method:ref.method,certainty:'open',expression:call.getText().slice(0,360),
         operand:operand(ref.method,call.arguments,index,spec.effects.length>1),
+        ...(['rename','renameSync'].includes(ref.method) && {transfersEntry:true}),
         resourceKind:domain ?? 'file',argumentSite:location(arg)},n)
       found = true
     }

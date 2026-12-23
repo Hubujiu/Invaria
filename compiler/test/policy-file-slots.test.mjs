@@ -92,24 +92,35 @@ test('A directory, an in-memory field and another owner cannot stand in for a sh
 const folder='out'
 export function directory(){fs.mkdirSync(folder)}
 export function mkdir(input:string){fs.mkdirSync(input)}`,
-  'src/work.go':'package test\nimport "os"\nfunc Remove(input string){os.Remove(input)}\nfunc Create(input string){os.Mkdir(input,0)}',
+  'src/work.go':`package test
+import "os"
+func Remove(input string){os.Remove(input)}
+func Save(input string){os.WriteFile(input,nil,0600)}
+func Create(input string){os.Mkdir(input,0)}`,
   'src/worker.py':"def do_write(path): open(path,'w')",
   'src/Other.java':'import java.nio.file.Path; class Other {Path target; void remote(){}}',
   'invaria.json':{modules:{core:[file,client,'src/work.go','src/worker.py'],external:'src/Other.java'},entities:{
-    red, blue:entity(slot('blue'),'write','mkdir','Remove','Create','do_write'),
+    red, blue:entity(slot('blue'),'write','mkdir','Remove','Save','Create','do_write'),
     count:entity(slot('count'),'local'),folder:entity(client+'#folder::directory','directory'),
     remote:{...entity('src/Other.java#Other.target','remote'),owner:'external'}
   }}
 },async({model,view,full})=>{
   const m=await model()
   assert(!m.diagnostics.some(d=>['ENTRY_SCOPE','OWNER_WRITE','BINDING','ENTRY'].includes(d.rule)))
-  for(const name of [start,'src/work.go#Remove','src/worker.py#do_write']){
+  for(const name of [start,'src/work.go#Save','src/worker.py#do_write']){
     const u=pending(m,name)
     blocked(u,'red')
     assert.equal(u.evidence.flow.resourceKind,'file')
     assert(rule(m,'red').assumptions.includes(u.id))
     for(const e of ['blue','count','folder','remote']) assert(!rule(m,e).assumptions.includes(u.id))
   }
+  // os.Remove accepts a file or an empty directory (go.dev/pkg/os/#Remove).
+  // Neither a memory field nor an unrelated owner is a compatible path.
+  const remove=pending(m,'src/work.go#Remove')
+  assert.deepEqual(remove.evidence.flow.operand,{object:'path',action:'node'})
+  blocked(remove,'folder','red')
+  for(const e of ['folder','red']) assert(rule(m,e).assumptions.includes(remove.id))
+  for(const e of ['blue','count','remote']) assert(!rule(m,e).assumptions.includes(remove.id))
   for(const name of [client+'#mkdir','src/work.go#Create']){
     const u=pending(m,name)
     blocked(u,'folder')
