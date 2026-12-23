@@ -13,6 +13,7 @@ import { filesystem } from './filesystem.mjs'
 import { capturedContainers } from './captures.mjs'
 import { deferredScopes } from './deferred.mjs'
 import { classifyValues } from './value-kinds.mjs'
+import { branchArguments } from './branch-arguments.mjs'
 
 export const manifest = {
   id:'lang-ecmascript', kind:'language', version:'3.0.0', optionsKey:'ecmascript',
@@ -227,6 +228,7 @@ function analyze(file,{ts,program,checker},paths,options) {
 
   function edge(n,from,ref,kind,method) {
     const site = { ...location(n),from }
+    if (kind==='call') branches.call(n,from,ref.target,!!ref.targetFile)
     if (ref.targetFile) {
       ir.consumers.push({ ...site,key:'source:' + ref.target,targetFile:ref.targetFile,kind,
         ...(method && {method,requiresOperation:true,expression:n.getText().slice(0,360)}) })
@@ -326,7 +328,8 @@ function analyze(file,{ts,program,checker},paths,options) {
   const captures = capturedContainers(ts,sf,ast,locals,declarations,bindings,location,ids)
   const files = filesystem(ts,ast,bindings,resolve,location)
   classifyValues(ts,ast,files,declarations,fields)
-  const flow = transfers(ts,ast,{shape,declarations,location,resolve,staticOperation:operationAt,fields,files,captures})
+  const branches = branchArguments(ts,ast,{declarations,location,position,module})
+  const flow = transfers(ts,ast,{shape,declarations,location,resolve,staticOperation:operationAt,fields,files,captures,branches})
   const accessor = fields && propertyDispatch(ts,ast,{classes,fields,declarations,flag,flow,location})
   for (const row of dispatch) flow.rows.push(row)
   if (fields) for (const slot of fields.slots) ir.symbols.push(slot)
@@ -347,6 +350,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     const construction = candidate && ts.isNewExpression(n)
     if (construction) flag(n,'dynamic-dispatch',from,'Construction may evaluate instance fields')
     const initializer = ts.isPropertyDeclaration(n) && deferred.scopes.get(n.initializer)
+    branches.visit(n,from)
     const fileOperation = flow.visit(n,initializer || from,candidate)
     accessor?.(n,initializer || from)
     if (fields?.slots.length) fields.visit(n,from)
@@ -369,6 +373,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     }
   }
   if (flow.rows.length) ir.syntax.flow = flow.rows
+  branches.finish(ir.syntax)
   ir.dependencies = [...dependencies]
   return ir
 }

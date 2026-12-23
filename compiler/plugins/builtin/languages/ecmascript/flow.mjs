@@ -6,7 +6,7 @@ import { returning } from './return-guards.mjs'
 // Emit value origins using the same lexical bindings as calls. Looking up
 // a member is distinct from invoking its receiver. Only the linker knows
 // whether an imported name and its actual provider coincide.
-export function transfers(ts,ast,{shape,declarations,location,resolve,staticOperation,fields,files,captures}) {
+export function transfers(ts,ast,{shape,declarations,location,resolve,staticOperation,fields,files,captures,branches}) {
   const {unwrap,outer,member,symbol,constant,literal,fn,write,reassigned} = ast
   const rows = [], boundaries = new WeakSet()
   const states = new Set([...declarations.values()].filter(d=>d.kind==='state').map(d=>d.id))
@@ -319,7 +319,10 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       if (invocation) {
         emit(n,from,'invoke',target)
         fields?.invoked.add(n)
-        if (target.declared) boundaries.add(n)
+        if (target.declared) {
+          boundaries.add(n)
+          branches.invocation(n,from,target.symbol)
+        }
       }
       // A chained lookup and the operation on its result have separate
       // receivers. Neither site can borrow the other's method contract.
