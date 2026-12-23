@@ -1,11 +1,13 @@
 import { framework, calls, literal, method, declarations, databaseName } from './lift.mjs'
+import { checkPythonClient, indexPythonWrites } from './sqlite-python.mjs'
 
-function client(id, language, module, constructor, terminals) {
-  return framework(id,[language],({anchors},out) => {
-    for (const a of calls(anchors)) {
+function client(id, language, module, constructor, terminals, inspect) {
+  return framework(id,[language],(input,out) => {
+    const check = inspect?.(input)
+    for (const a of calls(input.anchors)) {
       if (a.module !== module || a.targetFile) continue
       const [first,...chain] = a.chain
-      if (first.name !== constructor) continue
+      if (first.name !== constructor || check && !check(a,out)) continue
       const database = literal(first.args?.[0])
       const verb = method(a)
       const prepared = chain.length===2 && chain[0].name==='prepare'
@@ -21,7 +23,8 @@ function client(id, language, module, constructor, terminals) {
   },{imports:[module]})
 }
 export const node = client('fw-node-sqlite','lang-ecmascript','node:sqlite','DatabaseSync',['exec','get','all','run','iterate'])
-export const py = client('fw-py-sqlite','lang-python','sqlite3','connect',['execute','executemany','executescript'])
+export const py = client('fw-py-sqlite','lang-python','sqlite3','connect',['execute','executemany','executescript'],checkPythonClient)
+py.indexDeclarations = indexPythonWrites
 
 const builders = {
   kysely:{ modules:['kysely','kysely-node-sqlite'], factory:['Kysely'], terminals:['execute','executeTakeFirst','executeTakeFirstOrThrow'] },

@@ -356,6 +356,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             if isinstance(n,(ast.Attribute,ast.Name,ast.Call)) and depth<12:
                 return {**self.shape(n,depth+1),'kind':'binding'}
             result = dict(kind='dynamic',expr=src.expr(n)[:200])
+            if isinstance(n,ast.Starred):
+                result['spread'] = True
             if (depth<12 and isinstance(n,ast.BoolOp) and isinstance(n.op,ast.Or)
                     and isinstance(n.values[-1],ast.Attribute)):
                 # A fallback is a possible input, not the resolved value.
