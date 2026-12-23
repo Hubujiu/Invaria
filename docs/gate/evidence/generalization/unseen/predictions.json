@@ -1,0 +1,6716 @@
+{
+  "version": 3,
+  "projects": [
+    {
+      "group": "resources",
+      "repo": "piskvorky/sqlitedict",
+      "rev": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+      "lang": "py",
+      "cohort": "unseen",
+      "inputs": "ee00a4063637376b3eceb74fbf475d7565dfe36d3adc7986e27b66e69e341dec",
+      "errors": [],
+      "rows": [
+        {
+          "site": 0,
+          "declaration": [
+            "sqlitedict.py",
+            148,
+            5,
+            "SqliteDict.__init__"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 19,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                189,
+                9,
+                "SqliteDict.in_temp"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  190,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                196,
+                9,
+                "SqliteDict.flag"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  223,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                211,
+                9,
+                "SqliteDict.tablename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  224,
+                  16,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                207,
+                9,
+                "SqliteDict.filename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  224,
+                  64,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                213,
+                9,
+                "SqliteDict.autocommit"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  222,
+                  21,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  237,
+                  24,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                214,
+                9,
+                "SqliteDict.journal_mode"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  222,
+                  21,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  238,
+                  26,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                219,
+                9,
+                "SqliteDict._outer_stack"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  222,
+                  21,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  239,
+                  25,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 1,
+          "declaration": [
+            "sqlitedict.py",
+            242,
+            5,
+            "SqliteDict.__enter__"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 4,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  243,
+                  41,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  244,
+                  13,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                207,
+                9,
+                "SqliteDict.filename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  244,
+                  25,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  236,
+                  13,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                213,
+                9,
+                "SqliteDict.autocommit"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  244,
+                  25,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  237,
+                  24,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                214,
+                9,
+                "SqliteDict.journal_mode"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  244,
+                  25,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  238,
+                  26,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                219,
+                9,
+                "SqliteDict._outer_stack"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  244,
+                  25,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  239,
+                  25,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 2,
+          "declaration": [
+            "sqlitedict.py",
+            247,
+            5,
+            "SqliteDict.__exit__"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  248,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  384,
+                  38,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  248,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  392,
+                  13,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                189,
+                9,
+                "SqliteDict.in_temp"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  248,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  393,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "sqlitedict.py",
+                207,
+                9,
+                "SqliteDict.filename::file"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  248,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  395,
+                  17,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                207,
+                9,
+                "SqliteDict.filename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  248,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  395,
+                  27,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 3,
+          "declaration": [
+            "sqlitedict.py",
+            250,
+            5,
+            "SqliteDict.__str__"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                207,
+                9,
+                "SqliteDict.filename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  251,
+                  36,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 4,
+          "declaration": [
+            "sqlitedict.py",
+            253,
+            5,
+            "SqliteDict.__repr__"
+          ],
+          "confirmed": [],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 5,
+          "declaration": [
+            "sqlitedict.py",
+            256,
+            5,
+            "SqliteDict.__len__"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 2,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                211,
+                9,
+                "SqliteDict.tablename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  262,
+                  49,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 6,
+          "declaration": [
+            "sqlitedict.py",
+            266,
+            5,
+            "SqliteDict.__bool__"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 2,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                211,
+                9,
+                "SqliteDict.tablename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  268,
+                  51,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 7,
+          "declaration": [
+            "sqlitedict.py",
+            273,
+            5,
+            "SqliteDict.iterkeys"
+          ],
+          "confirmed": [],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 8,
+          "declaration": [
+            "sqlitedict.py",
+            278,
+            5,
+            "SqliteDict.itervalues"
+          ],
+          "confirmed": [],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 9,
+          "declaration": [
+            "sqlitedict.py",
+            283,
+            5,
+            "SqliteDict.iteritems"
+          ],
+          "confirmed": [],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 10,
+          "declaration": [
+            "sqlitedict.py",
+            288,
+            5,
+            "SqliteDict.keys"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 11,
+          "declaration": [
+            "sqlitedict.py",
+            291,
+            5,
+            "SqliteDict.values"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 12,
+          "declaration": [
+            "sqlitedict.py",
+            294,
+            5,
+            "SqliteDict.items"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 13,
+          "declaration": [
+            "sqlitedict.py",
+            297,
+            5,
+            "SqliteDict.__contains__"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 4,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                211,
+                9,
+                "SqliteDict.tablename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  298,
+                  57,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                217,
+                9,
+                "SqliteDict.encode_key"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  299,
+                  48,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 14,
+          "declaration": [
+            "sqlitedict.py",
+            301,
+            5,
+            "SqliteDict.__getitem__"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 7,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                211,
+                9,
+                "SqliteDict.tablename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  302,
+                  61,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                217,
+                9,
+                "SqliteDict.encode_key"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  303,
+                  48,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                216,
+                9,
+                "SqliteDict.decode"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  306,
+                  16,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 15,
+          "declaration": [
+            "sqlitedict.py",
+            308,
+            5,
+            "SqliteDict.__setitem__"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 9,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                196,
+                9,
+                "SqliteDict.flag"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  309,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                211,
+                9,
+                "SqliteDict.tablename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  312,
+                  68,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                217,
+                9,
+                "SqliteDict.encode_key"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  313,
+                  38,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                215,
+                9,
+                "SqliteDict.encode"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  313,
+                  60,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                213,
+                9,
+                "SqliteDict.autocommit"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  314,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  315,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  377,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 16,
+          "declaration": [
+            "sqlitedict.py",
+            317,
+            5,
+            "SqliteDict.__delitem__"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 9,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                196,
+                9,
+                "SqliteDict.flag"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  318,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                211,
+                9,
+                "SqliteDict.tablename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  323,
+                  55,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                217,
+                9,
+                "SqliteDict.encode_key"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  324,
+                  38,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                213,
+                9,
+                "SqliteDict.autocommit"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  325,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  326,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  377,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 17,
+          "declaration": [
+            "sqlitedict.py",
+            328,
+            5,
+            "SqliteDict.update"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 11,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                196,
+                9,
+                "SqliteDict.flag"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  329,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                217,
+                9,
+                "SqliteDict.encode_key"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  336,
+                  19,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                215,
+                9,
+                "SqliteDict.encode"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  336,
+                  39,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                211,
+                9,
+                "SqliteDict.tablename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  338,
+                  73,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                213,
+                9,
+                "SqliteDict.autocommit"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  342,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  343,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  377,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 18,
+          "declaration": [
+            "sqlitedict.py",
+            345,
+            5,
+            "SqliteDict.__iter__"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 19,
+          "declaration": [
+            "sqlitedict.py",
+            348,
+            5,
+            "SqliteDict.clear"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 5,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                196,
+                9,
+                "SqliteDict.flag"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  349,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                211,
+                9,
+                "SqliteDict.tablename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  353,
+                  43,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 20,
+          "declaration": [
+            "sqlitedict.py",
+            359,
+            5,
+            "SqliteDict.get_tablenames"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 4,
+          "possible": []
+        },
+        {
+          "site": 21,
+          "declaration": [
+            "sqlitedict.py",
+            370,
+            5,
+            "SqliteDict.commit"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 2,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  377,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 22,
+          "declaration": [
+            "sqlitedict.py",
+            381,
+            5,
+            "SqliteDict.close"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 11,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  384,
+                  38,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  392,
+                  13,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                189,
+                9,
+                "SqliteDict.in_temp"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  393,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "sqlitedict.py",
+                207,
+                9,
+                "SqliteDict.filename::file"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  395,
+                  17,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                207,
+                9,
+                "SqliteDict.filename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  395,
+                  27,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 23,
+          "declaration": [
+            "sqlitedict.py",
+            399,
+            5,
+            "SqliteDict.terminate"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 12,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                196,
+                9,
+                "SqliteDict.flag"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  401,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                207,
+                9,
+                "SqliteDict.filename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  406,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "sqlitedict.py",
+                207,
+                9,
+                "SqliteDict.filename::file"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  412,
+                  17,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  404,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  384,
+                  38,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  404,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  392,
+                  13,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                189,
+                9,
+                "SqliteDict.in_temp"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  404,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  393,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 24,
+          "declaration": [
+            "sqlitedict.py",
+            416,
+            5,
+            "SqliteDict.__del__"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  419,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  384,
+                  38,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "sqlitedict.py",
+                222,
+                9,
+                "SqliteDict.conn"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  419,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  392,
+                  13,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                189,
+                9,
+                "SqliteDict.in_temp"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  419,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  393,
+                  12,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "sqlitedict.py",
+                207,
+                9,
+                "SqliteDict.filename::file"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  419,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  395,
+                  17,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "sqlitedict.py",
+                207,
+                9,
+                "SqliteDict.filename"
+              ],
+              "path": [
+                [
+                  "sqlitedict.py",
+                  419,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "sqlitedict.py",
+                  395,
+                  27,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "resources",
+      "repo": "sindresorhus/emittery",
+      "rev": "01326449864d598fa13e94f14d106516332326cc",
+      "lang": "js",
+      "cohort": "unseen",
+      "inputs": "aa9c1353c16730cfb56ea28a6c0441e31c8c6966f5f7d255ade1920f5c333576",
+      "errors": [],
+      "rows": [
+        {
+          "site": 0,
+          "declaration": [
+            "index.js",
+            420,
+            2,
+            "mixin"
+          ],
+          "confirmed": [],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 1,
+          "declaration": [
+            "index.js",
+            468,
+            2,
+            "isDebugEnabled"
+          ],
+          "confirmed": [],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 2,
+          "declaration": [
+            "index.js",
+            481,
+            2,
+            "isDebugEnabled"
+          ],
+          "confirmed": [],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 3,
+          "declaration": [
+            "index.js",
+            485,
+            2,
+            "<callback>"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 4,
+          "declaration": [
+            "index.js",
+            589,
+            2,
+            "logIfDebugEnabled"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 5,
+          "declaration": [
+            "index.js",
+            595,
+            2,
+            "on"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  604,
+                  45,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 32,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  622,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  566,
+                  25,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                1014,
+                9,
+                "init@1.lifecycle"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  604,
+                  21,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  347,
+                  5,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  303,
+                  19,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                1014,
+                9,
+                "init@1.lifecycle"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  604,
+                  21,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  347,
+                  5,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  305,
+                  3,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                417,
+                2,
+                "Emittery.private:metaEventsAllowed"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  615,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  551,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  522,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                418,
+                2,
+                "Emittery.private:metaEventsPermitted"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  615,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  551,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  523,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 6,
+          "declaration": [
+            "index.js",
+            637,
+            2,
+            "off"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  656,
+                  39,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 25,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                1014,
+                9,
+                "init@1.lifecycle"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  656,
+                  15,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  347,
+                  5,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  303,
+                  19,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                1014,
+                9,
+                "init@1.lifecycle"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  656,
+                  15,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  347,
+                  5,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  305,
+                  3,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                417,
+                2,
+                "Emittery.private:metaEventsAllowed"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  671,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  551,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  522,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                418,
+                2,
+                "Emittery.private:metaEventsPermitted"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  671,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  551,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  523,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 7,
+          "declaration": [
+            "index.js",
+            686,
+            2,
+            "once"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 10,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  744,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  604,
+                  45,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                1014,
+                9,
+                "init@1.lifecycle"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  744,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  604,
+                  21,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  347,
+                  5,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  303,
+                  19,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                1014,
+                9,
+                "init@1.lifecycle"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  744,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  604,
+                  21,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  347,
+                  5,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  305,
+                  3,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                417,
+                2,
+                "Emittery.private:metaEventsAllowed"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  744,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  615,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  551,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  522,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                418,
+                2,
+                "Emittery.private:metaEventsPermitted"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  744,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  615,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  551,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  523,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 8,
+          "declaration": [
+            "index.js",
+            779,
+            2,
+            "events"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  785,
+                  19,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 11,
+          "possible": [
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                417,
+                2,
+                "Emittery.private:metaEventsAllowed"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  785,
+                  10,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  178,
+                  24,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  36,
+                  3,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  26,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  884,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  904,
+                  3,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  522,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                418,
+                2,
+                "Emittery.private:metaEventsPermitted"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  785,
+                  10,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  178,
+                  24,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  36,
+                  3,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  26,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  884,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  904,
+                  3,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  523,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 9,
+          "declaration": [
+            "index.js",
+            788,
+            2,
+            "emit"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  798,
+                  20,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 15,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                417,
+                2,
+                "Emittery.private:metaEventsAllowed"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  790,
+                  3,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  537,
+                  7,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                418,
+                2,
+                "Emittery.private:metaEventsPermitted"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  790,
+                  3,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  537,
+                  40,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                418,
+                2,
+                "Emittery.private:metaEventsPermitted"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  790,
+                  3,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  541,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 10,
+          "declaration": [
+            "index.js",
+            837,
+            2,
+            "emitSerial"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  847,
+                  20,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 14,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                417,
+                2,
+                "Emittery.private:metaEventsAllowed"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  839,
+                  3,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  537,
+                  7,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                418,
+                2,
+                "Emittery.private:metaEventsPermitted"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  839,
+                  3,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  537,
+                  40,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                418,
+                2,
+                "Emittery.private:metaEventsPermitted"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  839,
+                  3,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  541,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 11,
+          "declaration": [
+            "index.js",
+            870,
+            2,
+            "onAny"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 12,
+          "possible": [
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                417,
+                2,
+                "Emittery.private:metaEventsAllowed"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  878,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  522,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                418,
+                2,
+                "Emittery.private:metaEventsPermitted"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  878,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  523,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 12,
+          "declaration": [
+            "index.js",
+            892,
+            2,
+            "anyEvent"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  893,
+                  19,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 11,
+          "possible": [
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                417,
+                2,
+                "Emittery.private:metaEventsAllowed"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  893,
+                  10,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  178,
+                  24,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  36,
+                  3,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  26,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  884,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  904,
+                  3,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  522,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                418,
+                2,
+                "Emittery.private:metaEventsPermitted"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  893,
+                  10,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  178,
+                  24,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  36,
+                  3,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  26,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  884,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  904,
+                  3,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  523,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 13,
+          "declaration": [
+            "index.js",
+            896,
+            2,
+            "offAny"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 3,
+          "possible": [
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                417,
+                2,
+                "Emittery.private:metaEventsAllowed"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  904,
+                  3,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  522,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                418,
+                2,
+                "Emittery.private:metaEventsPermitted"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  904,
+                  3,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  523,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 14,
+          "declaration": [
+            "index.js",
+            909,
+            2,
+            "clearListeners"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  921,
+                  25,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 10,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  921,
+                  3,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  274,
+                  10,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  568,
+                  45,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                1014,
+                9,
+                "init@1.lifecycle"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  921,
+                  3,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  274,
+                  10,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  940,
+                  8,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  303,
+                  19,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                1014,
+                9,
+                "init@1.lifecycle"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  921,
+                  3,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  274,
+                  10,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  940,
+                  8,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  305,
+                  3,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                417,
+                2,
+                "Emittery.private:metaEventsAllowed"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  921,
+                  3,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  274,
+                  10,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  579,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  551,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  522,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                418,
+                2,
+                "Emittery.private:metaEventsPermitted"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  921,
+                  3,
+                  "call",
+                  "static"
+                ],
+                [
+                  "index.js",
+                  274,
+                  10,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  579,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  551,
+                  4,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "index.js",
+                  523,
+                  3,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 15,
+          "declaration": [
+            "index.js",
+            997,
+            2,
+            "init"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  1008,
+                  24,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 9,
+          "possible": [
+            {
+              "kind": "write",
+              "target": [
+                "index.js",
+                1014,
+                9,
+                "init@1.lifecycle"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  1023,
+                  6,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 16,
+          "declaration": [
+            "index.js",
+            1042,
+            2,
+            "listenerCount"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  1049,
+                  22,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 9,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "index.js",
+                410,
+                2,
+                "Emittery.private:state"
+              ],
+              "path": [
+                [
+                  "index.js",
+                  1048,
+                  14,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 17,
+          "declaration": [
+            "index.js",
+            1074,
+            2,
+            "bindMethods"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 2,
+          "possible": []
+        }
+      ]
+    },
+    {
+      "group": "resources",
+      "repo": "cskr/pubsub",
+      "rev": "b6f7af9f0550bc1a689da94576eb8d08768e444c",
+      "lang": "go",
+      "cohort": "unseen",
+      "inputs": "03832c84d8e84a9f7cee9c700b4db9065fab8c3a327d6f137fd3fbbb052e5d84",
+      "errors": [],
+      "rows": [
+        {
+          "site": 0,
+          "declaration": [
+            "pubsub.go",
+            41,
+            1,
+            "New"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 1,
+          "declaration": [
+            "pubsub.go",
+            49,
+            1,
+            "Sub"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                29,
+                2,
+                "PubSub.capacity"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  50,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "pubsub.go",
+                  66,
+                  21,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                28,
+                2,
+                "PubSub.cmdChan"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  50,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "pubsub.go",
+                  67,
+                  2,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 2,
+          "declaration": [
+            "pubsub.go",
+            55,
+            1,
+            "SubOnce"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                29,
+                2,
+                "PubSub.capacity"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  56,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "pubsub.go",
+                  66,
+                  21,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                28,
+                2,
+                "PubSub.cmdChan"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  56,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "pubsub.go",
+                  67,
+                  2,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 3,
+          "declaration": [
+            "pubsub.go",
+            61,
+            1,
+            "SubOnceEach"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                29,
+                2,
+                "PubSub.capacity"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  62,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "pubsub.go",
+                  66,
+                  21,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                28,
+                2,
+                "PubSub.cmdChan"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  62,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "pubsub.go",
+                  67,
+                  2,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 4,
+          "declaration": [
+            "pubsub.go",
+            72,
+            1,
+            "AddSub"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                28,
+                2,
+                "PubSub.cmdChan"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  73,
+                  2,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 5,
+          "declaration": [
+            "pubsub.go",
+            78,
+            1,
+            "AddSubOnceEach"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                28,
+                2,
+                "PubSub.cmdChan"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  79,
+                  2,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 6,
+          "declaration": [
+            "pubsub.go",
+            83,
+            1,
+            "Pub"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                28,
+                2,
+                "PubSub.cmdChan"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  84,
+                  2,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 7,
+          "declaration": [
+            "pubsub.go",
+            89,
+            1,
+            "TryPub"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                28,
+                2,
+                "PubSub.cmdChan"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  90,
+                  2,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 8,
+          "declaration": [
+            "pubsub.go",
+            99,
+            1,
+            "Unsub"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                28,
+                2,
+                "PubSub.cmdChan"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  101,
+                  3,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 9,
+          "declaration": [
+            "pubsub.go",
+            111,
+            1,
+            "Close"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                28,
+                2,
+                "PubSub.cmdChan"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  112,
+                  2,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 10,
+          "declaration": [
+            "pubsub.go",
+            116,
+            1,
+            "Shutdown"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "pubsub.go",
+                28,
+                2,
+                "PubSub.cmdChan"
+              ],
+              "path": [
+                [
+                  "pubsub.go",
+                  117,
+                  2,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        }
+      ]
+    },
+    {
+      "group": "resources",
+      "repo": "natefinch/lumberjack",
+      "rev": "4cb27fcfbb0f35cb48c542c5ea80b7c1d18933d0",
+      "lang": "go",
+      "cohort": "unseen",
+      "inputs": "f234260449f5953e260017583a9d9ae674a5c02d15206e9b91c2c2dd543e4d58",
+      "errors": [],
+      "rows": [
+        {
+          "site": 0,
+          "declaration": [
+            "lumberjack.go",
+            135,
+            1,
+            "Write"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "lumberjack.go",
+                110,
+                2,
+                "Logger.size"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  152,
+                  5,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "lumberjack.go",
+                110,
+                2,
+                "Logger.size"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  159,
+                  2,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 14,
+          "possible": [
+            {
+              "kind": "write",
+              "target": [
+                "lumberjack.go",
+                111,
+                2,
+                "Logger.file"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  158,
+                  11,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "lumberjack.go",
+                87,
+                2,
+                "Logger.MaxSize"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  140,
+                  16,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  446,
+                  5,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "lumberjack.go",
+                128,
+                2,
+                "megabyte"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  140,
+                  16,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  447,
+                  33,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "lumberjack.go",
+                110,
+                2,
+                "Logger.size"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  147,
+                  12,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  287,
+                  2,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "lumberjack.go",
+                83,
+                2,
+                "Logger.Filename::file"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  147,
+                  12,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  280,
+                  15,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "lumberjack.go",
+                114,
+                2,
+                "Logger.millCh"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  147,
+                  12,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  265,
+                  2,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  393,
+                  7,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "lumberjack.go",
+                83,
+                2,
+                "Logger.Filename"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  147,
+                  12,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  267,
+                  14,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  293,
+                  5,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "lumberjack.go",
+                104,
+                2,
+                "Logger.LocalTime"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  147,
+                  12,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  270,
+                  10,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  221,
+                  31,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 1,
+          "declaration": [
+            "lumberjack.go",
+            165,
+            1,
+            "Close"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 3,
+          "possible": [
+            {
+              "kind": "write",
+              "target": [
+                "lumberjack.go",
+                111,
+                2,
+                "Logger.file"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  168,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  177,
+                  2,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 2,
+          "declaration": [
+            "lumberjack.go",
+            186,
+            1,
+            "Rotate"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 3,
+          "possible": [
+            {
+              "kind": "write",
+              "target": [
+                "lumberjack.go",
+                111,
+                2,
+                "Logger.file"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  189,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  196,
+                  12,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  177,
+                  2,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "lumberjack.go",
+                104,
+                2,
+                "Logger.LocalTime"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  189,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  199,
+                  12,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  221,
+                  31,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "lumberjack.go",
+                110,
+                2,
+                "Logger.size"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  189,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  199,
+                  12,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  240,
+                  2,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "lumberjack.go",
+                83,
+                2,
+                "Logger.Filename::file"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  189,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  199,
+                  12,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  222,
+                  13,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "lumberjack.go",
+                114,
+                2,
+                "Logger.millCh"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  189,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  202,
+                  2,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  393,
+                  7,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "lumberjack.go",
+                83,
+                2,
+                "Logger.Filename"
+              ],
+              "path": [
+                [
+                  "lumberjack.go",
+                  189,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  199,
+                  12,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  214,
+                  10,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "lumberjack.go",
+                  293,
+                  5,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "resources",
+      "repo": "square/tape",
+      "rev": "445cd3fd0a7b3ec48c9ea3e0e86663fe6d3735d8",
+      "lang": "java",
+      "cohort": "unseen",
+      "inputs": "ed73f52463ded7790c29fb177338c1e6c7f148d8e2e3ee7915f198a9b3be4d96",
+      "errors": [],
+      "rows": [
+        {
+          "site": 0,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            361,
+            3,
+            "add"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 2,
+          "possible": []
+        },
+        {
+          "site": 1,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            374,
+            3,
+            "add"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                134,
+                20,
+                "QueueFile.closed"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  381,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                107,
+                13,
+                "QueueFile.headerLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  387,
+                  32,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                110,
+                8,
+                "QueueFile.fileLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  400,
+                  17,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                113,
+                16,
+                "QueueFile.elementCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  400,
+                  29,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                119,
+                19,
+                "QueueFile.last"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  401,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                113,
+                16,
+                "QueueFile.elementCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  402,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                129,
+                16,
+                "QueueFile.modCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  403,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                116,
+                20,
+                "QueueFile.first"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  404,
+                  19,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 11,
+          "possible": [
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                122,
+                24,
+                "QueueFile.buffer"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  392,
+                  5,
+                  "call",
+                  "static"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  218,
+                  5,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                110,
+                8,
+                "QueueFile.fileLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  383,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  443,
+                  27,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                107,
+                13,
+                "QueueFile.headerLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  383,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  461,
+                  34,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                113,
+                16,
+                "QueueFile.elementCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  383,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  470,
+                  30,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                119,
+                19,
+                "QueueFile.last"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  383,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  471,
+                  7,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                110,
+                8,
+                "QueueFile.fileLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  383,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  476,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                132,
+                25,
+                "QueueFile.zero"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  383,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  478,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                104,
+                17,
+                "QueueFile.versioned"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  400,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  269,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 2,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            428,
+            3,
+            "isEmpty"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                113,
+                16,
+                "QueueFile.elementCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  429,
+                  12,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 3,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            491,
+            3,
+            "peek"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                134,
+                20,
+                "QueueFile.closed"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  492,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 2,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                113,
+                16,
+                "QueueFile.elementCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  493,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  429,
+                  12,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                110,
+                8,
+                "QueueFile.fileLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  496,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  342,
+                  29,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                107,
+                13,
+                "QueueFile.headerLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  496,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  351,
+                  16,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 4,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            510,
+            3,
+            "iterator"
+          ],
+          "confirmed": [],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 5,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            585,
+            3,
+            "size"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                113,
+                16,
+                "QueueFile.elementCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  586,
+                  12,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 6,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            594,
+            3,
+            "remove"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 7,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            603,
+            3,
+            "remove"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                113,
+                16,
+                "QueueFile.elementCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  610,
+                  14,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                110,
+                8,
+                "QueueFile.fileLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  636,
+                  17,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                113,
+                16,
+                "QueueFile.elementCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  637,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                129,
+                16,
+                "QueueFile.modCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  638,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                116,
+                20,
+                "QueueFile.first"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  639,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                132,
+                25,
+                "QueueFile.zero"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  641,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 10,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                122,
+                24,
+                "QueueFile.buffer"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  632,
+                  24,
+                  "call",
+                  "static"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  226,
+                  14,
+                  "read",
+                  "candidate"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                134,
+                20,
+                "QueueFile.closed"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  611,
+                  7,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  648,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                132,
+                25,
+                "QueueFile.zero"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  611,
+                  7,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  653,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                107,
+                13,
+                "QueueFile.headerLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  611,
+                  7,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  655,
+                  16,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                113,
+                16,
+                "QueueFile.elementCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  611,
+                  7,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  659,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                116,
+                20,
+                "QueueFile.first"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  611,
+                  7,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  660,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                119,
+                19,
+                "QueueFile.last"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  611,
+                  7,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  661,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                110,
+                8,
+                "QueueFile.fileLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  611,
+                  7,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  662,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                110,
+                8,
+                "QueueFile.fileLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  611,
+                  7,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  663,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                129,
+                16,
+                "QueueFile.modCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  611,
+                  7,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  664,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                113,
+                16,
+                "QueueFile.elementCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  614,
+                  9,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  429,
+                  12,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                104,
+                17,
+                "QueueFile.versioned"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  636,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  269,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                122,
+                24,
+                "QueueFile.buffer"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  636,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  270,
+                  7,
+                  "call",
+                  "static"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  218,
+                  5,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 8,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            647,
+            3,
+            "clear"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                134,
+                20,
+                "QueueFile.closed"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  648,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                132,
+                25,
+                "QueueFile.zero"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  653,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                107,
+                13,
+                "QueueFile.headerLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  655,
+                  16,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                113,
+                16,
+                "QueueFile.elementCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  659,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                116,
+                20,
+                "QueueFile.first"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  660,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                119,
+                19,
+                "QueueFile.last"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  661,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                110,
+                8,
+                "QueueFile.fileLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  662,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                110,
+                8,
+                "QueueFile.fileLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  663,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                129,
+                16,
+                "QueueFile.modCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  664,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 7,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                104,
+                17,
+                "QueueFile.versioned"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  651,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  269,
+                  9,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                122,
+                24,
+                "QueueFile.buffer"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  651,
+                  5,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  270,
+                  7,
+                  "call",
+                  "static"
+                ],
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  218,
+                  5,
+                  "write",
+                  "candidate"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 9,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            668,
+            3,
+            "file"
+          ],
+          "confirmed": [],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 10,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            672,
+            3,
+            "close"
+          ],
+          "confirmed": [
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                134,
+                20,
+                "QueueFile.closed"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  673,
+                  5,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 11,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            677,
+            3,
+            "toString"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                101,
+                14,
+                "QueueFile.file"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  679,
+                  21,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                132,
+                25,
+                "QueueFile.zero"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  680,
+                  23,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                104,
+                17,
+                "QueueFile.versioned"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  681,
+                  28,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                110,
+                8,
+                "QueueFile.fileLength"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  682,
+                  25,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                113,
+                16,
+                "QueueFile.elementCount"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  683,
+                  23,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                116,
+                20,
+                "QueueFile.first"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  684,
+                  24,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                119,
+                19,
+                "QueueFile.last"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  685,
+                  23,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 12,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            728,
+            5,
+            "QueueFile.Builder.<init>"
+          ],
+          "confirmed": [],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 13,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            736,
+            5,
+            "zero"
+          ],
+          "confirmed": [
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                724,
+                13,
+                "QueueFile.Builder.zero"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  737,
+                  7,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 14,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            742,
+            5,
+            "forceLegacy"
+          ],
+          "confirmed": [
+            {
+              "kind": "write",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                725,
+                13,
+                "QueueFile.Builder.forceLegacy"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  743,
+                  7,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 15,
+          "declaration": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            751,
+            5,
+            "build"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                725,
+                13,
+                "QueueFile.Builder.forceLegacy"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  752,
+                  55,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                724,
+                13,
+                "QueueFile.Builder.zero"
+              ],
+              "path": [
+                [
+                  "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+                  755,
+                  39,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 2,
+          "possible": []
+        }
+      ]
+    },
+    {
+      "group": "resources",
+      "repo": "BlueRaja/High-Speed-Priority-Queue-for-C-Sharp",
+      "rev": "33f4fd3fcc69a30edf9dc61021efcdb7f0f2c850",
+      "lang": "cs",
+      "cohort": "unseen",
+      "inputs": "039323ca5b9dfb5b6560774fa26d7a63d083e01d8d6351ef786c59927bfabe88",
+      "errors": [],
+      "rows": [
+        {
+          "site": 0,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            25,
+            9,
+            "GenericPriorityQueue.<init>@1"
+          ],
+          "confirmed": [],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 1,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            32,
+            9,
+            "GenericPriorityQueue.<init>@2"
+          ],
+          "confirmed": [],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 2,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            39,
+            9,
+            "GenericPriorityQueue.<init>@3"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 3,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            60,
+            13,
+            "GenericPriorityQueue.get_Count"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  62,
+                  24,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 4,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            72,
+            13,
+            "GenericPriorityQueue.get_MaxSize"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  74,
+                  24,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": true,
+          "frontiers": 0,
+          "possible": []
+        },
+        {
+          "site": 5,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            82,
+            1,
+            "Clear"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  87,
+                  36,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  88,
+                  13,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 6,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            96,
+            1,
+            "Contains"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  116,
+                  21,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 7,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            126,
+            1,
+            "Enqueue"
+          ],
+          "confirmed": [
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  152,
+                  13,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  153,
+                  13,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  153,
+                  20,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                18,
+                22,
+                "GenericPriorityQueue._numNodesEverEnqueued"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  155,
+                  35,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 2,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  156,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  169,
+                  36,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  156,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  174,
+                  17,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 8,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            356,
+            1,
+            "Dequeue"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  374,
+                  30,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  376,
+                  16,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  378,
+                  17,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  379,
+                  17,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 2,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  391,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  209,
+                  33,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  391,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  216,
+                  31,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  391,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  224,
+                  21,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 9,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            400,
+            9,
+            "Resize"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  415,
+                  57,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  417,
+                  13,
+                  "write",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 3,
+          "possible": []
+        },
+        {
+          "site": 10,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            427,
+            13,
+            "GenericPriorityQueue.get_First"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  436,
+                  24,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 11,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            446,
+            1,
+            "UpdatePriority"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 2,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  467,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  478,
+                  59,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  467,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  480,
+                  17,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  174,
+                  17,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  467,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  485,
+                  17,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  209,
+                  33,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 12,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            494,
+            1,
+            "Remove"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  515,
+                  35,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  517,
+                  17,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  518,
+                  17,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  523,
+                  36,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 2,
+          "possible": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  530,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  478,
+                  59,
+                  "read",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "write",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  530,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  480,
+                  17,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  174,
+                  17,
+                  "write",
+                  "static"
+                ]
+              ]
+            },
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                16,
+                21,
+                "GenericPriorityQueue._numNodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  530,
+                  13,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  485,
+                  17,
+                  "call",
+                  "candidate"
+                ],
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  209,
+                  33,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "site": 13,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            537,
+            1,
+            "ResetNode"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 14,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            563,
+            9,
+            "GenericPriorityQueue.GetEnumerator@1"
+          ],
+          "confirmed": [],
+          "complete": false,
+          "frontiers": 1,
+          "possible": []
+        },
+        {
+          "site": 15,
+          "declaration": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            583,
+            9,
+            "IsValidQueue"
+          ],
+          "confirmed": [
+            {
+              "kind": "read",
+              "target": [
+                "Priority Queue/GenericPriorityQueue.cs",
+                17,
+                25,
+                "GenericPriorityQueue._nodes"
+              ],
+              "path": [
+                [
+                  "Priority Queue/GenericPriorityQueue.cs",
+                  585,
+                  32,
+                  "read",
+                  "static"
+                ]
+              ]
+            }
+          ],
+          "complete": false,
+          "frontiers": 2,
+          "possible": []
+        }
+      ]
+    }
+  ]
+}

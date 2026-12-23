@@ -1,0 +1,1062 @@
+{
+  "version": 1,
+  "predictions": "dda80ea948a5b1801f0d4f48de3bb63b78e508976185d76c0f7f0e1ba788f230",
+  "projects": [
+    {
+      "group": "resources",
+      "repo": "piskvorky/sqlitedict",
+      "rev": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+      "cohort": "unseen",
+      "lang": "py",
+      "inputs": "ee00a4063637376b3eceb74fbf475d7565dfe36d3adc7986e27b66e69e341dec",
+      "declarations": [
+        {
+          "address": [
+            "sqlitedict.py",
+            189,
+            9,
+            "SqliteDict.in_temp"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "in_temp",
+            "owner": "SqliteDict"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            196,
+            9,
+            "SqliteDict.flag"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "flag",
+            "owner": "SqliteDict"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            207,
+            9,
+            "SqliteDict.filename"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "filename",
+            "owner": "SqliteDict"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            211,
+            9,
+            "SqliteDict.tablename"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "tablename",
+            "owner": "SqliteDict"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            213,
+            9,
+            "SqliteDict.autocommit"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "autocommit",
+            "owner": "SqliteDict"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            214,
+            9,
+            "SqliteDict.journal_mode"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "journal_mode",
+            "owner": "SqliteDict"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            215,
+            9,
+            "SqliteDict.encode"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "encode",
+            "owner": "SqliteDict"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            216,
+            9,
+            "SqliteDict.decode"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "decode",
+            "owner": "SqliteDict"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            217,
+            9,
+            "SqliteDict.encode_key"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "encode_key",
+            "owner": "SqliteDict"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            218,
+            9,
+            "SqliteDict.decode_key"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "decode_key",
+            "owner": "SqliteDict"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            219,
+            9,
+            "SqliteDict._outer_stack"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_outer_stack",
+            "owner": "SqliteDict"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            222,
+            9,
+            "SqliteDict.conn"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "conn",
+            "owner": "SqliteDict"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            437,
+            9,
+            "SqliteMultithread.filename"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "filename",
+            "owner": "SqliteMultithread"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            438,
+            9,
+            "SqliteMultithread.autocommit"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "autocommit",
+            "owner": "SqliteMultithread"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            439,
+            9,
+            "SqliteMultithread.journal_mode"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "journal_mode",
+            "owner": "SqliteMultithread"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            441,
+            9,
+            "SqliteMultithread.reqs"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "reqs",
+            "owner": "SqliteMultithread"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            442,
+            9,
+            "SqliteMultithread.daemon"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "daemon",
+            "owner": "SqliteMultithread"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            443,
+            9,
+            "SqliteMultithread._outer_stack"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_outer_stack",
+            "owner": "SqliteMultithread"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            444,
+            9,
+            "SqliteMultithread.log"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "log",
+            "owner": "SqliteMultithread"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            459,
+            9,
+            "SqliteMultithread._lock"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_lock",
+            "owner": "SqliteMultithread"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            461,
+            9,
+            "SqliteMultithread.exception"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "exception",
+            "owner": "SqliteMultithread"
+          }
+        },
+        {
+          "address": [
+            "sqlitedict.py",
+            207,
+            9,
+            "SqliteDict.filename::file"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "filename",
+            "owner": "SqliteDict"
+          },
+          "location": "file"
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "sindresorhus/emittery",
+      "rev": "01326449864d598fa13e94f14d106516332326cc",
+      "cohort": "unseen",
+      "lang": "js",
+      "inputs": "aa9c1353c16730cfb56ea28a6c0441e31c8c6966f5f7d255ade1920f5c333576",
+      "declarations": [
+        {
+          "address": [
+            "index.js",
+            104,
+            8,
+            "iterator.producerKeys"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "producerKeys",
+            "owner": "iterator"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            107,
+            8,
+            "iterator.finishedProducerKeys"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "finishedProducerKeys",
+            "owner": "iterator"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            410,
+            2,
+            "Emittery.private:state"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "private:state",
+            "owner": "Emittery"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            417,
+            2,
+            "Emittery.private:metaEventsAllowed"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:metaEventsAllowed",
+            "owner": "Emittery"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            418,
+            2,
+            "Emittery.private:metaEventsPermitted"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:metaEventsPermitted",
+            "owner": "Emittery"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            1014,
+            9,
+            "init@1.lifecycle"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "lifecycle",
+            "owner": "init@1"
+          }
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "cskr/pubsub",
+      "rev": "b6f7af9f0550bc1a689da94576eb8d08768e444c",
+      "cohort": "unseen",
+      "lang": "go",
+      "inputs": "03832c84d8e84a9f7cee9c700b4db9065fab8c3a327d6f137fd3fbbb052e5d84",
+      "declarations": [
+        {
+          "address": [
+            "pubsub.go",
+            28,
+            2,
+            "PubSub.cmdChan"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "cmdChan",
+            "owner": "pubsub.PubSub"
+          }
+        },
+        {
+          "address": [
+            "pubsub.go",
+            29,
+            2,
+            "PubSub.capacity"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "capacity",
+            "owner": "pubsub.PubSub"
+          }
+        },
+        {
+          "address": [
+            "pubsub.go",
+            33,
+            2,
+            "cmd.msg"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "msg",
+            "owner": "pubsub.cmd"
+          }
+        },
+        {
+          "address": [
+            "pubsub.go",
+            34,
+            2,
+            "cmd.ch"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ch",
+            "owner": "pubsub.cmd"
+          }
+        },
+        {
+          "address": [
+            "pubsub.go",
+            35,
+            2,
+            "cmd.topics"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "topics",
+            "owner": "pubsub.cmd"
+          }
+        },
+        {
+          "address": [
+            "pubsub.go",
+            36,
+            2,
+            "cmd.op"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "op",
+            "owner": "pubsub.cmd"
+          }
+        },
+        {
+          "address": [
+            "pubsub.go",
+            176,
+            2,
+            "registry.topics"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "topics",
+            "owner": "pubsub.registry"
+          }
+        },
+        {
+          "address": [
+            "pubsub.go",
+            177,
+            2,
+            "registry.revTopics"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "revTopics",
+            "owner": "pubsub.registry"
+          }
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "natefinch/lumberjack",
+      "rev": "4cb27fcfbb0f35cb48c542c5ea80b7c1d18933d0",
+      "cohort": "unseen",
+      "lang": "go",
+      "inputs": "f234260449f5953e260017583a9d9ae674a5c02d15206e9b91c2c2dd543e4d58",
+      "declarations": [
+        {
+          "address": [
+            "lumberjack.go",
+            83,
+            2,
+            "Logger.Filename"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Filename",
+            "owner": "lumberjack.Logger"
+          }
+        },
+        {
+          "address": [
+            "lumberjack.go",
+            87,
+            2,
+            "Logger.MaxSize"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "MaxSize",
+            "owner": "lumberjack.Logger"
+          }
+        },
+        {
+          "address": [
+            "lumberjack.go",
+            94,
+            2,
+            "Logger.MaxAge"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "MaxAge",
+            "owner": "lumberjack.Logger"
+          }
+        },
+        {
+          "address": [
+            "lumberjack.go",
+            99,
+            2,
+            "Logger.MaxBackups"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "MaxBackups",
+            "owner": "lumberjack.Logger"
+          }
+        },
+        {
+          "address": [
+            "lumberjack.go",
+            104,
+            2,
+            "Logger.LocalTime"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "LocalTime",
+            "owner": "lumberjack.Logger"
+          }
+        },
+        {
+          "address": [
+            "lumberjack.go",
+            108,
+            2,
+            "Logger.Compress"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Compress",
+            "owner": "lumberjack.Logger"
+          }
+        },
+        {
+          "address": [
+            "lumberjack.go",
+            110,
+            2,
+            "Logger.size"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "size",
+            "owner": "lumberjack.Logger"
+          }
+        },
+        {
+          "address": [
+            "lumberjack.go",
+            111,
+            2,
+            "Logger.file"
+          ],
+          "slot": {
+            "kind": "file",
+            "member": "file",
+            "owner": "lumberjack.Logger"
+          }
+        },
+        {
+          "address": [
+            "lumberjack.go",
+            112,
+            2,
+            "Logger.mu"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "mu",
+            "owner": "lumberjack.Logger"
+          }
+        },
+        {
+          "address": [
+            "lumberjack.go",
+            114,
+            2,
+            "Logger.millCh"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "millCh",
+            "owner": "lumberjack.Logger"
+          }
+        },
+        {
+          "address": [
+            "lumberjack.go",
+            115,
+            2,
+            "Logger.startMill"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "startMill",
+            "owner": "lumberjack.Logger"
+          }
+        },
+        {
+          "address": [
+            "lumberjack.go",
+            524,
+            2,
+            "logInfo.timestamp"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "timestamp",
+            "owner": "lumberjack.logInfo"
+          }
+        },
+        {
+          "address": [
+            "lumberjack.go",
+            83,
+            2,
+            "Logger.Filename::file"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Filename",
+            "owner": "lumberjack.Logger"
+          },
+          "location": "file"
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "square/tape",
+      "rev": "445cd3fd0a7b3ec48c9ea3e0e86663fe6d3735d8",
+      "cohort": "unseen",
+      "lang": "java",
+      "inputs": "ed73f52463ded7790c29fb177338c1e6c7f148d8e2e3ee7915f198a9b3be4d96",
+      "declarations": [
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            98,
+            26,
+            "QueueFile.raf"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "raf",
+            "owner": "com.squareup.tape2.QueueFile"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            101,
+            14,
+            "QueueFile.file"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "file",
+            "owner": "com.squareup.tape2.QueueFile"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            104,
+            17,
+            "QueueFile.versioned"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "versioned",
+            "owner": "com.squareup.tape2.QueueFile"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            107,
+            13,
+            "QueueFile.headerLength"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "headerLength",
+            "owner": "com.squareup.tape2.QueueFile"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            110,
+            8,
+            "QueueFile.fileLength"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "fileLength",
+            "owner": "com.squareup.tape2.QueueFile"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            113,
+            16,
+            "QueueFile.elementCount"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "elementCount",
+            "owner": "com.squareup.tape2.QueueFile"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            116,
+            20,
+            "QueueFile.first"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "first",
+            "owner": "com.squareup.tape2.QueueFile"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            119,
+            19,
+            "QueueFile.last"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "last",
+            "owner": "com.squareup.tape2.QueueFile"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            122,
+            24,
+            "QueueFile.buffer"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "buffer",
+            "owner": "com.squareup.tape2.QueueFile"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            129,
+            16,
+            "QueueFile.modCount"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "modCount",
+            "owner": "com.squareup.tape2.QueueFile"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            132,
+            25,
+            "QueueFile.zero"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "zero",
+            "owner": "com.squareup.tape2.QueueFile"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            134,
+            20,
+            "QueueFile.closed"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "closed",
+            "owner": "com.squareup.tape2.QueueFile"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            516,
+            9,
+            "QueueFile.ElementIterator.nextElementIndex"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "nextElementIndex",
+            "owner": "com.squareup.tape2.QueueFile.ElementIterator"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            519,
+            18,
+            "QueueFile.ElementIterator.nextElementPosition"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "nextElementPosition",
+            "owner": "com.squareup.tape2.QueueFile.ElementIterator"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            525,
+            9,
+            "QueueFile.ElementIterator.expectedModCount"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "expectedModCount",
+            "owner": "com.squareup.tape2.QueueFile.ElementIterator"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            697,
+            16,
+            "QueueFile.Element.position"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "position",
+            "owner": "com.squareup.tape2.QueueFile.Element"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            700,
+            15,
+            "QueueFile.Element.length"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "length",
+            "owner": "com.squareup.tape2.QueueFile.Element"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            723,
+            16,
+            "QueueFile.Builder.file"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "file",
+            "owner": "com.squareup.tape2.QueueFile.Builder"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            724,
+            13,
+            "QueueFile.Builder.zero"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "zero",
+            "owner": "com.squareup.tape2.QueueFile.Builder"
+          }
+        },
+        {
+          "address": [
+            "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            725,
+            13,
+            "QueueFile.Builder.forceLegacy"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "forceLegacy",
+            "owner": "com.squareup.tape2.QueueFile.Builder"
+          }
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "BlueRaja/High-Speed-Priority-Queue-for-C-Sharp",
+      "rev": "33f4fd3fcc69a30edf9dc61021efcdb7f0f2c850",
+      "cohort": "unseen",
+      "lang": "cs",
+      "inputs": "039323ca5b9dfb5b6560774fa26d7a63d083e01d8d6351ef786c59927bfabe88",
+      "declarations": [
+        {
+          "address": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            16,
+            21,
+            "GenericPriorityQueue._numNodes"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_numNodes",
+            "owner": "Priority_Queue.GenericPriorityQueue"
+          }
+        },
+        {
+          "address": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            17,
+            25,
+            "GenericPriorityQueue._nodes"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "_nodes",
+            "owner": "Priority_Queue.GenericPriorityQueue"
+          }
+        },
+        {
+          "address": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            18,
+            22,
+            "GenericPriorityQueue._numNodesEverEnqueued"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_numNodesEverEnqueued",
+            "owner": "Priority_Queue.GenericPriorityQueue"
+          }
+        },
+        {
+          "address": [
+            "Priority Queue/GenericPriorityQueue.cs",
+            19,
+            48,
+            "GenericPriorityQueue._comparer"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_comparer",
+            "owner": "Priority_Queue.GenericPriorityQueue"
+          }
+        },
+        {
+          "address": [
+            "Priority Queue/GenericPriorityQueueNode.cs",
+            9,
+            26,
+            "GenericPriorityQueueNode.Priority"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Priority",
+            "owner": "Priority_Queue.GenericPriorityQueueNode"
+          }
+        },
+        {
+          "address": [
+            "Priority Queue/GenericPriorityQueueNode.cs",
+            14,
+            20,
+            "GenericPriorityQueueNode.QueueIndex"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "QueueIndex",
+            "owner": "Priority_Queue.GenericPriorityQueueNode"
+          }
+        },
+        {
+          "address": [
+            "Priority Queue/GenericPriorityQueueNode.cs",
+            19,
+            21,
+            "GenericPriorityQueueNode.InsertionIndex"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "InsertionIndex",
+            "owner": "Priority_Queue.GenericPriorityQueueNode"
+          }
+        }
+      ],
+      "issues": {}
+    }
+  ]
+}

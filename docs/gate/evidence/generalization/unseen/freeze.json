@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "revision": "bea903465db7bd84ce0705ef9ec5ae50d8e0724b",
+  "base": "4ea95daf268de7d84b7437c35f5e31c3f1052841",
+  "metadataRevision": "559bf15520c3702eb1865ea51b81461b6d869c3a",
+  "inputSha256": "162312fa4db9841d14235713e76011fabdf80c2172ac20f7bedc20f9228bcf14",
+  "scopeSha256": "65f235345d0bed023522f980e1cee5bc19d9f9cad7f58659390d4edbd5f73fa9",
+  "entries": 89,
+  "pairs": 110,
+  "projects": 6,
+  "contexts": 7,
+  "comparison": {
+    "originalProjectsRead": 5,
+    "originalRejectedEntries": 16,
+    "reason": "Unsupported snapshot path or encoding",
+    "changedFile": "compiler/core/snapshot.mjs",
+    "source": "bea903465db7bd84ce0705ef9ec5ae50d8e0724b",
+    "original": "d8ca532f0b64dcfb81e3b7914fc3169a5024b4a7b845cbd627cbd8757f21751b",
+    "replacement": "92193dff8e04f7a104e4dc41cc025e949819cdb56ba5770ac692653d8a4560a1",
+    "unchangedProjectsByteIdentical": 5
+  },
+  "artifacts": {
+    "predictions.json": "f96deb35936d88eabc9de813e3a543c3c20d1f5324a149cfc7459189306e9122",
+    "metadata.json": "03a026aa049ab5afe0bfa99d9e67490bb71d911f768f39186c7a192d8b2d192f",
+    "baseline.json": "ce42187423e67ff0985ebb0e6b21e57420bfd79fe396fe6f37865e0b525d6127",
+    "baseline-metadata.json": "1b29a79b63c019152267d2a9b81a6714ce43ea46216005769bb1d0c88a8a40ab",
+    "requests.json": "c58796cce72f87c728d24255a241958b5b917b75e613bba6f8d6f087069ff25a"
+  }
+}
