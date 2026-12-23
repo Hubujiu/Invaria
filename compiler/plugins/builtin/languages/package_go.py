@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 from graph import cst_fingerprint
 from package_flow import unwrap
+from package_go_channels import Channels, direction
 from package_go_state import PackageState
 from package_types import GO_COLLECTIONS, go_name, type_parameters
 from syntax import field, text
@@ -31,6 +32,8 @@ class Selection(NamedTuple):
 class GoTypes:
     def __init__(self):
         self.state = PackageState()
+        self.channels = Channels()
+        self.instances = {}
         self.specs = {}
         self.members = defaultdict(lambda: defaultdict(list))
         self.embedded = defaultdict(list)
@@ -49,6 +52,9 @@ class GoTypes:
             if kind == 'parenthesized_type':
                 typ = typ.named_children[0]
                 continue
+            if kind == 'channel_type':
+                parts.append(direction(typ))
+                break
             if kind in GO_COLLECTIONS:
                 parts.append(GO_COLLECTIONS[kind])
                 typ = field(typ, 'element') or field(typ, 'value')
@@ -82,7 +88,7 @@ class GoTypes:
             break
         return tuple(parts) or ('value',)
 
-    def global_shape(self, n, package, imports, name):
+    def global_shape(self, n, package, imports, name, evidence):
         typ = field(n, 'type')
         if not typ:
             values = field(n, 'value')
@@ -99,8 +105,8 @@ class GoTypes:
             if value and value.type == 'composite_literal':
                 typ = field(value, 'type')
             if value and value.type == 'call_expression' and text(field(value, 'function')) == 'make':
-                typ = next(iter(field(value, 'arguments').named_children), None)
-        return self.describe(typ, package, imports, ())
+                typ = next(iter(arguments(value)), None)
+        return self.describe(typ, package, imports, (), evidence)
 
     def add_field(self, key, decl, member=None, target=None):
         typ = field(decl, 'type')
@@ -123,6 +129,37 @@ class GoTypes:
         if pair not in self.cache:
             self.cache[pair] = self._lookup(key, member)
         return self.cache[pair]
+
+    def local_declaration(self, uses, block, name, n, value):
+        """Remember a syntactically named local type, not its runtime identity."""
+        typ = field(n, 'type')
+        value = unwrap(value)
+        if not typ and value:
+            if value.type == 'unary_expression' and text(field(value, 'operator')) == '&':
+                value = unwrap(field(value, 'operand'))
+            if value and value.type == 'composite_literal':
+                typ = field(value, 'type')
+            elif value and value.type == 'call_expression':
+                method = text(field(value, 'function'))
+                if method in ('make', 'new') and builtin(uses, method, value):
+                    args = arguments(value)
+                    typ = args[0] if args else None
+        if typ:
+            base = typ.named_children[-1] if typ.type == 'pointer_type' else typ
+            ident = go_name(base)
+            key = (*uses.package, ident)
+            spec = self.specs.get(key)
+            if spec and ident not in uses.hidden and not uses.local(ident, n) and \
+                    ident not in uses.imports and field(spec[0], 'type').type == 'struct_type':
+                self.instances[block, name] = key
+        self.channels.local(uses, block, name, typ, value)
+
+    def local_member(self, uses, obj, name):
+        obj = unwrap(obj)
+        if obj and obj.type == 'identifier' and (row := uses.local(text(obj), obj)):
+            key = self.instances.get((row.block, text(obj)))
+            if key and (item := self.resolve(key, name)):
+                return item.target
 
     def _lookup(self, root, name):
         # Go promotes the unique shallowest selection. Keep multiplicity

@@ -169,7 +169,7 @@ class Transfers:
                 self.send(at, 'invoke', value)
             if obj and not operation and not value:
                 self.send(at, 'receiver', self.value(obj))
-        target = self.static_target(n, obj, method)
+        target = None if not self.java and n.parent.type == 'go_statement' else self.static_target(n, obj, method)
         fields = dict(to=target) if target else dict(to=declared, declared=True) if declared else {}
         arguments = [c for c in field(n, 'arguments').named_children if 'comment' not in c.type]
         for index, arg in enumerate(arguments):

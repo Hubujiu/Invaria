@@ -219,12 +219,12 @@ def analyze(g,roots,profile,options):
                     pending.extend(scope.children(g, file))
                     inspect(g, file, scope, container, imports, wildcards, bindings, arities, fields, imported)
     if not java:
+        fields.go.channels.seal(g)
         fields.go.state.seal()
 
 
 def inspect(g, file, scope, container, imports, wildcards, definitions, arities, fields, imported):
     java, body, caller = scope.java, scope.body, scope.caller
-    owner = scope.owner
     locals, binding_at = scope.locals, scope.lookup
 
     def local(name,node):
@@ -326,14 +326,16 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             anonymous = uses.anonymous_object(val)
             if not java:
                 uses.go.state.declare(uses, block, text(key), n, val)
+                uses.go.local_declaration(uses, block, text(key), n, val)
             locals[text(key)].append(Binding(block, n.end_byte, value, source, method, receiver_alias, origin, anonymous))
 
     def declared_method(n, obj, method):
         # A receiver declaration is a candidate, not a static invocation.
-        if owner and obj:
+        if not java and obj:
             selected = uses.selection(obj, method)
-            if selected and g.ids[selected[0]]['kind'] == 'function':
-                return selected[0]
+            member = selected[0] if selected else uses.go.local_member(uses, obj, method)
+            if member and g.ids[member]['kind'] == 'function':
+                return member
         elif java:
             if anonymous := uses.anonymous_object(obj):
                 candidates = fields.anonymous[anonymous].get(method, ())
@@ -355,8 +357,17 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
 
     def invoke(n,at):
         obj,method = receiver(n)
-        operation = flow.invoke(n, at, obj, method, declared_method(n, obj, method))
+        declared = declared_method(n, obj, method)
+        launch = not java and n.parent.type == 'go_statement'
+        if launch and not declared:
+            declared = flow.static_target(n, obj, method)
+        operation = flow.invoke(n, at, obj, method, declared)
         at = {**at, 'from':caller}
+        if launch:
+            # Evaluation of arguments belongs to the caller, execution of
+            # the outer invocation belongs to a separately scheduled task.
+            g.problem(at, 'Go goroutine launch does not establish completion', 'unmodeled-boundary')
+            return
         receiver_info = shape(obj) if obj else {}
         target = receiver_info.get('target')
         if target and g.ids[target]['kind']=='state':
@@ -462,6 +473,12 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         flow.send(g.loc(file, body.start_byte, body.end_byte), 'result', flow.value(body))
     for n in scope.nodes():
         at = g.loc(file,n.start_byte,n.end_byte)
+        if not java:
+            if n.type in ('type_spec', 'type_alias'):
+                uses.hidden.add(text(field(n, 'name')))
+            elif n.type in ('send_statement', 'unary_expression', 'range_clause', 'return_statement',
+                             'call_expression', 'go_statement'):
+                uses.go.channels.observe(uses, n, at, builtin)
         if n.type in ('variable_declarator','resource','short_var_declaration','var_spec','const_spec') or n.type in LOCAL_TYPES:
             bind(n)
         elif n.type in SHADOWS:

@@ -9,6 +9,7 @@ from posixpath import dirname
 from graph import structural_digest
 from package_flow import emit, interface_method, unwrap
 from package_go import GoTypes, arguments, builtin, container_effects
+from package_go_channels import CHANNELS
 from package_paths import file_effects, path_origin
 from package_types import (COLLECTIONS, JAVA_COLLECTIONS, METHODS, SHARED, Origin, collection_effect,
                            java_family, java_name, java_owner, modifiers, qualified, type_parameters)
@@ -84,11 +85,15 @@ class FieldIndex:
                         continue
                     typ = field(params[0], 'type')
                 shape = self.go.describe(typ, package, imports, hidden)
-            if shape[0] in ('file', 'string', 'map', 'slice', 'pointer_array'):
+            if shape[0] in ('file', 'string', 'map', 'slice', 'pointer_array') or shape[0] in CHANNELS:
                 self.results[target] = shape
         for target, (decl, package, imports) in self.globals.items():
-            shape = self.go.global_shape(decl, package, imports, g.ids[target]['name'])
+            evidence = []
+            shape = self.go.global_shape(decl, package, imports, g.ids[target]['name'], evidence)
             self.families[target], self.shapes[target] = shape[0], shape
+            if shape[0] in CHANNELS and evidence:
+                scopes = g.data['scopes'][g.ids[target]['file']]
+                scopes[target] = structural_digest([scopes[target].encode(), *evidence])
         for key, declarations in self.types.items():
             if len(declarations) != 1:
                 continue
@@ -191,6 +196,8 @@ class FieldUses:
             shape = (java_family(p, name, self.imports, self.hidden),)
         else:
             shape = self.go.describe(field(p, 'type'), self.package, self.imports, self.hidden)
+        if not self.java and p.type == 'parameter_declaration':
+            self.go.local_declaration(self, field(self.fn, 'body'), text(name), p, None)
         if shape[0] in SHARED:
             self.params[self.caller, index] = shape
 
@@ -354,6 +361,8 @@ class FieldUses:
 
     def send(self, n, ref, kind, method, direct, expression=None, argument=None, resource=None):
         expression = expression or n
+        if not self.java and n.parent.type == 'go_statement':
+            direct = False
         at = self.g.loc(self.file, n.start_byte, expression.end_byte)
         op = dict(kind=kind, method=method, certainty='direct' if direct else 'open', expression=text(expression)[:360])
         if argument:
