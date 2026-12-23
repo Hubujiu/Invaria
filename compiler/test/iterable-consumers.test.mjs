@@ -17,8 +17,8 @@ function check(ext,body,verify) {
   const files = {[use]:"import './change'; import {rows,changes} from './source';\n"+body,[lib]:code,[patch]:prelude}
   return fixture(files,async(root,put)=>{
     const ask=(op,args={})=>pool.run(()=>bus.dispatch(op,args,{root,actor:'human'}))
-    async function scan(change='') {
-      put({[patch]:prelude+change})
+    async function scan(change='',extra={}) {
+      put({[patch]:prelude+change,...extra})
       const result=await ask('sync')
       const {facts}=await ask('facts')
       assert.deepEqual(facts.parseErrors,[])
@@ -33,6 +33,44 @@ function check(ext,body,verify) {
 }
 
 for (const ext of ['js','ts']) {
+  test(ext+' helpers can replace a protocol through imports and aliases without supplying a positive target',()=>
+    check(ext,`
+      function convert(){return Array.from(rows())}
+      const seen=new Set()
+      function remember(){seen.add(1)}
+      function sibling(){return Object.fromEntries(rows())}
+    `,async({facts,ask,scan,consumer,writes,lib,use})=>{
+      const call=consumer(facts,'convert')
+      const helper="import {forward} from './forward';"
+      const files={
+        ['src/forward.'+ext]:"import {modify} from './helper';export function forward(p){modify(p)}",
+        ['src/helper.'+ext]:"export function modify(x){x.from=()=>null;x.add=()=>null}"
+      }
+      const approve=()=>ask('uncertainty resolve',{id:call.id,to:lib+'#rows.<body>',rationale})
+      await approve()
+      const check=async(expr,entries,remembered)=>{
+        const result=await scan(helper+expr,files)
+        assert.deepEqual(await writes('convert','confirmed'),entries?[lib+'#entries']:[],expr)
+        assert.deepEqual(await writes('remember','confirmed'),remembered?[use+'#seen']:[],expr)
+        if (remembered) assert.deepEqual(await writes('sibling'),[lib+'#entries'],expr)
+        return result
+      }
+      for (const pass of ['forward(Array.prototype)','forward(Set)','const Array={}; forward(Array)'])
+        assert(!(await check(pass,true,true)).stale.includes(call.id))
+      const changed=await check('const {Array:collector}=globalThis; forward(collector)',false,true)
+      assert(changed.stale.includes(call.id))
+      const flow=consumer(changed.facts,'convert').evidence.flow
+      assert.deepEqual(flow.targets,[])
+      for (const name of ['change','forward','helper'])
+        assert(flow.steps.some(s=>s.kind==='replace' && s.file==='src/'+name+'.'+ext))
+      await scan()
+      await approve()
+      await check('forward(Set.prototype)',true,false)
+      files['src/helper.'+ext]="export function modify(x){x.prototype.add=()=>null}"
+      await check('forward(Set)',true,false)
+      await check('forward(Set.prototype)',true,true)
+    }))
+
   test(ext+' eager builtins and array destructuring resume only the supplied iterator',()=>
     check(ext,`
       function collect(x){return Array.from(x)}

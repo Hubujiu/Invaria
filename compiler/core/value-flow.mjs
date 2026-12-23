@@ -4,6 +4,7 @@ import { invalidateMethods } from './methods.mjs'
 import { activationReader } from './activation.mjs'
 import { guardDispatch } from './dispatch.mjs'
 import { memberLineage, instanceInputs } from './lineage.mjs'
+import { projectedWrites } from './import-writes.mjs'
 
 // A value graph and a call graph answer different questions. A function
 // arriving in a parameter, a returned value or a registry slot can explain
@@ -113,7 +114,18 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
   const calls = group(facts.calls,point)
   const parameters = new Map(), registries = new Map(), results = new Map()
   const resolve = (id,imported)=>imported ? Object.hasOwn(facts.exports,id) && facts.exports[id] : id
-  const {conflicts,inherited} = memberLineage({language,symbols,resolve,makeDependency,facts,replacements,inputs,members})
+  // A passed protocol can invalidate a consumer or a previously static
+  // collection method. It must never enter parameter or result lookup.
+  const edits = []
+  for (const edit of projectedWrites(members,inputs,symbols,resolve)) {
+    const {protocol,plugin,member,sites} = edit
+    if (!protocol) edits.push(edit)
+    else if (sites.every(s=>language.get(s.file)?.plugin===plugin)) {
+      for (const site of sites) replacements.push({plugin,row:{...siteOf(site),from:site.from,
+        kind:'replace',key:member,value:{protocol}}})
+    }
+  }
+  const {conflicts,inherited} = memberLineage({language,symbols,resolve,makeDependency,facts,replacements,inputs,members:edits})
   if (guarded.length) guardDispatch(facts,guarded,symbols,conflicts)
   if (deferred || inputs.some(row=>row.channel==='iterator')) {
     const returned = returnedBodies(inputs,symbols,resolve,facts,invocations,conflicts)

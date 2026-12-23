@@ -243,8 +243,10 @@ export function normalize(plugin, raw, index, symbols, variant) {
       // A member view can revoke a proof across a helper. It cannot also
       // supply a function value, resource operation or ordinary argument.
       const {value:v,memberView:view} = step
-      invalid((replaces && v.owner && (view==='instance' || view==='type') ||
-        step.kind==='argument' && step.to && (v.owner && view==='project' || v.symbol && view!=='project' &&
+      const side = view==='instance' || view==='type'
+      invalid((replaces && v.owner && side ||
+        step.kind==='argument' && step.to && (v.owner && view==='project' || v.protocol && side ||
+          v.symbol && view!=='project' &&
           (v.imported || symbols.get(v.symbol)?.kind==='type' && symbols.get(v.symbol).file===step.file))) &&
         !step.declared && !v.declared && !v.resourceKind && !v.awaited && !step.expressionHash &&
         !step.operation && !step.guards && !step.alternatives,id+': invalid member transfer')
@@ -317,7 +319,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
     }
     invalid(!step.value.literal || step.operation?.resourceKind && step.operation.certainty==='open',
       id + ': a literal is only an observation about an unnamed resource')
-    invalid(!step.value.protocol || step.kind==='replace',id + ': protocol requires a replacement')
+    invalid(!step.value.protocol || replaces || step.memberView,id + ': protocol requires a replacement')
     invalid(!step.value.invocation || step.kind==='result' && owner?.kind==='function',
       id + ': invocation result must be returned from a function')
     invalid(step.kind!=='replace' || !step.value.resourceKind,id + ': invalid replacement value')

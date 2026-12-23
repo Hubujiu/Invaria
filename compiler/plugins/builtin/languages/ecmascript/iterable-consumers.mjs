@@ -6,6 +6,7 @@ const methods = new Map([
   ['Promise',['all','allSettled','any','race']],
   ['Set',[]],['Map',[]]
 ])
+export const staticConsumer = name=>!!methods.get(name)?.length
 
 export function iterableConsumers(ts,ast,{source,location,enclosing,registrations}) {
   const {unwrap,constant,member,symbol,reassigned,writes,nativePath} = ast

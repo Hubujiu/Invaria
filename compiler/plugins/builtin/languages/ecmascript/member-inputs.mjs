@@ -1,10 +1,11 @@
 import {selections} from './projections.mjs'
+import {staticConsumer} from './iterable-consumers.mjs'
 
 // Recover the type-side and instance-side views of a value for revocation.
 // Nothing in this pass supplies an ordinary value, an invocation or a
 // positive receiver protocol. In particular, f(C) and f(C.prototype) have
 // different consequences when f assigns a property of its parameter.
-export function memberInputs(ts,ast,{source,location,shape,declarations,fields,flow,enclosing}) {
+export function memberInputs(ts,ast,{source,location,shape,declarations,fields,flow,enclosing,builtins}) {
   const {unwrap,fn,symbol}=ast, K=ts.SyntaxKind
   const select = selections(ts,ast,true)
   const seen = new Set()
@@ -52,8 +53,6 @@ export function memberInputs(ts,ast,{source,location,shape,declarations,fields,f
     if (ts.isParameter(node)) return parameter(node)
     if (!ts.isIdentifier(node)) return
     const ref=symbol(node), decl=ref?.valueDeclaration
-    if (node.text==='Object' && !ref?.declarations?.length && !ast.globals.has(node.text))
-      return {value:{protocol:'builtin:Object.prototype'},view:'type'}
     if (decl && ts.isParameter(decl)) return parameter(decl)
     const type=declarations.get(fields?.localClass(node))
     if (type?.kind==='type') return {value:{symbol:type.id},view:'type'}
@@ -61,6 +60,19 @@ export function memberInputs(ts,ast,{source,location,shape,declarations,fields,f
     if (!info.targetFile || info.dynamic || info.chain.length) return
     if (info.namespace) return {namespace:info.targetFile}
     if (info.target) return {value:{symbol:info.target,imported:true},view:'type'}
+  }
+  // Passing Array to a helper exposes Array.from via the argument itself
+  // and Array.prototype.push via its prototype. The two invalidation
+  // inputs do not share a protocol or become callable argument values.
+  function* nativeViews(node) {
+    const path=ast.nativePath(node)
+    if (!path || path.length>2 || path.length===2 && path[1]!=='prototype') return
+    const name=path[0]
+    if (path.length===1 && staticConsumer(name))
+      yield {value:{protocol:'builtin:'+name},view:'instance'}
+    if (name==='Object' || name==='Function' || builtins.has(name))
+      yield {value:{protocol:name==='Object'?'builtin:Object.prototype':name},
+        view:path.length===1?'type':'instance',prototype:path.length===2}
   }
   function project(expr,depth=0) {
     const found=select.source(expr,n=>root(n,depth))
@@ -91,14 +103,19 @@ export function memberInputs(ts,ast,{source,location,shape,declarations,fields,f
     for (const [i,arg] of node.arguments.entries()) {
       if (ts.isSpreadElement(arg)) break
       const origin=project(arg)
-      if (!origin?.view || origin.value.protocol || origin.baseDepth) continue
-      emit(node,{kind:'argument',index:i<offset?'this':i-offset,to:ref.target,
-        ...(ref.targetFile && {imported:true}),value:origin.value,memberView:origin.view})
+      for (const input of origin?[origin]:nativeViews(arg)) {
+        if (!input.view || input.baseDepth) continue
+        emit(node,{kind:'argument',index:i<offset?'this':i-offset,to:ref.target,
+          ...(ref.targetFile && {imported:true}),value:input.value,memberView:input.view})
+      }
     }
   })
   return (site,receiver,key)=>{
     const origin=project(receiver)
-    if (!origin) return
+    if (!origin) {
+      for (const {value,prototype} of nativeViews(receiver)) if (prototype) return value
+      return
+    }
     const {view,value}=origin
     const name=typeof key==='string' && key.trim() && key!=='__proto__' ? {key} : {}
     if (value.owner) {

@@ -123,6 +123,7 @@ export function* projectedWrites(members,inputs,symbols,resolve) {
   for (const row of inputs) record(row)
   for (const writer of writers) {
     const {owner,index} = writer.value, provider = symbols.get(owner)
+    if (!provider?.plugin) continue
     const pending = [{id:owner,index,view:writer.memberView,via:null,row:writer}]
     const seen = new Set()
     for (const step of pending) {
@@ -139,10 +140,14 @@ export function* projectedWrites(members,inputs,symbols,resolve) {
         }
         const shadow = memberView==='own'
         if ((shadow ? 'instance' : memberView)!==step.view) continue
-        const id = resolve(value.symbol,value.imported), type = symbols.get(id)
-        if (type?.kind!=='type' || type.plugin!==provider?.plugin) continue
         const sites = [row]
         for (let item=step;item;item=item.via) sites.push(item.row)
+        if (value.protocol) {
+          yield {protocol:value.protocol,plugin:provider.plugin,member:writer.key,sites}
+          continue
+        }
+        const id = resolve(value.symbol,value.imported), type = symbols.get(id)
+        if (type?.kind!=='type' || type.plugin!==provider?.plugin) continue
         yield {owner:id,member:writer.key,sites,shadow}
       }
     }

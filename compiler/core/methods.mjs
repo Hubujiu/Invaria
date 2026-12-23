@@ -1,5 +1,5 @@
 import {bySite, compare, digest, siteOf, unique} from './util.mjs'
-import {memberWrites,projectedWrites} from './import-writes.mjs'
+import {memberWrites} from './import-writes.mjs'
 
 const key = (name,method)=>JSON.stringify([name,method])
 
@@ -36,7 +36,7 @@ export function memberReplacements(rows,symbols,resolve,facts,inputs,members,anc
     for (const site of sites) add(owner,member==='*' ? undefined : member,
       {...siteOf(site),from:site.from,kind:'replace',value:{symbol:owner},key:member})
   }
-  for (const {owner,member,sites,shadow} of projectedWrites(members,inputs,symbols,resolve)) {
+  for (const {owner,member,sites,shadow} of members) {
     for (const site of sites) add(owner,member,
       {...siteOf(site),from:site.from,kind:'replace',value:{symbol:owner},key:member,viaParameter:true,
         ...(shadow && {shadow:true})})

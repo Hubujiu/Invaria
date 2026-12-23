@@ -59,7 +59,11 @@ test('only a consumer can guard a protocol and member views cannot masquerade as
     memberView:'type',value:{symbol:id('Class')}}
   const use={...point(2),from:id('make'),kind:'replace',value:{owner:id('make'),index:0},memberView:'type',key:'send'}
   syntax([arg,use],symbols)
+  const protocolArg={...arg,value:{protocol:'collection'}}
+  syntax([protocolArg,use],symbols)
   for (const bad of [{...invoke,channel:'await',key:undefined},{...invoke,key:'enter'},
+    {...protocolArg,memberView:undefined},{...protocolArg,memberView:'own'},
+    {...protocolArg,memberView:'project'},{...protocolArg,declared:true},
     {...producer,consumerProtocol},{...arg,consumerProtocol},{...arg,declared:true},
     {...arg,memberView:'project'},{...arg,value:{symbol:id('entry')}},{...use,memberView:'own'},
     {...use,memberView:'project'},{...use,value:{symbol:id('Class')}},{...arg,baseDepth:1},

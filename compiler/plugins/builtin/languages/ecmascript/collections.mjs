@@ -70,7 +70,7 @@ export function replacements(ts,ast,{declarations,location,shape,flow,fields,def
     if (!seen.has(id)) { seen.add(id); flow.rows.push(row) }
   }
   const builtins = new Set([...protocols.keys(),'Array'])
-  const memberWrite = memberInputs(ts,ast,{source,location,shape,declarations,fields,flow,enclosing})
+  const memberWrite = memberInputs(ts,ast,{source,location,shape,declarations,fields,flow,enclosing,builtins})
   ast.writes.each((node,key,assignment,receiver)=>{
     const site = assignment ?? receiver
     const ref = shape(node)
