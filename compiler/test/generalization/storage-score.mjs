@@ -23,7 +23,7 @@ export function binding(address,storage,locations,metadata) {
 const effect = (row,key)=>row.initializes && key==='write' ? 'initial' :
   row[key]==='unknown' ? 'unknown' : row[key]==='none' || row[key]==='no' ? 'no' : 'yes'
 
-export function evaluateStorage(data,rows,metadata,items,flags,includeDeferred=false) {
+export function evaluateStorage(data,rows,metadata,items,flags,includeDeferred=false,includeOperations=false) {
   const {primary,second,definitions,locations} = data
   const seen = new Set()
   const cache = new Map()
@@ -100,6 +100,19 @@ export function evaluateStorage(data,rows,metadata,items,flags,includeDeferred=f
       if (truth==='yes') {
         items.push(outcome(kind+'Endpoint',site,'yes',proved.some(location),tentative.some(location),{resource}))
         items.push(outcome(kind+'Mode',site,'yes',proved.some(mode),tentative.some(mode),{resource}))
+        // Supplement only. A second endpoint does not change the main
+        // score, downgrade a confirmed mismatch or count as a new resource.
+        if (includeOperations) {
+          const find = view=>row.operations?.[view]?.find(hit=>match(hit) && mode(hit))
+          const confirmed = find('confirmed'), possible = find('possible')
+          function detail(metric,candidate) {
+            const witness = confirmed || candidate
+            items.push(outcome(kind+metric,site,'yes',confirmed,candidate,{resource,
+              ...(witness && {witness,endpoint:true,mode:true})}))
+          }
+          detail('BySite',possible)
+          if (includeDeferred) detail('BySiteWithConsumption',possible || find('deferred'))
+        }
       }
     }
   }

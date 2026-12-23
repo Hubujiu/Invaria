@@ -114,3 +114,23 @@ test('a conditional witness needs one consumption step and cannot masquerade as 
     assert.throws(()=>validate('resources',bad),assert.AssertionError)
   }
 })
+
+test('expanded operation evidence retains each original witness and cannot leak between evidence buckets',()=>{
+  const row = sample('resources')
+  const {confirmed,possible} = structuredClone(row)
+  confirmed.push({kind:'write',target,path:[['api.ts',8,5,'write','static']]})
+  row.operations = {confirmed,possible}
+  validate('resources',row)
+  for (const corrupt of [
+    r=>r.operations.confirmed.shift(),
+    r=>r.operations.possible.push(r.operations.confirmed.pop()),
+    r=>r.operations.confirmed.push(r.operations.confirmed[1]),
+    r=>r.operations.confirmed[1].target[3]='Other.value',
+    r=>r.operations.confirmed[1].argument=[3,-1],
+    r=>r.operations.deferred=[]
+  ]) {
+    const altered = structuredClone(row)
+    corrupt(altered)
+    assert.throws(()=>validate('resources',altered))
+  }
+})

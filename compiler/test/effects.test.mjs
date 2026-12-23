@@ -403,3 +403,42 @@ test('a missing named import cannot execute unrelated search suggestions',()=>fi
   assert.equal(answer.truth,'unknown')
   assert.equal(answer.counts.frontiers,1)
 }))
+
+test('operation grouping keeps distinct terminal uses across pages, modes and repeated calls',()=>fixture({
+  'src/log.py':`state = {}
+def update(code):
+    if code == 'skip': return
+    state[0]=1
+    state[1]=2
+def loop():
+    update('write')
+    update('write')
+def later():
+    state[2]=3
+    yield 1
+    state[3]=4
+def skip(): update('skip')
+`
+},async root=>{
+  const run=client(root)
+  const initial=await run('sync')
+  const opts={start:'loop',kind:'write',binding:'state',generationId:initial.generationId}
+  const grouped=await run('effects',opts)
+  assert.equal(grouped.total,1)
+  const query={...opts,groupBy:'operation',limit:1}
+  const first=await run('invaria_effects',query)
+  assert.equal(first.total,2)
+  assert.equal(first.counts.static,2)
+  assert.deepEqual(first.items[0],grouped.items[0])
+  const last=await run('effects',{...query,offset:first.nextOffset})
+  assert.equal(last.nextOffset,undefined)
+  assert.equal(last.items[0].path.at(-1).line,5)
+  assert.equal(last.items[0].path.at(-1).conditions[0].known,true)
+  assert.deepEqual(await run('effects',opts),grouped)
+  const deferred = await run('effects',{...query,start:'later',view:'deferred',limit:4})
+  assert.equal(deferred.total,2)
+  assert.equal(deferred.counts.confirmed,0)
+  assert(deferred.items.every(i=>i.consumption==='sync' && i.truth==='unknown'))
+  assert.equal((await run('effects',{...query,start:'skip'})).truth,'false')
+  await assert.rejects(run('effects',{...query,groupBy:'other'}))
+}))

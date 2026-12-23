@@ -99,7 +99,7 @@ export const navigation = [
     {target:string,start:string,view:choice('inputs','invocations'),...paging},['target'],[],callbacks,{...paged,view:string}),
   query('effects','从函数或文件查询读写路径，单列开放候选、消费返回值后才可能发生的效果、待确认位置和裁决依据',
     {start:string,binding:string,kind:choice('read','write'),view:choice('confirmed','frontiers','possible','deferred','assumptions'),
-      depth:{...integer,maximum:64},...paging},['start'],['start'],effects,
+      groupBy:choice('resource','operation'),depth:{...integer,maximum:64},...paging},['start'],['start'],effects,
     {...paged,start:string,view:string,truth:string,staticTruth:string,complete:boolean,staticComplete:boolean,truncated:boolean,counts:record}),
   query('impact','沿调用链查询上游影响。possible 单列待确认的候选影响',
     {target:string,depth:{...integer,maximum:12},possible:boolean,...paging},['target'],['target'],impact),

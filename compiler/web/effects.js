@@ -109,12 +109,14 @@ function effectPath(path) {
       e.bindingId && row('业务绑定',e.bindingId),effectIssue(e.uncertaintyId)),'step',e.provenance)
   }))
 }
-function effectItem(item) {
+function effectItem(item,bySite) {
   const source = item.truth==='unknown'?'candidate':item.staticTruth==='true'?'static':'reviewed'
   const labels = {candidate:'仅候选',static:'静态',reviewed:'依赖裁决'}
   const status = {candidate:'amber',static:'static',reviewed:'violet'}
+  const terminal = item.path.at(-1)
   const summary = el('summary','',tag(relation[item.kind],source==='candidate'?'amber':item.kind==='write'?'owner':''),
     el('strong','mono',item.binding),tag(labels[source],status[source]),el('small','',item.path.length+' 步'),
+    bySite && el('small','mono',terminal.file.split('/').at(-1)+':'+terminal.line+':'+terminal.column),
     item.diagnosticCount && tag('规则命中 '+item.diagnosticCount,'red'))
   const card = mark(mark(el('details','effect-card',summary),'binding',item.binding),'proof',source)
   // Long witness chains and secondary evidence are expanded on demand.
@@ -158,7 +160,11 @@ function effectExplorer(id) {
   const controls = el('div','wrap')
   const results = el('div','')
   const panel = mark(section('可达读写',controls,results),'effects',id)
-  let view = 'confirmed', kind, offset = 0
+  let view = 'confirmed', kind, groupBy = 'resource', offset = 0
+  const grouping = select('读写分组',[['resource','按资源汇总'],['operation','按读写位置展开']],groupBy,v=>{
+    groupBy = v
+    show(view)
+  })
   const filter = select('读写类型',[['','全部读写'],['write','写入'],['read','读取']],'',v=>{
     kind = v || undefined
     show(view)
@@ -166,7 +172,7 @@ function effectExplorer(id) {
   function show(next,index=0) {
     view = next
     offset = index
-    const result = entryEffects({start:id,view,kind,offset,limit:8})
+    const result = entryEffects({start:id,view,kind,groupBy,offset,limit:8})
     const {counts,items,total,nextOffset} = result
     const access = view==='confirmed' || view==='possible' || view==='deferred'
     const options = {confirmed:'已确认',possible:'候选路径',frontiers:'未确认位置',assumptions:'裁决依据'}
@@ -177,22 +183,23 @@ function effectExplorer(id) {
       b.setAttribute('aria-pressed',key===view)
       return b
     }))
-    if (access) controls.append(filter)
+    if (access) controls.append(filter,grouping)
     const messages = {
       confirmed:'有静态路径 '+counts.static+' 项，依赖裁决 '+(counts.confirmed-counts.static)+' 项。',
       possible:'每条路径都含有未确认的步骤。仍需核对入口能否到达这些读写位置。',
-      deferred:'仅在调用者继续迭代或等待返回值时才可能发生。此视图不确认调用者已消费返回值。',
+      deferred:'调用者继续迭代或等待返回值、进入相应上下文时，才可能触发这些读写。此视图不确认调用者已消费返回值。',
       frontiers:'这些位置可能影响分析的完整性，包含所有读写类型。',
       assumptions:'这些裁决可能影响入口的可达范围。每条读写路径单独标明所依赖的裁决。'
     }
     let text = messages[view]
+    if (access && groupBy==='operation') text+='每个读写位置展示一条可达路径。'
     if (view==='confirmed' && !result.complete) text+='仍有未确认位置，不能排除其他读写。'
     if (counts.unmatchedReturns) text+='有 '+counts.unmatchedReturns+' 处转交缺少匹配的调用证据。'
     if (result.truncated || result.possibleTruncated || result.deferredTruncated) text+='查询深度或来源数量达到上限，结果可能不完整。'
     const empty = {confirmed:result.truth==='unknown'?'尚未确认匹配的读写':'当前分析范围内未发现匹配的读写',
       possible:'尚无可展示的候选路径',deferred:'尚未找到消费后可到达的读写路径',frontiers:'未发现待处理位置',assumptions:'未依赖裁决'}
     results.replaceChildren(el('p','summary',text),...(items.length ?
-      items.map(access?effectItem:effectBoundary) : [el('p','subtle',empty[view])]))
+      items.map(access ? item=>effectItem(item,groupBy==='operation') : effectBoundary) : [el('p','subtle',empty[view])]))
     if (offset || nextOffset) results.append(el('div','wrap path-pages',
       offset>0 && button('上一页','text-link',()=>show(view,offset-8),icon('arrow-left',13),'上一页'),
       el('small','',(offset+1)+'–'+(offset+items.length)+' / '+total),

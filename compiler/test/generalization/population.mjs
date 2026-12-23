@@ -31,7 +31,7 @@ export function checkBatch(batch,identity,sites) {
   const address = p=>located(p) && p.length===4 && typeof p[3]==='string' && p[3].length>0
   // reach() runs on an unapproved projection. A possible witness can end
   // in a static operation if an earlier call introduced the hypothesis.
-  function checkEffects(result,where) {
+  function checkEffects(result,where,bySite=false) {
     const {complete,frontiers,truncated} = result
     assert(typeof complete==='boolean' && Number.isSafeInteger(frontiers) && frontiers>=0,where)
     assert(truncated===undefined || typeof truncated==='boolean',where)
@@ -51,7 +51,8 @@ export function checkBatch(batch,identity,sites) {
       const seen = new Set()
       for (const hit of hits) {
         assert(hit && ['read','write'].includes(hit.kind) && address(hit.target),label+' invalid effect')
-        const key = JSON.stringify([hit.kind,hit.target])
+        const key = JSON.stringify([hit.kind,hit.target,...(bySite ?
+          [hit.path?.at(-1)?.slice(0,3),hit.end,hit.argument,hit.uncertaintyId] : [])])
         assert(!seen.has(key),label+' duplicate effect '+key)
         seen.add(key)
         assert(Array.isArray(hit.path) && hit.path.length,label+' missing witness')
@@ -71,6 +72,23 @@ export function checkBatch(batch,identity,sites) {
         }
         assert.equal(consumed,view==='deferred',label+' wrong consumption bucket')
         if (!consumed) assert.equal(possible,view==='possible',label+' wrong witness bucket')
+        if (bySite) {
+          if (hit.argument) assert(Array.isArray(hit.argument) && hit.argument.length===2 && hit.argument.every(positive),label)
+          if (hit.end!==undefined) assert(positive(hit.end) && hit.end>=hit.path.at(-1)[1],label)
+          if (hit.uncertaintyId) assert(/^unc_[0-9a-f]{16}$/.test(hit.uncertaintyId),label)
+        }
+      }
+    }
+    if (!bySite && 'operations' in result) {
+      assert.equal(identity.group,'resources')
+      assert.deepEqual(Object.keys(result.operations).sort(),[...views].sort(),where+' operation groups')
+      checkEffects({...result,...result.operations},where+' operations',true)
+      const keys = hits=>new Set(hits.map(h=>JSON.stringify([h.kind,h.target])))
+      const pathKey = h=>JSON.stringify([h.kind,h.target,h.path,h.consumption])
+      for (const view of views) {
+        assert.deepEqual(keys(result.operations[view]),keys(result[view]),where+' changed resources in '+view)
+        const witnesses = new Set(result.operations[view].map(pathKey))
+        for (const hit of result[view]) assert(witnesses.has(pathKey(hit)),where+' missing original witness in '+view)
       }
     }
   }
@@ -80,7 +98,7 @@ export function checkBatch(batch,identity,sites) {
     if (identity.group==='resources') {
       if ('unmatched' in row) {
         assert(Number.isSafeInteger(row.unmatched) && row.unmatched>=0 && row.unmatched!==1,where)
-        for (const key of ['declaration','confirmed','possible','deferred','unmatchedReturns','deferredTruncated','complete','frontiers','truncated']) {
+        for (const key of ['declaration','confirmed','possible','deferred','operations','unmatchedReturns','deferredTruncated','complete','frontiers','truncated']) {
           assert(!(key in row),where+' unmatched entry with '+key)
         }
       } else {

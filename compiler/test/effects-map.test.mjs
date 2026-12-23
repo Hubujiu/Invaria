@@ -211,3 +211,31 @@ test('the offline deferred view labels conditional consumption without merging i
   const drop = await enter('src/lazy.js#drop')
   assert.equal(await drop.locator('[data-effect-view="deferred"]').count(),0)
 }))
+
+test('operation grouping in the offline map exposes the matching branch at the source location',()=>map({
+  'src/core.ts':`const state = new Map()
+function apply(input){
+  if(input==='ignore')return
+  state.set(1,2)
+  state.set(2,3)
+}
+export function entry(){apply('keep')}`
+},async({page,run,render,enter})=>{
+  await render()
+  const start = 'src/core.ts#entry'
+  const panel = await enter(start)
+  const cards = panel.locator('[data-binding="src/core.ts#state"]')
+  assert.equal(await cards.count(),1)
+  await panel.getByLabel('读写分组').selectOption('operation')
+  const expected = await run('effects',{start,groupBy:'operation',kind:'write'})
+  assert.equal(expected.total,2)
+  assert.equal(await cards.count(),expected.total)
+  const summary = cards.last().locator('summary')
+  assert.match(await summary.innerText(),/core\.ts:5:/)
+  await summary.click()
+  await cards.last().getByText('实参匹配',{exact:true}).waitFor()
+  await page.setViewportSize({width:375,height:740})
+  assert(await fits(panel))
+  await panel.getByLabel('读写分组').selectOption('resource')
+  assert.equal(await cards.count(),1)
+}))

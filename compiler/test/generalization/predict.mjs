@@ -22,7 +22,7 @@ const sort = values=>unique(values.filter(Boolean))
 // Use exact source positions, never bare names. Return all predicted targets,
 // including targets absent from the sample. A callback supplied to an API
 // and an invocation on the API are separate predictions.
-export function predictions(facts,sites,prefix,projection,snapshot,{deferred=false}={}) {
+export function predictions(facts,sites,prefix,projection,snapshot,{deferred=false,operations=false}={}) {
   // Older facts record the same missing key in the linker's summary. Apply
   // this adapter to both inputs so that a file-wide search hint never scores
   // as an executable target on either side.
@@ -64,6 +64,21 @@ export function predictions(facts,sites,prefix,projection,snapshot,{deferred=fal
         path:path.map(s=>[s.file.slice(prefix.length),s.line,s.column,s.kind,s.provenance])}))
       data.unmatchedReturns = result.counts.unmatchedReturns
       data.deferredTruncated = result.deferredTruncated
+    }
+    // Preserve the original resource query verbatim. Enumerate distinct
+    // terminal operations without consulting any reference locations.
+    if (operations && resource) {
+      data.operations = {}
+      for (const view of deferred ? ['confirmed','possible','deferred'] : ['confirmed','possible']) {
+        const result = effects(projection,{start,view,groupBy:'operation',limit:Infinity})
+        data.operations[view] = result.items.map(({kind,binding,path,consumption})=>{
+          const {argumentSite,uncertaintyId,end} = path.at(-1)
+          return {kind,target:address(binding),...(consumption && {consumption}),
+            ...(argumentSite && {argument:[argumentSite.line,argumentSite.column]}),...(end && {end}),
+            ...(uncertaintyId && {uncertaintyId}),
+            path:path.map(s=>[s.file.slice(prefix.length),s.line,s.column,s.kind,s.provenance])}
+        })
+      }
     }
     cache.set(start,data)
     return data
@@ -191,11 +206,12 @@ export async function eachProject({root,data=here,engine=resolve(here,'../../..'
 async function run() {
   const string = {type:'string'}
   const {values} = parseArgs({options:{root:string,out:string,data:string,engine:string,dump:string,
-    resourcesOnly:{type:'boolean'},deferred:{type:'boolean'}}})
+    resourcesOnly:{type:'boolean'},deferred:{type:'boolean'},operations:{type:'boolean'}}})
   const {root,out,dump} = values
   assert(root && out,'Pass --root <source mirrors> --out <new receipt.json>')
   const receipt = {version:3,projects:[]}
   if (values.deferred) receipt.deferred = true
+  if (values.operations) receipt.operations = true
   if (dump) mkdirSync(dump,{recursive:true})
   await eachProject(values,async ({sites,facts,prefix,ask,snapshot,...project})=>{
     if (dump) writeFileSync(join(dump,project.repo.replace('/','--')+'.json'),json(facts))

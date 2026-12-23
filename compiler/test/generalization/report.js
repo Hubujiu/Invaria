@@ -13,6 +13,8 @@ const metrics = {
   readMode:'读取的直接或间接路径',writeMode:'写入的直接或间接路径',
   readWithConsumption:'读取资源 · 含后续消费',writeWithConsumption:'写入资源 · 含后续消费',
   readWithConsumptionMode:'读取路径与末端 · 含后续消费',writeWithConsumptionMode:'写入路径与末端 · 含后续消费',
+  readBySite:'逐处核对读取末端与路径',writeBySite:'逐处核对写入末端与路径',
+  readBySiteWithConsumption:'逐处核对读取 · 含后续消费',writeBySiteWithConsumption:'逐处核对写入 · 含后续消费',
   externalAsLocal:'外部调用被认作本地',writeTarget:'写入目标',writeSite:'发生写入的位置',callback:'开放回调',
   constructor:'构造器',local:'本地调用目标',callbackTarget:'回调目标',handler:'处理器声明',referenceInside:'注册位置内的引用',
   plainEntry:'普通入口',registrationAsExecution:'注册被认作执行',wrappedEntry:'包装后的入口',
@@ -237,6 +239,7 @@ function setup() {
       note('单列项含 '+c.disputed+' 个标注分歧、'+c.unknown+' 个未知和 '+c.initial+' 个初始化。'+
         (version>=2?'标签已公开，当前成绩只用于回归。':version===1?'当前版本的预测已在揭晓独立标注前保存。':'基线未读取后续模型建议。')))
     if (metric.includes('WithConsumption')) compare.append(note('补充情景假设调用者继续消费返回值。新增路径一律计为候选，原始读写及末端位置指标保持独立。'))
+    if (metric.includes('BySite')) compare.append(note('此补充指标逐个展开读写位置，同时要求资源、末端源码范围和直接或间接路径匹配。原始指标仍使用资源汇总的首条证明。'))
     if (tab==='unseen') compare.append(note('原基线无法读取含空格的路径。对照版只替换路径读取模块，保留全部 89 个入口。'))
     if (current.review) {
       const report = current.review

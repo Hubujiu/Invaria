@@ -51,7 +51,7 @@ function stage(batch) {
   mkdirSync(folder)
   const dump = join(folder,'facts'), predictions = join(folder,'predictions.json')
   const cli = ['--root',root,'--data',data,...(resourcesOnly ? ['--resourcesOnly'] : [])]
-  run('predict',...cli,'--deferred','--out',predictions,'--dump',dump)
+  run('predict',...cli,'--deferred','--operations','--out',predictions,'--dump',dump)
   run('metadata',...cli,'--predictions',predictions,'--dump',dump,'--out',join(folder,'metadata.json'))
   const requests = join(folder,'requests.json')
   run('review',...cli,'--requests',join(folder,'contexts'),'--out',requests)

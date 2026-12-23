@@ -9,6 +9,10 @@ const resource = s => s?.kind==='state' || s?.kind==='resource'
 const keyOf = (kind,id) => kind+'\0'+id
 const fileOf = id => id.split('#')[0]
 
+function operationKey(e) {
+  return JSON.stringify([e.kind,e.to,e.from,siteOf(e),e.argumentSite && siteOf(e.argumentSite),e.uncertaintyId])
+}
+
 // A global union is useful at a helper's entry. On a particular path,
 // carry actual arguments only across a uniquely linked call.
 // The transfer proof is emitted by the host, never an approval or a hint.
@@ -173,7 +177,7 @@ function returnedSteps(p,g,node,visit) {
 // Keep only a predecessor per reached function and a first witness per
 // (operation, resource) pair. A speculative search has a second visited set:
 // arriving via a confirmed path must not consume a candidate path, or vice versa.
-function walk(p,g,roots,depth,mode,entry) {
+function walk(p,g,roots,depth,mode,entry,groupBy) {
   const reached = new Map(), tentative = new Set(), hits = new Map(), limits = new Map()
   const branches = g.branches ??= branchIndex(p.branches)
   const variants = new Map(), broad = new Set(roots)
@@ -228,7 +232,7 @@ function walk(p,g,roots,depth,mode,entry) {
         }
         queue.push(next)
       } else if (possible===speculative) {
-        const key = keyOf(edge.kind,edge.to)
+        const key = groupBy==='operation' ? operationKey(edge) : keyOf(edge.kind,edge.to)
         if (!hits.has(key)) hits.set(key,{node,edge,key})
       }
     }
@@ -299,13 +303,13 @@ function ownership(p,confirmed,depth) {
   return {entities,diagnostics}
 }
 
-function collect(p,g,start,depth) {
+function collect(p,g,start,depth,groupBy) {
   const roots = [start]
   if (!start.includes('#')) {
     roots[0] = start+'#<module>'
     for (const s of p.symbols) if (s.file===start && s.kind==='function') roots.push(s.id)
   }
-  const confirmed = walk(p,g,roots,depth,'confirmed')
+  const confirmed = walk(p,g,roots,depth,'confirmed',undefined,groupBy)
   const {reached,limits} = confirmed
   const frontiers = [], assumptions = []
   // A caller may discard a lazy value. Only a returned value at a query
@@ -329,8 +333,8 @@ function collect(p,g,start,depth) {
   for (const node of limits.values()) frontiers.push({node,gap:{kind:node.contextLimit?'context-limit':'depth-limit',from:node.id}})
   // The shortest effective path may use a reviewed shortcut. A second BFS
   // preserves a longer, purely static proof inside the same depth budget.
-  const direct = assumptions.some(({u})=>u.status==='resolved') ? walk(p,g,roots,depth,'static') : confirmed
-  return {start,roots,depth,confirmed,direct,frontiers,assumptions,...ownership(p,confirmed,depth)}
+  const direct = assumptions.some(({u})=>u.status==='resolved') ? walk(p,g,roots,depth,'static',undefined,groupBy) : confirmed
+  return {start,roots,depth,groupBy,confirmed,direct,frontiers,assumptions,...ownership(p,confirmed,depth)}
 }
 
 function pathTo(node,step) {
@@ -376,7 +380,7 @@ function effect(index,hit,possible,step) {
 }
 
 export function effectQuery(p,g,args,page,brief) {
-  const {depth=64,view='confirmed',kind} = args
+  const {depth=64,view='confirmed',kind,groupBy='resource'} = args
   g.files ??= new Set(p.files.map(f=>f.file))
   const file = g.files.has(args.start) || args.start.endsWith('#<module>') && g.files.has(fileOf(args.start))
   const start = file ? args.start : g.target(args.start)
@@ -388,7 +392,8 @@ export function effectQuery(p,g,args,page,brief) {
     'UNKNOWN_TARGET','Expected a resource or unambiguous entity: '+args.binding)
   // Like refs, keep only one query in the hot projection, materializing full
   // witness chains for the current page. Never persist hypothetical edges.
-  if (g.effects?.start!==start || g.effects.depth!==depth) g.effects = collect(p,g,start,depth)
+  if (g.effects?.start!==start || g.effects.depth!==depth || g.effects.groupBy!==groupBy)
+    g.effects = collect(p,g,start,depth,groupBy)
   const index = g.effects
   const {confirmed,direct,frontiers,assumptions} = index
   function matching(results) {
@@ -405,7 +410,7 @@ export function effectQuery(p,g,args,page,brief) {
   const speculative = view==='possible' || view==='deferred'
   if (speculative) {
     g.byCaller ??= group(p.uncertainties,u=>u.enclosing)
-    index[view] ??= walk(p,g,index.roots,depth,view)
+    index[view] ??= walk(p,g,index.roots,depth,view,undefined,groupBy)
     rows = selection[view] ??= matching(index[view])
     counts[view] = rows.length
     if (view==='deferred') counts.unmatchedReturns = index.deferred.unmatched
@@ -427,7 +432,7 @@ export function effectQuery(p,g,args,page,brief) {
   // independent propositions, both invariant under pagination or view changes.
   const complete = !frontiers.length
   const staticComplete = complete && !assumptions.length
-  return {start,view,...(binding && {binding}),...(kind && {kind}),counts,complete,staticComplete,
+  return {start,view,...(args.groupBy && {groupBy}),...(binding && {binding}),...(kind && {kind}),counts,complete,staticComplete,
     truncated:!!confirmed.limits.size,...(speculative && {[view+'Truncated']:index[view].clipped || !!index[view].limits.size}),
     truth:counts.confirmed ? 'true' : complete ? 'false':'unknown',
     staticTruth:counts.static ? 'true' : staticComplete ? 'false':'unknown',...result}
@@ -435,6 +440,6 @@ export function effectQuery(p,g,args,page,brief) {
 
 // The offline map embeds these same functions, without serializing a graph
 // or a list of paths per entry into each projection.
-export const effectKernel = {resource,keyOf,fileOf,missingSource,callSite,branchSite,branchIndex,insideRange,admits,argumentsFor,branchProof,valueKey,
+export const effectKernel = {resource,keyOf,fileOf,operationKey,missingSource,callSite,branchSite,branchIndex,insideRange,admits,argumentsFor,branchProof,valueKey,
   parameterKey,argumentIndex,transfer,executionMatches,alternatives,inDispatch,returnedSteps,walk,
   ownership,collect,pathTo,boundary,effect,effectQuery}
