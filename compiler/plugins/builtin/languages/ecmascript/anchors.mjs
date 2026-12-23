@@ -29,9 +29,13 @@ export function shapes(ts, ast, bindings) {
     if (depth > 32 || --remaining < 0) return { root:'?',chain:[],dynamic:true }
     if (ts.isIdentifier(n)) {
       const ref = symbol(n), binding = bindings.get(ref)
-      if (reassigned.has(ref) || !ref && ast.globals.has(n.text)) return {root:n.text,chain:[],local:true,mutable:true}
-      if (binding) return { root:n.text, chain:[], ...binding }
       const decl = ref?.valueDeclaration
+      // Rebinding invalidates the target, not the lexical kind of the
+      // declaration. Keep parameter and function dispatch boundaries stable.
+      if (reassigned.has(ref) || !ref && ast.globals.has(n.text))
+        return {root:n.text,chain:[],local:true,mutable:!decl || ts.isVariableDeclaration(decl),
+          ...(decl && ts.isParameter(decl) && {parameter:true})}
+      if (binding) return { root:n.text, chain:[], ...binding }
       if (decl && constant(decl) && decl.initializer && ts.isIdentifier(decl.name)) {
         const source = shape(decl.initializer,depth+1)
         return { ...source,alias:n.text }

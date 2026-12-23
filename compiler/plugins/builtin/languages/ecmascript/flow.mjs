@@ -1,12 +1,17 @@
 import { hash } from '../../../../core/util.mjs'
+import { containerOperation, receiverMethod } from './collections.mjs'
 
 // Emit value origins using the same lexical bindings as calls. Looking up
 // a member is distinct from invoking its receiver. Only the linker knows
 // whether an imported name and its actual provider coincide.
-export function transfers(ts,ast,shape,declarations,location,resolve,operationAt,fields) {
+export function transfers(ts,ast,{shape,declarations,location,resolve,staticOperation,fields,files,captures}) {
   const {unwrap,outer,member,symbol,constant,literal,fn,write,reassigned} = ast
   const rows = []
   const states = new Set([...declarations.values()].filter(d=>d.kind==='state').map(d=>d.id))
+  const collection = node=>fields?.collection(node) ?? captures?.collection(node)
+  function operationAt(call) {
+    return staticOperation(call) ?? containerOperation(ts,ast,call,collection)
+  }
   // TypeScript's leading this parameter has no runtime argument slot.
   const parameters = owner=>ts.getThisParameter(owner) ? owner.parameters.slice(1) : owner.parameters
   function emit(node,from,kind,value,extra={}) {
@@ -57,6 +62,10 @@ export function transfers(ts,ast,shape,declarations,location,resolve,operationAt
         if (file) return {symbol:file+'#'+key,imported:true,declared:true}
       }
     }
+    if (member(node)) {
+      const id = declarations.get(fields?.delegate(node))?.id
+      if (id) return {symbol:id,declared:true}
+    }
     if (member(node) && node.expression.kind===ts.SyntaxKind.ThisKeyword) {
       const key = ts.isPropertyAccessExpression(node) ? node.name.text : literal(node.argumentExpression)
       let owner = node.parent
@@ -65,6 +74,10 @@ export function transfers(ts,ast,shape,declarations,location,resolve,operationAt
       const id = method(owner,node,key)
       if (id) return {symbol:id,declared:true}
     }
+  }
+  function entries(node) {
+    const slot = collection(node)
+    return slot ? {registry:slot.id} : table(node)
   }
   function table(node,depth=0) {
     if (!node || depth>12) return
@@ -89,6 +102,8 @@ export function transfers(ts,ast,shape,declarations,location,resolve,operationAt
       if (id) return {symbol:id}
     }
     if (ts.isIdentifier(n)) {
+      const captured = captures?.collection(n)
+      if (captured) return {symbol:captured.id,declared:true}
       const ref = symbol(n), decl = ref?.valueDeclaration
       if (!decl || reassigned.has(ref)) return
       if (ts.isParameter(decl) && !decl.dotDotDotToken && ts.isIdentifier(decl.name)) {
@@ -99,24 +114,59 @@ export function transfers(ts,ast,shape,declarations,location,resolve,operationAt
       if (constant(decl) && ts.isIdentifier(decl.name)) return value(decl.initializer,depth+1)
     }
     if (member(n)) {
-      const source = table(n.expression)
+      const slot = collection(n.expression)
+      // A Map's named properties are not Map entries. Array indices and
+      // dictionary keys are ordinary JS properties, including numeric keys.
+      let source
+      if (!slot) source = table(n.expression)
+      else if (slot.protocol==='Object') source = {registry:slot.id}
+      else if (slot.protocol==='Array' && ts.isElementAccessExpression(n)) {
+        const index = literal(n.argumentExpression)
+        if (index===undefined || /^(0|[1-9][0-9]*)$/.test(String(index))) source = {registry:slot.id}
+      }
       if (source) return {...source,channel:'property',...(ts.isElementAccessExpression(n) ?
         selector(n.argumentExpression) : {key:n.name.text})}
     }
     if (ts.isCallExpression(n)) {
       const callee = unwrap(n.expression)
-      const called = binding(callee)
+      const called = binding(callee) ?? (fn(callee) && callee.asteriskToken && value(callee,depth+1))
       if (called) return {result:called.symbol,...(called.imported && {imported:true})}
-      if (operationAt(n)?.method==='get') {
-        const source = table(callee.expression)
-        if (source) return {...source,channel:'entry',requiresMethod:'get',...selector(n.arguments[0],true)}
+      const method = operationAt(n)?.method
+      if (method==='get' || method==='at') {
+        const source = entries(callee.expression)
+        if (source) return {...source,channel:method==='get' ? 'entry':'property',
+          requiresMethod:method,...selector(n.arguments[0],method==='get')}
       }
     }
   }
-  const payload = node=>value(node) ?? fields?.reference(node)
-  function store(n,from,ref,key,input,channel='property') {
+  // Preserve a directory root across a join and any subsequent helper calls.
+  // A stable module constant also has an identity, even when its literal
+  // initializer does not denote a function, registry or state binding.
+  function payload(node,depth=0) {
+    if (!node || depth>12) return
+    const n = unwrap(node)
+    const path = ts.isCallExpression(n) && files.derived(n)
+    if (path) {
+      const base = payload(path.base,depth+1)
+      if (base) return path.directory ? {...base,resourceKind:'directory'} : base
+      return
+    }
+    const slot = fields?.lookup(n)
+    if (files.descriptor(n) || slot && (slot.decl.type?.kind===ts.SyntaxKind.NumberKeyword ||
+        files.descriptor(slot.initial))) return
+    const direct = fields?.reference(n) ?? value(n)
+    if (direct) return direct
+    if (!ts.isIdentifier(n)) return
+    const ref = symbol(n), d = ref?.valueDeclaration
+    if (!d || !constant(d) || !ts.isIdentifier(d.name) || reassigned.has(ref)) return
+    const alias = payload(d.initializer,depth+1)
+    if (alias) return alias
+    const decl = declarations.get(d)
+    if (decl?.kind==='value') return {symbol:decl.id}
+  }
+  function store(n,from,ref,key,input,channel='property',requiresMethod) {
     if (ref) emit(n,from,'store',payload(input),{to:ref.registry,channel,
-      ...(channel==='entry' && ts.isCallExpression(n) && {requiresMethod:'set'}),...(ref.imported && {imported:true}),...key})
+      ...(requiresMethod && {requiresMethod}),...(ref.imported && {imported:true}),...key})
   }
   // Follow the object being accessed, not the member value. A parameter
   // can be forwarded through a const alias before the first property use.
@@ -135,9 +185,14 @@ export function transfers(ts,ast,shape,declarations,location,resolve,operationAt
     if (ts.isIdentifier(n)) {
       const ref = symbol(n), d = ref?.valueDeclaration
       if (!d || reassigned.has(ref)) return
+      if (captures?.collection(n)) return value(n)
       // Primitive metadata such as string length is not a resource lookup.
       if (ts.isParameter(d)) return reading && primitive(d.type) ? undefined : value(n)
-      if (constant(d) && ts.isIdentifier(d.name)) return receiver(d.initializer,reading,depth+1)
+      if (constant(d) && ts.isIdentifier(d.name)) {
+        const initial = d.initializer && unwrap(d.initializer)
+        if (initial && member(initial) && collection(initial.expression)) return value(initial)
+        return receiver(d.initializer,reading,depth+1)
+      }
     }
     if (member(n)) return receiver(n.expression,reading,depth+1)
     if (ts.isCallExpression(n)) return value(n)
@@ -156,33 +211,42 @@ export function transfers(ts,ast,shape,declarations,location,resolve,operationAt
       certainty:'open',expression:site.getText().slice(0,360)
     }})
   }
-  function visit(n,from) {
+  function populate(source,init,protocol,from) {
+    if (!source) return
+    if (ts.isObjectLiteralExpression(init)) {
+      for (const p of init.properties) {
+        if (!p.name) continue
+        const key = ts.isComputedPropertyName(p.name) ? selector(p.name.expression) :
+          ts.isIdentifier(p.name) ? {key:p.name.text} : selector(p.name)
+        if (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p) || ts.isMethodDeclaration(p))
+          store(p,from,source,key,ts.isMethodDeclaration(p) ? p : p.initializer ?? p.name)
+      }
+    } else if (ts.isArrayLiteralExpression(init)) {
+      for (const [i,element] of init.elements.entries()) {
+        if (ts.isSpreadElement(element)) break
+        store(element,from,source,{key:String(i)},element)
+      }
+    } else if (['Map','WeakMap'].includes(protocol) && init.arguments?.length) {
+      const entries = unwrap(init.arguments[0])
+      if (ts.isArrayLiteralExpression(entries)) for (const element of entries.elements) {
+        const pair = unwrap(element)
+        if (ts.isArrayLiteralExpression(pair) && pair.elements.length>=2 && !ts.isSpreadElement(pair.elements[0]))
+          store(pair,from,source,selector(pair.elements[0],true),pair.elements[1],'entry')
+      }
+    }
+  }
+  function visit(n,from,candidate) {
+    if (candidate) {
+      const {value:origin,...extra} = candidate
+      emit(n,from,'invoke',origin,extra)
+      fields?.invoked.add(n)
+    }
+    const field = fields?.initializers.get(n)
+    if (field?.slot.data.protocol)
+      populate({registry:field.slot.id},field.initial,field.slot.data.protocol,from)
     if (member(n)) property(n,from)
     else if (ts.isVariableDeclaration(n) && n.initializer && constant(n) && ts.isIdentifier(n.name)) {
-      const source = table(n.name)
-      if (!source) return
-      const init = unwrap(n.initializer)
-      if (ts.isObjectLiteralExpression(init)) {
-        for (const p of init.properties) {
-          if (!p.name) continue
-          const key = ts.isComputedPropertyName(p.name) ? selector(p.name.expression) :
-            ts.isIdentifier(p.name) ? {key:p.name.text} : selector(p.name)
-          if (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p) || ts.isMethodDeclaration(p))
-            store(p,from,source,key,ts.isMethodDeclaration(p) ? p : p.initializer ?? p.name)
-        }
-      } else if (ts.isArrayLiteralExpression(init)) {
-        for (const [i,element] of init.elements.entries()) {
-          if (ts.isSpreadElement(element)) break
-          store(element,from,source,{key:String(i)},element)
-        }
-      } else if (['Map','WeakMap'].includes(declarations.get(n)?.protocol) && init.arguments?.length) {
-        const entries = unwrap(init.arguments[0])
-        if (ts.isArrayLiteralExpression(entries)) for (const element of entries.elements) {
-          const pair = unwrap(element)
-          if (ts.isArrayLiteralExpression(pair) && pair.elements.length>=2 && !ts.isSpreadElement(pair.elements[0]))
-            store(pair,from,source,selector(pair.elements[0],true),pair.elements[1],'entry')
-        }
-      }
+      populate(entries(n.name),unwrap(n.initializer),declarations.get(n)?.protocol,from)
     } else if (ts.isBinaryExpression(n) && n.operatorToken.kind===ts.SyntaxKind.EqualsToken && member(unwrap(n.left))) {
       const target = value(unwrap(n.left))
       if (target?.registry) store(n,from,target,target.key===undefined ? {} : {key:target.key},n.right)
@@ -200,23 +264,38 @@ export function transfers(ts,ast,shape,declarations,location,resolve,operationAt
     } else if (ts.isCallExpression(n)) {
       const callee = unwrap(n.expression), target = value(callee)
       const operation = operationAt(n)
-      if (target && (!target.symbol || target.declared) && (!operation || target.imported)) emit(n,from,'invoke',target)
+      const invocation = !candidate && target && (!target.symbol || target.declared) && (!operation || target.imported)
+      if (invocation) {
+        emit(n,from,'invoke',target)
+        fields?.invoked.add(n)
+      }
       if (member(callee)) {
         const base = value(callee.expression)
-        if (base?.owner) {
+        if (!candidate && !invocation && captures?.collection(callee.expression)) {
+          emit(n,from,'receiver',base,operation ? {method:operation.method} : {})
+        } else if (!candidate && base?.owner) {
           const name = ts.isPropertyAccessExpression(callee) ? callee.name.text : literal(callee.argumentExpression)
-          emit(n,from,['call','apply'].includes(name) ? 'invoke':'receiver',base)
+          const method = receiverMethod(ts,ast,n)
+          emit(n,from,['call','apply'].includes(name) ? 'invoke':'receiver',base,
+            method && !ast.writes.replaced(ast.writes.lexical(callee.expression),method) ? {method} : {})
         }
         if (operation?.method==='set' && n.arguments.length>=2 &&
             !ts.isSpreadElement(n.arguments[0]))
-          store(n,from,table(callee.expression),selector(n.arguments[0],true),n.arguments[1],'entry')
+          store(n,from,entries(callee.expression),selector(n.arguments[0],true),n.arguments[1],'entry','set')
+        // Appending does not prove an exact index or invoke a supplied function.
+        if (['push','unshift'].includes(operation?.method)) {
+          const destination = entries(callee.expression)
+          for (const arg of n.arguments) store(n,from,destination,{},arg,'property',operation.method)
+        }
       }
       for (const [index,arg] of n.arguments.entries()) {
         if (ts.isSpreadElement(arg)) break
         emit(n,from,'argument',payload(arg),{index,
-          ...(target?.symbol && {to:target.symbol,...(target.imported && {imported:true})})})
+          ...(target?.symbol && {to:target.symbol,...(target.imported && {imported:true}),
+            ...(target.declared && {declared:true})})})
       }
+      return files.observe(n,payload,(base,operation)=>emit(n,from,'receiver',base,{operation}))
     }
   }
-  return {visit,rows}
+  return {visit,rows,value}
 }

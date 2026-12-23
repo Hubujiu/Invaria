@@ -8,6 +8,9 @@ import { transfers } from './flow.mjs'
 import { instanceFields, privateName } from './fields.mjs'
 import { collectionType, collectionMethods } from './collections.mjs'
 import { propertyWrites } from './writes.mjs'
+import { filesystem } from './filesystem.mjs'
+import { capturedContainers } from './captures.mjs'
+import { deferredScopes } from './deferred.mjs'
 
 export const manifest = {
   id:'lang-ecmascript', kind:'language', version:'3.0.0', optionsKey:'ecmascript',
@@ -37,7 +40,7 @@ function analyze(file,{ts,program,checker},paths,options) {
   }
   if (ir.parseErrors.length) return ir
   const ast = syntax(ts,checker,sf)
-  ast.writes = propertyWrites(ts,ast)
+  ast.writes = propertyWrites(ts,ast,sf)
   const { symbol,member,fn,walk,constant,unwrap,reassigned } = ast
   const bindings = new Map(), declarations = new Map(), dependencies = new Set()
   const resolve = importResolver(file,paths,options,manifest.extensions,dependencies)
@@ -93,11 +96,12 @@ function analyze(file,{ts,program,checker},paths,options) {
     }
   }
 
-  const ids = new Set(), nested = new Map(), classes = []
+  const ids = new Set(), nested = new Map(), classes = [], locals = []
   walk(sf,n => {
     if (ts.isClassLike(n)) classes.push(n)
     const variable = ts.isVariableDeclaration(n)
     const top = variable && ts.isSourceFile(n.parent.parent.parent)
+    if (variable && !top && n.initializer && constant(n) && ts.isIdentifier(n.name)) locals.push(n)
     if (!fn(n) && !(top && n.initializer && !fn(n.initializer) && ts.isIdentifier(n.name))) return
     const assigned = ts.isBinaryExpression(n.parent) && ts.isPropertyAccessExpression(n.parent.left) &&
       ['exports','module.exports'].includes(n.parent.left.expression.getText()) ? n.parent.left.name : undefined
@@ -199,7 +203,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     const s = declarationsById.get(ref.target)
     return s ? [{ file:s.file,line:s.line,column:s.column,end:s.end,name:s.name,symbolId:s.id }] : []
   }
-  function inspect(n,from) {
+  function inspect(n,from,observed) {
     const data = shape(n), chain = data.chain, last = chain.at(-1)
     const method = last?.name, direct = data.direct
     const parent = n.parent
@@ -216,7 +220,10 @@ function analyze(file,{ts,program,checker},paths,options) {
     const staticCall = !data.dynamic && direct && data.target && !state && !ts.isNewExpression(n)
     const operation = !direct && (state || data.targetFile) && operationAt(n)
     let boundary
-    if (reflection) flag(n,'reflection',from,'Reflective target requires review',{subject})
+    // A path operation or deferred execution already owns this boundary.
+    // Keep its anchor and callback arguments without another unknown call.
+    if (observed) boundary = undefined
+    else if (reflection) flag(n,'reflection',from,'Reflective target requires review',{subject})
     else if (data.dynamic && !nested) {
       const choices = data.closed && direct ? data.possibleTargets.flatMap(target=>candidates({target})) : []
       const closed = choices.length>0 && choices.length===data.possibleTargets?.length
@@ -256,9 +263,16 @@ function analyze(file,{ts,program,checker},paths,options) {
     }
   }
   const fields = classes.length ? instanceFields(ts,sf,ast,classes,location,reassigned,ids) : undefined
-  const flow = transfers(ts,ast,shape,declarations,location,resolve,operationAt,fields)
+  const captures = capturedContainers(ts,sf,ast,locals,declarations,bindings,location,ids)
+  const files = filesystem(ts,ast,bindings,resolve,location)
+  const flow = transfers(ts,ast,{shape,declarations,location,resolve,staticOperation:operationAt,fields,files,captures})
   if (fields) for (const slot of fields.slots) ir.symbols.push(slot)
+  if (captures) for (const slot of captures.slots) ir.symbols.push(slot)
+  const deferred = deferredScopes(ts,ast,{classes,declarations,ids,ir,location,source:sf})
+  for (const row of deferred.registrations) flow.rows.push(row)
   function visit(n,from) {
+    const enclosing = from
+    from = deferred.scopes.get(n) ?? from
     const decl = declarations.get(n)
     if (decl) {
       const init = ts.isVariableDeclaration(n) && n.initializer
@@ -271,13 +285,17 @@ function analyze(file,{ts,program,checker},paths,options) {
         from = decl.id
       }
     }
-    flow.visit(n,from)
+    const candidate = deferred.candidate(n,flow.value)
+    const construction = candidate && ts.isNewExpression(n)
+    if (construction) flag(n,'dynamic-dispatch',from,'Construction may evaluate instance fields')
+    const initializer = ts.isPropertyDeclaration(n) && deferred.scopes.get(n.initializer)
+    const fileOperation = flow.visit(n,initializer || from,candidate)
     if (fields?.slots.length) fields.visit(n,from)
-    if (ts.isCallExpression(n) || ts.isNewExpression(n)) inspect(n,from)
-    ts.forEachChild(n,child => visit(child,from))
+    if (ts.isCallExpression(n) || ts.isNewExpression(n)) inspect(n,from,fileOperation || construction)
+    ts.forEachChild(n,child => visit(child,fn(n) && ts.isComputedPropertyName(child) ? enclosing : from))
   }
   visit(sf,module)
-  ir.syntax = fingerprint(ts,sf,declarations,bindings,ast,fields?.scopes)
+  ir.syntax = fingerprint(ts,sf,declarations,bindings,ast,fields?.scopes,deferred.scopes)
   if (fields) for (const row of fields.finish()) flow.rows.push(row)
   if (flow.rows.length) ir.syntax.flow = flow.rows
   ir.dependencies = [...dependencies]

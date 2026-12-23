@@ -4,7 +4,7 @@ import { hash } from '../../../../core/util.mjs'
 // "return\nx" and "return x" have the same tokens and different ASTs.
 // Token text is length-delimited by JSON, so operators, template raw text,
 // regular expressions and whitespace inside literals remain significant.
-export function fingerprint(ts,source,declarations,bindings,{symbol,literal},fields) {
+export function fingerprint(ts,source,declarations,bindings,{symbol,literal,fn},fields,deferred) {
   const scopes = {}, dependencies = {}, tokens = []
   const module = source.fileName+'#<module>'
   function visit(node,owner,slot) {
@@ -13,6 +13,13 @@ export function fingerprint(ts,source,declarations,bindings,{symbol,literal},fie
     // for-header: moving an expression across one changes when it executes.
     // Empty statements and omitted array elements have their own AST nodes.
     if (node.kind===ts.SyntaxKind.SemicolonToken && !ts.isForStatement(node.parent)) return
+    const outer = owner, phase = deferred?.get(node)
+    if (phase) {
+      owner = phase
+      const generator = declarations.get(node.parent)
+      if (generator) (dependencies[phase] ??= new Set()).add(generator.id)
+      else if (slot) (dependencies[phase] ??= new Set()).add(slot)
+    }
     const id = declarations.get(node)?.id ?? (node===source ? module : undefined)
     const field = fields?.get(node)
     if (field) {
@@ -27,7 +34,7 @@ export function fingerprint(ts,source,declarations,bindings,{symbol,literal},fie
     if (children.length) {
       for (const child of children) {
         if (node.kind===ts.SyntaxKind.SyntaxList && child===children.at(-1) && child.kind===ts.SyntaxKind.CommaToken) continue
-        visit(child,owner,slot)
+        visit(child,fn(node) && ts.isComputedPropertyName(child) ? outer : owner,slot)
       }
     } else if (node.kind!==ts.SyntaxKind.EndOfFileToken && node.kind!==ts.SyntaxKind.SyntaxList) {
       const raw = ts.isJsxText(node) ? node.getFullText(source) : node.getText(source)
@@ -51,6 +58,7 @@ export function fingerprint(ts,source,declarations,bindings,{symbol,literal},fie
     }
     tokens.push(null)
     if (id) scopes[id] = hash(JSON.stringify(tokens.slice(start)))
+    if (phase) scopes[phase] = hash(JSON.stringify([scopes[phase],tokens.slice(start)]))
     // A declaration without an initializer may acquire its initial value in
     // the constructor. Preserve both pieces and the original owner's inputs.
     if (field) scopes[slot] = hash(JSON.stringify([scopes[slot],field.kind,tokens.slice(start)]))

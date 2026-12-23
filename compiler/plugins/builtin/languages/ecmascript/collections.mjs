@@ -8,6 +8,10 @@ const protocols = new Map([
 ])
 const effects = new Map([...protocols.values()].flat().map(method=>
   [method,['get','has'].includes(method) ? 'read' : 'write']))
+const array = new Map([
+  ...['at','includes','indexOf','lastIndexOf','slice','join','entries','keys','values'].map(name=>[name,'read']),
+  ...['push','pop','shift','unshift','splice','sort','reverse','copyWithin','fill'].map(name=>[name,'write'])
+])
 
 export function collectionType(ts,{symbol,unwrap,globals},node) {
   if (!ts.isNewExpression(node)) return
@@ -16,12 +20,50 @@ export function collectionType(ts,{symbol,unwrap,globals},node) {
     return ctor.text
 }
 
+// For open receivers we can describe more native containers without
+// claiming that an instance method call is a static access.
+export function containerType(ts,ast,node) {
+  if (!node) return
+  const {unwrap,globals,symbol,writes} = ast, n = unwrap(node)
+  if (ts.isArrayLiteralExpression(n)) return 'Array'
+  if (ts.isObjectLiteralExpression(n) && n.properties.every(p=>
+      ts.isShorthandPropertyAssignment(p) || ts.isPropertyAssignment(p) && p.name.text!=='__proto__'))
+    return 'Object'
+  const native = (id,name)=>ts.isIdentifier(id) && id.text===name && !globals.has(name) && !symbol(id)?.declarations?.length
+  if (ts.isNewExpression(n) && native(unwrap(n.expression),'Array')) return 'Array'
+  if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text==='create' &&
+      native(n.expression.expression,'Object') && n.arguments[0]?.kind===ts.SyntaxKind.NullKeyword &&
+      !writes.replaced('builtin:Object','create')) return 'Object'
+  return collectionType(ts,ast,n)
+}
+
+export function operationsFor(ast,protocol,replaced) {
+  const names = protocol==='Array' ? [...array.keys()] : protocols.get(protocol) ?? []
+  return names.filter(method=>!replaced(method) && !ast.writes.replaced('prototype:'+protocol,method))
+    .map(method=>({method,kind:effects.get(method) ?? array.get(method)}))
+}
+
+// A method can be checked against a provider after parameter forwarding.
+// It is never enough to infer a protocol by itself.
+export function receiverMethod(ts,ast,call) {
+  if (!ts.isCallExpression(call) || call.arguments.some(ts.isSpreadElement)) return
+  const callee = ast.unwrap(call.expression)
+  if (!ast.member(callee)) return
+  const name = ts.isPropertyAccessExpression(callee) ? callee.name.text : ast.literal(callee.argumentExpression)
+  if (!effects.has(name) && !array.has(name)) return
+  const min = name==='set' ? 2 : ['get','has','delete','add','push','unshift','fill','splice','at','copyWithin'].includes(name) ? 1 : 0
+  if (call.arguments.length>=min) return name
+}
+
+export function containerOperation(ts,ast,call,collection) {
+  const method = receiverMethod(ts,ast,call)
+  if (method) return collection(ast.unwrap(call.expression).expression)?.operations.find(op=>op.method===method)
+}
+
 export function collectionMethods(ts,{literal,member,unwrap,writes},shape,symbols) {
   const {replaced} = writes
   for (const item of symbols.values()) if (item.protocol) {
-    item.operations = protocols.get(item.protocol)
-      .filter(method=>!replaced(item.id,method) && !replaced('prototype:'+item.protocol,method))
-      .map(method=>({method,kind:effects.get(method)}))
+    item.operations = operationsFor({writes},item.protocol,method=>replaced(item.id,method))
   }
   return n=>{
     if (!ts.isCallExpression(n)) return

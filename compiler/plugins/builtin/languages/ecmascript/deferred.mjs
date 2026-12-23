@@ -1,0 +1,83 @@
+// Generator setup evaluates the parameters. Iteration evaluates the body.
+// Instance fields run at construction, while static fields and computed keys
+// run when the class is defined. Keep these phases in distinct lexical scopes.
+export function deferredScopes(ts,ast,{classes,declarations,ids,ir,location,source}) {
+  const {constant,fn,literal,member,reassigned,symbol,unwrap,writes} = ast
+  const scopes = new Map(), constructors = new Map(), registrations = []
+  const prefix = source.fileName+'#'
+  function scope(node,name) {
+    let id = prefix+name, count = 1
+    while (ids.has(id)) id = prefix+name+'@'+(++count)
+    ids.add(id)
+    ir.symbols.push({...location(node),id,name:id.slice(prefix.length),kind:'function'})
+    return id
+  }
+  for (const [node,item] of declarations) if (fn(node) && node.asteriskToken) {
+    const id = scope(node.body,item.id.slice(prefix.length)+'.<body>')
+    scopes.set(node.body,id)
+    const key = node.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword) ? 'async' : 'sync'
+    // Store the resumable body on the producer's iterator channel. A caller
+    // can be in a separately cached module and use a re-exported name.
+    registrations.push({...location(node.body),from:item.id,kind:'store',to:item.id,channel:'iterator',key,
+      value:{symbol:id,declared:true}})
+  }
+  function executable(node) {
+    if (fn(node)) return false
+    return ts.isCallExpression(node) || ts.isNewExpression(node) || member(node) || ts.forEachChild(node,executable)
+  }
+  for (const cls of classes) {
+    for (const field of cls.members) {
+      if (!ts.isPropertyDeclaration(field) || !field.initializer ||
+          field.modifiers?.some(m=>m.kind===ts.SyntaxKind.StaticKeyword) || !executable(field.initializer)) continue
+      if (!constructors.has(cls)) {
+        const variable = ts.isVariableDeclaration(cls.parent) && cls.parent.name
+        const name = variable && ts.isIdentifier(variable) ? variable.text : cls.name?.text ?? '<class>'
+        constructors.set(cls,scope(cls,name+'.<initializers>'))
+      }
+      scopes.set(field.initializer,constructors.get(cls))
+    }
+  }
+  function origin(expr,depth=0) {
+    if (!expr || depth>12) return
+    const n = unwrap(expr)
+    if (!ts.isIdentifier(n)) return n
+    const ref = symbol(n)
+    if (ref?.declarations?.length!==1 || reassigned.has(ref)) return
+    const [decl] = ref.declarations
+    if (constant(decl) && ts.isIdentifier(decl.name)) return origin(decl.initializer,depth+1)
+    if (ts.isClassLike(decl)) return decl
+  }
+  function candidate(n,value) {
+    if (ts.isNewExpression(n) && constructors.size) {
+      const cls = origin(n.expression)
+      if (constructors.has(cls) && !ts.getDecorators(cls)?.length)
+        return {value:{symbol:constructors.get(cls),declared:true}}
+    }
+    let iterator, syncOnly
+    if (ts.isCallExpression(n)) {
+      const method = unwrap(n.expression)
+      if (!member(method)) return
+      const key = ts.isPropertyAccessExpression(method) ? method.name.text : literal(method.argumentExpression)
+      if (key==='next') iterator = method.expression
+    } else if (ts.isForOfStatement(n)) {
+      iterator = n.expression
+      syncOnly = !n.awaitModifier
+    } else if (ts.isSpreadElement(n)) {
+      iterator = n.expression
+      syncOnly = true
+    } else if (ts.isYieldExpression(n) && n.asteriskToken) {
+      iterator = n.expression
+      let owner = n.parent
+      while (owner && !fn(owner)) owner = owner.parent
+      syncOnly = !owner?.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)
+    }
+    if (!iterator || writes.replaced(writes.lexical(iterator),'next')) return
+    // The linker decides whether a parameter was supplied an iterator.
+    // Merely passing a generator function must not execute its body.
+    const receiver = value(iterator)
+    if (!receiver?.result && !receiver?.owner && !receiver?.registry) return
+    return {value:receiver,channel:'iterator',...(syncOnly && {key:'sync'}),
+      expression:n.getText().slice(0,360)}
+  }
+  return {scopes,candidate,registrations}
+}

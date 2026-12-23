@@ -1,4 +1,5 @@
 import { hash, position } from '../../../../core/util.mjs'
+import { containerType, containerOperation, operationsFor } from './collections.mjs'
 
 export const privateName = name=>'private:'+name.text.slice(1)
 
@@ -9,7 +10,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
   const {unwrap,outer,fn,constant,member,symbol,write} = ast
   const K = ts.SyntaxKind
   const declarations = new Map(), scopes = new Map(), slots = [], rows = []
-  const initialized = new Set()
+  const initialized = new Set(), initializers = new Map(), invoked = new WeakSet()
   const decorated = n=>!!ts.getDecorators(n)?.length
   const unavailable = n=>decorated(n) || n.modifiers?.some(m=>
     [K.StaticKeyword,K.DeclareKeyword,K.AbstractKeyword,K.AccessorKeyword].includes(m.kind))
@@ -52,7 +53,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
       const n = unwrap(value)
       if (ts.isArrayLiteralExpression(n)) return 'collection'
       if (ts.isNewExpression(n) && ts.isIdentifier(n.expression) && collections.has(n.expression.text) &&
-          !symbol(n.expression)?.declarations?.length) return 'collection'
+          !ast.globals.has(n.expression.text) && !symbol(n.expression)?.declarations?.length) return 'collection'
     }
     if (type && (ts.isArrayTypeNode(type) || ts.isTupleTypeNode(type))) return 'collection'
     if (type && ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName)) {
@@ -121,7 +122,9 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
       if (dynamic && !branded) continue
       const name = owner+'.'+member, id = source.fileName+'#'+name
       if (ids.has(id)) continue
-      const {decl,initial,assignment} = item, kind = category(decl,initial)
+      const {decl,initial,assignment} = item
+      const protocol = !item.parameter && containerType(ts,ast,initial)
+      const kind = protocol ? 'collection' : category(decl,initial)
       const scope = {id,kind,...((assignment || item.parameter) && {ctor})}
       ids.add(id)
       scopes.set(decl,scope)
@@ -129,8 +132,11 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
         initialized.add(assignment)
         scopes.set(assignment,scope)
       }
-      slots.push({...location(decl),id,name,kind:'state',slot:{owner,member,kind}})
-      fields.set(member,{id,branded})
+      const data = {...location(decl),id,name,kind:'state',slot:{owner,member,kind}}
+      const slot = {id,branded,data,protocol,decl}
+      slots.push(data)
+      fields.set(member,slot)
+      if (initial && !item.parameter) initializers.set(assignment ?? decl,{slot,initial:unwrap(initial)})
     }
     if (fields.size) declarations.set(node,fields)
   }
@@ -142,29 +148,110 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
   for (const [owner,node] of owners) if (node) describe(node,owner)
 
   function context(n) {
-    let arrow = false
-    for (let p=n;p.parent;p=p.parent) {
+    let child
+    for (let p=n;p.parent;child=p,p=p.parent) {
       if (ts.isDecorator(p) || ts.isComputedPropertyName(p)) return
       if (ts.isClassLike(p.parent)) {
-        if (unavailable(p) || !fn(p) && !(arrow && ts.isPropertyDeclaration(p)) ||
+        if (unavailable(p) || !fn(p) && !(ts.isPropertyDeclaration(p) && p.initializer===child) ||
             p.parameters?.[0]?.name.text==='this') return
         return p
       }
-      if (ts.isArrowFunction(p)) arrow = true
-      else if (fn(p)) return
+      if (fn(p) && !ts.isArrowFunction(p)) return
     }
   }
-  const receivers = new Map(), receiverNames = new Set()
-  function receiver(node) {
+  function aliasOf(n) {
+    if (!ts.isIdentifier(n)) return
+    const ref = symbol(n), d = ref?.valueDeclaration
+    if (ref?.declarations?.length===1 && d && constant(d) && d.end<=n.pos &&
+        ts.isIdentifier(d.name) && !reassigned.has(ref)) return d.initializer
+  }
+  function receiver(node,depth=0) {
+    if (!node || depth>12) return
     const n = unwrap(node)
     if (n.kind===K.ThisKeyword) return context(n)
-    if (!ts.isIdentifier(n) || !receiverNames.has(n.text)) return
-    const owner = receivers.get(symbol(n))
+    const owner = receiver(aliasOf(n),depth+1)
     if (owner && context(n)===owner) return owner
   }
-  function emit(n,from,slot,operation) {
+  function lookup(node,depth=0) {
+    if (!node || depth>12) return
+    const n = unwrap(node)
+    if (member(n)) {
+      const owner = receiver(n.expression)
+      if (owner) return declarations.get(owner.parent)?.get(fieldName(n))
+    } else return lookup(aliasOf(n),depth+1)
+  }
+
+  // Invalidate a protocol or delegate when its field is replaced. A write
+  // through an alias, descriptor or prototype can invalidate a single method.
+  const changed = new Map(), unique = new Set([...owners.values()].filter(Boolean))
+  function replace(target,key) {
+    if (!target) return
+    if (!changed.has(target)) changed.set(target,new Set())
+    changed.get(target).add(key==='__proto__' ? undefined : key)
+  }
+  function replaced(target,key) {
+    const keys = changed.get(target)
+    return keys?.has(key) || keys?.has(undefined)
+  }
+  function localClass(node) {
+    const n = unwrap(node)
+    if (!ts.isIdentifier(n)) return
+    const ref = symbol(n)
+    if (ref?.declarations?.length!==1 || reassigned.has(ref)) return
+    const [decl] = ref.declarations
+    const candidate = constant(decl) && decl.initializer ? unwrap(decl.initializer) : decl
+    if (unique.has(candidate) && !decorated(candidate) && !(candidate.flags & ts.NodeFlags.Ambient))
+      return candidate
+  }
+  ast.writes.each((node,name,assignment)=>{
+    if (assignment && initialized.has(outer(assignment).parent)) return
+    const n = unwrap(node), owner = receiver(n)
+    if (owner) {
+      if (assignment && ts.isPropertyAccessExpression(assignment) && ts.isPrivateIdentifier(assignment.name))
+        name = privateName(assignment.name)
+      replace(owner.parent,name)
+    }
+    if (member(n) && fieldName(n)==='prototype') replace(localClass(n.expression),name)
+    replace(lookup(n),name)
+  })
+  const delegates = new Map()
+  for (const [site,{slot,initial}] of initializers) {
+    const owner = ts.isPropertyDeclaration(site) ? site.parent : context(site)?.parent
+    if (replaced(owner,slot.data.slot.member)) continue
+    slot.initial = initial
+    if (slot.protocol) {
+      slot.data.protocol = slot.protocol
+      slot.data.operations = operationsFor(ast,slot.protocol,name=>replaced(slot,name))
+    } else if (ts.isNewExpression(initial)) {
+      const target = localClass(initial.expression)
+      if (!target) continue
+      if (!delegates.has(target)) {
+        const methods = new Map()
+        for (const m of target.members) {
+          if (!m.name || m.modifiers?.some(t=>t.kind===K.StaticKeyword)) continue
+          const name = key(m.name)
+          if (!name && ts.isComputedPropertyName(m.name)) { methods.clear(); break }
+          methods.set(name,!methods.has(name) && ts.isMethodDeclaration(m) && m.body &&
+            !unavailable(m) && !replaced(target,name) ? m : undefined)
+        }
+        delegates.set(target,methods)
+      }
+      slot.delegate = delegates.get(target)
+    }
+  }
+  function delegate(node) {
+    const slot = lookup(node.expression), name = fieldName(node)
+    if (slot?.delegate && name && !name.startsWith('private:') && !replaced(slot,name))
+      return slot.delegate.get(name)
+  }
+  function collection(node) {
+    const item = lookup(node)?.data
+    if (item?.protocol) return item
+  }
+  function emit(n,from,slot,operation,method) {
     const expression = n.getText(source).slice(0,360)
     rows.push({...location(n),from,kind:'receiver',value:{symbol:slot.id,declared:true},
+      ...(method && {method}),
       ...(operation ? {operation:{...operation,expression}} : {expressionHash:hash(expression)})})
   }
   function read(n,from,slot,direct) {
@@ -175,26 +262,11 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
   // The same lexical slot may travel as an argument or a result. Its
   // declaration is an open origin, never a proof about the next receiver.
   function reference(node) {
-    const n = unwrap(node)
-    let slot
-    if (member(n)) {
-      const owner = receiver(n.expression)
-      if (owner) slot = declarations.get(owner.parent)?.get(fieldName(n))
-    } else if (ts.isIdentifier(n) && aliasNames.has(n.text)) slot = aliases.get(symbol(n))?.slot
+    const slot = lookup(node)
     if (slot) return {symbol:slot.id,declared:true}
   }
   function visit(n,from) {
     let alias, slot
-    if (constant(n) && n.initializer && ts.isIdentifier(n.name)) {
-      const owner = receiver(n.initializer)
-      if (!owner) return
-      const ref = symbol(n.name)
-      if (ref?.declarations?.length===1 && !reassigned.has(ref)) {
-        receivers.set(ref,owner)
-        receiverNames.add(n.name.text)
-      }
-      return
-    }
     if (member(n)) {
       const owner = receiver(n.expression)
       if (owner) slot = declarations.get(owner.parent)?.get(fieldName(n))
@@ -229,7 +301,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
     if ((ts.isCallExpression(p) || ts.isNewExpression(p)) && p.expression===node ||
         ts.isTaggedTemplateExpression(p) && p.tag===node) {
       if (alias) alias.receiver = true
-      emit(p,from,slot)
+      if (!invoked.has(p)) emit(p,from,slot,undefined,containerOperation(ts,ast,p,collection)?.method)
       return
     }
     if (alias) {
@@ -246,5 +318,5 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
     for (const root of roots) if (root.used || !root.receiver) read(root.node,root.from,root.slot,true)
     return roots.length ? rows.sort(position) : rows
   }
-  return {slots,scopes,visit,finish,reference}
+  return {slots,scopes,visit,finish,reference,delegate,collection,initializers,invoked,lookup}
 }
