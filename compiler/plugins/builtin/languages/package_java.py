@@ -20,6 +20,8 @@ WRITER = 'java.io.FileWriter'
 CHANNEL = 'java.nio.channels.FileChannel'
 HANDLES = {FILE, RANDOM, INPUT, OUTPUT, READER, WRITER, CHANNEL}
 ITERATORS = {'java.util.Iterator', 'java.util.ListIterator'}
+ITERABLE = 'java.lang.Iterable'
+PIPELINES = {'java.util.stream.' + name for name in ('Stream', 'IntStream', 'LongStream', 'DoubleStream', 'BaseStream')}
 INPUTS = {INPUT, READER, 'java.io.InputStream', 'java.io.Reader'}
 OUTPUTS = {OUTPUT, WRITER, 'java.io.OutputStream', 'java.io.Writer'}
 MEMORY_STREAMS = {'java.io.'+name for name in ('ByteArrayInputStream', 'ByteArrayOutputStream',
@@ -43,12 +45,16 @@ CONSTRUCTORS = {FILE: (1,), RANDOM: (2,), INPUT: (1,), OUTPUT: (1, 2), READER: (
 
 
 def java_imports(imports, wildcards, package_types):
-    if set(wildcards) - {'java.io', 'java.nio.channels', 'java.util', 'java.util.concurrent', 'java.nio.file'}:
+    if set(wildcards) - {'java.io', 'java.nio.channels', 'java.util', 'java.util.concurrent', 'java.nio.file',
+                         'java.util.stream'}:
         return
-    collection_imports(imports, set(wildcards) - {'java.io', 'java.nio.channels'}, package_types)
+    collection_imports(imports, set(wildcards) - {'java.io', 'java.nio.channels', 'java.util.stream'}, package_types)
     if 'Runnable' not in package_types:
         imports.setdefault('Runnable', RUNNABLE)
-    for name in sorted(HANDLES | ITERATORS | INPUTS | OUTPUTS | MEMORY_STREAMS | WRAPPERS.keys() | POOLS.keys() | {CALLABLE}):
+    if 'Iterable' not in package_types:
+        imports.setdefault('Iterable', ITERABLE)
+    for name in sorted(HANDLES | ITERATORS | PIPELINES | INPUTS | OUTPUTS | MEMORY_STREAMS |
+                       WRAPPERS.keys() | POOLS.keys() | {CALLABLE}):
         namespace, _, short = name.rpartition('.')
         if namespace in wildcards and short not in package_types:
             imports.setdefault(short, name)
@@ -379,8 +385,10 @@ def deferred_result(uses, n):
     handoffs = uses.java_scope.index.handoffs
     handoffs.observe(uses, value)
     name = java_name(typ, uses.imports, uses.hidden)
-    if name in ITERATORS:
+    if name in ITERATORS or name == ITERABLE:
         message = 'Iterator consumption is deferred'
+    elif name in PIPELINES:
+        message = 'Stream evaluation is deferred until a terminal operation'
     elif name in INPUTS or name in OUTPUTS or name in WRAPPERS:
         # A stream may escape without being consumed here. Its declared
         # interface cannot establish backing storage or a real file access.

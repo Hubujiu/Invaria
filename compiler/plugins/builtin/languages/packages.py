@@ -12,6 +12,7 @@ from package_go_readers import reader_consumers
 from package_java import deferred_result, factory_origin, inherited_names, java_imports
 from package_java_guards import BooleanWindows
 from package_java_handoffs import ReaderHandoffs
+from package_java_iteration import Iteration
 from package_java_links import JavaScope
 from package_java_paths import project_paths
 from package_java_tasks import submitted
@@ -195,6 +196,7 @@ def analyze(g,roots,profile,options):
                         'comment' not in p.type for p in params.named_children)
     if java:
         fields.conditions = BooleanWindows(fields.results)
+        fields.iteration = Iteration(fields.results)
     fields.seal(g)
     import_sites = defaultdict(list)
     for anchor in g.data['anchors']:
@@ -236,6 +238,7 @@ def analyze(g,roots,profile,options):
                     inspect(g, file, scope, container, imports, wildcards, bindings, arities, fields, imported)
     if java:
         fields.handoffs.seal(g, definitions)
+        fields.iteration.seal(g)
         project_paths(g, fields)
     else:
         fields.go.channels.seal(g)
@@ -450,7 +453,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         elif receiver_info.get('module') and not (java and declared):
             g.anchor(at,'call',caller,**shape(n),boundary=dict(summary='External method '+method))
         elif obj or not java and field(n,'function').type != 'identifier':
-            g.problem(at,'Runtime method receiver '+method,'dynamic-dispatch')
+            if not java or not fields.iteration.pending(scope, n, at, method):
+                g.problem(at,'Runtime method receiver '+method,'dynamic-dispatch')
         elif method not in ('len','cap','make','new','append','copy','panic','recover','print','println','clear','close') \
                 and (java or method != 'delete'):
             g.problem(at,'Unknown callable '+method,'dynamic-dispatch')
@@ -503,8 +507,10 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         flow.send(g.loc(file, body.start_byte, body.end_byte), 'result', flow.value(body))
     for n in scope.nodes():
         at = g.loc(file,n.start_byte,n.end_byte)
-        if java and n.type == 'return_statement':
-            deferred_result(uses, n)
+        if java:
+            fields.iteration.observe(scope, n)
+            if n.type == 'return_statement':
+                deferred_result(uses, n)
         if not java:
             if n.type in ('type_spec', 'type_alias'):
                 uses.hidden.add(text(field(n, 'name')))
@@ -537,6 +543,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             continue
         elif n.type == 'type_conversion_expression' and not java:
             flow.indexed_conversion(n,at)
+        elif java and n.type == 'return_statement' and caller in fields.iteration.returns:
+            fields.iteration.returned(scope, n, at, flow)
         elif n.type == 'return_statement' and n.named_child_count == 1:
             flow.send(at,'result',flow.value(n.named_children[0]))
         elif n.type == 'return_statement' and not n.named_child_count and len(scope.results) == 1:
