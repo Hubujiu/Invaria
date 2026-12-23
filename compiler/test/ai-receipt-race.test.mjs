@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import { bus } from '../commands/index.mjs'
 import { transaction } from '../core/store.mjs'
@@ -193,14 +193,18 @@ test('a v3 reader preserves old receipts without migrating until the first write
     await batch([id],'abstained')
     const before = await review(id)
     const state = path.join(root,'.invaria','state.sqlite')
-    const db = new DatabaseSync(state)
-    try { db.exec('DROP TRIGGER bump_receipt_version; DROP TABLE analysis_receipt_versions') }
-    finally { db.close() }
-    const exists = ()=>{
-      const db = new DatabaseSync(state,{readOnly:true})
-      try { return !!db.prepare("SELECT 1 FROM sqlite_schema WHERE name='analysis_receipt_versions'").get() }
-      finally { db.close() }
-    }
+    // Simulate the on-disk schema of an earlier release with an independent
+    // fixture writer. Check it read-only, outside the application's store.
+    const inspect = mode=>execFileSync(process.env.INVARIA_PYTHON||'python3',['-I','-B','-S','-c',`
+import pathlib, sqlite3, sys
+url = pathlib.Path(sys.argv[1]).as_uri() + '?mode=' + sys.argv[2]
+with sqlite3.connect(url, uri=True) as db:
+    if sys.argv[2] == 'rw':
+        db.executescript('DROP TRIGGER bump_receipt_version; DROP TABLE analysis_receipt_versions;')
+    print(db.execute("SELECT count(*) FROM sqlite_master WHERE name='analysis_receipt_versions'").fetchone()[0])
+`,state,mode],{encoding:'utf8'}).trim()
+    assert.equal(inspect('rw'),'0')
+    const exists = ()=>inspect('ro')==='1'
     assert.deepEqual(await review(id),before)
     assert.equal((await ask('bindings context',{ids:[id]})).total,1)
     assert(!exists())
