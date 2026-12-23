@@ -70,12 +70,18 @@ function flowEvidence(u,compact) {
   if (!['invoke','receiver'].includes(flow?.role)) return gaps
   const receiver = flow.role==='receiver'
   const body = mark(section((receiver?'接收者来源':'函数值来源')+' · 开放候选',
-    el('p','subtle',flow.consumption==='await'?'此处等待异步结果。创建协程时无法确认其函数体已执行。':
+    el('p','subtle',flow.callback?'操作可能调用这个函数实参。是否执行取决于运行时的接收者和数据。':
+      flow.consumption==='await'?'此处等待异步结果。创建协程时无法确认其函数体已执行。':
       flow.consumption?.endsWith('enter')?'此处可能进入上下文。仅创建管理器无法确认其函数体已执行。':
       flow.consumption?'此处可能推进迭代器。创建或传递迭代器不代表函数体已运行。':
       receiver?'接收者的身份不能单独证明读取或写入。':'值传递可提供调用目标线索，实际调用仍需独立证据。'),
     evidenceList(flow.targets,id=>mark(linkedRow(receiver?'接收者候选':'调用候选',id),'flowTarget',id))),'flowRole',flow.role)
   if (flow.truncated) body.append(tag('只展示部分来源，候选集仍开放','amber'))
+  if (flow.callback) {
+    const {protocol,method,index,receiver,call} = flow.callback
+    body.append(el('div','wrap',tag(protocol+'.'+method+' · 第 '+(index+1)+' 个实参'),siteLink(call,false,true)))
+    if (receiver) body.append(linkedRow('回调接收者',receiver))
+  }
   if (gaps) body.append(gaps)
   if (flow.operand) {
     body.append(operandLine(flow.operand,flow.pathRelation && [flow.pathRelation]))

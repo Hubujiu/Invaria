@@ -1,7 +1,7 @@
 import { hash } from '../../../../core/util.mjs'
 import { composePath } from '../../../../core/path-origin.mjs'
 import { localPaths } from './local-paths.mjs'
-import { containerOperation, receiverMethod } from './collections.mjs'
+import { callbackReceiver, containerOperation, receiverMethod } from './collections.mjs'
 import { projectedArguments } from './projections.mjs'
 import { returning } from './return-guards.mjs'
 import { prototypeCalls } from './prototype-calls.mjs'
@@ -360,7 +360,8 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       const operation = operationAt(n)
       const invocation = !candidate && target && (!target.symbol || target.declared) && (!operation || target.imported)
       if (invocation) {
-        const method=target.registry && target.imported && target.channel==='property' && member(callee) &&
+        const method=target.registry && (target.imported || states.has(target.registry)) &&
+          target.channel==='property' && member(callee) &&
           receiverMethod(ts,ast,n)
         emit(n,from,'invoke',target,explicit?.guards ? {guards:explicit.guards} :
           method && method===target.key ? {method} : {})
@@ -412,7 +413,10 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
         if (!projections.argument(n,arg,from,index,destination)) {
           const source=payload(arg)
           const at=source?.result && destination.to && !destination.declared && producer(arg,from,files.derived)
-          emit(n,from,'argument',source,{index,...destination,...at})
+          const callback = !index && source && !source.resourceKind && !destination.to && !instance && !candidate &&
+            callbackReceiver(ts,ast,n,collection,binding,states)
+          emit(n,from,'argument',source,{index,...destination,...at,...(callback &&
+            {callback:{...callback,argumentSite:location(arg)},expression:arg.getText().slice(0,360)})})
         }
       }
       return files.observe(n,arg=>local.operand(arg,n,from),(base,operation,address)=>{

@@ -11,6 +11,7 @@ const protocols = new Map([
 const effects = new Map([...protocols.values()].flat().map(method=>
   [method,['get','has'].includes(method) ? 'read' : 'write']))
 const traversals = new Set(['forEach','every','some','find','findIndex','filter','map','reduce','reduceRight'])
+const invokes = method=>traversals.has(method) || method==='sort'
 const array = new Map([
   ...[...traversals].map(name=>[name,'read']),
   ...['at','includes','indexOf','lastIndexOf','slice','join','entries','keys','values'].map(name=>[name,'read']),
@@ -47,7 +48,35 @@ export function operationsFor(ast,protocol,replaced) {
   // iterator alone never establishes a static read of a module-level map.
   if (protocol==='Map' || protocol==='Set') names.push('keys','values','entries','forEach')
   return names.filter(method=>!replaced(method) && !ast.writes.replaced('prototype:'+protocol,method))
-    .map(method=>({method,kind:effects.get(method) ?? array.get(method)}))
+    .map(method=>({method,kind:effects.get(method) ?? array.get(method),...(invokes(method) && {invokes:0})}))
+}
+
+// A read or mutation and a conditional callback are independent effects.
+// A named receiver must still be checked against the actual provider by
+// the linker. Only a fresh literal can supply the protocol on its own.
+export function callbackReceiver(ts,ast,call,collection,binding,states) {
+  if (!call.arguments.length) return
+  const method = receiverMethod(ts,ast,call)
+  if (!invokes(method)) return
+  const base = ast.unwrap(ast.unwrap(call.expression).expression)
+  const known = collection(base)
+  if (known) {
+    if (known.operations.some(op=>op.method===method && op.invokes===0))
+      return {method,receiver:{symbol:known.id}}
+    return
+  }
+  const ref = binding(base)
+  if (ref?.symbol && (ref.imported || states.has(ref.symbol)) &&
+      !ast.writes.replaced(ast.writes.lexical(base),method))
+    return {method,receiver:{symbol:ref.symbol,...(ref.imported && {imported:true})}}
+  if (!ts.isArrayLiteralExpression(base) || ast.writes.replaced('prototype:Array',method)) return
+  if (!base.elements.some(ts.isSpreadElement)) {
+    const count = ['find','findIndex'].includes(method) ? base.elements.length :
+      base.elements.filter(e=>!ts.isOmittedExpression(e)).length
+    if (!count || count===1 && (method==='sort' ||
+        (method==='reduce' || method==='reduceRight') && call.arguments.length===1)) return
+  }
+  return {method,receiver:{protocol:'Array'}}
 }
 
 // The receiver of an assignment can flow in through a parameter, a result
