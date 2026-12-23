@@ -186,9 +186,9 @@ def matches_arity(fn, n):
 
 
 class Iteration:
-    def __init__(self, functions):
-        self.functions = functions
-        self.members = {fn: target for target, (fn, _, _) in functions.items()}
+    def __init__(self, declarations):
+        self.functions = declarations.functions
+        self.members = declarations.members
         self.returns = defaultdict(list)
         self.uses = []
         self.products = {}
@@ -196,8 +196,6 @@ class Iteration:
         self.anonymous = {}
 
     def observe(self, scope, n):
-        if n.type == 'object_creation_expression':
-            self.construct(scope, n)
         if n.type == 'method_invocation':
             self.outer_collection(scope, n)
         if n.type == 'return_statement' and scope.fn.type == 'method_declaration' and not scope.fn.has_error:
@@ -302,32 +300,6 @@ class Iteration:
             body, roles = declaration
         if roles & (ITERATORS | {ITERABLE}):
             return body, roles
-
-    def construct(self, scope, n):
-        # Allocation runs a constructor even if the value is never returned
-        # or advanced. Keep its site distinct from a chained method call.
-        anonymous = first(n, 'class_body')
-        if anonymous:
-            self.anonymous[n] = scope
-        declaration = self.allocation(scope, n)
-        if not declaration:
-            return
-        body, _ = declaration
-        # Field initializers and superclass code are outside a constructor's
-        # own body. They can run even for an anonymous object discarded here.
-        if implicit_initialization(body):
-            scope.uses.g.problem({**site(scope, field(n, 'arguments') or n), 'from': scope.caller},
-                                 'Iterator initialization may execute additional code', 'unmodeled-boundary')
-        if anonymous:
-            self.initializers(scope, body)
-            return
-        constructors = [m for m in body.named_children if m.type == 'constructor_declaration']
-        at = site(scope, field(n, 'type'))
-        if len(constructors) == 1 and constructors[0] in self.members and matches_arity(constructors[0], n):
-            dispatch(scope.uses.g, at, scope.caller, self.members[constructors[0]], 'Declared iterator constructor')
-        elif constructors:
-            scope.uses.g.problem({**at, 'from': scope.caller},
-                                 'Unknown iterator constructor', 'dynamic-dispatch')
 
     def product(self, scope, n, protocol):
         declaration = self.allocation(scope, n)

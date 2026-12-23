@@ -12,6 +12,7 @@ from syntax import field, first, text
 
 
 FILE = 'java.io.File'
+LANG_TYPES = ('String', 'Object', 'Integer', 'Long', 'Double', 'Float', 'Byte', 'Short', 'Character', 'Boolean')
 RANDOM = 'java.io.RandomAccessFile'
 INPUT = 'java.io.FileInputStream'
 OUTPUT = 'java.io.FileOutputStream'
@@ -45,10 +46,11 @@ CONSTRUCTORS = {FILE: (1,), RANDOM: (2,), INPUT: (1,), OUTPUT: (1, 2), READER: (
 
 
 def java_imports(imports, wildcards, package_types):
-    if set(wildcards) - {'java.io', 'java.nio.channels', 'java.util', 'java.util.concurrent', 'java.nio.file',
-                         'java.util.stream'}:
-        return
-    collection_imports(imports, set(wildcards) - {'java.io', 'java.nio.channels', 'java.util.stream'}, package_types)
+    wildcards = set(wildcards) - {'java.lang'}
+    if wildcards - {'java.io', 'java.nio.channels', 'java.util', 'java.util.concurrent', 'java.nio.file',
+                    'java.util.stream'}:
+        return imports
+    collection_imports(imports, wildcards - {'java.io', 'java.nio.channels', 'java.util.stream'}, package_types)
     if 'Runnable' not in package_types:
         imports.setdefault('Runnable', RUNNABLE)
     if 'Iterable' not in package_types:
@@ -58,6 +60,15 @@ def java_imports(imports, wildcards, package_types):
         namespace, _, short = name.rpartition('.')
         if namespace in wildcards and short not in package_types:
             imports.setdefault(short, name)
+    # Extra type-only bindings support overload checks. They cannot shadow
+    # a method or static import with the same spelling in ordinary lookup.
+    types = dict(imports)
+    for short in LANG_TYPES:
+        if short not in package_types:
+            types.setdefault(short, 'java.lang.' + short)
+    if 'java.util' in wildcards and 'Arrays' not in package_types:
+        types.setdefault('Arrays', 'java.util.Arrays')
+    return types
 
 
 def inherited_names(roots):

@@ -10,11 +10,13 @@ from package_go import STANDARD, Selection, builtin
 from package_go_files import FileSlots
 from package_go_generics import target as instantiated
 from package_go_readers import reader_consumers
-from package_java import deferred_result, factory_origin, inherited_names, java_imports
+from package_java import LANG_TYPES, deferred_result, factory_origin, inherited_names, java_imports
+from package_java_constructors import construct
 from package_java_guards import BooleanWindows
 from package_java_handoffs import ReaderHandoffs
 from package_java_iteration import Iteration
 from package_java_links import JavaScope
+from package_java_overloads import Declarations, parameter_type
 from package_java_paths import project_paths
 from package_java_tasks import submitted
 from package_types import Origin, collection_effect, java_owner, modifiers, qualified
@@ -53,7 +55,7 @@ def receiver(n):
 
 def java_type(n,imports):
     name = text(n)
-    if name in ('String','Integer','Long','Boolean','Object','Double','Float','Short','Byte','Character'):
+    if name in LANG_TYPES:
         return 'java.lang.' + name
     return imports.get(name,name)
 
@@ -62,7 +64,8 @@ def function_header(n,imports):
     params = field(n,'parameters').named_children
     if n.type in ('method_declaration', 'constructor_declaration') and not field(n, 'receiver'):
         prefix = 'static ' if 'static' in modifiers(n) else ''
-        args = ','.join(java_type(field(p,'type'),imports) for p in params if 'comment' not in p.type)
+        args = ','.join(java_type(parameter_type(p),imports) + ('...' if p.type == 'spread_parameter' else '')
+                        for p in params if 'comment' not in p.type)
         raised = first(n,'throws')
         tail = ' throws ' + ','.join(java_type(t,imports) for t in raised.named_children) if raised else ''
         return prefix+'('+args+')'+java_type(field(n,'type'),imports)+tail
@@ -81,6 +84,7 @@ def analyze(g,roots,profile,options):
     package_types, package_dirs = defaultdict(Counter), defaultdict(set)
     if java:
         fields.package_types = package_types
+        fields.type_imports = {}
         fields.handoffs = ReaderHandoffs()
         fields.hidden.update(inherited_names(roots))
         for root in roots.values():
@@ -156,7 +160,7 @@ def analyze(g,roots,profile,options):
                                  'static' in flags if java else not owner))
             containers[container].add(file)
         if java:
-            java_imports(imports, wildcards, package_types[package])
+            fields.type_imports[file] = java_imports(imports, wildcards, package_types[package])
         units.append((file,package,imports,wildcards,declarations))
         counts = Counter(d[4] for d in declarations)
         instances = Counter()
@@ -198,7 +202,8 @@ def analyze(g,roots,profile,options):
                         'comment' not in p.type for p in params.named_children)
     if java:
         fields.conditions = BooleanWindows(fields.results)
-        fields.iteration = Iteration(fields.results)
+        fields.declarations = Declarations(fields.results, fields.types)
+        fields.iteration = Iteration(fields.declarations)
     else:
         fields.go.files = FileSlots(fields)
     fields.seal(g)
@@ -261,6 +266,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
 
     def canonical(name):
         root,dot,tail = name.partition('.')
+        if java and not dot and (container+'.'+root in definitions or container+'.'+root in fields.declarations.incomplete):
+            return container+'.'+root
         if root in imports:
             return imports[root]+dot+tail
         # A source type in the compilation unit's package takes precedence
@@ -284,7 +291,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         if java:
             owner = key.rpartition('.')[0]
             namespace, _, simple = owner.rpartition('.')
-            if fields.package_types.get(namespace, {}).get(simple, 0) > 1 or len(fields.types.get(owner, ())) > 1:
+            if key in fields.declarations.incomplete or fields.package_types.get(namespace, {}).get(simple, 0) > 1 \
+                    or owner in fields.types and not uses.java_scope.known(owner):
                 return ()
             if '.' in name and (name.partition('.')[0] in uses.hidden or
                                 uses.java_scope.package and not namespace):
@@ -383,7 +391,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             if member and g.ids[member]['kind'] == 'function':
                 return member
         elif java:
-            return uses.java_scope.candidate(n, obj, method, definitions, arities)
+            return uses.java_scope.candidate(n, obj, method, definitions, arities, lookup)
 
     def call_result(n, depth=0):
         if not java:
@@ -456,7 +464,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         if not obj and local(method,n)[0]:
             g.problem(at,'Call through a local value','dynamic-dispatch')
             return
-        if len(items)==1 and items[0][1] and g.ids[items[0][0]]['kind']=='function':
+        if len(items)==1 and items[0][1] and not (java and declared) and g.ids[items[0][0]]['kind']=='function':
             dest = items[0][0]
             param_count = sum('comment' not in arg.type for arg in field(n,'arguments').named_children)
             if java and arities[dest] != param_count:
@@ -528,6 +536,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
     for n in scope.nodes():
         at = g.loc(file,n.start_byte,n.end_byte)
         if java:
+            if n.type in ('explicit_constructor_invocation', 'object_creation_expression'):
+                construct(scope, n, flow)
             fields.iteration.observe(scope, n)
             if n.type == 'return_statement':
                 deferred_result(uses, n)

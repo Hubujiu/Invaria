@@ -199,12 +199,21 @@ class Transfers:
                 dispatch('receiver', self.value(obj), obj)
         target = None if not self.java and n.parent.type == 'go_statement' else self.static_target(n, obj, method)
         fields = dict(to=target) if target else dict(to=declared, declared=True) if declared else {}
+        if self.java and not target and declared and fingerprint:
+            fields['expressionHash'] = fingerprint
         arguments = [c for c in field(n, 'arguments').named_children if 'comment' not in c.type]
         self.arguments(at, arguments, fields)
         return operation, fingerprint, launch
 
     def arguments(self, at, arguments, fields):
+        fixed = len(arguments)
+        if self.java and fields.get('to') and self.arities[fields['to']] is None:
+            # The trailing arguments can be packed into a fresh array. They
+            # are still supplied values, but not aliases of its storage.
+            fixed = len(self.fields.java_scope.index.declarations.params[fields['to']])-1
         for index, arg in enumerate(arguments):
+            if index == fixed:
+                fields = {}
             value = self.value(arg)
             choices = self.alternatives(arg)
             if choices is None:

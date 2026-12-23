@@ -2,7 +2,7 @@
 from typing import NamedTuple
 
 from package_flow import interface_method, unwrap
-from package_go import arguments
+from package_java_overloads import select
 from package_types import java_owner, modifiers, qualified, type_parameters
 from syntax import field, first, text
 
@@ -60,6 +60,8 @@ class JavaScope:
         params = field(uses.fn, 'parameters')
         for param in params.named_children if params else ():
             name = field(param, 'name')
+            if param.type == 'spread_parameter' and (decl := first(param, 'variable_declarator')):
+                name = field(decl, 'name')
             if name:
                 self.locals[scope.body, 0, text(name)] = param
         for n in scope.nodes():
@@ -73,8 +75,11 @@ class JavaScope:
                     self.writes.setdefault(name, []).append(left)
 
     def known(self, key):
-        if len(self.index.types.get(key, ())) == 1:
-            return key
+        rows = self.index.types.get(key, ())
+        if len(rows) == 1:
+            _, package, name, _, _ = rows[0]
+            if (package or not self.package) and self.index.package_types[package][name.partition('.')[0]] <= 1:
+                return key
 
     def declared_type(self, typ, owner=None):
         if not typ:
@@ -190,21 +195,34 @@ class JavaScope:
                 return
             return self.declared_type(field(var.parent, 'type'), owner)
 
-    def candidate(self, n, obj, method, definitions, arities):
-        """Only a unique declaration by exact owner and fixed arity is usable."""
+    def candidate(self, n, obj, method, definitions, arities, lookup):
+        """A unique declaration supplies an open candidate at this call site."""
+        qualified_static = nested = False
+        incomplete = self.index.declarations.incomplete
         if anonymous := self.uses.anonymous_object(obj):
             members = [(ident, False) for ident in self.uses.anonymous[anonymous].get(method, ())]
         elif obj:
             owner = self.receiver(obj)
-            if not owner or not self.known(owner) and not (
+            if not owner and obj.type in ('identifier', 'field_access') and not self.uses.bound_root(obj, n):
+                members = lookup(text(obj)+'.'+method)
+                qualified_static = True
+                if not members and (owner := self.declared_type(obj)):
+                    # A member class can hide a package or wildcard import.
+                    # Its method is not a resolved package-level call.
+                    members = definitions.get(owner+'.'+method, ())
+                    nested = True
+            elif not owner or not self.known(owner) and not (
                     self.frames and self.frames[0].key == owner and self.frames[0].node.type == 'object_creation_expression'):
                 return
-            members = definitions.get(owner+'.'+method, ())
+            else:
+                members = definitions.get(owner+'.'+method, ())
+            if owner and owner+'.'+method in incomplete:
+                return
         else:
             if self.uses.local(method, n):
                 return
             for i, frame in enumerate(self.frames):
-                if not frame.implicit or i and method in self.uses.imports:
+                if not frame.implicit or i and method in self.uses.imports or frame.key+'.'+method in incomplete:
                     return
                 members = definitions.get(frame.key+'.'+method, ())
                 if members:
@@ -213,17 +231,16 @@ class JavaScope:
                     break
             else:
                 return
-        if not members or any(arities.get(ident) is None for ident, _ in members):
+        target = select(self, n, [ident for ident, _ in members])
+        if not target:
             return
-        count = len(arguments(n))
-        matches = [(ident, static) for ident, static in members if arities[ident] == count]
-        if len(matches) != 1:
-            return
-        target, static = matches[0]
-        if obj:
-            return None if static else target
-        # A unique static call in the current class has its own exact link.
+        static = dict(members)[target]
+        # A lone fixed-arity static call has its own independently checked
+        # link. Neither varargs nor an overload can establish that link.
         if static:
-            return target if i else None
-        if frame.instance:
+            if obj and not qualified_static:
+                return
+            if nested or len(members) > 1 or arities.get(target) is None or not obj and i:
+                return target
+        elif not qualified_static and (obj or frame.instance):
             return target
