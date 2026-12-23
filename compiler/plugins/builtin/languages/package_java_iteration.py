@@ -120,7 +120,7 @@ def pipeline(scope, n, protocol):
 
 
 def local_class(scope, typ):
-    if not typ:
+    if not typ or typ.type not in ('type_identifier', 'scoped_type_identifier', 'generic_type'):
         return
     lexical = scope.uses.java_scope
     name = lexical.declared_type(typ)
@@ -138,8 +138,37 @@ def local_class(scope, typ):
             if name:
                 break
     if name:
+        return class_roles(lexical, name)
+
+
+def class_roles(lexical, name):
+    if name and lexical.known(name):
         _, _, _, body, imports = lexical.index.types[name][0]
-        return body, interfaces(body.parent, imports, lexical.index.hidden.get(name, set()))
+        if body:
+            return body, interfaces(body.parent, imports, lexical.index.hidden.get(name, set()))
+
+
+def concrete_protocol(scope, typ):
+    declaration = local_class(scope, typ)
+    if declaration:
+        roles = declaration[1] & (ITERATORS | {ITERABLE})
+        if len(roles) == 1:
+            return next(iter(roles))
+
+
+def implicit_initialization(body):
+    if field(body.parent, 'superclass'):
+        return True
+    for member in body.named_children:
+        if member.type == 'block':
+            return True
+        if member.type != 'field_declaration' or 'static' in modifiers(member):
+            continue
+        for decl in member.children_by_field_name('declarator'):
+            value = field(decl, 'value')
+            if value and not value.type.endswith('_literal') and value.type not in ('true', 'false'):
+                return True
+    return False
 
 
 def dispatch(g, at, owner, target, reason):
@@ -167,8 +196,8 @@ class Iteration:
         self.anonymous = {}
 
     def observe(self, scope, n):
-        if n.type == 'object_creation_expression' and first(n, 'class_body'):
-            self.anonymous[n] = scope
+        if n.type == 'object_creation_expression':
+            self.construct(scope, n)
         if n.type == 'method_invocation':
             self.outer_collection(scope, n)
         if n.type == 'return_statement' and scope.fn.type == 'method_declaration' and not scope.fn.has_error:
@@ -176,6 +205,11 @@ class Iteration:
             if not typ or field(scope.fn, 'dimensions'):
                 return
             name = java_name(typ, scope.uses.imports, scope.uses.hidden)
+            if name not in ITERATORS | PIPELINES | {ITERABLE}:
+                name = concrete_protocol(scope, typ)
+                if name and any(c.type != 'null_literal' and 'comment' not in c.type for c in n.named_children):
+                    scope.uses.g.problem({**site(scope, n), 'from': scope.caller},
+                                         'Iterator consumption is deferred', 'unmodeled-boundary')
             if name in ITERATORS or name == ITERABLE or name in PIPELINES:
                 self.returns[scope.caller].append((scope, n, name))
         elif n.type == 'enhanced_for_statement':
@@ -252,7 +286,7 @@ class Iteration:
         if len(candidates) == 1:
             return self.members.get(candidates[0])
 
-    def allocation(self, scope, n, protocol):
+    def allocation(self, scope, n):
         if n.type != 'object_creation_expression':
             return
         body = first(n, 'class_body')
@@ -266,21 +300,48 @@ class Iteration:
             if not declaration:
                 return
             body, roles = declaration
+        if roles & (ITERATORS | {ITERABLE}):
+            return body, roles
+
+    def construct(self, scope, n):
+        # Allocation runs a constructor even if the value is never returned
+        # or advanced. Keep its site distinct from a chained method call.
+        anonymous = first(n, 'class_body')
+        if anonymous:
+            self.anonymous[n] = scope
+        declaration = self.allocation(scope, n)
+        if not declaration:
+            return
+        body, _ = declaration
+        # Field initializers and superclass code are outside a constructor's
+        # own body. They can run even for an anonymous object discarded here.
+        if implicit_initialization(body):
+            scope.uses.g.problem({**site(scope, field(n, 'arguments') or n), 'from': scope.caller},
+                                 'Iterator initialization may execute additional code', 'unmodeled-boundary')
+        if anonymous:
+            self.initializers(scope, body)
+            return
+        constructors = [m for m in body.named_children if m.type == 'constructor_declaration']
+        at = site(scope, field(n, 'type'))
+        if len(constructors) == 1 and constructors[0] in self.members and matches_arity(constructors[0], n):
+            dispatch(scope.uses.g, at, scope.caller, self.members[constructors[0]], 'Declared iterator constructor')
+        elif constructors:
+            scope.uses.g.problem({**at, 'from': scope.caller},
+                                 'Unknown iterator constructor', 'dynamic-dispatch')
+
+    def product(self, scope, n, protocol):
+        declaration = self.allocation(scope, n)
+        if not declaration:
+            return
+        body, roles = declaration
         if protocol == ITERABLE and ITERABLE in roles:
             step, probe = self.member(body, 'iterator'), None
         elif protocol in ITERATORS and roles & ITERATORS:
             step, probe = self.member(body, 'next'), self.member(body, 'hasNext')
         else:
             return
-        if not step:
-            return
-        if body.parent == n:
-            self.initializers(scope, body)
-        constructors = [m for m in body.named_children if m.type == 'constructor_declaration']
-        if len(constructors) == 1 and constructors[0] in self.members and matches_arity(constructors[0], n):
-            dispatch(scope.uses.g, site(scope, n), scope.caller, self.members[constructors[0]],
-                     'Declared iterator constructor')
-        return Product(protocol, step, probe)
+        if step:
+            return Product(protocol, step, probe)
 
     def initializers(self, scope, body):
         # Anonymous initializer blocks run when construction takes place.
@@ -344,7 +405,7 @@ class Iteration:
             exprs = [n for n in stmt.named_children if 'comment' not in n.type]
             if len(exprs) != 1 or not (n := unaliased(scope, exprs[0])):
                 continue
-            product = self.allocation(scope, n, kind) or pipeline(scope, n, kind)
+            product = self.product(scope, n, kind) or pipeline(scope, n, kind)
             if product:
                 self.register(scope, n, product)
             elif target := self.linked(scope, n):
@@ -378,14 +439,56 @@ class Iteration:
         if target in self.products:
             return target, site(scope, n), self.products[target]
         if n and n.type == 'method_invocation' and text(field(n, 'name')) == 'iterator' and not arguments(n):
-            source = unaliased(scope, field(n, 'object'))
+            obj = field(n, 'object')
+            source = unaliased(scope, obj)
             target = self.linked(scope, source)
             iterable = self.products.get(target)
             if iterable and iterable.protocol == ITERABLE and iterable.step in self.products:
                 return iterable.step, None, self.products[iterable.step]
             if iterable and iterable.protocol in PIPELINES:
                 return target, site(scope, source), iterable._replace(protocol='java.util.Iterator')
+            if obj and not target:
+                step = self.loop_method(scope, obj)
+                if step in self.products and self.products[step].protocol in ITERATORS:
+                    return step, None, self.products[step]
         return None, None, None
+
+    def array(self, scope, source):
+        # The array form of enhanced for performs indexing, with no iterator.
+        ref = scope.uses.operand(source)
+        if ref and ref.category == 'array':
+            return True
+        value = unaliased(scope, source)
+        if not value:
+            return False
+        if value.type in ('array_creation_expression', 'array_initializer'):
+            return True
+        if value.type == 'cast_expression':
+            return bool(first(value, 'array_type'))
+        target = self.linked(scope, value)
+        if target in self.functions:
+            fn = self.functions[target][0]
+            return bool(first(fn, 'array_type', 'dimensions'))
+        return False
+
+    def loop_method(self, scope, source):
+        value = unaliased(scope, source)
+        if value and value.type == 'object_creation_expression':
+            product = self.product(scope, value, ITERABLE)
+            return product and product.step
+        source = unwrap(source)
+        if not source or source.type == 'identifier' and (scope.changed is None or text(source) in scope.changed):
+            return
+        lexical = scope.uses.java_scope
+        owner = lexical.receiver(source)
+        if not owner and source.type == 'identifier' and lexical.frames and not scope.lookup(text(source), source):
+            frame = lexical.frames[0]
+            var = lexical.members(frame).get(text(source))
+            if var and {'static', 'final'} <= modifiers(var.parent) and lexical.known(frame.key):
+                owner = lexical.declared_type(field(var.parent, 'type'), frame.key)
+        declaration = class_roles(lexical, owner)
+        if declaration and ITERABLE in declaration[1]:
+            return self.member(declaration[0], 'iterator')
 
     def consume(self, scope, n):
         loop = n.type == 'enhanced_for_statement'
@@ -393,15 +496,17 @@ class Iteration:
         if not loop and len(arguments(n)) not in TERMINALS.get(method, (0,)):
             return
         source = field(n, 'value' if loop else 'object')
+        if not source or loop and (not field(n, 'type') or not field(n, 'name')):
+            return
         target, origin, product = self.source(scope, source)
-        if not target:
+        if not target and not loop:
             return
         g = scope.uses.g
 
         def resume(producer, creator):
             extra = dict(producerSite=creator) if creator else {}
             if loop:
-                at = site(scope, n if creator else source)
+                at = site(scope, n if creator else field(n, 'type'))
             else:
                 # Chained methods may share a starting column, end line
                 # and caller. Anchor each protocol use at its own suffix.
@@ -411,34 +516,51 @@ class Iteration:
                  key='sync', expression=text(n)[:360], **extra)
             return True
 
-        if product.protocol == ITERABLE:
+        if loop:
+            if not target:
+                if self.array(scope, source):
+                    return True
+                step = self.loop_method(scope, source)
+                if not step:
+                    return
+                dispatch(g, site(scope, n), scope.caller, step, 'Implicit iterator acquisition')
+            elif product.protocol == ITERABLE:
+                resume(target, origin)
+                step = product.step
+            else:
+                return
+            target, origin, product = step, None, self.products.get(step)
+            if not product or product.protocol not in ITERATORS:
+                return
+        elif product.protocol == ITERABLE:
             if method == 'iterator':
                 return resume(target, origin)
-            if not loop:
-                return
-            resume(target, origin)
-            if product.step not in self.products:
-                return True
-            target, origin, product = product.step, None, self.products[product.step]
-        elif loop:
             return
         if product.protocol in ITERATORS:
             if (loop or method == 'hasNext') and product.probe:
                 dispatch(g, site(scope, field(n, 'name')), scope.caller, product.probe, 'Iterator availability check')
                 if not loop:
                     return True
+            elif loop and not product.stages:
+                g.problem({**site(scope, field(n, 'name')), 'from': scope.caller},
+                          'Unknown iterator availability check', 'unmodeled-boundary')
             if loop or method == 'next' or method == 'hasNext' and product.stages:
                 return resume(target, origin)
         elif product.protocol in PIPELINES and method in TERMINALS:
             return resume(target, origin)
 
     def seal(self, g):
-        if self.returns:
+        if self.returns or self.uses:
             for c in g.data['calls']:
                 self.calls[c['from'], c['line'], c['column'], c['end']].append(c['to'])
             self.produce(g)
         for scope, n, pending in self.uses:
-            if self.products and self.consume(scope, n):
+            if (self.products or not pending) and self.consume(scope, n):
                 continue
             if pending:
                 g.problem(pending, 'Runtime method receiver ' + text(field(n, 'name')), 'dynamic-dispatch')
+            else:
+                # Missing cursor evidence is a gap, even without an explicit
+                # call expression. Never silently certify a loop as pure.
+                g.problem({**site(scope, field(n, 'name') or n), 'from': scope.caller},
+                          'Enhanced for may invoke an unknown iterator', 'unmodeled-boundary')
