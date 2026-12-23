@@ -54,7 +54,10 @@ const transfer = choice('argument','default','store','result','invoke','receiver
 const transferFields = {...point,from:string,kind:transfer,to:string,index:{anyOf:[slot,string]},declared:boolean}
 const valueOperation = object({kind:choice('read','write'),method:string,certainty:choice('direct','open'),
   expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,resourceKind},['kind','method','certainty'])
+const memberGuard = object({owner:string,imported:{const:true},
+  members:{...list(string),minItems:1,maxItems:16,uniqueItems:true}},['owner','members'])
 const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,method:string,
+  guards:{...list(memberGuard),minItems:1,maxItems:16,uniqueItems:true},
   alternatives:{...list(flowValue),minItems:1,maxItems:15,uniqueItems:true},
   expression:{type:'string',maxLength:360},scopeDigest:sha,
   imported:boolean,direct:{const:true},expressionHash:sha,operation:valueOperation},

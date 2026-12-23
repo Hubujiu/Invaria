@@ -133,3 +133,43 @@ test('a replaced factory, substituted receiver or cleared slot expires a reviewe
       assert.equal(next.factsSha,(await scan(true)).factsSha)
     }
   }))
+
+test('replacement in a separate module invalidates only matching dispatches through re-exports',
+  run(code,async({use},{api,put,scan,writes})=>{
+    const call = 'self.sink.send()', u = use(call)
+    const other = 'src/patch.py', facade = 'src/facade.py'
+    const imports = 'from facade import Source, Sink\n'
+    const approve = ()=>api('uncertainty resolve',{id:u.id,to:id('Writer.send'),rationale:'Controlled fixture.'})
+    put({[facade]:'from providers import Component as Source, Writer as Sink\n'})
+    await scan()
+    for (const edit of ['Source.open=print','setattr(Source, "open", print)','Sink.send=print',
+        'setattr(Sink, key, print)','Sink.__new__=print','alias=Source\ndel alias.open']) {
+      await approve()
+      put({[other]:imports+'Source.unrelated=print\nSink.unrelated=print\n'})
+      assert.deepEqual((await scan()).stale,[])
+      assert.equal((await writes('Component.notify','confirmed')).truth,'true')
+      put({[other]:imports+edit+'\n'})
+      const next = await scan()
+      assert(next.stale.includes(u.id),edit)
+      assert.equal((await writes('Component.notify','confirmed')).truth,'unknown')
+      assert.deepEqual(next.dispatch(call).targets,[])
+      assert(next.dispatch(call).steps.some(s=>s.kind==='replace' && s.file===other))
+      assert.equal(next.factsSha,(await scan(true)).factsSha)
+      put({[other]:null})
+      const restored = await scan()
+      assert.deepEqual(restored.dispatch(call).targets,[id('Writer.send')])
+      assert.equal((await writes('Component.notify','confirmed')).truth,'unknown')
+    }
+  }))
+test('a blocked factory loses forwarded arguments and subsequent edits to the override are evidence',
+  run(code,async(_, {put,scan})=>{
+    const patch = source=>put({'src/change.py':'from providers import Component as C\nC.open='+source+'\n'})
+    patch('print')
+    const before = await scan()
+    assert.deepEqual(before.dispatch('self.open()').targets,[])
+    assert.deepEqual(before.dispatch('f()').targets,[])
+    patch('lambda self: None')
+    const after = await scan()
+    assert.notEqual(before.dispatch('f()').digest,after.dispatch('f()').digest)
+    assert.equal(after.factsSha,(await scan(true)).factsSha)
+  }))

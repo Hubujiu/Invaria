@@ -1,5 +1,5 @@
 import { bySite, compare, digest, ensure, group, hash, siteOf, stable, unique } from './util.mjs'
-import { invalidateMethods } from './methods.mjs'
+import { invalidateMethods, memberReplacements } from './methods.mjs'
 
 // A value graph and a call graph answer different questions. A function
 // arriving in a parameter, a returned value or a registry slot can explain
@@ -82,6 +82,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
   const calls = group(facts.calls,point)
   const parameters = new Map(), registries = new Map(), results = new Map()
   const resolve = (id,imported)=>imported ? Object.hasOwn(facts.exports,id) && facts.exports[id] : id
+  const conflicts = memberReplacements(replacements,symbols,resolve)
   if (deferred || inputs.some(row=>row.channel==='iterator')) {
     const returned = returnedBodies(inputs,symbols,resolve)
     if (returned.length) facts.deferredResults = returned
@@ -178,12 +179,12 @@ export function bindValueFlow(facts,language,dependency,observe) {
   }
   let allFiles
   const cached = new Map()
-  function follow(value,role,operation,method,consumption,direct,alternatives) {
+  function follow(value,role,operation,method,consumption,direct,alternatives,guards) {
     const observed = !!operation, domain = operation?.resourceKind
     // A backwards worklist terminates on cycles and does not enumerate paths.
     // A bounded preview can never confer completeness. If traversal itself
     // overflows, any source change must invalidate a decision about the site.
-    const cacheKey = stable([value,role,observed,domain,method,consumption,direct,alternatives])
+    const cacheKey = stable([value,role,observed,domain,method,consumption,direct,alternatives,guards])
     if (cached.has(cacheKey)) return cached.get(cacheKey)
     const queue = [value,...(alternatives ?? [])], receivers = new Set()
     const visited = new Set(queue.map(v=>stable(v))), targets = new Set(), origins = new Set(), steps = [], evidence = []
@@ -193,6 +194,26 @@ export function bindValueFlow(facts,language,dependency,observe) {
     // An input can be a declared receiver candidate, but the call passing it
     // must be independently linked. Never promote a candidate to a fact.
     let parameter = !!value.stable && !consumption && !alternatives
+    // A replacement is evidence against this transfer, not an implementation
+    // to invoke. Retain even an empty result so subsequent edits to the
+    // replacement also invalidate a review made while it was present.
+    let blocked = false
+    function overridden(guards) {
+      if (!guards) return false
+      let rejected = false
+      for (const {owner,row} of conflicts(guards)) {
+        blocked = rejected = true
+        parameter = false
+        if (evidence.length>=4096) { truncated = true; break }
+        evidence.push(['override',owner,row && identity(row)])
+        if (symbols.has(owner)) origins.add(owner)
+        if (!row) continue
+        origins.add(row.from)
+        if (steps.length<64) steps.push({...siteOf(row),kind:'replace',from:row.from,source:owner})
+      }
+      return rejected
+    }
+    if (overridden(guards)) queue.length = 0
     for (const current of queue) {
       const id = resolve(sourceId(current),current.imported)
       if (!id) continue
@@ -265,6 +286,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
         if (evidence.length>=4096) { truncated = true; break }
         const {kind,from,value,index,to} = row
         if (row.declared) declared = true
+        if (overridden(row.guards)) { origins.add(from); continue }
         const source = resolve(sourceId(value),value.imported)
         if (parameter && (!linkedArguments.has(row) || !current.stable || !source ||
             !value.symbol && !(value.stable && value.owner===from))) parameter = false
@@ -298,7 +320,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
     // The operation is a syntax observation even if no caller supplies an
     // identifiable resource. Keep that frontier distinct from an optional
     // hint for a call which already has its own uncertainty.
-    if (!targets.size && !truncated && !observed && !delayed) { cached.set(cacheKey,null); return }
+    if (!targets.size && !truncated && !observed && !delayed && !blocked) { cached.set(cacheKey,null); return }
     const ids = unique(targets), providers = unique(origins)
     // The dependency graph can only visit providers included in the stored
     // evidence. An omitted provider may itself import a changed helper.
@@ -348,9 +370,9 @@ export function bindValueFlow(facts,language,dependency,observe) {
       matches = matches.filter(m=>!m.expressionHash || m.expressionHash===sha)
     }
     if (matches?.length!==1) continue
-    const [{kind,value,method,direct,alternatives}] = matches
+    const [{kind,value,method,direct,alternatives,guards}] = matches
     if (u.subject.kind==='resource' && kind!=='invoke') continue
-    const flow = follow(value,kind,undefined,method,undefined,direct,alternatives)
+    const flow = follow(value,kind,undefined,method,undefined,direct,alternatives,guards)
     if (flow) u.evidence.flow = flow
   }
   for (const {row,plugin} of operations) {

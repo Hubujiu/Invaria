@@ -196,6 +196,15 @@ export function normalize(plugin, raw, index, symbols, variant) {
       }
     }
     invalid(consumes || step.expression===undefined && !step.scopeDigest,id + ': invalid consumption site')
+    if (step.guards) {
+      invalid(['invoke','argument','store'].includes(step.kind) && !['iterator','await'].includes(step.channel) &&
+        (step.declared || step.value.declared) && !step.alternatives,id + ': only declared dispatches can be guarded')
+      for (const guard of step.guards) {
+        const type = symbols.get(guard.owner)
+        invalid(guard.imported ? guard.owner.includes('#') && !guard.owner.startsWith(step.file+'#') :
+          type?.file===step.file && type.kind==='type',id + ': invalid guard owner '+guard.owner)
+      }
+    }
     if (step.alternatives) {
       invalid(!step.operation && !step.channel && ['invoke','receiver'].includes(step.kind) &&
         step.alternatives.every(value=>!value.literal && !value.protocol && digest(value)!==digest(step.value)),

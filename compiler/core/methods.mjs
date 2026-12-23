@@ -2,6 +2,30 @@ import {bySite, compare, digest, siteOf, unique} from './util.mjs'
 
 const key = (name,method)=>JSON.stringify([name,method])
 
+// Declarations can be replaced without modifying the module that reads
+// them. Index explicit type-member writes only after export resolution.
+// This is separate from instance operations on a particular collection.
+export function memberReplacements(rows,symbols,resolve) {
+  const writes = new Map()
+  for (const {row} of [...rows].sort((a,b)=>bySite(a.row,b.row))) {
+    const {symbol,imported} = row.value
+    if (!symbol) continue
+    const owner = resolve(symbol,imported)
+    if (symbols.get(owner)?.kind!=='type') continue
+    const entry = key(owner,row.key)
+    if (!writes.has(entry)) writes.set(entry,[])
+    writes.get(entry).push(row)
+  }
+  return function* conflicts(guards) {
+    for (const guard of guards) {
+      const owner = resolve(guard.owner,guard.imported)
+      if (symbols.get(owner)?.kind!=='type') { yield {owner:guard.owner}; continue }
+      for (const name of [undefined,...guard.members])
+        for (const row of writes.get(key(owner,name)) ?? []) yield {owner,row}
+    }
+  }
+}
+
 // A protocol describes the original implementation. An assignment made in
 // a different file can change it after the local parser (or a linker) emitted
 // a static access. Collect all replacement proofs against the same unmodified
