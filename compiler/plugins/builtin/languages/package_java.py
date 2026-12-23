@@ -17,6 +17,10 @@ WRITER = 'java.io.FileWriter'
 CHANNEL = 'java.nio.channels.FileChannel'
 HANDLES = {FILE, RANDOM, INPUT, OUTPUT, READER, WRITER, CHANNEL}
 ITERATORS = {'java.util.Iterator', 'java.util.ListIterator'}
+INPUTS = {INPUT, READER, 'java.io.InputStream', 'java.io.Reader'}
+OUTPUTS = {OUTPUT, WRITER, 'java.io.OutputStream', 'java.io.Writer'}
+MEMORY_STREAMS = {'java.io.'+name for name in ('ByteArrayInputStream', 'ByteArrayOutputStream',
+                                              'StringReader', 'StringWriter', 'CharArrayReader', 'CharArrayWriter')}
 # The wrapper types alone say nothing about their backing store. Follow only
 # an explicit allocation over a handle whose origin is already known.
 WRAPPERS = {
@@ -39,7 +43,7 @@ def java_imports(imports, wildcards, package_types):
     if set(wildcards) - {'java.io', 'java.nio.channels', 'java.util', 'java.util.concurrent', 'java.nio.file'}:
         return
     collection_imports(imports, set(wildcards) - {'java.io', 'java.nio.channels'}, package_types)
-    for name in sorted(HANDLES | ITERATORS | WRAPPERS.keys()):
+    for name in sorted(HANDLES | ITERATORS | INPUTS | OUTPUTS | MEMORY_STREAMS | WRAPPERS.keys()):
         namespace, _, short = name.rpartition('.')
         if namespace in wildcards and short not in package_types:
             imports.setdefault(short, name)
@@ -285,12 +289,31 @@ def java_effects(uses, n, obj, method, ref):
 def deferred_iterator(uses, n):
     if uses.fn.type != 'method_declaration' or not (typ := field(uses.fn, 'type')):
         return
-    if field(uses.fn, 'dimensions') or java_name(typ, uses.imports, uses.hidden) not in ITERATORS:
+    if field(uses.fn, 'dimensions'):
         return
     expressions = [c for c in n.named_children if 'comment' not in c.type]
-    if len(expressions) == 1 and (value := unwrap(expressions[0])) and value.type != 'null_literal':
-        site = uses.g.loc(uses.file, n.start_byte, n.end_byte)
-        uses.g.problem({**site, 'from': uses.caller}, 'Iterator consumption is deferred', 'unmodeled-boundary')
+    if len(expressions) != 1 or not (value := unwrap(expressions[0])) or value.type == 'null_literal':
+        return
+    name = java_name(typ, uses.imports, uses.hidden)
+    if name in ITERATORS:
+        message = 'Iterator consumption is deferred'
+    elif name in INPUTS or name in OUTPUTS or name in WRAPPERS:
+        # A stream may escape without being consumed here. Its declared
+        # interface cannot establish backing storage or a real file access.
+        if value.type == 'object_creation_expression' and not first(value, 'class_body') and \
+                java_name(field(value, 'type'), uses.imports, uses.hidden) in MEMORY_STREAMS:
+            return
+        if value.type == 'method_invocation' and not arguments(value) and qualified_call(
+                uses, field(value, 'object'), text(field(value, 'name'))) in (
+                    'java.io.InputStream.nullInputStream', 'java.io.OutputStream.nullOutputStream',
+                    'java.io.Reader.nullReader', 'java.io.Writer.nullWriter'):
+            return
+        kind = 'read' if name in INPUTS or STREAMS.get(name) in ('input', 'reader') else 'write'
+        message = 'Returned ' + name + ' may be used to ' + kind + ' after the method returns'
+    else:
+        return
+    site = uses.g.loc(uses.file, n.start_byte, n.end_byte)
+    uses.g.problem({**site, 'from': uses.caller}, message, 'unmodeled-boundary')
 
 
 def declared_candidate(uses, container, n, obj, method, definitions, arities):
