@@ -99,6 +99,11 @@ class FieldIndex:
             evidence = []
             shape = self.go.global_shape(decl, package, imports, g.ids[target]['name'], evidence)
             self.families[target], self.shapes[target] = shape[0], shape
+            if shape[0] in CHANNELS:
+                initial = self.go.initializer(decl, g.ids[target]['name'])
+                if not initial or initial.type != 'call_expression' or text(field(initial, 'function')) != 'make' or \
+                        'make' in imports or '.' in imports or (*package, 'make') in self.go.specs:
+                    self.go.channels.unallocated.add(target)
             if shape[0] in CHANNELS and evidence:
                 scopes = g.data['scopes'][g.ids[target]['file']]
                 scopes[target] = structural_digest([scopes[target].encode(), *evidence])

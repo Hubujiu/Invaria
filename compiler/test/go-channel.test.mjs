@@ -314,3 +314,44 @@ test('Go a waiting receiver withdraws an earlier launch hypothesis after a sourc
       assert.equal((await query()).total,0)
       assert.equal(changed.sync.factsSha,(await refresh({},true)).sync.factsSha)
     }))
+
+const slot = {
+  [types]:'package shop\nvar Queue,Unrelated chan int = make(chan int,1),nil\nvar N int\nfunc init(){}\n',
+  [api]:'package shop\nfunc Send(){ Queue <- 3 }\n',
+  [service]:'package shop\nfunc Take(){ n:= <-Queue; N+=n }\n'
+}
+for (const [label,file,edit] of [
+  ['nil in init',types,slot[types].replace('init(){}','init(){ Queue=nil }')],
+  ['nil before a send',api,slot[api].replace('Queue <-','Queue=nil; Queue <-')],
+  ['nil at declaration',types,slot[types].replace(' = make(chan int,1),nil','')],
+  ['parallel replacement',types,slot[types]+'func replace(){ Unrelated,Queue=Queue,make(chan int) }\n'],
+  ['escaped address',service,slot[service]+'func address() *chan int { return &(Queue) }\n']
+]) test('Go channel identity and review expire on '+label,()=>scan(slot,async(f,{effects,run,refresh})=>{
+  const start=entry('Send'),consumer=worker('Take'),binding=types+'#N'
+  const [send] = issues(f,start)
+  assert.deepEqual(targets(send),[consumer])
+  await run('uncertainty resolve',{id:send.id,to:consumer,rationale:'Temporary channel assumption.'})
+  assert.equal((await effects(start,binding)).truth,'true')
+  const changed=await refresh({[file]:edit})
+  assert(changed.sync.stale.includes(send.id))
+  assert.deepEqual(targets(issues(changed.facts,start)[0]),[])
+  open(await effects(start,binding))
+  const possible=await effects(start,binding,'write','possible')
+  open(possible)
+  assert.deepEqual(possible.items,[])
+  assert.equal(changed.sync.factsSha,(await refresh({},true)).sync.factsSha)
+  const restored=await refresh({[file]:slot[file]})
+  assert.deepEqual(targets(issues(restored.facts,start)[0]),[consumer])
+  assert.equal((await run('uncertainty inspect',{id:send.id})).uncertainty.status,'stale')
+}))
+
+test('Go assignments to a different channel and a shadow do not invalidate delivery',()=>
+  scan(slot,async(f,{run,refresh,effects})=>{
+    const [send]=issues(f,entry('Send'))
+    await run('uncertainty resolve',{id:send.id,to:worker('Take'),rationale:'Reviewed package queue.'})
+    const changed=await refresh({[types]:slot[types].replace('init(){}',
+      'init(){ Unrelated=make(chan int); Queue:=make(chan int); Queue=nil; _=Queue }')})
+    assert.deepEqual(changed.sync.stale,[])
+    assert.deepEqual(targets(issues(changed.facts,entry('Send'))[0]),[worker('Take')])
+    assert.equal((await effects(entry('Send'),types+'#N')).truth,'true')
+  }))

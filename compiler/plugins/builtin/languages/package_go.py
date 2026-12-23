@@ -88,18 +88,19 @@ class GoTypes:
             break
         return tuple(parts) or ('value',)
 
+    def initializer(self, n, name):
+        if n not in self.initializers:
+            names = n.children_by_field_name('name')
+            values = field(n, 'value')
+            parts = [v for v in values.named_children if 'comment' not in v.type] if values else []
+            # One multi-result call supplies no syntactic initializer per slot.
+            self.initializers[n] = dict(zip(map(text, names), parts)) if len(parts) == len(names) else {}
+        return unwrap(self.initializers[n].get(name))
+
     def global_shape(self, n, package, imports, name, evidence):
         typ = field(n, 'type')
         if not typ:
-            values = field(n, 'value')
-            if values:
-                if n not in self.initializers:
-                    names = n.children_by_field_name('name')
-                    parts = [v for v in values.named_children if 'comment' not in v.type]
-                    # One multi-result call supplies no syntactic type per slot.
-                    self.initializers[n] = dict(zip(map(text, names), parts)) if len(parts) == len(names) else {}
-                values = self.initializers[n].get(name)
-            value = unwrap(values)
+            value = self.initializer(n, name)
             if value and value.type in ('interpreted_string_literal', 'raw_string_literal'):
                 return ('string',)
             if value and value.type == 'composite_literal':

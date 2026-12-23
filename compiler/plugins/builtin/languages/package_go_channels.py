@@ -96,6 +96,7 @@ class Channels:
         self.sends = []
         self.launches = []
         self.waits = set()
+        self.unallocated = set()
 
     def local(self, uses, block, name, typ, value):
         # A copy can establish that "range" is a channel receive. It cannot
@@ -192,6 +193,23 @@ class Channels:
         g.problem(site, 'Go channel receive may block or observe a closed channel', 'unmodeled-boundary')
 
     def seal(self, g):
+        # A declaration shared by two sites no longer identifies a common
+        # channel once the slot can be replaced, even by an init function
+        # outside either caller. Rely on resolved writes, not the spelling
+        # of a possibly shadowed local. The channel retains the dependencies
+        # so a later edit to the writer also invalidates an existing review.
+        symbols = {symbol for _, symbol in self.sends if symbol}
+        unstable = set(self.unallocated)
+        for row in g.data['accesses']:
+            symbol = row['binding']
+            if symbol in symbols and (row['kind'] == 'write' or row.get('method') == '&'):
+                unstable.add(symbol)
+                g.depend(symbol, row['from'])
+        for row in g.data.get('flow', ()):
+            symbol = row['value'].get('symbol')
+            if symbol in symbols and row.get('operation', {}).get('kind') == 'write':
+                unstable.add(symbol)
+                g.depend(symbol, row['from'])
         for at, caller, value, extras in self.launches:
             # Scheduling is not delivery. Following an entire waiting worker
             # would attribute later messages and shutdown to the launch site.
@@ -205,7 +223,9 @@ class Channels:
         for site, symbol in self.sends:
             proof = {}
             summary = 'Go channel send does not establish receipt or completion'
-            if symbol:
+            if symbol in unstable:
+                summary += '. No stable allocated channel is known for this declaration'
+            elif symbol:
                 receivers = self.receivers.get(symbol, set())
                 # Avoid a quadratic preview with many producers and consumers.
                 # Too many matches give no usable hint, never a closed set.
