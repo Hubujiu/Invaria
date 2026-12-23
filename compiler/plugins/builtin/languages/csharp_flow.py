@@ -3,9 +3,10 @@ from collections import defaultdict
 from copy import copy
 from typing import NamedTuple
 
-from csharp import Member, arg_name, initializer, parameters
+from csharp import Member, arg_name, clean, initializer, parameters
+from csharp_branches import actuals, guards
 from csharp_io import argument, constructor, file_effect, path_result
-from csharp_types import (ARRAY_ROLES, ARRAY_SIGNATURES, CONTAINERS, ENUMERABLES, INDEXED, INT, INTERFACES, ITERATORS,
+from csharp_types import (ARRAY_ROLES, ARRAY_SIGNATURES, BOOL, CONTAINERS, ENUMERABLES, INDEXED, INT, INTERFACES, ITERATORS,
                           LIST_SIGNATURES, STRING, UNKNOWN, Shape, by_reference, collection_effect,
                           known_type, last_name, modifiers, positions, qualified, type_parameters)
 from declarations import ancestors
@@ -21,15 +22,6 @@ SELECTORS = ('member_access_expression', 'conditional_access_expression')
 NAMES = ('identifier', 'generic_name', *SELECTORS)
 SCOPES = ('block', 'for_statement', 'using_statement', 'fixed_statement', 'switch_section', 'switch_expression_arm')
 UNBOUND = Origin({}, UNKNOWN)
-
-
-def clean(n):
-    # 'this' is not a named node in the C# grammar. Wrappers can still
-    # contain a valid expression when named_children is empty.
-    while n and (n.type == 'parenthesized_expression' or
-                 n.type == 'postfix_unary_expression' and n.children[-1].type == '!'):
-        n = next((c for c in n.children if 'comment' not in c.type and c.type not in ('(', ')', '!')), None)
-    return n
 
 
 def parts(n):
@@ -430,9 +422,16 @@ class Scope:
         if n.type in ('string_literal', 'raw_string_literal', 'verbatim_string_literal'):
             return Origin(dict(literal=True), STRING)
         if n.type == 'boolean_literal':
-            return Origin({}, Shape('value', 'bool'))
+            return Origin({}, BOOL)
         if n.type == 'integer_literal' and text(n).isdecimal() and len(text(n)) <= 10 and int(text(n)) <= 2147483647:
             return Origin({}, INT)
+        if n.type == 'prefix_unary_expression' and n.children[0].type == '!':
+            inner = next((c for c in n.named_children if 'comment' not in c.type), None)
+            if self.operand(inner, depth+1).shape == BOOL:
+                return Origin({}, BOOL)
+        if n.type == 'binary_expression' and text(field(n, 'operator')) in ('==', '!=', '&&', '||'):
+            if all(self.operand(field(n, side), depth+1).shape == BOOL for side in ('left', 'right')):
+                return Origin({}, BOOL)
         # An index can be computed from Count, Length or another int.
         # Check both operands before treating an operator as built-in.
         if n.type == 'binary_expression' and text(field(n, 'operator')) in ('+', '-', '*', '/', '%', '&', '|', '^'):
@@ -749,6 +748,8 @@ class Scope:
                           arguments=[text(a) for a in args], boundary={})
         elif target and target.symbol:
             dest = dict(to=target.symbol)
+            if not dynamic and not self.guarded and not generic_call(fn):
+                actuals(self, n, target, args, order, values)
             if target.static and not dynamic and not self.guarded:
                 self.g.ref(self.call_site(n), self.caller, target.symbol, 'call')
             else:
@@ -809,8 +810,10 @@ class Scope:
             return
         self.problem(n, 'Declared C# constructor ' + shape.name)
         self.transfer(n, 'invoke', callback(target.symbol, len(args), True))
-        self.arguments(n, target, args, [self.operand(argument(a)) for a in args], order,
-                       dict(to=target.symbol, declared=True))
+        values = [self.operand(argument(a)) for a in args]
+        if not self.guarded and not any(v.category == 'dynamic' for v in values):
+            actuals(self, n, target, args, order, values)
+        self.arguments(n, target, args, values, order, dict(to=target.symbol, declared=True))
 
     def file_sources(self, target, expr):
         # A path or factory may change while both the handle declaration
@@ -975,6 +978,7 @@ class Scope:
             self.immediate = self.caller
             self.caller = symbol
         nodes = list(self.nodes())
+        self.jumps = any(n.type in ('goto_statement', 'labeled_statement') for n in nodes)
         for n in nodes:
             if n.type in CLOSURES:
                 self.child(n)
@@ -999,6 +1003,9 @@ class Scope:
                 ends.append(n.end_byte)
             if n.type == 'preproc_if':
                 self.alternatives(n)
+            elif n.type in ('if_statement', 'conditional_expression', 'binary_expression') and \
+                    not self.guarded and not self.jumps:
+                guards(self, n)
             elif n.type in ('variable_declarator', 'declaration_pattern', 'declaration_expression', 'catch_declaration',
                           'recursive_pattern', 'foreach_statement', 'tuple_pattern'):
                 self.bind(n)

@@ -8,6 +8,15 @@ from graph import cst_fingerprint, structural_digest
 from syntax import comment, field, first, header, text, walk
 
 
+def clean(n):
+    # 'this' is not a named node in the C# grammar. Wrappers can still
+    # contain a valid expression when named_children is empty.
+    while n and (n.type == 'parenthesized_expression' or
+                 n.type == 'postfix_unary_expression' and n.children[-1].type == '!'):
+        n = next((c for c in n.children if 'comment' not in c.type and c.type not in ('(', ')', '!')), None)
+    return n
+
+
 def initializer(node):
     if node.type == 'property_declaration':
         return field(node, 'value')

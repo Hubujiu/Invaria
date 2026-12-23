@@ -90,6 +90,7 @@ class Shape(NamedTuple):
 UNKNOWN = Shape('reference')
 STRING = Shape('string', 'System.String')
 INT = Shape('value', 'int')
+BOOL = Shape('value', 'bool')
 
 
 def known_type(shape, *, lexical=False):
@@ -289,7 +290,7 @@ class Context:
         if name == 'System.Int32':
             return INT
         if name == 'System.Boolean':
-            return Shape('value', 'bool')
+            return BOOL
         if name in ENUMERABLES or name in ITERATORS:
             if len(args) == (1 if '.Generic.' in name else 0):
                 return Shape('enumerable' if name in ENUMERABLES else 'iterator', name, arguments=shapes())
