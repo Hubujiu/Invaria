@@ -33,9 +33,10 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
   function select(row,callback=false) {
     const anchor=row.operation?.argumentSite ?? row.callback?.argumentSite
     const at=row.producerSite ?? anchor
-    if (!at || !row.value.result || row.alternatives) return
+    if (!row.value.result || row.alternatives || !at && !callback) return
     const owner=resolve(row.value.result,row.value.imported)
     if (!results.get(owner)?.some(r=>r.singleReturn)) return
+    if (!at) return {gap:{...siteOf(row),from:row.from,owner,kind:'result'}}
     const direct=anchor && point({...anchor,from:row.from}), selected=point({...at,from:row.from})
     const targets=calls.get(selected)
     const before=(a,b)=>a.line<b.line || a.line===b.line && a.column<b.column
@@ -97,9 +98,13 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
       if (arg.guards || arg.sourceGuards || arg.declared || arg.value.awaited || arg.value.pathOnly) return
       // Reusing the same helper is safe at a different call site. Returning
       // through this exact invocation a second time is a cycle.
-      const nested=arg.value.result && arg.producerSite &&
-        (!callback || results.get(resolve(arg.value.result,arg.value.imported))?.some(r=>r.singleReturn))
-      const source=nested ? project(arg.value,from,arg.producerSite) : arg.value
+      const inner=arg.value.result && resolve(arg.value.result,arg.value.imported)
+      const nested=arg.value.result && (!callback || results.get(inner)?.some(r=>r.singleReturn))
+      if (callback && nested && !arg.producerSite) {
+        missing={gap:{...siteOf(arg),from,owner:inner,kind:'result'}}
+        return
+      }
+      const source=nested && arg.producerSite ? project(arg.value,from,arg.producerSite) : arg.value
       if (!source) return
       // Preserve the original selector (including a Map key), or let
       // ordinary invocation flow inspect this exact factory's return.
@@ -137,8 +142,16 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
   function callback(row,read) {
     const match=select(row,true)
     if (!match) return read(row.value)
-    if (match.gap) return
-    return projected(read(match.value),match)
+    if (!match.gap) return projected(read(match.value),match)
+    // A missing actual at a witnessed invocation cannot inherit a target.
+    // If even the producing invocation was unavailable (e.g. a value
+    // saved outside this lexical scope), keep only open alternatives.
+    const {gap,steps=[],extra=unique([gap.from,gap.owner]),stamp}=match
+    const flow=match.value ? undefined : read(row.value)
+    return {...(flow || {role:'invoke',open:true,targets:[],origins:extra,steps}),
+      inputGaps:[gap,...(flow?.inputGaps ?? [])].slice(0,16),inputGapCount:1+(flow?.inputGapCount ?? 0),
+      ...(flow?.targets.length && {unboundInputs:true}),
+      digest:digest([flow?.digest,'missing-callback-producer',gap.kind,stamp,extra.map(signature)])}
   }
   function projected(flow,match) {
     if (!flow) return

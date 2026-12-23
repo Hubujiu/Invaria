@@ -40,14 +40,14 @@ function sample(ext,code,check) {
     }
     const writes=async(name,view='possible')=>(await ask('effects',{start:id(name),kind:'write',view})).items
       .map(e=>e.binding).filter(b=>b===ref('left') || b===ref('right')).sort()
-    const approve=u=>ask('uncertainty resolve',{id:u.id,rationale:'Checked the invoked handlers.',
-      supplementalFacts:{calls:u.evidence.flow.targets.map(to=>({from:u.enclosing,to}))}})
+    const approve=(u,targets=u.evidence.flow.targets)=>ask('uncertainty resolve',{id:u.id,rationale:'Checked the invoked handlers.',
+      supplementalFacts:{calls:targets.map(to=>({from:u.enclosing,to}))}})
     await check({lib,id,ref,ask,callbacks,callback,writes,approve,sync})
   })
 }
 
 for (const ext of ['js','ts']) test(ext+' traversal uses the callback returned by this invocation only',sample(ext,`
-export function run(){rows.forEach(identity(save))}
+export function run(){handlers.push(identity(drop));rows.forEach(identity(save))}
 export function saved(){const f=identity(drop); const g=f; other.map(g,save)}
 export function nested(){rows.forEach(relay(identity(save)))}
 export function explicit(){rows.forEach(optional(save))}
@@ -110,6 +110,7 @@ async function pending(cb){return cb}
 function collect(...args){return args}
 export function first(){visit(identity(save))}
 export function missing(){visit(identity(unknown()))}
+export function opaque(){rows.forEach(identity(unknown()))}
 export function unproven(){
   rows.forEach(identity(null)); rows.forEach(identity(...unknown())); rows.forEach(identity())
   rows.forEach(pending(save)); rows.forEach(delayed(save)); rows.forEach(collect(save))
@@ -120,9 +121,13 @@ export function register(){handlers.push(identity(drop),pending(drop),delayed(dr
     assert(flow.unboundInputs)
     assert(flow.inputGaps.some(g=>g.kind==='argument' && g.owner===ref('identity') && g.from===id('missing')))
     await assert.rejects(approve(u),{code:'INVALID_RESOLUTION'})
+    const opaque=callback('opaque',[])
+    assert(opaque.evidence.flow.inputGaps.some(g=>g.kind==='argument' &&
+      g.owner===ref('identity') && g.from===id('opaque') && g.index===0))
+    await assert.rejects(approve(opaque,[ref('drop')]),{code:'INVALID_RESOLUTION'})
     assert.deepEqual(callbacks('unproven').flatMap(u=>u.evidence.flow.targets),[])
     assert.deepEqual(await writes('first'),[ref('left')])
-    for (const name of ['missing','unproven','register']) assert.deepEqual(await writes(name),[],name)
+    for (const name of ['missing','opaque','unproven','register']) assert.deepEqual(await writes(name),[],name)
   }))
 
 test('changing the returned slot invalidates only its own traversal and restoration cannot reactivate review',
@@ -145,4 +150,22 @@ export function register(){handlers.push(select(drop,save))}
     callback('run',['save'])
     assert.deepEqual(await writes('run','confirmed'),[])
     assert.deepEqual(await writes('stable','confirmed'),[ref('left')])
+  }))
+
+test('a value saved outside the consuming function retains an open candidate and its missing producer',
+  sample('js',`
+const saved=identity(save)
+export function run(){rows.forEach(saved)}
+export function nested(){other.forEach(identity(saved))}
+function visit(cb){rows.forEach(cb)}
+export function forwarded(){visit(saved)}
+`,async({ref,callback,approve,writes})=>{
+    for (const name of ['run','nested','visit']) {
+      const u=callback(name,['save']), {flow}=u.evidence
+      assert(flow.unboundInputs)
+      assert(flow.inputGaps.some(g=>g.kind==='result' && g.owner===ref('identity')))
+      await assert.rejects(approve(u),{code:'INVALID_RESOLUTION'})
+      assert.deepEqual(await writes(name),[ref('left')])
+      assert.deepEqual(await writes(name,'confirmed'),[])
+    }
   }))
