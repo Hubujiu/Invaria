@@ -56,6 +56,9 @@ test('local review files seal a generated draft without exposing deployment data
     const gen=await ask('bindings generate',{ids:[id]})
     assert.deepEqual(gen.counts,{partial:1})
     assert.equal(gen.items[0].rule.complete,false)
+    assert(gen.items[0].coverageGaps.includes('local-review'))
+    assert.deepEqual((await ask('bindings reviews')).items[0].coverageGaps,gen.items[0].coverageGaps)
+    assert(!('coverageGaps' in gen.items[0].rule))
     assert.deepEqual(read(cfg).reviewFiles,[selector])
     assert.deepEqual(requests.map(r=>r.id).sort(),['proposer','reviewer'])
     for(const {context} of requests) {

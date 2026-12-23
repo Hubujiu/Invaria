@@ -137,28 +137,36 @@ export const reviewed = (context,u,variant)=>!!(context && (context.reviewInputs
 // Both readers can agree on a claim that the evidence cannot support.
 // Apply the same coverage test when generating, importing, and revisiting
 // an old managed rule. A human's separate direct observation stays distinct.
-export function coversProposal(rule,u,facts,symbols,context,input) {
-  const ids = destinations(rule)
+export function proposalGaps(rule,u,facts,symbols,context,input) {
+  const ids = destinations(rule), gaps=[]
   const resource = symbols.get(u.subject.targetSymbol)
   const {missingLinkKey,flow,inputGaps,dispatchWindows,dispatchInvalidated} = u.evidence
-  if (missingLinkKey || flow || inputGaps || dispatchWindows || dispatchInvalidated ||
-      u.subject.viaModule || u.classReceiver || u.providerWrites?.length || u.providerModules?.length ||
-      resource?.inherited && resource.fileFields?.length) return false
+  if (missingLinkKey) gaps.push('missing-link')
+  if (flow || inputGaps) gaps.push('open-inputs')
+  if (dispatchWindows || dispatchInvalidated) gaps.push('limited-dispatch')
+  if (u.subject.viaModule || u.classReceiver || u.providerWrites?.length || u.providerModules?.length ||
+      resource?.inherited && resource.fileFields?.length) gaps.push('open-provider')
   const review = context.coverage.get(facts)?.(u,input)
-  if (!review || !ids.every(id=>review.targets.has(id))) return false
-  const cited = new Set(rule.evidence)
-  if (review.sources.some(s=>!cited.has(s.file) && !cited.has(s.symbol))) return false
-  return matchesEffect(u,rule.kind) && withinCandidates(facts,u,ids) &&
-    operationTargets(facts,u).every(id=>ids.includes(id)) &&
-    coversStorage(u,review.storage,rule.kind,ids,symbols) && !localReview(context,u,facts,symbols,ids,rule.evidence) &&
-    accountsForOperation(u,'resolved',ruleFacts(rule,u,facts),symbols)
+  if (!review) gaps.push('incomplete-context')
+  else {
+    const cited = new Set(rule.evidence)
+    if (!ids.every(id=>review.targets.has(id))) gaps.push('unseen-target')
+    if (review.sources.some(s=>!cited.has(s.file) && !cited.has(s.symbol))) gaps.push('missing-citation')
+    if (!coversStorage(u,review.storage,rule.kind,ids,symbols)) gaps.push('storage-coverage')
+  }
+  if (localReview(context,u,facts,symbols,ids,rule.evidence)) gaps.push('local-review')
+  if (!operationTargets(facts,u).every(id=>ids.includes(id))) gaps.push('omitted-target')
+  if (!matchesEffect(u,rule.kind)) gaps.push('effect-mismatch')
+  else if (!withinCandidates(facts,u,ids) ||
+      !accountsForOperation(u,'resolved',ruleFacts(rule,u,facts),symbols)) gaps.push('operation-coverage')
+  return gaps
 }
 
 // A generated proposal may wait for review across several syncs. Seal its
 // inputs before it is accepted, when no resolution yet exists to expire.
 // These hashes detect drift, not reviewer identity or authorship.
 export function proposalBasis(rule,u,facts,symbols,context) {
-  if (rule.complete && !coversProposal(rule,u,facts,symbols,context)) return
+  if (rule.complete && proposalGaps(rule,u,facts,symbols,context).length) return
   const evidence = evidenceHash(rule,u,facts,symbols,context)
   if (!evidence) return
   return digest([u.id,u.astDigest ?? u.codeDigest,u.dependencyDigest,
@@ -210,7 +218,7 @@ export function businessDrift(business,u,facts,symbols,context) {
   if (selected.length!==1 || selected[0]!==rule || scope.filter(hit=>matches(rule,hit)).length!==1)
     return 'binding-changed'
   if (business.evidenceDigest!==evidenceHash(rule,u,facts,symbols,context)) return 'business-evidence-changed'
-  if (rule.analysis && rule.complete && !coversProposal(rule,u,facts,symbols,context)) return 'review-required'
+  if (rule.analysis && rule.complete && proposalGaps(rule,u,facts,symbols,context).length) return 'review-required'
 }
 
 function select(rule,from,facts,context) {

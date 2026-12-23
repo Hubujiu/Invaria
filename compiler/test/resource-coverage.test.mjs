@@ -121,8 +121,9 @@ for(const [reason,options,outputs] of [
   ['declaration and a separate read',{noUses:true,program:readOnly}]
 ]) test('same-snapshot import and replay reject an old complete proposal with '+reason,
   fixtureWithPlugin(options,async({root,run,u,facts,put,generate,effects,inspect,context})=>{
-    const {counts,items:[{rule}]}=await generate(outputs)
+    const {counts,items:[{rule,coverageGaps}]}=await generate(outputs)
     assert.deepEqual(counts,{partial:1})
+    assert.deepEqual(coverageGaps,['storage-coverage'])
     if(options.noUses){
       assert(!context.issue.storageHints)
       assert.deepEqual(await effects('possible'),[primary])
@@ -195,7 +196,9 @@ for(const options of [{unknown:true},{missing:true},{incomplete:true},{incomplet
 
 test('the provider input invalidates a reviewed composite binding and is not itself a write',
   fixtureWithPlugin({inputsOnly:true},async({run,put,facts,snapshot,u,votes,generate,approve,inspect,effects})=>{
-    assert.deepEqual((await generate(undefined,false)).counts,{proposed:1})
+    const result=await generate(undefined,false)
+    assert.deepEqual(result.counts,{proposed:1})
+    assert(!result.items[0].coverageGaps)
     await assert.rejects(approve('ai'),{code:'HUMAN_REQUIRED'})
     await approve()
     assert.deepEqual(await effects(),[primary,secondary])

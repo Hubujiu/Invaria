@@ -1,5 +1,5 @@
 import { createAnalysts, validateAnswer } from './analysts.mjs'
-import { bindEvidence, businessContext, coversProposal, proposalBasis, ruleFacts, selectedBindings } from '../core/business.mjs'
+import { bindEvidence, businessContext, proposalGaps, proposalBasis, ruleFacts, selectedBindings } from '../core/business.mjs'
 import { supplied } from '../core/overlay.mjs'
 import { relationEvidence } from '../core/relations.mjs'
 import { checkCompletion } from '../core/approval.mjs'
@@ -61,7 +61,10 @@ export function reconcile(context,votes,u,facts,symbols,business) {
   }
   const rule = {id:'ai.'+u.id,variant:facts.variant,from:u.enclosing,uncertaintyId:u.id,
     kind:a.effect,targets,evidence,complete:false,rationale:a.rationale}
-  rule.complete = a.complete && b.complete && coversProposal(rule,u,facts,symbols,business,context)
+  const gaps = proposalGaps(rule,u,facts,symbols,business,context)
+  if (!a.complete) gaps.push('proposer-partial')
+  if (!b.complete) gaps.push('reviewer-partial')
+  rule.complete = !gaps.length
   const meta = {proposer,reviewer,reviewRationale:b.rationale,answersDigest:digest([a,b]),
     basisDigest:proposalBasis(rule,u,facts,symbols,business)}
   rule.analysis = {...meta,declarationDigest:digest([rule,meta])}
@@ -74,5 +77,5 @@ export function reconcile(context,votes,u,facts,symbols,business) {
     checkCompletion(u,rule.complete?'resolved':'partial',extra,symbols)
     bindEvidence(verified,u,facts,symbols,business)
   }
-  return {...votes,status:rule.complete?'proposed':'partial',rule}
+  return {...votes,status:rule.complete?'proposed':'partial',...(gaps.length && {coverageGaps:gaps}),rule}
 }
