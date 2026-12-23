@@ -28,9 +28,9 @@ const subject = fields({
   kind: choice('call','access','import','resource','symbol','range'),
   effectBound: choice('may-call','may-read','may-write','may-escape','unknown-effect'),
   targetSymbol: string, resourceName: string, targetFile:string, parameter:boolean,
-  evaluation:string, receiverSymbol:string, viaModule:string,
+  evaluation:string, receiverSymbol:string, viaModule:string,propertyOperation:choice('read','write'),
   possibleTargets:{...list(string),uniqueItems:true},dispatchFiles:{...list(string),uniqueItems:true}
-}, ['targetSymbol','resourceName','targetFile','possibleTargets','dispatchFiles','parameter','evaluation','receiverSymbol','viaModule'])
+}, ['targetSymbol','resourceName','targetFile','possibleTargets','dispatchFiles','parameter','evaluation','receiverSymbol','viaModule','propertyOperation'])
 const reason = fields({ code: string, summary: string, expression: { type: 'string' },expressionHash:sha },
   ['expression','expressionHash'])
 const candidate = fields({ ...point, name: string, symbolId: string }, ['symbolId','end'])

@@ -6,7 +6,7 @@ import { ensure } from './util.mjs'
 export function needsHuman(u,status,business,receipt,extra) {
   if (!['resolved','dismissed'].includes(status)) return false
   const {flow,candidateSetClosed} = u.evidence
-  if (u.evidence.dispatchWindows) return true
+  if (u.evidence.dispatchWindows || u.subject.propertyOperation) return true
   if (u.subject.effectBound==='may-write' || flow?.effects?.some(e=>e.kind==='write') ||
       extra.accesses?.some(a=>a.kind==='write')) return true
   if (u.subject.kind==='access' && flow?.role==='receiver') return true

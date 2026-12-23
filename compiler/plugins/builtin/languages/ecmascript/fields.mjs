@@ -185,12 +185,12 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
   }
   for (const [owner,node] of owners) if (node) describe(node,owner)
 
-  function context(n) {
+  function context(n,includeStatic=false) {
     let child
     for (let p=n;p.parent;child=p,p=p.parent) {
       if (ts.isDecorator(p) || ts.isComputedPropertyName(p)) return
       if (ts.isClassLike(p.parent)) {
-        if (unavailable(p) || !fn(p) && !(ts.isPropertyDeclaration(p) && p.initializer===child) ||
+        if (!includeStatic && unavailable(p) || !fn(p) && !(ts.isPropertyDeclaration(p) && p.initializer===child) ||
             p.parameters?.[0]?.name.text==='this') return
         return p
       }
@@ -203,12 +203,12 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     if (ref?.declarations?.length===1 && d && constant(d) && d.end<=n.pos &&
         ts.isIdentifier(d.name) && !reassigned.has(ref)) return d.initializer
   }
-  function receiver(node,depth=0) {
+  function receiver(node,depth=0,includeStatic=false) {
     if (!node || depth>12) return
     const n = unwrap(node)
-    if (n.kind===K.ThisKeyword) return context(n)
-    const owner = receiver(aliasOf(n),depth+1)
-    if (owner && context(n)===owner) return owner
+    if (n.kind===K.ThisKeyword) return context(n,includeStatic)
+    const owner = receiver(aliasOf(n),depth+1,includeStatic)
+    if (owner && context(n,includeStatic)===owner) return owner
   }
   function field(n) {
     if (member(n)) {
@@ -258,7 +258,12 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
       if (assignment && ts.isPropertyAccessExpression(assignment) && ts.isPrivateIdentifier(assignment.name))
         name = privateName(assignment.name)
       else if (typeof name==='string' && name.startsWith('private:')) return
-      replace(owner.parent,name)
+      // An assignment to a declared accessor invokes its setter. It does
+      // not install an own data property over the class descriptor.
+      if (!assignment || !name || !owner.parent.members.some(m=>
+          (ts.isGetAccessorDeclaration(m) || ts.isSetAccessorDeclaration(m)) &&
+          !m.modifiers?.some(t=>t.kind===K.StaticKeyword) && key(m.name)===name))
+        replace(owner.parent,name)
     }
     if (member(n) && fieldName(n)==='prototype') replace(localClass(n.expression),name)
     replace(lookup(n),name)
@@ -456,5 +461,6 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     for (const root of roots) if (root.used || !root.receiver) read(root.node,root.from,root.slot,true)
     return roots.length ? rows.sort(position) : rows
   }
-  return {slots,scopes,visit,finish,reference,delegate,methods,constructors,shadows,collection,initializers,invoked,addresses,lookup,blocked}
+  return {slots,scopes,visit,finish,reference,delegate,methods,constructors,shadows,collection,initializers,invoked,addresses,lookup,blocked,
+    receiver:node=>receiver(node,0,true),localClass}
 }

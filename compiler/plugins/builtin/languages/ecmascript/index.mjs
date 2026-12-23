@@ -5,6 +5,7 @@ import { shapes } from './anchors.mjs'
 import { fingerprint } from './fingerprint.mjs'
 import { commonExports } from './commonjs.mjs'
 import { transfers } from './flow.mjs'
+import { propertyDispatch } from './accessors.mjs'
 import { instanceFields, privateName } from './fields.mjs'
 import { collectionType, collectionMethods, replacements } from './collections.mjs'
 import { propertyWrites } from './writes.mjs'
@@ -326,6 +327,7 @@ function analyze(file,{ts,program,checker},paths,options) {
   const files = filesystem(ts,ast,bindings,resolve,location)
   classifyValues(ts,ast,files,declarations,fields)
   const flow = transfers(ts,ast,{shape,declarations,location,resolve,staticOperation:operationAt,fields,files,captures})
+  const accessor = fields && propertyDispatch(ts,ast,{classes,fields,declarations,flag,flow,location})
   for (const row of dispatch) flow.rows.push(row)
   if (fields) for (const slot of fields.slots) ir.symbols.push(slot)
   if (captures) for (const slot of captures.slots) ir.symbols.push(slot)
@@ -346,6 +348,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     if (construction) flag(n,'dynamic-dispatch',from,'Construction may evaluate instance fields')
     const initializer = ts.isPropertyDeclaration(n) && deferred.scopes.get(n.initializer)
     const fileOperation = flow.visit(n,initializer || from,candidate)
+    accessor?.(n,initializer || from)
     if (fields?.slots.length) fields.visit(n,from)
     if (ts.isCallExpression(n) || ts.isNewExpression(n)) inspect(n,from,fileOperation || construction)
     ts.forEachChild(n,child => visit(child,fn(n) && ts.isComputedPropertyName(child) ? enclosing : from))
