@@ -46,6 +46,8 @@ export function inputCoverage(callers,symbols,point,linked,conditional,omitted) 
       for (const {row,next} of actuals) if (!known.has(next)) missingSource(row)
       return [...gaps.values()]
     }
-    return {parameter,edge,accept,missingSource,finish}
+    // Query only after finish() propagated support across forwarding
+    // cycles. Keep the complete reachability set private to this walk.
+    return {parameter,edge,accept,missingSource,finish,hasSource:key=>known.has(key)}
   }
 }

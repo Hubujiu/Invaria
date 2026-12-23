@@ -21,7 +21,7 @@ export const parameterKey = (owner,index,protocol)=>JSON.stringify(protocol ? [o
 export const pathParameter = flow=>flow.operand?.object==='path' && flow.pathUseCount ? 'path' : undefined
 
 export function argumentIndex(p,g,selected=pending) {
-  const index = new Map(), captures = new Map()
+  const index = new Map(), captures = new Map(), incomplete = new Map()
   const dispatch = new Map(), suspended = new Set()
   for (const u of p.uncertainties) {
     const flow = u.evidence.flow
@@ -47,10 +47,25 @@ export function argumentIndex(p,g,selected=pending) {
       if (!captures.has(inner.id)) captures.set(inner.id,new Map())
       captures.get(inner.id).set(parameterKey(owner.id,flow.parameter.index,protocol),owner.id)
     }
-    const gaps = path ? (flow.inputGaps ?? []).filter(g=>g.kind==='argument' || g.kind==='source') : []
-    // Missing transfers still belong to a specific invocation. Keep an
-    // explicit empty slot there instead of borrowing a sibling's evidence.
-    const steps = gaps.length ? [...flow.steps,...gaps.filter(g=>g.kind==='argument').map(g=>({...g,to:g.owner}))] : flow.steps
+    const gaps = (flow.inputGaps ?? []).filter(g=>g.kind==='argument' || path && g.kind==='source')
+    // A gap may belong to a projected factory instead of a parameter of
+    // this operation. Only the latter can constrain this invocation.
+    const relevant = new Set()
+    function formal(owner,index) {
+      const key=parameterKey(owner,index,protocol)
+      relevant.add(key)
+      if (flow.inputGapCount>flow.inputGaps?.length) {
+        if (!incomplete.has(owner)) incomplete.set(owner,new Set())
+        incomplete.get(owner).add(key)
+      }
+    }
+    if (flow.inputGapCount) {
+      formal(flow.parameter.owner,flow.parameter.index)
+      for (const step of flow.steps) if (!step.viaResult && step.sourceIndex!==undefined)
+        formal(step.source,step.sourceIndex)
+    }
+    const missingArgs=gaps.filter(g=>g.kind==='argument' && relevant.has(parameterKey(g.owner,g.index,protocol)))
+    const steps = missingArgs.length ? [...flow.steps,...missingArgs.map(g=>({...g,to:g.owner}))] : flow.steps
     for (const step of steps) {
       // The return of a factory was substituted into this operand already.
       // Its call must never bind a parameter of the consuming operation.
@@ -66,6 +81,18 @@ export function argumentIndex(p,g,selected=pending) {
       slots.get(key).set(JSON.stringify([step.source,step.sourceIndex,step.resourceKind,step.pathOnly,step.pathRelation]),
         path ? {...step,pathInput:true,missing} : step)
     }
+  }
+  // Gap details are a preview. With a complete transfer proof, each
+  // incoming static call either has a step (including a proven default)
+  // or supplies no known value to this slot. Never infer this from a
+  // truncated flow, or from a hypothetical or reviewed call.
+  if (incomplete.size) for (const edge of p.calls ?? []) {
+    const keys=incomplete.get(edge.to)
+    if (!keys || edge.provenance!=='static' || edge.uncertaintyId || edge.activation) continue
+    const at=callSite(edge)
+    if (!index.has(at)) index.set(at,new Map())
+    const slots=index.get(at)
+    for (const key of keys) if (!slots.has(key)) slots.set(key,new Map())
   }
   // A closure may be reached through another local function. Work back
   // from the proven capture, retaining only exact, static calls inside its
@@ -165,14 +192,14 @@ export function transfer(inputs,edge,caller) {
   if (relay) for (const key of relay) if (caller.has(key)) args.set(key,caller.get(key))
   for (const [slot,values] of slots ?? []) {
     const ids = new Set()
-    let knownEmpty = false
+    let knownEmpty = !values.size
     for (const step of values.values()) {
       const key = parameterKey(step.source,step.sourceIndex,step.pathInput ? 'path' : undefined)
-      if (step.missing && step.sourceIndex===undefined && !step.source) { knownEmpty = true; continue }
+      if (step.sourceIndex===undefined && !step.source) { knownEmpty = true; continue }
       if (step.sourceIndex===undefined)
         ids.add(JSON.stringify([step.source,step.resourceKind,step.pathOnly,step.pathRelation]))
       else if (caller?.has(key)) {
-        if (step.pathInput && !caller.get(key).size) knownEmpty = true
+        if (!caller.get(key).size) knownEmpty = true
         for (const stored of caller.get(key)) {
           const [id,domain,pathOnly,inner] = JSON.parse(stored)
           const kind = domain==='directory' || step.pathInput && domain && !inner && !step.pathRelation ?

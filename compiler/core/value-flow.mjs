@@ -267,7 +267,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     const cacheKey = stable([value,role,observed,domain,operand,method,consumption,direct,alternatives,guards,callback])
     if (cached.has(cacheKey)) return cached.get(cacheKey)
     const check = role!=='replace' ? coverage() : undefined
-    const missingResults = new Map()
+    const missingResults = new Map(), deferredSources = []
     const paths = (domain || operand) && pathOrigins()
     const pathInputs = roles?.inputs?.(value,operation)
     const queue = [value,...(alternatives ?? [])], receivers = new Set()
@@ -444,7 +444,12 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         // from other calls, including through ordinary forwarding helpers.
         const unnamed = selected?.gap && selected.value?.literal || pathInputs && value.literal && linkedArguments.has(row)
         if (unnamed) projectedGap = pathKind(projectedGap,value.resourceKind)
-        if (parameter && (!linkedArguments.has(row) && !conditional.has(row) || !current.stable ||
+        // Do not treat a factory itself as its return value. A static
+        // argument with no reachable source can be isolated from other
+        // callers only after the complete coverage walk.
+        const deferredSource=parameter && current.stable && linkedArguments.has(row) && check &&
+          (value.result || value.registry)
+        if (parameter && !deferredSource && (!linkedArguments.has(row) && !conditional.has(row) || !current.stable ||
             !unnamed && (!source || !value.symbol && !(value.stable && value.owner===from)))) parameter = false
         evidence.push([identity(row),source,...(selected?.stamp ? [selected.stamp] : []),
           ...(pathInputs && input.domain ? ['path-input',input.domain] : []),
@@ -472,6 +477,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
           else { visited.add(key); queue.push(next) }
         }
         check?.edge(current,row,key)
+        if (deferredSource) deferredSources.push({key,index:steps.length})
         if (kind==='argument') callersOnly.add(from)
         else origins.add(from)
         if (steps.length<64) steps.push({...siteOf(row),kind,from,...(to && {to}),
@@ -542,6 +548,10 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       }
       result.digest=digest([result.digest,'consumed-inputs',steps.map(identity)])
       parameter=true
+    }
+    if (parameter && !result.truncated && deferredSources.length) {
+      if (deferredSources.some(s=>check.hasSource(s.key))) parameter=false
+      else for (const {index} of deferredSources) delete steps[index].source
     }
     if (parameter && !result.truncated && steps.length && ids.length)
       result.parameter = {owner:value.owner,index:value.index,...(value.resourceKind && {resourceKind:value.resourceKind})}
