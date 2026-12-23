@@ -171,3 +171,50 @@ class Item { void read() {} }
     assert.equal(change.factsSha,(await sync({},true)).factsSha)
   })
 })
+
+test('Java file factories project only the selected root and preserve separate sibling names',()=>{
+  const source=`import java.io.*;
+class Service {
+  File root, other;
+  private final Member member = new Member();
+  class Member {
+    String key;
+    File child(int sequence) { return new File(root, key + sequence); }
+    File sibling(int sequence) { return new File(root, key + sequence + "-v2"); }
+    File explicit(int sequence) { return new File(Service.this.other, key + sequence); }
+    File external(File root, String path) { return new File(root, path); }
+  }
+  void consume() { File name=member.child(0); name.delete(); }
+  void inspect() { member.explicit(1).exists(); }
+  void rename() { member.sibling(1).renameTo(member.child(1)); }
+  void secondary() { member.sibling(1).exists(); }
+  void one() { member.external(root, "a").delete(); }
+  void two() { member.external(other, "b").delete(); }
+  void opaque() { member.external(lookup(), "a").delete(); }
+  InputStream open() throws Exception { return new FileInputStream(member.child(0)); }
+  void create() throws Exception { new FileInputStream(member.child(0)).close(); }
+  InputStream memory() { return new ByteArrayInputStream(new byte[0]); }
+  class Mask extends Parent {
+    File hidden(int seq) { return new File(root, String.valueOf(seq)); }
+    void ambiguous() { hidden(1).delete(); }
+  }
+}
+class Parent { File root; }
+`
+  return scan(source,async(f,{query,sync})=>{
+    const hits=async name=>(await query(name)).items.filter(x=>x.location).map(x=>{
+      assert.equal(x.truth,'unknown')
+      return x.kind+' '+x.binding.split('#')[1]
+    })
+    for(const name of ['consume','rename','one']) assert.deepEqual(await hits(name),['write Service.root::directory'])
+    assert.deepEqual(await hits('inspect'),['read Service.other::directory'])
+    assert.deepEqual(await hits('two'),['write Service.other::directory'])
+    assert.deepEqual(await hits('open'),['read Service.root::directory'])
+    for(const name of ['secondary','opaque','create','memory','ambiguous']) assert.deepEqual(await hits(name),[])
+    for(const name of ['secondary','opaque','ambiguous']) assert(!(await query(name)).complete)
+    const change=await sync({[file]:source.replace('new File(root, key + sequence);','new File(other, key + sequence);')})
+    assert.deepEqual(await hits('consume'),['write Service.other::directory'])
+    assert.deepEqual(await hits('secondary'),['read Service.root::directory'])
+    assert.equal(change.factsSha,(await sync({},true)).factsSha)
+  })
+})

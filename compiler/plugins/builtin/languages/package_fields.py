@@ -10,7 +10,7 @@ from graph import structural_digest
 from package_flow import emit, interface_method, unwrap
 from package_go import GoTypes, arguments, builtin, container_effects
 from package_go_channels import CHANNELS
-from package_java import factory_parameter, java_alias, java_effects, java_origin, java_shape
+from package_java import factory_parameter, java_alias, java_effects, java_origin, java_shape, separate_paths
 from package_paths import file_effects, path_origin
 from package_types import (COLLECTIONS, JAVA_COLLECTIONS, METHODS, SHARED, Origin, collection_effect,
                            java_name, java_owner, modifiers, qualified, type_parameters)
@@ -97,6 +97,8 @@ class FieldIndex:
             if shape[0] in ('file', 'string', 'map', 'slice', 'pointer_array') or shape[0] in CHANNELS or \
                     not self.java and shape[0] == 'path':
                 self.results[target] = shape
+        if self.java:
+            separate_paths(g, self.factories)
         shadowed_make = {package for target, (fn, package, _) in functions.items()
                          if fn.type == 'function_declaration' and g.ids[target]['name'] == 'make'}
         shadowed_make.update(package for target, (_, package, _) in self.globals.items()

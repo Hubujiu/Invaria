@@ -1,6 +1,8 @@
 """Lexically bound Java file handles, method candidates and delayed iterators."""
 from collections import defaultdict, deque
+from typing import NamedTuple
 
+from graph import cst_fingerprint
 from package_flow import unwrap
 from package_go import arguments
 from package_paths import derived, qualified_call
@@ -139,6 +141,47 @@ def java_alias(origin):
     return origin._replace(value=values[0] if values else {}, alternatives=tuple(values[1:]))
 
 
+class Factory(NamedTuple):
+    index: int | None
+    source: tuple | None
+    child: bool = False
+    path: tuple | None = None
+    variant: tuple | None = None
+
+
+def child_path(fn, root, child, index=None, source=None):
+    # Keep apart distinct templates sharing a parent and a dynamic name.
+    # A constant prefix/suffix added to another factory's complete path
+    # makes a separate sibling, regardless of the literal's spelling.
+    child = unwrap(child)
+    if not child:
+        return
+    key = (fn.parent, cst_fingerprint(root), cst_fingerprint(field(fn, 'parameters')))
+    variant = None
+    if child.type == 'binary_expression' and text(field(child, 'operator')) == '+':
+        left, right = (unwrap(field(child, side)) for side in ('left', 'right'))
+        if left and right:
+            for literal, base in ((left, right), (right, left)):
+                if literal.type == 'string_literal' and text(literal) != '""':
+                    variant = (*key, cst_fingerprint(base))
+    return Factory(index, source, True, (*key, cst_fingerprint(child)), variant)
+
+
+def separate_paths(g, factories):
+    known = defaultdict(list)
+    for target, (_, spec) in factories.items():
+        if spec and spec.path:
+            known[spec.path].append(target)
+    for target, (shape, spec) in factories.items():
+        if spec and spec.variant in known:
+            for sibling in known[spec.variant]:
+                g.depend(target, sibling)
+            # The directory location cannot distinguish these two files.
+            # Keep the receiver type and the open invocation, but do not
+            # attribute an operation on the derived name to its sibling.
+            factories[target] = shape, None
+
+
 def factory_parameter(fn, shape, imports, hidden):
     # Project a single return of an unchanged parameter at the call site.
     # The union of every caller's paths would conflate unrelated opens.
@@ -148,34 +191,48 @@ def factory_parameter(fn, shape, imports, hidden):
     expr = unwrap(body[0].named_children[0])
     if not expr:
         return
+    parent_path = False
     expected = (shape,)
     if expr.type == 'object_creation_expression':
         name = java_name(field(expr, 'type'), imports, hidden)
         args = arguments(expr)
-        if name != shape[1] or len(args) not in CONSTRUCTORS.get(name, ()) or first(expr, 'class_body'):
+        parent_path = name == FILE and len(args) == 2
+        valid = parent_path or len(args) in CONSTRUCTORS.get(name, ())
+        if name != shape[1] or not valid or first(expr, 'class_body'):
             return
         expr = unwrap(args[0])
-        expected = (('string',),) if name == FILE else (('string',), ('stream', FILE))
+        expected = (('string',),) if name == FILE and not parent_path else (('string',), ('stream', FILE))
     elif expr.type == 'method_invocation' and shape[1] == CHANNEL and \
             text(field(expr, 'name')) == 'getChannel' and not arguments(expr):
         expr = unwrap(field(expr, 'object'))
         expected = tuple(('stream', name) for name in (RANDOM, INPUT, OUTPUT))
-    if not expr or expr.type != 'identifier':
+    if not expr or expr.type not in ('identifier', 'field_access'):
         return
     params = [p for p in field(fn, 'parameters').named_children if 'comment' not in p.type]
     for i, p in enumerate(params):
         name = field(p, 'name')
-        if text(name) == text(expr) and (source := java_shape(p, name, imports, hidden)) in expected:
-            return i, source
+        if text(name) == text(expr):
+            if (source := java_shape(p, name, imports, hidden)) in expected:
+                return child_path(fn, expr, args[1], i, source) if parent_path else Factory(i, source)
+            return
+    # A single expression under a receiver field is independent of the
+    # child name. Keep the result edge so an edit to the root invalidates
+    # the caller, and let lexical lookup prove the actual binding.
+    if parent_path:
+        return child_path(fn, expr, args[1])
 
 
 def factory_origin(uses, target, n, depth):
-    shape, parameter = uses.factories[target]
-    if parameter:
-        index, expected = parameter
-        base = uses.operand(arguments(n)[index], depth+1)
-        if base and base.shape == expected:
+    shape, spec = uses.factories[target]
+    if spec and spec.index is None:
+        uses.g.depend(uses.caller, target)
+        return Origin(dict(result=target), shape)
+    if spec:
+        base = uses.operand(arguments(n)[spec.index], depth+1)
+        if base and base.value and base.shape == spec.source:
             uses.g.depend(uses.caller, target)
+            if spec.child:
+                base = derived(base, 'stream', 'directory')
             return base.project(shape)
     # The method still returns a handle. A factory with unknown semantics
     # does not authorize reusing the paths supplied to other calls.
@@ -197,6 +254,9 @@ def java_origin(uses, n, depth):
                 return base.project(('stream', name))
         elif name == FILE and len(args) == 2:
             parent = uses.operand(args[0], depth+1)
+            if not parent and (root := unwrap(args[0])) and (target := uses.java_scope.outer_field(root)):
+                uses.g.depend(uses.caller, target)
+                parent = Origin(dict(symbol=target, declared=True), uses.shapes[target])
             if parent and parent.value and (parent.category == 'string' or handle(parent) == FILE):
                 return derived(parent, 'stream', 'directory').project(('stream', FILE))
             return Origin({}, ('stream', FILE))
@@ -321,6 +381,14 @@ def deferred_result(uses, n):
                     'java.io.Reader.nullReader', 'java.io.Writer.nullWriter'):
             return
         kind = 'read' if name in INPUTS or STREAMS.get(name) in ('input', 'reader') else 'write'
+        if kind == 'read' and value.type == 'object_creation_expression':
+            # Opening a file and handing its reader to a caller permits
+            # a later read. Neither an unused allocation nor an arbitrary
+            # InputStream expression identifies a file.
+            ref = uses.operand(value)
+            if ref and ref.value and STREAMS.get(handle(ref)) in ('input', 'reader'):
+                uses.send(value, ref, 'read', handle(ref)+'.<init>', False,
+                          argument=arguments(value)[0], resource='file')
         message = 'Returned ' + name + ' may be used to ' + kind + ' after the method returns'
     else:
         return
