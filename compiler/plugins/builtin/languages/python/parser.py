@@ -6,6 +6,7 @@ from hashlib import sha256
 from .lib.facts_python import Scope, Source, module_index, dotted, FUNCTIONS
 from .lib.bindings import implementations, member_change, origin, standard
 from .lib.value_flow import Transfers
+from .lib.providers import Providers
 from .lib import iterators, paths
 from .lib.locations import Location, Protocol, collection, locations, operations, effects, replacements
 
@@ -120,6 +121,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
     dependencies = {}
     module_aliases = {}
     instance_methods = {}
+    providers = Providers()
     out['syntax'] = dict(scopes=scopes, dependencies={})
     transfers = []
 
@@ -199,6 +201,9 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             self.prefix, self.anonymous = prefix, {}
             self.parent = parent
             self.scope = Scope(src,node)
+            self.providers = providers
+            if self.scope.member_changes:
+                providers.scopes.append(self)
             self.is_class = isinstance(node,ast.ClassDef)
             self.method_scopes = {}
             self.context_bindings = set()
@@ -603,6 +608,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 if (isinstance(init,ast.FunctionDef) and not init.decorator_list and
                         not child.method_scopes[init].scope.generator):
                     child.slots = locations(decl['name'],child,child.method_scopes[init],stores,declare)
+                providers.register(decl['id'],n,child,stores)
             # Keep class-local rebindings and method overrides visible to
             # consumers of this declaration, including in other modules.
             attrs = {}
@@ -998,9 +1004,14 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             self.generic_visit(n)
 
         def visit_Call(self,n):
+            start = len(transfers)
             self.flow.call(n)
             iterators.call(self.flow,n)
             data = self.shape(n)
+            if data.get('kind')=='type' and data.get('target') and len(data['chain'])==1:
+                providers.constructors.append((self,n,data['target'],transfers[start:]))
+            if n in providers.pending:
+                providers.invocations.append((n,providers.pending.pop(n),transfers[start:]))
             # A conditional choice is never a resolved receiver. Retain
             # named alternatives for review without joining their methods.
             if (data.get('dynamic') or data.get('local')) and isinstance(n.func,ast.Attribute):
@@ -1295,6 +1306,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
     visitor = Inspect(tree,module)
     visitor.visit(tree)
+    providers.finish(dependencies)
     # A module consisting exclusively of star imports can supply possible
     # declaration sources. Keep each ambiguous import and never put a name
     # in exports based on this hint. A mixed or unresolved module stays open.

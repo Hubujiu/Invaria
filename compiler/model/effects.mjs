@@ -92,7 +92,7 @@ function* alternatives(p,g,u,args) {
   // A collection lookup can yield a callable. Keep the original access
   // bound for review and expose an independent hypothetical invocation.
   // A registered value alone never enters this branch.
-  if (kind==='access' && flow?.role==='invoke') for (const to of flow.targets) {
+  if (kind!=='call' && flow?.role==='invoke') for (const to of flow.targets) {
     const s = g.symbols.get(to)
     if (s?.kind==='function' && (!s.execution || s.execution===flow.consumption)) yield {...meta,kind:'call',to}
   }

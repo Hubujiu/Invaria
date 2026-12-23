@@ -337,7 +337,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
     cached.clear()
   }
   for (const u of facts.uncertainties) {
-    if (u.evidence.candidateSetClosed || !['call','access'].includes(u.subject.kind) ||
+    if (u.evidence.candidateSetClosed || !['call','access','resource'].includes(u.subject.kind) ||
         u.subject.effectBound==='may-escape' || u.subject.evaluation) continue
     let matches = uses.get(location(u.enclosing,u.site))
     if (matches && u.reason.expression) {
@@ -346,6 +346,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
     }
     if (matches?.length!==1) continue
     const [{kind,value,method,direct}] = matches
+    if (u.subject.kind==='resource' && kind!=='invoke') continue
     const flow = follow(value,kind,undefined,method,undefined,direct)
     if (flow) u.evidence.flow = flow
   }

@@ -84,8 +84,9 @@ class Other:
     def __getitem__(self, name): return 2
     def use(self, name): return self[name]
 `,async ({facts,calls},{ask})=>{
-  assert.deepEqual(targets(calls),['__contains__','__setitem__','__delitem__','__getitem__@2','__getitem__@2']
+  assert.deepEqual(targets(calls),['__contains__','__setitem__','__delitem__','__getitem__@2','__init__','__getitem__@2']
     .map(name=>id('Bag.'+name)))
+  assert.equal(calls.find(u=>u.evidence.flow.targets.includes(id('Bag.__init__'))).reason.expression,'Bag()')
   assert(calls.every(u=>u.evidence.flow.declared))
   assert.deepEqual(facts.calls,[])
   assert.deepEqual(facts.accesses,[])

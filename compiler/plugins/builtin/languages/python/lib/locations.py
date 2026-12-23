@@ -281,4 +281,6 @@ class Uses:
             self.operation(n,slot.value(),action,method)
         else:
             self.flow.emit(n,'receiver',slot.value())
+            if not slot.protocol:
+                self.flow.scope.providers.pending[n] = self.flow.rows[-1]
         return True
