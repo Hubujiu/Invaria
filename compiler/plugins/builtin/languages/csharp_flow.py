@@ -6,15 +6,16 @@ from typing import NamedTuple
 from csharp import Member, arg_name, clean, initializer, parameters
 from csharp_branches import actuals, guards
 from csharp_io import argument, constructor, file_effect, path_result
-from csharp_types import (ARRAY_ROLES, ARRAY_SIGNATURES, BOOL, CONTAINERS, ENUMERABLES, INDEXED, INT, INTERFACES, ITERATORS,
-                          LIST_SIGNATURES, STRING, TASKS, UNKNOWN, Shape, by_reference, collection_effect,
+from csharp_types import (ARRAY_ROLES, ARRAY_SIGNATURES, BOOL, BULK_SIGNATURES, CONTAINERS, ENUMERABLES, INDEXED, INT,
+                          INTERFACES, ITERATORS, LIST_SIGNATURES, STRING, TASKS, UNKNOWN, Shape, by_reference,
+                          collection_effect, collection_result,
                           generic_args, incompatible_scalar, known_type, last_name, modifiers, positions, qualified,
                           type_parameters)
 from declarations import ancestors
 from graph import cst_fingerprint
 from package_flow import emit
 from package_scopes import literal_symbol
-from package_types import Origin
+from package_types import Origin, result_used
 from syntax import field, first, header, text, walk
 
 
@@ -170,7 +171,7 @@ class Scope:
         self.instance = (parent.instance if parent else not member.static and not self.initializer) and \
             'static' not in modifiers(fn)
         self.locals, self.children, self.closures = defaultdict(list), [], {}
-        self.array_args = set()
+        self.operation_args = set()
         self.guarded = False
         self.barrier = 0
         # Nested methods can reuse the spelling of an outer type parameter.
@@ -573,7 +574,9 @@ class Scope:
             source = clean(field(n, 'right'))
             items = self.operand(source)
             if items.category in CONTAINERS and source.type != 'element_access_expression':
-                self.observe(source, items, 'read', '.', direct_collection(items))
+                basis = 'intrinsic' if items.category == 'array' else 'protocol'
+                self.observe(source, items, 'read', '.', direct_collection(items),
+                             contract=dict(basis=basis, role='receiver'))
             elif items.category not in CONTAINERS:
                 self.consume(n, items, any(c.type == 'await' for c in n.children))
             name = field(n, 'left')
@@ -615,7 +618,7 @@ class Scope:
             if target := value.get('symbol') or value.get('registry') or value.get('result'):
                 self.g.depend(self.caller, target)
         returned = kind == 'result' and n and n.type == 'invocation_expression'
-        if kind == 'argument' and extra.get('to') and not extra.get('declared'):
+        if kind == 'receiver' or kind == 'argument' and extra.get('to') and not extra.get('declared'):
             extra.update(self.producer_site(ref))
         at = self.call_site(n) if returned or kind in ('invoke', 'receiver', 'argument') else self.unit.site(n)
         if kind in ('invoke', 'receiver'):
@@ -638,7 +641,8 @@ class Scope:
         if returned:
             emit(self.g, at, self.caller, 'result', dict(invocation=cst_fingerprint(n)))
 
-    def observe(self, n, ref, kind, method, direct=False, argument=None, domain=None, previous=None, operand=None):
+    def observe(self, n, ref, kind, method, direct=False, argument=None, domain=None, previous=None, operand=None,
+                contract=None):
         operation = dict(kind=kind, method=method, expression=text(n)[:360],
                          certainty='direct' if direct and not self.guarded else 'open')
         if argument:
@@ -647,11 +651,13 @@ class Scope:
             operation['resourceKind'] = domain
         if operand:
             operation['operand'] = operand
+        if contract:
+            operation['contract'] = contract
         if previous:
             operation['previous'] = {**self.unit.site(previous), 'expression': text(previous)[:360]}
         for value in ref.values:
             if value and (not value.get('literal') or domain):
-                source = self.producer_site(ref) if argument and domain else {}
+                source = self.producer_site(ref) if operation['certainty'] == 'open' and (argument or not domain) else {}
                 emit(self.g, self.unit.site(n), self.caller, 'receiver', value, operation=operation, **source)
                 if value.get('symbol'):
                     self.g.depend(self.caller, value['symbol'])
@@ -682,11 +688,16 @@ class Scope:
                  if names[i] in ARRAY_ROLES]
         if any(ref.category != 'array' for _, ref, _ in roles):
             return
+        if any(value.category in CONTAINERS or incompatible_scalar(INT, value.shape)
+               for i, value in zip(order, values) if names[i] not in ARRAY_ROLES and names[i] != 'value'):
+            return
         for arg, ref, kind in roles:
             # The assembly is not resolved. A source-level match supplies
             # open evidence at each array argument, including named ones.
-            self.array_args.add(arg)
-            self.observe(n, ref, kind, 'System.Array.' + method, argument=argument(arg))
+            self.operation_args.add(arg)
+            role = 'receiver' if len(roles) == 1 else 'source' if kind == 'read' else 'destination'
+            self.observe(n, ref, kind, 'System.Array.' + method, argument=argument(arg),
+                         contract=dict(basis='intrinsic', role=role))
         return True
 
     def awaited_item(self, n):
@@ -801,16 +812,42 @@ class Scope:
                 if len(args) != 2 and shape.name != 'System.Collections.Generic.List':
                     return
                 dest = order.index(names.index('array'))
-                self.array_args.add(args[dest])
+                self.operation_args.add(args[dest])
                 # Report each known side independently. Passing the array
                 # to this operation is not a separate mutable escape.
-                self.observe(n, receiver, 'read', method, argument=parts(fn)[0])
-                self.observe(n, values[dest], 'write', method, argument=argument(args[dest]))
+                self.observe(n, receiver, 'read', method, argument=parts(fn)[0],
+                             contract=dict(basis='protocol', role='source'))
+                self.observe(n, values[dest], 'write', method, argument=argument(args[dest]),
+                             contract=dict(basis='protocol', role='destination'))
                 return True
         effect = collection_effect(shape, method, len(args))
         if not effect:
             return
-        self.observe(n, receiver, effect, method, direct)
+        if names := BULK_SIGNATURES.get(method):
+            order = positions(names, args)
+            if dynamic or not order or any(by_reference(arg) for arg in args) or \
+                    'index' in names and values[order.index(0)].shape != INT:
+                return
+            pos = order.index(len(names)-1)
+            source = values[pos]
+            if source.category in CONTAINERS and not source.category.endswith('map'):
+                if source.category == 'array' and source.shape.arity != 1 or \
+                        not known_type(shape.element, lexical=True) or source.shape.element != shape.element:
+                    return
+                self.operation_args.add(args[pos])
+                self.observe(n, source, 'read', method, argument=argument(args[pos]),
+                             contract=dict(basis='protocol', role='source'))
+            elif source.shape.name != 'System.Collections.Generic.IEnumerable' or \
+                    source.shape.arguments != (shape.element,):
+                return
+            self.observe(n, receiver, effect, method, direct, argument=parts(fn)[0],
+                         contract=dict(basis='protocol', role='destination'))
+            return True
+        contract = dict(basis='protocol', role='receiver')
+        if effect == 'write' and not dynamic and result_used(n):
+            if result := collection_result(shape, method, args, values):
+                contract['result'] = result
+        self.observe(n, receiver, effect, method, direct, contract=contract)
         if method in ('Add', 'Insert', 'TryAdd') and receiver.value.get('symbol') and shape.element and \
                 shape.element.category == 'callback':
             if item:
@@ -977,7 +1014,7 @@ class Scope:
             direct = direct_collection(ref)
         else:
             obj, name = parts(n)
-            if p in self.array_args:
+            if p in self.operation_args:
                 return
             if p.type == 'argument' and not by_reference(p):
                 passed = self.operand(n)
@@ -990,7 +1027,8 @@ class Scope:
                 effect = collection_effect(receiver.shape, name, None)
                 if effect:
                     direct = direct_collection(receiver) and n.type != 'conditional_access_expression'
-                    self.observe(n, receiver, effect, name, direct)
+                    basis = 'intrinsic' if receiver.category == 'array' else 'protocol'
+                    self.observe(n, receiver, effect, name, direct, contract=dict(basis=basis, role='receiver'))
                     return
             found = self.members(n, receiver=receiver if obj else None)
             if not found:
@@ -1029,6 +1067,11 @@ class Scope:
             if ref.value.get('symbol') and not self.guarded:
                 self.g.ref(self.unit.site(n), self.caller, ref.value['symbol'], 'unknown', 'by reference')
             return
+        if indexed:
+            basis = 'index' if ref.category == 'array' else 'protocol'
+        else:
+            basis = 'protocol' if m.node.type == 'property_declaration' else 'field'
+        contract = dict(basis=basis, role='receiver') if ref.category != 'file' else None
         if op:
             if indexed and ref.category.startswith('readonly'):
                 return
@@ -1036,11 +1079,11 @@ class Scope:
                 self.g.depend(m.symbol, self.caller)
                 return
             self.observe(p, ref, 'write', ('[]' if indexed else '') + op, direct,
-                         previous=n if op != '=' else None)
+                         previous=n if op != '=' else None, contract=contract)
         elif indexed:
-            self.observe(n, ref, 'read', '[]', direct)
+            self.observe(n, ref, 'read', '[]', direct, contract=contract)
         elif ref.category == 'value' or ref.category == 'string' and p.type not in ('argument', 'variable_declarator'):
-            self.observe(n, ref, 'read', '.', direct)
+            self.observe(n, ref, 'read', '.', direct, contract=contract)
 
     def alternatives(self, directive):
         # A branch can contribute possible operations, never an unconditional

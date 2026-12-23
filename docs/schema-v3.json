@@ -486,6 +486,46 @@
                 "declared": {
                   "type": "boolean"
                 },
+                "contract": {
+                  "type": "object",
+                  "properties": {
+                    "basis": {
+                      "type": "string",
+                      "enum": [
+                        "field",
+                        "index",
+                        "intrinsic",
+                        "protocol"
+                      ]
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "receiver",
+                        "source",
+                        "destination"
+                      ]
+                    },
+                    "result": {
+                      "type": "string",
+                      "enum": [
+                        "previous",
+                        "membership"
+                      ]
+                    },
+                    "method": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": [
+                    "basis",
+                    "role",
+                    "method"
+                  ],
+                  "additionalProperties": false
+                },
                 "callback": {
                   "type": "object",
                   "properties": {
@@ -906,6 +946,13 @@
                         "type": "string",
                         "minLength": 1,
                         "pattern": "\\S"
+                      },
+                      "result": {
+                        "type": "string",
+                        "enum": [
+                          "previous",
+                          "membership"
+                        ]
                       }
                     },
                     "required": [
@@ -1124,7 +1171,11 @@
               "additionalProperties": true
             },
             "implicit": {
-              "const": "previous-value"
+              "type": "string",
+              "enum": [
+                "previous-value",
+                "result-value"
+              ]
             },
             "update": {
               "type": "string",
@@ -2200,6 +2251,43 @@
                 ],
                 "additionalProperties": false
               },
+              "contract": {
+                "type": "object",
+                "properties": {
+                  "basis": {
+                    "type": "string",
+                    "enum": [
+                      "field",
+                      "index",
+                      "intrinsic",
+                      "protocol"
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "receiver",
+                      "source",
+                      "destination"
+                    ]
+                  },
+                  "result": {
+                    "type": "string",
+                    "enum": [
+                      "previous",
+                      "membership"
+                    ]
+                  }
+                },
+                "required": [
+                  "basis",
+                  "role"
+                ],
+                "additionalProperties": false
+              },
+              "resultUsed": {
+                "const": true
+              },
               "previous": {
                 "type": "object",
                 "properties": {
@@ -2743,6 +2831,46 @@
                       "declared": {
                         "type": "boolean"
                       },
+                      "contract": {
+                        "type": "object",
+                        "properties": {
+                          "basis": {
+                            "type": "string",
+                            "enum": [
+                              "field",
+                              "index",
+                              "intrinsic",
+                              "protocol"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "receiver",
+                              "source",
+                              "destination"
+                            ]
+                          },
+                          "result": {
+                            "type": "string",
+                            "enum": [
+                              "previous",
+                              "membership"
+                            ]
+                          },
+                          "method": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "role",
+                          "method"
+                        ],
+                        "additionalProperties": false
+                      },
                       "callback": {
                         "type": "object",
                         "properties": {
@@ -3163,6 +3291,13 @@
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "result": {
+                              "type": "string",
+                              "enum": [
+                                "previous",
+                                "membership"
+                              ]
                             }
                           },
                           "required": [
@@ -3381,7 +3516,11 @@
                     "additionalProperties": true
                   },
                   "implicit": {
-                    "const": "previous-value"
+                    "type": "string",
+                    "enum": [
+                      "previous-value",
+                      "result-value"
+                    ]
                   },
                   "update": {
                     "type": "string",
@@ -3838,6 +3977,13 @@
                     "invokes": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "result": {
+                      "type": "string",
+                      "enum": [
+                        "previous",
+                        "membership"
+                      ]
                     }
                   },
                   "required": [
@@ -3847,6 +3993,11 @@
                   "additionalProperties": false
                 },
                 "uniqueItems": true
+              },
+              "protocol": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
               }
             },
             "required": [
@@ -3893,6 +4044,20 @@
               },
               "requiresOperation": {
                 "type": "boolean"
+              },
+              "resultUsed": {
+                "const": true
+              },
+              "operationProtocols": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "maxItems": 32,
+                "uniqueItems": true
               }
             },
             "required": [
@@ -3972,6 +4137,13 @@
                     "invokes": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "result": {
+                      "type": "string",
+                      "enum": [
+                        "previous",
+                        "membership"
+                      ]
                     }
                   },
                   "required": [
@@ -5128,6 +5300,9 @@
                     ],
                     "additionalProperties": false
                   },
+                  "resultUsed": {
+                    "const": true
+                  },
                   "memberView": {
                     "type": "string",
                     "enum": [
@@ -5589,6 +5764,40 @@
                           "direct",
                           "open"
                         ]
+                      },
+                      "contract": {
+                        "type": "object",
+                        "properties": {
+                          "basis": {
+                            "type": "string",
+                            "enum": [
+                              "field",
+                              "index",
+                              "intrinsic",
+                              "protocol"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "receiver",
+                              "source",
+                              "destination"
+                            ]
+                          },
+                          "result": {
+                            "type": "string",
+                            "enum": [
+                              "previous",
+                              "membership"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "role"
+                        ],
+                        "additionalProperties": false
                       },
                       "previous": {
                         "type": "object",
@@ -6410,6 +6619,43 @@
                 ],
                 "additionalProperties": false
               },
+              "contract": {
+                "type": "object",
+                "properties": {
+                  "basis": {
+                    "type": "string",
+                    "enum": [
+                      "field",
+                      "index",
+                      "intrinsic",
+                      "protocol"
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "receiver",
+                      "source",
+                      "destination"
+                    ]
+                  },
+                  "result": {
+                    "type": "string",
+                    "enum": [
+                      "previous",
+                      "membership"
+                    ]
+                  }
+                },
+                "required": [
+                  "basis",
+                  "role"
+                ],
+                "additionalProperties": false
+              },
+              "resultUsed": {
+                "const": true
+              },
               "previous": {
                 "type": "object",
                 "properties": {
@@ -6953,6 +7199,46 @@
                       "declared": {
                         "type": "boolean"
                       },
+                      "contract": {
+                        "type": "object",
+                        "properties": {
+                          "basis": {
+                            "type": "string",
+                            "enum": [
+                              "field",
+                              "index",
+                              "intrinsic",
+                              "protocol"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "receiver",
+                              "source",
+                              "destination"
+                            ]
+                          },
+                          "result": {
+                            "type": "string",
+                            "enum": [
+                              "previous",
+                              "membership"
+                            ]
+                          },
+                          "method": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "role",
+                          "method"
+                        ],
+                        "additionalProperties": false
+                      },
                       "callback": {
                         "type": "object",
                         "properties": {
@@ -7373,6 +7659,13 @@
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "result": {
+                              "type": "string",
+                              "enum": [
+                                "previous",
+                                "membership"
+                              ]
                             }
                           },
                           "required": [
@@ -7591,7 +7884,11 @@
                     "additionalProperties": true
                   },
                   "implicit": {
-                    "const": "previous-value"
+                    "type": "string",
+                    "enum": [
+                      "previous-value",
+                      "result-value"
+                    ]
                   },
                   "update": {
                     "type": "string",
@@ -8048,6 +8345,13 @@
                     "invokes": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "result": {
+                      "type": "string",
+                      "enum": [
+                        "previous",
+                        "membership"
+                      ]
                     }
                   },
                   "required": [
@@ -8057,6 +8361,11 @@
                   "additionalProperties": false
                 },
                 "uniqueItems": true
+              },
+              "protocol": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
               }
             },
             "required": [
@@ -8103,6 +8412,20 @@
               },
               "requiresOperation": {
                 "type": "boolean"
+              },
+              "resultUsed": {
+                "const": true
+              },
+              "operationProtocols": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "maxItems": 32,
+                "uniqueItems": true
               }
             },
             "required": [
@@ -8620,6 +8943,43 @@
                 ],
                 "additionalProperties": false
               },
+              "contract": {
+                "type": "object",
+                "properties": {
+                  "basis": {
+                    "type": "string",
+                    "enum": [
+                      "field",
+                      "index",
+                      "intrinsic",
+                      "protocol"
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "receiver",
+                      "source",
+                      "destination"
+                    ]
+                  },
+                  "result": {
+                    "type": "string",
+                    "enum": [
+                      "previous",
+                      "membership"
+                    ]
+                  }
+                },
+                "required": [
+                  "basis",
+                  "role"
+                ],
+                "additionalProperties": false
+              },
+              "resultUsed": {
+                "const": true
+              },
               "previous": {
                 "type": "object",
                 "properties": {
@@ -9163,6 +9523,46 @@
                       "declared": {
                         "type": "boolean"
                       },
+                      "contract": {
+                        "type": "object",
+                        "properties": {
+                          "basis": {
+                            "type": "string",
+                            "enum": [
+                              "field",
+                              "index",
+                              "intrinsic",
+                              "protocol"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "receiver",
+                              "source",
+                              "destination"
+                            ]
+                          },
+                          "result": {
+                            "type": "string",
+                            "enum": [
+                              "previous",
+                              "membership"
+                            ]
+                          },
+                          "method": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "role",
+                          "method"
+                        ],
+                        "additionalProperties": false
+                      },
                       "callback": {
                         "type": "object",
                         "properties": {
@@ -9583,6 +9983,13 @@
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "result": {
+                              "type": "string",
+                              "enum": [
+                                "previous",
+                                "membership"
+                              ]
                             }
                           },
                           "required": [
@@ -9801,7 +10208,11 @@
                     "additionalProperties": true
                   },
                   "implicit": {
-                    "const": "previous-value"
+                    "type": "string",
+                    "enum": [
+                      "previous-value",
+                      "result-value"
+                    ]
                   },
                   "update": {
                     "type": "string",
@@ -11409,6 +11820,46 @@
                       "declared": {
                         "type": "boolean"
                       },
+                      "contract": {
+                        "type": "object",
+                        "properties": {
+                          "basis": {
+                            "type": "string",
+                            "enum": [
+                              "field",
+                              "index",
+                              "intrinsic",
+                              "protocol"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "receiver",
+                              "source",
+                              "destination"
+                            ]
+                          },
+                          "result": {
+                            "type": "string",
+                            "enum": [
+                              "previous",
+                              "membership"
+                            ]
+                          },
+                          "method": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "role",
+                          "method"
+                        ],
+                        "additionalProperties": false
+                      },
                       "callback": {
                         "type": "object",
                         "properties": {
@@ -11829,6 +12280,13 @@
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "result": {
+                              "type": "string",
+                              "enum": [
+                                "previous",
+                                "membership"
+                              ]
                             }
                           },
                           "required": [
@@ -12047,7 +12505,11 @@
                     "additionalProperties": true
                   },
                   "implicit": {
-                    "const": "previous-value"
+                    "type": "string",
+                    "enum": [
+                      "previous-value",
+                      "result-value"
+                    ]
                   },
                   "update": {
                     "type": "string",
@@ -12537,6 +12999,43 @@
                   "action"
                 ],
                 "additionalProperties": false
+              },
+              "contract": {
+                "type": "object",
+                "properties": {
+                  "basis": {
+                    "type": "string",
+                    "enum": [
+                      "field",
+                      "index",
+                      "intrinsic",
+                      "protocol"
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "receiver",
+                      "source",
+                      "destination"
+                    ]
+                  },
+                  "result": {
+                    "type": "string",
+                    "enum": [
+                      "previous",
+                      "membership"
+                    ]
+                  }
+                },
+                "required": [
+                  "basis",
+                  "role"
+                ],
+                "additionalProperties": false
+              },
+              "resultUsed": {
+                "const": true
               },
               "previous": {
                 "type": "object",
@@ -13245,6 +13744,46 @@
                       "declared": {
                         "type": "boolean"
                       },
+                      "contract": {
+                        "type": "object",
+                        "properties": {
+                          "basis": {
+                            "type": "string",
+                            "enum": [
+                              "field",
+                              "index",
+                              "intrinsic",
+                              "protocol"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "receiver",
+                              "source",
+                              "destination"
+                            ]
+                          },
+                          "result": {
+                            "type": "string",
+                            "enum": [
+                              "previous",
+                              "membership"
+                            ]
+                          },
+                          "method": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "role",
+                          "method"
+                        ],
+                        "additionalProperties": false
+                      },
                       "callback": {
                         "type": "object",
                         "properties": {
@@ -13665,6 +14204,13 @@
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "result": {
+                              "type": "string",
+                              "enum": [
+                                "previous",
+                                "membership"
+                              ]
                             }
                           },
                           "required": [
@@ -13883,7 +14429,11 @@
                     "additionalProperties": true
                   },
                   "implicit": {
-                    "const": "previous-value"
+                    "type": "string",
+                    "enum": [
+                      "previous-value",
+                      "result-value"
+                    ]
                   },
                   "update": {
                     "type": "string",

@@ -5,12 +5,12 @@ from copy import copy
 from hashlib import sha256
 from .lib.facts_python import Scope, Source, module_index, dotted, FUNCTIONS
 from .lib.bindings import implementations, member_change, origin, standard
-from .lib.value_flow import Transfers
+from .lib.value_flow import Transfers, discarded_results
 from .lib.providers import Providers
 from .lib.import_writes import ImportWrites, mutation_evidence
 from .lib.queues import Queues
 from .lib import branches, class_suite, descriptors, iterators, paths
-from .lib.locations import Location, Protocol, collection, locations, operations, effects, replacements
+from .lib.locations import Location, Protocol, collection, locations, operations, effects, replacements, returned, source_operation
 
 
 def structure(node):
@@ -128,6 +128,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
     queues = Queues(file,providers,module_aliases)
     out['syntax'] = dict(scopes=scopes, dependencies={})
     transfers = []
+    discarded = set(discarded_results(tree))
 
     # A nested writer can invalidate a binding in its enclosing scope.
     outer_writes = {name for n in ast.walk(tree) if isinstance(n,(ast.Global,ast.Nonlocal)) for name in n.names}
@@ -194,6 +195,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
     def edge(n, caller, ref, kind, method='', **metadata):
         loc = {**at(n), 'from':caller}
+        if kind=='write' and method in returned and n not in discarded:
+            loc['resultUsed'] = True
         if ref.get('targetFile'):
             out['consumers'].append(dict(**loc,key='source:'+ref['target'],targetFile=ref['targetFile'],kind=kind,method=method,**metadata))
         elif kind == 'call':
@@ -207,6 +210,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
     class Inspect(ast.NodeVisitor):
         def __init__(self, node, caller, parent=None, prefix=''):
             self.flow = Transfers(self, node, at, transfers, outer_writes, out['syntax'])
+            self.flow.discarded = discarded
             self.keyword_slots = keyword_slots
             self.caller = self.parameter_owner = caller
             self.prefix, self.anonymous = prefix, {}
@@ -1138,8 +1142,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             elif target and direct and (data.get('targetFile') or data.get('kind') == 'function'):
                 edge(n,self.caller,data,'call')
             elif (target and len(data['chain']) == 1 and isinstance(n.func,ast.Attribute) and method in effects and
-                  (data.get('targetFile') or any(entry['method']==method for entry in operations.get(data.get('protocol'),())))):
-                edge(n,self.caller,data,effects[method],method,requiresOperation=True,expression=src.expr(n)[:360])
+                  (support:=source_operation(n,method,data))):
+                edge(n,self.caller,data,effects[method],method,expression=src.expr(n)[:360],**support)
             elif data.get('module') or data.get('local') or data.get('alias') or target or isinstance(n.func,ast.Attribute):
                 subject = dict(kind='call',effectBound='may-call')
                 if target:

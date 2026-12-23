@@ -4,7 +4,7 @@ from typing import NamedTuple
 
 from graph import cst_fingerprint
 from package_flow import unwrap
-from package_go_branches import Branches
+from package_go_branches import Branches, PREDECLARED
 from package_go_channels import Channels, direction
 from package_go_generics import declaration, target as instantiated
 from package_go_sort import Sorting
@@ -90,10 +90,20 @@ class GoTypes:
             if name and name.type == 'identifier':
                 self.changed[package].add(text(name))
 
-    def record_alias(self, target, decl, imports, name):
+    def record_alias(self, target, decl, imports, name, package):
         self.branches.constants.register(target, decl, imports, name)
         value = self.initializer(decl, name)
         typ = field(decl, 'type')
+        # The fallback shape "value" also includes opaque structs. Only a
+        # predeclared scalar or an untyped literal proves a by-value input.
+        if typ and typ.type == 'type_identifier':
+            base = text(typ)
+            if base in PREDECLARED and base not in ('any', 'error') and base not in imports and \
+                    '.' not in imports and (*package, base) not in self.specs:
+                self.state.scalars.add(target)
+        elif not typ and value and value.type in ('int_literal', 'float_literal', 'imaginary_literal',
+                                                   'rune_literal', 'interpreted_string_literal', 'raw_string_literal'):
+            self.state.scalars.add(target)
         if not typ and value and value.type == 'call_expression' and text(field(value, 'function')) == 'make':
             typ = next(iter(arguments(value)), None)
         self.branches.channel(target, typ, imports)
@@ -335,4 +345,6 @@ def container_effects(uses, n, method):
                 category == 'slice' and method in ('len', 'cap', 'clear', 'copy', 'append'):
             # append may grow the backing array and leave the old one intact.
             effect = 'read' if method in ('len', 'cap') or i else 'write'
-            uses.send(n, ref, effect, method, ref.direct and (method != 'append' or i == 1), argument=arg)
+            role = 'source' if effect == 'read' else 'destination'
+            uses.send(n, ref, effect, method, ref.direct and (method != 'append' or i == 1), argument=arg,
+                      contract=dict(basis='intrinsic', role=role))

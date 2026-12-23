@@ -253,7 +253,7 @@ class Iteration:
             if any(declaration[k] != v for k, v in site(scope, var).items()):
                 return
             ref = Origin(dict(symbol=binding['target'], declared=True), shape)
-            uses.send(n, ref, effect, method, False)
+            uses.collection(n, obj, ref, effect, method, False)
 
     def returned(self, scope, stmt, at, flow):
         # The return keyword does not identify the call that produced an
@@ -341,7 +341,7 @@ class Iteration:
                     continue
                 ref = uses.operand(obj)
                 if ref and (effect := collection_effect(ref.category, method, n)):
-                    uses.send(n, ref, effect, method, False)
+                    uses.collection(n, obj, ref, effect, method, False)
                     continue
                 if obj and uses.bound_root(obj, n):
                     continue

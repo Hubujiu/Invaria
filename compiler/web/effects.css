@@ -20,3 +20,4 @@
 .effect-path .mono,.effect-boundary>.mono {margin-top:5px}
 .path-pages {justify-content:center;padding-top:12px}
 .evidence-list .more {margin:8px 0}
+[data-effects] .select {max-width:100%;text-overflow:ellipsis}

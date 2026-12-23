@@ -2,6 +2,7 @@ import { storageProvider } from './resources.mjs'
 import { ensure, group, unique, bySite, position, digest, hash, compare, siteOf, canonical, stable, isObject } from './util.mjs'
 import { lineIndex, excerpt } from './snapshot.mjs'
 import { bindValueFlow } from './value-flow.mjs'
+import { checkContract, observedContract, returnedContract } from './access-contract.mjs'
 import { reviewPaths } from './path-review.mjs'
 import { bindBranches, checkBranches } from './branches.mjs'
 import { guardedMembers, guardDependencies, guardSource } from './guard-inputs.mjs'
@@ -22,6 +23,7 @@ export function issue(kind, site, summary, options = {}) {
 }
 
 export const supportsOperation = (p,c)=>p.kind==='state' &&
+  (!c.operationProtocols || c.operationProtocols.includes(p.protocol)) &&
   p.operations?.some(op=>op.kind===c.kind && op.method===c.method)
 
 // A failed or disabled link must preserve the original boundary, even when
@@ -171,6 +173,9 @@ export function normalize(plugin, raw, index, symbols, variant) {
   }
   if (Array.isArray(data.parseErrors)) data.parseErrors = data.parseErrors.map(e => ({...e,plugin:id}))
   validate(types[layer],data,id,'PLUGIN_CONTRACT')
+  for (const c of data.consumers ?? []) if (c.operationProtocols || c.resultUsed)
+    invalid(c.requiresOperation && c.method && ['read','write'].includes(c.kind) &&
+      (!c.resultUsed || c.kind==='write'),id+': an operand contract needs a linked method')
   for (const kind of ['calls','references','accesses']) for (const row of data[kind] ?? [])
     invalid(!Object.hasOwn(row,'activation'),id + ': only the host can bind a consumption to its creation')
   for (const symbol of [...(data.symbols ?? []),...(data.resources ?? [])]) {
@@ -201,6 +206,12 @@ export function normalize(plugin, raw, index, symbols, variant) {
   }
   for (const access of data.accesses ?? []) {
     checkArgument(access,access.argumentSite)
+    if (access.resultUsed) {
+      const contract=returnedContract(symbols.get(access.binding)?.operations,access.method)
+      if (contract && access.kind==='write') access.contract=contract
+      delete access.resultUsed
+    }
+    checkContract(access,id)
     if (access.previous) {
       invalid(access.kind==='write' && !access.argumentSite,id+': previous value requires an in-place write')
       checkArgument(access,access.previous)
@@ -227,6 +238,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
   const {members,operators,producers} = guardedMembers(data.syntax,symbols,id,index.sources)
   for (const step of data.syntax?.flow ?? []) {
     index.check(step)
+    invalid(!step.resultUsed || step.method && !step.operation,id+': result use needs a method')
     const owner = symbols.get(step.from)
     invalid(step.from===step.file+'#<module>' || owner?.file===step.file && owner.kind==='function' &&
       owner.line<=step.line && owner.end>=(step.end ?? step.line),
@@ -251,8 +263,9 @@ export function normalize(plugin, raw, index, symbols, variant) {
     if (step.producerSite) {
       const src = step.producerSite
       index.check(src)
-      const projects = step.kind==='receiver' && step.operation?.certainty==='open' &&
-        step.operation.resourceKind && step.operation.argumentSite
+      const projects = step.kind==='receiver' && !step.channel && !step.memberView &&
+        (!step.operation || step.operation.certainty==='open' &&
+          (!step.operation.resourceKind || step.operation.argumentSite))
       const passed = step.kind==='argument' && (step.to || step.callback) && !step.declared && !step.memberView
       invalid((consumes || projects || passed) && step.value.result && !step.alternatives && src.file===step.file &&
         (!owner || owner.line<=src.line && owner.end>=src.end &&
@@ -395,6 +408,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
     if (!step.operation) continue
     invalid(step.kind==='receiver',id + ': value operation requires a receiver')
     const {kind,method,certainty,argumentSite,resourceKind,previous,operand} = step.operation
+    checkContract(step.operation,id)
     checkArgument(step,argumentSite)
     if (resourceKind==='path') invalid(operand?.object==='path' && argumentSite && certainty==='open',
       id+': an untyped path needs an open operand')
@@ -414,6 +428,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
         id + ': direct access needs a bound symbol')
       data.accesses ??= []
       data.accesses.push({...siteOf(step),from:step.from,binding:step.value.symbol,kind,method,
+        ...(step.operation.contract && {contract:step.operation.contract}),
         ...(operand && {operand}),
         ...(previous && {previous:siteOf(previous)}),
         ...(argumentSite && {argumentSite})})
@@ -723,6 +738,7 @@ function bindSyntax(facts,language) {
       return
     }
     const {kind,method,scopeDigest,expression,argumentSite,previous} = step.operation
+    flow = observedContract(flow,step.operation)
     const subject = {kind:'access',effectBound:'may-'+kind,
       ...(step.value.owner && {parameter:true}),
       ...(step.value.symbol && !step.value.imported && flow.targets.length===1 && {targetSymbol:flow.targets[0]})}
@@ -736,13 +752,15 @@ function bindSyntax(facts,language) {
     facts.uncertainties.push(u)
     // A compound update reads its left operand even if a later conversion,
     // guard or write fails. Reviewing one operation cannot close the other.
-    if (previous) {
-      const code = 'UPDATE_INPUT'
-      const input = issue('mutable-alias',{...previous,from:step.from},'Read the previous value for '+method,
-        {subject:{...subject,effectBound:'may-read'},code,expression:previous.expression})
+    if (previous || flow.contract?.result) {
+      const code = previous ? 'UPDATE_INPUT' : 'RESULT_INPUT'
+      const implicit = previous ? 'previous-value' : 'result-value'
+      const input = issue('mutable-alias',{...(previous ?? step),from:step.from},
+        (previous?'Read the previous value for ':'Use the result of ')+method,
+        {subject:{...subject,effectBound:'may-read'},code,expression:previous?.expression ?? expression})
       const id = 'unc_'+digest([facts.variant,plugin,input.enclosing,input.kind,code]).slice(0,16)
       const read = {...input,id,plugin,layer:'language',codeDigest:scopeDigest,
-        evidence:{...input.evidence,flow,update:method,implicit:'previous-value'}}
+        evidence:{...input.evidence,flow,update:method,implicit,...(argumentSite && {argumentSite})}}
       validate(Uncertainty,read,plugin,'PLUGIN_CONTRACT')
       facts.uncertainties.push(read)
     }

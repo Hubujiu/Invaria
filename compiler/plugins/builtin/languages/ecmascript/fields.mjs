@@ -1,5 +1,5 @@
 import { hash, position } from '../../../../core/util.mjs'
-import { containerType, containerOperation, operationsFor } from './collections.mjs'
+import { containerType, containerOperation, operationsFor, resultUse } from './collections.mjs'
 import { projectedWrites, selections } from './projections.mjs'
 import { privateRebindings } from './rebindings.mjs'
 import { methodBindings } from './method-bindings.mjs'
@@ -466,7 +466,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
   function emit(n,from,slot,operation,method) {
     const expression = n.getText(source).slice(0,360)
     rows.push({...location(n),from,kind:'receiver',value:{symbol:slot.id,declared:true},
-      ...(method && {method}),
+      ...(method && {method,...resultUse(ts,ast,n,method)}),
       ...(operation ? {operation:{...operation,expression}} : {expressionHash:hash(expression)})})
   }
   function read(n,from,slot,direct) {

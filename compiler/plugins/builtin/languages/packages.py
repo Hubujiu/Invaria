@@ -19,7 +19,7 @@ from package_java_links import JavaScope
 from package_java_overloads import Declarations, parameter_type
 from package_java_paths import project_paths
 from package_java_tasks import submitted
-from package_types import Origin, collection_effect, java_owner, modifiers, qualified
+from package_types import COLLECTIONS, Origin, collection_effect, java_owner, modifiers, qualified
 from package_scopes import Binding, LOCAL_TYPES, SHADOWS, Scope, initialized_closure
 
 calls = ('method_invocation','call_expression')
@@ -405,17 +405,21 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         if not java:
             generic = instantiated(uses, n)
             if generic in fields.results:
-                return Origin(dict(result=generic), fields.results[generic])
+                result = fields.results[generic]
+                return Origin(dict(result=generic), result, producer=(uses, n) if result[0] in COLLECTIONS else None)
             if generic or n.type == 'type_conversion_expression' or field(n, 'type_arguments'):
                 return
         obj, method = receiver(n)
-        target = flow.static_target(n, obj, method) or declared_method(n, obj, method)
+        static = flow.static_target(n, obj, method)
+        target = static or declared_method(n, obj, method)
         if java and target in fields.factories:
             return factory_origin(uses, target, n, depth)
         if not java and (result := uses.go.files.result(uses, n, target)):
             return result
         if target in fields.results:
-            return Origin(dict(result=target), fields.results[target])
+            result = fields.results[target]
+            producer = (uses, n) if static and result[0] in COLLECTIONS else None
+            return Origin(dict(result=target), result, producer=producer)
 
     uses.call_result = call_result
 
@@ -450,7 +454,9 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             effect = None
             if java and not receiver_info.get('chain') and not binding_at(text(obj).partition('.')[0], n):
                 effect = collection_effect(fields.families.get(target), method, n)
-            g.ref(at,caller,target,effect or 'unknown',method)
+            if effect and uses.collection(n, obj, Origin(dict(symbol=target), fields.shapes[target]), effect, method, True):
+                return
+            g.ref(at,caller,target,'unknown',method)
             return
         name = (text(obj)+'.' if obj else '') + method
         shadowed = obj and uses.bound_root(obj, n)
@@ -520,14 +526,15 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
                 n.type == 'field_access' and not uses.bound_root(n, n)):
             rank = fields.static_rank.get(target)
         if rank == 0:
+            contract = dict(basis='field', role='receiver')
             _, site, op = update(base)
             if op:
                 loc = g.loc(file, site.start_byte, site.end_byte)
                 if op != '=':
                     loc['previous'] = g.loc(file, base.start_byte, base.end_byte)
-                g.ref(loc,caller,target,'write',op)
+                g.ref({**loc,'contract':contract},caller,target,'write',op)
             elif site.type in JAVA_VALUES:
-                g.ref(at,caller,target,'read','.')
+                g.ref({**at,'contract':contract},caller,target,'read','.')
             return
         if parent.type in selectors or parent.type in calls or parent.type in ('class_literal','variable_declarator','resource'):
             return
@@ -548,7 +555,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
                     len(shape) >= depth and all(category in layers for category in shape[:depth])
                 if op and valid:
                     uses.send(operand, Origin(dict(symbol=target), shape), 'write', '[]'+op, False,
-                              container_node, previous=operand if op != '=' else None)
+                              container_node, previous=operand if op != '=' else None,
+                              contract=dict(basis='index', role='receiver'))
             elif op:
                 effect = 'write'
                 if op != '=':
@@ -559,11 +567,15 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             else:
                 effect = 'read'
         elif parent.type == 'argument_list':
+            if java and n in uses.operation_args:
+                return
             effect = 'unknown'
         else:
             return
         if target:
             if g.ids[target]['kind'] == 'state':
+                if depth and effect != 'unknown':
+                    at = {**at, 'contract': dict(basis='index', role='receiver')}
                 g.ref(at,caller,target,effect,'[]' if effect!='unknown' else 'argument')
             elif g.ids[target]['kind'] == 'function':
                 g.add('references',at,**{'from':caller},to=target)
@@ -623,13 +635,20 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             value, site = projection
             flow.send(site, 'result', value, singleReturn=True)
         elif n.type == 'return_statement' and n.named_child_count == 1:
-            value = flow.value(n.named_children[0])
+            expression = n.named_children[0]
+            value = flow.value(expression)
             proof = {}
-            if value and value.get('owner') == caller and value.get('stable'):
+            if value and (value.get('owner') == caller and value.get('stable') or value.get('result')):
                 parent = n.parent
                 if (parent == body or parent.type == 'statement_list' and parent.parent == body) and \
                         [c for c in parent.named_children if 'comment' not in c.type] == [n]:
-                    proof['singleReturn'] = True
+                    if value.get('result'):
+                        returned = uses.operand(expression)
+                        site = returned and returned.value == value and uses.producer_site(returned)
+                        if site:
+                            at, proof = site['producerSite'], {'singleReturn': True}
+                    else:
+                        proof['singleReturn'] = True
             flow.send(at,'result',value,**proof)
         elif n.type == 'return_statement' and not n.named_child_count and len(scope.results) == 1:
             row = binding_at(scope.results[0], n)
@@ -637,10 +656,14 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
                 flow.send(at, 'result', row.value)
         elif n.type in calls:
             target = invoke(n,at)
+            # A subscript on a returned collection is an operation on the
+            # supplied value, independent of the call that produced it.
+            if indexed_chain(outer(n))[1] and (returned := uses.operand(n)) and returned.value.get('result'):
+                uses.access(n)
             if not java and target is not False:
                 uses.go.state.calls[caller].append((n, target))
         elif n.type in selectors or n.type == 'identifier':
-            if not java:
-                uses.go.state.access(uses, n, at)
+            if not java and uses.go.state.access(uses, n, at):
+                continue  # A scalar copy cannot also escape the package slot.
             uses.access(n)
             access(n,at)

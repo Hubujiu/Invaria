@@ -52,6 +52,7 @@ def intervenes(event, declaration, operation):
 class PackageState:
     def __init__(self):
         self.aliases = {}
+        self.scalars = set()
         self.mutable = set()
         self.changes = defaultdict(list)
         self.calls = defaultdict(list)
@@ -72,6 +73,21 @@ class PackageState:
         parent = base.parent
         if parent.type == 'expression_list':
             base, parent = parent, parent.parent
+        # Evaluating a scalar input reads the slot even when a later send
+        # blocks. A pointer, collection or unknown alias still needs review.
+        if parent.type == 'argument_list' or parent.type == 'send_statement' and field(parent, 'value') == base or \
+                parent.type == 'index_expression' and field(parent, 'index') == base:
+            symbol = package_target(uses, n)
+            if symbol not in self.scalars:
+                return
+            if parent.type == 'argument_list':
+                fn = unwrap(field(parent.parent, 'function'))
+                if not fn or '.' in uses.imports or fn.type == 'selector_expression' and \
+                        uses.imports.get(text(field(fn, 'operand'))) in ('unsafe', 'reflect'):
+                    return
+            uses.g.depend(uses.caller, symbol)
+            uses.g.ref(dict(at, contract=dict(basis='field', role='receiver')), uses.caller, symbol, 'read', '.')
+            return True
         if parent.type == 'assignment_statement' and field(parent, 'left') == base:
             operator = text(field(parent, 'operator'))
         elif parent.type in ('range_clause', 'receive_statement') and field(parent, 'left') == base and \
@@ -111,7 +127,8 @@ class PackageState:
         else:
             if operator and operator != '=':
                 at = dict(at, previous=at)
-            uses.g.ref(at, uses.caller, symbol, 'write' if operator else 'read', operator or '.')
+            uses.g.ref(dict(at, contract=dict(basis='field', role='receiver')), uses.caller, symbol,
+                       'write' if operator else 'read', operator or '.')
 
     def indexed(self, uses, n, ref, operation, op):
         """A single subscript of a direct local copy may retain the exact map."""

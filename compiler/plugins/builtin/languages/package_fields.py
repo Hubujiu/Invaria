@@ -13,8 +13,8 @@ from package_go_channels import CHANNELS
 from package_java import factory_parameter, java_alias, java_effects, java_origin, java_shape, separate_paths
 from package_java_paths import ReferenceReads, path_field
 from package_paths import file_effects, path_origin
-from package_types import (COLLECTIONS, JAVA_COLLECTIONS, METHODS, SHARED, Origin, collection_effect,
-                           java_name, java_owner, modifiers, qualified, type_parameters)
+from package_types import (COLLECTIONS, JAVA_COLLECTIONS, METHODS, SHARED, Origin, collection_effect, collection_result,
+                           java_name, java_owner, modifiers, qualified, result_used, type_parameters)
 from syntax import comment, field, first, text
 
 
@@ -117,6 +117,7 @@ class FieldIndex:
                     typ = field(params[0], 'type')
                 shape = self.go.describe(typ, package, imports, hidden)
             if shape[0] in ('file', 'string', 'map', 'slice', 'pointer_array') or shape[0] in CHANNELS or \
+                    self.java and shape[0] in COLLECTIONS and 'static' in modifiers(fn) or \
                     not self.java and shape[0] == 'path':
                 self.results[target] = shape
         if self.java:
@@ -129,7 +130,7 @@ class FieldIndex:
         for target, (decl, package, imports) in self.globals.items():
             evidence = []
             shape = self.go.global_shape(decl, package, imports, g.ids[target]['name'], evidence)
-            self.go.record_alias(target, decl, imports, g.ids[target]['name'])
+            self.go.record_alias(target, decl, imports, g.ids[target]['name'], package)
             self.families[target], self.shapes[target] = shape[0], shape
             if shape[0] == 'file' and g.ids[target]['kind'] == 'state' and package[1]:
                 handles[target] = dict(owner=package[1], member=g.ids[target]['name'], kind='file')
@@ -241,8 +242,10 @@ class FieldUses:
         fn, caller, owner = scope.fn, scope.caller, scope.owner
         self.g, self.file, self.fn, self.caller = g, file, fn, caller
         self.java, self.local, self.imports = index.java, scope.lookup, imports
+        self.changed = scope.changed
         self.families, self.params, self.initialized = index.families, {}, set()
         self.fixed = index.fixed
+        self.operation_args = set()
         self.callables, self.anonymous = index.callables, index.anonymous
         self.instance, self.rebound = scope.instance, scope.captured_rebind
         self.members = {}
@@ -420,7 +423,11 @@ class FieldUses:
             row = self.local(text(n), n)
             if row:
                 if row.origin:
-                    return java_alias(row.origin) if self.java else row.origin
+                    ref = java_alias(row.origin) if self.java else row.origin
+                    if ref.producer and ref.category in COLLECTIONS and (
+                            self.changed is None or text(n) in self.changed):
+                        return ref._replace(producer=None)
+                    return ref
                 value = row.value
                 if value and (shape := self.shared_type(value)):
                     return Origin(value, shape)
@@ -467,8 +474,16 @@ class FieldUses:
                 return ref.project(('file',))
             return ref.project(ref.shape)
 
+    def producer_site(self, ref):
+        """Keep a collection's call site only within the same immutable binding chain."""
+        if ref.category in COLLECTIONS and ref.producer and ref.value.get('result') and not ref.alternatives:
+            owner, call = ref.producer
+            if owner is self:
+                return {'producerSite': self.g.loc(self.file, call.start_byte, call.end_byte)}
+        return {}
+
     def send(self, n, ref, kind, method, direct, expression=None, argument=None, resource=None, previous=None,
-             operand=None):
+             operand=None, contract=None):
         expression = expression or n
         if not self.java and n.parent.type == 'go_statement':
             direct = False
@@ -483,11 +498,66 @@ class FieldUses:
             op['resourceKind'] = resource
         if operand:
             op['operand'] = operand
+        if contract:
+            op['contract'] = contract
+        source = self.producer_site(ref) if not resource and not direct else {}
         for value in ref.values:
-            emit(self.g, at, self.caller, 'receiver', value, operation=op)
+            emit(self.g, at, self.caller, 'receiver', value, operation=op, **source)
             if value.get('symbol'):
                 self.g.depend(self.caller, value['symbol'])
         return op
+
+    def copy_operation(self, n, obj, method):
+        if not obj or method not in ('arraycopy', 'copy') or self.bound_root(obj, n):
+            return
+        owner = java_name(obj, self.java_scope.index.type_imports[self.file], self.hidden)
+        args = arguments(n)
+        if (owner, method, len(args)) == ('java.lang.System', 'arraycopy', 5):
+            if any(self.incompatible_index(args[i]) for i in (1, 3, 4)):
+                return
+            source, destination = args[0], args[2]
+            category, basis = 'array', 'intrinsic'
+        elif (owner, method, len(args)) == ('java.util.Collections', 'copy', 2):
+            destination, source = args
+            category, basis = 'list', 'protocol'
+        else:
+            return
+        src, dst = self.operand(source), self.operand(destination)
+        if not src or not dst or src.category != category or dst.category != category:
+            return
+        self.operation_args.update((source, destination))
+        self.send(n, src, 'read', owner+'.'+method, False, argument=source, contract=dict(basis=basis, role='source'))
+        self.send(n, dst, 'write', owner+'.'+method, False, argument=destination,
+                  contract=dict(basis=basis, role='destination'))
+        return True
+
+    def incompatible_index(self, expr):
+        # A missing scalar type is not a witness that a known collection
+        # or a string can occupy an integer index position.
+        ref = self.operand(expr)
+        return ref and ref.category in COLLECTIONS | {'string'}
+
+    def collection(self, n, obj, ref, effect, method, direct):
+        args = arguments(n)
+        contract = dict(basis='protocol', role='receiver')
+        if method in ('putAll', 'addAll', 'removeAll', 'retainAll', 'containsAll'):
+            source = self.operand(args[-1])
+            expected = ('map',) if method == 'putAll' else ('list', 'collection')
+            if len(args) == 2 and self.incompatible_index(args[0]) or \
+                    source and source.category in COLLECTIONS | {'string', 'value'} and source.category not in expected:
+                return
+            if source and source.category in expected:
+                self.operation_args.add(args[-1])
+                self.send(n, source, 'read', method, False, argument=args[-1],
+                          contract=dict(basis='protocol', role='source'))
+            if effect == 'write':
+                contract['role'] = 'destination'
+        elif effect == 'write' and result_used(n):
+            if result := collection_result(ref.shape, method, args, self.java_scope):
+                contract['result'] = result
+        self.send(n, ref, effect, method, direct, argument=obj if contract['role'] == 'destination' else None,
+                  contract=contract)
+        return True
 
     def invoke(self, n, obj, method):
         if not self.java and not obj:
@@ -498,7 +568,7 @@ class FieldUses:
             return True
         if self.java:
             ref = self.operand(obj)
-            if java_effects(self, n, obj, method, ref):
+            if java_effects(self, n, obj, method, ref) or self.copy_operation(n, obj, method):
                 return True
             effect = ref and collection_effect(ref.category, method, n)
             if effect and not self.package_variable(obj, ref):
@@ -506,8 +576,7 @@ class FieldUses:
                 row = self.local(text(obj), n) if target in self.fixed else None
                 origin = row and row.shape
                 exact = origin and origin.get('target') == target and not origin.get('chain')
-                self.send(n, ref, effect, method, exact)
-                return True
+                return self.collection(n, obj, ref, effect, method, exact)
 
     def package_variable(self, n, ref):
         return ref.value.get('symbol') and not ref.value.get('declared') and not self.local(text(n).partition('.')[0], n)
@@ -535,7 +604,7 @@ class FieldUses:
             self.java_scope.index.reference_reads.observe(self, n, ref, base)
         if self.java and category == 'array' and parent.type == 'field_access' and \
                 field(parent, 'object') == base and text(field(parent, 'field')) == 'length':
-            self.send(n, ref, 'read', 'length', direct, parent)
+            self.send(n, ref, 'read', 'length', direct, parent, contract=dict(basis='intrinsic', role='receiver'))
             return
         expression, depth = indexed_chain(base)
         indexed = depth > 0
@@ -549,6 +618,12 @@ class FieldUses:
                 self.java and n.type == 'identifier' and self.reference(n)):
             return
         base, parent, operator = update(expression)
+        contract = None
+        if indexed or category not in ('file', 'stream', 'path'):
+            basis = 'index' if indexed else 'field'
+            if parent.type in ('range_clause', 'enhanced_for_statement'):
+                basis = 'protocol' if self.java and category != 'array' else 'intrinsic'
+            contract = dict(basis=basis, role='receiver')
         if operator:
             if category == 'file' and not indexed:
                 # A file slot represents the underlying object. Replacing
@@ -572,7 +647,7 @@ class FieldUses:
                         parent.parent.parent.type == 'constructor_body':
                     return
             op = self.send(n, ref, 'write', ('[]' if indexed else '') + operator, direct, parent,
-                           previous=expression if operator != '=' else None)
+                           previous=expression if operator != '=' else None, contract=contract)
             if map_alias:
                 self.go.state.indexed(self, n, ref, parent, op)
             return
@@ -593,6 +668,6 @@ class FieldUses:
             return
         if parent.type == 'enhanced_for_statement' and category != 'array':
             direct = False
-        op = self.send(n, ref, 'read', '[]' if indexed else '.', direct, expression)
+        op = self.send(n, ref, 'read', '[]' if indexed else '.', direct, expression, contract=contract)
         if map_alias:
             self.go.state.indexed(self, n, ref, expression, op)

@@ -37,7 +37,7 @@ export function relationEvidence(u,kind,to,symbol) {
   const {effectBound} = u.subject
   const observed = u.subject.kind==='access' && flow?.role==='receiver' &&
     ['may-read','may-write'].includes(effectBound)
-  if (update || implicit==='previous-value') {
+  if (update || implicit==='previous-value' || flow?.contract?.result) {
     if (call || effectBound!=='may-'+kind) return
   } else if (observed && !call && effectBound!=='may-'+kind) return
   return {kind,to,...(ranges && {dispatchRanges:ranges})}
@@ -74,8 +74,10 @@ export function matchesEffect(u,kind,direct) {
   if (u.subject.kind==='call' && kind!=='call') return !!(
     effectBound==='may-call' && flow?.role==='receiver' && (flow.parameter || direct) &&
     !flow.truncated && !flow.unboundInputs && !flow.inputGaps && !u.evidence.inputGaps &&
-    flow.targets.length && flow.effects?.length===flow.targets.length &&
-    flow.effects.every(e=>e.kind===kind) && flow.targets.every(id=>flow.effects.some(e=>e.target===id)))
+    flow.targets.length && flow.effects?.length &&
+    (direct ? flow.effects.some(e=>e.kind===kind) :
+      flow.effects.length===flow.targets.length && flow.effects.every(e=>e.kind===kind)) &&
+    flow.targets.every(id=>flow.effects.some(e=>e.target===id)))
   return isOperation(u) && (u.subject.kind==='call' || kind!=='call') &&
     (effectBound==='unknown-effect' || effectBound==='may-'+kind)
 }

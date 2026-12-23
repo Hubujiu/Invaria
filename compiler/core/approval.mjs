@@ -1,3 +1,4 @@
+import {exclusionProof,locationKind,memoryState} from './access-contract.mjs'
 import { matchesEffect, relationEvidence } from './relations.mjs'
 import { ensure } from './util.mjs'
 
@@ -28,9 +29,7 @@ export function needsHuman(u,status,business,receipt,extra) {
   return business?.analysis ? !candidateSetClosed : !!receipt
 }
 
-export function locationKind(s) {
-  return s?.location?.kind ?? (s?.slot?.kind==='file' ? 'file' : undefined)
-}
+export {locationKind}
 
 // A path operand without an established type may refer to either kind of
 // storage. A child expression still designates its enclosing directory.
@@ -48,8 +47,10 @@ function coversInputs(u,extra) {
   // location just because both locations have the same kind. An anonymous
   // path still admits a reviewed binding in its compatible domain.
   const rooted = flow?.resourceKind && flow.operand && flow.paths?.length
+  const witnessed = flow?.contract && flow.targets.length &&
+    (flow.contract.result || flow.contract.role!=='receiver')
   if (flow?.callback && (!flow.targets.length || flow.inputGaps)) return false
-  if (!rooted && !hasReceiverEffects(flow) && !flow?.callback && !flow?.parameter &&
+  if (!rooted && !witnessed && !hasReceiverEffects(flow) && !flow?.callback && !flow?.parameter &&
       !(flow?.targets?.length && flow.steps?.some(step=>step.viaResult))) return true
   if (flow.truncated) return false
   // An additional target has no argument at any of these call sites. A
@@ -77,7 +78,8 @@ export function accountsForOperation(u,status,extra,symbols,review) {
     if (!edge || status==='resolved' && (edge.dispatchRanges || !matchesEffect(u,'call'))) return false
   }
   for (const {kind,binding} of extra.accesses ?? [])
-    if (!relationEvidence(u,kind,binding,symbols.get(binding)) || status==='resolved' && !matchesEffect(u,kind,direct)) return false
+    if (!relationEvidence(u,kind,binding,symbols.get(binding)) || status==='resolved' &&
+        (!matchesEffect(u,kind,direct) || exclusionProof(u,symbols.get(binding),kind,symbols))) return false
   if (status==='resolved' && !coversInputs(u,extra)) return false
   const {flow} = u.evidence
   if (status!=='resolved' || u.subject.kind!=='access' || flow?.role!=='receiver') return true
@@ -96,7 +98,7 @@ export function accountsForOperation(u,status,extra,symbols,review) {
   // unknown alias, a provisional slot or an incomplete search cannot make
   // that distinction. A shortened evidence preview still has all targets.
   const memoryOnly = !kinds.size && receivers.length>0 && (!flow.truncated || flow.previewOnly) &&
-    receivers.every(s=>s?.kind==='state' && !s.slot?.provisional && ['value','collection'].includes(s.slot?.kind))
+    receivers.every(memoryState)
   return extra.accesses.every(a=>{
     const kind = locationKind(symbols.get(a.binding))
     return kinds.size ? kinds.has(kind) : !memoryOnly || !kind

@@ -1,4 +1,5 @@
 import { linkIssue, supportsOperation } from '../../../core/facts.mjs'
+import { returnedContract } from '../../../core/access-contract.mjs'
 import { siteOf, unique } from '../../../core/util.mjs'
 
 function linker(id,domain,resolve) {
@@ -30,8 +31,11 @@ function linker(id,domain,resolve) {
         }
         if (c.kind === 'call') facts.calls.push({ ...site,to:p.id })
         else if (c.kind === 'reference') facts.references.push({ ...site,to:p.id,context:c.context ?? 'callback' })
-        else facts.accesses.push({ ...site,binding:p.id,kind:c.kind,method:c.method ?? c.kind,
-          ...(c.previous && {previous:c.previous}) })
+        else {
+          const contract = c.kind==='write' && c.resultUsed && c.requiresOperation && returnedContract(p.operations,c.method)
+          facts.accesses.push({ ...site,binding:p.id,kind:c.kind,method:c.method ?? c.kind,
+            ...(contract && {contract}),...(c.previous && {previous:c.previous}) })
+        }
       }
       return facts
     }

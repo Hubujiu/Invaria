@@ -44,6 +44,14 @@ function operandLine(operand,relations) {
     tag(objects[operand.object]+' · '+scopes[operand.action]),relations?.map(pathLabel)),
     'operand',operand.action)
 }
+function contractLine(contract) {
+  const basis={field:'字段',index:'下标',intrinsic:'内置操作',protocol:'接口约定'}
+  const role={source:'来源',destination:'写入目标',receiver:'接收者'}
+  const result={membership:'返回是否存在',previous:'返回先前的值'}
+  return mark(el('div','wrap',tag(basis[contract.basis]+' · '+role[contract.role]),
+    contract.method && el('small','mono',contract.method),
+    contract.result && tag(result[contract.result])),'operandRole',contract.role)
+}
 function transferSite(step) {
   const labels = {argument:'传入实参',decorate:'装饰函数',default:'默认参数',store:'写入登记表',result:'返回值',
     replace:'方法替换'}
@@ -100,8 +108,11 @@ function flowEvidence(u,compact) {
       evidenceList(flow.paths,p=>el('div','wrap',pathLabel(p.relation),el('small','mono',p.target))))
   }
   if (u.evidence.argumentSite) body.append(el('div','wrap',tag('资源实参'),siteLink(u.evidence.argumentSite,false,true)))
+  if (flow.contract) body.append(contractLine(flow.contract))
   if (u.evidence.implicit==='previous-value') body.append(tag('更新前读取旧值'))
-  if (flow.effects?.length) body.append(evidenceList(flow.effects,e=>linkedRow('可能'+relation[e.kind]+' · '+e.method,e.target)))
+  if (u.evidence.implicit==='result-value') body.append(tag('使用操作返回的旧状态'))
+  if (flow.effects?.length) body.append(evidenceList(flow.effects,e=>
+    linkedRow('可能'+relation[e.kind]+' · '+e.method+(e.result?' 的返回值':''),e.target)))
   if (compact) {
     body.append(button('查看传递依据','text-link',()=>openIssue(u.id),'查看传递依据',icon('arrow-right',13)))
     return body
@@ -165,7 +176,9 @@ function effectPath(path) {
         el('small','mono','至 '+r.end+':'+r.endColumn+' 前'))),
       e.argumentSite && el('div','wrap',tag('资源实参'),siteLink(e.argumentSite,false,true)),
       e.operand && operandLine(e.operand,e.pathRelations),
+      e.contract && contractLine({...e.contract,...(e.method && {method:e.method})}),
       e.implicit==='previous-value' && tag('更新前读取旧值'),
+      e.implicit==='result-value' && tag('使用操作返回的旧状态'),
       el('div','wrap mono',el('span','',e.from),icon('arrow-right',13),el('span','',e.to)),
       e.bindingId && row('业务绑定',e.bindingId),effectIssue(e.uncertaintyId)),'step',e.provenance)
   }))
@@ -207,6 +220,13 @@ function effectBoundary(item) {
     item.actor && tag(provenance[item.actor],'violet'),effectIssue(item.id)),
     item.from && el('span','mono',item.from),item.bindingId && row('业务绑定',item.bindingId))
   if (item.inputGapCount) body.append(missingInputs(item,true))
+  if (item.contract) body.append(contractLine(item.contract))
+  if (item.exclusion) {
+    const {reason,kind,binding}=item.exclusion
+    const label={direction:'读写方向不同','storage-domain':'存储类型不同','distinct-field':'同一类型的不同字段'}
+    body.append(mark(el('div','',tag('本次排除 · '+label[reason],'static'),linkedRow(relation[kind],binding)),
+      'exclusion',reason))
+  }
   if (item.operand) body.append(operandLine(item.operand,item.pathRelation && [item.pathRelation]))
   if (item.kind==='deferred-result') {
     const why = {forward:'转交的返回值',sync:'迭代时执行',async:'异步迭代时执行',await:'等待时执行',
@@ -225,7 +245,7 @@ function effectExplorer(id) {
   const controls = el('div','wrap')
   const results = el('div','')
   const panel = mark(section('可达读写',controls,results),'effects',id)
-  let view = 'confirmed', kind, groupBy = 'resource', offset = 0
+  let view = 'confirmed', kind, binding, groupBy = 'resource', offset = 0
   const grouping = select('读写分组',[['resource','按资源汇总'],['operation','按读写位置展开']],groupBy,v=>{
     groupBy = v
     show(view)
@@ -234,10 +254,17 @@ function effectExplorer(id) {
     kind = v || undefined
     show(view)
   })
+  // Include declarations without any known use. Choosing from returned
+  // paths alone would make a negative query impossible.
+  const choices=p.symbols.filter(s=>s.kind==='state' || s.kind==='resource')
+  const resource = select('目标资源',[['','全部资源'],...choices.map(s=>[s.id,s.id])],'',v=>{
+    binding = v || undefined
+    show(view)
+  })
   function show(next,index=0) {
     view = next
     offset = index
-    const result = entryEffects({start:id,view,kind,groupBy,offset,limit:8})
+    const result = entryEffects({start:id,view,kind,binding,groupBy,offset,limit:8})
     const {counts,items,total,nextOffset} = result
     const access = view==='confirmed' || view==='possible' || view==='deferred'
     const options = {confirmed:'已确认',possible:'候选路径',frontiers:'未确认位置',assumptions:'裁决依据'}
@@ -248,7 +275,9 @@ function effectExplorer(id) {
       b.setAttribute('aria-pressed',key===view)
       return b
     }))
-    if (access) controls.append(filter,grouping)
+    if (access || view==='frontiers') controls.append(filter)
+    if (access) controls.append(grouping)
+    if (choices.length && view!=='assumptions') controls.append(resource)
     const messages = {
       confirmed:'有静态路径 '+counts.static+' 项，依赖裁决 '+(counts.confirmed-counts.static)+' 项。',
       possible:'每条路径都含有未确认的步骤。仍需核对入口能否到达这些读写位置。',
@@ -257,6 +286,11 @@ function effectExplorer(id) {
       assumptions:'这些裁决可能影响入口的可达范围。每条读写路径单独标明所依赖的裁决。'
     }
     let text = messages[view]
+    if (result.exclusions) {
+      text+='其中 '+result.exclusions.total+' 处有证据表明与当前查询无关，仍保留在未确认位置。'
+      if (result.truth==='false') text+=result.staticTruth==='false'?
+        '静态证据已在分析范围内排除此项读写。':'排除此项读写依赖已生效的裁决。'
+    }
     if (access && groupBy==='operation') text+='每个读写位置展示一条可达路径。'
     if (view==='confirmed' && !result.complete) text+='仍有未确认位置，不能排除其他读写。'
     if (counts.unmatchedReturns) text+='有 '+counts.unmatchedReturns+' 处转交缺少匹配的调用证据。'

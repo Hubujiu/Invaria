@@ -29,12 +29,38 @@ protocols.update(defaultdict=protocols['dict'], OrderedDict=(reads, writes | {'m
 
 # Imported receivers carry the same method contract to the source linker.
 # An unrelated declaration with a matching name does not supply the contract.
-operations = {name:[dict(method=method,kind=kind)
+returned = {'pop','popitem','popleft','setdefault'}
+operations = {name:[dict(method=method,kind=kind,**({'result':'previous'} if method in returned else {}))
                     for kind,methods in zip(('read','write'),groups) for method in sorted(methods)]
               for name,groups in protocols.items()}
 effects = {op['method']:op['kind'] for name in ('dict','list','set') for op in operations[name]}
 factories = {**{'builtins.'+name:name for name in ('dict','list','set')},
              **{'collections.'+name:name for name in ('defaultdict','OrderedDict','Counter','deque')}}
+
+# Only built-in list, set and dict declarations offer static operations.
+# Their positional-only signatures differ even for the same method name.
+result_signatures = {
+    'pop': {0: ('list','set'), 1: ('dict','list'), 2: ('dict',)},
+    'popitem': {0: ('dict',)},
+    'setdefault': {1: ('dict',), 2: ('dict',)}
+}
+
+
+def source_operation(node, method, receiver):
+    """Check a local protocol now, or let the linker check the exported one."""
+    imported = receiver.get('targetFile')
+    protocol = receiver.get('protocol')
+    if not imported and not any(op['method']==method for op in operations.get(protocol,())):
+        return
+    if method in returned:
+        if node.keywords or any(isinstance(arg,ast.Starred) for arg in node.args):
+            return
+        allowed = result_signatures.get(method,{}).get(len(node.args))
+        if not allowed or not imported and protocol not in allowed:
+            return
+        if imported:
+            return dict(requiresOperation=True,operationProtocols=allowed)
+    return dict(requiresOperation=True)
 
 
 class Protocol(NamedTuple):
@@ -324,7 +350,10 @@ class Uses:
         reads,writes = protocols[slot.protocol.name] if slot.protocol else ((),())
         action = 'read' if method in reads else 'write' if method in writes else None
         if action and action in slot.protocol.actions:
-            self.operation(n,slot.value(),action,method)
+            extra = {}
+            if method in returned and n not in self.flow.discarded:
+                extra['contract'] = dict(basis='protocol',role='receiver',result='previous')
+            self.operation(n,slot.value(),action,method,**extra)
         else:
             self.flow.emit(n,'receiver',slot.value())
             if not slot.protocol:

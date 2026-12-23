@@ -1,7 +1,7 @@
 import { hash } from '../../../../core/util.mjs'
 import { composePath } from '../../../../core/path-origin.mjs'
 import { localPaths } from './local-paths.mjs'
-import { callbackReceiver, containerOperation, receiverMethod } from './collections.mjs'
+import { callbackReceiver, containerOperation, receiverMethod, resultUse } from './collections.mjs'
 import { projectedArguments } from './projections.mjs'
 import { returning } from './return-guards.mjs'
 import { prototypeCalls } from './prototype-calls.mjs'
@@ -30,7 +30,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
   const projections = projectedArguments(ts,ast,{declarations,fields,parameters,emit})
   const prototypeCall = prototypeCalls(ts,ast,{fields,declarations})
   function emit(node,from,kind,value,extra={}) {
-    if (value) rows.push({...location(node),from,kind,value,...extra,
+    if (value) rows.push({...location(node),from,kind,value,...extra,...resultUse(ts,ast,node,extra.method),
       ...(!extra.operation && ['invoke','receiver'].includes(kind) && {expressionHash:hash(node.getText().slice(0,360))})})
   }
   function selector(n,entry=false) {
@@ -257,7 +257,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
     const action = write(node), site = action?.site ?? node
     const base = receiver(n.expression,!action) ?? projections.selected(n.expression)
     if (!base) return
-    emit(site,from,'receiver',base,{operation:{
+    emit(site,from,'receiver',base,{...(base.result && producer(n.expression,from,files.derived)),operation:{
       kind:action ? 'write':'read',method:action?.method ?? (ts.isElementAccessExpression(n) ? '[]':'.'),
       ...(action?.previous && {previous:{...location(node),expression:node.getText().slice(0,360)}}),
       certainty:'open',expression:site.getText().slice(0,360)
@@ -386,9 +386,10 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
             base?.registry && base.requiresMethod)) {
           const name = ts.isPropertyAccessExpression(callee) ? callee.name.text : literal(callee.argumentExpression)
           const method = receiverMethod(ts,ast,n)
-          if (base.owner || method) emit(n,from,['call','apply'].includes(name) ? 'invoke':'receiver',base,
-            method && !projections.replaced(base,method) &&
-              !ast.writes.replaced(ast.writes.lexical(callee.expression),method) ? {method} : {})
+          if (base.owner || method) emit(n,from,['call','apply'].includes(name) ? 'invoke':'receiver',base,{
+            ...(base.result && producer(callee.expression,from,files.derived)),
+            ...(method && !projections.replaced(base,method) &&
+              !ast.writes.replaced(ast.writes.lexical(callee.expression),method) && {method})})
         }
         if (operation?.method==='set' && n.arguments.length>=2 &&
             !ts.isSpreadElement(n.arguments[0]))

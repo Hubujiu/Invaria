@@ -64,11 +64,13 @@ def java_imports(imports, wildcards, package_types):
     # Extra type-only bindings support overload checks. They cannot shadow
     # a method or static import with the same spelling in ordinary lookup.
     types = dict(imports)
-    for short in LANG_TYPES:
+    for short in (*LANG_TYPES, 'System'):
         if short not in package_types:
             types.setdefault(short, 'java.lang.' + short)
-    if 'java.util' in wildcards and 'Arrays' not in package_types:
-        types.setdefault('Arrays', 'java.util.Arrays')
+    if 'java.util' in wildcards:
+        for short in ('Arrays', 'Collections'):
+            if short not in package_types:
+                types.setdefault(short, 'java.util.' + short)
     return types
 
 
@@ -130,6 +132,8 @@ def inherited_names(roots):
 
 def java_shape(decl, name, imports, hidden):
     category = java_family(decl, name, imports, hidden)
+    if category == 'collection' and java_name(field(decl, 'type'), imports, hidden).endswith('Set'):
+        return 'collection', 'set'
     if category == 'map' and name.parent.type == 'variable_declarator' and 'final' in modifiers(decl):
         init = unwrap(field(name.parent, 'value'))
         if init and init.type == 'object_creation_expression' and not first(init, 'class_body') and \
@@ -384,7 +388,8 @@ def java_effects(uses, n, obj, method, ref):
         # A successful access moves the entry to the end of this exact
         # LinkedHashMap. A miss (or accessing the last entry) need not.
         # Keep the ordinary lookup evidence independently of this write.
-        uses.send(n, ref, 'write', 'java.util.LinkedHashMap.'+method, False)
+        uses.send(n, ref, 'write', 'java.util.LinkedHashMap.'+method, False,
+                  contract=dict(basis='protocol', role='receiver'))
     name = handle(ref)
     if not name:
         return

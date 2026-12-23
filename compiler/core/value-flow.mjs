@@ -10,6 +10,7 @@ import { resultInputs, markReturnGaps } from './result-inputs.mjs'
 import { composePath, losesRoot, pathOrigins } from './path-origin.mjs'
 import { pathRoles } from './path-roles.mjs'
 import { callbackUses } from './callbacks.mjs'
+import { resultEffects } from './access-contract.mjs'
 import { defaultInputs } from './default-inputs.mjs'
 
 // A value graph and a call graph answer different questions. A function
@@ -406,8 +407,11 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         if (row.requiresMethod && !supported(id,row,'write')) continue
         if (evidence.length>=4096) { truncated = true; break }
         const {kind,from,index,to} = row
-        const selected=(observed && domain || callback) && row.value.result && linkedArguments.has(row) &&
-          project.select(row,callback)
+        // A returned receiver can enter the operation through a helper's
+        // formal as well as through an inline or saved result. Substitute
+        // only at the exact incoming call, before computing the union.
+        const selected=(role==='receiver' || callback) && row.value.result && linkedArguments.has(row) &&
+          project.select(row,callback ? 'callback' : domain ? 'path' : 'receiver')
         const suppliedValue=selected?.value ?? row.value
         const value=pathInputs && input.domain ? {...suppliedValue,resourceKind:input.domain} : suppliedValue
         if (bound.has(row)) for (const origin of bound.get(row)) origins.add(origin)
@@ -631,7 +635,8 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     const [{kind,value,method,direct,alternatives}] = matches
     const guards = useGuards(matches[0])
     if (u.subject.kind==='resource' && kind!=='invoke') continue
-    let flow = follow(value,kind,undefined,method,undefined,direct,alternatives,guards)
+    const read = input=>follow(input,kind,undefined,method,undefined,direct,alternatives,guards)
+    let flow = kind==='receiver' && value.result ? project.receiver(matches[0],read) : read(value)
     // A named property may hold a stored callback. Only if there is no
     // such binding may a linked provider's declared method supply an
     // alternative receiver effect. A spelling alone is never evidence.
@@ -646,11 +651,14 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       u.evidence.inputGaps = flow.inputGaps
       u.evidence.inputGapCount = flow.inputGapCount
       u.evidence.inputGapDigest = flow.digest
-    } else if (flow) u.evidence.flow = flow
+    } else if (flow) u.evidence.flow = resultEffects(flow,matches[0],symbols)
   }
   roles = pathRoles(operations,resolve,point,signature,facts,language,{parameters,slot,linkedArguments})
-  const operationFlow = row=>project.operand(row) ??
-    follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards)
+  function operationFlow(row) {
+    const read = value=>follow(value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards)
+    if (row.value.result && !row.operation.resourceKind) return project.receiver(row,read)
+    return project.operand(row) ?? read(row.value)
+  }
   for (const {row,plugin} of operations) {
     let flow=roles.evaluate(row,operationFlow)
     if (losesRoot(flow.pathRelation)) {

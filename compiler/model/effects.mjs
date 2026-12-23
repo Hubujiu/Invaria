@@ -7,6 +7,7 @@ import { pending } from './projection.mjs'
 import { parameterKey, pathParameter, argumentIndex, transfer, argumentValues, argumentOrigins, matchesArgument } from './arguments.mjs'
 import { composePath, losesRoot, operandEvidence } from '../core/path-origin.mjs'
 import { pathConclusion } from './reasoning.mjs'
+import { excludedFrontiers, exclusionKernel } from './exclusions.mjs'
 import { callSite, branchSite, branchIndex, insideRange, coversGuard, admits, argumentsFor, selectors, branchProof, valueKey } from './branches.mjs'
 
 const resource = s => s?.kind==='state' || s?.kind==='resource'
@@ -37,6 +38,7 @@ function* operationCandidates(p,g,u,args) {
   const matches = id=>matchesArgument(u.evidence.flow,args,g.symbols,id)
   const operand = id=>operandEvidence(u.evidence.flow,id,argumentOrigins(u.evidence.flow,args,g.symbols,id))
   const meta = {...siteOf(u.site),from:u.enclosing,uncertaintyId:u.id,provenance:'candidate',status:u.status,plugin:u.plugin,
+    ...(u.evidence.flow?.contract && {contract:u.evidence.flow.contract}),
     ...(u.evidence.implicit && {implicit:u.evidence.implicit}),
     ...(u.evidence.argumentSite && {argumentSite:u.evidence.argumentSite}),
     ...(u.evidence.flow?.consumption && {consumption:u.evidence.flow.consumption})}
@@ -53,8 +55,9 @@ function* operationCandidates(p,g,u,args) {
   let flow = u.evidence.flow
   if (flow?.parameter && args) flow = {...flow,targets:flow.targets.filter(matches),
     effects:flow.effects?.filter(e=>matches(e.target))}
-  if (kind==='call' && flow?.role==='receiver') for (const {kind,target,method} of flow.effects ?? []) {
-    if (resource(g.symbols.get(target))) yield {...meta,kind,to:target,method}
+  if (kind==='call' && flow?.role==='receiver') for (const {kind,target,method,result} of flow.effects ?? []) {
+    if (resource(g.symbols.get(target))) yield {...meta,kind,to:target,method,
+      ...(result && {implicit:'result-value',contract:{basis:'protocol',role:'receiver',result,method}})}
   }
   // A collection lookup can yield a callable. Keep the original access
   // bound for review and expose an independent hypothetical invocation.
@@ -309,6 +312,7 @@ function boundary(p,{node,gap,u},step) {
     ...(u.evidence.dispatchBlocked && {dispatchBlocked:true}),
     ...(u.localReview && {localReview:u.localReview}),
     ...(coverage.callback && {callback:coverage.callback}),
+    ...(coverage.contract && {contract:coverage.contract}),
     ...(coverage.operand && {operand:coverage.operand}),
     ...(coverage.pathReview && {pathReview:coverage.pathReview}),
     ...(coverage.pathUses && {pathUseCount:coverage.pathUseCount,pathUses:coverage.pathUses}),
@@ -369,7 +373,8 @@ export function effectQuery(p,g,args,page,brief) {
   }
   if (!index.selection || kind!==index.selection.kind || binding!==index.selection.binding) {
     const found = matching(confirmed)
-    index.selection = {kind,binding,found,staticCount:found.filter(hit=>direct.hits.has(hit.key)).length}
+    index.selection = {kind,binding,found,staticCount:found.filter(hit=>direct.hits.has(hit.key)).length,
+      excluded:excludedFrontiers(frontiers,g.symbols,binding,kind)}
   }
   const selection = index.selection
   const counts = {confirmed:selection.found.length,static:selection.staticCount,
@@ -385,6 +390,7 @@ export function effectQuery(p,g,args,page,brief) {
   } else if (view!=='confirmed') rows = index[view]
   const result = page(rows,args)
   const step = e=>({...brief(e),...(e.plugin && {plugin:e.plugin}),...(e.method && {method:e.method}),
+    ...(e.contract && {contract:e.contract}),
     ...(e.implicit && {implicit:e.implicit}),
     ...(e.conditions && {conditions:e.conditions}),
     ...(e.activation && {activation:e.activation}),
@@ -392,17 +398,22 @@ export function effectQuery(p,g,args,page,brief) {
     ...(e.consumption && {consumption:e.consumption}),...(e.argumentSite && {argumentSite:e.argumentSite}),
     ...(e.provenance==='candidate' && {status:e.status,...(e.actor && {actor:e.actor})})})
   result.items = result.items.map(row=>{
-    if (!row.edge) return boundary(p,row,step)
+    if (!row.edge) {
+      const exclusion=selection.excluded?.rows.get(row)
+      return {...boundary(p,row,step),...(exclusion && {exclusion})}
+    }
     const hit = effect(index,row,speculative,step)
     if (view==='deferred') hit.consumption = hit.path.find(e=>e.kind==='consume').consumption
     const {location,slot} = g.symbols.get(hit.binding) ?? {}
     return {...hit,...(location && {location}),...(slot && {slot})}
   })
-  // Existence of a matching confirmed access and completeness of the set are
-  // independent propositions, both invariant under pagination or view changes.
-  const complete = !frontiers.length
+  // Keep the full list of frontiers, including the proof for each one
+  // discharged by a two-part filter. A single failed proof keeps this
+  // question open, independent of the page or the requested view.
+  const complete = !frontiers.length || selection.excluded?.rows.size===frontiers.length
   const staticComplete = complete && !assumptions.length
   return {start,view,...(args.groupBy && {groupBy}),...(binding && {binding}),...(kind && {kind}),counts,complete,staticComplete,
+    ...(selection.excluded && {exclusions:selection.excluded.summary}),
     truncated:!!confirmed.limits.size,...(speculative && {[view+'Truncated']:index[view].clipped || !!index[view].limits.size}),
     truth:counts.confirmed ? 'true' : complete ? 'false':'unknown',
     staticTruth:counts.static ? 'true' : staticComplete ? 'false':'unknown',...result}
@@ -413,4 +424,4 @@ export function effectQuery(p,g,args,page,brief) {
 export const effectKernel = {resource,keyOf,fileOf,operationKey,missingSource,operationTargets,storageUse,callableTarget,isOperation,relationEvidence,callSite,branchSite,branchIndex,insideRange,coversGuard,admits,argumentsFor,branchProof,valueKey,
   selectors,literalMatch,composePath,losesRoot,operandEvidence,argumentOrigins,matchesArgument,activationEvidence,operationCandidates,
   parameterKey,pathParameter,argumentIndex,transfer,argumentValues,executionMatches,alternatives,inDispatch,returnedSteps,walk,
-  ownership,collect,pathTo,boundary,effect,effectQuery}
+  ...exclusionKernel,ownership,collect,pathTo,boundary,effect,effectQuery}

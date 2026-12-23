@@ -30,6 +30,25 @@ class Origin(NamedTuple):
         return self.shape[0]
 
 
+def result_used(call):
+    """A statement, loop update or void expression body can discard a return."""
+    n = call
+    while n.parent.type == 'parenthesized_expression':
+        n = n.parent
+    parent = n.parent
+    if parent.type in ('expression_statement', 'lambda_expression', 'ERROR'):
+        return False
+    if parent.type == 'for_statement':
+        return field(parent, 'condition') == n
+    if parent.type == 'arrow_expression_clause':
+        returns = field(parent.parent, 'returns') or field(parent.parent, 'type')
+        return bool(returns and text(returns) != 'void')
+    if call.type == 'invocation_expression' and parent.type == 'assignment_expression' and \
+            text(field(parent, 'left')) == '_':
+        return False
+    return True
+
+
 def java_owner(cls):
     """Named top-level and member classes only. Local classes need a scope id."""
     names = []
@@ -165,3 +184,27 @@ def collection_effect(category, method, call):
         arities = (1,)
     if sum('comment' not in a.type for a in field(call, 'arguments').named_children) in arities:
         return 'read' if method in reads else 'write'
+
+
+def collection_result(shape, method, args, scope):
+    """Called only after matching the receiver family and the method arity."""
+    if shape[0] == 'map':
+        if method in ('put', 'putIfAbsent'):
+            return 'previous'
+        if method in ('remove', 'replace'):
+            return 'previous' if len(args) == (1 if method == 'remove' else 2) else 'membership'
+    elif shape[0] == 'list' and method == 'set':
+        return 'previous'
+    elif shape == ('collection', 'set') and method == 'add':
+        return 'membership'
+    elif method == 'remove':
+        if shape[0] == 'list':
+            # List.remove(int) and List.remove(Object) return different
+            # information. Leave untyped overloads undecided.
+            from package_java_overloads import argument_shape
+            arg = argument_shape(scope, args[0])
+            if not arg:
+                return
+            if arg.kind in ('int', 'char', 'short', 'byte'):
+                return 'previous'
+        return 'membership'

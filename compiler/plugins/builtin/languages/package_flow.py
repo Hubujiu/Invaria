@@ -219,7 +219,8 @@ class Transfers:
             if choices is None:
                 continue
             origin = self.fields.operand(arg) if value else None
-            proof = {}
+            proof = self.fields.producer_site(origin) if origin and not choices and value.get('result') and \
+                origin.value == value and fields.get('to') and not fields.get('declared') else {}
             if not self.java and origin and fields.get('to') and not fields.get('declared'):
                 files = self.fields.go.files
                 if files.escaped_input(self.fields, arg, origin):

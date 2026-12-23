@@ -30,10 +30,15 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
       ordinal.set(edge,n)
     }
   }
-  function select(row,callback=false) {
-    const anchor=row.operation?.argumentSite ?? row.callback?.argumentSite
-    const at=row.producerSite ?? anchor
-    if (!row.value.result || row.alternatives || !at && !callback) return
+  function select(row,mode='path') {
+    const receiver=mode==='receiver', callback=mode==='callback', path=mode==='path'
+    const operand=row.operation?.argumentSite ?? row.callback?.argumentSite
+    // A method and its receiver can start at the same position. The method
+    // itself is never proof of a producer. Only an explicit lexical origin
+    // can connect an ordinary receiver to an earlier call.
+    const anchor=operand ?? (receiver && row.kind==='receiver' ? row : undefined)
+    const at=row.producerSite ?? operand
+    if (!row.value.result || row.alternatives || !at && path) return
     const owner=resolve(row.value.result,row.value.imported)
     if (!results.get(owner)?.some(r=>r.singleReturn)) return
     if (!at) return {gap:{...siteOf(row),from:row.from,owner,kind:'result'}}
@@ -73,20 +78,20 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
       let inputs=actuals.get(point(call))?.filter(arg=>arg.to===to &&
         (arg.index===formal.index || formal.keyword && arg.index===formal.keyword))
       // Omission requires the independently linked call shape. Otherwise
-      // only an explicit function can rule out a default callback here.
+      // only a known input can rule out substitution of the default.
       if (fallback!==undefined) {
-        if (!callback || !fallback) return
+        if (path || !fallback) return
         if (!inputs?.length && omitted(formal,to,call)) inputs=[fallback]
         const source=inputs?.[0]?.value
-        if (!source?.symbol || source.declared ||
-            symbols.get(resolve(source.symbol,source.imported))?.kind!=='function') return
+        const target=source?.symbol && !source.declared && symbols.get(resolve(source.symbol,source.imported))
+        if (callback ? target?.kind!=='function' : target?.valueKind!=='collection') return
       }
       if (!inputs?.length) {
         // The invocation is exact but the supplied value has no named
         // transfer (e.g. a literal or a spread). A sibling invocation's
         // named root cannot supply this argument.
         const resourceKind=pathKind(value.resourceKind,formal.resourceKind)
-        if (resourceKind || callback) missing={
+        if (resourceKind || !path) missing={
           gap:{...siteOf(call),from,owner:to,kind:'argument',index:formal.index},
           value:{literal:true,resourceKind},steps,extra:unique([...providers,row.from]),
           stamp:[...stamp,[from,to,ordinal.get(call),output,formal.index,'unbound']]
@@ -99,8 +104,8 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
       // Reusing the same helper is safe at a different call site. Returning
       // through this exact invocation a second time is a cycle.
       const inner=arg.value.result && resolve(arg.value.result,arg.value.imported)
-      const nested=arg.value.result && (!callback || results.get(inner)?.some(r=>r.singleReturn))
-      if (callback && nested && !arg.producerSite) {
+      const nested=arg.value.result && (path || results.get(inner)?.some(r=>r.singleReturn))
+      if (!path && nested && !arg.producerSite) {
         missing={gap:{...siteOf(arg),from,owner:inner,kind:'result'}}
         return
       }
@@ -108,7 +113,7 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
       if (!source) return
       // Preserve the original selector (including a Map key), or let
       // ordinary invocation flow inspect this exact factory's return.
-      const lookup=callback && (source.registry ?? source.result)
+      const lookup=!path && (source.registry ?? source.result)
       const id=resolve(source.symbol ?? source.owner ?? lookup,source.imported)
       if (!symbols.has(id) || !source.symbol && !lookup && !(source.stable && source.owner===from)) return
       const resourceKind=pathKind(value.resourceKind,pathKind(formal.resourceKind,source.resourceKind))
@@ -123,7 +128,7 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
     if (missing) return missing
     // A callback can keep the exact function or stable formal returned by
     // an identity helper. Path projections and invocation are independent.
-    if (callback ? !value || value.resourceKind : !value?.resourceKind) return
+    if (path ? !value?.resourceKind : !value || value.resourceKind) return
     const extra=unique([...providers,row.from])
     return {value,steps,extra,stamp}
   }
@@ -139,32 +144,35 @@ export function resultInputs({calls,parameters,results,symbols,linkedArguments,s
     }
     return projected(follow(match.value,'receiver',row.operation),match)
   }
-  function callback(row,read) {
-    const match=select(row,true)
+  function returned(row,read,role) {
+    const receiver=role==='receiver'
+    const match=select(row,receiver ? 'receiver' : 'callback')
     if (!match) return read(row.value)
-    if (!match.gap) return projected(read(match.value),match)
+    if (!match.gap) return projected(read(match.value),match,true)
     // A missing actual at a witnessed invocation cannot inherit a target.
     // If even the producing invocation was unavailable (e.g. a value
     // saved outside this lexical scope), keep only open alternatives.
     const {gap,steps=[],extra=unique([gap.from,gap.owner]),stamp}=match
     const flow=match.value ? undefined : read(row.value)
-    return {...(flow || {role:'invoke',open:true,targets:[],origins:extra,steps}),
+    return {...(flow || {role,open:true,targets:[],origins:extra,steps}),
       inputGaps:[gap,...(flow?.inputGaps ?? [])].slice(0,16),inputGapCount:1+(flow?.inputGapCount ?? 0),
-      ...(flow?.targets.length && {unboundInputs:true}),
-      digest:digest([flow?.digest,'missing-callback-producer',gap.kind,stamp,extra.map(signature)])}
+      ...((receiver || flow?.targets.length) && {unboundInputs:true}),
+      digest:digest([flow?.digest,receiver ? 'missing-receiver-producer' : 'missing-callback-producer',
+        gap.kind,stamp,extra.map(signature)])}
   }
-  function projected(flow,match) {
+  function projected(flow,match,keepPreview=false) {
     if (!flow) return
     const {steps,extra,stamp}=match
     const origins=unique([...flow.origins,...extra])
     const overflow=origins.length>128 || flow.truncated || steps.length+flow.steps.length>64
-    if (overflow && flow.role!=='invoke') return
+    if (overflow && !keepPreview) return
     return {...flow,steps:[...steps,...flow.steps].slice(0,64),origins:origins.slice(0,128),
       ...(overflow && {truncated:true,unboundInputs:true}),
       ...(match.gap && {inputGaps:[match.gap],inputGapCount:1,unboundInputs:true}),
       digest:digest([flow.digest,'projected-result',stamp,extra.map(signature)])}
   }
-  return {operand,callback,select}
+  return {operand,select,callback:(row,read)=>returned(row,read,'invoke'),
+    receiver:(row,read)=>returned(row,read,'receiver')}
 }
 
 // A lexer need not know if a returned expression competes with an

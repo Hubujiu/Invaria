@@ -62,7 +62,15 @@ const flowValue = {oneOf:[
 ]}
 const transfer = choice('argument','default','store','result','invoke','receiver','decorate','replace')
 const transferFields = {...point,from:string,kind:transfer,to:string,index:{anyOf:[slot,string]},declared:boolean}
+// An operand is distinct from the object that implements the operation.
+// A result denotes a consumed observation of pre-mutation state. It is
+// never inferred from the spelling of a method by the host.
+const resultKind = choice('previous','membership')
+const accessContract = object({
+  basis:choice('field','index','intrinsic','protocol'),role:choice('receiver','source','destination'),result:resultKind
+},['basis','role'])
 const valueOperation = object({kind:choice('read','write'),method:string,certainty:choice('direct','open'),
+  contract:accessContract,
   previous:object({...point,expression:{...string,maxLength:360}},[...Object.keys(point),'expression']),
   expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,
   resourceKind:choice('file','directory','path'),operand,transfersEntry:{const:true}},['kind','method','certainty'])
@@ -76,7 +84,7 @@ const callbackUse = object({
   receiver:{oneOf:[object({symbol:string,imported:{const:true}},['symbol']),object({protocol:string},['protocol'])]}
 },['method','argumentSite','receiver'])
 const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,method:string,
-  callback:callbackUse,
+  callback:callbackUse,resultUsed:{const:true},
   memberView:choice('type','instance','own','project'),
   baseDepth:{...integer,maximum:12},
   consumerProtocol:object({protocol:string,member:string},['protocol','member']),
@@ -98,6 +106,7 @@ const flow = object({
   activation:{...list(object({...point,from:string,to:string,conditional:{const:true}},
     [...Object.keys(point),'from','to'])),minItems:1,maxItems:64},
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
+  contract:object({...accessContract.properties,method:string},['basis','role','method']),
   callback:object({protocol:string,method:string,index:slot,receiver:string,call:object(point,Object.keys(point))},
     ['protocol','method','index','call']),
   consumption:choice(...resumptions,'any','await'),resourceKind,operand,pathRelation,
@@ -108,7 +117,7 @@ const flow = object({
   parameter:object({owner:string,index:transferFields.index,resourceKind},['owner','index']),unboundInputs:{const:true},
   argumentOrigins:{...list(string),uniqueItems:true,minItems:1,maxItems:128},
   inputGaps,inputGapCount:integer,
-  effects:{...list(object({kind:choice('read','write'),target:string,method:string},['kind','target','method'])),maxItems:128},
+  effects:{...list(object({kind:choice('read','write'),target:string,method:string,result:resultKind},['kind','target','method'])),maxItems:128},
   targets:{...list(string),uniqueItems:true,maxItems:64},
   origins:{...list(string),uniqueItems:true,maxItems:128},steps:{...list(flowStep),maxItems:64}
 },['role','open','digest','targets','origins','steps'])
@@ -134,7 +143,7 @@ const evidence = fields({
   candidates: { ...list(candidate), uniqueItems: true, maxItems: 16 },
   dispatchWindows:{...list(dispatchWindow),minItems:1,maxItems:16},dispatchBlocked:{const:true},
   dispatchGuards,dispatchInvalidated:{...list(string),minItems:1,maxItems:16,uniqueItems:true},
-  flow,missingLinkKey:string,argumentSite:Site,implicit:{const:'previous-value'},update:string,
+  flow,missingLinkKey:string,argumentSite:Site,implicit:choice('previous-value','result-value'),update:string,
   inputGaps,inputGapCount:integer,inputGapDigest:sha,
   symbolHints:list(object({provider:string,symbolId:string},['provider','symbolId'])),
   candidateSetClosed: boolean, origin: Site, spelling: Site, expansionDigest:sha, setDigest: sha, candidateCount:{type:'integer',minimum:0}
@@ -192,7 +201,7 @@ const located = (extra, required = Object.keys(extra)) =>
 // A field whose storage cannot be bound remains visible with a null target.
 // These optional descriptors are evidence, never additional accesses.
 const nullableName = {anyOf:[string,{type:'null'}]}
-const operations = {...list(object({method:string,kind:choice('read','write'),invokes:slot},['method','kind'])),uniqueItems:true}
+const operations = {...list(object({method:string,kind:choice('read','write'),invokes:slot,result:resultKind},['method','kind'])),uniqueItems:true}
 const resourceDetails = {
   location:object({kind:resourceKind,via:string},['kind','via']),
   fileFields:list(object({name:string,storage:nullableName,incomplete:boolean},['name','storage'])),
@@ -217,7 +226,8 @@ export const SymbolFact = located({
 }, ['id','name','kind','end'])
 export const Resource = located({id:string,name:string,kind:string,...resourceDetails},['id','name','kind'])
 export const Call = located({ from: string, to: string })
-export const Access = located({ from: string, binding: string, kind: choice('read','write'), argumentSite:Site,operand,
+export const Access = located({ from: string, binding: string, kind: choice('read','write'), argumentSite:Site,operand,contract:accessContract,
+  resultUsed:{const:true},
   previous:object(point,Object.keys(point)) },['from','binding','kind'])
 const tuple = (...items)=>({type:'array',items,minItems:items.length,maxItems:items.length})
 const memberPath = list({type:'string'})
@@ -231,8 +241,9 @@ export const Anchor = located({
 const common = {
   calls: list(Call), accesses: list(Access), references: list(located({ from:string, to:string })),
   uncertainties: list(Uncertainty), parseErrors: list(ParseError),
-  providers: list(located({ key:string, id:string, operations },['key','id'])),
-  consumers: list(located({ key:string, from:string, requiresOperation:boolean },['key','from']))
+  providers: list(located({ key:string, id:string, operations, protocol:string },['key','id'])),
+  consumers: list(located({ key:string, from:string, requiresOperation:boolean, resultUsed:{const:true},
+    operationProtocols:{...list(string),minItems:1,maxItems:32,uniqueItems:true} },['key','from']))
 }
 export const LanguageIR = object({
   ...common, symbols: list(SymbolFact), imports: list(located({ target:string, names:list(string) })),

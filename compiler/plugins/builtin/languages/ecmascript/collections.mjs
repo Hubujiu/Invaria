@@ -12,6 +12,29 @@ const effects = new Map([...protocols.values()].flat().map(method=>
   [method,['get','has'].includes(method) ? 'read' : 'write']))
 const traversals = new Set(['forEach','every','some','find','findIndex','filter','map','reduce','reduceRight'])
 const invokes = method=>traversals.has(method) || method==='sort'
+// Only a consumed result can attest to observing the value or presence of
+// an entry. A fluent return and a size after insertion are different.
+const returned = new Map([['pop','previous'],['shift','previous'],['splice','previous'],['delete','membership']])
+
+export function resultUse(ts,ast,node,method) {
+  if (!returned.has(method) || !ts.isCallExpression(node)) return
+  if (method==='splice' && node.arguments[1] && ast.literal(node.arguments[1])===0) return
+  for (let n=ast.outer(node);n.parent;) {
+    const p=n.parent
+    if (ts.isExpressionStatement(p) || ts.isVoidExpression(p) ||
+        ts.isForStatement(p) && (p.initializer===n || p.incrementor===n)) return
+    if (ts.isConditionalExpression(p) && p.condition!==n) { n=ast.outer(p); continue }
+    if (ts.isBinaryExpression(p)) {
+      const k=p.operatorToken.kind
+      if (k===ts.SyntaxKind.CommaToken && p.left===n) return
+      if (p.right===n && [ts.SyntaxKind.CommaToken,ts.SyntaxKind.BarBarToken,
+        ts.SyntaxKind.AmpersandAmpersandToken,ts.SyntaxKind.QuestionQuestionToken].includes(k)) {
+        n=ast.outer(p); continue
+      }
+    }
+    return {resultUsed:true}
+  }
+}
 const array = new Map([
   ...[...traversals].map(name=>[name,'read']),
   ...['at','includes','indexOf','lastIndexOf','slice','join','entries','keys','values'].map(name=>[name,'read']),
@@ -48,7 +71,8 @@ export function operationsFor(ast,protocol,replaced) {
   // iterator alone never establishes a static read of a module-level map.
   if (protocol==='Map' || protocol==='Set') names.push('keys','values','entries','forEach')
   return names.filter(method=>!replaced(method) && !ast.writes.replaced('prototype:'+protocol,method))
-    .map(method=>({method,kind:effects.get(method) ?? array.get(method),...(invokes(method) && {invokes:0})}))
+    .map(method=>({method,kind:effects.get(method) ?? array.get(method),...(invokes(method) && {invokes:0}),
+      ...(returned.has(method) && {result:returned.get(method)})}))
 }
 
 // A read or mutation and a conditional callback are independent effects.

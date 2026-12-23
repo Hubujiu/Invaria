@@ -7,6 +7,7 @@ import { accountsForOperation, needsHuman } from './approval.mjs'
 import { callableTarget } from './relations.mjs'
 import { activationEvidence } from './activation.mjs'
 import { operandEvidence } from './path-origin.mjs'
+import { reviewedContract } from './access-contract.mjs'
 import { withReview } from './review-files.mjs'
 
 export { targets } from './facts.mjs'
@@ -100,7 +101,7 @@ export function overlay(facts,resolutions,symbols,context) {
     if (access.previous) {
       const {previous,...write} = access
       accesses.push({...write,...previous,kind:'read',implicit:'previous-value'})
-    }
+    } else if (access.contract?.result) accesses.push({...access,kind:'read',implicit:'result-value'})
     accesses.push(access)
   }
   const uncertainties = facts.uncertainties.map(u => {
@@ -112,6 +113,7 @@ export function overlay(facts,resolutions,symbols,context) {
       for (const c of decision.supplementalFacts.calls ?? [])
         calls.push({...c,...meta,...activationEvidence(u,c.to)})
       for (const a of decision.supplementalFacts.accesses ?? []) accesses.push({...a,...meta,
+        ...reviewedContract(u.evidence.flow,a),
         ...(u.evidence.argumentSite && {argumentSite:u.evidence.argumentSite}),
         ...operandEvidence(u.evidence.flow,a.binding),
         ...(u.evidence.implicit && a.kind==='read' && {implicit:u.evidence.implicit})})

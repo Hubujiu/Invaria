@@ -8,7 +8,7 @@ import { commonExports } from './commonjs.mjs'
 import { transfers } from './flow.mjs'
 import { propertyDispatch } from './accessors.mjs'
 import { instanceFields, privateName } from './fields.mjs'
-import { containerType, collectionMethods, replacements } from './collections.mjs'
+import { containerType, collectionMethods, replacements, resultUse } from './collections.mjs'
 import { propertyWrites } from './writes.mjs'
 import { filesystem } from './filesystem.mjs'
 import { capturedContainers } from './captures.mjs'
@@ -262,7 +262,7 @@ function analyze(file,{ts,program,checker},paths,options) {
   }
 
   function edge(n,from,ref,kind,method) {
-    const site = { ...location(n),from }
+    const site = { ...location(n),from,...resultUse(ts,ast,n,method) }
     if (kind==='call') branches.call(n,from,ref.target,!!ref.targetFile)
     if (ref.targetFile) {
       ir.consumers.push({ ...site,key:'source:' + ref.target,targetFile:ref.targetFile,kind,

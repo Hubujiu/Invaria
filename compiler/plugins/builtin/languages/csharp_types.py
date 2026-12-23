@@ -74,6 +74,11 @@ LIST_SIGNATURES = {
     ('CopyTo', 2): ('array', 'arrayIndex'),
     ('CopyTo', 4): ('index', 'array', 'arrayIndex', 'count'),
 }
+BULK_SIGNATURES = {
+    'AddRange': ('collection',), 'InsertRange': ('index', 'collection'),
+    'ExceptWith': ('other',), 'IntersectWith': ('other',),
+    'UnionWith': ('other',), 'SymmetricExceptWith': ('other',)
+}
 
 
 class Shape(NamedTuple):
@@ -378,3 +383,34 @@ def collection_effect(shape, method, count):
             return 'write'
     if category == 'set' and count == 1 and method in ('ExceptWith', 'IntersectWith', 'UnionWith', 'SymmetricExceptWith'):
         return 'write'
+
+
+def collection_result(shape, method, args, values):
+    """After matching a write signature, distinguish previous values from presence tests."""
+    if method in ('Pop', 'Dequeue'):
+        return 'previous'
+    if method in ('TryPop', 'TryDequeue'):
+        names = ('result',)
+    elif shape.category.endswith('map'):
+        names = {'TryAdd': ('key', 'value'), 'TryUpdate': ('key', 'newValue', 'comparisonValue'),
+                 'TryRemove': ('key', 'value'), 'Remove': ('key', 'value')}.get(method)
+        if not names:
+            return
+        names = names[:len(args)]
+    elif method == 'Remove' or method == 'Add' and shape.category == 'set':
+        names = ('item',)
+    else:
+        return
+    order = positions(names, args)
+    if not order:
+        return
+    for i, arg, value in zip(order, args, values):
+        name = names[i]
+        if name == 'result' or name == 'value' and method in ('Remove', 'TryRemove'):
+            if not any(c.type == 'out' for c in arg.children):
+                return
+        else:
+            expected = shape.arguments[0] if name == 'key' else shape.element
+            if by_reference(arg) or incompatible_scalar(expected, value.shape):
+                return
+    return 'membership'

@@ -1,10 +1,23 @@
 """Produce syntax facts about first-class values without executing them."""
 import ast
 from hashlib import sha256
-from .locations import Uses
+from .locations import Uses, returned
 from .return_guards import returning
 from . import branches, paths
 from .bindings import binding, origin
+
+
+def discarded_results(tree):
+    """A condition is evaluated even when the whole expression is discarded."""
+    pending = [stmt.value for stmt in ast.walk(tree) if isinstance(stmt,ast.Expr)]
+    while pending:
+        node = pending.pop()
+        if isinstance(node,ast.Call):
+            yield node
+        elif isinstance(node,ast.IfExp):
+            pending.extend((node.body,node.orelse))
+        elif isinstance(node,ast.BoolOp):
+            pending.append(node.values[-1])
 
 
 def key(node):
@@ -93,6 +106,8 @@ class Transfers:
 
     def emit(self, n, kind, value, **extra):
         if value:
+            if extra.get('method') in returned and n not in self.discarded:
+                extra['resultUsed'] = True
             if kind in ('invoke','receiver') or kind=='argument' and extra.get('declared'):
                 expr = self.scope.scope.src.expr(n)[:360]
                 extra['expressionHash'] = sha256(expr.encode()).hexdigest()
@@ -327,7 +342,7 @@ class Transfers:
         if not self.uses.call(n) and not target and isinstance(n.func, ast.Attribute):
             base = self.value(n.func.value)
             if base and ('owner' in base or base.get('imported') or 'result' in base):
-                self.emit(n, 'receiver', base, method=n.func.attr)
+                self.emit(n, 'receiver', base, method=n.func.attr, **self.producer(n.func.value,base))
         if target and target.get('declared') and 'symbol' in target:
             implementation = self.implementation(n.func)
             if implementation and implementation[0] == target['symbol']:
