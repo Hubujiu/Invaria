@@ -60,10 +60,19 @@ export function accountsForOperation(u,status,extra,symbols) {
   if (status!=='resolved' || u.subject.kind!=='access' || flow?.role!=='receiver') return true
   const effect = u.subject.effectBound
   if (!['may-read','may-write'].includes(effect)) return true
-  const kinds = new Set(flow.targets.map(id=>locationKind(symbols.get(id))).filter(Boolean))
+  const receivers = flow.targets.map(id=>symbols.get(id))
+  const kinds = new Set(receivers.map(locationKind).filter(Boolean))
   if (!kinds.size && flow.resourceKind) kinds.add(flow.resourceKind)
-  return extra.accesses?.some(a=>'may-'+a.kind===effect &&
-    (!kinds.size || kinds.has(locationKind(symbols.get(a.binding))))) ?? false
+  // A known memory operation cannot be satisfied by file I/O alone. An
+  // unknown alias, a provisional slot or an incomplete search cannot make
+  // that distinction. A shortened evidence preview still has all targets.
+  const memoryOnly = !kinds.size && receivers.length>0 && (!flow.truncated || flow.previewOnly) &&
+    receivers.every(s=>s?.kind==='state' && !s.slot?.provisional && ['value','collection'].includes(s.slot?.kind))
+  return extra.accesses?.some(a=>{
+    if ('may-'+a.kind!==effect) return false
+    const kind = locationKind(symbols.get(a.binding))
+    return kinds.size ? kinds.has(kind) : !memoryOnly || !kind
+  }) ?? false
 }
 
 export function checkCompletion(u,status,extra,symbols) {
