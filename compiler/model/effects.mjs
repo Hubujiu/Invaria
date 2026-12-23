@@ -308,6 +308,7 @@ function boundary(p,{node,gap,u},step) {
   const coverage = u.evidence.flow ?? u.evidence
   return {id,status,action,scope,kind,...siteOf(u.site),from:u.enclosing,effectBound:subject.effectBound,path,
     ...(coverage.operand && {operand:coverage.operand}),
+    ...(coverage.pathUses && {pathUseCount:coverage.pathUseCount,pathUses:coverage.pathUses}),
     ...(coverage.paths && {paths:coverage.paths}),...(coverage.pathRelation && {pathRelation:coverage.pathRelation}),
     ...(coverage.inputGapCount && {inputGapCount:coverage.inputGapCount,inputGaps:coverage.inputGaps}),
     ...(coverage.unboundInputs && {unboundInputs:true}),

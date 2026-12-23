@@ -129,12 +129,12 @@ export function contextReader(facts,store) {
     if (evidence.flow) {
       // An argument or registration can be several calls away. Include its
       // origin, without reading a previous vote or inferring an execution.
-      const {targets,origins,steps,truncated} = evidence.flow
-      if (truncated) context.truncated = true
+      const {targets,origins,steps,truncated,pathUses=[],pathUseCount} = evidence.flow
+      if (truncated || pathUses.length<pathUseCount) context.truncated = true
       for (const key of targets) add(key,'flow-target')
       for (const key of origins) add(key,'flow-origin')
       const seen = new Set()
-      for (const step of steps) if (step.from===step.file+'#<module>') {
+      for (const step of [...steps,...pathUses]) if (step.from===step.file+'#<module>') {
         const key = JSON.stringify([step.file,step.line,step.end])
         if (seen.has(key)) continue
         seen.add(key)

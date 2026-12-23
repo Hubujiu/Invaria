@@ -79,6 +79,13 @@ function flowEvidence(u,compact) {
   if (gaps) body.append(gaps)
   if (flow.operand) {
     body.append(operandLine(flow.operand,flow.pathRelation && [flow.pathRelation]))
+    if (flow.pathUses) {
+      body.append(tag('路径类型依据 · '+flow.pathUseCount))
+      if (!compact) body.append(evidenceList(flow.pathUses,s=>el('div','wrap',
+        tag(s.object==='directory'?'目录用法':'文件用法'),el('small','mono',s.method),siteLink(s,false,true))))
+      if (flow.pathUseCount>flow.pathUses.length) body.append(tag('仅展示部分依据','amber'))
+      if (flow.unboundInputs && !flow.inputGaps) body.append(tag('输入或类型无法唯一确定','amber'))
+    }
     if (!compact && flow.paths?.length) body.append(
       el('p','subtle','路径关系只说明代码中的构造方式。实际位置还取决于运行时参数和文件系统。'),
       evidenceList(flow.paths,p=>el('div','wrap',pathLabel(p.relation),el('small','mono',p.target))))
