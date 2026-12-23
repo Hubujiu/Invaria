@@ -1,6 +1,7 @@
 // Second blind annotations have independent names and evidence ranges. Only
 // the identity, denominator, positions and shape must agree, not the verdict.
 import assert from 'node:assert/strict'
+import {existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
 import {inputOptions,manifestReader,sources} from '../sources.mjs'
@@ -41,13 +42,37 @@ export function references(data=here,resourcesOnly=false) {
 
 export function verify(root,data=here,resourcesOnly=false) {
   let count = 0
-  for (const {project,group,second,sites,locations} of references(data,resourcesOnly)) {
+  const folder = join(data,'audit')
+  const extra = existsSync(folder) && manifestReader(folder)('locations.json')
+  const catalog = references(data,resourcesOnly)
+  if (extra) assert.equal(extra.length,catalog.length)
+  for (const [i,{project,group,second,sites,locations}] of catalog.entries()) {
     const files = sources(project,root)
     const lines = Object.fromEntries(Object.entries(files).map(([k,v])=>[k,v.replace(/\n$/,'').split(/\r?\n/)]))
     function range({file,line,end=line}) {
       assert(Object.hasOwn(lines,file),file)
       assert(Number.isInteger(line) && line>=1 && Number.isInteger(end) && line<=end && end<=lines[file].length,
         file+':'+line+'-'+end)
+    }
+    // A third, location-only reading can check the scored bindings. It
+    // cannot enlarge the frozen target set or change any outcome.
+    if (extra) {
+      const {repo,rev,resources}=extra[i]
+      assert.deepEqual([repo,rev],[project.repo,project.rev])
+      assert.deepEqual(Object.keys(resources).sort(),Object.keys(locations).sort())
+      for (const [name,resource] of Object.entries(resources)) {
+        for (const entry of [...resource.declarations,...resource.proxy ?? []]) {
+          range(entry)
+          const {file,line,column,member}=entry
+          assert(member && Number.isInteger(column) && column>0 && entry.reason.trim())
+          assert(lines[file][line-1].startsWith(member,column-1),file+':'+line+':'+column)
+        }
+        for (const {file,line,member,owner} of locations[name].declarations) {
+          const matches=resource.declarations.filter(d=>d.file===file && d.line===line &&
+            d.member===member && d.owner===owner)
+          assert.equal(matches.length,1,repo+' '+name+' '+member)
+        }
+      }
     }
     for (const item of Object.values(locations ?? {})) {
       assert(item.declarations.length && item.limitations.trim())

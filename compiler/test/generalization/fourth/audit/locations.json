@@ -1,0 +1,591 @@
+[
+  {
+    "repo": "microsoft/tsyringe",
+    "rev": "78222334f49265ea2874fac2c73284345c1124d9",
+    "resources": {
+      "service_registrations": {
+        "declarations": [
+          {
+            "file": "src/dependency-container.ts",
+            "line": 47,
+            "column": 11,
+            "owner": "InternalDependencyContainer",
+            "member": "_registry",
+            "reason": "此实例字段专门持有服务登记表。第 138 行按令牌登记提供者与选项，第 408–419 行遍历并更新登记项，第 426–449 行可将登记项带入子容器。"
+          },
+          {
+            "file": "src/registry-base.ts",
+            "line": 4,
+            "column": 13,
+            "owner": "RegistryBase",
+            "member": "_registryMap",
+            "reason": "src/registry.ts 第 4 行将基类的元素类型定为 Registration。基类第 10–18、21–27、39–42 行以令牌为键，在这个映射中保存和查找登记项数组。"
+          },
+          {
+            "file": "src/dependency-container.ts",
+            "line": 36,
+            "column": 3,
+            "owner": "Registration",
+            "member": "provider",
+            "reason": "第 138 行将提供者放入登记项。第 320–341 行依据该项中的提供者取值、解析令牌、构造实例或调用工厂。"
+          },
+          {
+            "file": "src/dependency-container.ts",
+            "line": 37,
+            "column": 3,
+            "owner": "Registration",
+            "member": "options",
+            "reason": "第 138 行同时保存登记选项。第 306、312–316、440–444 行使用登记项的生命周期决定复用或复制方式。"
+          },
+          {
+            "file": "src/dependency-container.ts",
+            "line": 38,
+            "column": 3,
+            "owner": "Registration",
+            "member": "instance",
+            "reason": "这是登记项自身可选的实例槽。第 323–337 行在复用实例的分支取用或填充它，第 416 行把它置为 undefined。"
+          }
+        ],
+        "proxy": [
+          {
+            "file": "src/dependency-container.ts",
+            "line": 52,
+            "column": 30,
+            "owner": "InternalDependencyContainer",
+            "member": "parent",
+            "reason": "构造器参数属性保存父容器引用。第 426 行创建子容器时传入当前容器，第 493–515 行可沿此引用回到父容器查询。它本身只标明容器关系。"
+          }
+        ],
+        "limitations": "只认本容器或父子容器的服务登记表及所存登记项。Registration 的三项须绑定到实际表项。src/interceptors.ts 第 18–29 行另用同一基类，不能单凭基类字段判为服务登记。排除提供者所返回对象的内部数据、类型信息、单次解析缓存和释放集合。"
+      },
+      "disposable_instances": {
+        "declarations": [
+          {
+            "file": "src/dependency-container.ts",
+            "line": 50,
+            "column": 11,
+            "owner": "InternalDependencyContainer",
+            "member": "disposables",
+            "reason": "每个容器创建独立的 Set。第 544–546 行将通过检查的实例放入此集合，第 482–488 行逐个取得其中的实例并调用释放方法。"
+          }
+        ],
+        "limitations": "只定位待释放实例的成员关系。第 49 行的 disposed 标志、第 481 行的异步结果数组、登记项实例和被释放对象的内部状态另计。第 478–491 行未显式清空集合。"
+      }
+    }
+  },
+  {
+    "repo": "jstedfast/MimeKit",
+    "rev": "2d2ae2cc1a1ea37af8b97fe552e61b29385e85ec",
+    "resources": {
+      "mail_attachments": {
+        "declarations": [
+          {
+            "file": "MimeKit/AttachmentCollection.cs",
+            "line": 52,
+            "column": 29,
+            "owner": "AttachmentCollection",
+            "member": "attachments",
+            "reason": "第 66 行建立有序的 MimeEntity 列表，第 76 行的构造器也委托到这里。第 90、124、133 行在同一列表取长度、按位置取值及替换，第 833、951、989 行追加、插入及移除成员。"
+          }
+        ],
+        "limitations": "只定位集合内的实体及顺序。readonly 限定列表引用，列表内容仍可变。第 53 行的关联模式、单个附件的内容与属性、外部文件和输入流均排除。索引器只用来佐证位置。"
+      }
+    }
+  },
+  {
+    "repo": "pytransitions/transitions",
+    "rev": "bd42b38f3627e6bca7274fb4d9af2e105f75da7c",
+    "resources": {
+      "state_definitions": {
+        "declarations": [
+          {
+            "file": "transitions/core.py",
+            "line": 583,
+            "column": 14,
+            "owner": "Machine",
+            "member": "states",
+            "reason": "构造器为状态定义建立有序字典。第 839–849 行按状态名登记 State，第 763–767 行检查名称并返回对应定义。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 109,
+            "column": 14,
+            "owner": "State",
+            "member": "_name",
+            "reason": "状态定义保存原始名称或枚举。第 116–125 行由它提供名称和值，第 849 行以该名称为登记键。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 110,
+            "column": 14,
+            "owner": "State",
+            "member": "final",
+            "reason": "状态定义保存终态标志。第 288–291 行从状态表取得目标定义后按此标志决定是否触发终态回调。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 111,
+            "column": 14,
+            "owner": "State",
+            "member": "ignore_invalid_triggers",
+            "reason": "每个状态可有独立的无效触发处理设置。第 944–946 行优先采用查得的状态定义上的值，缺省时才回退到机器设置。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 112,
+            "column": 14,
+            "owner": "State",
+            "member": "on_enter",
+            "reason": "此列表记录进入该状态时调用的回调。第 130 行使用列表，第 92、884–888、146–147 行表明注册状态可以追加进入回调。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 113,
+            "column": 14,
+            "owner": "State",
+            "member": "on_exit",
+            "reason": "此列表记录离开该状态时调用的回调。第 136 行使用列表，第 92、884–888、146–147 行表明注册状态可以追加退出回调。"
+          }
+        ],
+        "proxy": [
+          {
+            "file": "transitions/core.py",
+            "line": 376,
+            "column": 14,
+            "owner": "Event",
+            "member": "machine",
+            "reason": "第 996 行新建事件时传入所属机器。第 417 行经该引用调用 get_model_state，由第 790、763–767 行回到状态定义表。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 339,
+            "column": 14,
+            "owner": "EventData",
+            "member": "machine",
+            "reason": "第 401 行把机器交给本次事件上下文。第 285–288、355 行经该引用查状态。上下文本身只在处理本次事件时使用。"
+          }
+        ],
+        "limitations": "State 的成员只有在绑定到该机器已登记的定义时才属于目标。回调列表只包括登记的引用，不延伸到回调内部。排除未登记的 State、模型当前值、机器级默认设置和待处理队列。"
+      },
+      "transition_events": {
+        "declarations": [
+          {
+            "file": "transitions/core.py",
+            "line": 584,
+            "column": 14,
+            "owner": "Machine",
+            "member": "events",
+            "reason": "此有序字典以触发名为键。第 995–998 行登记事件，第 1017–1019 行把转移交给同一事件，第 1160 行移除没有剩余转移的事件。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 377,
+            "column": 14,
+            "owner": "Event",
+            "member": "transitions",
+            "reason": "每个事件以来源为键持有转移列表。第 385 行按来源追加，第 441 行按当前状态名枚举。第 1155 行筛选后替换同一属性。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 375,
+            "column": 14,
+            "owner": "Event",
+            "member": "name",
+            "reason": "第 996 行以触发名构造登记事件，并用同一名称作字典键。第 449 行在报告触发无效时取用此名称。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 236,
+            "column": 14,
+            "owner": "Transition",
+            "member": "source",
+            "reason": "第 385 行依据转移定义的来源选择分组。第 1124–1131 行展开登记的转移后按来源及目标筛选。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 237,
+            "column": 14,
+            "owner": "Transition",
+            "member": "dest",
+            "reason": "定义保存目标状态名，允许为空。第 904–906 行从指定分组取出转移并据此查找目标，第 1130–1131 行也用它筛选。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 238,
+            "column": 14,
+            "owner": "Transition",
+            "member": "prepare",
+            "reason": "第 1017–1019 行创建和登记转移时传入准备回调。第 268、913 行取用此列表。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 239,
+            "column": 14,
+            "owner": "Transition",
+            "member": "before",
+            "reason": "第 1017–1019 行登记转移的前置回调。第 274 行将该列表与机器级前置回调按次序组合。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 240,
+            "column": 14,
+            "owner": "Transition",
+            "member": "after",
+            "reason": "第 1017–1019 行登记转移的后置回调。第 280 行将该列表与机器级后置回调按次序组合。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 242,
+            "column": 14,
+            "owner": "Transition",
+            "member": "conditions",
+            "reason": "第 243–248 行把正向和反向条件包装后放入此列表。第 904、914 行使用已登记转移的条件列表。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 176,
+            "column": 14,
+            "owner": "Condition",
+            "member": "func",
+            "reason": "第 214、245、248 行用 Condition 记录定义中的条件。第 188 行解析保存的条件函数或名称。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 177,
+            "column": 14,
+            "owner": "Condition",
+            "member": "target",
+            "reason": "条件的期望布尔值在第 163 行默认为真，第 248 行对反向条件传入假。第 190–191 行据此判断条件是否满足。"
+          }
+        ],
+        "proxy": [
+          {
+            "file": "transitions/core.py",
+            "line": 338,
+            "column": 14,
+            "owner": "EventData",
+            "member": "event",
+            "reason": "第 401 行传入触发事件，第 899 行也可能传入临时事件。这个执行上下文引用不能独自确认事件已登记。"
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 343,
+            "column": 14,
+            "owner": "EventData",
+            "member": "transition",
+            "reason": "第 441–443、904–910 行把所选的转移暂存在执行上下文中。只有沿原分组能确认其登记身份。"
+          }
+        ],
+        "limitations": "事件、转移和条件字段须能追溯到该机器的 events 及所属来源分组。第 899 行临时构造的同名事件不代表登记项。只计定义内的回调引用及条件配置，排除回调私有数据、机器级钩子、运行队列、模型当前值和单次执行结果。"
+      }
+    }
+  },
+  {
+    "repo": "tidwall/wal",
+    "rev": "4b09f9519cba3b6178dcfcbc1b43106b95dba6aa",
+    "resources": {
+      "log_segment_files": {
+        "declarations": [
+          {
+            "file": "wal.go",
+            "line": 117,
+            "column": 2,
+            "owner": "Log",
+            "member": "path",
+            "reason": "第 161–165、176–180 行把绝对目录路径保存到日志。第 195–220 行据此枚举和定位分段，第 364–370 行用目录与第 305–306 行的 20 位段名构造并打开正式文件。"
+          },
+          {
+            "file": "wal.go",
+            "line": 124,
+            "column": 2,
+            "owner": "Log",
+            "member": "sfile",
+            "reason": "第 228–233、284–285、364–370 行将此句柄绑定到正式尾段，第 481、494 行经它写入段内容。截断后第 840、944 行可重新绑定到已发布的尾段。"
+          },
+          {
+            "file": "wal.go",
+            "line": 131,
+            "column": 2,
+            "owner": "segment",
+            "member": "path",
+            "reason": "此字段逐段保存文件路径。第 559 行按该路径读取内容，第 827、934 行按它删除段。第 832–836、939–957 行发布新段后更新路径。"
+          }
+        ],
+        "proxy": [
+          {
+            "file": "wal.go",
+            "line": 121,
+            "column": 2,
+            "owner": "Log",
+            "member": "segments",
+            "reason": "第 218–221 行保存分段对象。第 632–636 行沿切片选取分段，再由第 559 行通过具体路径读取。切片也记录缓存和索引信息，单凭切片不能确定磁盘操作。"
+          }
+        ],
+        "limitations": "目录资源只含日志根下按 20 位索引命名的正式段及其内容。恢复时 segment.path 还可暂指 .START 或 .END，第 250–256、274–280 行改回正式路径。.TEMP 也只用于中转。路径计算、缓存命中、同步、定位和关闭句柄本身不代表逻辑内容访问。"
+      },
+      "log_index_range": {
+        "declarations": [
+          {
+            "file": "wal.go",
+            "line": 122,
+            "column": 2,
+            "owner": "Log",
+            "member": "firstIndex",
+            "reason": "第 230、282 行设置日志首索引，第 523 行返回该值。第 654 行将它用作下界，第 858 行在前部截断后更新它。"
+          },
+          {
+            "file": "wal.go",
+            "line": 123,
+            "column": 2,
+            "owner": "Log",
+            "member": "lastIndex",
+            "reason": "第 231、296 行设置日志尾索引，第 541 行返回该值。第 458 行据它检查写入顺序，第 484、497、959 行在写入或尾部截断后更新。"
+          }
+        ],
+        "limitations": "两个字段合成内存区间。空日志允许首索引比尾索引大一，第 989–990 行显式判断空区间。排除每段的 index、条目位置缓存、待写批次、文件句柄和磁盘内容。"
+      }
+    }
+  },
+  {
+    "repo": "apache/commons-csv",
+    "rev": "67bc619ae41e1ebf9dcb9fe087e7dc1b43f745f3",
+    "resources": {
+      "record_boundary": {
+        "declarations": [
+          {
+            "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+            "line": 155,
+            "column": 30,
+            "owner": "CSVPrinter",
+            "member": "newRecord",
+            "reason": "此布尔字段初值为真。第 306–307 行把它传给格式化器并在输出后标为假，第 248–254 行在记录结束时恢复为真。第 111、742–745 行引用同一个外层字段。"
+          }
+        ],
+        "limitations": "只定位下一字段是否处于记录起点。第 102 行内部类的 emptyFirst 标识待处理的空首字段，第 464 行也有同名局部变量。它们均不替代打印器的边界标志。排除输出介质、格式和锁。"
+      },
+      "record_count": {
+        "declarations": [
+          {
+            "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+            "line": 157,
+            "column": 18,
+            "owner": "CSVPrinter",
+            "member": "recordCount",
+            "reason": "打印器实例保存累计记录数，long 字段默认初始化为零。第 287 行返回该字段，第 443、469、498、648 行在相应记录处理完成后递增。"
+          }
+        ],
+        "limitations": "计数以实际递增语句为准。第 191–192 行可通过 printRecord 输出表头并走到第 469 行。第 632、652 行的 rowCount 只服务于本次结果集遍历。换行、记录起点标志与外部输出均不能独自代表计数。"
+      }
+    }
+  },
+  {
+    "repo": "yjs/yjs",
+    "rev": "6c154e68415d3c8d4bd73f70e9d559c2d3cc11b5",
+    "resources": {
+      "document_roots": {
+        "declarations": [
+          {
+            "file": "src/utils/Doc.js",
+            "line": 66,
+            "column": 10,
+            "owner": "Doc",
+            "member": "share",
+            "reason": "构造器建立从字符串到 YNode 的映射。第 198–202 行把映射、键与建根函数一起交给外部帮助函数，第 218–220 行按键值遍历，第 231 行遍历顶层节点。"
+          }
+        ],
+        "proxy": [
+          {
+            "file": "src/ynode.js",
+            "line": 755,
+            "column": 10,
+            "owner": "YNode",
+            "member": "doc",
+            "reason": "第 980 行集成节点时保存所属文档。src/utils/ID.js 第 79–85 行沿节点的文档引用遍历 share 并匹配节点身份。节点引用本身未保存根键。"
+          }
+        ],
+        "limitations": "只定位当前文档的根键及节点对应关系。节点深层内容、结构存储和序列化结果不属于映射。lib0/map 的实现未在清单中，仅凭第 198 行的调用名不能确认具体操作。"
+      },
+      "subdocuments": {
+        "declarations": [
+          {
+            "file": "src/utils/Doc.js",
+            "line": 79,
+            "column": 10,
+            "owner": "Doc",
+            "member": "subdocs",
+            "reason": "构造器建立直接子文档集合。第 160 行返回原集合，第 164、232 行使用集合成员。src/utils/Transaction.js 第 330–341 行清理事务时向所属文档的集合添加或删除成员。"
+          }
+        ],
+        "proxy": [
+          {
+            "file": "src/utils/Transaction.js",
+            "line": 56,
+            "column": 10,
+            "owner": "Transaction",
+            "member": "doc",
+            "reason": "第 419 行向事务传入所属文档。第 213–215、337、339 行在清理时经此引用定位最终接收成员变化的文档。"
+          },
+          {
+            "file": "src/utils/Doc.js",
+            "line": 84,
+            "column": 10,
+            "owner": "Doc",
+            "member": "_item",
+            "reason": "当本实例嵌入另一文档时，第 233–247 行可经该项的 parent.doc 定位父文档并记录变更。此项本身不能证明当前实例持有的子文档集合发生变化。"
+          },
+          {
+            "file": "src/structs/Item.js",
+            "line": 85,
+            "column": 10,
+            "owner": "Item",
+            "member": "parent",
+            "reason": "第 940 行将嵌入项关联到子文档。src/utils/Doc.js 第 233–247 行从该项的父节点取得所属文档，再在该文档上发起事务。"
+          },
+          {
+            "file": "src/ynode.js",
+            "line": 755,
+            "column": 10,
+            "owner": "YNode",
+            "member": "doc",
+            "reason": "第 980 行设置节点的文档引用。src/utils/Doc.js 第 243 行通过嵌入项的父节点取得这份文档，须沿事务核实集合归属。"
+          }
+        ],
+        "limitations": "目标限于当前文档的直接子文档成员。事务的新增、移除和加载集合只记录本次变化，GUID 集合是投影。子文档内部状态、后代的独立集合及事件订阅均排除。须区分当前文档与嵌入它的父文档。"
+      }
+    }
+  },
+  {
+    "repo": "prometheus/client_golang",
+    "rev": "07a649b587de471c21cbd692ed2a9164a445ff9f",
+    "resources": {
+      "registered_collectors": {
+        "declarations": [
+          {
+            "file": "prometheus/registry.go",
+            "line": 338,
+            "column": 2,
+            "owner": "Registry",
+            "member": "collectorsByID",
+            "reason": "第 124 行为收集器建立映射。第 388–390 行根据不重复的描述符标识组合出收集器标识，第 420、441、485 行按该标识查重、登记和移除。"
+          },
+          {
+            "file": "prometheus/registry.go",
+            "line": 343,
+            "column": 2,
+            "owner": "Registry",
+            "member": "uncheckedCollectors",
+            "reason": "第 412–414 行把未提供描述符的收集器追加到独立切片。第 566–570、790–795 行分别枚举映射和这份切片。"
+          }
+        ],
+        "proxy": [
+          {
+            "file": "prometheus/wrap.go",
+            "line": 115,
+            "column": 2,
+            "owner": "wrappingRegisterer",
+            "member": "wrappedRegisterer",
+            "reason": "第 47、75 行保存传入的登记接口。第 121–125、143–147 行检查后向它委托登记或注销，接口可以为空或指向其他实现。"
+          },
+          {
+            "file": "prometheus/wrap.go",
+            "line": 154,
+            "column": 2,
+            "owner": "wrappingCollector",
+            "member": "wrappedCollector",
+            "reason": "第 98、109 行可保存作为收集器传入的 Registry。第 162、222 行委托收集及描述，仅在底层确为目标实例时能关联其名册。"
+          },
+          {
+            "file": "prometheus/registry.go",
+            "line": 1335,
+            "column": 2,
+            "owner": "noTransactionGatherer",
+            "member": "g",
+            "reason": "第 1331 行保存采集接口，第 1340 行向它委托采集。若接口绑定到本 Registry，第 542、566–570 行才定位这里的两类收集器。"
+          }
+        ],
+        "limitations": "两处共同构成实例名册。第 339–340、501–511 行维护的是清理器索引和快照，第 564–570 行的通道仅转交收集器。排除指标值、性能统计和描述符表。包装器仅在委托到该实例时有关。"
+      },
+      "descriptor_registry": {
+        "declarations": [
+          {
+            "file": "prometheus/registry.go",
+            "line": 341,
+            "column": 2,
+            "owner": "Registry",
+            "member": "descIDs",
+            "reason": "第 126 行建立已登记描述符标识集合。第 382 行据此查重，第 442–444 行加入标识，第 490–492 行注销时移除相关标识。"
+          },
+          {
+            "file": "prometheus/registry.go",
+            "line": 342,
+            "column": 2,
+            "owner": "Registry",
+            "member": "dimHashesByName",
+            "reason": "第 127 行建立按指标全名索引的维度摘要表。第 396–397 行检查维度一致性，第 445 行合并新摘要，第 493–494 行说明注销后仍保留约束。"
+          }
+        ],
+        "proxy": [
+          {
+            "file": "prometheus/wrap.go",
+            "line": 115,
+            "column": 2,
+            "owner": "wrappingRegisterer",
+            "member": "wrappedRegisterer",
+            "reason": "第 47、75 行保存登记接口，第 124、146 行委托登记或注销。若绑定目标 Registry，才可沿 prometheus/registry.go 第 382、396、442–445、490–492 行回到描述符登记。"
+          },
+          {
+            "file": "prometheus/registry.go",
+            "line": 1335,
+            "column": 2,
+            "owner": "noTransactionGatherer",
+            "member": "g",
+            "reason": "第 1331、1340 行通过采集接口转交调用。若绑定当前 Registry，第 563、575–577 行分别涉及维度摘要表和严格检查时的描述符标识集合。"
+          }
+        ],
+        "limitations": "两表的保留期限不同。第 355–356、457 行是本次登记或注销的临时映射，第 575–577 行复制出的集合只供严格检查。单个描述符的字段、收集器名册、清理器和指标值均排除。"
+      }
+    }
+  },
+  {
+    "repo": "junit-team/junit4",
+    "rev": "890f3c972647de378f25e7271d8fbbd9d3456b79",
+    "resources": {
+      "workspace_root": {
+        "declarations": [
+          {
+            "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+            "line": 48,
+            "column": 18,
+            "owner": "TemporaryFolder",
+            "member": "folder",
+            "reason": "此 File 字段在新实例中默认为 null。第 150 行将创建所得的根路径引用存入字段，第 298–302 行检查并返回它，第 328–332 行取它作为删除起点。"
+          }
+        ],
+        "limitations": "只定位实例内保存的根路径引用。第 327–350 行即使删除了目录也未将此引用清空。第 46–47 行的外部父目录和删除策略、目录是否存在及其后代均不属于此内存值。"
+      },
+      "workspace_contents": {
+        "declarations": [
+          {
+            "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+            "line": 48,
+            "column": 18,
+            "owner": "TemporaryFolder",
+            "member": "folder",
+            "reason": "同一字段还绑定实际工作目录。第 150、235–240、262–270、278–285 行创建目录并保存结果。第 157–158、169、196–212 行基于该根创建后代，第 332、338–349 行从根递归删除。"
+          }
+        ],
+        "proxy": [
+          {
+            "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+            "line": 297,
+            "column": 17,
+            "owner": "TemporaryFolder",
+            "member": "getRoot",
+            "reason": "第 298–302 行检查并返回已保存的路径。第 157、169、196、232 行据此构造或创建后代。该方法不另存根路径，也未检查文件系统。"
+          }
+        ],
+        "limitations": "只计实际根目录及位于其下的文件、子目录。父路径配置、为选择根名而创建的相邻 .tmp 文件和删除策略均排除。仅有非空引用或构造 File 路径都不能证明目标存在或已被访问。"
+      }
+    }
+  }
+]

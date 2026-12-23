@@ -106,6 +106,7 @@ export function frozenThird(folder=join(evidence,'third'),data=join(here,'third'
 }
 
 export function frozenFourth(folder=join(evidence,'fourth'),data=join(here,'fourth')) {
+  verifySums(join(data,'audit'),['locations.json'])
   return frozenResources(folder,data,['plan.json','projects.json','origins.json','sites.json','scope.json',
     'resources-reference.json'],'third')
 }
