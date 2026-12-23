@@ -147,3 +147,18 @@ test('an escalation survives stale, disappearance, restoration and an AI undo at
     await ask('uncertainty dismiss',{id,rationale})
     assert.equal((await dispatch(model)).status,'dismissed')
   }))
+
+test('a general call cannot be used to grant a direct resource write by AI',run(files,
+  async({ai,model,ask})=>{
+    const {id,enclosing:from} = await dispatch(model)
+    const edge = {binding:'src/store.ts#logs',kind:'write'}
+    const direct = {id,rationale,...edge}
+    await assert.rejects(ai('uncertainty resolve',direct),human)
+    await assert.rejects(ai('uncertainty resolve',{id,rationale,supplementalFacts:{
+      calls:[{from,to:idle}],accesses:[{from,...edge}]}}),human)
+    assert.equal((await dispatch(model)).status,'pending')
+    await ask('uncertainty resolve',direct)
+    const write = (await model()).accesses.find(e=>e.uncertaintyId===id)
+    assert.equal(write.provenance,'human')
+    assert.equal(write.binding,edge.binding)
+  }))

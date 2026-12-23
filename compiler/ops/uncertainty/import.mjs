@@ -88,12 +88,13 @@ export const importResolutions = defineOp({
           check(addsEdges,'Unexpected business declaration for ' + u.id)
           checkBusinessRecord(row,u,facts,context,symbols)
         }
-        checkApproval(u,row.status,row.business,reviewed(context,u,facts.variant),row.supplementalFacts,row.provenance.actor)
-        checkCompletion(u,row.status,row.supplementalFacts,symbols)
         const reason = driftReason(row,u,symbols,context,facts)
-        ensure(!reason && !!row.boundAstDigest===!!u.astDigest && row.boundDependencyDigest===u.dependencyDigest,
+        ensure((!reason || reason==='review-required') &&
+          !!row.boundAstDigest===!!u.astDigest && row.boundDependencyDigest===u.dependencyDigest,
           'STALE_RESOLUTION',u.id + ': ' + (reason ?? 'missing or incompatible fingerprint'))
         checkClaim(row)
+        checkApproval(u,row.status,row.business,reviewed(context,u,facts.variant),row.supplementalFacts,row.provenance.actor)
+        checkCompletion(u,row.status,row.supplementalFacts,symbols)
         pending.delete(u.id)
         imported.push(row)
       }

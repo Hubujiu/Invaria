@@ -83,11 +83,12 @@ export const cases = {
     isolated(raw,digest((await run('facts')).facts),path.items.map(i=>i.provenance))
     await assert.rejects(change('dismiss'),{code:'INVALID_TRANSITION'})
     await assert.rejects(change('reopen',{generationId}),{code:'GENERATION_CHANGED'})
-    for (const [params,rule] of [[{to:owner+'#Hold'},'PRIVATE_ENTRY'],[{binding,kind:'write'},'OWNER_WRITE']]) {
+    for (const [params,rule,actor] of [[{to:owner+'#Hold'},'PRIVATE_ENTRY','ai'],[{binding,kind:'write'},'OWNER_WRITE','human']]) {
       await change('reopen')
-      assert.equal((await change('resolve',params)).verdict,'blocked')
+      if (actor==='human') await assert.rejects(change('resolve',params,'ai'),{code:'HUMAN_REQUIRED'})
+      assert.equal((await change('resolve',params,actor)).verdict,'blocked')
       const d = (await run('findings',{rule})).items[0]
-      assert.equal(d.provenance,'ai')
+      assert.equal(d.provenance,actor)
       assert.equal(d.uncertaintyId,id)
     }
     await change('reopen')

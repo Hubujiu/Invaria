@@ -6,11 +6,12 @@ import { ensure } from './util.mjs'
 export function needsHuman(u,status,business,receipt,extra) {
   if (!['resolved','dismissed'].includes(status)) return false
   const {flow,candidateSetClosed} = u.evidence
-  if (u.subject.effectBound==='may-write' || flow?.effects?.some(e=>e.kind==='write')) return true
+  if (u.subject.effectBound==='may-write' || flow?.effects?.some(e=>e.kind==='write') ||
+      extra.accesses?.some(a=>a.kind==='write')) return true
   if (u.subject.kind==='access' && flow?.role==='receiver') return true
   // An existing independent opinion cannot be converted to a direct AI
   // approval by removing the generated declaration or its analysis field.
-  return business?.analysis ? !candidateSetClosed || !!extra.accesses?.some(a=>a.kind==='write') : !!receipt
+  return business?.analysis ? !candidateSetClosed : !!receipt
 }
 
 function locationKind(s) {
