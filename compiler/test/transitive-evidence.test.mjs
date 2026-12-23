@@ -129,6 +129,56 @@ test('registry origin guards can change below the flow preview, including at mod
   }
 })
 
+for (const language of ['ts','py']) for (const cite of ['downstream','caller']) {
+  test(language+' a caller-only argument origin keeps its own review but cannot pull an unrelated branch downstream ('+cite+')',async()=>{
+    const py=language==='py', file='src/main.'+language, id=name=>file+'#'+name
+    const source=py?`def Dispatch(cb): cb()
+def Deliver(): Relay(Save)
+def Relay(cb): cb()
+def Save(): Commit()
+def Commit(): return True
+def Other(): return 1
+def Enabled(): return Other()
+def Sibling():
+    if Enabled(): Relay(Drop)
+def Drop(): return None
+`:`export function Dispatch(cb){ cb() }
+export function Deliver(){ Relay(Save) }
+export function Relay(cb){ cb() }
+export function Save(){ Commit() }
+function Commit(){return true}
+function Other(){return 1}
+function Enabled(){return Other()}
+export function Sibling(){ if (Enabled()) Relay(Drop) }
+export function Drop(){return null}
+`
+    const first={...declaration,from:id('Dispatch'),target:id('Deliver'),
+      evidence:[id('Dispatch'),...(cite==='caller'?[id('Sibling')]:[])]}
+    const second={...declaration,id:'callee',from:id('Relay'),complete:false,target:id('Save'),evidence:[id('Relay')]}
+    await workspace({[file]:source,...declared(first,second)},async({run,put,inspect})=>{
+      const {items}=await run('bindings preview')
+      const [caller,helper]=items.map(i=>i.uncertaintyId)
+      await run('bindings import')
+      const flow=(await inspect(helper)).evidence.flow
+      assert.deepEqual(flow.argumentOrigins,[id('Deliver'),id('Sibling')])
+      assert.deepEqual(flow.targets,[id('Drop'),id('Save')])
+      const edit=source.replace('return 1','return 2')
+      put({[file]:edit})
+      const changed=await run('sync')
+      const expected=cite==='caller'?[caller,helper]:[helper]
+      assert.deepEqual(changed.stale.sort(),expected.sort())
+      assert.equal(changed.factsSha,(await run('sync',{full:true})).factsSha)
+      assert.equal((await inspect(helper)).resolution.staleReason,'business-evidence-changed')
+      if(cite==='downstream') {
+        assert.equal((await inspect(caller)).status,'resolved')
+        put({[file]:edit.replace(py?'return True':'return true',py?'return False':'return false')})
+        assert.deepEqual((await run('sync')).stale,[caller])
+        assert.equal((await inspect(caller)).resolution.staleReason,'business-evidence-changed')
+      }
+    })
+  })
+}
+
 test('a different reviewed edge never enters the static dependency closure',()=>
   workspace({...route,[api]:'export function Deliver(next:any){return next()}',
     ...declared(declaration,{...declaration,id:'second',from:deliver,expression:'next()',target:'src/helper.ts#tag',
