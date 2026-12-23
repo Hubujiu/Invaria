@@ -133,7 +133,9 @@ def mode_effect(scope, bound):
 def derived(base, shape, domain, relation=None):
     def tag(value):
         return project(value, domain, relation)
-    return Origin(tag(base.value), shape, alternatives=tuple(map(tag, base.alternatives)))
+    # Combining a path changes its relation, not which invocation supplied
+    # the base. A merged or mutable origin has already lost that proof.
+    return Origin(tag(base.value), shape, alternatives=tuple(map(tag, base.alternatives)), producer=base.producer)
 
 
 def constructor(scope, shape, args, depth, call=None):
@@ -239,7 +241,8 @@ def observe_handle(scope, call, ref, kind, label, argument, role=None):
         # operation still requires a file, even with no incoming caller.
         domain = value.get('resourceKind') or (None if 'symbol' in value else 'file')
         action = 'node' if label == 'System.IO.FileInfo.Delete' else 'contents'
-        scope.observe(call, Origin(value, ref.shape), kind, label, argument=argument, domain=domain,
+        source = Origin(value, ref.shape, producer=ref.producer if not ref.alternatives else None)
+        scope.observe(call, source, kind, label, argument=argument, domain=domain,
                       operand=operand('file', action, role))
 
 
