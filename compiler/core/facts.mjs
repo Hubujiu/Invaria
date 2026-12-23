@@ -98,15 +98,19 @@ function checkWindows(u,index) {
   for (const {target,ranges} of u.evidence.dispatchWindows) {
     invalid(!targets.has(target),'Repeated dispatch target '+target)
     targets.add(target)
-    let previous = 0
-    for (const range of ranges) {
-      const {file,line,column,end,endColumn} = range
-      const lines = index.check(range)
-      index.check({file,line:end,column:endColumn})
-      const start = lines.span(line).begin+column-1, stop = lines.span(end).begin+endColumn-1
-      invalid(start>=previous && start<stop,'Invalid or overlapping dispatch ranges for '+target)
-      previous = stop
-    }
+    checkRanges(target,ranges,index)
+  }
+}
+
+function checkRanges(target,ranges,index) {
+  let previous = 0
+  for (const range of ranges) {
+    const {file,line,column,end,endColumn} = range
+    const lines = index.check(range)
+    index.check({file,line:end,column:endColumn})
+    const start = lines.span(line).begin+column-1, stop = lines.span(end).begin+endColumn-1
+    invalid(start>=previous && start<stop,'Invalid or overlapping dispatch ranges for '+target)
+    previous = stop
   }
 }
 
@@ -308,13 +312,18 @@ export function normalize(plugin, raw, index, symbols, variant) {
       }
     }
     if (step.callback) {
-      const {receiver,argumentSite} = step.callback
+      const {receiver,argumentSite,ranges} = step.callback
       invalid(step.kind==='argument' && !step.to && !step.memberView && !step.declared &&
         Number.isInteger(step.index) && step.expression && !step.value.resourceKind && !step.expressionHash &&
         (receiver.protocol || (receiver.imported ? receiver.symbol.includes('#') && !receiver.symbol.startsWith(step.file+'#') :
           symbols.get(receiver.symbol)?.kind==='state' && symbols.get(receiver.symbol)?.file===step.file)),
-      id + ': expected a callback argument and a collection receiver')
+      id + ': expected a callback argument and its receiver protocol')
       checkArgument(step,argumentSite)
+      if (ranges) {
+        invalid(receiver.protocol && step.value.symbol && !step.value.imported && !step.alternatives,
+          id + ': a callback window requires one declared function')
+        checkRanges(step.value.symbol,ranges,index)
+      }
       step.scopeDigest = owner ? index.scopeHash(owner) : index.fileHash(step.file)
     }
     invalid(consumes || step.callback || step.expression===undefined && !step.scopeDigest,id + ': invalid consumption site')
@@ -372,8 +381,8 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid(!step.value.protocol || replaces || step.memberView,id + ': protocol requires a replacement')
     invalid(!step.value.invocation || step.kind==='result' && owner?.kind==='function',
       id + ': invocation result must be returned from a function')
-    invalid(!step.value.unknown || step.kind==='result' && owner?.kind==='function',
-      id + ': missing return origin requires a function result')
+    invalid(!step.value.unknown || step.callback || step.kind==='result' && owner?.kind==='function',
+      id + ': a missing origin requires a function result or callback')
     for (const value of [step.value,...(step.alternatives ?? [])]) if (value.pathRelation)
       invalid(value.resourceKind==='directory',id+': a lexical projection requires a directory origin')
     invalid(!step.alternatives?.some(v=>v.unknown),id + ': missing result cannot supply an alternative')
@@ -475,7 +484,7 @@ export function validateFacts(facts) {
   }
   for (const u of facts.uncertainties) {
     if (u.evidence.dispatchWindows) {
-      const ids = staticCandidates(facts,u)
+      const ids = u.evidence.flow?.callback ? u.evidence.flow.targets : staticCandidates(facts,u)
       invalid(ids.length<=16,'Too many windowed dispatch targets')
       for (const {target,ranges} of u.evidence.dispatchWindows) {
         const fn = symbols.get(target)
@@ -688,6 +697,11 @@ function bindSyntax(facts,language) {
       const row = issue('dynamic-dispatch',step,message,{code,expression:step.expression})
       const id = 'unc_'+digest([facts.variant,plugin,row.enclosing,row.kind,code]).slice(0,16)
       const u = {...row,id,plugin,layer:'language',codeDigest:step.scopeDigest,evidence:{...row.evidence,flow}}
+      if (flow.callback && step.callback?.ranges) {
+        invalid(!flow.truncated && flow.targets.length===1 && flow.targets[0]===step.value.symbol,
+          plugin + ': a callback window requires its exact callable input')
+        u.evidence.dispatchWindows=[{target:step.value.symbol,ranges:step.callback.ranges}]
+      }
       validate(Uncertainty,u,plugin,'PLUGIN_CONTRACT')
       facts.uncertainties.push(u)
       return

@@ -69,8 +69,10 @@ const valueOperation = object({kind:choice('read','write'),method:string,certain
 const memberGuard = object({owner:string,imported:{const:true},operator:string,protocol:string,
   members:{...list(string),minItems:1,maxItems:16,uniqueItems:true}},['owner','members'])
 const guardsOfMember = {...list(memberGuard),minItems:1,maxItems:16,uniqueItems:true}
+const dispatchRange = object({...point,endColumn:integer},[...Object.keys(point),'endColumn'])
+const dispatchRanges = {...list(dispatchRange),minItems:1,maxItems:16}
 const callbackUse = object({
-  method:string,argumentSite:object(point,Object.keys(point)),
+  method:string,argumentSite:object(point,Object.keys(point)),ranges:dispatchRanges,
   receiver:{oneOf:[object({symbol:string,imported:{const:true}},['symbol']),object({protocol:string},['protocol'])]}
 },['method','argumentSite','receiver'])
 const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,method:string,
@@ -109,8 +111,7 @@ const flow = object({
   targets:{...list(string),uniqueItems:true,maxItems:64},
   origins:{...list(string),uniqueItems:true,maxItems:128},steps:{...list(flowStep),maxItems:64}
 },['role','open','digest','targets','origins','steps'])
-const dispatchRange = object({...point,endColumn:integer},[...Object.keys(point),'endColumn'])
-const dispatchWindow = object({target:string,ranges:{...list(dispatchRange),minItems:1,maxItems:16}},['target','ranges'])
+const dispatchWindow = object({target:string,ranges:dispatchRanges},['target','ranges'])
 const dispatchGuards = {...object({
   imports:{...list(string),minItems:1,maxItems:64,uniqueItems:true},members:guardsOfMember
 }),minProperties:1}

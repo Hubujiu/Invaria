@@ -17,8 +17,10 @@ export function callbackUses(rows,{symbols,resolve,conflicts,signature,read,obse
       const guard = {owner:row.from,plugin,protocol,members:[method]}
       if (!conflicts([guard]).next().done) continue
     }
-    const flow = read(row)
-    if (!flow?.targets.length && !flow?.truncated) continue
+    // A verified consumer with no callable source still requires review.
+    // Never exchange an unavailable callback for an unrelated function.
+    const flow = (!row.value.unknown && read(row)) || {role:'invoke',open:true,
+      targets:[],origins:[],steps:[],digest:digest(['missing-callback',row.value])}
     const evidence = {method,protocol,index:row.index,...(target && {receiver:target})}
     // Expression position is for navigation only. Moving an intact call up
     // or down a file must not change the evidence for its callback.
