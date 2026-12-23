@@ -473,6 +473,7 @@ export function evidenceDigest(u, supplemental, symbols, structural=!!u.astDiges
     ...(u.evidence.dispatchWindows ? ['dispatch-windows',u.evidence.dispatchWindows] : []),
     ...(u.evidence.dispatchGuards ? ['dispatch-guards',u.evidence.dispatchGuards,u.evidence.dispatchInvalidated] : []),
     ...(u.evidence.missingLinkKey ? ['missing-link',u.evidence.missingLinkKey] : []),
+    ...(u.evidence.update ? ['update',u.evidence.update,u.evidence.implicit] : []),
     u.evidence.candidates.map(c => c.symbolId ? describe(c.symbolId) : [c.file,c.name,c.line,c.column]),
     ...(u.subject.receiverSymbol ? [describe(u.subject.receiverSymbol)] : []),
     ...(u.classReceiver ? ['class-receiver'] : []),
@@ -627,6 +628,7 @@ function bindSyntax(facts,language) {
     const row = issue('mutable-alias',step,'Unconfirmed '+kind+' through '+method,{subject,code,expression})
     const id = 'unc_'+digest([facts.variant,plugin,row.enclosing,row.kind,code]).slice(0,16)
     const u = {...row,id,plugin,layer:'language',codeDigest:scopeDigest,evidence:{...row.evidence,flow,
+      ...(previous && {update:method}),
       ...(argumentSite && {argumentSite})}}
     validate(Uncertainty,u,plugin,'PLUGIN_CONTRACT')
     facts.uncertainties.push(u)
@@ -638,7 +640,7 @@ function bindSyntax(facts,language) {
         {subject:{...subject,effectBound:'may-read'},code,expression:previous.expression})
       const id = 'unc_'+digest([facts.variant,plugin,input.enclosing,input.kind,code]).slice(0,16)
       const read = {...input,id,plugin,layer:'language',codeDigest:scopeDigest,
-        evidence:{...input.evidence,flow,implicit:'previous-value'}}
+        evidence:{...input.evidence,flow,update:method,implicit:'previous-value'}}
       validate(Uncertainty,read,plugin,'PLUGIN_CONTRACT')
       facts.uncertainties.push(read)
     }

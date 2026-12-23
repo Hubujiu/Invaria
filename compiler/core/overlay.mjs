@@ -102,11 +102,11 @@ export function overlay(facts,resolutions,symbols,context) {
     const decision = revalidated(resolutions.get(u.id),u,symbols,context,facts)
     if (decision?.status === 'resolved') {
       const meta = { ...siteOf(u.site),uncertaintyId:u.id,provenance:decision.provenance.actor,
-        ...(u.evidence.implicit && {implicit:u.evidence.implicit}),
         ...(decision.business && {bindingId:decision.business.id}) }
       for (const c of decision.supplementalFacts.calls ?? [])
         calls.push({...c,...meta,...activationEvidence(u,c.to)})
-      for (const a of decision.supplementalFacts.accesses ?? []) accesses.push({...a,...meta})
+      for (const a of decision.supplementalFacts.accesses ?? []) accesses.push({...a,...meta,
+        ...(u.evidence.implicit && a.kind==='read' && {implicit:u.evidence.implicit})})
     }
     if (decision?.status==='partial') {
       const extra = decision.supplementalFacts

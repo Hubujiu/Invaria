@@ -50,6 +50,10 @@ function coversInputs(u,extra) {
 // For an observed operation the kind is known, even when its receiver is
 // open. Other upper bounds (e.g. a dynamic call) can admit other outcomes.
 export function accountsForOperation(u,status,extra,symbols) {
+  // The operand read and the write-back have independent review sites.
+  // Even a partial declaration must not make its sibling appear covered.
+  if ((u.evidence.update || u.evidence.implicit==='previous-value') &&
+      (extra.calls?.length || extra.accesses?.some(a=>'may-'+a.kind!==u.subject.effectBound))) return false
   if (extra.calls?.some(c=>u.evidence.dispatchInvalidated?.includes(c.to))) return false
   if (status==='resolved' && !coversInputs(u,extra)) return false
   if (extra.calls?.some(c=>!executionMatches(symbols.get(c.to),u.evidence.flow))) return false
@@ -81,6 +85,7 @@ export function checkCompletion(u,status,extra,symbols) {
       u.evidence.dispatchWindows ? ': a conditional dispatch cannot confirm the entire target, leave it partial' :
       u.evidence.flow?.unboundInputs ? ': the supplied inputs cannot be separated, leave the binding partial' :
       status==='resolved' && !coversInputs(u,extra) ? ': include the observed effects of every supplied input or leave the binding partial' :
+      u.evidence.update ? ': review each part of the update separately on compatible resources' :
       ': complete the observed operation on a compatible resource or leave the binding partial'))
 }
 

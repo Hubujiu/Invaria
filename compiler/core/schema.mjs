@@ -105,11 +105,11 @@ const evidence = fields({
   candidates: { ...list(candidate), uniqueItems: true, maxItems: 16 },
   dispatchWindows:{...list(dispatchWindow),minItems:1,maxItems:16},
   dispatchGuards,dispatchInvalidated:{...list(string),minItems:1,maxItems:16,uniqueItems:true},
-  flow,missingLinkKey:string,argumentSite:Site,implicit:{const:'previous-value'},
+  flow,missingLinkKey:string,argumentSite:Site,implicit:{const:'previous-value'},update:string,
   symbolHints:list(object({provider:string,symbolId:string},['provider','symbolId'])),
   candidateSetClosed: boolean, origin: Site, spelling: Site, expansionDigest:sha, setDigest: sha, candidateCount:{type:'integer',minimum:0}
 }, ['origin','spelling','expansionDigest','setDigest','candidateCount','symbolHints','flow','missingLinkKey','argumentSite',
-  'dispatchWindows','dispatchGuards','dispatchInvalidated','implicit'])
+  'dispatchWindows','dispatchGuards','dispatchInvalidated','implicit','update'])
 export const Uncertainty = fields({
   id: { type:'string', pattern:'^unc_[0-9a-f]{16,64}$' }, layer, plugin: string, kind: choice(...kinds),
   site: Site, enclosing: string, codeDigest: sha, astDigest:sha, dependencyDigest:sha, subject, reason, evidence,

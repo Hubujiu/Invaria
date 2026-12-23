@@ -767,6 +767,11 @@
             "implicit": {
               "const": "previous-value"
             },
+            "update": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
             "symbolHints": {
               "type": "array",
               "items": {
@@ -2454,6 +2459,11 @@
                   },
                   "implicit": {
                     "const": "previous-value"
+                  },
+                  "update": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
                   },
                   "symbolHints": {
                     "type": "array",
@@ -5610,6 +5620,11 @@
                   "implicit": {
                     "const": "previous-value"
                   },
+                  "update": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
                   "symbolHints": {
                     "type": "array",
                     "items": {
@@ -7284,6 +7299,11 @@
                   },
                   "implicit": {
                     "const": "previous-value"
+                  },
+                  "update": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
                   },
                   "symbolHints": {
                     "type": "array",
@@ -9037,6 +9057,11 @@
                   "implicit": {
                     "const": "previous-value"
                   },
+                  "update": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
                   "symbolHints": {
                     "type": "array",
                     "items": {
@@ -10341,6 +10366,11 @@
                   },
                   "implicit": {
                     "const": "previous-value"
+                  },
+                  "update": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
                   },
                   "symbolHints": {
                     "type": "array",

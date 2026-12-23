@@ -3,6 +3,8 @@ import test from 'node:test'
 import {WorkerPool} from '../plugins/worker.mjs'
 import {bus} from '../commands/index.mjs'
 import {normalize,sourceIndex} from '../core/facts.mjs'
+import {makeDecision,targets} from '../core/overlay.mjs'
+import {transaction} from '../core/store.mjs'
 import {fixture} from './helpers.mjs'
 
 const pool = new WorkerPool()
@@ -13,7 +15,7 @@ function run(files,check) {
     await ask('sync')
     const {facts}=await ask('facts')
     assert.deepEqual(facts.parseErrors,[])
-    await check({ask,facts,put})
+    await check({ask,facts,put,root})
   })
 }
 
@@ -126,3 +128,50 @@ test('a plugin cannot attach a previous value to a read, a different file or an 
     {previous:{...point,line:2,end:2}},{argumentSite:point}])
     assert.throws(()=>normalizeAccess(patch),{code:'PLUGIN_CONTRACT'})
 })
+
+const table='src/register.py'
+const program={[table]:"rows=[0]\ndef update(x): x[0]+=1\ndef entry(): update(rows)\ndef other(): pass"}
+const rationale='Reviewed the field passed into the update.'
+const binding=table+'#rows'
+test('each update review covers just one direction across direct, partial, imported and previously saved decisions',()=>
+  run(program,async({root,put,ask,facts})=>{
+    const issues=facts.uncertainties.filter(u=>u.evidence.update)
+    assert.equal(issues.length,2)
+    const archive=[]
+    for (const u of issues) {
+      const from=u.enclosing,kind=u.subject.effectBound.slice(4),access={from,binding,kind}
+      const opposite={...access,kind:kind==='read'?'write':'read'}
+      for (const extra of [{accesses:[access,opposite]},{accesses:[access],calls:[{from,to:table+'#other'}]}]) {
+        await assert.rejects(ask('uncertainty resolve',{id:u.id,rationale,supplementalFacts:extra}),{code:'INVALID_RESOLUTION'})
+        const row=makeDecision(u,targets(facts),extra,{status:'resolved',actor:'human',rationale})
+        put({'old.json':{schema:3,resolutions:[row]}})
+        await assert.rejects(ask('resolutions import',{file:'old.json'}),{code:'STALE_RESOLUTION'})
+        if (!extra.calls) archive.push(row)
+      }
+      const invalid={id:'mixed',from,uncertaintyId:u.id,kind:opposite.kind,target:binding,
+        complete:false,evidence:[table],rationale}
+      put({'invaria.bindings.json':{version:1,bindings:[invalid]}})
+      await assert.rejects(ask('bindings preview'),{code:'INVALID_RESOLUTION'})
+      put({'invaria.bindings.json':null})
+    }
+    await transaction(root,'write',({write})=>{ for (const row of archive) write.resolution(row) })
+    assert.deepEqual((await ask('sync')).stale.sort(),issues.map(u=>u.id).sort())
+    assert.deepEqual((await ask('model')).model.accesses,[])
+    assert.deepEqual((await ask('facts')).facts,facts)
+  }))
+
+test('two analysts agreeing on the other half of an update cannot publish that effect for this issue',()=>
+  run(program,async({root,ask,facts})=>{
+    const seen=[]
+    const analysts=Object.fromEntries(['proposer','reviewer'].map(id=>[id,{id,analyze({issue}) {
+      seen.push([id,issue.evidence.update,issue.subject.effectBound])
+      return {effect:issue.subject.effectBound==='may-write'?'read':'write',targets:[binding],
+        complete:true,evidence:[table],rationale}
+    }}]))
+    const ids=facts.uncertainties.filter(u=>u.evidence.update).map(u=>u.id)
+    const draft=await bus.dispatch('bindings generate',{ids},{root,analysts})
+    assert.deepEqual(draft.items.map(i=>i.status),['abstained','abstained'])
+    assert.equal(new Set(seen.map(row=>JSON.stringify(row))).size,4)
+    assert.deepEqual((await ask('model')).model.accesses,[])
+    assert.deepEqual((await ask('facts')).facts,facts)
+  }))
