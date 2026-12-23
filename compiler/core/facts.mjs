@@ -324,6 +324,9 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid(!step.value.protocol || replaces || step.memberView,id + ': protocol requires a replacement')
     invalid(!step.value.invocation || step.kind==='result' && owner?.kind==='function',
       id + ': invocation result must be returned from a function')
+    invalid(!step.value.unknown || step.kind==='result' && owner?.kind==='function',
+      id + ': missing return origin requires a function result')
+    invalid(!step.alternatives?.some(v=>v.unknown),id + ': missing result cannot supply an alternative')
     invalid(step.kind!=='replace' || !step.value.resourceKind,id + ': invalid replacement value')
     invalid(!step.method || step.kind==='receiver' && !step.operation ||
       step.kind==='invoke' && step.value.registry && step.value.channel==='property' &&

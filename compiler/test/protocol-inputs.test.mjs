@@ -70,3 +70,31 @@ test('only a consumer can guard a protocol and member views cannot masquerade as
     {...invoke,baseDepth:1},{...use,baseDepth:13}])
     assert.throws(()=>syntax([bad],symbols),{code:'PLUGIN_CONTRACT'})
 })
+
+test('an uncovered return survives outer factories without borrowing a known resource',()=>{
+  const unknown={...point(3),from:id('make'),kind:'result',value:{unknown:true}}
+  const path={...point(2),from:id('make'),kind:'result',value:{symbol:id('path')}}
+  const io={...point(1),kind:'receiver',from:id('entry'),value:{result:id('body')},
+    operation:{certainty:'open',resourceKind:'file',kind:'write',method:'save'}}
+  const through={...point(3),from:id('body'),kind:'result',value:{result:id('make')}}
+  const declarations=[...symbols,{...point(4),name:'path',id:id('path'),kind:'value',plugin:plugin.id}]
+  const inspect=(...extra)=>{
+    const ir=syntax([io,through,path,...extra],declarations)
+    const facts={...emptyFacts('demo'),symbols:ir.symbols,files:[{file,hash:hash('src')}]}
+    const seen=[]
+    bindValueFlow(facts,new Map([[file,{ir,plugin:plugin.id}]]),()=>undefined,(_,__,flow)=>seen.push(flow))
+    assert.deepEqual(facts.accesses,[])
+    assert.equal(seen.length,1)
+    return seen[0]
+  }
+  const mixed=inspect(unknown)
+  assert.deepEqual(mixed.targets,[id('path::file')])
+  assert.deepEqual(mixed.inputGaps,[{...point(3),kind:'result',owner:id('make'),from:id('make')}])
+  assert.equal(mixed.inputGapCount,1)
+  assert(mixed.unboundInputs)
+  const unique=inspect()
+  assert.deepEqual(mixed.targets,unique.targets)
+  assert(!unique.unboundInputs)
+  assert.notEqual(mixed.digest,unique.digest)
+  assert.throws(()=>syntax([{...io,value:{unknown:true}}],declarations),{code:'PLUGIN_CONTRACT'})
+})

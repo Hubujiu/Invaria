@@ -78,14 +78,14 @@ function flowEvidence(u,compact) {
 function missingInputs(evidence,compact) {
   if (!evidence.inputGaps) return null
   const {inputGapCount:count,inputGaps:sites}=evidence
-  const labels={argument:'调用缺少实参依据',external:'外部形参来源未明',source:'实参来源未确认'}
+  const labels={argument:'调用缺少实参依据',external:'外部形参来源未明',source:'实参来源未确认',result:'返回值来源未确认'}
   const title=tag('输入证据缺口 · '+count,'amber')
   if (compact) return title
   return mark(el('div','',title,el('p','subtle',evidence.unboundInputs ?
     '已知候选不能覆盖全部输入，只能保留部分声明。':'输入来源未确定，关闭此处需要人工复核。'),
     count>sites.length && el('small','','仅展示前 '+sites.length+' 处'),
     evidenceList(sites,s=>el('div','transfer',el('div','wrap',tag(labels[s.kind]),siteLink(s,false,true)),
-      linkedRow(Number.isInteger(s.index)?'第 '+(s.index+1)+' 个参数':s.index,s.owner),
+      linkedRow(s.kind==='result'?'返回函数':Number.isInteger(s.index)?'第 '+(s.index+1)+' 个参数':s.index,s.owner),
       s.from!==s.owner && row('传入位置',s.from)))),'inputGaps',count)
 }
 

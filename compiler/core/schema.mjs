@@ -43,6 +43,7 @@ const channel = choice('entry','property','iterator','await')
 export const resumptions = ['sync','async','enter','async-enter']
 const resourceKind = choice('file','directory')
 const flowValue = {oneOf:[
+  object({unknown:{const:true}},['unknown']),
   object({literal:{const:true}},['literal']),
   object({invocation:sha},['invocation']),
   object({protocol:string},['protocol']),
@@ -72,8 +73,12 @@ const flowInput = object({...transferFields,value:flowValue,key:selector,channel
   ['file','line','column','from','kind','value'])
 const flowStep = object({...transferFields,source:string,sourceIndex:transferFields.index,formalIndex:transferFields.index,conditional:{const:true},
   resourceKind,pathOnly:{const:true},selected:boolean,channel},['file','line','column','from','kind'])
-const inputGaps = {...list(object({...point,from:string,kind:choice('argument','external','source'),owner:string,
-  index:transferFields.index},[...Object.keys(point),'from','kind','owner','index'])),minItems:1,maxItems:16}
+const inputGap = {...point,from:string,owner:string}
+const inputGaps = {...list({oneOf:[
+  object({...inputGap,kind:choice('argument','external','source'),index:transferFields.index},
+    [...Object.keys(inputGap),'kind','index']),
+  object({...inputGap,kind:{const:'result'}},[...Object.keys(inputGap),'kind'])
+]}),minItems:1,maxItems:16}
 const flow = object({
   activation:{...list(object({...point,from:string,to:string,conditional:{const:true}},
     [...Object.keys(point),'from','to'])),minItems:1,maxItems:64},

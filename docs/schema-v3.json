@@ -542,68 +542,117 @@
                 "inputGaps": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "file": {
-                        "type": "string",
-                        "minLength": 1,
-                        "pattern": "\\S"
-                      },
-                      "line": {
-                        "type": "integer",
-                        "minimum": 1
-                      },
-                      "column": {
-                        "type": "integer",
-                        "minimum": 1
-                      },
-                      "end": {
-                        "type": "integer",
-                        "minimum": 1
-                      },
-                      "from": {
-                        "type": "string",
-                        "minLength": 1,
-                        "pattern": "\\S"
-                      },
-                      "kind": {
-                        "type": "string",
-                        "enum": [
-                          "argument",
-                          "external",
-                          "source"
-                        ]
-                      },
-                      "owner": {
-                        "type": "string",
-                        "minLength": 1,
-                        "pattern": "\\S"
-                      },
-                      "index": {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": 0
-                          },
-                          {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "file": {
                             "type": "string",
                             "minLength": 1,
                             "pattern": "\\S"
+                          },
+                          "line": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "column": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "end": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "from": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          },
+                          "owner": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "argument",
+                              "external",
+                              "source"
+                            ]
+                          },
+                          "index": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "\\S"
+                              }
+                            ]
                           }
-                        ]
+                        },
+                        "required": [
+                          "file",
+                          "line",
+                          "column",
+                          "end",
+                          "from",
+                          "owner",
+                          "kind",
+                          "index"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "file": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          },
+                          "line": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "column": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "end": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "from": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          },
+                          "owner": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          },
+                          "kind": {
+                            "const": "result"
+                          }
+                        },
+                        "required": [
+                          "file",
+                          "line",
+                          "column",
+                          "end",
+                          "from",
+                          "owner",
+                          "kind"
+                        ],
+                        "additionalProperties": false
                       }
-                    },
-                    "required": [
-                      "file",
-                      "line",
-                      "column",
-                      "end",
-                      "from",
-                      "kind",
-                      "owner",
-                      "index"
-                    ],
-                    "additionalProperties": false
+                    ]
                   },
                   "minItems": 1,
                   "maxItems": 16
@@ -848,68 +897,117 @@
             "inputGaps": {
               "type": "array",
               "items": {
-                "type": "object",
-                "properties": {
-                  "file": {
-                    "type": "string",
-                    "minLength": 1,
-                    "pattern": "\\S"
-                  },
-                  "line": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "column": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "end": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "from": {
-                    "type": "string",
-                    "minLength": 1,
-                    "pattern": "\\S"
-                  },
-                  "kind": {
-                    "type": "string",
-                    "enum": [
-                      "argument",
-                      "external",
-                      "source"
-                    ]
-                  },
-                  "owner": {
-                    "type": "string",
-                    "minLength": 1,
-                    "pattern": "\\S"
-                  },
-                  "index": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": 0
-                      },
-                      {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "file": {
                         "type": "string",
                         "minLength": 1,
                         "pattern": "\\S"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "column": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "end": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "from": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "owner": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "argument",
+                          "external",
+                          "source"
+                        ]
+                      },
+                      "index": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          }
+                        ]
                       }
-                    ]
+                    },
+                    "required": [
+                      "file",
+                      "line",
+                      "column",
+                      "end",
+                      "from",
+                      "owner",
+                      "kind",
+                      "index"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "column": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "end": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "from": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "owner": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "kind": {
+                        "const": "result"
+                      }
+                    },
+                    "required": [
+                      "file",
+                      "line",
+                      "column",
+                      "end",
+                      "from",
+                      "owner",
+                      "kind"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "file",
-                  "line",
-                  "column",
-                  "end",
-                  "from",
-                  "kind",
-                  "owner",
-                  "index"
-                ],
-                "additionalProperties": false
+                ]
               },
               "minItems": 1,
               "maxItems": 16
@@ -2385,68 +2483,117 @@
                       "inputGaps": {
                         "type": "array",
                         "items": {
-                          "type": "object",
-                          "properties": {
-                            "file": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "line": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "column": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "end": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "from": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "kind": {
-                              "type": "string",
-                              "enum": [
-                                "argument",
-                                "external",
-                                "source"
-                              ]
-                            },
-                            "owner": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "index": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0
-                                },
-                                {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "file": {
                                   "type": "string",
                                   "minLength": 1,
                                   "pattern": "\\S"
+                                },
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "column": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "end": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "owner": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "argument",
+                                    "external",
+                                    "source"
+                                  ]
+                                },
+                                "index": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "\\S"
+                                    }
+                                  ]
                                 }
-                              ]
+                              },
+                              "required": [
+                                "file",
+                                "line",
+                                "column",
+                                "end",
+                                "from",
+                                "owner",
+                                "kind",
+                                "index"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "file": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "column": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "end": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "owner": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "kind": {
+                                  "const": "result"
+                                }
+                              },
+                              "required": [
+                                "file",
+                                "line",
+                                "column",
+                                "end",
+                                "from",
+                                "owner",
+                                "kind"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "file",
-                            "line",
-                            "column",
-                            "end",
-                            "from",
-                            "kind",
-                            "owner",
-                            "index"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         "minItems": 1,
                         "maxItems": 16
@@ -2691,68 +2838,117 @@
                   "inputGaps": {
                     "type": "array",
                     "items": {
-                      "type": "object",
-                      "properties": {
-                        "file": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "line": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "column": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "end": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "from": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "kind": {
-                          "type": "string",
-                          "enum": [
-                            "argument",
-                            "external",
-                            "source"
-                          ]
-                        },
-                        "owner": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "index": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "file": {
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "argument",
+                                "external",
+                                "source"
+                              ]
+                            },
+                            "index": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                }
+                              ]
                             }
-                          ]
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "end",
+                            "from",
+                            "owner",
+                            "kind",
+                            "index"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "const": "result"
+                            }
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "end",
+                            "from",
+                            "owner",
+                            "kind"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "file",
-                        "line",
-                        "column",
-                        "end",
-                        "from",
-                        "kind",
-                        "owner",
-                        "index"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "minItems": 1,
                     "maxItems": 16
@@ -3977,6 +4173,18 @@
                       {
                         "type": "object",
                         "properties": {
+                          "unknown": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "unknown"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
                           "literal": {
                             "const": true
                           }
@@ -4361,6 +4569,18 @@
                     "type": "array",
                     "items": {
                       "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "unknown": {
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "unknown"
+                          ],
+                          "additionalProperties": false
+                        },
                         {
                           "type": "object",
                           "properties": {
@@ -5695,68 +5915,117 @@
                       "inputGaps": {
                         "type": "array",
                         "items": {
-                          "type": "object",
-                          "properties": {
-                            "file": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "line": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "column": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "end": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "from": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "kind": {
-                              "type": "string",
-                              "enum": [
-                                "argument",
-                                "external",
-                                "source"
-                              ]
-                            },
-                            "owner": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "index": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0
-                                },
-                                {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "file": {
                                   "type": "string",
                                   "minLength": 1,
                                   "pattern": "\\S"
+                                },
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "column": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "end": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "owner": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "argument",
+                                    "external",
+                                    "source"
+                                  ]
+                                },
+                                "index": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "\\S"
+                                    }
+                                  ]
                                 }
-                              ]
+                              },
+                              "required": [
+                                "file",
+                                "line",
+                                "column",
+                                "end",
+                                "from",
+                                "owner",
+                                "kind",
+                                "index"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "file": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "column": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "end": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "owner": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "kind": {
+                                  "const": "result"
+                                }
+                              },
+                              "required": [
+                                "file",
+                                "line",
+                                "column",
+                                "end",
+                                "from",
+                                "owner",
+                                "kind"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "file",
-                            "line",
-                            "column",
-                            "end",
-                            "from",
-                            "kind",
-                            "owner",
-                            "index"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         "minItems": 1,
                         "maxItems": 16
@@ -6001,68 +6270,117 @@
                   "inputGaps": {
                     "type": "array",
                     "items": {
-                      "type": "object",
-                      "properties": {
-                        "file": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "line": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "column": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "end": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "from": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "kind": {
-                          "type": "string",
-                          "enum": [
-                            "argument",
-                            "external",
-                            "source"
-                          ]
-                        },
-                        "owner": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "index": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "file": {
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "argument",
+                                "external",
+                                "source"
+                              ]
+                            },
+                            "index": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                }
+                              ]
                             }
-                          ]
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "end",
+                            "from",
+                            "owner",
+                            "kind",
+                            "index"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "const": "result"
+                            }
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "end",
+                            "from",
+                            "owner",
+                            "kind"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "file",
-                        "line",
-                        "column",
-                        "end",
-                        "from",
-                        "kind",
-                        "owner",
-                        "index"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "minItems": 1,
                     "maxItems": 16
@@ -7525,68 +7843,117 @@
                       "inputGaps": {
                         "type": "array",
                         "items": {
-                          "type": "object",
-                          "properties": {
-                            "file": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "line": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "column": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "end": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "from": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "kind": {
-                              "type": "string",
-                              "enum": [
-                                "argument",
-                                "external",
-                                "source"
-                              ]
-                            },
-                            "owner": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "index": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0
-                                },
-                                {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "file": {
                                   "type": "string",
                                   "minLength": 1,
                                   "pattern": "\\S"
+                                },
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "column": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "end": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "owner": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "argument",
+                                    "external",
+                                    "source"
+                                  ]
+                                },
+                                "index": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "\\S"
+                                    }
+                                  ]
                                 }
-                              ]
+                              },
+                              "required": [
+                                "file",
+                                "line",
+                                "column",
+                                "end",
+                                "from",
+                                "owner",
+                                "kind",
+                                "index"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "file": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "column": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "end": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "owner": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "kind": {
+                                  "const": "result"
+                                }
+                              },
+                              "required": [
+                                "file",
+                                "line",
+                                "column",
+                                "end",
+                                "from",
+                                "owner",
+                                "kind"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "file",
-                            "line",
-                            "column",
-                            "end",
-                            "from",
-                            "kind",
-                            "owner",
-                            "index"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         "minItems": 1,
                         "maxItems": 16
@@ -7831,68 +8198,117 @@
                   "inputGaps": {
                     "type": "array",
                     "items": {
-                      "type": "object",
-                      "properties": {
-                        "file": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "line": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "column": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "end": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "from": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "kind": {
-                          "type": "string",
-                          "enum": [
-                            "argument",
-                            "external",
-                            "source"
-                          ]
-                        },
-                        "owner": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "index": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "file": {
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "argument",
+                                "external",
+                                "source"
+                              ]
+                            },
+                            "index": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                }
+                              ]
                             }
-                          ]
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "end",
+                            "from",
+                            "owner",
+                            "kind",
+                            "index"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "const": "result"
+                            }
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "end",
+                            "from",
+                            "owner",
+                            "kind"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "file",
-                        "line",
-                        "column",
-                        "end",
-                        "from",
-                        "kind",
-                        "owner",
-                        "index"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "minItems": 1,
                     "maxItems": 16
@@ -9432,68 +9848,117 @@
                       "inputGaps": {
                         "type": "array",
                         "items": {
-                          "type": "object",
-                          "properties": {
-                            "file": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "line": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "column": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "end": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "from": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "kind": {
-                              "type": "string",
-                              "enum": [
-                                "argument",
-                                "external",
-                                "source"
-                              ]
-                            },
-                            "owner": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "index": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0
-                                },
-                                {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "file": {
                                   "type": "string",
                                   "minLength": 1,
                                   "pattern": "\\S"
+                                },
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "column": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "end": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "owner": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "argument",
+                                    "external",
+                                    "source"
+                                  ]
+                                },
+                                "index": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "\\S"
+                                    }
+                                  ]
                                 }
-                              ]
+                              },
+                              "required": [
+                                "file",
+                                "line",
+                                "column",
+                                "end",
+                                "from",
+                                "owner",
+                                "kind",
+                                "index"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "file": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "column": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "end": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "owner": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "kind": {
+                                  "const": "result"
+                                }
+                              },
+                              "required": [
+                                "file",
+                                "line",
+                                "column",
+                                "end",
+                                "from",
+                                "owner",
+                                "kind"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "file",
-                            "line",
-                            "column",
-                            "end",
-                            "from",
-                            "kind",
-                            "owner",
-                            "index"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         "minItems": 1,
                         "maxItems": 16
@@ -9738,68 +10203,117 @@
                   "inputGaps": {
                     "type": "array",
                     "items": {
-                      "type": "object",
-                      "properties": {
-                        "file": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "line": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "column": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "end": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "from": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "kind": {
-                          "type": "string",
-                          "enum": [
-                            "argument",
-                            "external",
-                            "source"
-                          ]
-                        },
-                        "owner": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "index": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "file": {
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "argument",
+                                "external",
+                                "source"
+                              ]
+                            },
+                            "index": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                }
+                              ]
                             }
-                          ]
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "end",
+                            "from",
+                            "owner",
+                            "kind",
+                            "index"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "const": "result"
+                            }
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "end",
+                            "from",
+                            "owner",
+                            "kind"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "file",
-                        "line",
-                        "column",
-                        "end",
-                        "from",
-                        "kind",
-                        "owner",
-                        "index"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "minItems": 1,
                     "maxItems": 16
@@ -10892,68 +11406,117 @@
                       "inputGaps": {
                         "type": "array",
                         "items": {
-                          "type": "object",
-                          "properties": {
-                            "file": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "line": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "column": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "end": {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            "from": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "kind": {
-                              "type": "string",
-                              "enum": [
-                                "argument",
-                                "external",
-                                "source"
-                              ]
-                            },
-                            "owner": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "\\S"
-                            },
-                            "index": {
-                              "anyOf": [
-                                {
-                                  "type": "integer",
-                                  "minimum": 0
-                                },
-                                {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "file": {
                                   "type": "string",
                                   "minLength": 1,
                                   "pattern": "\\S"
+                                },
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "column": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "end": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "owner": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "argument",
+                                    "external",
+                                    "source"
+                                  ]
+                                },
+                                "index": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "\\S"
+                                    }
+                                  ]
                                 }
-                              ]
+                              },
+                              "required": [
+                                "file",
+                                "line",
+                                "column",
+                                "end",
+                                "from",
+                                "owner",
+                                "kind",
+                                "index"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "file": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "column": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "end": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "owner": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                },
+                                "kind": {
+                                  "const": "result"
+                                }
+                              },
+                              "required": [
+                                "file",
+                                "line",
+                                "column",
+                                "end",
+                                "from",
+                                "owner",
+                                "kind"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "file",
-                            "line",
-                            "column",
-                            "end",
-                            "from",
-                            "kind",
-                            "owner",
-                            "index"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         "minItems": 1,
                         "maxItems": 16
@@ -11198,68 +11761,117 @@
                   "inputGaps": {
                     "type": "array",
                     "items": {
-                      "type": "object",
-                      "properties": {
-                        "file": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "line": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "column": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "end": {
-                          "type": "integer",
-                          "minimum": 1
-                        },
-                        "from": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "kind": {
-                          "type": "string",
-                          "enum": [
-                            "argument",
-                            "external",
-                            "source"
-                          ]
-                        },
-                        "owner": {
-                          "type": "string",
-                          "minLength": 1,
-                          "pattern": "\\S"
-                        },
-                        "index": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "file": {
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "argument",
+                                "external",
+                                "source"
+                              ]
+                            },
+                            "index": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                }
+                              ]
                             }
-                          ]
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "end",
+                            "from",
+                            "owner",
+                            "kind",
+                            "index"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "const": "result"
+                            }
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "end",
+                            "from",
+                            "owner",
+                            "kind"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "file",
-                        "line",
-                        "column",
-                        "end",
-                        "from",
-                        "kind",
-                        "owner",
-                        "index"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "minItems": 1,
                     "maxItems": 16

@@ -254,6 +254,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     const cacheKey = stable([value,role,observed,domain,method,consumption,direct,alternatives,guards])
     if (cached.has(cacheKey)) return cached.get(cacheKey)
     const check = role!=='replace' ? coverage() : undefined
+    const missingResults = new Map()
     const queue = [value,...(alternatives ?? [])], receivers = new Set()
     const visited = new Set(queue.map(v=>stable(v))), targets = new Set(), origins = new Set(), steps = [], evidence = []
     let truncated = false, declared = false, delayed = false, awaited = false
@@ -373,6 +374,13 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         if (bound.has(row)) for (const origin of bound.get(row)) origins.add(origin)
         if (row.declared) declared = true
         if (overridden(row.guards) || overridden(row.sourceGuards)) { origins.add(from); continue }
+        // An unknown branch of a factory must survive a chain of wrappers.
+        // It is neither a source symbol nor another use of a known sibling.
+        if (value.unknown) {
+          evidence.push([identity(row)])
+          if (check) missingResults.set(point(row),{...siteOf(row),kind:'result',from,owner:from})
+          continue
+        }
         const source = resolve(sourceId(value),value.imported)
         if (parameter && (!linkedArguments.has(row) && !conditional.has(row) || !current.stable || !source ||
             !value.symbol && !(value.stable && value.owner===from))) parameter = false
@@ -412,6 +420,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     // identifiable resource. Keep that frontier distinct from an optional
     // hint for a call which already has its own uncertainty.
     const gaps = supplied && check ? check.finish() : []
+    for (const gap of missingResults.values()) gaps.push(gap)
     const absent = !targets.size && !truncated && !observed && !delayed && !blocked
     if (absent && (!gaps.length || consumption)) {
       cached.set(cacheKey,null)
