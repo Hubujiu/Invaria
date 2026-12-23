@@ -2918,6 +2918,9 @@
                       "collection",
                       "file"
                     ]
+                  },
+                  "provisional": {
+                    "const": true
                   }
                 },
                 "required": [

@@ -31,6 +31,11 @@ export function fingerprint(ts,source,declarations,bindings,{symbol,literal,fn},
       if (field.peers) for (const peer of field.peers) if (peer!==slot)
         (dependencies[slot] ??= new Set()).add(peer)
       if (field.parent) (dependencies[slot] ??= new Set()).add(field.parent)
+      for (const ancestor of field.lineage ?? []) {
+        const target = typeof ancestor==='string' ? ancestor : declarations.get(ancestor)?.id ?? module
+        const inputs = dependencies[slot] ??= new Set()
+        inputs.add(target)
+      }
       const constructor = declarations.get(field.ctor)
       if (constructor) (dependencies[slot] ??= new Set()).add(constructor.id)
     }

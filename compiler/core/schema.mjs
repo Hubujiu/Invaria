@@ -173,7 +173,8 @@ export const SymbolFact = located({
   protocol:string, operations, inlineIn:string,
   possibleAliases:{...list(string),minItems:1,maxItems:15,uniqueItems:true},
   valueKind:choice('number','boolean','null','collection'),execution:{const:'await'},
-  slot:object({owner:string,member:string,kind:choice('value','collection','file')},['owner','member','kind']),
+  slot:object({owner:string,member:string,kind:choice('value','collection','file'),provisional:{const:true}},
+    ['owner','member','kind']),
   doc: { type:'string' }, signature: string, astDigest:sha, declarationDigest:sha,
   declarationInputs:{...list(string),uniqueItems:true}, ...resourceDetails
 }, ['id','name','kind','end'])

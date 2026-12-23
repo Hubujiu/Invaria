@@ -101,6 +101,35 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
       initializers.set(decl,{slot:child,initial})
     }
   }
+  // A straight-line allocation after super() is a possible instance slot.
+  // An external base can still intercept the assignment or return a proxy.
+  // Keep that distinction visible and exclude conflicting local descriptors.
+  function allocation(node,name,value) {
+    if (!collections.has(containerType(ts,ast,value))) return
+    const inputs = [], seen = new Set()
+    for (let cls=node;cls;) {
+      if (seen.has(cls) || seen.size>=32) return
+      seen.add(cls)
+      inputs.push(cls)
+      const base = cls.heritageClauses?.find(c=>c.token===K.ExtendsKeyword)?.types[0]?.expression
+      if (!base) break
+      const target = unwrap(base)
+      if (!ts.isIdentifier(target)) return
+      cls = localClass(target)
+      if (!cls) {
+        const provider = shape(target)
+        if (!provider.module || provider.dynamic || provider.chain.length) return
+        inputs.push(provider.target ?? 'import:'+provider.module+'#'+provider.imported)
+        break
+      }
+      for (const m of cls.members) {
+        if (ts.isConstructorDeclaration(m) && m.body && changesInstance(m.body)) return
+        if (m.name && !m.modifiers?.some(t=>t.kind===K.StaticKeyword) &&
+            (ts.isComputedPropertyName(m.name) || key(m.name)===name)) return
+      }
+    }
+    return inputs
+  }
   function describe(node,owner) {
     if (decorated(node) || node.flags & ts.NodeFlags.Ambient) return
     const candidates = new Map()
@@ -123,6 +152,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
       for (const p of ctor.parameters) if (ts.isParameterPropertyDeclaration(p,ctor) && ts.isIdentifier(p.name))
         add(p.name.text,unavailable(p) ? null : {decl:p,initial:p.initializer,parameter:true})
       const derived = node.heritageClauses?.some(h=>h.token===K.ExtendsKeyword)
+      const inferAllocation = derived && !changesInstance(ctor.body)
       const firstWrites = new Map()
       function record(n) {
         if (fn(n) || ts.isClassLike(n)) return
@@ -133,18 +163,30 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
         ts.forEachChild(n,record)
       }
       record(ctor.body)
+      let initializedBase = false
       for (const statement of ctor.body.statements) {
         // Only unconditional assignments in the straight-line prefix can
         // introduce a slot. Never suppress a later conditional update.
         if (ts.isVariableStatement(statement) || ts.isEmptyStatement(statement)) continue
         if (!ts.isExpressionStatement(statement)) break
         const assign = unwrap(statement.expression)
+        if (ts.isCallExpression(assign) && assign.expression.kind===K.SuperKeyword) {
+          if (initializedBase) break
+          initializedBase = true
+          continue
+        }
         if (!ts.isBinaryExpression(assign) || assign.operatorToken.kind!==K.EqualsToken) continue
         const left = unwrap(assign.left)
         if (!member(left) || unwrap(left.expression).kind!==K.ThisKeyword) continue
         const name = fieldName(left)
         if (!name || firstWrites.get(name)!==left) continue
-        if (!candidates.has(name) && !derived && !name.startsWith('private:')) add(name,{decl:assign})
+        if (!candidates.has(name) && !name.startsWith('private:')) {
+          if (!derived) add(name,{decl:assign})
+          else if (initializedBase && inferAllocation) {
+            const lineage = allocation(node,name,assign.right)
+            if (lineage) add(name,{decl:assign,lineage})
+          }
+        }
         const item = candidates.get(name)
         if (!item || item.initial || item.parameter) continue
         item.initial = assign.right
@@ -161,7 +203,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
       const {decl,initial,assignment} = item
       const protocol = !item.parameter && containerType(ts,ast,initial)
       const kind = protocol ? 'collection' : category(decl,initial)
-      const scope = {id,kind,...((assignment || item.parameter) && {ctor})}
+      const scope = {id,kind,...((assignment || item.parameter) && {ctor}),lineage:item.lineage}
       ids.add(id)
       scopes.set(decl,scope)
       if (assignment) {
@@ -169,6 +211,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
         scopes.set(assignment,scope)
       }
       const data = {...location(decl),id,name,kind:'state',slot:{owner,member,kind}}
+      if (item.lineage) data.slot.provisional = true
       const slot = {id,branded,data,protocol,decl}
       slots.push(data)
       fields.set(member,slot)
@@ -184,6 +227,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     const owner = ownerOf(node)
     if (owner) owners.set(owner,owners.has(owner)?null:node)
   }
+  const unique = new Set([...owners.values()].filter(Boolean))
   for (const [owner,node] of owners) if (node) describe(node,owner)
 
   function context(n,includeStatic=false) {
@@ -229,7 +273,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
 
   // Invalidate a protocol or delegate when its field is replaced. A write
   // through an alias, descriptor or prototype can invalidate a single method.
-  const changed = new Map(), unique = new Set([...owners.values()].filter(Boolean))
+  const changed = new Map()
   function replace(target,key) {
     if (!target) return
     if (!changed.has(target)) changed.set(target,new Set())

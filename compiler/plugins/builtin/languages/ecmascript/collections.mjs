@@ -8,7 +8,9 @@ const protocols = new Map([
 ])
 const effects = new Map([...protocols.values()].flat().map(method=>
   [method,['get','has'].includes(method) ? 'read' : 'write']))
+const traversals = new Set(['forEach','every','some','find','findIndex','filter','map','reduce','reduceRight'])
 const array = new Map([
+  ...[...traversals].map(name=>[name,'read']),
   ...['at','includes','indexOf','lastIndexOf','slice','join','entries','keys','values'].map(name=>[name,'read']),
   ...['push','pop','shift','unshift','splice','sort','reverse','copyWithin','fill'].map(name=>[name,'write'])
 ])
@@ -41,7 +43,7 @@ export function operationsFor(ast,protocol,replaced) {
   const names = protocol==='Array' ? [...array.keys()] : [...(protocols.get(protocol) ?? [])]
   // Iteration methods on an open receiver are candidates. Creating an
   // iterator alone never establishes a static read of a module-level map.
-  if (protocol==='Map' || protocol==='Set') names.push('keys','values','entries')
+  if (protocol==='Map' || protocol==='Set') names.push('keys','values','entries','forEach')
   return names.filter(method=>!replaced(method) && !ast.writes.replaced('prototype:'+protocol,method))
     .map(method=>({method,kind:effects.get(method) ?? array.get(method)}))
 }
@@ -101,6 +103,13 @@ export function receiverMethod(ts,ast,call) {
   if (!ast.member(callee)) return
   const name = ts.isPropertyAccessExpression(callee) ? callee.name.text : ast.literal(callee.argumentExpression)
   if (!effects.has(name) && !array.has(name)) return
+  if (traversals.has(name)) {
+    if (!call.arguments.length) return
+    const callback = ast.unwrap(call.arguments[0])
+    if (ts.isLiteralExpression(callback) || [ts.SyntaxKind.NullKeyword,ts.SyntaxKind.TrueKeyword,
+        ts.SyntaxKind.FalseKeyword].includes(callback.kind)) return
+    return name
+  }
   const min = name==='set' ? 2 : ['get','has','delete','add','push','unshift','fill','splice','at','copyWithin'].includes(name) ? 1 : 0
   if (call.arguments.length>=min) return name
 }
