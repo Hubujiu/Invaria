@@ -1,4 +1,5 @@
 import { pending } from '../core/approval.mjs'
+import { composePath, losesRoot } from '../core/path-origin.mjs'
 
 // An input is tied to the exact target and operation, including the
 // identity of a hypothetical or reviewed call.
@@ -52,7 +53,7 @@ export function argumentIndex(p,g,selected=pending) {
       if (!index.has(at)) index.set(at,new Map())
       const slots = index.get(at), key = parameterKey(step.to,step.formalIndex ?? step.index,flow.consumption)
       if (!slots.has(key)) slots.set(key,new Map())
-      slots.get(key).set(JSON.stringify([step.source,step.sourceIndex,step.resourceKind,step.pathOnly]),step)
+      slots.get(key).set(JSON.stringify([step.source,step.sourceIndex,step.resourceKind,step.pathOnly,step.pathRelation]),step)
     }
   }
   // A closure may be reached through another local function. Work back
@@ -100,23 +101,32 @@ export function argumentIndex(p,g,selected=pending) {
 
 // A partial suggestion may also refer to a target that the language did
 // not identify. Constrain only the original, independently bound targets.
-export function matchesArgument(flow,args,symbols,id) {
-  if (!flow?.parameter || !args || !flow.targets.includes(id)) return true
+export function argumentOrigins(flow,args,symbols,id) {
+  if (!flow?.parameter || !args || !flow.targets.includes(id)) return
   const allowed = args.get(parameterKey(flow.parameter.owner,flow.parameter.index,flow.consumption))
-  if (!allowed) return true
+  if (!allowed) return
   const {location} = symbols.get(id) ?? {}
+  const relations = new Set()
   for (const encoded of allowed) {
-    const [source,kind,pathOnly] = JSON.parse(encoded)
+    const [source,kind,pathOnly,inner] = JSON.parse(encoded)
     if (source!==(location?.via ?? id)) continue
     if (!flow.resourceKind) {
-      if (!pathOnly) return true
+      if (!pathOnly) relations.add('self')
       continue
     }
     const directory = [flow.resourceKind,flow.parameter.resourceKind,kind].includes('directory')
     if (directory && pathOnly) continue
-    if ((location?.kind ?? 'file')===(directory ? 'directory' : 'file')) return true
+    const relation = composePath(flow.pathRelation,inner) ?? 'self'
+    if (!losesRoot(relation) && (location?.kind ?? 'file')===(directory ? 'directory' : 'file'))
+      relations.add(relation)
   }
-  return false
+  return [...relations].sort()
+}
+
+export function matchesArgument(flow,args,symbols,id) {
+  // An unconstrained invocation preserves the union. A witnessed argument
+  // with no matching origin excludes this particular target.
+  return argumentOrigins(flow,args,symbols,id)?.length!==0
 }
 
 export function transfer(inputs,edge,caller) {
@@ -145,11 +155,12 @@ export function transfer(inputs,edge,caller) {
     const ids = new Set()
     for (const step of values.values()) {
       const key = parameterKey(step.source,step.sourceIndex)
-      if (step.sourceIndex===undefined) ids.add(JSON.stringify([step.source,step.resourceKind,step.pathOnly]))
+      if (step.sourceIndex===undefined)
+        ids.add(JSON.stringify([step.source,step.resourceKind,step.pathOnly,step.pathRelation]))
       else if (caller?.has(key)) for (const stored of caller.get(key)) {
-        const [id,domain,pathOnly] = JSON.parse(stored)
+        const [id,domain,pathOnly,inner] = JSON.parse(stored)
         const kind = domain==='directory' ? domain : step.resourceKind ?? domain
-        ids.add(JSON.stringify([id,kind,pathOnly || step.pathOnly || null]))
+        ids.add(JSON.stringify([id,kind,pathOnly || step.pathOnly || null,composePath(step.pathRelation,inner)]))
       }
       // A forwarded argument of unknown origin cannot exclude another
       // alternative on this invocation.

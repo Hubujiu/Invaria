@@ -109,6 +109,11 @@ export function filesystem(ts,ast,bindings,resolve,location) {
     if (resolved) for (let i=args.length-1;i>0;i--) {
       if (absolute(args[i],flavor,depth+1)) { index = i; break }
     }
+    // A named override supplies its own identity. For a bare absolute
+    // literal retain only the negative evidence against the former root,
+    // including when this expression is forwarded into a shared helper.
+    if (index && ts.isStringLiteralLike(unwrap(args[index])))
+      return {base:args[0],directory:true,flavor,resolved,relation:'reset'}
     return {base:args[index] ?? call.arguments[0],directory:index+1<args.length,flavor,resolved,
       relation:suffix(args.slice(index+1))}
   }
@@ -165,7 +170,8 @@ export function filesystem(ts,ast,bindings,resolve,location) {
     return false
   }
   function unnamedPath(n,multiple) {
-    if (typeof literal(ts.isCallExpression(n) ? derived(n)?.base : n)==='string') return true
+    const path = ts.isCallExpression(n) && derived(n)
+    if (path?.relation==='reset' || typeof literal(path?.base ?? n)==='string') return true
     // Recording either endpoint suppresses the generic call boundary.
     // Keep the other endpoint open even if its value was reassigned or
     // selected at runtime. It cannot borrow the first endpoint's identity.

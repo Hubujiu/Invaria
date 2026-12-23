@@ -54,6 +54,8 @@ function edgeList(model,facts,home,symbols) {
     if (source === dest && !diagnostic && (row.provenance ?? 'static') === 'static') return
     connected.add(source + '\0' + dest)
     result.push({ ...siteOf(row),source,dest,kind,index,from:row.from,target,
+      ...(row.argumentSite && {argumentSite:row.argumentSite}),
+      ...(row.operand && {operand:row.operand}),...(row.pathRelations && {pathRelations:row.pathRelations}),
       provenance:row.provenance ?? 'static',...(row.bindingId && {bindingId:row.bindingId}),
       ...(row.uncertaintyId && {uncertaintyId:row.uncertaintyId}),
       ...(diagnostic && {diagnostic}) })

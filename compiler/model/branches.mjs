@@ -1,6 +1,6 @@
 import {group} from '../core/util.mjs'
 import {coversGuard,insideRange,literalMatch} from '../core/branches.mjs'
-import {branchSite,argumentIndex,matchesArgument,transfer,argumentValues} from './arguments.mjs'
+import {branchSite,argumentIndex,argumentOrigins,matchesArgument,transfer,argumentValues} from './arguments.mjs'
 export {coversGuard,insideRange}
 export {callSite,branchSite} from './arguments.mjs'
 
@@ -77,6 +77,11 @@ export function admits(index,values,from,site) {
 }
 
 export function branchProof(index,node,edge) {
+  if (edge.operand && node.values) {
+    const flow = index?.reviewed?.get(edge.uncertaintyId)
+    const pathRelations = argumentOrigins(flow,node.values,index?.symbols,edge.to ?? edge.binding)
+    if (pathRelations) edge = {...edge,pathRelations}
+  }
   if (index && edge.activation) {
     let values = node.values
     const activation = edge.activation.map(step=>{

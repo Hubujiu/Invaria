@@ -5,6 +5,7 @@ import { Resolution, supplementalFacts, validate } from './schema.mjs'
 import { businessDrift, reviewed } from './business.mjs'
 import { accountsForOperation, executionMatches, needsHuman } from './approval.mjs'
 import { activationEvidence } from './activation.mjs'
+import { operandEvidence } from './path-origin.mjs'
 
 export function targets(facts) {
   return new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
@@ -106,6 +107,8 @@ export function overlay(facts,resolutions,symbols,context) {
       for (const c of decision.supplementalFacts.calls ?? [])
         calls.push({...c,...meta,...activationEvidence(u,c.to)})
       for (const a of decision.supplementalFacts.accesses ?? []) accesses.push({...a,...meta,
+        ...(u.evidence.argumentSite && {argumentSite:u.evidence.argumentSite}),
+        ...operandEvidence(u.evidence.flow,a.binding),
         ...(u.evidence.implicit && a.kind==='read' && {implicit:u.evidence.implicit})})
     }
     if (decision?.status==='partial') {

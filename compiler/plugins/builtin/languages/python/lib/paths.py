@@ -158,7 +158,9 @@ def project(value, relation):
     if not relation:
         return value
     inner = value.get('pathRelation')
-    if inner == 'outside' or relation == 'outside':
+    if inner == 'reset' or relation == 'reset':
+        relation = 'reset'
+    elif inner == 'outside' or relation == 'outside':
         relation = 'outside'
     elif inner and inner != relation:
         relation = 'derived'
@@ -209,6 +211,15 @@ def derived(flow, node):
                 break
         else:
             index = 0
+        # Preserve a named replacement as its own input. With an absolute
+        # literal we have only negative evidence about the earlier base.
+        if index:
+            replacement = parts[index]
+            if (isinstance(replacement,ast.Call) and standard(flow.scope,replacement.func) in PATH
+                    and len(replacement.args) == 1 and not replacement.keywords):
+                replacement = replacement.args[0]
+            if isinstance(replacement,ast.Constant):
+                return parts[0], 'reset'
         relation = suffix(parts[index+1:])
         if not uncertain or relation == 'outside':
             return parts[index], relation

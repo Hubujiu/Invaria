@@ -4,7 +4,8 @@ import { activationEvidence } from '../core/activation.mjs'
 import { literalMatch } from '../core/branches.mjs'
 import { ensure, group, siteOf, unique } from '../core/util.mjs'
 import { pending } from './projection.mjs'
-import { parameterKey, argumentIndex, transfer, argumentValues, matchesArgument } from './arguments.mjs'
+import { parameterKey, argumentIndex, transfer, argumentValues, argumentOrigins, matchesArgument } from './arguments.mjs'
+import { composePath, losesRoot, operandEvidence } from '../core/path-origin.mjs'
 import { pathConclusion } from './reasoning.mjs'
 import { callSite, branchSite, branchIndex, insideRange, coversGuard, admits, argumentsFor, selectors, branchProof, valueKey } from './branches.mjs'
 
@@ -34,6 +35,7 @@ function* operationCandidates(p,g,u,args) {
       !['call','access','resource'].includes(kind)) return
   const partial = u.status==='partial' && u.resolution
   const matches = id=>matchesArgument(u.evidence.flow,args,g.symbols,id)
+  const operand = id=>operandEvidence(u.evidence.flow,id,argumentOrigins(u.evidence.flow,args,g.symbols,id))
   const meta = {...siteOf(u.site),from:u.enclosing,uncertaintyId:u.id,provenance:'candidate',status:u.status,plugin:u.plugin,
     ...(u.evidence.implicit && {implicit:u.evidence.implicit}),
     ...(u.evidence.argumentSite && {argumentSite:u.evidence.argumentSite}),
@@ -46,7 +48,7 @@ function* operationCandidates(p,g,u,args) {
       yield {...source,kind:'call',to:e.to,...(dispatchRanges && {dispatchRanges})}
     }
     for (const e of partial.supplementalFacts.accesses ?? [])
-      if (matches(e.binding)) yield {...source,kind:e.kind,to:e.binding}
+      if (matches(e.binding)) yield {...source,kind:e.kind,to:e.binding,...operand(e.binding)}
   }
   // A partial read must not become a possible write by borrowing the upper
   // bound from the original operation. Revisit only independent candidates.
@@ -74,7 +76,7 @@ function* operationCandidates(p,g,u,args) {
       yield {...meta,kind:'call',to,...(dispatchRanges && {dispatchRanges})}
     }
     if (kind!=='call' && ['may-read','may-write'].includes(effectBound) && resource(target))
-      yield {...meta,kind:effectBound.slice(4),to}
+      yield {...meta,kind:effectBound.slice(4),to,...operand(to)}
   }
 }
 
@@ -180,6 +182,15 @@ function walk(p,g,roots,depth,mode,entry,groupBy) {
       } else if (possible===speculative) {
         const key = groupBy==='operation' ? operationKey(edge) : keyOf(edge.kind,edge.to)
         if (!hits.has(key)) hits.set(key,{node,edge,key})
+        // Keep a single shortest witness, but don't let its lexical scope
+        // hide distinct uses of the same logical root on other paths.
+        if (edge.operand) {
+          const scopes = hits.get(key).operands ??= new Map()
+          for (const pathRelation of edge.pathRelations ?? [undefined]) {
+            const item = {...edge.operand,...(pathRelation && {pathRelation})}
+            scopes.set(JSON.stringify([item.object,item.action,item.role,pathRelation]),item)
+          }
+        }
       }
     }
     if (node.returning) {
@@ -296,6 +307,8 @@ function boundary(p,{node,gap,u},step) {
   const candidates = pending(u) && candidateIds(p,u)
   const coverage = u.evidence.flow ?? u.evidence
   return {id,status,action,scope,kind,...siteOf(u.site),from:u.enclosing,effectBound:subject.effectBound,path,
+    ...(coverage.operand && {operand:coverage.operand}),
+    ...(coverage.paths && {paths:coverage.paths}),...(coverage.pathRelation && {pathRelation:coverage.pathRelation}),
     ...(coverage.inputGapCount && {inputGapCount:coverage.inputGapCount,inputGaps:coverage.inputGaps}),
     ...(coverage.unboundInputs && {unboundInputs:true}),
     ...(u.evidence.implicit && {implicit:u.evidence.implicit}),
@@ -317,6 +330,7 @@ function effect(index,hit,possible,step) {
   const {node,edge} = possible ? hit : index.direct.hits.get(key) ?? hit
   const path = [...pathTo(node,step),step(edge)]
   const body = {binding,kind,...(entity && {entity:entity.id,owner:entity.owner}),path}
+  if (hit.operands) body.operands = [...hit.operands.keys()].sort().map(key=>hit.operands.get(key))
   if (possible) return {...body,truth:'unknown',staticTruth:'unknown',
     hypotheses:unique(path.filter(e=>e.provenance==='candidate').map(e=>e.uncertaintyId)),
     assumptions:unique(path.filter(e=>e.provenance!=='candidate' && e.uncertaintyId).map(e=>e.uncertaintyId))}
@@ -393,6 +407,6 @@ export function effectQuery(p,g,args,page,brief) {
 // The offline map embeds these same functions, without serializing a graph
 // or a list of paths per entry into each projection.
 export const effectKernel = {resource,keyOf,fileOf,operationKey,missingSource,callSite,branchSite,branchIndex,insideRange,coversGuard,admits,argumentsFor,branchProof,valueKey,
-  selectors,literalMatch,matchesArgument,activationEvidence,operationCandidates,
+  selectors,literalMatch,composePath,losesRoot,operandEvidence,argumentOrigins,matchesArgument,activationEvidence,operationCandidates,
   parameterKey,argumentIndex,transfer,argumentValues,executionMatches,alternatives,inDispatch,returnedSteps,walk,
   ownership,collect,pathTo,boundary,effect,effectQuery}
