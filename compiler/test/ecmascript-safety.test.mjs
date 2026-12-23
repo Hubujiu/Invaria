@@ -217,7 +217,7 @@ test('property syntax emits one open operation per access and never guesses effe
     ['a.nested.item','.'],['b[k]','[]'],['a?.value','.']])
   assert(ops.every(r=>r.kind==='receiver' && r.operation.certainty==='open'))
   for (const [index,row] of ops.entries()) {
-    assert.deepEqual(row.value,{owner:id('run'),index:0})
+    assert.deepEqual(row.value,{owner:id('run'),index:0,stable:true})
     assert.equal(row.operation.kind,index<9?'write':'read')
   }
   assert.deepEqual(ir.accesses,[])

@@ -61,19 +61,20 @@ export function projectedArguments(ts,ast,{declarations,fields,parameters,emit})
     if (!p || !ts.isParameter(p) || p.dotDotDotToken) return
     const owner = declarations.get(p.parent)?.id
     const index = parameters(p.parent).indexOf(p)
-    if (owner && index>=0) return {owner,index}
+    if (owner && index>=0) return {owner,index,...(!p.initializer && {stable:true})}
   }
   function originOf(node) {
     if (!origins.has(node)) origins.set(node,source(node,parameter))
     return origins.get(node)
   }
-  function selected(node) {
-    const origin = originOf(node)
-    if (!origin?.path.length) return
-    const {direct:{owner,index},path} = origin
+  function selection({owner,index,stable},path) {
     if (patches.size) for (let i=0;i<path.length;i++)
       if (replaced({owner,index:indexOf(index,path.slice(0,i))},path[i])) return
-    return {owner,index:indexOf(index,path)}
+    return {owner,index:indexOf(index,path),...(stable && {stable:true})}
+  }
+  function selected(node) {
+    const origin = originOf(node)
+    if (origin?.path.length) return selection(origin.direct,origin.path)
   }
   ast.writes.each((receiver,key)=>{
     const origin = originOf(receiver)
@@ -93,7 +94,7 @@ export function projectedArguments(ts,ast,{declarations,fields,parameters,emit})
     const owner = destination.to, key = keyOf(owner,selector)
     if (!destination.imported && !seen.has(key)) {
       seen.add(key)
-      queue.push({owner,index,path,selector})
+      queue.push({owner,index,path})
     }
   }
   function argument(node,arg,from,index,destination) {
@@ -112,15 +113,16 @@ export function projectedArguments(ts,ast,{declarations,fields,parameters,emit})
     if (!input) return
     const key = keyOf(input.direct.owner,input.direct.index)
     if (!calls.has(key)) calls.set(key,[])
-    calls.get(key).push({...call,path:input.path})
+    calls.get(key).push({...call,...input})
   }
   function finish() {
     // Forward only the unconsumed suffix. Each hop either keeps or shortens
     // a known path, so recursive helpers cannot manufacture more keys.
-    for (const {owner,index,path,selector} of queue) {
+    for (const {owner,index,path} of queue) {
       for (const call of calls.get(keyOf(owner,index)) ?? []) {
         if (call.path.length>=path.length || !call.path.every((k,i)=>k===path[i])) continue
-        project(call,path.slice(call.path.length),{owner,index:selector})
+        const value = selection(call.direct,path)
+        if (value) project(call,path.slice(call.path.length),value)
       }
     }
   }

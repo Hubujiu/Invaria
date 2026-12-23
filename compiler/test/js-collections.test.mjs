@@ -289,3 +289,33 @@ test('a captured fallback coexists with actual arguments, including a different 
     method(f,'cache.add(key)',id('supplied'),'write','add')
     assert.deepEqual(f.accesses,[])
   }))
+
+test('only immutable projected arguments isolate the collection for each call',()=>
+  scenario(`
+    function apply({q}){q.add(1)}
+    function relay(state){apply(state.inner)}
+    function modified(state){state.inner.q=other; apply(state.inner)}
+    function fallback({q}=other){q.add(2)}
+    class Ledger {
+      #left={inner:{q:new Set()}}
+      #right={inner:{q:new Set()}}
+      #changed={inner:{q:new Set()}}
+      l(){relay(this.#left)}
+      r(){relay(this.#right)}
+      m(){modified(this.#changed)}
+      f(){fallback(this.#left.inner); fallback(this.#right.inner)}
+    }
+  `,async({current:f,run})=>{
+    const left = id('Ledger.private:left.inner.q'), right = id('Ledger.private:right.inner.q')
+    const flow = issue(f,'q.add(1)').evidence.flow
+    assert.deepEqual(flow.targets,[left,right])
+    assert.deepEqual(flow.parameter,{owner:id('apply'),index:'[0,"q"]'})
+    const fallback = issue(f,'q.add(2)').evidence.flow
+    assert.deepEqual(fallback.targets,[left,right])
+    assert(!fallback.parameter)
+    for (const [name,expected] of [['l',[left]],['r',[right]],['f',[left,right]]]) {
+      const result = await run('effects',{start:id(name+'@1'),view:'possible',kind:'write'})
+      assert.deepEqual(result.items.map(i=>i.binding).sort(),expected)
+      assert.equal(result.counts.confirmed,0)
+    }
+  }))

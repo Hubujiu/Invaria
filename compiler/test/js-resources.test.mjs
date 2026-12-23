@@ -50,7 +50,7 @@ test('Node path positions survive renamed imports, immutable aliases and destruc
       ['appendFileSync','write','file'],['rm','write','file'],['mkdir','write','directory'],
       ['readdir','read','directory']])
     for (const row of paths) {
-      assert.deepEqual(row.value,{owner:name+'#read',index:0})
+      assert.deepEqual(row.value,{owner:name+'#read',index:0,stable:true})
       assert.equal(row.kind,'receiver')
       assert.equal(row.operation.certainty,'open')
       assert.equal(row.operation.argumentSite.line,row.line)
