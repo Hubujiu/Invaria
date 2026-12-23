@@ -271,7 +271,8 @@ def via_handle(flow, node, arg, action, method, *, serializer=False):
         scope, source = origin(scope, scope.initializers.get(source.id))
     slot = scope.flow.uses.lookup(source)
     if slot and slot.handle and action in slot.protocol.actions:
-        flow.uses.operation(node,slot.value(),action,method,argumentSite=flow.at(arg))
+        flow.uses.operation(node,slot.value(),action,method,argumentSite=flow.at(arg),
+                            operand=dict(object='file',action='contents'))
         return True
     opened = opening(scope.flow,source)
     if opened:
@@ -282,6 +283,7 @@ def via_handle(flow, node, arg, action, method, *, serializer=False):
         value = reference(scope.flow,path)
         if value and action in modes(scope,source,index,explicit=True):
             flow.uses.operation(node,value,action,method,argumentSite=flow.at(arg),
+                                operand=dict(object='file',action='contents'),
                                 resourceKind=value.get('resourceKind','file'))
             return True
     elif serializer and isinstance(source,ast.Name) and source.id in scope.scope.parameters:
@@ -366,6 +368,33 @@ def untyped(flow, node, name):
             yield attr.value, 'read', method
 
 
+def operand(scope, node, method, domain, role):
+    """Describe the operation independently from its possible nominal root."""
+    if method in ('open','read_text','read_bytes','write_text','write_bytes',
+                  'os.open','os.truncate','shutil.copyfile'):
+        action = 'contents'
+    elif method in ('iterdir','os.listdir','os.scandir'):
+        action = 'entries'
+    elif method == 'os.makedirs':
+        action = 'ancestors'
+    elif method == 'mkdir':
+        action = 'unknown'
+        if accepts(node,('mode','parents','exist_ok')):
+            parents = argument(node,1,'parents')
+            if parents is None:
+                action = 'node'
+            else:
+                _, value = origin(scope,parents)
+                if isinstance(value,ast.Constant) and isinstance(value.value,bool):
+                    action = 'ancestors' if value.value else 'node'
+    else:
+        action = 'node'
+    item = dict(object=domain,action=action)
+    if role:
+        item['role'] = role
+    return item
+
+
 def observe(flow, node):
     """An unnamed or opaque path still leaves a frontier, never a made-up ID."""
     if node in flow.uses.handles:
@@ -377,18 +406,21 @@ def observe(flow, node):
                    'read' if load else 'write',name,serializer=True)
         return
 
-    def emit(path, domain, actions, method):
+    def emit(path, domain, actions, method, role=None, untyped_path=False):
         if not actions or not (value := reference(flow,path,domain)):
             return
         # For a bound method the earlier receiver is outside the call.
         # Its local alias is the witness at this operation.
         site = path if (path.lineno,path.col_offset) >= (node.lineno,node.col_offset) else node.func
+        spec = operand(flow.scope,node,method,'path' if untyped_path else domain,role)
         for action in actions:
             flow.uses.operation(node,value,action,method,producer=path,
+                                operand=spec,
                                 resourceKind=value.get('resourceKind',domain),argumentSite=flow.at(site))
 
-    for endpoint in explicit(flow,node,name):
-        emit(*endpoint)
+    roles = ('source','destination')
+    for index,endpoint in enumerate(explicit(flow,node,name)):
+        emit(*endpoint,role=roles[index] if name == 'shutil.copyfile' else None)
     endpoints = list(untyped(flow,node,name))
     if not endpoints:
         return
@@ -398,11 +430,12 @@ def observe(flow, node):
         # A successful rename transfers one entry. shutil.move may instead
         # move the source *into* an existing destination directory.
         types = [types[0] | types[1]] * 2
-    for (path,action,method), kinds in zip(endpoints,types):
+    for index,((path,action,method), kinds) in enumerate(zip(endpoints,types)):
+        role = roles[index] if len(endpoints) == 2 else None
         if len(kinds) == 1:
-            emit(path,next(iter(kinds)),(action,),method)
+            emit(path,next(iter(kinds)),(action,),method,role,True)
         elif path is not None:
             # A child operation already refers to its logical directory
             # root even when the entry being inspected has no known type.
             if kind := (flow.value(path) or {}).get('resourceKind'):
-                emit(path,kind,(action,),method)
+                emit(path,kind,(action,),method,role,True)
