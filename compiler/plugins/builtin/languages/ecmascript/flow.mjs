@@ -412,9 +412,10 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
           ...proof} : proof
         if (!projections.argument(n,arg,from,index,destination)) {
           const source=payload(arg)
-          const at=source?.result && destination.to && !destination.declared && producer(arg,from,files.derived)
           const callback = !index && source && !source.resourceKind && !destination.to && !instance && !candidate &&
             callbackReceiver(ts,ast,n,collection,binding,states)
+          const at=source?.result && (destination.to || callback) && !destination.declared &&
+            producer(arg,from,files.derived)
           emit(n,from,'argument',source,{index,...destination,...at,...(callback &&
             {callback:{...callback,argumentSite:location(arg)},expression:arg.getText().slice(0,360)})})
         }

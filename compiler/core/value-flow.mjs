@@ -259,12 +259,12 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
   }
   let allFiles
   const cached = new Map(), negative = new WeakSet()
-  function follow(value,role,operation,method,consumption,direct,alternatives,guards) {
+  function follow(value,role,operation,method,consumption,direct,alternatives,guards,callback=false) {
     const observed = !!operation, domain = operation?.resourceKind, operand=operation?.operand
     // A backwards worklist terminates on cycles and does not enumerate paths.
     // A bounded preview can never confer completeness. If traversal itself
     // overflows, any source change must invalidate a decision about the site.
-    const cacheKey = stable([value,role,observed,domain,operand,method,consumption,direct,alternatives,guards])
+    const cacheKey = stable([value,role,observed,domain,operand,method,consumption,direct,alternatives,guards,callback])
     if (cached.has(cacheKey)) return cached.get(cacheKey)
     const check = role!=='replace' ? coverage() : undefined
     const missingResults = new Map()
@@ -399,7 +399,8 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         if (row.requiresMethod && !supported(id,row,'write')) continue
         if (evidence.length>=4096) { truncated = true; break }
         const {kind,from,index,to} = row
-        const selected=observed && domain && row.value.result && linkedArguments.has(row) && project.select(row)
+        const selected=(observed && domain || callback) && row.value.result && linkedArguments.has(row) &&
+          project.select(row,callback)
         const suppliedValue=selected?.value ?? row.value
         const value=pathInputs && input.domain ? {...suppliedValue,resourceKind:input.domain} : suppliedValue
         if (bound.has(row)) for (const origin of bound.get(row)) origins.add(origin)
@@ -580,8 +581,10 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       resolve:value=>follow(value,'replace')})
     cached.clear()
   }
+  project=resultInputs({calls,parameters,results,symbols,linkedArguments,signature,resolve,point,slot,pathKind,follow,omitted})
   callbackUses(callbacks,{symbols,resolve,conflicts,signature,observe,
-    read:row=>follow(row.value,'invoke',undefined,undefined,undefined,undefined,undefined,useGuards(row))})
+    read:row=>project.callback(row,value=>follow(value,'invoke',undefined,undefined,undefined,undefined,undefined,
+      useGuards(row),true))})
   for (const u of facts.uncertainties) {
     if (u.evidence.flow?.callback || u.evidence.dispatchGuards || u.evidence.candidateSetClosed ||
         !['call','access','resource'].includes(u.subject.kind) ||
@@ -614,7 +617,6 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       u.evidence.inputGapDigest = flow.digest
     } else if (flow) u.evidence.flow = flow
   }
-  project=resultInputs({calls,parameters,results,symbols,linkedArguments,signature,resolve,point,slot,pathKind,follow})
   roles = pathRoles(operations,resolve,point,signature,facts,language,{parameters,slot,linkedArguments})
   const operationFlow = row=>project.operand(row) ??
     follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards)
