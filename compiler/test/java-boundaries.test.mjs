@@ -324,3 +324,94 @@ class Service {
     }
   })
 })
+
+test('Literal Java booleans constrain only their own open method invocation',()=>{
+  const source=`import java.io.File;
+class Service {
+  File first, second, always, guard;
+  boolean inspect() { return guard.exists(); }
+  private void choose(boolean allowed) {
+    String label="🧭"; if (allowed) first.delete(); else second.delete(); always.exists();
+    if (allowed && inspect()) first.exists();
+    if (!allowed || inspect()) second.exists();
+  }
+  void yes() { choose(true); }
+  void no() { choose((false)); }
+  void both() { choose(true); choose(false); }
+  void dynamic(boolean allowed) { choose(allowed); }
+  void mutate(boolean b) { b=unknown(); if(b) first.delete(); else second.delete(); }
+  void changed() { mutate(false); }
+  void selected(boolean b) { boolean v = b != true ? first.delete() : second.delete(); }
+  void ternary() { selected(false); }
+  void computed() { choose(test()); }
+  void maybe(Boolean b) { if(b) first.delete(); else second.delete(); }
+  void boxed() { maybe(false); }
+}`
+  return scan(source,async(f,{query,run,sync,inspect})=>{
+    const hits=async(name,kind='write')=>[...new Set((await query(name,{kind})).items.filter(i=>i.location)
+      .map(i=>i.binding.split('.')[2].split('::')[0]))].sort()
+    assert.deepEqual(await hits('yes'),['first'])
+    assert.deepEqual(await hits('no'),['second'])
+    assert.deepEqual(await hits('ternary'),['first'])
+    assert.deepEqual(await hits('yes','read'),['always','first','guard','second'])
+    assert.deepEqual(await hits('no','read'),['always','second'])
+    for(const name of ['choose','both','dynamic','computed','changed','boxed']) assert.deepEqual(await hits(name),['first','second'],name)
+    for(const name of ['dynamic','computed','changed','boxed'])
+      assert(!inspect(f,name).some(u=>u.evidence.dispatchWindows))
+    const [u]=inspect(f,'no').filter(u=>u.evidence.dispatchWindows)
+    assert.equal(u.evidence.candidateSetClosed,false)
+    const [{target,ranges}]=u.evidence.dispatchWindows
+    assert.equal(target,id('choose'))
+    const line=source.split('\n')[5]
+    assert.equal(ranges[0].endColumn,line.indexOf('first.delete()')+1)
+    assert.equal(ranges[1].column,line.indexOf('first.delete();')+1+'first.delete();'.length)
+    assert.equal((await query('no')).complete,false)
+    assert.equal((await query('no',{view:'confirmed'})).items.length,0)
+    const rationale='Inspect only the reachable arm of this dispatch.'
+    await assert.rejects(run('uncertainty resolve',{id:u.id,to:target,rationale,actor:'human'}),{code:'INVALID_RESOLUTION'})
+    await assert.rejects(run('uncertainty dismiss',{id:u.id,rationale,actor:'ai'}),{code:'HUMAN_REQUIRED'})
+    await sync({'invaria.bindings.json':{version:1,bindings:[{id:'dispatch',from:id('no'),target,kind:'call',
+      uncertaintyId:u.id,evidence:[id('no')],complete:false,rationale}]}})
+    const {generationId,reviewDigest}=await run('bindings preview')
+    await run('bindings import',{generationId,reviewDigest})
+    assert.deepEqual(await hits('no'),['second'])
+    const change=await sync({[file]:source.replace('if (allowed)','if (!allowed)')})
+    assert(change.stale.includes(u.id))
+    assert.deepEqual(await hits('no'),['first'])
+    assert.equal(change.factsSha,(await sync({},true)).factsSha)
+  })
+})
+
+test('Java windows retain the target file and fall back conservatively beyond the range limit',()=>{
+  const target='src/Peer.java'
+  const source=`package p;
+class Service {
+  void select(Peer peer) { peer.route(false); }
+  void overflow(Peer peer) { peer.limit(false); }
+  void isolated(Peer peer) { peer.nested(false); }
+  void staticCall() { exact(false); }
+  static java.io.File direct;
+  static void exact(boolean active) { if(active) direct.delete(); }
+}`
+  const body=`package p;
+class Peer {
+  java.io.File first, second;
+  void route(boolean b) { if (b) first.delete(); else second.delete(); }
+  void limit(boolean b) { ${'if (b) first.delete(); '.repeat(16)} second.delete(); }
+  void nested(boolean b) { Runnable x = () -> { if (b) first.delete(); }; second.delete(); }
+}`
+  return scan(source,async (f,{query,inspect,sync})=>{
+    const hits=async name=>(await query(name)).items.filter(i=>i.location).map(i=>i.binding).sort()
+    const files=[target+'#Peer.first::file',target+'#Peer.second::file']
+    assert.deepEqual(await hits('select'),files.slice(1))
+    const issue=inspect(f,'select').find(u=>u.evidence.dispatchWindows)
+    assert(issue.evidence.dispatchWindows[0].ranges.every(r=>r.file===target))
+    assert.deepEqual(await hits('overflow'),files)
+    for (const name of ['overflow','isolated','staticCall'])
+      assert(!inspect(f,name).some(u=>u.evidence.dispatchWindows))
+    assert(f.calls.some(c=>c.from===id('staticCall') && c.to===id('exact')))
+    const change=await sync({[target]:body.replace('if (b)','if (!b)')})
+    assert.deepEqual(await hits('select'),files.slice(0,1))
+    assert.equal(change.factsSha,(await sync({},true)).factsSha)
+  },{[target]:body})
+})

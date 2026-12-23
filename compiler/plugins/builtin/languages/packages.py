@@ -9,6 +9,7 @@ from package_fields import FieldIndex, FieldUses
 from package_go import STANDARD, Selection, builtin
 from package_go_generics import target as instantiated
 from package_java import deferred_result, factory_origin, inherited_names, java_imports
+from package_java_guards import BooleanWindows
 from package_java_handoffs import ReaderHandoffs
 from package_java_links import JavaScope
 from package_java_tasks import submitted
@@ -190,6 +191,8 @@ def analyze(g,roots,profile,options):
                     params = field(n, 'parameters')
                     arities[target] = None if first(params, 'spread_parameter') else sum(
                         'comment' not in p.type for p in params.named_children)
+    if java:
+        fields.conditions = BooleanWindows(fields.results)
     fields.seal(g)
     import_sites = defaultdict(list)
     for anchor in g.data['anchors']:
@@ -433,6 +436,9 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
                 g.ref(at,caller,dest,'call')
                 if not java:
                     return dest
+        elif java and declared and fingerprint and not operation and \
+                (proof := fields.conditions.proof(g, caller, declared, n)):
+            g.problem({**at, 'proof': proof}, 'Conditional method dispatch ' + method, 'dynamic-dispatch')
         elif items:
             g.problem(at,'Overloaded or virtual call '+canonical(name),'dynamic-dispatch')
         elif receiver_info.get('module'):
