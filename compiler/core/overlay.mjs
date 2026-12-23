@@ -4,6 +4,7 @@ import { digest, ensure, siteOf, stable } from './util.mjs'
 import { Resolution, supplementalFacts, validate } from './schema.mjs'
 import { businessDrift, reviewed } from './business.mjs'
 import { accountsForOperation, executionMatches, needsHuman } from './approval.mjs'
+import { activationEvidence } from './activation.mjs'
 
 export function targets(facts) {
   return new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
@@ -93,7 +94,8 @@ export function overlay(facts,resolutions,symbols,context) {
     if (decision?.status === 'resolved') {
       const meta = { ...siteOf(u.site),uncertaintyId:u.id,provenance:decision.provenance.actor,
         ...(decision.business && {bindingId:decision.business.id}) }
-      for (const c of decision.supplementalFacts.calls ?? []) calls.push({...c,...meta})
+      for (const c of decision.supplementalFacts.calls ?? [])
+        calls.push({...c,...meta,...activationEvidence(u,c.to)})
       for (const a of decision.supplementalFacts.accesses ?? []) accesses.push({...a,...meta})
     }
     if (decision?.status==='partial') {

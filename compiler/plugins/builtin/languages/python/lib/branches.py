@@ -30,7 +30,7 @@ def literal(expr):
 
 def position(scope,expr):
     if (isinstance(expr,ast.Name) and isinstance(scope.flow.node,FUNCTIONS) and
-            scope.parameter_owner==scope.caller and binding(scope,expr.id) is scope):
+            (scope.parameter_owner==scope.caller or scope.scope.generator) and binding(scope,expr.id) is scope):
         return scope.positions.get(expr.id)
 
 
@@ -70,7 +70,7 @@ def comparison(scope,expr):
 
 
 def inspect(scope,node):
-    if (not isinstance(scope.flow.node,FUNCTIONS) or scope.scope.generator or
+    if (not isinstance(scope.flow.node,FUNCTIONS) or
             scope.flow.node.decorator_list or not isinstance(node,(ast.If,ast.IfExp))):
         return
     check = comparison(scope,node.test)

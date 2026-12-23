@@ -7,10 +7,12 @@ import {group} from '../core/util.mjs'
 export function branchReader(branches) {
   if (!branches) return ()=>{}
   const slot = (id,index)=>JSON.stringify([id,index])
+  const captured = new Map((branches.captures ?? []).map(c=>[slot(c.to,c.index),slot(c.from,c.index)]))
+  const parameter = g=>captured.get(slot(g.from,g.index)) ?? slot(g.from,g.index)
   const incoming = group(branches.actuals,a=>slot(a.to,a.index))
   const candidate = group(branches.actuals.filter(a=>a.uncertaintyId),a=>a.uncertaintyId)
   const tests = group(branches.guards,g=>g.from)
-  const targets = group(branches.guards,g=>slot(g.from,g.index))
+  const targets = group(branches.guards,parameter)
   const region = row=>({from:row.from,line:row.line,column:row.column,end:row.end,
     ...(row.endColumn && {endColumn:row.endColumn})})
   return context=>{
@@ -27,7 +29,8 @@ export function branchReader(branches) {
         context.truncated = true
         return
       }
-      const row = {call:region(input),link:input.uncertaintyId?'candidate':'static',
+      const row = {call:region(input),link:input.uncertaintyId?'candidate':input.deferred?'deferred':'static',
+        ...(input.to!==guard.from && {onConsumptionOf:input.to}),
         ...(guard.target && {candidateTarget:guard.target}),
         controlledRegion:region(guard),...(typeof input.index==='number' ?
           {parameterIndex:input.index} : {selector:'message'}),
@@ -42,7 +45,7 @@ export function branchReader(branches) {
       comparisons.push(row)
     }
     function collect() {
-      for (const guard of guards ?? []) for (const input of incoming.get(slot(guard.from,guard.index)) ?? []) {
+      for (const guard of guards ?? []) for (const input of incoming.get(parameter(guard)) ?? []) {
         // A recursive dispatch is also an input. Report it only once.
         if (input.uncertaintyId===issue.id) continue
         if (compare(guard,input)===false) return

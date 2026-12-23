@@ -342,6 +342,10 @@ test('a declared method at a framework boundary binds only its own literal and c
     }
     assert.deepEqual(await actions('submit'),[id('red'),id('yellow')])
     assert.deepEqual((await writes('Store.submit')).items.map(r=>r.binding),[id('blue')])
+    const left = inputs.find(a=>a.from===id('Store.left'))
+    await ask('uncertainty resolve',{id:left.uncertaintyId,to:left.to,rationale:'Review just the declared method'})
+    assert.deepEqual(await actions('left'),[id('red')])
+    assert.deepEqual(await actions('right'),[id('yellow')])
     const edge = inputs.find(a=>a.from===id('Store.skip'))
     await ask('uncertainty resolve',{id:edge.uncertaintyId,to:edge.to,rationale:'Check invalidation only'})
     assert.deepEqual((await writes('Store.skip')).items.map(r=>r.binding),[id('blue')])
@@ -349,6 +353,7 @@ test('a declared method at a framework boundary binds only its own literal and c
     put({'src/other.py':'from demo import Store\nStore.submit = other\n'})
     const changed = await scan()
     assert(changed.stale.includes(edge.uncertaintyId))
+    assert(changed.stale.includes(left.uncertaintyId))
     assert(!changed.facts.branches?.actuals.some(a=>a.to===edge.to))
     assert.deepEqual(await actions('skip'),[])
     assert.equal(changed.factsSha,(await scan(true)).factsSha)

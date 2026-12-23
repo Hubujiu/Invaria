@@ -153,6 +153,8 @@ export function normalize(plugin, raw, index, symbols, variant) {
   }
   if (Array.isArray(data.parseErrors)) data.parseErrors = data.parseErrors.map(e => ({...e,plugin:id}))
   validate(types[layer],data,id,'PLUGIN_CONTRACT')
+  for (const kind of ['calls','references','accesses']) for (const row of data[kind] ?? [])
+    invalid(!Object.hasOwn(row,'activation'),id + ': only the host can bind a consumption to its creation')
   for (const symbol of [...(data.symbols ?? []),...(data.resources ?? [])]) {
     invalid(!Object.hasOwn(symbol,'branchDigest'),id + ': only the host can seal branch evidence')
     invalid(!Object.hasOwn(symbol,'location'),id + ': only the host can derive a resource location')

@@ -175,10 +175,15 @@ export const SymbolFact = located({
 export const Resource = located({id:string,name:string,kind:string,...resourceDetails},['id','name','kind'])
 export const Call = located({ from: string, to: string })
 export const Access = located({ from: string, binding: string, kind: choice('read','write'), argumentSite:Site },['from','binding','kind'])
+const tuple = (...items)=>({type:'array',items,minItems:items.length,maxItems:items.length})
+const memberPath = list({type:'string'})
 export const Anchor = located({
   id: string, kind: choice('import-anchor','call-anchor','decl-anchor','foreign-anchor','access-anchor'),
-  from: string
-})
+  from: string,
+  mutates:list(string),memberMutations:list(tuple(string,memberPath)),
+  parameterWrites:list(object({index:{anyOf:[slot,{type:'null'}]},name:string,path:memberPath},['index','name','path'])),
+  forwardedImports:object({target:string,origins:list(tuple({anyOf:[slot,string]},string))},['target','origins'])
+},['id','kind','from'])
 const common = {
   calls: list(Call), accesses: list(Access), references: list(located({ from:string, to:string })),
   uncertainties: list(Uncertainty), parseErrors: list(ParseError),
@@ -243,7 +248,8 @@ const functionInput = object({...point,from:string,kind:choice('argument','decor
 export const L3Projection = fields({
   schema:{const:3}, variant:string, reasoning:Reasoning, verdict:choice('blocked','review','pass'), topology:record,
   capabilities:list(record), uncertainties:list(Uncertainty), coverage:record, diagnostics:list(record),
-  branches:object({guards:guards({uncertaintyId:string}),actuals:actuals({uncertaintyId:string})},['guards','actuals']),
+  branches:object({guards:guards({uncertaintyId:string}),actuals:actuals({uncertaintyId:string,deferred:{const:true}}),
+    captures:list(object({from:string,to:string,index:slot},['from','to','index']))},['guards','actuals']),
   functionInputs:list(functionInput),
   deferredResults:list(object({...point,from:string,to:string,uncertaintyId:string,consumption:choice(...resumptions,'await','forward')},
     ['file','line','column','end','from','to','consumption']))

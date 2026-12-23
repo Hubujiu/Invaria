@@ -343,3 +343,35 @@ test('a condition on a returned reader restricts nested authority while the shar
     await ask('sync',{full:true})
     assert.deepEqual(await model(),after)
   }))
+
+const suspended = `export const red=new Map(),green=new Map()
+function* stream(op,cb){if(op==='a') cb();else green.clear();yield 1}
+function relay(op,cb){return stream(op,cb)}
+function writeR(){red.clear()}
+function writeB(){green.clear()}
+export function allowed(){for(const x of relay('a',writeR)){}}
+export function limited(){for(const x of relay('a',writeB)){}}
+export function third(){for(const x of relay('b',writeR)){}}
+export function unknown(k){for(const x of relay(k,writeR)){}}`
+test('policy scopes and effect proofs agree on both a captured literal and a returned callback',run(suspended,
+  async({model,scan,ask,full})=>{
+    const data = await model()
+    for (const [name,want] of Object.entries({allowed:['red'],limited:['green'],third:['green'],unknown:['green','red']})) {
+      const u = data.uncertainties.find(i=>i.enclosing===id(name) && i.evidence.flow?.activation)
+      assert.equal(u.scope,'CRITICAL_PROTECTED')
+      assert.deepEqual(u.entities,want)
+      const q = await ask('effects',{start:name,kind:'write',view:'possible'})
+      assert.deepEqual(q.items.map(i=>i.binding).sort(),want.map(id))
+      assert.equal(q.truth,'unknown')
+      assert.equal(q.counts.confirmed,0)
+    }
+    const body = issue(data,'cb()')
+    await ask('uncertainty resolve',{id:body.id,to:id('writeR'),rationale})
+    const changed = await scan(suspended.replace("relay('a',writeR)","relay('b',writeR)"))
+    assert(changed.stale.includes(body.id))
+    const incoming = changed.model.uncertainties.find(i=>i.enclosing===id('allowed') && i.evidence.flow?.activation)
+    assert.deepEqual(incoming.entities,['green'])
+    await full()
+    const restore = await scan(suspended)
+    assert.equal(issue(restore.model,'cb()').status,'stale')
+  }))

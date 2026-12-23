@@ -1,5 +1,13 @@
 import {bySite,digest,siteOf} from './util.mjs'
 
+// A decision supplies a target, never its inputs. Keep the independent
+// creation evidence only for the body identified by this very consumer.
+export function activationEvidence(u,to) {
+  const {flow} = u.evidence
+  if (flow?.activation && flow.targets[0]===to)
+    return {consumption:flow.consumption,activation:flow.activation}
+}
+
 // Preserve the arguments of a consumed *value*. A function name or a
 // nearby call alone cannot identify its creation. Walk only an exact,
 // unique result chain. Any ambiguity keeps the wider candidate set.

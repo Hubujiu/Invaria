@@ -38,7 +38,7 @@ export function branchArguments(ts,ast,{declarations,location,position,module}) 
     if (constant(d) && ts.isIdentifier(d.name) && d.end<=n.pos) return value(d.initializer,from,depth+1)
     if (!ts.isParameter(d) || d.initializer || d.dotDotDotToken || !ts.isIdentifier(d.name)) return
     const owner = d.parent
-    if (functions.get(from)!==owner || owner.asteriskToken || decorated(owner) ||
+    if (functions.get(from)!==owner || decorated(owner) ||
         ts.isClassLike(owner.parent) && decorated(owner.parent)) return
     // A non-strict JS function can bind a repeated name to its last
     // parameter even when the checker reports only the first declaration.
@@ -119,6 +119,10 @@ export function branchArguments(ts,ast,{declarations,location,position,module}) 
   }
 
   function visit(n,from) {
+    // A generator's body has a separate execution site but reads the
+    // lexical parameters of the original factory.
+    if (ts.isBlock(n) && fn(n.parent) && n.parent.asteriskToken && n===n.parent.body)
+      functions.set(from,n.parent)
     if (ts.isParameter(n)) fallback(n,from)
     else if (ts.isIfStatement(n)) branch(n,from)
     else if (ts.isSwitchStatement(n)) selection(n,from)
@@ -165,7 +169,7 @@ export function branchArguments(ts,ast,{declarations,location,position,module}) 
   }
   function finish(syntax) {
     for (const [key,rows] of [['guards',guards],['actuals',actuals]]) {
-      const stable = rows.filter(row=>!unsafe.has(row.from))
+      const stable = rows.filter(row=>!unsafe.has(row.from) && !unsafe.has(declarations.get(functions.get(row.from))?.id))
       if (stable.length) syntax[key] = stable
     }
   }

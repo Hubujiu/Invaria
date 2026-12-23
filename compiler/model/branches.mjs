@@ -15,11 +15,23 @@ export function branchSite(s) {
 export function branchIndex(branches) {
   if (!branches) return
   return {guards:group(branches.guards,row=>row.from),actuals:group(branches.actuals,branchSite),
+    captures:group(branches.captures ?? [],row=>row.to),
     labels:new Set(branches.guards.map(row=>row.literal))}
 }
 
 export function argumentsFor(index,edge,caller) {
   if (!index) return
+  if (edge.activation || edge.kind==='consume' && edge.consumption!=='await') {
+    for (const step of edge.activation ?? []) caller = argumentsFor(index,step,caller)
+    const owner = edge.activation?.at(-1).to ?? edge.from
+    if (owner===edge.to) return caller
+    if (!caller) return
+    const values = new Map()
+    for (const row of index.captures.get(edge.to) ?? [])
+      if (row.from===owner && caller.has(row.index)) values.set(row.index,caller.get(row.index))
+    if (values.size) return values
+    return
+  }
   const rows = index.actuals.get(branchSite(edge))
   if (!rows) return
   const values = new Map()
@@ -35,6 +47,16 @@ export function argumentsFor(index,edge,caller) {
 // Unknown inputs leave all alternatives reachable. Only an incompatible
 // literal passing through unmodified parameters excludes a branch.
 export function admits(index,values,from,site) {
+  if (!index) return true
+  // A guarded return is necessary for both the original alternative and
+  // an exact reviewed consumption. The latter must not bypass its inputs.
+  if (site.activation) {
+    let inputs = values
+    for (const step of site.activation) {
+      if (!admits(index,inputs,step.from,step)) return false
+      inputs = argumentsFor(index,step,inputs)
+    }
+  }
   if (!values) return true
   for (const g of index.guards.get(from) ?? []) {
     if (values.has(g.index) && (values.get(g.index)===g.literal)!==g.when && coversGuard(g,site)) return false
@@ -43,6 +65,15 @@ export function admits(index,values,from,site) {
 }
 
 export function branchProof(index,node,edge) {
+  if (index && edge.activation) {
+    let values = node.values
+    const activation = edge.activation.map(step=>{
+      const proof = branchProof(index,{id:step.from,values},step)
+      values = argumentsFor(index,step,values)
+      return proof
+    })
+    edge = {...edge,activation}
+  }
   const guards = index?.guards.get(node.id)
   if (!guards) return edge
   const conditions = []

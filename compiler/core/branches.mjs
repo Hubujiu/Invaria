@@ -65,6 +65,12 @@ export function bindBranches(facts,language,symbols) {
   }
   if (!pending.size) return
   for (const row of facts.calls) record(call(row),'')
+  const deferred = new Set()
+  for (const row of facts.references ?? []) if (row.context==='deferred' && symbols.get(row.to)?.execution==='await') {
+    const key = call(row)
+    record(key,'')
+    deferred.add(key)
+  }
   const wanted = new Set(Array.from(pending,call))
   const selected = row=>call({...row,to:row.target})
   for (const row of selections) wanted.add(selected(row))
@@ -96,18 +102,36 @@ export function bindBranches(facts,language,symbols) {
     const at = call(row), id = sites.get(at)
     if (id==null) continue
     if (id) row.uncertaintyId = id
+    if (deferred.has(at)) row.deferred = true
     const key = slot(at,row.index)
     unique.set(key,unique.has(key) ? null : row)
   }
   const edges = group([...unique.values()].filter(Boolean),row=>slot(row.to,row.index))
-  const needed = new Set(guards.map(g=>slot(g.from,g.index)))
-  const actuals = []
+  // Lexical parameters survive suspension. An arbitrary returned object,
+  // callback or nested declaration cannot claim a producer's arguments.
+  const parents = new Map(), captures = []
+  for (const {from,to,consumption} of facts.deferredResults ?? [])
+    if (consumption!=='forward' && consumption!=='await' && symbols.get(to)?.inlineIn===from)
+      parents.set(to,from)
+  const needed = new Set(), actuals = []
+  function need(to,index) {
+    const id = slot(to,index)
+    if (needed.has(id)) return
+    needed.add(id)
+    const from = parents.get(to)
+    if (from && typeof index==='number') {
+      captures.push({from,to,index})
+      needed.add(slot(from,index))
+    }
+  }
+  for (const g of guards) need(g.from,g.index)
   for (const id of needed) for (const row of edges.get(id) ?? []) {
     actuals.push(row)
-    if (row.sourceIndex!==undefined) needed.add(slot(row.from,row.sourceIndex))
+    if (row.sourceIndex!==undefined) need(row.from,row.sourceIndex)
   }
   if (actuals.length) {
     facts.branches = {guards:guards.sort(bySite),actuals:actuals.sort(bySite)}
+    if (captures.length) facts.branches.captures = captures
     bindBranchEvidence(facts,symbols)
   }
 }
@@ -117,7 +141,11 @@ export function bindBranches(facts,language,symbols) {
 // order, independently of their physical positions. Only the retained slots
 // participate. A new decision must never enter this graph.
 function bindBranchEvidence(facts,symbols) {
-  const {guards,actuals} = facts.branches
+  const {guards,captures} = facts.branches
+  // Include the lexical dependency when invalidating a decision, without
+  // representing a suspended body as a call in either graph.
+  const actuals = captures ? [...facts.branches.actuals,...captures.map(c=>({...c,sourceIndex:c.index}))] :
+    facts.branches.actuals
   const tests = group(guards,g=>g.from), out = group(actuals,a=>a.from), into = group(actuals,a=>a.to)
   // A helper can supply all of the downstream inputs itself. Even a call
   // with no arguments must retain the semantics reached through that helper.

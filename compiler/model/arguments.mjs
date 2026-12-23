@@ -44,7 +44,10 @@ export function argumentIndex(p,g) {
 
 export function transfer(inputs,edge,caller) {
   const {index,captures} = inputs
-  if (!index.size || edge.uncertaintyId && edge.provenance!=='candidate') return
+  if (!index.size) return
+  // Only the host-matched dispatch (same uncertainty, target and site)
+  // can retain a conditional binding on a reviewed method call.
+  if (edge.uncertaintyId && edge.provenance!=='candidate' && !edge.activation && !index.has(branchSite(edge))) return
   if (edge.activation) {
     // Replay only argument bindings. The producer's effects already
     // belong to its call. The later consumption must not run them again.

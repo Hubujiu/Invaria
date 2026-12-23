@@ -1,12 +1,22 @@
 import {bySite, compare, digest, siteOf, unique} from './util.mjs'
+import {importedWrites} from './import-writes.mjs'
 
 const key = (name,method)=>JSON.stringify([name,method])
 
 // Declarations can be replaced without modifying the module that reads
 // them. Index explicit type-member writes only after export resolution.
 // This is separate from instance operations on a particular collection.
-export function memberReplacements(rows,symbols,resolve) {
+export function memberReplacements(rows,symbols,resolve,anchors=[]) {
   const writes = new Map(), protocols = new Map()
+  const positions = new Set()
+  function add(owner,member,row) {
+    const entry = key(owner,member)
+    const at = JSON.stringify([entry,row.from,row.line,row.column,row.end,row.operator,row.shadow])
+    if (positions.has(at)) return
+    positions.add(at)
+    if (!writes.has(entry)) writes.set(entry,[])
+    writes.get(entry).push(row)
+  }
   for (const {row,plugin} of [...rows].sort((a,b)=>bySite(a.row,b.row))) {
     const {symbol,imported} = row.value
     if (row.value.protocol) {
@@ -17,9 +27,21 @@ export function memberReplacements(rows,symbols,resolve) {
     if (!symbol) continue
     const owner = resolve(symbol,imported)
     if (symbols.get(owner)?.kind!=='type') continue
-    const entry = key(owner,row.key)
-    if (!writes.has(entry)) writes.set(entry,[])
-    writes.get(entry).push(row)
+    add(owner,row.key,row)
+  }
+  // A helper can replace a member of the type it receives. The writer
+  // and the argument need not be declared in the same module.
+  const declarations = anchors.filter(a=>a.kind==='decl-anchor' &&
+    (a.forwardedImports || a.parameterWrites || a.mutates || a.memberMutations))
+  for (const {key:path,sites} of importedWrites(declarations)) {
+    const dot = path.lastIndexOf('.')
+    if (dot<=path.indexOf('#')) continue
+    const ref = path.slice(0,dot), member = path.slice(dot+1)
+    const owner = symbols.has(ref) ? ref : resolve(ref,true)
+    const target = symbols.get(owner)
+    if (target?.kind!=='type' || sites.some(a=>a.plugin!==target.plugin)) continue
+    for (const site of sites) add(owner,member==='*' ? undefined : member,
+      {...siteOf(site),from:site.from,kind:'replace',value:{symbol:owner},key:member})
   }
   return function* conflicts(guards) {
     for (const guard of guards) {

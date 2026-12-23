@@ -156,7 +156,9 @@ function replay(model,facts,{symbols,byBinding,branches},uncertainties) {
     outgoing:group([...model.calls.map(c=>({...c,kind:'call'})),...model.accesses.map(a=>({...a,to:a.binding}))],e=>e.from)}
   const cache = new Map()
   return edge=>{
-    const key = JSON.stringify([edge.to,edge.dispatchRanges,valueKey(argumentsFor(branches,edge))])
+    const inputs = graph.argumentIndex ??= argumentIndex(view,graph)
+    const key = JSON.stringify([edge.to,edge.dispatchRanges,valueKey(argumentsFor(branches,edge)),
+      argumentValues(transfer(inputs,edge))])
     if (!cache.has(key)) {
       const {clipped,limits,hits} = walk(view,graph,[edge.to],64,'possible',edge)
       // A clipped search cannot exclude any known target.
@@ -191,6 +193,9 @@ export function protectedTargets(model,facts,context,store) {
   return (u,id)=>{
     // A dispatch window is handled in the candidate pass below.
     if (u.evidence.dispatchWindows?.some(w=>w.target===id)) return []
+    // The factory has not executed the body. Replay the exact suspended
+    // call in the candidate pass, retaining any separate entry identity.
+    if (u.evidence.flow?.activation && u.evidence.flow.targets[0]===id) return direct.get(id) ?? []
     const roots = direct.get(id) ?? [], inherited = paths.get(id)
     if (!inherited) return roots
     if (branches) {
@@ -249,7 +254,7 @@ export function extendReview(model,facts,context,store) {
         access(from,edge.to)
         continue
       }
-      if (branches?.actuals.has(branchSite(edge))) specialized = true
+      if (edge.activation || branches?.actuals.has(branchSite(edge))) specialized = true
       if (!edge.dispatchRanges) {
         targets.add(edge.to)
         continue

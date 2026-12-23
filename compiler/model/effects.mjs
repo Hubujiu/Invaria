@@ -1,5 +1,6 @@
 import { candidateIds, missingSource } from '../core/facts.mjs'
 import { executionMatches } from '../core/approval.mjs'
+import { activationEvidence } from '../core/activation.mjs'
 import { ensure, group, siteOf, unique } from '../core/util.mjs'
 import { pending } from './projection.mjs'
 import { parameterKey, argumentIndex, transfer, argumentValues } from './arguments.mjs'
@@ -18,11 +19,11 @@ function operationKey(e) {
 // A speculative step is only available at an operation with a compatible
 // effect, or as an explicit *partial* proposal at that operation.
 function* alternatives(p,g,u,args,values) {
-  const flow = u.evidence.flow
-  for (const edge of operationCandidates(p,g,u,args)) {
-    if (u.evidence.dispatchInvalidated?.includes(edge.to) || !admits(g.branches,values,u.enclosing,edge)) continue
-    yield flow?.activation && edge.kind==='call' && edge.to===flow.targets[0] ?
-      {...edge,activation:flow.activation} : edge
+  for (const candidate of operationCandidates(p,g,u,args)) {
+    if (u.evidence.dispatchInvalidated?.includes(candidate.to)) continue
+    const origin = candidate.kind==='call' && activationEvidence(u,candidate.to)
+    const edge = origin ? {...candidate,...origin} : candidate
+    if (admits(g.branches,values,u.enclosing,edge)) yield edge
   }
 }
 
@@ -143,6 +144,7 @@ function walk(p,g,roots,depth,mode,entry,groupBy) {
   // never determines completeness or changes a confirmed/negative answer.
   const contexts = new Map()
   const queue = roots.map(id=>({id,distance:0,possible:!!entry,via:entry,returning:mode==='deferred',
+    args:entry && inputs && transfer(inputs,entry),
     values:entry && argumentsFor(branches,entry)}))
   for (const root of queue) reached.set(root.id,root)
   for (const node of queue) {
@@ -395,6 +397,6 @@ export function effectQuery(p,g,args,page,brief) {
 // The offline map embeds these same functions, without serializing a graph
 // or a list of paths per entry into each projection.
 export const effectKernel = {resource,keyOf,fileOf,operationKey,missingSource,callSite,branchSite,branchIndex,insideRange,coversGuard,admits,argumentsFor,branchProof,valueKey,
-  operationCandidates,
+  activationEvidence,operationCandidates,
   parameterKey,argumentIndex,transfer,argumentValues,executionMatches,alternatives,inDispatch,returnedSteps,walk,
   ownership,collect,pathTo,boundary,effect,effectQuery}

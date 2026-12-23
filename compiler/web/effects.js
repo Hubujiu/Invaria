@@ -93,17 +93,19 @@ function effectIssue(id) {
     statusLabels[issue.status],el('span','mono',id),icon('arrow-right',13)),'effectIssue',id)
 }
 function effectPath(path) {
+  const condition = r=>el('div','wrap',tag(r.known?'实参匹配':'分支条件未定',r.known?'static':'amber'),
+    r.target && tag('仅此候选','amber'),
+    el('small','mono',typeof r.index==='number'?'第 '+(r.index+1)+' 个参数':'消息字段'),siteLink(r,false,true),
+    el('small','mono','至 '+r.end+':'+r.endColumn+' 前'))
   return el('ol','effect-path',path.map(e=>{
     const candidate = e.provenance==='candidate'
     const source = candidate?'候选':e.provenance==='conditional'?'假设消费':provenance[e.provenance]
     return mark(el('li','',el('div','wrap',tag(source,candidate?'amber':e.provenance==='static'?'static':'violet'),
       el('b','',e.kind==='consume'?'执行延迟函数体':relation[e.kind]),siteLink(e,false,true),e.plugin && el('small','mono',e.plugin)),
       e.consumption && tag(({await:'等待异步结果',forward:'转交返回值',async:'异步迭代',enter:'进入上下文','async-enter':'异步进入上下文'})[e.consumption] ?? '消费迭代器','amber'),
-      e.activation?.map(r=>el('div','wrap',tag('返回值来源'),siteLink(r,false,true),el('small','mono',r.to))),
-      e.conditions?.map(r=>el('div','wrap',tag(r.known?'实参匹配':'分支条件未定',r.known?'static':'amber'),
-        r.target && tag('仅此候选','amber'),
-        el('small','mono',typeof r.index==='number'?'第 '+(r.index+1)+' 个参数':'消息字段'),siteLink(r,false,true),
-        el('small','mono','至 '+r.end+':'+r.endColumn+' 前'))),
+      e.activation?.map(r=>el('div','wrap',tag('返回值来源'),siteLink(r,false,true),el('small','mono',r.to),
+        r.conditions?.map(condition))),
+      e.conditions?.map(condition),
       e.dispatchRanges?.map(r=>el('div','wrap',tag('候选分支','amber'),siteLink(r,false,true),
         el('small','mono','至 '+r.end+':'+r.endColumn+' 前'))),
       e.argumentSite && el('div','wrap',tag('资源实参'),siteLink(e.argumentSite,false,true)),

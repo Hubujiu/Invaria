@@ -5,15 +5,15 @@ export function deferredScopes(ts,ast,{classes,declarations,ids,ir,location,sour
   const {constant,fn,literal,member,reassigned,symbol,unwrap,writes} = ast
   const scopes = new Map(), constructors = new Map(), registrations = []
   const prefix = source.fileName+'#'
-  function scope(node,name) {
+  function scope(node,name,inlineIn) {
     let id = prefix+name, count = 1
     while (ids.has(id)) id = prefix+name+'@'+(++count)
     ids.add(id)
-    ir.symbols.push({...location(node),id,name:id.slice(prefix.length),kind:'function'})
+    ir.symbols.push({...location(node),id,name:id.slice(prefix.length),kind:'function',...(inlineIn && {inlineIn})})
     return id
   }
   for (const [node,item] of declarations) if (fn(node) && node.asteriskToken) {
-    const id = scope(node.body,item.id.slice(prefix.length)+'.<body>')
+    const id = scope(node.body,item.id.slice(prefix.length)+'.<body>',item.id)
     scopes.set(node.body,id)
     const key = node.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword) ? 'async' : 'sync'
     // Store the resumable body on the producer's iterator channel. A caller

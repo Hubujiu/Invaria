@@ -110,7 +110,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
   const calls = group(facts.calls,point)
   const parameters = new Map(), registries = new Map(), results = new Map()
   const resolve = (id,imported)=>imported ? Object.hasOwn(facts.exports,id) && facts.exports[id] : id
-  const conflicts = memberReplacements(replacements,symbols,resolve)
+  const conflicts = memberReplacements(replacements,symbols,resolve,facts.anchors)
   if (guarded.length) guardDispatch(facts,guarded,symbols,conflicts)
   if (deferred || inputs.some(row=>row.channel==='iterator')) {
     const returned = returnedBodies(inputs,symbols,resolve,facts,invocations,conflicts)
