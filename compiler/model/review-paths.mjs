@@ -2,7 +2,8 @@ import { staticCandidates } from '../core/facts.mjs'
 import { group, unique } from '../core/util.mjs'
 import { effectKernel } from './effects.mjs'
 import { pending } from './projection.mjs'
-import { branchSite, branchIndex } from './branches.mjs'
+import { parameterKey, argumentIndex, transfer, argumentValues } from './arguments.mjs'
+import { admits, argumentsFor, branchSite, valueKey, visitArguments } from './branches.mjs'
 
 const { alternatives, inDispatch, walk } = effectKernel
 // Policy IDs cannot contain a colon. Use one additional reachability tag
@@ -24,7 +25,10 @@ function protect(u,entities) {
 // relevant. A file operation cannot use a directory or a path value as proof.
 function openOperation(facts,u) {
   const {flow,candidateSetClosed} = u.evidence
-  if (u.kind==='conditional-inactive' || candidateSetClosed || flow?.targets.length || staticCandidates(facts,u).length) return
+  if (u.kind==='conditional-inactive' || candidateSetClosed || staticCandidates(facts,u).length) return
+  // A different caller supplying a known callback does not close an
+  // externally supplied parameter. Check that invocation during traversal.
+  if (flow?.targets.length && !flow.parameter && !u.subject.parameter) return
   if (u.subject.kind==='access' && u.subject.effectBound==='may-write') return flow?.resourceKind
   if (u.subject.kind==='call' && ['dynamic-dispatch','dynamic-key','reflection'].includes(u.kind) &&
       ['may-call','unknown-effect'].includes(u.subject.effectBound) && flow?.role!=='receiver') return 'call'
@@ -64,83 +68,151 @@ function entryVisibility(facts,{home,symbols,byBinding,databaseEntities},sites) 
     const group = runtime.get(file), {groups,shared} = visible.get(entity)
     return shared || !group || groups.has(undefined) || groups.has(group)
   }
-  return {runtime,observe,contact,includes}
+  return {observe,contact,includes}
 }
 
-// Intersect the authorizations of public entries reaching each open site.
-// Traversal stops at an owner boundary just as it does for entry witnesses.
-// A cycle can remove authorities but cannot add them back.
-function openEntries(open,edges,sites,context,visibility) {
-  const {home,symbols,byBinding} = context
+// Entries with the same grants can share a traversal. Different grants
+// must not merge before checking a guard, even when one entry has unknown
+// inputs. An owner boundary ends the implicit authority of that entry.
+function openEntries(open,model,facts,sites,context,visibility) {
+  const {home,symbols,byBinding,branches} = context
   const affected = new Set([...open.keys()].map(u=>u.module))
   const owners = group([...byBinding.values()].filter(e=>affected.has(e.owner)),e=>e.owner)
   if (![...owners.values()].some(rows=>rows.length>1)) return
-  const owner = id=>sites.get(id)?.module ?? home.get(symbols.get(id)?.file)
-  const local = edges.filter(e=>owner(e.from)===owner(e.to))
-  const outgoing = group(local,e=>e.from)
-  const allowed = new Map(), queue = []
-  function visit(id,permissions) {
-    const previous = allowed.get(id)
-    const next = previous ? previous.intersection(permissions) : permissions
-    if (previous && next.size===previous.size) return
-    allowed.set(id,next)
-    queue.push(id)
+  const outgoing = group(model.calls,e=>e.from)
+  const operations = group(sites.values(),u=>u.enclosing)
+  // Original input evidence also applies to a reviewed site's static
+  // assumptions. Transfer itself rejects supplemental edges.
+  const inputs = argumentIndex(facts,{symbols})
+  function mark(u,gap,permissions) {
+    const kind = open.get(gap)
+    const siblings = owners.get(gap.module).filter(e=>!permissions.has(e.id) &&
+      visibility.includes(gap.site.file,e.id) &&
+      (kind==='call' || symbols.get(e.binding)?.location?.kind===kind)).map(e=>e.id)
+    const extra = siblings.filter(id=>!u.entities.includes(id))
+    if (extra.length) u.entryScopeOnly = unique([...(u.entryScopeOnly ?? []),...extra])
+    protect(u,siblings)
   }
-  for (const entities of owners.values()) {
+  function trace(owner,entries) {
+    const permissions = entries[0][1], visited = new Map(), queue = []
+    function visit(id,values,ranges,decision,args) {
+      const key = ranges || decision ? JSON.stringify([id,ranges,decision?.id]) : id
+      // Parameter pairs and selector slots have disjoint keys. Bound the
+      // combinations together. Overflow widens only this invocation.
+      const state = args ? new Map([...(values ?? []),...argumentValues(args)]) : values
+      const next = visitArguments(visited,key,state)
+      if (next) queue.push({id,values,ranges,decision,args})
+      else if (next===false && visitArguments(visited,key)) queue.push({id,ranges,decision})
+    }
+    for (const [entry] of entries) visit(entry)
+    for (const {id,values,ranges,decision,args} of queue) {
+      const accepts = site=>inDispatch(ranges,site) && admits(branches,values,id,site)
+      function follow(edge,premise) {
+        if (home.get(symbols.get(edge.to)?.file)===owner)
+          visit(edge.to,argumentsFor(branches,edge,values),edge.dispatchRanges,premise,transfer(inputs,edge,args))
+      }
+      for (const e of outgoing.get(id) ?? []) if (accepts(e)) follow(e,decision)
+      for (const u of operations.get(id) ?? []) {
+        if (!accepts(u.site)) continue
+        const flow = u.evidence.flow, slot = flow?.parameter
+        const supplied = slot && args?.has(parameterKey(slot.owner,slot.index))
+        let gap = open.has(u)
+        // A withdrawn alternative can explain a static assumption on the
+        // choice that closed this route. It cannot reopen the actual gap.
+        const premise = decision ?? (pending(u) ? undefined : u)
+        for (const e of alternatives(facts,{symbols,branches},original(u),args,values)) {
+          if (gap && supplied && !e.bindingId && flow.targets.includes(e.to)) gap = false
+          if (e.kind==='call') follow(e,premise)
+        }
+        if (gap) mark(decision ?? u,u,permissions)
+      }
+    }
+  }
+  for (const [owner,entities] of owners) {
     if (entities.length<2) continue
     const grants = new Map()
     for (const e of entities) for (const entry of e.targets) if (entry) {
       if (!grants.has(entry)) grants.set(entry,new Set())
       grants.get(entry).add(e.id)
     }
-    for (const [entry,permissions] of grants) visit(entry,permissions)
-  }
-  for (const from of queue) for (const e of outgoing.get(from) ?? []) visit(e.to,allowed.get(from))
-  function mark(u,kind,permissions,file) {
-    if (!permissions) return
-    const siblings = (owners.get(u.module) ?? []).filter(e=>!permissions.has(e.id) &&
-      visibility.includes(file,e.id) &&
-      (kind==='call' || symbols.get(e.binding)?.location?.kind===kind)).map(e=>e.id)
-    const extra = siblings.filter(id=>!u.entities.includes(id))
-    if (extra.length) u.entryScopeOnly = unique([...(u.entryScopeOnly ?? []),...extra])
-    protect(u,siblings)
-  }
-  for (const [u,kind] of open) mark(u,kind,allowed.get(u.id),u.site.file)
-  // If a reviewed choice cut the last route to a gap, the rule now holds
-  // under that choice. Preserve its ID as a premise of the static answer.
-  const decisions = [...sites.values()].filter(u=>!pending(u) && !open.has(u))
-  if (!decisions.length) return
-  const callers = group([...local,...decisions.map(u=>({from:u.enclosing,to:u.id}))],e=>e.to)
-  // A decision may close a remote callback. Its premise depends on the
-  // runtime of the gap, which can differ from the decision's own site.
-  const gaps = group(open.keys(),u=>JSON.stringify([open.get(u),visibility.runtime.get(u.site.file)]))
-  for (const items of gaps.values()) {
-    const [gap] = items
-    const reached = new Set(items.map(u=>u.id))
-    for (const to of reached) for (const e of callers.get(to) ?? []) reached.add(e.from)
-    for (const u of decisions) if (reached.has(u.id)) mark(u,open.get(gap),allowed.get(u.enclosing),gap.site.file)
+    for (const entries of group(grants,([,ids])=>JSON.stringify([...ids])).values()) trace(owner,entries)
   }
 }
 
-// The reverse relation sees the union of a shared helper's arguments.
-// Only where that union might matter, replay the same argument transfers
-// as an effects query. A clipped search cannot exclude any known target.
-function contextual(model,facts,{symbols,byBinding}) {
-  const view = {...facts,uncertainties:model.uncertainties}
-  const graph = {symbols,byCaller:group(model.uncertainties,u=>u.enclosing),
+// A helper can supply a literal itself, even when its caller has no
+// arguments. Tag all paths to such a call in both reverse relations.
+function literalInputs(facts) {
+  const sources = new Set()
+  for (const row of facts.branches?.actuals ?? []) if (row.literal) sources.add(row.from)
+  return [...sources].map(id=>[id,parameter])
+}
+
+// Replay just the accesses that could depend on an input. The initial edge
+// is hypothetical in both cases. Omitting downstream alternatives isolates
+// the original confirmed access relation from subsequent candidate effects.
+function replay(model,facts,{symbols,byBinding,branches},uncertainties) {
+  const view = {...facts,uncertainties}
+  const graph = {symbols,branches,byCaller:group(uncertainties,u=>u.enclosing),
     outgoing:group([...model.calls.map(c=>({...c,kind:'call'})),...model.accesses.map(a=>({...a,to:a.binding}))],e=>e.from)}
   const cache = new Map()
+  return edge=>{
+    const key = JSON.stringify([edge.to,edge.dispatchRanges,valueKey(argumentsFor(branches,edge))])
+    if (!cache.has(key)) {
+      const {clipped,limits,hits} = walk(view,graph,[edge.to],64,'possible',edge)
+      // A clipped search cannot exclude any known target.
+      cache.set(key,clipped || limits.size ? null : new Set([...hits.values()]
+        .map(hit=>byBinding.get(hit.edge.to)?.id).filter(Boolean)))
+    }
+    return cache.get(key)
+  }
+}
+
+// Binding and public-entry identities are independent of the body. Narrow
+// only the entities contributed by accesses along an impossible call path.
+export function protectedTargets(model,facts,context,store) {
+  const {byBinding,branches} = context
+  if (!byBinding.size || !model.uncertainties.length) return ()=>[]
+  const direct = new Map(), paths = new Map(), sensitive = new Set()
+  const connect = (map,id,entity)=>{
+    if (!map.has(id)) map.set(id,[])
+    map.get(id).push(entity)
+  }
+  for (const e of byBinding.values()) {
+    connect(direct,e.binding,e.id)
+    for (const entry of e.targets) if (entry) connect(direct,entry,e.id)
+  }
+  const seeds = model.accesses.filter(a=>byBinding.has(a.binding)).map(a=>[a.from,byBinding.get(a.binding).id])
+  if (seeds.length) for (const input of literalInputs(facts)) seeds.push(input)
+  for (const {symbol,entity} of store.upstream(model.calls,seeds)) {
+    if (entity===parameter) sensitive.add(symbol)
+    else connect(paths,symbol,entity)
+  }
+  let confirmed
+  return (u,id)=>{
+    // A dispatch window is handled in the candidate pass below.
+    if (u.evidence.dispatchWindows?.some(w=>w.target===id)) return []
+    const roots = direct.get(id) ?? [], inherited = paths.get(id)
+    if (!inherited) return roots
+    if (branches) {
+      const edge = {...u.site,from:u.enclosing,to:id,uncertaintyId:u.id}
+      if (sensitive.has(id) || branches.actuals.has(branchSite(edge))) {
+        confirmed ??= replay(model,facts,context,[])
+        const seen = confirmed(edge)
+        if (seen) return [...roots,...inherited.filter(entity=>seen.has(entity))]
+      }
+    }
+    return [...roots,...inherited]
+  }
+}
+
+function contextual(model,facts,context) {
+  const {symbols,byBinding,branches} = context
+  const possible = replay(model,facts,context,model.uncertainties)
   return (u,entities)=>{
     const seen = new Set()
-    for (const edge of alternatives(view,graph,original(u))) {
+    for (const edge of alternatives(facts,{symbols,branches},original(u))) {
       if (edge.kind!=='call') { seen.add(byBinding.get(edge.to)?.id); continue }
-      const key = JSON.stringify([edge.to,edge.dispatchRanges,facts.branches && branchSite(edge)])
-      if (!cache.has(key)) {
-        const {clipped,limits,hits} = walk(view,graph,[edge.to],64,'possible',edge)
-        cache.set(key,clipped || limits.size ? null : unique([...hits.values()]
-          .map(hit=>byBinding.get(hit.edge.to)?.id).filter(Boolean)))
-      }
-      const ids = cache.get(key)
+      const ids = possible(edge)
       if (!ids) return entities
       for (const id of ids) seen.add(id)
     }
@@ -153,11 +225,10 @@ function contextual(model,facts,{symbols,byBinding}) {
 // another's writes. A restricted dispatch follows the receiver's selected
 // statements only. Its callees can in turn use their entire bodies.
 export function extendReview(model,facts,context,store) {
-  const {symbols,byBinding} = context
+  const {symbols,byBinding,branches} = context
   if (!byBinding.size || !model.uncertainties.length) return
   const open = new Map(), links = [], sites = new Map(), shared = new Map()
-  const seeds = []
-  const selectors = branchIndex(facts.branches)
+  const seeds = literalInputs(facts)
   let bodies
   function access(from,binding) {
     const e = byBinding.get(binding)
@@ -173,12 +244,12 @@ export function extendReview(model,facts,context,store) {
     let specialized = false
     // Retain a reviewed operation's own static assumptions. Its surrounding
     // function cannot use the withdrawn alternative as a continuation.
-    for (const edge of alternatives(facts,{symbols},original(u))) {
+    for (const edge of alternatives(facts,{symbols,branches},original(u))) {
       if (edge.kind!=='call') {
         access(from,edge.to)
         continue
       }
-      if (selectors?.actuals.has(branchSite(edge))) specialized = true
+      if (branches?.actuals.has(branchSite(edge))) specialized = true
       if (!edge.dispatchRanges) {
         targets.add(edge.to)
         continue
@@ -186,14 +257,15 @@ export function extendReview(model,facts,context,store) {
       bodies ??= group([...model.calls,...model.accesses,
         ...model.uncertainties.filter(pending).map(x=>({...x.site,from:x.enclosing,to:x.id}))],e=>e.from)
       for (const step of bodies.get(edge.to) ?? []) if (inDispatch(edge.dispatchRanges,step)) {
+        if (branches?.actuals.has(branchSite(step))) specialized = true
         if (step.to) targets.add(step.to)
         else access(from,step.binding)
       }
     }
     if (!targets.size && seeds.length===prior && !kind) continue
     sites.set(from,u)
-    if (pending(u) || kind) links.push({from:u.enclosing,to:from})
-    if (pending(u) && (specialized || u.evidence.flow?.parameter && !u.evidence.flow.truncated)) seeds.push([from,parameter])
+    if (pending(u)) links.push({from:u.enclosing,to:from})
+    if (specialized || pending(u) && u.evidence.flow?.parameter && !u.evidence.flow.truncated) seeds.push([from,parameter])
     // Intern repeated wide target lists without truncating any alternatives.
     // Use a site as representative only when it has no independent effects.
     if (pending(u) && targets.size>16 && seeds.length===prior) {
@@ -211,12 +283,12 @@ export function extendReview(model,facts,context,store) {
     for (const ref of facts.references) visibility.contact(ref)
   }
   if (seeds.length) {
-    const reached = new Map(), transfer = new Set()
+    const reached = new Map(), sensitive = new Set()
     let filter
     for (const {symbol,entity} of store.upstream(edges,seeds)) {
       if (visibility && entity!==parameter) visibility.observe(symbol,entity)
       if (!sites.has(symbol)) continue
-      if (entity===parameter) { transfer.add(symbol); continue }
+      if (entity===parameter) { sensitive.add(symbol); continue }
       if (!reached.has(symbol)) reached.set(symbol,[])
       reached.get(symbol).push(entity)
     }
@@ -224,9 +296,9 @@ export function extendReview(model,facts,context,store) {
       const u = sites.get(id)
       const extra = entities.filter(id=>!u.entities.includes(id))
       if (!extra.length) continue
-      if (transfer.has(id)) filter ??= contextual(model,facts,context)
-      protect(u,transfer.has(id) ? filter(u,extra) : extra)
+      if (sensitive.has(id)) filter ??= contextual(model,facts,context)
+      protect(u,sensitive.has(id) ? filter(u,extra) : extra)
     }
   }
-  if (visibility) openEntries(open,edges,sites,context,visibility)
+  if (visibility) openEntries(open,model,facts,sites,context,visibility)
 }

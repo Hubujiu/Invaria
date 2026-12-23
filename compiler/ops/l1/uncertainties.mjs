@@ -5,7 +5,7 @@ import { pathEdges } from '../../model/paths.mjs'
 import { defaults } from '../../core/policy.mjs'
 import { bySite, group, unique } from '../../core/util.mjs'
 import { L1Model, validate } from '../../core/schema.mjs'
-import { extendReview } from '../../model/review-paths.mjs'
+import { extendReview, protectedTargets } from '../../model/review-paths.mjs'
 import { admits, argumentsFor, branchIndex, visitArguments } from '../../model/branches.mjs'
 
 // A local alternative does not close a dispatch. Look for imports still
@@ -37,12 +37,8 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
   const { home,symbols,byBinding } = context
   const owners = new Set(model.entities.map(e => e.owner))
   const byTable = new Map(), databaseEntities = new Set()
-  const protectedPaths = new Map()
-  function connect(fn,id) {
-    if (!fn) return
-    if (!protectedPaths.has(fn)) protectedPaths.set(fn,new Set())
-    protectedPaths.get(fn).add(id)
-  }
+  const review = {...context,databaseEntities,branches:branchIndex(facts.branches)}
+  const protectedAt = protectedTargets(model,facts,review,store)
   for (const entity of byBinding.values()) {
     const s = symbols.get(entity.binding)
     if (s?.table || s?.storage==='sql-table') {
@@ -53,11 +49,7 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
         byTable.get(key).add(entity.id)
       }
     }
-    connect(entity.binding,entity.id)
-    for (const entry of entity.targets) connect(entry,entity.id)
   }
-  const seeds = model.accesses.filter(a=>byBinding.has(a.binding)).map(a=>[a.from,byBinding.get(a.binding).id])
-  for (const {symbol,entity} of store.upstream(model.calls,seeds)) connect(symbol,entity)
   const imports = group(facts.imports.filter(imp=>!imp.typeOnly && owners.has(home.get(imp.target)) &&
     home.get(imp.target)!==home.get(imp.file)),imp=>imp.file)
   const inScope = scopedImports(facts,lexical,store)
@@ -89,10 +81,8 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
     const unresolvedResource = subject.kind === 'resource' && !subject.resourceName &&
       (u.kind === 'dynamic-query' || u.kind === 'unbound-client') && byTable.size
     // A local callback in an owner module alone is not an owner boundary.
-    // A dispatch window describes a subset of the target function. The
-    // review relation below visits only the selected statements.
-    const unrestricted = id=>!u.evidence.dispatchWindows?.some(w=>w.target===id)
-    const touched = unique(possible.filter(unrestricted).flatMap(id=>[...(protectedPaths.get(id) ?? [])]))
+    const protectedBy = id=>protectedAt(u,id)
+    const touched = unique(possible.flatMap(protectedBy))
     const ownerAccess = targets.some(t => t !== origin && (owners.has(t) || owners.has(origin))) || touched.length>0
     // An unrelated import elsewhere in the file does not bind a parameter.
     // Passing a protected target as an argument has its own escape evidence.
@@ -112,7 +102,7 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
     const businessHints = [...(u.businessTargets ?? []),...(old.calls ?? []).map(e=>e.to),...(old.accesses ?? []).map(e=>e.binding)]
     const hints = [...staticHints,...businessHints]
     const hinted = hints.map(id=>home.get(fileOf(id))).filter(Boolean)
-    const related = hints.filter(unrestricted).flatMap(id=>[...(protectedPaths.get(id) ?? [])])
+    const related = hints.flatMap(protectedBy)
     const hintedBoundary = hinted.some(t=>t!==origin && (owners.has(t) || owners.has(origin)))
     const scopeFor = (modules,critical) => u.kind === 'conditional-inactive' ? 'INACTIVE_OR_UNMODELED' :
       critical || tables || unresolvedResource || ownerAccess || importsOwner ? 'CRITICAL_PROTECTED' :
@@ -125,7 +115,7 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
     // cross-module one. A candidate alone cannot relax that original action.
     function priorScope(ids) {
       const original = ids.map(id=>home.get(fileOf(id))).filter(Boolean)
-      const protectedHint = ids.some(id=>unrestricted(id) && protectedPaths.has(id)) ||
+      const protectedHint = ids.some(id=>protectedBy(id).length) ||
         original.some(t=>t!==origin && (owners.has(t) || owners.has(origin)))
       return scopeFor([...targets,...importedOwners,...original],protectedHint)
     }
@@ -176,7 +166,7 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
       u.entities = unique([...u.entities,...model.entities.map(e=>e.id)])
     }
   }
-  extendReview(model,facts,{...context,databaseEntities},store)
+  extendReview(model,facts,review,store)
 })
 
 export const paths = eachBuild('l1.computePaths',({model,facts}) => {
