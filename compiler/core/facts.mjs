@@ -297,7 +297,17 @@ export function normalize(plugin, raw, index, symbols, variant) {
           (!body.inlineIn || body.inlineIn===owner.id),id + ': invalid deferred body')
       }
     }
-    invalid(consumes || step.expression===undefined && !step.scopeDigest,id + ': invalid consumption site')
+    if (step.callback) {
+      const {receiver,argumentSite} = step.callback
+      invalid(step.kind==='argument' && !step.to && !step.memberView && !step.declared &&
+        Number.isInteger(step.index) && step.expression && !step.value.resourceKind && !step.expressionHash &&
+        (receiver.protocol || (receiver.imported ? receiver.symbol.includes('#') && !receiver.symbol.startsWith(step.file+'#') :
+          symbols.get(receiver.symbol)?.kind==='state' && symbols.get(receiver.symbol)?.file===step.file)),
+      id + ': expected a callback argument and a collection receiver')
+      checkArgument(step,argumentSite)
+      step.scopeDigest = owner ? index.scopeHash(owner) : index.fileHash(step.file)
+    }
+    invalid(consumes || step.callback || step.expression===undefined && !step.scopeDigest,id + ': invalid consumption site')
     // A saved method or result retains the full guard. The receiving
     // method can have an independent guard on the very same transfer.
     const source = guardSource(step), declarationGuards = producers.get(source)
@@ -658,10 +668,12 @@ function bindSyntax(facts,language) {
       facts.uncertainties.push(u)
       return
     }
-    if (flow.consumption) {
-      const code = flow.consumption==='await' ? 'AWAIT_BODY' :
+    if (flow.consumption || flow.callback) {
+      const code = flow.callback ? 'CALLBACK_INVOCATION' : flow.consumption==='await' ? 'AWAIT_BODY' :
         flow.consumption.endsWith('enter') ? 'CONTEXT_BODY' : 'ITERATOR_BODY'
-      const row = issue('dynamic-dispatch',step,'Consumption can resume a deferred body',{code,expression:step.expression})
+      const message = flow.callback ?
+        flow.callback.protocol+'.'+flow.callback.method+' can invoke this callback' : 'Consumption can resume a deferred body'
+      const row = issue('dynamic-dispatch',step,message,{code,expression:step.expression})
       const id = 'unc_'+digest([facts.variant,plugin,row.enclosing,row.kind,code]).slice(0,16)
       const u = {...row,id,plugin,layer:'language',codeDigest:step.scopeDigest,evidence:{...row.evidence,flow}}
       validate(Uncertainty,u,plugin,'PLUGIN_CONTRACT')

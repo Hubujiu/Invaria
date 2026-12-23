@@ -98,3 +98,37 @@ test('an uncovered return survives outer factories without borrowing a known res
   assert.notEqual(mixed.digest,unique.digest)
   assert.throws(()=>syntax([{...io,value:{unknown:true}}],declarations),{code:'PLUGIN_CONTRACT'})
 })
+
+const application={...point(1),from:id('entry'),kind:'argument',index:1,value:{symbol:id('body')},expression:'body',
+  callback:{method:'visit',argumentSite:point(1),receiver:{symbol:id('buffer')}}}
+const buffer={...point(4),name:'buffer',kind:'state',id:id('buffer'),plugin:plugin.id,
+  protocol:'buffer',operations:[{method:'visit',kind:'read',invokes:1}]}
+
+test('a linked protocol can invoke its exact argument without asserting a static call',()=>{
+  const bind=(item,decl=buffer,addition=[])=>{
+    const ir=syntax([item,...addition],[...symbols,decl])
+    const facts={...emptyFacts('demo'),symbols:ir.symbols,files:[{file,hash:hash('src')}]}
+    const output=[]
+    bindValueFlow(facts,new Map([[file,{ir,plugin:plugin.id}]]),()=>undefined,(_,__,flow)=>output.push(flow))
+    assert.deepEqual(facts.calls,[])
+    assert.deepEqual(facts.accesses,[])
+    return output.filter(flow=>flow.callback)
+  }
+  const [flow]=bind(application)
+  assert.deepEqual(flow.callback,{method:'visit',protocol:'buffer',index:1,receiver:id('buffer'),call:point(1)})
+  assert.equal(flow.open,true)
+  assert.deepEqual(flow.targets,[id('body')])
+  assert.deepEqual(bind({...application,index:0}),[])
+  assert.deepEqual(bind(application,{...buffer,operations:[{method:'visit',kind:'read'}]}),[])
+  assert.deepEqual(bind(application,buffer,[{...replacement,...point(1),from:id('entry'),
+    value:{protocol:'buffer'},key:'visit'}]),[])
+})
+
+test('callback arguments cannot impersonate call targets, external sites or a symbol of another kind',()=>{
+  for (const edit of [{to:id('entry')},{index:'rest'},{kind:'store',to:id('entry')},{declared:true},
+    {callback:{...application.callback,argumentSite:point(2)}},
+    {callback:{...application.callback,receiver:{symbol:id('entry')}}},
+    {callback:{...application.callback,receiver:{symbol:id('buffer'),imported:true}}},
+    {callback:{...application.callback,receiver:{symbol:id('buffer'),protocol:'buffer'}}}])
+    assert.throws(()=>syntax([{...application,...edit}],[...symbols,buffer]),{code:'PLUGIN_CONTRACT'})
+})

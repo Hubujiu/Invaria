@@ -9,6 +9,7 @@ import { inputCoverage } from './input-coverage.mjs'
 import { resultInputs, markReturnGaps } from './result-inputs.mjs'
 import { composePath, losesRoot, pathOrigins } from './path-origin.mjs'
 import { pathRoles } from './path-roles.mjs'
+import { callbackUses } from './callbacks.mjs'
 import { defaultInputs } from './default-inputs.mjs'
 
 // A value graph and a call graph answer different questions. A function
@@ -100,8 +101,9 @@ function returnedBodies(inputs,symbols,resolve,facts,invocations,conflicts) {
 // third-file registration are visible even when the callee came from cache.
 export function bindValueFlow(facts,language,dependency,observe,makeDependency) {
   const inputs = [], operations = [], consumers = [], replacements = [], members = [], uses = new Map()
-  const invocations = new Map()
+  const invocations = new Map(), callbacks = []
   for (const {ir,plugin} of language.values()) for (const row of ir.syntax?.flow ?? []) {
+    if (row.callback) callbacks.push({row,plugin})
     if (row.memberView) members.push(row)
     else if (row.value.invocation) push(invocations,point(row),row.value.invocation)
     else if (row.operation) {
@@ -225,7 +227,8 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
   if (functionInputs.length) facts.functionInputs = functionInputs.sort(bySite)
   markReturnGaps(language,results,resolve)
   const resumes = consumers.length && (deferred || inputs.some(r=>r.channel==='iterator'))
-  if (!replacements.length && !operations.length && !resumes && (!uses.size || !facts.uncertainties.length)) return
+  if (!replacements.length && !operations.length && !resumes && !callbacks.length &&
+      (!uses.size || !facts.uncertainties.length)) return
   const files = new Map(facts.files.map(({file,hash})=>[file,hash]))
   const locations = new Map()
   function located(s,kind) {
@@ -570,8 +573,11 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       resolve:value=>follow(value,'replace')})
     cached.clear()
   }
+  callbackUses(callbacks,{symbols,resolve,conflicts,signature,observe,
+    read:row=>follow(row.value,'invoke',undefined,undefined,undefined,undefined,undefined,useGuards(row))})
   for (const u of facts.uncertainties) {
-    if (u.evidence.dispatchGuards || u.evidence.candidateSetClosed || !['call','access','resource'].includes(u.subject.kind) ||
+    if (u.evidence.flow?.callback || u.evidence.dispatchGuards || u.evidence.candidateSetClosed ||
+        !['call','access','resource'].includes(u.subject.kind) ||
         u.subject.effectBound==='may-escape' || u.subject.evaluation) continue
     let matches = uses.get(location(u.enclosing,u.site))
     if (matches) {

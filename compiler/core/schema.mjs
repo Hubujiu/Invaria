@@ -69,7 +69,12 @@ const valueOperation = object({kind:choice('read','write'),method:string,certain
 const memberGuard = object({owner:string,imported:{const:true},operator:string,protocol:string,
   members:{...list(string),minItems:1,maxItems:16,uniqueItems:true}},['owner','members'])
 const guardsOfMember = {...list(memberGuard),minItems:1,maxItems:16,uniqueItems:true}
+const callbackUse = object({
+  method:string,argumentSite:object(point,Object.keys(point)),
+  receiver:{oneOf:[object({symbol:string,imported:{const:true}},['symbol']),object({protocol:string},['protocol'])]}
+},['method','argumentSite','receiver'])
 const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,method:string,
+  callback:callbackUse,
   memberView:choice('type','instance','own','project'),
   baseDepth:{...integer,maximum:12},
   consumerProtocol:object({protocol:string,member:string},['protocol','member']),
@@ -91,6 +96,8 @@ const flow = object({
   activation:{...list(object({...point,from:string,to:string,conditional:{const:true}},
     [...Object.keys(point),'from','to'])),minItems:1,maxItems:64},
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
+  callback:object({protocol:string,method:string,index:slot,receiver:string,call:object(point,Object.keys(point))},
+    ['protocol','method','index','call']),
   consumption:choice(...resumptions,'any','await'),resourceKind,operand,pathRelation,
   pathUses:{...list(object({...point,from:string,method:string,object:resourceKind},
     [...Object.keys(point),'from','method','object'])),maxItems:16},pathUseCount:integer,
@@ -180,7 +187,7 @@ const located = (extra, required = Object.keys(extra)) =>
 // A field whose storage cannot be bound remains visible with a null target.
 // These optional descriptors are evidence, never additional accesses.
 const nullableName = {anyOf:[string,{type:'null'}]}
-const operations = {...list(object({method:string,kind:choice('read','write')},['method','kind'])),uniqueItems:true}
+const operations = {...list(object({method:string,kind:choice('read','write'),invokes:slot},['method','kind'])),uniqueItems:true}
 const resourceDetails = {
   location:object({kind:resourceKind,via:string},['kind','via']),
   fileFields:list(object({name:string,storage:nullableName,incomplete:boolean},['name','storage'])),
