@@ -3,6 +3,7 @@ import path from 'node:path'
 import { boolean, choice, integer, list, object, record, string, validate } from '../core/schema.mjs'
 import { digest, ensure, InvariaError, strictJSON } from '../core/util.mjs'
 import { commandAnswer, openaiAnswer } from './providers.mjs'
+import { executionMatches } from '../core/approval.mjs'
 
 const required = fields => object(fields,Object.keys(fields))
 const effect = choice('call','read','write','no-write','unknown')
@@ -21,10 +22,11 @@ export function validateAnswer(answer,context) {
   validate(answerSchema,answer,'AI answer','AI_INVALID_ANSWER')
   const unspecified = ['no-write','unknown'].includes(answer.effect)
   if (unspecified ? answer.targets.length || answer.complete : !answer.targets.length) throw invalid()
-  const symbols = new Map(context.symbols.map(s=>[s.id,s.kind]))
+  const symbols = new Map(context.symbols.map(s=>[s.id,s]))
   const files = new Set(context.sources.map(s=>s.file))
   const kinds = answer.effect==='call' ? ['function'] : ['state','resource']
-  if (!answer.targets.every(id=>kinds.includes(symbols.get(id))) ||
+  if (!answer.targets.every(id=>kinds.includes(symbols.get(id)?.kind) &&
+      executionMatches(symbols.get(id),context.issue?.evidence?.flow)) ||
       !answer.evidence.every(ref=>symbols.has(ref) || files.has(ref))) throw invalid()
   return answer
 }

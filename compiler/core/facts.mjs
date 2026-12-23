@@ -333,7 +333,8 @@ export function resourceEvidence(s,symbols) {
     const via = symbols.get(s.location.via)
     return ['location',s.location,via?.astDigest,via?.slot]
   }
-  if (s?.operations) return ['operations',s.protocol,s.operations,s.slot]
+  if (s?.execution) return ['execution',s.execution]
+  if (s?.operations) return ['operations',s.protocol,s.operations,s.slot,...(s.possibleAliases ?? [])]
   if (s?.slot) return ['slot',s.slot]
   if (!s?.fileFields && !s?.storageClass && !s?.storageType && !s?.storageConfig) return []
   const definition = id=>[id,symbols.get(id)?.astDigest]

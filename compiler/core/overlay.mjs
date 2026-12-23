@@ -3,7 +3,7 @@ export { evidenceDigest } from './facts.mjs'
 import { digest, ensure, siteOf, stable } from './util.mjs'
 import { Resolution, supplementalFacts, validate } from './schema.mjs'
 import { businessDrift, reviewed } from './business.mjs'
-import { accountsForOperation, needsHuman } from './approval.mjs'
+import { accountsForOperation, executionMatches, needsHuman } from './approval.mjs'
 
 export function targets(facts) {
   return new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
@@ -26,6 +26,8 @@ export function supplied(input,u,symbols,view) {
     const target = symbols.get(e.to ?? e.binding)
     ensure(e.to ? target?.kind === 'function' : ['resource','state'].includes(target?.kind),
       'INVALID_RESOLUTION','Unknown or incompatible target ' + (e.to ?? e.binding))
+    if (e.to) ensure(executionMatches(target,u.evidence.flow),'INVALID_RESOLUTION',
+      'Calling this body requires a matching consumption site: '+e.to)
   }
   return facts
 }

@@ -1,12 +1,20 @@
 import { ensure } from './util.mjs'
 
+// Registering or returning a producer does not execute its deferred body.
+// "any" is an iterator protocol (e.g. for-await), never a coroutine await.
+export function executionMatches(symbol,flow) {
+  if (!symbol?.execution) return true
+  return flow?.role==='invoke' && (flow.consumption===symbol.execution ||
+    flow.consumption==='any' && ['sync','async'].includes(symbol.execution))
+}
+
 // These checks apply equally to the single-issue API, the binding planner,
 // imported decisions and replay after undo. A partial suggestion adds no
 // active edge. A dismissal, like a resolution, removes the open frontier.
 export function needsHuman(u,status,business,receipt,extra) {
   if (!['resolved','dismissed'].includes(status)) return false
   const {flow,candidateSetClosed} = u.evidence
-  if (u.evidence.dispatchWindows || u.subject.propertyOperation) return true
+  if (u.evidence.dispatchWindows || u.subject.propertyOperation || flow?.consumption) return true
   if (u.subject.effectBound==='may-write' || flow?.effects?.some(e=>e.kind==='write') ||
       extra.accesses?.some(a=>a.kind==='write')) return true
   if (u.subject.kind==='access' && flow?.role==='receiver') return true
@@ -22,6 +30,7 @@ function locationKind(s) {
 // For an observed operation the kind is known, even when its receiver is
 // open. Other upper bounds (e.g. a dynamic call) can admit other outcomes.
 export function accountsForOperation(u,status,extra,symbols) {
+  if (extra.calls?.some(c=>!executionMatches(symbols.get(c.to),u.evidence.flow))) return false
   // A whole-function edge would confirm *all* of the branches, including
   // independent shutdown operations. The active graph has no guarded calls.
   if (status==='resolved' && extra.calls?.some(c=>u.evidence.dispatchWindows?.some(w=>w.target===c.to))) return false

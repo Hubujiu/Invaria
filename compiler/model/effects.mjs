@@ -1,4 +1,5 @@
 import { candidateIds, missingSource } from '../core/facts.mjs'
+import { executionMatches } from '../core/approval.mjs'
 import { ensure, group, siteOf, unique } from '../core/util.mjs'
 import { pending } from './projection.mjs'
 import { pathConclusion } from './reasoning.mjs'
@@ -97,14 +98,14 @@ function* alternatives(p,g,u,args) {
   // A registered value alone never enters this branch.
   if (kind!=='call' && flow?.role==='invoke') for (const to of flow.targets) {
     const s = g.symbols.get(to)
-    if (s?.kind==='function' && (!s.execution || s.execution===flow.consumption)) yield {...meta,kind:'call',to}
+    if (s?.kind==='function' && executionMatches(s,flow)) yield {...meta,kind:'call',to}
   }
   let evidence = {...u.evidence,flow:flow?.role===(kind==='call'?'invoke':'receiver') ? flow : undefined}
   if (missingSource(u)) evidence = {...evidence,candidates:[],setDigest:undefined}
   for (const to of candidateIds(p,{...u,evidence,businessTargets:undefined})) {
     const target = g.symbols.get(to)
     if (kind==='call' && ['may-call','unknown-effect'].includes(effectBound) && target?.kind==='function' &&
-        (!target.execution || target.execution===flow?.consumption)) {
+        executionMatches(target,flow)) {
       const dispatchRanges = evidence.dispatchWindows?.find(w=>w.target===to)?.ranges
       yield {...meta,kind:'call',to,...(dispatchRanges && {dispatchRanges})}
     }
@@ -380,5 +381,5 @@ export function effectQuery(p,g,args,page,brief) {
 
 // The offline map embeds these same functions, without serializing a graph
 // or a list of paths per entry into each projection.
-export const effectKernel = {resource,keyOf,fileOf,missingSource,callSite,parameterKey,argumentIndex,transfer,alternatives,inDispatch,returnedSteps,walk,
+export const effectKernel = {resource,keyOf,fileOf,missingSource,callSite,parameterKey,argumentIndex,transfer,executionMatches,alternatives,inDispatch,returnedSteps,walk,
   ownership,collect,pathTo,boundary,effect,effectQuery}

@@ -86,6 +86,14 @@ export function bindValueFlow(facts,language,dependency,observe) {
   if (deferred || inputs.some(row=>row.channel==='iterator')) {
     const returned = returnedBodies(inputs,symbols,resolve)
     if (returned.length) facts.deferredResults = returned
+    // Only the host can mark a resumable body, using a validated producer
+    // registration. Its symbol remains distinct from the callable factory.
+    for (const {to,consumption} of returned) if (consumption==='sync' || consumption==='async') {
+      const body = symbols.get(to)
+      ensure(body?.kind==='function' && (!body.execution || body.execution===consumption),
+        'PLUGIN_CONTRACT','Conflicting iterator body '+to)
+      body.execution = consumption
+    }
   }
   // Calling an async producer binds arguments immediately but does not
   // execute its body. Keep the pre-demotion index for those transfers.
