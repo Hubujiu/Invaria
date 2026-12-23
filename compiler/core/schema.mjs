@@ -57,10 +57,12 @@ const flowInput = object({...transferFields,value:flowValue,key:selector,channel
   expression:{type:'string',maxLength:360},scopeDigest:sha,
   imported:boolean,direct:{const:true},expressionHash:sha,operation:valueOperation},
   ['file','line','column','from','kind','value'])
-const flowStep = object({...transferFields,source:string,selected:boolean,channel},['file','line','column','from','kind'])
+const flowStep = object({...transferFields,source:string,sourceIndex:transferFields.index,formalIndex:transferFields.index,
+  selected:boolean,channel},['file','line','column','from','kind'])
 const flow = object({
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
   consumption:choice('sync','async','any','await'),resourceKind,
+  parameter:object({owner:string,index:transferFields.index},['owner','index']),
   effects:{...list(object({kind:choice('read','write'),target:string,method:string},['kind','target','method'])),maxItems:128},
   targets:{...list(string),uniqueItems:true,maxItems:64},
   origins:{...list(string),uniqueItems:true,maxItems:128},steps:{...list(flowStep),maxItems:64}

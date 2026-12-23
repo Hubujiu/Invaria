@@ -153,6 +153,10 @@ export function bindValueFlow(facts,language,dependency,observe) {
     const visited = new Set([stable(value)]), targets = new Set(), origins = new Set(), steps = [], evidence = []
     const queue = [value], receivers = new Set()
     let truncated = false, declared = false, delayed = false, awaited = false
+    // Only an unbroken chain of actual argument transfers can refine a
+    // particular invocation. Defaults, registries, producers, declared
+    // candidates and abbreviated previews still describe a global union.
+    let parameter = !!value.owner && !consumption
     for (const current of queue) {
       const id = resolve(sourceId(current),current.imported)
       if (!id) continue
@@ -226,6 +230,8 @@ export function bindValueFlow(facts,language,dependency,observe) {
         const {kind,from,value,index,to} = row
         if (row.declared) declared = true
         const source = resolve(sourceId(value),value.imported)
+        if (parameter && (kind!=='argument' || !current.owner || !to || !source ||
+            !value.symbol && value.owner!==from)) parameter = false
         evidence.push([identity(row),source])
         // Once a path is derived from a directory, forwarding it through
         // more slots cannot designate one exact file at the root.
@@ -245,6 +251,8 @@ export function bindValueFlow(facts,language,dependency,observe) {
         }
         origins.add(from)
         if (steps.length<64) steps.push({...siteOf(row),kind,from,...(to && {to}),
+          ...(parameter && value.owner && {sourceIndex:value.index}),
+          ...(parameter && current.index!==index && {formalIndex:current.index}),
           ...(source && {source}),...(index!==undefined && {index}),...(row.declared && {declared:true}),
           ...(kind==='store' && {selected:row.channel==='iterator' ? consumption!=='any' :
             current.key!==undefined && row.key!==undefined,
@@ -267,6 +275,12 @@ export function bindValueFlow(facts,language,dependency,observe) {
       ...(declared && {declared:true}),
       ...(truncated ? {truncated:true} :
         evidence.length>steps.length || providers.length>128 ? {truncated:true,previewOnly:true} : {})}
+    if (parameter && !declared && !result.truncated && steps.length && ids.length)
+      result.parameter = {owner:value.owner,index:value.index}
+    else for (const step of steps) {
+      delete step.sourceIndex
+      delete step.formalIndex
+    }
     // A registry contributes its own identity to an update through an
     // element. Only a value that actually reached the receiver can supply
     // the method contract. The registry and the element need not share it.

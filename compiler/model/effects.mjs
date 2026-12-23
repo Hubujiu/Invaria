@@ -7,10 +7,65 @@ const resource = s => s?.kind==='state' || s?.kind==='resource'
 const keyOf = (kind,id) => kind+'\0'+id
 const fileOf = id => id.split('#')[0]
 
+// A global union is useful at a helper's entry. On a particular path,
+// carry actual arguments only across a uniquely linked call.
+// The transfer proof is emitted by the host, never an approval or a hint.
+function callSite(s) {
+  return JSON.stringify([s.file,s.from,s.to,s.line,s.column,s.end ?? s.line])
+}
+
+const parameterKey = (owner,index)=>JSON.stringify([owner,index])
+
+function argumentIndex(p,g) {
+  const index = new Map(), captures = new Map()
+  for (const u of p.uncertainties) {
+    const flow = u.evidence.flow
+    if (!flow?.parameter || flow.declared || flow.truncated || !pending(u)) continue
+    const owner = g.symbols.get(flow.parameter.owner), inner = g.symbols.get(u.enclosing)
+    // A directly called nested function can use a lexical parameter from
+    // this invocation of its parent. Escaping the closure loses that link.
+    if (inner && owner && inner.id!==owner.id && owner.file===inner.file &&
+        inner.line>=owner.line && inner.end<=owner.end) {
+      if (!captures.has(inner.id)) captures.set(inner.id,new Map())
+      captures.get(inner.id).set(parameterKey(owner.id,flow.parameter.index),owner.id)
+    }
+    for (const step of flow.steps) {
+      const at = callSite(step)
+      if (!index.has(at)) index.set(at,new Map())
+      const slots = index.get(at), key = parameterKey(step.to,step.formalIndex ?? step.index)
+      if (!slots.has(key)) slots.set(key,new Map())
+      slots.get(key).set(parameterKey(step.source,step.sourceIndex),step)
+    }
+  }
+  return {index,captures}
+}
+
+function transfer({index,captures},edge,caller) {
+  if (edge.uncertaintyId || !index.size) return
+  const slots = index.get(callSite(edge))
+  const lexical = caller && captures.get(edge.to)
+  if (!slots && !lexical) return
+  const args = new Map()
+  if (lexical) for (const [key,owner] of lexical)
+    if (owner===edge.from && caller.has(key)) args.set(key,caller.get(key))
+  for (const [slot,values] of slots ?? []) {
+    const ids = new Set()
+    for (const [key,step] of values) {
+      if (step.sourceIndex===undefined) ids.add(step.source)
+      else if (caller?.has(key)) for (const id of caller.get(key)) ids.add(id)
+      // A forwarded argument of unknown origin cannot exclude another
+      // alternative on this invocation.
+      else { ids.clear(); break }
+    }
+    if (ids.size) args.set(slot,ids)
+  }
+  if (args.size) return args
+}
+
 // A symbol hint, escaped callback or ordinary reference is not an invocation.
 // A speculative step is only available at an operation with a compatible
 // effect, or as an explicit *partial* proposal at that operation.
-function* alternatives(p,g,u) {
+function* alternatives(p,g,u,args) {
   const {kind,effectBound} = u.subject
   if (!pending(u) || u.kind==='conditional-inactive' || effectBound==='may-escape' ||
       !['call','access','resource'].includes(kind)) return
@@ -25,7 +80,12 @@ function* alternatives(p,g,u) {
   }
   // A partial read must not become a possible write by borrowing the upper
   // bound from the original operation. Revisit only independent candidates.
-  const flow = u.evidence.flow
+  let flow = u.evidence.flow
+  const allowed = flow?.parameter && args?.get(parameterKey(flow.parameter.owner,flow.parameter.index))
+  if (allowed) {
+    const matches = id=>allowed.has(id) || allowed.has(g.symbols.get(id)?.location?.via)
+    flow = {...flow,targets:flow.targets.filter(matches),effects:flow.effects?.filter(e=>matches(e.target))}
+  }
   if (kind==='call' && flow?.role==='receiver') for (const {kind,target,method} of flow.effects ?? []) {
     if (resource(g.symbols.get(target))) yield {...meta,kind,to:target,method}
   }
@@ -36,8 +96,7 @@ function* alternatives(p,g,u) {
     const s = g.symbols.get(to)
     if (s?.kind==='function' && (!s.execution || s.execution===flow.consumption)) yield {...meta,kind:'call',to}
   }
-  let evidence = flow && flow.role!==(kind==='call'?'invoke':'receiver') ?
-    {...u.evidence,flow:undefined} : u.evidence
+  let evidence = {...u.evidence,flow:flow?.role===(kind==='call'?'invoke':'receiver') ? flow : undefined}
   if (missingSource(u)) evidence = {...evidence,candidates:[],setDigest:undefined}
   for (const to of candidateIds(p,{...u,evidence,businessTargets:undefined})) {
     const target = g.symbols.get(to)
@@ -55,21 +114,35 @@ function* alternatives(p,g,u) {
 function walk(p,g,roots,depth,mode) {
   const reached = new Map(), tentative = new Set(), hits = new Map(), limits = new Map()
   let clipped = false
+  const inputs = mode==='possible' && (g.argumentIndex ??= argumentIndex(p,g))
+  // Collapse equal sets, including on cycles. A bounded candidate traversal
+  // never determines completeness or changes a confirmed/negative answer.
+  const contexts = new Map()
   const queue = roots.map(id=>({id,distance:0,possible:false}))
   for (const root of queue) reached.set(root.id,root)
   for (const node of queue) {
     function visit(edge,possible) {
       if (edge.kind==='reference' || mode==='static' && edge.uncertaintyId) return
       const call = edge.kind==='call'
-      if (call && (possible ? tentative : reached).has(edge.to)) return
+      const args = call && inputs && transfer(inputs,edge,node.args)
+      let states,signature
+      if (args) {
+        const key = keyOf(possible,edge.to)
+        if (!contexts.has(key)) contexts.set(key,new Set())
+        states = contexts.get(key)
+        signature = JSON.stringify([...args.keys()].sort().map(i=>[i,[...args.get(i)].sort()]))
+        if (states.has(signature)) return
+        if (states.size>=64) { clipped = true; return }
+      } else if (call && (possible ? tentative : reached).has(edge.to)) return
       if (node.distance>=depth) {
         // A confirmed call can still lead to an unseen candidate downstream.
         if (call || possible || mode!=='possible') limits.set(node.id,node)
         return
       }
       if (call) {
-        const next = {id:edge.to,prior:node,via:edge,distance:node.distance+1,possible}
-        if (possible) tentative.add(edge.to)
+        const next = {id:edge.to,prior:node,via:edge,distance:node.distance+1,possible,args}
+        if (states) states.add(signature)
+        else if (possible) tentative.add(edge.to)
         else reached.set(edge.to,next)
         queue.push(next)
       } else if (possible===(mode==='possible')) {
@@ -80,7 +153,7 @@ function walk(p,g,roots,depth,mode) {
     for (const e of g.outgoing.get(node.id) ?? []) visit(e,node.possible)
     if (mode==='possible') for (const u of g.byCaller.get(node.id) ?? []) {
       if (pending(u) && u.evidence.flow?.truncated && !u.evidence.flow.previewOnly) clipped = true
-      for (const e of alternatives(p,g,u)) visit(e,true)
+      for (const e of alternatives(p,g,u,node.args)) visit(e,true)
     }
   }
   return {reached,hits,limits,clipped}
@@ -242,4 +315,5 @@ export function effectQuery(p,g,args,page,brief) {
 
 // The offline map embeds these same functions, without serializing a graph
 // or a list of paths per entry into each projection.
-export const effectKernel = {resource,keyOf,fileOf,missingSource,alternatives,walk,ownership,collect,pathTo,boundary,effect,effectQuery}
+export const effectKernel = {resource,keyOf,fileOf,missingSource,callSite,parameterKey,argumentIndex,transfer,alternatives,walk,
+  ownership,collect,pathTo,boundary,effect,effectQuery}
