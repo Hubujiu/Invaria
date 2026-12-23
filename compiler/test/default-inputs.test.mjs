@@ -178,3 +178,100 @@ def none(): relay(None)
       await full()
     }))
 }
+
+for (const [file,api,client,extra] of [
+  [ts,`export function act(name,cb=first){cb()}
+export function clear(store=red){store.clear()}
+export function inspect(store=red){store.get('key')}`,
+  `import {act as run,clear,inspect,second,blue} from './actions'
+import * as all from './actions'
+export function omitted(){run(0)}
+export function supplied(){all.act(1,second)}
+export function reset(){all.clear();inspect()}
+export function custom(){clear(blue);all.inspect(blue)}
+`,`export function external(value){run(2,value);clear(value);inspect(value)}`],
+  [py,`def act(name,cb=first): cb()
+def clear(store=red): store.clear()
+def inspect(store=red): store.get('key')`,
+  `from actions import act as run,clear,inspect,second,blue
+import actions as all
+def omitted(): run(0)
+def supplied(): all.act(cb=second,name=1)
+def reset(): all.clear(); inspect()
+def custom(): clear(store=blue); all.inspect(blue)
+`,`def external(value): run(2,value); clear(store=value); inspect(value)`]
+]) {
+  const consumer='src/use.'+file.split('.').at(-1)
+  const id=name=>file+'#'+name
+  const entity=(field,...entries)=>({owner:'main',binding:id(field),public:entries})
+  test(file+' binds imported callbacks and collections per entry and expires their independent reviews',()=>fixture({
+    [file]:header[file]+api,[consumer]:client,'src/schema.sql':'CREATE TABLE notes(id INTEGER);',
+    'src/other.ts':'export const extra = new Map()',
+    'invaria.json':{modules:{main:'src'},entities:{
+      red:entity('red','omitted','reset'),blue:entity('blue','supplied','custom')
+    }}
+  },async(root,put)=>{
+    const ask=(cmd,args={},actor='human')=>pool.run(()=>bus.dispatch(cmd,args,{root,actor}))
+    const sync=async(changes={},args={})=>{put(changes);return ask('sync',args)}
+    const model=async()=>(await ask('model')).model
+    const route=(start,view,kind)=>ask('effects',{start:consumer+'#'+start,kind,view})
+    const check=async approved=>{
+      for(const [entry,binding] of [['omitted','red'],['supplied','blue'],['reset','red'],['custom','blue']]){
+        const expected=[id(binding)]
+        for (const kind of ['reset','custom'].includes(entry)?['read','write']:['write']){
+          assert.deepEqual((await route(entry,'possible',kind)).items.map(i=>i.binding),approved?[]:expected)
+          assert.deepEqual((await route(entry,'confirmed',kind)).items.map(i=>i.binding),approved?expected:[])
+        }
+      }
+      const state=async()=>[(await ask('facts')).facts,await model(),(await ask('projection')).projection]
+      const before=await state()
+      await sync({},{full:true})
+      assert.deepEqual(await state(),before)
+    }
+    await sync({},{initFromRepo:true})
+    const m=await model()
+    assert(!m.diagnostics.some(d=>['BINDING','ENTRY','PARSE_ERROR'].includes(d.rule)))
+    const bindings=['act','clear','inspect'].map((name,n)=>{
+      const u=m.uncertainties.find(u=>u.enclosing===id(name)&&u.evidence.flow)
+      const targets=(n?['blue','red']:['first','second']).map(id)
+      assert.deepEqual(u.evidence.flow.targets,targets)
+      assert.equal(u.evidence.flow.parameter.index,n?0:1)
+      assert(!u.evidence.flow.unboundInputs)
+      return {id:name,variant:'default',uncertaintyId:u.id,from:u.enclosing,kind:['call','write','read'][n],targets,
+        evidence:targets,complete:true,rationale:'Checked the default and supplied values at the imported call sites.'}
+    })
+    await check(false)
+    const [,write,read]=bindings
+    for (const [rule,change,code] of [
+      [write,{kind:'read'},'INVALID_BINDINGS'],
+      [read,{kind:'write'},'INVALID_BINDINGS'],
+      [write,{targets:[id('blue')]},'INVALID_RESOLUTION'],
+      [write,{targets:[...write.targets,'src/other.ts#extra']},'INVALID_RESOLUTION'],
+      [write,{targets:[id('red'),'src/schema.sql#notes']},'INVALID_RESOLUTION']
+    ]) {
+      await sync({'invaria.bindings.json':{version:1,bindings:[{...rule,...change}]}})
+      await assert.rejects(ask('bindings preview'),{code})
+    }
+    await sync({'invaria.bindings.json':{version:1,bindings}})
+    const {generationId,reviewDigest,items}=await ask('bindings preview')
+    assert.equal(items.length,3)
+    assert(items.every(i=>i.humanRequired))
+    await assert.rejects(ask('bindings import',{generationId,reviewDigest},'ai'),{code:'HUMAN_REQUIRED'})
+    await ask('bindings import',{generationId,reviewDigest})
+    await check(true)
+    const edit=await sync({[consumer]:client+extra})
+    assert.deepEqual(edit.stale.sort(),bindings.map(b=>b.uncertaintyId).sort())
+    for(const binding of bindings){
+      const u=(await model()).uncertainties.find(u=>u.id===binding.uncertaintyId)
+      assert.equal(u.status,'stale')
+      assert(u.evidence.flow.unboundInputs)
+      assert.deepEqual([...new Set(u.evidence.flow.inputGaps.map(g=>g.from))],[consumer+'#external'])
+      await assert.rejects(ask('bindings preview',{bindingIds:[binding.id]}),
+        {code:binding.kind==='call'?'INVALID_RESOLUTION':'INVALID_BINDINGS'})
+    }
+    await check(false)
+    await sync({[consumer]:client})
+    assert((await model()).uncertainties.filter(u=>bindings.some(b=>b.uncertaintyId===u.id)).every(u=>u.status==='stale'))
+    await check(false)
+  }))
+}

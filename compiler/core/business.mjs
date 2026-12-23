@@ -181,7 +181,14 @@ function select(rule,from,facts,context) {
     const effect = u.subject.effectBound
     const compatible = u.subject.kind==='call' ? rule.kind==='call' :
       ['access','resource'].includes(u.subject.kind) && rule.kind!=='call'
-    check(compatible && (effect==='unknown-effect' || effect==='may-'+rule.kind),
+    // A receiver method can have the same proven access on every supplied
+    // target. Completion still checks the exact targets and review authority.
+    const {flow} = u.evidence
+    const receiver = u.subject.kind==='call' && effect==='may-call' && flow?.role==='receiver' &&
+      flow.parameter && !flow.truncated && !flow.unboundInputs && !flow.inputGaps && !u.evidence.inputGaps &&
+      flow.targets.length && flow.effects?.length===flow.targets.length &&
+      flow.effects.every(e=>e.kind===rule.kind) && flow.targets.every(id=>flow.effects.some(e=>e.target===id))
+    check(receiver || compatible && (effect==='unknown-effect' || effect==='may-'+rule.kind),
       rule.id+': '+rule.kind+' does not account for '+effect+'; leave this binding partial')
   }
   return u

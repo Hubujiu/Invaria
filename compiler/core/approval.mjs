@@ -20,7 +20,7 @@ export function needsHuman(u,status,business,receipt,extra) {
       u.evidence.inputGaps || flow?.inputGaps || flow?.unboundInputs || flow?.parameter && flow.targets.length>1) return true
   if (u.subject.effectBound==='may-write' || flow?.effects?.some(e=>e.kind==='write') ||
       extra.accesses?.some(a=>a.kind==='write')) return true
-  if (u.subject.kind==='access' && flow?.role==='receiver') return true
+  if (flow?.role==='receiver' && (u.subject.kind==='access' || flow.parameter && flow.effects?.length)) return true
   // An existing independent opinion cannot be converted to a direct AI
   // approval by removing the generated declaration or its analysis field.
   return business?.analysis ? !candidateSetClosed : !!receipt
