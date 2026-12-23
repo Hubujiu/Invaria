@@ -1,0 +1,5054 @@
+[
+  {
+    "repo": "piskvorky/sqlitedict",
+    "rev": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+    "rows": [
+      {
+        "site": 0,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "yes",
+        "reason": "新建模式先检查目标文件并可删除旧库。只读模式查表名，其他模式可在线程中建表并提交，重写模式还会清表。所选磁盘文件包括自动生成的临时数据库。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 148,
+            "end": 151
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 189,
+            "end": 200
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 207,
+            "end": 207
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 232
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 359,
+            "end": 366
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 353,
+            "end": 356
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 666,
+            "end": 675
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 516,
+            "end": 518
+          }
+        ]
+      },
+      {
+        "site": 1,
+        "resource": "disk_sqlite_database",
+        "read": "no",
+        "write": "yes",
+        "reason": "连接已关闭时会按原路径重启工作线程。SQLite 连接可创建缺失的磁盘文件，例如上次关闭已删除自动分配的数据库。入口不查询文件存在性或业务值，线程启动后才连接。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 242,
+            "end": 245
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 240
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 189,
+            "end": 192
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 207,
+            "end": 207
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 393,
+            "end": 397
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 481,
+            "end": 485
+          }
+        ]
+      },
+      {
+        "site": 2,
+        "resource": "disk_sqlite_database",
+        "read": "no",
+        "write": "yes",
+        "reason": "退出上下文会调用 close，临时数据库分支直接删除文件。连接状态检查、调试格式化和关闭本身均未查库。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 247,
+            "end": 248
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 384,
+            "end": 392
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 677,
+            "end": 689
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 513,
+            "end": 515
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 575,
+            "end": 575
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 189,
+            "end": 192
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 207,
+            "end": 207
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 393,
+            "end": 397
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 250,
+            "end": 251
+          }
+        ]
+      },
+      {
+        "site": 3,
+        "resource": "disk_sqlite_database",
+        "read": "no",
+        "write": "no",
+        "reason": "仅将已保存的路径格式化到字符串，不检查目标文件，也不执行数据库操作。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 250,
+            "end": 251
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 207,
+            "end": 207
+          }
+        ]
+      },
+      {
+        "site": 4,
+        "resource": "disk_sqlite_database",
+        "read": "no",
+        "write": "no",
+        "reason": "转交 str(self)，其实现仅读取内存路径并拼接文本。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 253,
+            "end": 254
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 250,
+            "end": 251
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 207,
+            "end": 207
+          }
+        ]
+      },
+      {
+        "site": 5,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "no",
+        "reason": "对数据库表发出 COUNT(*)，等待并读取工作线程返回的行数。计数来自实际查询，无数据修改语句。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 256,
+            "end": 256
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 262,
+            "end": 264
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 659,
+            "end": 664
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 650,
+            "end": 657
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 559,
+            "end": 561
+          }
+        ]
+      },
+      {
+        "site": 6,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "no",
+        "reason": "用 SELECT MAX(ROWID) 的查询结果判断是否有记录，工作线程只执行查询。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 266,
+            "end": 271
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 659,
+            "end": 664
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 650,
+            "end": 657
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 559,
+            "end": 561
+          }
+        ]
+      },
+      {
+        "site": 7,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "no",
+        "reason": "消费生成器时按行号顺序查询键，通过结果队列逐项解码。生成器的创建不立即查库。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 273,
+            "end": 276
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 650,
+            "end": 657
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 559,
+            "end": 561
+          }
+        ]
+      },
+      {
+        "site": 8,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "no",
+        "reason": "迭代开始后提交按行号排序的值查询，逐项取回并解码，不更新记录。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 278,
+            "end": 281
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 650,
+            "end": 657
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 559,
+            "end": 561
+          }
+        ]
+      },
+      {
+        "site": 9,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "no",
+        "reason": "消费时才执行键值两列的 SELECT，逐行解码并产出键值对。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 283,
+            "end": 286
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 650,
+            "end": 657
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 559,
+            "end": 561
+          }
+        ]
+      },
+      {
+        "site": 10,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "no",
+        "reason": "返回 iterkeys 生成器，后续迭代才经线程查询数据库中的键。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 288,
+            "end": 289
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 273,
+            "end": 276
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 650,
+            "end": 657
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 559,
+            "end": 561
+          }
+        ]
+      },
+      {
+        "site": 11,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "no",
+        "reason": "返回 itervalues 生成器，调用者消费时才从数据库读取值。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 291,
+            "end": 292
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 278,
+            "end": 281
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 650,
+            "end": 657
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 559,
+            "end": 561
+          }
+        ]
+      },
+      {
+        "site": 12,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "no",
+        "reason": "返回 iteritems 生成器，后续迭代才查询并解码表中的键值对。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 294,
+            "end": 295
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 283,
+            "end": 286
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 650,
+            "end": 657
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 559,
+            "end": 561
+          }
+        ]
+      },
+      {
+        "site": 13,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "no",
+        "reason": "按编码后的键执行带条件的 SELECT 1，通过首行是否存在判定成员关系。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 297,
+            "end": 299
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 659,
+            "end": 664
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 650,
+            "end": 657
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 559,
+            "end": 561
+          }
+        ]
+      },
+      {
+        "site": 14,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "no",
+        "reason": "按键查询 value，等待结果后解码或报告缺键，不执行更新。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 301,
+            "end": 306
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 659,
+            "end": 664
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 650,
+            "end": 657
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 559,
+            "end": 561
+          }
+        ]
+      },
+      {
+        "site": 15,
+        "resource": "disk_sqlite_database",
+        "read": "no",
+        "write": "yes",
+        "reason": "可写模式将 REPLACE 请求排入线程，由游标插入或替换目标行，自动提交时还会等待提交。数据库内部的冲突处理不构成显式查询。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 308,
+            "end": 315
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 571,
+            "end": 572
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 377,
+            "end": 378
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 666,
+            "end": 675
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 516,
+            "end": 518
+          }
+        ]
+      },
+      {
+        "site": 16,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "yes",
+        "reason": "可写模式先通过成员协议查询键，存在时再把 DELETE 交给线程执行。未开启自动提交时删除可以晚于入口返回。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 317,
+            "end": 326
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 297,
+            "end": 299
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 659,
+            "end": 664
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 650,
+            "end": 657
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 559,
+            "end": 561
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 571,
+            "end": 572
+          }
+        ]
+      },
+      {
+        "site": 17,
+        "resource": "disk_sqlite_database",
+        "read": "no",
+        "write": "yes",
+        "reason": "枚举并编码传入数据，非空数据经 executemany 逐项排队执行 REPLACE，还可递归处理关键字。没有对目标库的显式查询，未假定输入别名指向同一库。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 328,
+            "end": 343
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 637,
+            "end": 640
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 571,
+            "end": 572
+          }
+        ]
+      },
+      {
+        "site": 18,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "no",
+        "reason": "迭代协议返回 iterkeys，消费时才发出按行号排序的键查询。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 345,
+            "end": 346
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 273,
+            "end": 276
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 650,
+            "end": 657
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 559,
+            "end": 561
+          }
+        ]
+      },
+      {
+        "site": 19,
+        "resource": "disk_sqlite_database",
+        "read": "no",
+        "write": "yes",
+        "reason": "在可写模式下先提交，再通过工作线程执行全表 DELETE 并提交。没有独立的取值或存在性检查。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 348,
+            "end": 356
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 483,
+            "end": 483
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 521,
+            "end": 521
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 666,
+            "end": 675
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 516,
+            "end": 518
+          }
+        ]
+      },
+      {
+        "site": 20,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "no",
+        "reason": "先检查传入路径是否为文件，再打开已有库查询 sqlite_master 并取回表名。路径缺失即抛错，正常流程无建库或更新语句。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 358,
+            "end": 368
+          }
+        ]
+      },
+      {
+        "site": 21,
+        "resource": "disk_sqlite_database",
+        "read": "no",
+        "write": "yes",
+        "reason": "有待提交事务时，显式的提交命令使更改持久化。阻塞分支等待响应，非阻塞分支只排队。线程识别专用命令直接提交，未查询业务行。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 370,
+            "end": 378
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 222,
+            "end": 222
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 234,
+            "end": 237
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 437,
+            "end": 437
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 463,
+            "end": 463
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 499,
+            "end": 499
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 471,
+            "end": 474
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 666,
+            "end": 675
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 662,
+            "end": 662
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 651,
+            "end": 651
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 635,
+            "end": 635
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 511,
+            "end": 511
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 516,
+            "end": 518
+          }
+        ]
+      },
+      {
+        "site": 22,
+        "resource": "disk_sqlite_database",
+        "read": "no",
+        "write": "yes",
+        "reason": "临时数据库分支会尝试删除实际的数据库文件。其余连接检查、日志格式化及等待连接关闭均不检查文件存在性或读取记录。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 381,
+            "end": 383
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 384,
+            "end": 392
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 677,
+            "end": 689
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 513,
+            "end": 515
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 575,
+            "end": 575
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 189,
+            "end": 192
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 207,
+            "end": 207
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 393,
+            "end": 397
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 250,
+            "end": 251
+          }
+        ]
+      },
+      {
+        "site": 23,
+        "resource": "disk_sqlite_database",
+        "read": "yes",
+        "write": "yes",
+        "reason": "非只读模式下先关闭，磁盘路径再经 isfile 明确检查，有文件则删除。内存库直接返回。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 399,
+            "end": 414
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 384,
+            "end": 392
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 677,
+            "end": 689
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 513,
+            "end": 515
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 575,
+            "end": 575
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 189,
+            "end": 192
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 207,
+            "end": 207
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 393,
+            "end": 397
+          }
+        ]
+      },
+      {
+        "site": 24,
+        "resource": "disk_sqlite_database",
+        "read": "no",
+        "write": "yes",
+        "reason": "析构调用强制关闭，线程的退出请求无需等待。若数据库由实例自动分配，仍会直接尝试删除其文件，未作文件存在性查询。",
+        "evidence": [
+          {
+            "file": "sqlitedict.py",
+            "line": 416,
+            "end": 424
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 384,
+            "end": 392
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 677,
+            "end": 689
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 513,
+            "end": 515
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 575,
+            "end": 575
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 189,
+            "end": 192
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 207,
+            "end": 207
+          },
+          {
+            "file": "sqlitedict.py",
+            "line": 393,
+            "end": 397
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "repo": "sindresorhus/emittery",
+    "rev": "01326449864d598fa13e94f14d106516332326cc",
+    "rows": [
+      {
+        "site": 0,
+        "resource": "named_event_listener_sets",
+        "read": "no",
+        "write": "no",
+        "reason": "只校验方法名并返回装饰器。装饰器安装的惰性取值器和转发函数要等其他调用才运行，本次没有查询或变更具名集合。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 420,
+            "end": 424
+          },
+          {
+            "file": "index.js",
+            "line": 428,
+            "end": 439
+          },
+          {
+            "file": "index.js",
+            "line": 440,
+            "end": 465
+          },
+          {
+            "file": "index.js",
+            "line": 233,
+            "end": 252
+          },
+          {
+            "file": "index.js",
+            "line": 1094,
+            "end": 1094
+          }
+        ]
+      },
+      {
+        "site": 0,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "no",
+        "reason": "返回的是安装方法的装饰器。创建实例和调用转发方法都需要后续独立操作，此时未接触通配集合。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 420,
+            "end": 424
+          },
+          {
+            "file": "index.js",
+            "line": 428,
+            "end": 439
+          },
+          {
+            "file": "index.js",
+            "line": 440,
+            "end": 465
+          },
+          {
+            "file": "index.js",
+            "line": 233,
+            "end": 252
+          },
+          {
+            "file": "index.js",
+            "line": 1094,
+            "end": 1094
+          }
+        ]
+      },
+      {
+        "site": 1,
+        "resource": "named_event_listener_sets",
+        "read": "no",
+        "write": "no",
+        "reason": "读取进程环境和全局调试开关，不访问实例中的具名监听器。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 468,
+            "end": 479
+          },
+          {
+            "file": "index.js",
+            "line": 9,
+            "end": 9
+          }
+        ]
+      },
+      {
+        "site": 1,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "no",
+        "reason": "取值只依赖环境和全局调试标志，没有查询通配回调。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 468,
+            "end": 479
+          },
+          {
+            "file": "index.js",
+            "line": 9,
+            "end": 9
+          }
+        ]
+      },
+      {
+        "site": 2,
+        "resource": "named_event_listener_sets",
+        "read": "no",
+        "write": "no",
+        "reason": "将新值赋给模块调试变量，具名监听器表不参与。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 481,
+            "end": 483
+          },
+          {
+            "file": "index.js",
+            "line": 9,
+            "end": 9
+          }
+        ]
+      },
+      {
+        "site": 2,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "no",
+        "reason": "只设置模块的调试开关，不涉及实例的通配集合。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 481,
+            "end": 483
+          },
+          {
+            "file": "index.js",
+            "line": 9,
+            "end": 9
+          }
+        ]
+      },
+      {
+        "site": 3,
+        "resource": "named_event_listener_sets",
+        "read": "no",
+        "write": "no",
+        "initializes": true,
+        "reason": "实例字段初始化为每个新接收者建立空 events 映射。构造体绑定方法并设置调试选项，没有订阅动作。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 485,
+            "end": 503
+          },
+          {
+            "file": "index.js",
+            "line": 409,
+            "end": 416
+          },
+          {
+            "file": "index.js",
+            "line": 1094,
+            "end": 1094
+          }
+        ]
+      },
+      {
+        "site": 3,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "no",
+        "initializes": true,
+        "reason": "实例字段初始化时建立空 anyListeners 集合。构造器绑定方法和设置日志选项时没有检查或添加监听器。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 485,
+            "end": 503
+          },
+          {
+            "file": "index.js",
+            "line": 409,
+            "end": 416
+          },
+          {
+            "file": "index.js",
+            "line": 1094,
+            "end": 1094
+          }
+        ]
+      },
+      {
+        "site": 4,
+        "resource": "named_event_listener_sets",
+        "read": "no",
+        "write": "no",
+        "reason": "按全局或实例的调试配置调用日志函数。默认日志函数只格式化参数并输出，不接触具名集合。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 589,
+            "end": 593
+          },
+          {
+            "file": "index.js",
+            "line": 468,
+            "end": 479
+          },
+          {
+            "file": "index.js",
+            "line": 503,
+            "end": 518
+          }
+        ]
+      },
+      {
+        "site": 4,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "no",
+        "reason": "只检查调试标志并按需格式化和输出参数，不遍历或修改通配集合。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 589,
+            "end": 593
+          },
+          {
+            "file": "index.js",
+            "line": 468,
+            "end": 479
+          },
+          {
+            "file": "index.js",
+            "line": 503,
+            "end": 518
+          }
+        ]
+      },
+      {
+        "site": 5,
+        "resource": "named_event_listener_sets",
+        "read": "yes",
+        "write": "yes",
+        "reason": "对每个事件查表，缺少集合则创建，再检查大小及成员关系并加入监听器。出错可回滚，后续取消也可移除。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 599,
+            "end": 623
+          },
+          {
+            "file": "index.js",
+            "line": 627,
+            "end": 634
+          },
+          {
+            "file": "index.js",
+            "line": 313,
+            "end": 324
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          },
+          {
+            "file": "index.js",
+            "line": 565,
+            "end": 574
+          },
+          {
+            "file": "index.js",
+            "line": 390,
+            "end": 396
+          },
+          {
+            "file": "index.js",
+            "line": 654,
+            "end": 660
+          },
+          {
+            "file": "index.js",
+            "line": 335,
+            "end": 343
+          }
+        ]
+      },
+      {
+        "site": 5,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "no",
+        "reason": "注册和回滚操作针对具名集合。由此触发的分派只发元事件，分派代码虽取得通配集合引用，却跳过其快照和成员测试。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 602,
+            "end": 623
+          },
+          {
+            "file": "index.js",
+            "line": 627,
+            "end": 634
+          },
+          {
+            "file": "index.js",
+            "line": 313,
+            "end": 324
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          },
+          {
+            "file": "index.js",
+            "line": 565,
+            "end": 585
+          },
+          {
+            "file": "index.js",
+            "line": 390,
+            "end": 396
+          },
+          {
+            "file": "index.js",
+            "line": 654,
+            "end": 660
+          },
+          {
+            "file": "index.js",
+            "line": 335,
+            "end": 343
+          },
+          {
+            "file": "index.js",
+            "line": 544,
+            "end": 552
+          },
+          {
+            "file": "index.js",
+            "line": 521,
+            "end": 529
+          },
+          {
+            "file": "index.js",
+            "line": 532,
+            "end": 542
+          },
+          {
+            "file": "index.js",
+            "line": 255,
+            "end": 255
+          },
+          {
+            "file": "index.js",
+            "line": 788,
+            "end": 803
+          },
+          {
+            "file": "index.js",
+            "line": 805,
+            "end": 817
+          }
+        ]
+      },
+      {
+        "site": 6,
+        "resource": "named_event_listener_sets",
+        "read": "yes",
+        "write": "yes",
+        "reason": "取消订阅时先按名查表，存在则删除目标回调，集合变空时还会移除映射项。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 640,
+            "end": 647
+          },
+          {
+            "file": "index.js",
+            "line": 654,
+            "end": 675
+          },
+          {
+            "file": "index.js",
+            "line": 335,
+            "end": 344
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          }
+        ]
+      },
+      {
+        "site": 6,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "no",
+        "reason": "删除仅针对按名查到的集合。移除通知属于元事件，分派跳过通配监听器。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 654,
+            "end": 675
+          },
+          {
+            "file": "index.js",
+            "line": 335,
+            "end": 344
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          },
+          {
+            "file": "index.js",
+            "line": 544,
+            "end": 552
+          },
+          {
+            "file": "index.js",
+            "line": 521,
+            "end": 529
+          },
+          {
+            "file": "index.js",
+            "line": 532,
+            "end": 542
+          },
+          {
+            "file": "index.js",
+            "line": 255,
+            "end": 255
+          },
+          {
+            "file": "index.js",
+            "line": 788,
+            "end": 803
+          },
+          {
+            "file": "index.js",
+            "line": 805,
+            "end": 817
+          }
+        ]
+      },
+      {
+        "site": 7,
+        "resource": "named_event_listener_sets",
+        "read": "yes",
+        "write": "yes",
+        "reason": "信号未提前中止时立即经 on 注册本地监听器，查表、判重并添加。事件匹配、后续中止或调用返回值的 off 时可经取消路径移除。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 710,
+            "end": 722
+          },
+          {
+            "file": "index.js",
+            "line": 725,
+            "end": 747
+          },
+          {
+            "file": "index.js",
+            "line": 752,
+            "end": 766
+          },
+          {
+            "file": "index.js",
+            "line": 602,
+            "end": 608
+          },
+          {
+            "file": "index.js",
+            "line": 313,
+            "end": 324
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          },
+          {
+            "file": "index.js",
+            "line": 390,
+            "end": 396
+          },
+          {
+            "file": "index.js",
+            "line": 654,
+            "end": 660
+          },
+          {
+            "file": "index.js",
+            "line": 335,
+            "end": 343
+          }
+        ]
+      },
+      {
+        "site": 7,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "no",
+        "reason": "本地一次性监听器经 on 注册并经 off 注销，均只处理具名集合。订阅变化发出的元事件不会遍历或改写通配集合。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 714,
+            "end": 744
+          },
+          {
+            "file": "index.js",
+            "line": 747,
+            "end": 766
+          },
+          {
+            "file": "index.js",
+            "line": 602,
+            "end": 619
+          },
+          {
+            "file": "index.js",
+            "line": 313,
+            "end": 324
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          },
+          {
+            "file": "index.js",
+            "line": 390,
+            "end": 396
+          },
+          {
+            "file": "index.js",
+            "line": 654,
+            "end": 660
+          },
+          {
+            "file": "index.js",
+            "line": 335,
+            "end": 343
+          },
+          {
+            "file": "index.js",
+            "line": 665,
+            "end": 675
+          },
+          {
+            "file": "index.js",
+            "line": 544,
+            "end": 552
+          },
+          {
+            "file": "index.js",
+            "line": 521,
+            "end": 529
+          },
+          {
+            "file": "index.js",
+            "line": 532,
+            "end": 542
+          },
+          {
+            "file": "index.js",
+            "line": 255,
+            "end": 255
+          },
+          {
+            "file": "index.js",
+            "line": 788,
+            "end": 803
+          },
+          {
+            "file": "index.js",
+            "line": 805,
+            "end": 817
+          }
+        ]
+      },
+      {
+        "site": 8,
+        "resource": "named_event_listener_sets",
+        "read": "no",
+        "write": "no",
+        "reason": "异步迭代器把生产者登记在 producers，消费时取其私有队列，结束时移除生产者。与存放回调的 events 映射分离。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 779,
+            "end": 786
+          },
+          {
+            "file": "index.js",
+            "line": 102,
+            "end": 109
+          },
+          {
+            "file": "index.js",
+            "line": 144,
+            "end": 164
+          },
+          {
+            "file": "index.js",
+            "line": 166,
+            "end": 178
+          },
+          {
+            "file": "index.js",
+            "line": 180,
+            "end": 209
+          },
+          {
+            "file": "index.js",
+            "line": 212,
+            "end": 229
+          },
+          {
+            "file": "index.js",
+            "line": 410,
+            "end": 416
+          }
+        ]
+      },
+      {
+        "site": 8,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "no",
+        "reason": "迭代只关联 producers 中的事件键和局部缓冲，消费及中止都不操作 anyListeners。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 779,
+            "end": 786
+          },
+          {
+            "file": "index.js",
+            "line": 102,
+            "end": 109
+          },
+          {
+            "file": "index.js",
+            "line": 144,
+            "end": 164
+          },
+          {
+            "file": "index.js",
+            "line": 166,
+            "end": 178
+          },
+          {
+            "file": "index.js",
+            "line": 180,
+            "end": 209
+          },
+          {
+            "file": "index.js",
+            "line": 212,
+            "end": 229
+          },
+          {
+            "file": "index.js",
+            "line": 410,
+            "end": 416
+          }
+        ]
+      },
+      {
+        "site": 9,
+        "resource": "named_event_listener_sets",
+        "read": "yes",
+        "write": "yes",
+        "reason": "先查具名集合并复制快照，异步恢复后再检查成员并调用。若已用本库 once 注册且条件满足，其本地监听器会经 unsubscribeAll、off 删除自身。这条写路径依赖既有一次性订阅。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 788,
+            "end": 811
+          },
+          {
+            "file": "index.js",
+            "line": 686,
+            "end": 686
+          },
+          {
+            "file": "index.js",
+            "line": 714,
+            "end": 722
+          },
+          {
+            "file": "index.js",
+            "line": 725,
+            "end": 744
+          },
+          {
+            "file": "index.js",
+            "line": 602,
+            "end": 608
+          },
+          {
+            "file": "index.js",
+            "line": 313,
+            "end": 324
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          },
+          {
+            "file": "index.js",
+            "line": 390,
+            "end": 396
+          },
+          {
+            "file": "index.js",
+            "line": 654,
+            "end": 660
+          },
+          {
+            "file": "index.js",
+            "line": 335,
+            "end": 343
+          }
+        ]
+      },
+      {
+        "site": 9,
+        "resource": "any_event_listener_set",
+        "read": "yes",
+        "write": "no",
+        "reason": "普通事件会复制通配集合，在异步恢复后用 has 复核并调用。分派自身不增删通配回调，库内 once 也只为具名集合注册和清理。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 788,
+            "end": 817
+          },
+          {
+            "file": "index.js",
+            "line": 255,
+            "end": 255
+          },
+          {
+            "file": "index.js",
+            "line": 714,
+            "end": 744
+          },
+          {
+            "file": "index.js",
+            "line": 602,
+            "end": 608
+          },
+          {
+            "file": "index.js",
+            "line": 313,
+            "end": 324
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          }
+        ]
+      },
+      {
+        "site": 10,
+        "resource": "named_event_listener_sets",
+        "read": "yes",
+        "write": "yes",
+        "reason": "读取具名监听器快照，等待后逐个验证成员并调用。存在匹配的库内 once 监听器时，该闭包在调用中经 off 删除自身，普通回调不推定额外效果。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 837,
+            "end": 860
+          },
+          {
+            "file": "index.js",
+            "line": 686,
+            "end": 686
+          },
+          {
+            "file": "index.js",
+            "line": 714,
+            "end": 722
+          },
+          {
+            "file": "index.js",
+            "line": 725,
+            "end": 744
+          },
+          {
+            "file": "index.js",
+            "line": 602,
+            "end": 608
+          },
+          {
+            "file": "index.js",
+            "line": 313,
+            "end": 324
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          },
+          {
+            "file": "index.js",
+            "line": 390,
+            "end": 396
+          },
+          {
+            "file": "index.js",
+            "line": 654,
+            "end": 660
+          },
+          {
+            "file": "index.js",
+            "line": 335,
+            "end": 343
+          }
+        ]
+      },
+      {
+        "site": 10,
+        "resource": "any_event_listener_set",
+        "read": "yes",
+        "write": "no",
+        "reason": "普通事件复制通配快照，随后串行检查集合成员并等待调用结果。内部循环未增删通配订阅。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 837,
+            "end": 868
+          },
+          {
+            "file": "index.js",
+            "line": 255,
+            "end": 255
+          }
+        ]
+      },
+      {
+        "site": 11,
+        "resource": "named_event_listener_sets",
+        "read": "yes",
+        "write": "yes",
+        "reason": "首次添加通配回调会发出 listenerAdded 元事件，内部 emit 会读取该具名集合。若已用 once 订阅该元事件，异步分派可执行库内的自注销闭包，调用方无需另写回调。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 870,
+            "end": 879
+          },
+          {
+            "file": "index.js",
+            "line": 1096,
+            "end": 1101
+          },
+          {
+            "file": "index.js",
+            "line": 521,
+            "end": 529
+          },
+          {
+            "file": "index.js",
+            "line": 532,
+            "end": 542
+          },
+          {
+            "file": "index.js",
+            "line": 255,
+            "end": 255
+          },
+          {
+            "file": "index.js",
+            "line": 788,
+            "end": 803
+          },
+          {
+            "file": "index.js",
+            "line": 805,
+            "end": 817
+          },
+          {
+            "file": "index.js",
+            "line": 686,
+            "end": 686
+          },
+          {
+            "file": "index.js",
+            "line": 714,
+            "end": 722
+          },
+          {
+            "file": "index.js",
+            "line": 725,
+            "end": 744
+          },
+          {
+            "file": "index.js",
+            "line": 602,
+            "end": 608
+          },
+          {
+            "file": "index.js",
+            "line": 313,
+            "end": 324
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          },
+          {
+            "file": "index.js",
+            "line": 390,
+            "end": 396
+          },
+          {
+            "file": "index.js",
+            "line": 654,
+            "end": 660
+          },
+          {
+            "file": "index.js",
+            "line": 335,
+            "end": 343
+          }
+        ]
+      },
+      {
+        "site": 11,
+        "resource": "any_event_listener_set",
+        "read": "yes",
+        "write": "yes",
+        "reason": "用 has 判断是否已注册，缺失时用 add 插入通配集合。中止信号或返回的取消函数也可触发删除。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 870,
+            "end": 890
+          },
+          {
+            "file": "index.js",
+            "line": 18,
+            "end": 40
+          },
+          {
+            "file": "index.js",
+            "line": 896,
+            "end": 901
+          }
+        ]
+      },
+      {
+        "site": 12,
+        "resource": "named_event_listener_sets",
+        "read": "no",
+        "write": "no",
+        "reason": "未指定事件名时使用专用生产者键，登记、消费和停止均只操作异步迭代状态。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 892,
+            "end": 894
+          },
+          {
+            "file": "index.js",
+            "line": 63,
+            "end": 63
+          },
+          {
+            "file": "index.js",
+            "line": 102,
+            "end": 109
+          },
+          {
+            "file": "index.js",
+            "line": 144,
+            "end": 164
+          },
+          {
+            "file": "index.js",
+            "line": 166,
+            "end": 178
+          },
+          {
+            "file": "index.js",
+            "line": 180,
+            "end": 209
+          },
+          {
+            "file": "index.js",
+            "line": 212,
+            "end": 229
+          },
+          {
+            "file": "index.js",
+            "line": 410,
+            "end": 416
+          }
+        ]
+      },
+      {
+        "site": 12,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "no",
+        "reason": "通配迭代器把生产者登记到 producers 的专用键，消费局部队列，未查询或修改通配回调集合。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 892,
+            "end": 894
+          },
+          {
+            "file": "index.js",
+            "line": 63,
+            "end": 63
+          },
+          {
+            "file": "index.js",
+            "line": 102,
+            "end": 109
+          },
+          {
+            "file": "index.js",
+            "line": 144,
+            "end": 164
+          },
+          {
+            "file": "index.js",
+            "line": 166,
+            "end": 178
+          },
+          {
+            "file": "index.js",
+            "line": 180,
+            "end": 209
+          },
+          {
+            "file": "index.js",
+            "line": 212,
+            "end": 229
+          },
+          {
+            "file": "index.js",
+            "line": 410,
+            "end": 416
+          }
+        ]
+      },
+      {
+        "site": 13,
+        "resource": "named_event_listener_sets",
+        "read": "yes",
+        "write": "yes",
+        "reason": "删除成功后发出 listenerRemoved 元事件，内部 emit 获取其具名监听器。若之前用 once 订阅了该元事件，异步执行的本地监听器会经 off 注销自身。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 896,
+            "end": 907
+          },
+          {
+            "file": "index.js",
+            "line": 1102,
+            "end": 1107
+          },
+          {
+            "file": "index.js",
+            "line": 521,
+            "end": 529
+          },
+          {
+            "file": "index.js",
+            "line": 532,
+            "end": 542
+          },
+          {
+            "file": "index.js",
+            "line": 255,
+            "end": 255
+          },
+          {
+            "file": "index.js",
+            "line": 788,
+            "end": 803
+          },
+          {
+            "file": "index.js",
+            "line": 805,
+            "end": 817
+          },
+          {
+            "file": "index.js",
+            "line": 686,
+            "end": 686
+          },
+          {
+            "file": "index.js",
+            "line": 714,
+            "end": 722
+          },
+          {
+            "file": "index.js",
+            "line": 725,
+            "end": 744
+          },
+          {
+            "file": "index.js",
+            "line": 602,
+            "end": 608
+          },
+          {
+            "file": "index.js",
+            "line": 313,
+            "end": 324
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          },
+          {
+            "file": "index.js",
+            "line": 390,
+            "end": 396
+          },
+          {
+            "file": "index.js",
+            "line": 654,
+            "end": 660
+          },
+          {
+            "file": "index.js",
+            "line": 335,
+            "end": 343
+          }
+        ]
+      },
+      {
+        "site": 13,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "yes",
+        "reason": "直接用 Set.delete 删除通配回调，按删除结果决定是否通知。没有独立的 has 或枚举，元事件分派也跳过通配快照。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 896,
+            "end": 907
+          },
+          {
+            "file": "index.js",
+            "line": 521,
+            "end": 529
+          },
+          {
+            "file": "index.js",
+            "line": 532,
+            "end": 542
+          },
+          {
+            "file": "index.js",
+            "line": 255,
+            "end": 255
+          },
+          {
+            "file": "index.js",
+            "line": 788,
+            "end": 803
+          },
+          {
+            "file": "index.js",
+            "line": 805,
+            "end": 817
+          }
+        ]
+      },
+      {
+        "site": 14,
+        "resource": "named_event_listener_sets",
+        "read": "yes",
+        "write": "yes",
+        "reason": "同步执行的清理闭包会查找具名集合并观察其大小，或遍历整个映射。随后清空集合并移除对应项，finally 中还会再次清理。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 909,
+            "end": 921
+          },
+          {
+            "file": "index.js",
+            "line": 932,
+            "end": 938
+          },
+          {
+            "file": "index.js",
+            "line": 948,
+            "end": 961
+          },
+          {
+            "file": "index.js",
+            "line": 969,
+            "end": 985
+          },
+          {
+            "file": "index.js",
+            "line": 257,
+            "end": 279
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          }
+        ]
+      },
+      {
+        "site": 14,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "yes",
+        "reason": "未给定事件名时在清理闭包和 finally 中直接 clear 通配集合，不观察其大小或成员。遍历的是具名集合与生产者。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 909,
+            "end": 921
+          },
+          {
+            "file": "index.js",
+            "line": 944,
+            "end": 951
+          },
+          {
+            "file": "index.js",
+            "line": 964,
+            "end": 977
+          },
+          {
+            "file": "index.js",
+            "line": 257,
+            "end": 279
+          }
+        ]
+      },
+      {
+        "site": 15,
+        "resource": "named_event_listener_sets",
+        "read": "yes",
+        "write": "no",
+        "reason": "注册生命周期后查询具名监听器并检查大小，以决定是否立即初始化。写入和清理只发生在生命周期表，未推断自定义函数的副作用。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 997,
+            "end": 1002
+          },
+          {
+            "file": "index.js",
+            "line": 1008,
+            "end": 1039
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          }
+        ]
+      },
+      {
+        "site": 15,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "no",
+        "reason": "只维护 lifecycles，并以具名集合大小判断是否立即调用初始化函数，不检查或修改通配监听器。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 1008,
+            "end": 1039
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          }
+        ]
+      },
+      {
+        "site": 16,
+        "resource": "named_event_listener_sets",
+        "read": "yes",
+        "write": "no",
+        "reason": "有指定事件时查表并读集合大小，无指定事件时遍历 events 的各个值累计大小。未修改集合。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 1042,
+            "end": 1068
+          },
+          {
+            "file": "index.js",
+            "line": 59,
+            "end": 61
+          }
+        ]
+      },
+      {
+        "site": 16,
+        "resource": "any_event_listener_set",
+        "read": "yes",
+        "write": "no",
+        "reason": "按事件或统计全部时都直接取 anyListeners.size，只累计到局部计数。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 1042,
+            "end": 1064
+          }
+        ]
+      },
+      {
+        "site": 17,
+        "resource": "named_event_listener_sets",
+        "read": "no",
+        "write": "no",
+        "reason": "校验方法名后把绑定函数安装到目标对象，尚未调用所绑定的方法，不操作具名表。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 1074,
+            "end": 1091
+          },
+          {
+            "file": "index.js",
+            "line": 233,
+            "end": 252
+          },
+          {
+            "file": "index.js",
+            "line": 1094,
+            "end": 1094
+          }
+        ]
+      },
+      {
+        "site": 17,
+        "resource": "any_event_listener_set",
+        "read": "no",
+        "write": "no",
+        "reason": "向目标对象安装绑定方法不会触发订阅或分派，未访问通配集合。",
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 1074,
+            "end": 1091
+          },
+          {
+            "file": "index.js",
+            "line": 233,
+            "end": 252
+          },
+          {
+            "file": "index.js",
+            "line": 1094,
+            "end": 1094
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "repo": "cskr/pubsub",
+    "rev": "b6f7af9f0550bc1a689da94576eb8d08768e444c",
+    "rows": [
+      {
+        "site": 0,
+        "resource": "topic_subscriptions",
+        "read": "no",
+        "write": "no",
+        "initializes": true,
+        "reason": "工厂启动的协程为新实例分配空订阅表，随后等待命令。初始化可能晚于工厂返回，此后处理其他调用的命令不归入这次构造。",
+        "evidence": [
+          {
+            "file": "pubsub.go",
+            "line": 39,
+            "end": 45
+          },
+          {
+            "file": "pubsub.go",
+            "line": 120,
+            "end": 128
+          },
+          {
+            "file": "pubsub.go",
+            "line": 175,
+            "end": 178
+          }
+        ]
+      },
+      {
+        "site": 1,
+        "resource": "topic_subscriptions",
+        "read": "yes",
+        "write": "yes",
+        "reason": "创建订阅通道并发送普通订阅命令。非空主题由后台协程逐项检查映射，必要时建表并保存订阅类型，发送返回时未必已写完。",
+        "evidence": [
+          {
+            "file": "pubsub.go",
+            "line": 49,
+            "end": 51
+          },
+          {
+            "file": "pubsub.go",
+            "line": 65,
+            "end": 69
+          },
+          {
+            "file": "pubsub.go",
+            "line": 41,
+            "end": 44
+          },
+          {
+            "file": "pubsub.go",
+            "line": 120,
+            "end": 128
+          },
+          {
+            "file": "pubsub.go",
+            "line": 142,
+            "end": 143
+          },
+          {
+            "file": "pubsub.go",
+            "line": 140,
+            "end": 141
+          },
+          {
+            "file": "pubsub.go",
+            "line": 188,
+            "end": 193
+          },
+          {
+            "file": "pubsub.go",
+            "line": 176,
+            "end": 176
+          }
+        ]
+      },
+      {
+        "site": 2,
+        "resource": "topic_subscriptions",
+        "read": "yes",
+        "write": "yes",
+        "reason": "经 sub 发送一次性订阅命令。后台对每个给定主题查询现有通道表，按需创建并写入 onceAny 类型。入口不等待处理完成。",
+        "evidence": [
+          {
+            "file": "pubsub.go",
+            "line": 55,
+            "end": 57
+          },
+          {
+            "file": "pubsub.go",
+            "line": 65,
+            "end": 69
+          },
+          {
+            "file": "pubsub.go",
+            "line": 41,
+            "end": 44
+          },
+          {
+            "file": "pubsub.go",
+            "line": 120,
+            "end": 128
+          },
+          {
+            "file": "pubsub.go",
+            "line": 145,
+            "end": 146
+          },
+          {
+            "file": "pubsub.go",
+            "line": 140,
+            "end": 141
+          },
+          {
+            "file": "pubsub.go",
+            "line": 188,
+            "end": 193
+          },
+          {
+            "file": "pubsub.go",
+            "line": 176,
+            "end": 176
+          }
+        ]
+      },
+      {
+        "site": 3,
+        "resource": "topic_subscriptions",
+        "read": "yes",
+        "write": "yes",
+        "reason": "把按主题生效的一次性订阅传给协程。逐个主题检查映射是否存在，必要时新建并设为 onceEach，命令接收与操作完成时点不同。",
+        "evidence": [
+          {
+            "file": "pubsub.go",
+            "line": 61,
+            "end": 63
+          },
+          {
+            "file": "pubsub.go",
+            "line": 65,
+            "end": 69
+          },
+          {
+            "file": "pubsub.go",
+            "line": 41,
+            "end": 44
+          },
+          {
+            "file": "pubsub.go",
+            "line": 120,
+            "end": 128
+          },
+          {
+            "file": "pubsub.go",
+            "line": 148,
+            "end": 149
+          },
+          {
+            "file": "pubsub.go",
+            "line": 140,
+            "end": 141
+          },
+          {
+            "file": "pubsub.go",
+            "line": 188,
+            "end": 193
+          },
+          {
+            "file": "pubsub.go",
+            "line": 176,
+            "end": 176
+          }
+        ]
+      },
+      {
+        "site": 4,
+        "resource": "topic_subscriptions",
+        "read": "yes",
+        "write": "yes",
+        "reason": "发送普通订阅命令并复用传入的通道。后台协程对各主题查表、按需创建并写入该通道的订阅类型，入口无需等待写完。",
+        "evidence": [
+          {
+            "file": "pubsub.go",
+            "line": 72,
+            "end": 74
+          },
+          {
+            "file": "pubsub.go",
+            "line": 41,
+            "end": 44
+          },
+          {
+            "file": "pubsub.go",
+            "line": 120,
+            "end": 128
+          },
+          {
+            "file": "pubsub.go",
+            "line": 142,
+            "end": 143
+          },
+          {
+            "file": "pubsub.go",
+            "line": 140,
+            "end": 141
+          },
+          {
+            "file": "pubsub.go",
+            "line": 188,
+            "end": 193
+          },
+          {
+            "file": "pubsub.go",
+            "line": 176,
+            "end": 176
+          }
+        ]
+      },
+      {
+        "site": 5,
+        "resource": "topic_subscriptions",
+        "read": "yes",
+        "write": "yes",
+        "reason": "将已有通道和主题交给后台协程。每个主题经检查或新建通道映射，再写入 onceEach 类型，处理可晚于入口返回。",
+        "evidence": [
+          {
+            "file": "pubsub.go",
+            "line": 78,
+            "end": 80
+          },
+          {
+            "file": "pubsub.go",
+            "line": 41,
+            "end": 44
+          },
+          {
+            "file": "pubsub.go",
+            "line": 120,
+            "end": 128
+          },
+          {
+            "file": "pubsub.go",
+            "line": 148,
+            "end": 149
+          },
+          {
+            "file": "pubsub.go",
+            "line": 140,
+            "end": 141
+          },
+          {
+            "file": "pubsub.go",
+            "line": 188,
+            "end": 193
+          },
+          {
+            "file": "pubsub.go",
+            "line": 176,
+            "end": 176
+          }
+        ]
+      },
+      {
+        "site": 6,
+        "resource": "topic_subscriptions",
+        "read": "yes",
+        "write": "yes",
+        "reason": "发布请求由后台协程查表并遍历订阅。消息送达一次性订阅时可删除当前或全部相关主题中的通道，并清理空主题。发送消息可能阻塞，入口未等待结果。",
+        "evidence": [
+          {
+            "file": "pubsub.go",
+            "line": 83,
+            "end": 85
+          },
+          {
+            "file": "pubsub.go",
+            "line": 41,
+            "end": 44
+          },
+          {
+            "file": "pubsub.go",
+            "line": 120,
+            "end": 128
+          },
+          {
+            "file": "pubsub.go",
+            "line": 140,
+            "end": 141
+          },
+          {
+            "file": "pubsub.go",
+            "line": 154,
+            "end": 155
+          },
+          {
+            "file": "pubsub.go",
+            "line": 200,
+            "end": 211
+          },
+          {
+            "file": "pubsub.go",
+            "line": 244,
+            "end": 258
+          },
+          {
+            "file": "pubsub.go",
+            "line": 176,
+            "end": 176
+          }
+        ]
+      },
+      {
+        "site": 7,
+        "resource": "topic_subscriptions",
+        "read": "yes",
+        "write": "yes",
+        "reason": "后台协程遍历指定主题的订阅，非阻塞投递成功且属于一次性订阅时才移除关联，未就绪时走 default。入口只负责发送命令。",
+        "evidence": [
+          {
+            "file": "pubsub.go",
+            "line": 89,
+            "end": 91
+          },
+          {
+            "file": "pubsub.go",
+            "line": 41,
+            "end": 44
+          },
+          {
+            "file": "pubsub.go",
+            "line": 120,
+            "end": 128
+          },
+          {
+            "file": "pubsub.go",
+            "line": 140,
+            "end": 141
+          },
+          {
+            "file": "pubsub.go",
+            "line": 151,
+            "end": 152
+          },
+          {
+            "file": "pubsub.go",
+            "line": 214,
+            "end": 229
+          },
+          {
+            "file": "pubsub.go",
+            "line": 244,
+            "end": 258
+          },
+          {
+            "file": "pubsub.go",
+            "line": 176,
+            "end": 176
+          }
+        ]
+      },
+      {
+        "site": 8,
+        "resource": "topic_subscriptions",
+        "read": "yes",
+        "write": "yes",
+        "reason": "有主题时逐一移除，无主题时先由反向索引列出关联主题。两条路径都由后台协程检查正向表并删除已有订阅，必要时删除空主题，入口不等待清理完成。",
+        "evidence": [
+          {
+            "file": "pubsub.go",
+            "line": 99,
+            "end": 106
+          },
+          {
+            "file": "pubsub.go",
+            "line": 41,
+            "end": 44
+          },
+          {
+            "file": "pubsub.go",
+            "line": 120,
+            "end": 128
+          },
+          {
+            "file": "pubsub.go",
+            "line": 129,
+            "end": 131
+          },
+          {
+            "file": "pubsub.go",
+            "line": 140,
+            "end": 141
+          },
+          {
+            "file": "pubsub.go",
+            "line": 157,
+            "end": 158
+          },
+          {
+            "file": "pubsub.go",
+            "line": 238,
+            "end": 242
+          },
+          {
+            "file": "pubsub.go",
+            "line": 244,
+            "end": 258
+          },
+          {
+            "file": "pubsub.go",
+            "line": 176,
+            "end": 176
+          }
+        ]
+      },
+      {
+        "site": 9,
+        "resource": "topic_subscriptions",
+        "read": "yes",
+        "write": "yes",
+        "reason": "关闭主题的命令交给后台协程，按主题遍历正向表中的通道并逐个移除关联。跨主题的通道可能仍开放，命令发送不保证清理已完成。",
+        "evidence": [
+          {
+            "file": "pubsub.go",
+            "line": 111,
+            "end": 113
+          },
+          {
+            "file": "pubsub.go",
+            "line": 41,
+            "end": 44
+          },
+          {
+            "file": "pubsub.go",
+            "line": 120,
+            "end": 128
+          },
+          {
+            "file": "pubsub.go",
+            "line": 140,
+            "end": 141
+          },
+          {
+            "file": "pubsub.go",
+            "line": 160,
+            "end": 161
+          },
+          {
+            "file": "pubsub.go",
+            "line": 232,
+            "end": 236
+          },
+          {
+            "file": "pubsub.go",
+            "line": 244,
+            "end": 258
+          },
+          {
+            "file": "pubsub.go",
+            "line": 176,
+            "end": 176
+          }
+        ]
+      },
+      {
+        "site": 10,
+        "resource": "topic_subscriptions",
+        "read": "yes",
+        "write": "yes",
+        "reason": "停机命令使协程跳出接收循环并遍历正向表，逐一移除所余订阅。命令发送方不等待退出清理完成。",
+        "evidence": [
+          {
+            "file": "pubsub.go",
+            "line": 116,
+            "end": 118
+          },
+          {
+            "file": "pubsub.go",
+            "line": 41,
+            "end": 44
+          },
+          {
+            "file": "pubsub.go",
+            "line": 120,
+            "end": 128
+          },
+          {
+            "file": "pubsub.go",
+            "line": 129,
+            "end": 137
+          },
+          {
+            "file": "pubsub.go",
+            "line": 166,
+            "end": 170
+          },
+          {
+            "file": "pubsub.go",
+            "line": 244,
+            "end": 258
+          },
+          {
+            "file": "pubsub.go",
+            "line": 176,
+            "end": 176
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "repo": "natefinch/lumberjack",
+    "rev": "4cb27fcfbb0f35cb48c542c5ea80b7c1d18933d0",
+    "rows": [
+      {
+        "site": 0,
+        "resource": "active_log_file",
+        "read": "yes",
+        "write": "yes",
+        "reason": "首次打开时经 os.Stat 检查当前文件并取大小。未超限可追加，文件缺失或轮转时可新建、截断并向当前句柄写入。",
+        "evidence": [
+          {
+            "file": "lumberjack.go",
+            "line": 135,
+            "end": 159
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 111,
+            "end": 111
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 264,
+            "end": 287
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 195,
+            "end": 203
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 208,
+            "end": 209
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 214,
+            "end": 229
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 235,
+            "end": 240
+          },
+          {
+            "file": "chown_linux.go",
+            "line": 11,
+            "end": 18
+          },
+          {
+            "file": "chown.go",
+            "line": 9,
+            "end": 11
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 292,
+            "end": 298
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 83,
+            "end": 83
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 123,
+            "end": 123
+          }
+        ]
+      },
+      {
+        "site": 0,
+        "resource": "rotated_log_archives",
+        "read": "yes",
+        "write": "yes",
+        "reason": "达到轮转条件时可把现有日志改名为同目录带时间戳的备份。首次打开及轮转还会通知后台，启用保留策略或压缩时可枚举、读取、压缩或删除归档，返回时未必已完成。",
+        "evidence": [
+          {
+            "file": "lumberjack.go",
+            "line": 139,
+            "end": 158
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 264,
+            "end": 277
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 195,
+            "end": 203
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 214,
+            "end": 222
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 247,
+            "end": 259
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 292,
+            "end": 298
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 387,
+            "end": 396
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 378,
+            "end": 382
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 304,
+            "end": 310
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 400,
+            "end": 419
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 433,
+            "end": 441
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 453,
+            "end": 455
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 459,
+            "end": 464
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 316,
+            "end": 333
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 336,
+            "end": 347
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 351,
+            "end": 368
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 468,
+            "end": 486
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 501,
+            "end": 515
+          },
+          {
+            "file": "chown_linux.go",
+            "line": 11,
+            "end": 18
+          },
+          {
+            "file": "chown.go",
+            "line": 9,
+            "end": 11
+          }
+        ]
+      },
+      {
+        "site": 1,
+        "resource": "active_log_file",
+        "read": "no",
+        "write": "no",
+        "reason": "只检查并关闭已有句柄，再清除句柄引用。没有检查磁盘文件是否存在或读写内容。",
+        "evidence": [
+          {
+            "file": "lumberjack.go",
+            "line": 165,
+            "end": 169
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 172,
+            "end": 179
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 111,
+            "end": 111
+          }
+        ]
+      },
+      {
+        "site": 1,
+        "resource": "rotated_log_archives",
+        "read": "no",
+        "write": "no",
+        "reason": "关闭路径只处理当前句柄，既不生成归档名，也不通知后台扫描或修改备份。",
+        "evidence": [
+          {
+            "file": "lumberjack.go",
+            "line": 165,
+            "end": 169
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 172,
+            "end": 179
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 111,
+            "end": 111
+          }
+        ]
+      },
+      {
+        "site": 2,
+        "resource": "active_log_file",
+        "read": "yes",
+        "write": "yes",
+        "reason": "先关闭旧句柄，再按当前路径调用 os.Stat 检查是否存在。有旧文件时移走，之后以创建和截断标志打开当前文件。",
+        "evidence": [
+          {
+            "file": "lumberjack.go",
+            "line": 186,
+            "end": 190
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 195,
+            "end": 203
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 172,
+            "end": 179
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 208,
+            "end": 209
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 214,
+            "end": 229
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 235,
+            "end": 240
+          },
+          {
+            "file": "chown_linux.go",
+            "line": 11,
+            "end": 18
+          },
+          {
+            "file": "chown.go",
+            "line": 9,
+            "end": 11
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 292,
+            "end": 298
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 83,
+            "end": 83
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 123,
+            "end": 123
+          }
+        ]
+      },
+      {
+        "site": 2,
+        "resource": "rotated_log_archives",
+        "read": "yes",
+        "write": "yes",
+        "reason": "已有当前文件时改名生成时间戳备份。轮转成功后通知后台，配置允许时读取并筛选归档目录，按需删除旧文件或读入后压缩替换。后台处理可能晚于返回。",
+        "evidence": [
+          {
+            "file": "lumberjack.go",
+            "line": 186,
+            "end": 190
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 195,
+            "end": 203
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 214,
+            "end": 222
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 247,
+            "end": 259
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 292,
+            "end": 298
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 387,
+            "end": 396
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 378,
+            "end": 382
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 304,
+            "end": 310
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 400,
+            "end": 419
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 433,
+            "end": 441
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 453,
+            "end": 455
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 459,
+            "end": 464
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 316,
+            "end": 333
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 336,
+            "end": 347
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 351,
+            "end": 368
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 468,
+            "end": 486
+          },
+          {
+            "file": "lumberjack.go",
+            "line": 501,
+            "end": 515
+          },
+          {
+            "file": "chown_linux.go",
+            "line": 11,
+            "end": 18
+          },
+          {
+            "file": "chown.go",
+            "line": 9,
+            "end": 11
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "repo": "square/tape",
+    "rev": "445cd3fd0a7b3ec48c9ea3e0e86663fe6d3735d8",
+    "rows": [
+      {
+        "site": 0,
+        "resource": "persistent_queue_file",
+        "read": "yes",
+        "write": "yes",
+        "reason": "转交带偏移和长度的重载。若空间不足且环形数据跨文件尾，扩容通过同一文件通道读取并搬移前段。随后环形写入长度和数据并更新文件头。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 361,
+            "end": 363
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 381,
+            "end": 404
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 437,
+            "end": 440
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 452,
+            "end": 474
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 484,
+            "end": 488
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 308,
+            "end": 321
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 265,
+            "end": 275
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 279,
+            "end": 284
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 98,
+            "end": 98
+          }
+        ]
+      },
+      {
+        "site": 1,
+        "resource": "persistent_queue_file",
+        "read": "yes",
+        "write": "yes",
+        "reason": "合法输入可在扩容时触发 transferTo，从队列文件读取折回段并写往扩展区。通常追加也要写入记录长度、数据及文件头。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 374,
+            "end": 380
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 381,
+            "end": 404
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 437,
+            "end": 440
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 452,
+            "end": 474
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 484,
+            "end": 488
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 308,
+            "end": 321
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 265,
+            "end": 275
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 279,
+            "end": 284
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 98,
+            "end": 98
+          }
+        ]
+      },
+      {
+        "site": 2,
+        "resource": "persistent_queue_file",
+        "read": "no",
+        "write": "no",
+        "reason": "仅比较内存成员 elementCount 与零，未访问文件内容或文件元数据。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 428,
+            "end": 430
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 113,
+            "end": 113
+          }
+        ]
+      },
+      {
+        "site": 3,
+        "resource": "persistent_queue_file",
+        "read": "yes",
+        "write": "no",
+        "reason": "队列非空时用缓存的首项长度分配数组，经 ringRead 从文件读取首项内容，跨尾时分段读取。没有写入文件。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 491,
+            "end": 498
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 340,
+            "end": 353
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 98,
+            "end": 98
+          }
+        ]
+      },
+      {
+        "site": 4,
+        "resource": "persistent_queue_file",
+        "read": "yes",
+        "write": "yes",
+        "reason": "创建迭代器时仅保存游标。消费 next 时读取记录头和数据。若刚取出队首并调用迭代器允许的 remove，则转入队列删除并改写文件头，单纯遍历不会写。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 501,
+            "end": 512
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 514,
+            "end": 525
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 540,
+            "end": 556
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 565,
+            "end": 580
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 287,
+            "end": 291
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 594,
+            "end": 596
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 607,
+            "end": 615
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 622,
+            "end": 643
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 340,
+            "end": 353
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 265,
+            "end": 275
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 279,
+            "end": 284
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 324,
+            "end": 329
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 308,
+            "end": 321
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 98,
+            "end": 98
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 647,
+            "end": 656
+          }
+        ]
+      },
+      {
+        "site": 5,
+        "resource": "persistent_queue_file",
+        "read": "no",
+        "write": "no",
+        "reason": "返回内存中的元素计数，不重新读取文件头，也未写文件。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 585,
+            "end": 587
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 113,
+            "end": 113
+          }
+        ]
+      },
+      {
+        "site": 6,
+        "resource": "persistent_queue_file",
+        "read": "yes",
+        "write": "yes",
+        "reason": "委托 remove(1)。存在后继时读取新首项的长度并提交新文件头；仅剩一项则直接清空，按配置可再覆盖旧数据。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 594,
+            "end": 596
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 607,
+            "end": 615
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 622,
+            "end": 643
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 340,
+            "end": 353
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 265,
+            "end": 275
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 279,
+            "end": 284
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 324,
+            "end": 329
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 308,
+            "end": 321
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 98,
+            "end": 98
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 647,
+            "end": 662
+          }
+        ]
+      },
+      {
+        "site": 7,
+        "resource": "persistent_queue_file",
+        "read": "yes",
+        "write": "yes",
+        "reason": "部分删除时逐项读取后继的长度字段，更新文件头，可选清零旧区域。全部删除会转入 clear，零条则提前返回。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 603,
+            "end": 606
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 607,
+            "end": 615
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 622,
+            "end": 643
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 340,
+            "end": 353
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 265,
+            "end": 275
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 279,
+            "end": 284
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 324,
+            "end": 329
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 308,
+            "end": 321
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 98,
+            "end": 98
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 647,
+            "end": 662
+          }
+        ]
+      },
+      {
+        "site": 8,
+        "resource": "persistent_queue_file",
+        "read": "no",
+        "write": "yes",
+        "reason": "写空队列文件头，按配置写零，并根据缓存长度决定是否截短。使用的长度和关闭标志均在内存中，没有读取磁盘数据。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 647,
+            "end": 665
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 265,
+            "end": 275
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 279,
+            "end": 284
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 484,
+            "end": 488
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 110,
+            "end": 110
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 98,
+            "end": 98
+          }
+        ]
+      },
+      {
+        "site": 9,
+        "resource": "persistent_queue_file",
+        "read": "no",
+        "write": "no",
+        "reason": "只返回保存路径的 File 对象，不检查文件状态，也未打开读取流或改写文件。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 668,
+            "end": 670
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 101,
+            "end": 101
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 169,
+            "end": 171
+          }
+        ]
+      },
+      {
+        "site": 10,
+        "resource": "persistent_queue_file",
+        "read": "no",
+        "write": "no",
+        "reason": "设置 closed 标志并关闭随机访问对象，没有额外的逻辑文件读写。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 672,
+            "end": 675
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 98,
+            "end": 98
+          }
+        ]
+      },
+      {
+        "site": 11,
+        "resource": "persistent_queue_file",
+        "read": "no",
+        "write": "no",
+        "reason": "文本描述采用路径及已缓存的长度、计数和首尾指针，元素的字符串化也只拼接内存字段。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 677,
+            "end": 687
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 100,
+            "end": 119
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 713,
+            "end": 718
+          }
+        ]
+      },
+      {
+        "site": 12,
+        "resource": "persistent_queue_file",
+        "read": "no",
+        "write": "no",
+        "reason": "构建器只检查参数是否为空并保存 File 路径引用，未检测文件存在性或创建文件。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 728,
+            "end": 733
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 723,
+            "end": 723
+          }
+        ]
+      },
+      {
+        "site": 13,
+        "resource": "persistent_queue_file",
+        "read": "no",
+        "write": "no",
+        "reason": "只改变构建器的清零选项并返回自身，此调用不会清零文件。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 736,
+            "end": 739
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 723,
+            "end": 725
+          }
+        ]
+      },
+      {
+        "site": 14,
+        "resource": "persistent_queue_file",
+        "read": "no",
+        "write": "no",
+        "reason": "只保存格式选择并返回构建器，没有检查现有文件或重写文件头。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 742,
+            "end": 745
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 723,
+            "end": 725
+          }
+        ]
+      },
+      {
+        "site": 15,
+        "resource": "persistent_queue_file",
+        "read": "yes",
+        "write": "yes",
+        "reason": "先检查目标是否存在，缺失时用临时文件准备内容并重命名到正式路径。打开目标后构造队列，读取文件头、核对长度，按需加载首尾记录。",
+        "evidence": [
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 751,
+            "end": 761
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 723,
+            "end": 723
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 136,
+            "end": 161
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 165,
+            "end": 166
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 169,
+            "end": 177
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 201,
+            "end": 210
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 287,
+            "end": 291
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 340,
+            "end": 353
+          },
+          {
+            "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+            "line": 98,
+            "end": 98
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "repo": "BlueRaja/High-Speed-Priority-Queue-for-C-Sharp",
+    "rev": "33f4fd3fcc69a30edf9dc61021efcdb7f0f2c850",
+    "rows": [
+      {
+        "site": 0,
+        "resource": "heap_array_slots",
+        "read": "no",
+        "write": "no",
+        "initializes": true,
+        "reason": "单参数构造器选择默认比较器，再经两个重载为新实例分配空槽位数组，没有迁移旧内容。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 25,
+            "end": 25
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 32,
+            "end": 32
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 39,
+            "end": 52
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 1,
+        "resource": "heap_array_slots",
+        "read": "no",
+        "write": "no",
+        "initializes": true,
+        "reason": "从比较器取得 Compare 委托，转交最终构造器分配新数组，未观察或修改已有堆。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 32,
+            "end": 32
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 39,
+            "end": 52
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 2,
+        "resource": "heap_array_slots",
+        "read": "no",
+        "write": "no",
+        "initializes": true,
+        "reason": "合法容量下为新队列分配长度为 maxNodes 加一的空数组，并初始化独立计数和比较器。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 39,
+            "end": 52
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 3,
+        "resource": "heap_array_slots",
+        "read": "no",
+        "write": "no",
+        "reason": "只读取独立的节点计数 _numNodes，不观察数组长度或槽位。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 58,
+            "end": 64
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 16,
+            "end": 18
+          }
+        ]
+      },
+      {
+        "site": 4,
+        "resource": "heap_array_slots",
+        "read": "yes",
+        "write": "no",
+        "reason": "直接读取业务数组自身的 Length 并扣除保留槽位，没有写入。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 70,
+            "end": 76
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 5,
+        "resource": "heap_array_slots",
+        "read": "no",
+        "write": "yes",
+        "reason": "用独立计数确定范围，Array.Clear 直接重置已占槽位，随后清零计数。未先取出原槽位值。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 82,
+            "end": 89
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 16,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 6,
+        "resource": "heap_array_slots",
+        "read": "yes",
+        "write": "no",
+        "reason": "按节点的 QueueIndex 读取对应槽位并比较引用。调试分支还检查数组长度。没有写入。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 99,
+            "end": 117
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueueNode.cs",
+            "line": 14,
+            "end": 14
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 7,
+        "resource": "heap_array_slots",
+        "read": "yes",
+        "write": "yes",
+        "reason": "在新尾槽存入节点。存在父节点时上浮过程取父槽比较，必要时搬移父节点并回填。调试分支还检查容量和成员关系。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 129,
+            "end": 157
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 99,
+            "end": 117
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueueNode.cs",
+            "line": 14,
+            "end": 14
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 162,
+            "end": 177
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 183,
+            "end": 196
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 345,
+            "end": 349
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 8,
+        "resource": "heap_array_slots",
+        "read": "yes",
+        "write": "yes",
+        "reason": "先取根节点。仅一项时清空根槽，否则取末项填到根槽并清除末槽，随后下沉时还可读取和交换子槽。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 359,
+            "end": 367
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 374,
+            "end": 392
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 202,
+            "end": 225
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 228,
+            "end": 243
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 267,
+            "end": 276
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 9,
+        "resource": "heap_array_slots",
+        "read": "yes",
+        "write": "yes",
+        "reason": "Array.Copy 从当前数组复制已有槽位，再把新数组赋给 _nodes。这是已有队列的整体替换。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 400,
+            "end": 418
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 10,
+        "resource": "heap_array_slots",
+        "read": "yes",
+        "write": "no",
+        "reason": "有效非空队列上直接返回下标 1 对应的堆顶节点，不移除或调整它。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 425,
+            "end": 437
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 11,
+        "resource": "heap_array_slots",
+        "read": "yes",
+        "write": "yes",
+        "reason": "设置节点优先级之后，OnNodeUpdated 会按需读取父槽或子槽并比较。堆序改变时上浮或下沉可重排数组槽位。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 449,
+            "end": 468
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 99,
+            "end": 117
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueueNode.cs",
+            "line": 14,
+            "end": 14
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 473,
+            "end": 487
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 162,
+            "end": 177
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 183,
+            "end": 196
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 202,
+            "end": 225
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 228,
+            "end": 243
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 267,
+            "end": 276
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 345,
+            "end": 349
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 12,
+        "resource": "heap_array_slots",
+        "read": "yes",
+        "write": "yes",
+        "reason": "删除非末项时取末槽节点填补空位、清除末槽并重新调整堆。末项路径也会清除对应槽位。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 497,
+            "end": 531
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 473,
+            "end": 487
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 162,
+            "end": 177
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 183,
+            "end": 196
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 202,
+            "end": 225
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 228,
+            "end": 243
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 267,
+            "end": 276
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 345,
+            "end": 349
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 13,
+        "resource": "heap_array_slots",
+        "read": "yes",
+        "write": "no",
+        "reason": "保留 DEBUG 分支时会经 Contains 读取槽位，检查节点是否还在队列中。重置的是节点的 Queue 和 QueueIndex 属性，没有写入数组。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 540,
+            "end": 559
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 99,
+            "end": 117
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueueNode.cs",
+            "line": 14,
+            "end": 14
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueueNode.cs",
+            "line": 22,
+            "end": 27
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 14,
+        "resource": "heap_array_slots",
+        "read": "yes",
+        "write": "no",
+        "reason": "一个编译分支返回数组片段的枚举器，另一分支逐项 yield。消费枚举器时可读取有效槽位，均不改写堆。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 563,
+            "end": 572
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "site": 15,
+        "resource": "heap_array_slots",
+        "read": "yes",
+        "write": "no",
+        "reason": "遍历数组长度范围，读取当前和左右子槽，按优先级检查堆序并返回布尔值，未交换节点。",
+        "evidence": [
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 583,
+            "end": 599
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 345,
+            "end": 349
+          },
+          {
+            "file": "Priority Queue/GenericPriorityQueue.cs",
+            "line": 17,
+            "end": 17
+          }
+        ]
+      }
+    ]
+  }
+]
