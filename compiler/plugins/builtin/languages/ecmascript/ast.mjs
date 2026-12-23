@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { selections } from './projections.mjs'
 
 // The host has no disk or ambient package fallback. Cross-file calls are
 // linked from lexical imports after parsing, not from guessed runtime types.
@@ -91,6 +92,17 @@ export function syntax(ts,checker,source) {
   // compute its receiver, key or default. TypeScript follows patterns,
   // updates and loop headers. Also peel erased outer type assertions.
   const reassigned = new Set(), mutations = [], globals = new Set()
+  // Preserve the lexical root through const and destructured aliases.
+  // A root alone never proves an operation. Each consumer must match the
+  // full path and a separate replacement check can withdraw the evidence.
+  const select = selections(ts,{constant,member,reassigned,symbol,unwrap,literal,mutations},true)
+  function nativePath(node) {
+    const ref = select.source(node,n=>ts.isIdentifier(n) && !symbol(n)?.declarations?.length && n.text)
+    if (!ref) return
+    const {direct,path:parts} = ref
+    return direct==='globalThis' && parts.length ? parts : [direct,...parts]
+  }
+  const mutators = new Map()
   function redeclare(name) {
     if (ts.isIdentifier(name)) {
       const ref = checker.resolveName(name.text,name,ts.SymbolFlags.Value,false)
@@ -104,9 +116,14 @@ export function syntax(ts,checker,source) {
       else globals.add(n.text)
     } else if (member(n) && (ts.isAssignmentTarget(outer(n)) || ts.isDeleteExpression(outer(n).parent))) {
       mutations.push(n)
-    } else if (ts.isCallExpression(n) && n.arguments.length && member(unwrap(n.expression))) {
-      const base = unwrap(unwrap(n.expression).expression)
-      if (ts.isIdentifier(base) && ['Object','Reflect'].includes(base.text)) mutations.push(n)
+    } else if (ts.isCallExpression(n) && n.arguments.length) {
+      const called = nativePath(n.expression)
+      if (called?.length===2 && (
+          called[0]==='Object' && ['defineProperty','setPrototypeOf','assign','defineProperties'].includes(called[1]) ||
+          called[0]==='Reflect' && ['defineProperty','setPrototypeOf','set','deleteProperty'].includes(called[1]))) {
+        mutations.push(n)
+        mutators.set(n,called)
+      }
     } else if (ts.isFunctionDeclaration(n) && n.name && n.body) {
       const ref = symbol(n.name)
       if (ref?.declarations?.filter(fn).length>1) reassigned.add(ref)
@@ -167,5 +184,5 @@ export function syntax(ts,checker,source) {
     }
     return decl
   }
-  return { unwrap,outer,symbol,member,constant,fn,literal,walk,reassigned,globals,mutations,write,singleClass }
+  return { unwrap,outer,symbol,member,constant,fn,literal,walk,reassigned,globals,mutations,write,singleClass,nativePath,mutators }
 }

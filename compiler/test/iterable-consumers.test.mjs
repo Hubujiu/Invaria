@@ -81,7 +81,8 @@ for (const ext of ['js','ts']) {
       const call=consumer(facts,'collect')
       await ask('uncertainty resolve',{id:call.id,to:lib+'#rows.<body>',rationale})
       assert.deepEqual(await writes('collect','confirmed'),[lib+'#entries'])
-      const control=await scan('Array.prototype.from=spare; Array.other=spare; Array.fromAsync=spare')
+      const control=await scan("Array.prototype.from=spare; Array.other=spare; Array.fromAsync=spare;"+
+        "const Object={defineProperty(){}}; const alias=Object; alias.defineProperty(Array,'from',{value:spare})")
       assert(!control.stale.includes(call.id))
       assert.deepEqual(await writes('collect','confirmed'),[lib+'#entries'])
       assert.deepEqual(await writes('later'),[])
@@ -89,6 +90,8 @@ for (const ext of ['js','ts']) {
         'Array.from=spare', 'const {Array:A}=globalThis; A.from=spare',
         'function change(receiver){receiver.from=spare} change(Array)',
         "Object.defineProperty(Array,'from',{value:spare})", "Reflect.set(Array,'from',spare)",
+        "const O=Object;O.defineProperty(Array,'from',{value:spare})",
+        "const {set:put}=globalThis.Reflect;put(Array,'from',spare)",
         'Array[key]=spare', 'globalThis.Array=spare'
       ]) {
         const changed=await scan(edit)

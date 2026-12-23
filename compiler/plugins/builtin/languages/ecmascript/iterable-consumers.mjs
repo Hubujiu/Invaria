@@ -8,8 +8,7 @@ const methods = new Map([
 ])
 
 export function iterableConsumers(ts,ast,{source,location,enclosing,registrations}) {
-  const {unwrap,constant,member,literal,symbol,reassigned,writes} = ast
-  const key = n=>ts.isPropertyAccessExpression(n) ? n.name.text : literal(n.argumentExpression)
+  const {unwrap,constant,member,symbol,reassigned,writes,nativePath} = ast
   function invalidMapper(node,depth=0) {
     const n = unwrap(node)
     if (ts.isIdentifier(n) && depth<12) {
@@ -20,33 +19,6 @@ export function iterableConsumers(ts,ast,{source,location,enclosing,registration
     return ts.isLiteralExpression(n) || ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n) ||
       [ts.SyntaxKind.TrueKeyword,ts.SyntaxKind.FalseKeyword,ts.SyntaxKind.NullKeyword].includes(n.kind)
   }
-  function select(base,name) {
-    if (!base || base.method || typeof name!=='string') return
-    if (base.root==='globalThis' && methods.has(name)) return {root:name}
-    if (methods.get(base.root)?.includes(name)) return {root:base.root,method:name}
-  }
-  function origin(node,depth=0) {
-    if (!node || depth>12) return
-    const n = unwrap(node)
-    if (member(n)) return select(origin(n.expression,depth+1),key(n))
-    if (!ts.isIdentifier(n)) return
-    const ref = symbol(n)
-    if (!ref?.declarations?.length)
-      return methods.has(n.text) || n.text==='globalThis' ? {root:n.text} : undefined
-    const d = ref.valueDeclaration
-    // The JS checker attaches expando identifiers to a binding element
-    // when the alias is also the receiver of a later property assignment.
-    if (!d || ref.declarations.some(site=>site!==d && !ts.isIdentifier(site)) ||
-        reassigned.has(ref) || d.end>n.pos) return
-    if (constant(d) && ts.isIdentifier(d.name)) return origin(d.initializer,depth+1)
-    if (ts.isBindingElement(d) && !d.dotDotDotToken && !d.initializer &&
-        ts.isObjectBindingPattern(d.parent) && constant(d.parent.parent)) {
-      const prop = d.propertyName ?? d.name
-      const name = ts.isComputedPropertyName(prop) ? literal(prop.expression) : prop.text
-      return select(origin(d.parent.parent.initializer,depth+1),name)
-    }
-  }
-
   // A replacement can live in a different module. Keep a static member
   // distinct from its prototype counterpart and from other constructors.
   const seen = new Set()
@@ -58,25 +30,25 @@ export function iterableConsumers(ts,ast,{source,location,enclosing,registration
     if (!seen.has(id)) { seen.add(id); registrations.push(row) }
   }
   writes.each((node,name,assignment,receiver)=>{
-    const ref = origin(node)
-    if (!ref || ref.method) return
+    const path = nativePath(node)
+    if (path?.length!==1) return
     const site = assignment ?? receiver
-    if (ref.root==='globalThis') {
+    if (path[0]==='globalThis') {
       if (name===undefined) for (const root of methods.keys()) replace(site,root)
       else replace(site,name)
-    } else replace(site,ref.root,name)
+    } else replace(site,path[0],name)
   },true)
   for (const name of ast.globals) replace(source,name)
 
   return n=>{
     if (!n.arguments?.length) return
-    const owner = origin(n.expression)
-    if (!owner) return
-    const {root,method} = owner
+    const path = nativePath(n.expression)
+    if (!path || path.length>2) return
+    const [root,method] = path
     if (ts.isNewExpression(n)) {
       if (method || !['Set','Map'].includes(root)) return
     } else {
-      if (!method) return
+      if (!methods.get(root)?.includes(method)) return
       // A detached Promise combinator cannot use its required constructor.
       if (root==='Promise' && !member(unwrap(n.expression))) return
       if (root==='Array' && n.arguments.length>1 && invalidMapper(n.arguments[1])) return

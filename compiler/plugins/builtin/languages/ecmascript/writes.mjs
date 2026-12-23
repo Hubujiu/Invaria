@@ -1,7 +1,7 @@
 // Property replacement changes what a method name means without rebinding
 // its base identifier. Index all writes before resolving any use, since an
 // enclosing function or a closure can execute in a different source order.
-export function propertyWrites(ts,{mutations,unwrap,literal,symbol,constant,reassigned,walk,fn,globals},source) {
+export function propertyWrites(ts,{mutations,mutators,unwrap,literal,symbol,constant,reassigned,walk,fn,globals},source) {
   const changed = new Map()
   const namespace = base=>'namespace:'+(base.targetFile ?? base.module)
   function replaced(id,name) {
@@ -95,15 +95,12 @@ export function propertyWrites(ts,{mutations,unwrap,literal,symbol,constant,reas
         record(n.expression,ts.isPropertyAccessExpression(n) ? n.name.text : literal(n.argumentExpression),n)
         continue
       }
-      const method = unwrap(n.expression), target = unwrap(method.expression)
-      if (!ts.isIdentifier(target) || !['Object','Reflect'].includes(target.text) ||
-          symbol(target)?.declarations?.length) continue
-      const key = ts.isPropertyAccessExpression(method) ? method.name.text : literal(method.argumentExpression)
+      const [target,key] = mutators.get(n)
       const [receiver,...args] = n.arguments
-      if (key==='defineProperty' || target.text==='Reflect' && ['set','deleteProperty'].includes(key))
+      if (key==='defineProperty' || target==='Reflect' && ['set','deleteProperty'].includes(key))
         record(receiver,literal(args[0]))
       else if (key==='setPrototypeOf') record(receiver)
-      else if (target.text==='Object' && ['assign','defineProperties'].includes(key)) {
+      else if (target==='Object' && ['assign','defineProperties'].includes(key)) {
         for (const arg of args) {
           const source = unwrap(arg)
           if (!ts.isObjectLiteralExpression(source)) { record(receiver); break }
