@@ -159,6 +159,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid(!Object.hasOwn(symbol,'branchDigest'),id + ': only the host can seal branch evidence')
     invalid(!Object.hasOwn(symbol,'location'),id + ': only the host can derive a resource location')
     invalid(!symbol.slot || symbol.kind==='state',id + ': a member slot must be a state')
+    invalid(!symbol.slot?.basis,id + ': reserved derived slot evidence')
     invalid(!symbol.valueKind || ['state','value'].includes(symbol.kind) && symbol.slot?.kind!=='file',
       id + ': invalid value classification')
     invalid(!symbol.execution || symbol.kind==='function',id + ': deferred execution requires a function')
@@ -182,6 +183,23 @@ export function normalize(plugin, raw, index, symbols, variant) {
   }
   for (const access of data.accesses ?? []) checkArgument(access,access.argumentSite)
   if (data.syntax) checkBranches(data.syntax,symbols,index,id)
+  const owners = new Set(), slots = new Set()
+  for (const link of data.syntax?.bases ?? []) {
+    index.check(link)
+    const owner = symbols.get(link.owner), base = symbols.get(link.base)
+    invalid(owner?.kind==='type' && owner.file===link.file && owner.line<=link.line && link.end<=owner.end &&
+      (owner.line!==link.line || owner.column<=link.column) &&
+      !owners.has(link.owner) && link.base!==link.owner && (link.imported ?
+        link.base.includes('#') && !link.base.startsWith(link.file+'#') : base?.kind==='type' && base.file===link.file),
+      id + ': invalid or ambiguous base declaration')
+    owners.add(link.owner)
+    for (const name of link.slots ?? []) {
+      const s = symbols.get(name)
+      invalid(s?.slot?.provisional && s.kind==='state' && s.file===link.file && s.slot.owner===owner.name &&
+        s.line>=owner.line && s.end<=owner.end && !slots.has(name),id + ': invalid derived slot')
+      slots.add(name)
+    }
+  }
   for (const step of data.syntax?.flow ?? []) {
     index.check(step)
     const owner = symbols.get(step.from)
@@ -547,7 +565,8 @@ function bindSyntax(facts,language) {
     })
     for (const [i,s] of stores.entries()) s.storageBasis = bases[i]
   }
-  const dependency = dependencyDigests(facts,file=>syntax(file)?.dependencies)
+  const makeDependency = ()=>dependencyDigests(facts,file=>syntax(file)?.dependencies)
+  const dependency = makeDependency()
   bindValueFlow(facts,language,dependency,(step,plugin,flow)=>{
     if (step.replacement) {
       const code = 'METHOD_REPLACED'
@@ -581,7 +600,7 @@ function bindSyntax(facts,language) {
       ...(argumentSite && {argumentSite})}}
     validate(Uncertainty,u,plugin,'PLUGIN_CONTRACT')
     facts.uncertainties.push(u)
-  })
+  },makeDependency)
   const locations = new Map()
   for (const u of facts.uncertainties) {
     const key = u.enclosing, tree = syntax(u.site.file)

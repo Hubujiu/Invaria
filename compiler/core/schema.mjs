@@ -174,7 +174,7 @@ export const SymbolFact = located({
   protocol:string, operations, inlineIn:string,
   possibleAliases:{...list(string),minItems:1,maxItems:15,uniqueItems:true},
   valueKind:choice('number','boolean','null','collection'),execution:{const:'await'},
-  slot:object({owner:string,member:string,kind:choice('value','collection','file'),provisional:{const:true}},
+  slot:object({owner:string,member:string,kind:choice('value','collection','file'),provisional:{const:true},basis:sha},
     ['owner','member','kind']),
   doc: { type:'string' }, signature: string, astDigest:sha, declarationDigest:sha,
   declarationInputs:{...list(string),uniqueItems:true}, ...resourceDetails
@@ -204,6 +204,9 @@ export const LanguageIR = object({
   anchors: list(Anchor), dependencies: list(string),
   skipped: list(Site), surface: {}, engine: string,
   syntax: object({scopes:dictionary(sha),dependencies:dictionary(list(string)),flow:list(flowInput),
+    bases:list(object({...point,owner:string,base:string,imported:{const:true},
+      except:{...list(string),uniqueItems:true},slots:{...list(string),minItems:1,uniqueItems:true}},
+      [...Object.keys(point),'owner','base','except'])),
     guards:guards(),actuals:actuals({imported:{const:true}})},['scopes'])
 }, ['symbols','anchors'])
 export const FrameworkIR = object({

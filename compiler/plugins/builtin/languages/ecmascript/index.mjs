@@ -152,7 +152,50 @@ function analyze(file,{ts,program,checker},paths,options) {
   const declarationsById = new Map(ir.symbols.map(s => [s.id,s]))
   ast.writes.bind(shape)
   const fields = classes.length ? instanceFields(ts,sf,ast,classes,location,reassigned,ids,shape) : undefined
-  const dispatch = []
+  const dispatch = [], bases = []
+  // Keep instance methods in a separate namespace from static properties,
+  // entries and exports. A local base can supply a derived implementation
+  // without becoming accessible from another module by its own name.
+  function registerType(d) {
+    if (!ts.isClassDeclaration(d) || d.parent!==sf || !d.name || declarations.has(d) ||
+        ast.singleClass(symbol(d.name))!==d) return
+    const name = d.name.text, id = file+'#'+name
+    const methods = fields?.methods(d)
+    // A class without methods can still provide a base constructor.
+    if (!ids.has(id) && methods) {
+      const item = {...location(d),id,name,kind:'type'}
+      ids.add(id)
+      declarations.set(d,item)
+      declarationsById.set(id,item)
+      ir.symbols.push(item)
+      for (const shadow of fields.shadows.get(d) ?? []) {
+        const key = shadow==null ? undefined : String(shadow)
+        if (key?.startsWith('private:')) continue
+        dispatch.push({...location(d),from:module,kind:'replace',value:{symbol:id},shadow:true,
+          ...(key?.trim() && {key})})
+      }
+      for (const [key,m] of methods) {
+        const target = declarations.get(m)?.id
+        if (!target) continue
+        const guards = [{owner:id,members:[key]}]
+        for (const base of fields.constructors.get(m) ?? []) if (typeof base==='string')
+          guards.push({owner:base,imported:true,members:[key]})
+        dispatch.push({...location(m),from:module,kind:'store',to:id,key,
+          value:{symbol:target,declared:true},guards})
+      }
+    }
+  }
+  for (const d of classes) if (d.heritageClauses?.some(c=>c.token===ts.SyntaxKind.ExtendsKeyword)) {
+    registerType(d)
+    const parent = fields.bases.get(d)?.base
+    if (parent && typeof parent!=='string') registerType(parent)
+  }
+  for (const [cls,{site,base,except,slots}] of fields?.bases ?? []) {
+    const owner = declarations.get(cls), imported = typeof base==='string'
+    const target = imported ? base : declarations.get(base)?.id
+    if (owner?.kind!=='type' || !target || owner.id===target) continue
+    bases.push({...location(site),owner:owner.id,base:target,...(imported && {imported:true}),except,...(slots && {slots})})
+  }
   const operationAt = collectionMethods(ts,ast,shape,declarationsById)
   const fileSymbol = checker.getSymbolAtLocation(sf)
   if (fileSymbol) for (const exp of checker.getExportsOfModule(fileSymbol)) {
@@ -160,37 +203,7 @@ function analyze(file,{ts,program,checker},paths,options) {
         ts.isPropertyAssignment(d) || ts.isShorthandPropertyAssignment(d))) continue
     const s = exp.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exp) : exp
     const d = s?.valueDeclaration
-    // An instance method is reachable only through the constructor's
-    // actual export. Keep this dispatch table separate from ordinary
-    // properties (including same-named static methods) and Map entries.
-    if (d && ts.isClassDeclaration(d) && d.parent===sf && d.name && !declarations.has(d) &&
-        ast.singleClass(s)===d) {
-      const name = d.name.text, id = file+'#'+name
-      const methods = fields?.methods(d)
-      // A class without methods can still provide a base constructor.
-      if (!ids.has(id) && methods) {
-        const item = {...location(d),id,name,kind:'type'}
-        ids.add(id)
-        declarations.set(d,item)
-        declarationsById.set(id,item)
-        ir.symbols.push(item)
-        for (const shadow of fields.shadows.get(d) ?? []) {
-          const key = shadow==null ? undefined : String(shadow)
-          if (key?.startsWith('private:')) continue
-          dispatch.push({...location(d),from:module,kind:'replace',value:{symbol:id},shadow:true,
-            ...(key?.trim() && {key})})
-        }
-        for (const [key,m] of methods) {
-          const target = declarations.get(m)?.id
-          if (!target) continue
-          const guards = [{owner:id,members:[key]}]
-          for (const base of fields.constructors.get(m) ?? []) if (typeof base==='string')
-            guards.push({owner:base,imported:true,members:[key]})
-          dispatch.push({...location(m),from:module,kind:'store',to:id,key,
-            value:{symbol:target,declared:true},guards})
-        }
-      }
-    }
+    if (d && ts.isClassDeclaration(d) && ast.singleClass(s)===d) registerType(d)
     const decl = declarations.get(d) ?? declarations.get(d?.initializer)
     if (d && ts.isVariableDeclaration(d) && constant(d) && !reassigned.has(s) && d.initializer && !fn(d.initializer)) {
       const ref = shape(d.initializer)
@@ -363,6 +376,7 @@ function analyze(file,{ts,program,checker},paths,options) {
   flow.finish()
   replacements(ts,ast,{declarations,location,shape,flow,fields,deferred,source:sf})
   ir.syntax = fingerprint(ts,sf,declarations,bindings,ast,fields,deferred.scopes)
+  if (bases.length) ir.syntax.bases = bases
   if (fields) for (const row of fields.finish()) flow.rows.push(row)
   // A consumer in this very module can refer directly to the method.
   // Its constructor may still be patched by an importing module.

@@ -3,6 +3,7 @@ import { resumptions } from './schema.mjs'
 import { invalidateMethods, memberReplacements } from './methods.mjs'
 import { activationReader } from './activation.mjs'
 import { guardDispatch } from './dispatch.mjs'
+import { memberLineage } from './lineage.mjs'
 
 // A value graph and a call graph answer different questions. A function
 // arriving in a parameter, a returned value or a registry slot can explain
@@ -89,7 +90,7 @@ function returnedBodies(inputs,symbols,resolve,facts,invocations,conflicts) {
 // Run only on per-variant language inputs and already linked *static* calls.
 // All indexes are thrown away after sealing. Changes to a caller, import or
 // third-file registration are visible even when the callee came from cache.
-export function bindValueFlow(facts,language,dependency,observe) {
+export function bindValueFlow(facts,language,dependency,observe,makeDependency) {
   const inputs = [], operations = [], consumers = [], replacements = [], uses = new Map()
   const invocations = new Map()
   for (const {ir,plugin} of language.values()) for (const row of ir.syntax?.flow ?? []) {
@@ -103,14 +104,16 @@ export function bindValueFlow(facts,language,dependency,observe) {
   }
   const deferred = facts.symbols.some(s=>s.execution==='await')
   const guarded = facts.uncertainties.filter(u=>u.evidence.dispatchGuards)
-  if (!uses.size && !inputs.length && !operations.length && !replacements.length && !deferred && !guarded.length) return
+  if (!uses.size && !inputs.length && !operations.length && !replacements.length && !deferred && !guarded.length &&
+      ![...language.values()].some(({ir})=>ir.syntax?.bases?.length)) return
   const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
   const supported = (id,value,kind)=>!value.requiresMethod ||
     symbols.get(id)?.operations?.some(op=>op.method===value.requiresMethod && op.kind===kind)
   const calls = group(facts.calls,point)
   const parameters = new Map(), registries = new Map(), results = new Map()
   const resolve = (id,imported)=>imported ? Object.hasOwn(facts.exports,id) && facts.exports[id] : id
-  const conflicts = memberReplacements(replacements,symbols,resolve,facts,inputs)
+  const {conflicts,inherited} = memberLineage({language,symbols,resolve,makeDependency,facts,
+    conflicts:memberReplacements(replacements,symbols,resolve,facts,inputs)})
   if (guarded.length) guardDispatch(facts,guarded,symbols,conflicts)
   if (deferred || inputs.some(row=>row.channel==='iterator')) {
     const returned = returnedBodies(inputs,symbols,resolve,facts,invocations,conflicts)
@@ -247,7 +250,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
     function overridden(guards) {
       if (!guards) return false
       let rejected = false
-      for (const {owner,row} of conflicts(guards)) {
+      for (const {owner,row} of conflicts(guards,origins)) {
         blocked = rejected = true
         parameter = false
         if (evidence.length>=4096) { truncated = true; break }
@@ -312,6 +315,11 @@ export function bindValueFlow(facts,language,dependency,observe) {
         const table = proven && registries.get(slot(id,current.channel))
         if (table) matches = current.key===undefined ? table.all :
           (table.keys.get(current.key) ?? []).concat(table.keys.get(undefined) ?? [])
+        if (!matches?.length && inherited && role==='invoke' && s?.kind==='type' && !current.channel &&
+            !current.requiresMethod && !waiting && !consumption) {
+          const parent = inherited(id,current.key)
+          if (parent) matches = [parent]
+        }
       } else {
         // A result of an async function is an awaitable until consumed.
         // A stored or forwarded awaitable only supplies an open path.

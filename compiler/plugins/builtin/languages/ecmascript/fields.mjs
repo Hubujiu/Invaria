@@ -316,7 +316,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
   })
   const blocked = projectedWrites(ts,ast,{source:select.source,lookup,context,replace})
   const rebindings = privateRebindings(ts,ast,{declarations,initialized,scopes,context,lookup,changed})
-  const delegates = new Map(), constructors = new Map(), shadows = new Map()
+  const delegates = new Map(), constructors = new Map(), shadows = new Map(), bases = new Map()
   function changesInstance(node) {
     if (fn(node) || ts.isClassLike(node)) return false
     if (ts.isReturnStatement(node)) return !!node.expression && unwrap(node.expression).kind!==K.ThisKeyword
@@ -374,12 +374,20 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     for (const m of target.members) {
       if (!m.name || m.modifiers?.some(t=>t.kind===K.StaticKeyword)) continue
       const name = key(m.name)
-      if (!name && ts.isComputedPropertyName(m.name)) { members.clear(); break }
+      if (!name && ts.isComputedPropertyName(m.name)) { members.clear(); return members }
       if (!name || name.startsWith('private:')) continue
       members.set(name,!members.has(name) && ts.isMethodDeclaration(m) && m.body &&
         !unavailable(m) && !instance.shadowed(name) ? m : undefined)
     }
     if (instance.inputs.size) for (const m of members.values()) if (m) constructors.set(m,instance.inputs)
+    const site = target.heritageClauses?.find(c=>c.token===K.ExtendsKeyword)?.types[0]?.expression
+    if (site && !instance.shadowed(undefined)) {
+      const base = localClass(site) ?? [...instance.inputs].find(input=>typeof input==='string')
+      if (base) {
+        const slots = [...(declarations.get(target)?.values() ?? [])].filter(s=>s.data.slot.provisional).map(s=>s.id)
+        bases.set(target,{site,base,except:[...members.keys()].sort(),...(slots.length && {slots})})
+      }
+    }
     return members
   }
   for (const [site,{slot,initial}] of initializers) {
@@ -399,13 +407,17 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
       slot.data.protocol = slot.protocol
       slot.data.operations = operationsFor(ast,slot.protocol,name=>replaced(slot,name))
     } else if (ts.isNewExpression(initial)) {
-      slot.delegate = methods(localClass(initial.expression))
+      slot.ctor = localClass(initial.expression)
+      slot.delegate = methods(slot.ctor)
     }
   }
   function delegate(node) {
     const slot = lookup(node.expression), name = fieldName(node)
     if (!slot?.initial || !name || name.startsWith('private:') || replaced(slot,name) || blocked(slot,name,node)) return
-    if (slot.delegate) return {method:slot.delegate.get(name)}
+    if (slot.delegate) {
+      if (!slot.delegate.has(name) && bases.has(slot.ctor)) return {derived:slot.ctor,name}
+      return {method:slot.delegate.get(name)}
+    }
     if (!slot.protocol && ts.isNewExpression(slot.initial)) return {ctor:slot.initial.expression,name}
   }
   function collection(node) {
@@ -515,6 +527,6 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     for (const root of roots) if (root.used || !root.receiver) read(root.node,root.from,root.slot,true)
     return roots.length ? rows.sort(position) : rows
   }
-  return {slots,scopes,visit,finish,reference,delegate,methods,constructors,shadows,collection,initializers,invoked,addresses,lookup,blocked,
+  return {slots,scopes,visit,finish,reference,delegate,methods,constructors,shadows,bases,localClass,collection,initializers,invoked,addresses,lookup,blocked,
     receiver:node=>receiver(node,0,true),localClass}
 }

@@ -79,6 +79,8 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       const delegate = fields?.delegate(node)
       const id = declarations.get(delegate?.method)?.id
       if (id) return {symbol:id,declared:true}
+      const derived = declarations.get(delegate?.derived)
+      if (derived?.kind==='type') return {registry:derived.id,key:delegate.name}
       if (delegate?.ctor) {
         const provider = shape(delegate.ctor)
         const changes = overrides.get(provider.target)
