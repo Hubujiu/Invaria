@@ -155,10 +155,10 @@ class Transfers:
         return raw['target']
 
     def invoke(self, n, at, obj, method, declared):
-        fingerprint = None
+        fingerprint = launch = None
 
         def dispatch(role, value, source=None):
-            nonlocal fingerprint
+            nonlocal fingerprint, launch
             choices = self.alternatives(source)
             if not value or choices is None:
                 return
@@ -169,7 +169,7 @@ class Transfers:
             if choices:
                 extras['alternatives'] = choices
             if not self.java and n.parent.type == 'go_statement' and role == 'invoke':
-                self.fields.go.channels.launches.append((at, self.caller, value, extras))
+                launch = value, extras
             else:
                 self.send(at, role, value, **extras)
 
@@ -208,7 +208,7 @@ class Transfers:
                 for other in origin.alternatives:
                     if not other.get('literal'):
                         self.send(at, 'argument', other, index=index, **fields)
-        return operation, fingerprint
+        return operation, fingerprint, launch
 
     def assigned(self, n):
         value = self.value(n)

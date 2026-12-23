@@ -2,7 +2,7 @@
 from collections import defaultdict
 
 from package_flow import emit, unwrap
-from package_go_delivery import delivery, message, selected
+from package_go_delivery import delivery, launch_windows, message, selected
 from package_go_state import package_target
 from syntax import field, first, text
 
@@ -17,6 +17,17 @@ def direction(typ):
     return 'send_only' if '<-' in tokens else 'channel'
 
 
+def candidates(g, targets):
+    return [{k: g.ids[key][k] for k in ('file', 'line', 'column', 'end', 'name')} for key in targets]
+
+
+def destinations(scheduled):
+    if not scheduled:
+        return set()
+    value, extras = scheduled
+    return {v.get('symbol') for v in (value, *extras.get('alternatives', ()))}
+
+
 class Channels:
     def __init__(self):
         self.locals = {}
@@ -24,7 +35,7 @@ class Channels:
         self.receives = set()
         self.sends = []
         self.launches = []
-        self.waits = set()
+        self.waits = {}
         self.unallocated = set()
         self.replacements = set()
 
@@ -92,6 +103,10 @@ class Channels:
     def observe(self, uses, n, at, builtin):
         g = uses.g
         site = {**at, 'from': uses.caller}
+        if n.type in ('send_statement', 'select_statement'):
+            self.waits[uses.caller] = uses
+            if n.type == 'select_statement':
+                return
         if n.type == 'assignment_statement' or n.type in ('range_clause', 'receive_statement') and \
                 any(c.type == '=' for c in n.children):
             for target in field(n, 'left').named_children:
@@ -146,7 +161,7 @@ class Channels:
             category, symbol = self.source(uses, field(n, 'operand'))
         else:
             return
-        self.waits.add(uses.caller)
+        self.waits[uses.caller] = uses
         self.receives.add(n)
         if category == 'channel' and symbol:
             self.receivers.append((symbol, uses, n, builtin))
@@ -176,22 +191,31 @@ class Channels:
             if symbol in symbols and row.get('operation', {}).get('kind') == 'write':
                 unstable.add(symbol)
                 g.depend(symbol, row['from'])
-        for at, caller, value, extras in self.launches:
+        launched = {target for _, scheduled in self.launches for target in destinations(scheduled) if target}
+        stops = launch_windows(g, self.waits, launched)
+        for at, scheduled in self.launches:
             # Scheduling is not delivery. Following an entire waiting worker
             # would attribute later messages and shutdown to the launch site.
-            targets = [v.get('symbol') for v in (value, *extras.get('alternatives', ()))]
-            if all(targets) and not self.waits.intersection(targets):
-                emit(g, at, caller, 'invoke', value, **extras)
-            else:
-                for target in targets:
-                    if target:
-                        g.depend(caller, target)
+            targets, proof = destinations(scheduled), {}
+            if targets and all(targets):
+                if targets.isdisjoint(stops):
+                    value, extras = scheduled
+                    emit(g, at, at['from'], 'invoke', value, **extras)
+                else:
+                    for target in targets:
+                        g.depend(at['from'], target)
+                    active = sorted(t for t in targets if t not in stops or stops[t])
+                    windows = [dict(target=t, ranges=stops[t]) for t in active if t in stops]
+                    proof['candidates'] = candidates(g, active)
+                    if windows:
+                        proof['dispatchWindows'] = windows
+            g.problem({**at, 'proof': proof}, 'Go goroutine launch does not establish completion', 'unmodeled-boundary')
         # Resolve case labels after the entire scope has been visited, so a
         # shadow introduced between a receive and its switch is visible.
         by_symbol = defaultdict(lambda: defaultdict(list))
         for symbol, uses, node, builtin in self.receivers:
             if symbol in symbols and symbol not in unstable:
-                plan = delivery(uses, node, builtin)
+                plan = delivery(uses, node, builtin, stops or self.waits)
                 if plan is not None:
                     by_symbol[symbol][uses.caller].append(plan)
         for site, symbol, tags in self.sends:
@@ -219,8 +243,7 @@ class Channels:
                     if windows and len(dest) > 16:
                         summary += '. Receiver ranges omitted because the search limit was exceeded'
                     else:
-                        proof['candidates'] = [{k: g.ids[key][k] for k in ('file', 'line', 'column', 'end', 'name')}
-                                               for key in dest]
+                        proof['candidates'] = candidates(g, dest)
                         if windows:
                             proof['dispatchWindows'] = windows
                         for key in dest:

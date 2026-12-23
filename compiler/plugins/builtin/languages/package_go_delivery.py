@@ -1,4 +1,5 @@
 """Bounded, source-local evidence for one possible Go channel delivery."""
+from bisect import bisect_left
 from collections import defaultdict
 
 from package_flow import unwrap
@@ -47,8 +48,23 @@ def message(uses, value):
     return tags
 
 
-def initial(uses, stmt, builtin):
-    """Exclude stored closures, nested control flow and effects before the receive."""
+def construction(uses, stmt, builtin):
+    if stmt.type not in ('short_var_declaration', 'var_declaration'):
+        return False
+    for n in walk(stmt):
+        if n.type in ('selector_expression', 'index_expression', 'func_literal', 'unary_expression'):
+            return False
+        if n.type == 'identifier' and package_target(uses, n):
+            return False
+        if n.type == 'call_expression':
+            name = text(field(n, 'function'))
+            if name not in ('make', 'new') or not builtin(uses, name, n):
+                return False
+    return True
+
+
+def initial(uses, stmt, builtin, waits):
+    """Allow a linear setup prefix only if the delivery excludes it."""
     parent = uses.fn
     while parent:
         if parent.type == 'func_literal' and (parent.parent.type != 'call_expression' or
@@ -61,19 +77,22 @@ def initial(uses, stmt, builtin):
         return
     body = statements(stmt.parent)
     index = body.index(stmt)
+    limited = False
+    if index and any(call.start_byte < stmt.start_byte and target in waits
+                     for call, target in uses.go.state.calls.get(uses.caller, ())):
+        return
     for prior in body[:index]:
-        if prior.type not in ('short_var_declaration', 'var_declaration'):
+        if construction(uses, prior, builtin):
+            continue
+        limited = True
+        if prior.type == 'defer_statement':
+            prior = first(prior, 'call_expression')
+        elif prior.type not in ('expression_statement', 'assignment_statement', 'short_var_declaration',
+                                'var_declaration', 'inc_statement', 'dec_statement'):
             return
-        for n in walk(prior):
-            if n.type in ('selector_expression', 'index_expression', 'func_literal', 'unary_expression'):
-                return
-            if n.type == 'identifier' and package_target(uses, n):
-                return
-            if n.type == 'call_expression':
-                name = text(field(n, 'function'))
-                if name not in ('make', 'new') or not builtin(uses, name, n):
-                    return
-    return body[index+1:]
+        if not prior or not linear(walk(prior)):
+            return
+    return body[index+1:], limited
 
 
 def successful(parts, ok):
@@ -118,7 +137,8 @@ def safe_uses(name, n):
 def linear(nodes):
     return all(n.type not in ('expression_switch_statement', 'if_statement', 'for_statement',
                               'select_statement', 'type_switch_statement', 'goto_statement',
-                              'fallthrough_statement', 'func_literal') and
+                              'fallthrough_statement', 'func_literal', 'defer_statement', 'break_statement',
+                              'continue_statement', 'return_statement') and
                not (n.type == 'unary_expression' and text(field(n, 'operator')) == '<-') for n in nodes)
 
 
@@ -178,7 +198,7 @@ def routes(uses, parts, received):
     return choices or None
 
 
-def delivery(uses, n, builtin):
+def delivery(uses, n, builtin, waits):
     """None means no safe hint, {} is the simple whole-function case.
 
     A keyed map contains only ranges applicable to one delivered value.
@@ -201,9 +221,10 @@ def delivery(uses, n, builtin):
         assignment = stmt
     elif stmt.type != 'expression_statement':
         return
-    tail = initial(uses, stmt, builtin)
-    if tail is None:
+    context = initial(uses, stmt, builtin, waits)
+    if not context:
         return
+    tail, prefix = context
     if arm:
         parts = statements(first(arm, 'statement_list'))
     elif n.type == 'range_clause':
@@ -215,7 +236,7 @@ def delivery(uses, n, builtin):
         return
     if len(names) == 2:
         parts = successful(parts, names[1])
-    limited = arm or n.type == 'range_clause' and tail or len(names) == 2
+    limited = prefix or arm or n.type == 'range_clause' and tail or len(names) == 2
     if not parts:
         return None if limited else {}
     if linear(node for part in parts for node in walk(part)):
@@ -243,3 +264,103 @@ def selected(plans, tags):
     if any((a['end'], a['endColumn']) > (b['line'], b['column']) for a, b in zip(spans, spans[1:])):
         return
     return spans
+
+
+def send_inputs(node):
+    # The communication site is the arrow, which must stay outside both
+    # ranges. Its channel operand and message are evaluated before blocking.
+    return field(node, 'channel'), field(node, 'value')
+
+
+def startup_inputs(uses):
+    """Statements evaluated before the first possible channel suspension."""
+    for stmt in statements(first(field(uses.fn, 'body'), 'statement_list')):
+        if stmt.type in ('defer_statement', 'go_statement'):
+            # Only arguments are immediate. A receiver expression can share
+            # its start with the outer call, so do not include that prefix.
+            call = first(stmt, 'call_expression')
+            if not call:
+                return
+            yield from statements(field(call, 'arguments'))
+        elif stmt.type == 'send_statement':
+            yield from send_inputs(stmt)
+            return
+        elif stmt.type == 'select_statement':
+            # Entering a select evaluates every channel and send RHS, not
+            # the receive LHS, a chosen arm, the default or the continuation.
+            for arm in statements(stmt):
+                communication = field(arm, 'communication')
+                if not communication:
+                    continue
+                if communication.type == 'send_statement':
+                    yield from send_inputs(communication)
+                else:
+                    receive = unwrap(field(communication, 'right'))
+                    if receive and receive.type == 'unary_expression':
+                        yield field(receive, 'operand')
+            return
+        elif stmt.type == 'return_statement':
+            yield from statements(first(stmt, 'expression_list'))
+            return
+        elif stmt.type in ('expression_statement', 'short_var_declaration', 'assignment_statement',
+                           'var_declaration', 'inc_statement', 'dec_statement'):
+            receive = unwrap(field(stmt, 'right')) if stmt.type != 'expression_statement' else first(stmt, 'unary_expression')
+            if receive and receive.type == 'unary_expression' and text(field(receive, 'operator')) == '<-':
+                yield field(receive, 'operand')
+                return
+            yield stmt
+        else:
+            # A branch, loop or jump requires path evidence we do not have.
+            return
+
+
+def intersects(points, start, stop):
+    i = bisect_left(points, start)
+    return i < len(points) and points[i] < stop
+
+
+def launch_windows(g, waits, targets):
+    """Restrict direct launches and avoid walking through a waiting helper."""
+    if not waits or not targets:
+        return {}
+    points, incoming = defaultdict(set), defaultdict(list)
+    for row in g.data['calls']:
+        point = row['line'], row['column']
+        points[row['from']].add(point)
+        incoming[row['to']].append((row['from'], point))
+    for row in g.data['accesses']:
+        if row['kind'] in ('read', 'write'):
+            points[row['from']].add((row['line'], row['column']))
+    for row in g.data.get('flow', ()):
+        if row['kind'] not in ('invoke', 'receiver'):
+            continue
+        point = row['line'], row['column']
+        points[row['from']].add(point)
+        if row['kind'] == 'invoke':
+            for value in (row['value'], *row.get('alternatives', ())):
+                if value.get('symbol'):
+                    incoming[value['symbol']].append((row['from'], point))
+    blocked = defaultdict(set)
+    pending = list(waits)
+    windows = {caller: [] for caller in pending}
+    for target in pending:
+        for caller, point in incoming[target]:
+            blocked[caller].add(point)
+            if caller not in windows:
+                windows[caller] = []
+                pending.append(caller)
+    for target in targets & waits.keys():
+        operations, barriers = sorted(points[target]), sorted(blocked[target])
+        for n in startup_inputs(waits[target]):
+            if not n or not linear(walk(n)):
+                break
+            span = action_range(waits[target], [n])
+            start, stop = (span['line'], span['column']), (span['end'], span['endColumn'])
+            if intersects(barriers, start, stop):
+                break
+            if intersects(operations, start, stop):
+                windows[target].append(span)
+                if len(windows[target]) > 16:
+                    windows[target] = []
+                    break
+    return windows

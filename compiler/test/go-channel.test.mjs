@@ -535,3 +535,99 @@ test('Go channel member replacement invalidates its declaration without affectin
       'type Other struct{pending chan int}\nfunc (x *Other) reset(){ x.pending=nil }\n'})
     assert.deepEqual(targets(issues(facts,start)[0]),[worker('Worker')])
   }))
+
+const startup = {
+  [api]:`package shop
+func Launch(){ go worker() }
+func Send(){ go send() }
+func Choose(){ go choose() }
+func Early(){ go quit() }
+func Loop(){ go loop() }
+func Inline(){ go func(){ prepare(); <-ready(); After++ }() }
+func Chain(){ go chain() }
+func Relay(){ go relay() }
+func Arguments(){ go passed(input()) }
+`,
+  [service]:`package shop
+var Jobs=make(chan int)
+var Other=make(chan int)
+var Prep,Input,Selector,After,Later,Arm,Done,Setup int
+func prepare(){ Prep++ }
+func input() int { Input++; return 1 }
+func ready() chan int { Selector++; return Jobs }
+func finish(n int){ Later+=n }
+func worker(){ Setup++; defer finish(input()); prepare(); <-Jobs; After++ }
+func send(){ prepare(); Jobs <- input(); After++ }
+func choose(){ prepare(); select { case <-ready(): Arm++; case Other <- input(): Done++; default: Later++ }; After++ }
+func quit(){ prepare(); return; <-Jobs; After++ }
+func loop(){ prepare(); for range Jobs { break }; After++ }
+func chain(){ prepare(); worker(); <-Jobs; After++ }
+func relay(){ worker() }
+func passed(n int){ prepare(); <-Jobs; After+=n }
+`
+}
+test('Go launch windows admit immediate evaluation and stop before channel delivery or a deferred call',()=>
+  scan(startup,async(f,{effects})=>{
+    for (const [name,expected] of Object.entries({
+      Launch:['Prep','Input','Setup'],Send:['Prep','Input'],Choose:['Prep','Selector','Input'],
+      Early:['Prep'],Loop:['Prep'],Inline:['Prep','Selector'],Chain:['Prep'],Relay:[]
+    })) {
+      const start=entry(name)
+      const [launch]=issues(f,start)
+      assert.equal(launch.evidence.candidateSetClosed,false)
+      const query=await effects(start,undefined,'write','possible')
+      open(query)
+      assert.deepEqual(query.items.map(row=>row.binding).sort(),expected.map(worker).sort(),name)
+      for (const row of query.items) {
+        assert.equal(row.path[0].provenance,'candidate')
+        assert.deepEqual(row.path[0].dispatchRanges,launch.evidence.dispatchWindows[0].ranges)
+      }
+      assert.equal((await effects(start,undefined)).total,0)
+    }
+    const start=entry('Arguments')
+    assert.equal((await effects(start,worker('Input'))).staticTruth,'true')
+    assert.equal((await effects(start,worker('Prep'),'write','possible')).total,1)
+    assert.equal((await effects(start,worker('After'),'write','possible')).total,0)
+    assert.equal((await effects(worker('worker'),worker('After'))).staticTruth,'true')
+  }))
+
+test('Go moving an operation across a receive changes its launch evidence, including after a rebuild',()=>
+  scan(startup,async(f,{run,refresh,effects})=>{
+    const start=entry('Launch')
+    const [launch]=issues(f,start)
+    await run('uncertainty dismiss',{id:launch.id,rationale:'Reviewed the original startup sequence.'})
+    const edited=await refresh({[service]:startup[service].replace('prepare(); <-Jobs; After++',
+      'After++; <-Jobs; prepare()')})
+    assert(edited.sync.stale.includes(launch.id))
+    const query=()=>effects(start,undefined,'write','possible')
+    const changed=await query()
+    assert.deepEqual(changed.items.map(i=>i.binding).sort(),['After','Input','Setup'].map(worker))
+    const full=await refresh({},true)
+    assert.equal(edited.sync.factsSha,full.sync.factsSha)
+    assert.deepEqual((await query()).items,changed.items)
+  }))
+
+test('Go launch and delivery reach disjoint effects within the same worker',()=>scan({
+  [api]:`package shop
+func Start(){go task()}
+func Submit(){Jobs <- 1}
+func Both(){Start(); Submit()}`,
+  [service]:`package shop
+var Jobs=make(chan int)
+var Setup,Input,Done,After int
+func setup(){Setup++}
+func input()int{Input++;return 2}
+func cleanup(x int){Done+=x}
+func task(){setup(); defer cleanup(input()); <-Jobs; After++}
+func later(){for v:= range Jobs {defer cleanup(v)}}`
+},async(f,{effects})=>{
+  for (const [name,expected] of [['Start',['Setup','Input']],['Submit',['After']],['Both',['Setup','Input','After']]]) {
+    const query=await effects(entry(name),undefined,'write','possible')
+    open(query)
+    assert.deepEqual(query.items.map(i=>i.binding).sort(),expected.map(worker).sort())
+  }
+  const [launch]=issues(f,entry('Start')), [send]=issues(f,entry('Submit'))
+  assert.deepEqual(targets(launch),[worker('task')])
+  assert.deepEqual(targets(send),[worker('task')])
+  assert.notDeepEqual(launch.evidence.dispatchWindows,send.evidence.dispatchWindows)
+}))

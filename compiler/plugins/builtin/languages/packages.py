@@ -360,12 +360,12 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         launch = not java and n.parent.type == 'go_statement'
         if launch and not declared:
             declared = flow.static_target(n, obj, method)
-        operation, fingerprint = flow.invoke(n, at, obj, method, declared)
+        operation, fingerprint, scheduled = flow.invoke(n, at, obj, method, declared)
         at = {**at, 'from':caller, **(dict(expressionHash=fingerprint) if fingerprint else {})}
         if launch:
             # Evaluation of arguments belongs to the caller, execution of
             # the outer invocation belongs to a separately scheduled task.
-            g.problem(at, 'Go goroutine launch does not establish completion', 'unmodeled-boundary')
+            uses.go.channels.launches.append((at, scheduled))
             return
         receiver_info = shape(obj) if obj else {}
         target = receiver_info.get('target')
@@ -478,7 +478,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             if n.type in ('type_spec', 'type_alias'):
                 uses.hidden.add(text(field(n, 'name')))
             elif n.type in ('send_statement', 'unary_expression', 'range_clause', 'return_statement',
-                             'receive_statement', 'assignment_statement',
+                             'receive_statement', 'assignment_statement', 'select_statement',
                              'call_expression', 'go_statement'):
                 uses.go.channels.observe(uses, n, at, builtin)
         if n.type in ('variable_declarator','resource','short_var_declaration','var_spec','const_spec') or n.type in LOCAL_TYPES:
