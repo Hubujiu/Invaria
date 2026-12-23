@@ -238,3 +238,30 @@ class Disk {
     assert.deepEqual(await hits('pick'),[])
   },{[helper]:factory()})
 })
+
+test('A dynamic Java pathname in one arm cannot erase or impersonate the other source',()=>inspect(`import java.io.File;
+import java.nio.file.Files;
+class Disk {
+  File root, alternate;
+  void dynamicFirst(boolean choose) {
+    var a = new File(unknown());
+    if (choose) a = root;
+    a.delete();
+  }
+  void dynamicLast(boolean choose) throws Exception {
+    var a = root;
+    if (choose) a = new File(unknown());
+    new File(a, "child").delete();
+    Files.delete(a.toPath().resolve("leaf"));
+  }
+  void sibling(boolean choose) {
+    var a = root;
+    if (choose) a = alternate;
+    else a.delete();
+  }
+}`,async(f,{hits,query})=>{
+  assert.deepEqual(await hits('dynamicFirst'),['write Disk.root::file'])
+  assert.deepEqual(await hits('dynamicLast'),['write Disk.root::directory'])
+  assert.deepEqual(await hits('sibling'),['write Disk.root::file'])
+  for (const fn of ['dynamicFirst','dynamicLast','sibling']) assert.equal((await query(fn)).complete,false)
+}))

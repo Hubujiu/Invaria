@@ -10,7 +10,7 @@ from graph import structural_digest
 from package_flow import emit, interface_method, unwrap
 from package_go import GoTypes, arguments, builtin, container_effects
 from package_go_channels import CHANNELS
-from package_java import factory_parameter, java_effects, java_origin, java_shape
+from package_java import factory_parameter, java_alias, java_effects, java_origin, java_shape
 from package_paths import file_effects, path_origin
 from package_types import (COLLECTIONS, JAVA_COLLECTIONS, METHODS, SHARED, Origin, collection_effect,
                            java_name, java_owner, modifiers, qualified, type_parameters)
@@ -330,7 +330,7 @@ class FieldUses:
             row = self.local(text(n), n)
             if row:
                 if row.origin:
-                    return row.origin
+                    return java_alias(row.origin) if self.java else row.origin
                 value = row.value
                 if value and (shape := self.shared_type(value)):
                     return Origin(value, shape)

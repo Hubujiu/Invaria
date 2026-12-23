@@ -117,6 +117,17 @@ def handle(ref):
         return ref.shape[1]
 
 
+def java_alias(origin):
+    # A constructor with a dynamic path keeps its receiver type but has
+    # no transfer value. After a branch, keep any identifiable paths and
+    # never tag an empty placeholder as a derived file or directory.
+    if not origin.alternatives:
+        return origin
+    values = [v for v in origin.values if v]
+    values.sort(key=lambda v: bool(v.get('literal')))
+    return origin._replace(value=values[0] if values else {}, alternatives=tuple(values[1:]))
+
+
 def factory_parameter(fn, shape, imports, hidden):
     # Project a single return of an unchanged parameter at the call site.
     # The union of every caller's paths would conflate unrelated opens.
