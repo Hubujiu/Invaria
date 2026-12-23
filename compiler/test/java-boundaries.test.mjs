@@ -9,10 +9,10 @@ const scan=(source,check,extra={})=>fixture({[file]:source,...extra},async(root,
   const run=(name,args={})=>bus.dispatch(name,args,{root})
   const sync=async(changes={},full=false)=>{
     put(changes)
-    const {factsSha}=await run('sync',{full})
+    const {factsSha,stale}=await run('sync',{full})
     const {facts}=await run('facts')
     assert.deepEqual(facts.parseErrors,[])
-    return {factsSha,facts}
+    return {factsSha,facts,stale}
   }
   const query=(name,options={})=>run('effects',{start:id(name),view:'possible',...options})
   const inspect=(facts,name)=>facts.uncertainties.filter(u=>u.enclosing===id(name))
@@ -88,5 +88,39 @@ class Service {
     const edit=await sync({[file]:source.replace('0.8f,true','0.8f,false')})
     assert.deepEqual((await query('fetch')).items.map(x=>x.kind),['read'])
     assert.equal(edit.factsSha,(await sync({},true)).factsSha)
+  })
+})
+
+test('Rebinding a Java Path never writes file contents and invalidates dependent reviews',()=>{
+  const source=`import java.nio.file.*;
+class Service {
+  Path file;
+  Path other;
+  Service(Path initial) { file=initial; }
+  void reset() { this.file=null; }
+  void replace() { file=other; }
+  void use() throws Exception { Files.delete(file); }
+  void update() throws Exception { file=Files.writeString(other,"v"); }
+}`
+  return scan(source,async(f,{run,sync,query,inspect})=>{
+    const target=id('Service.file'),other=id('Service.other')
+    assert(!f.accesses.some(a=>a.binding===target || a.binding===other))
+    for(const name of ['Service.<init>','reset','replace']) {
+      const result=await query(name,{kind:'write'})
+      assert.deepEqual(result.items,[])
+      assert.equal(result.truth,'false')
+    }
+    assert.deepEqual((await query('update',{kind:'write'})).items.map(x=>x.binding),[other])
+    const pick=f=>inspect(f,'use').find(u=>u.reason.code==='VALUE_WRITE')
+    const original=pick(f)
+    const from=id('use')
+    await sync({'invaria.bindings.json':{version:1,bindings:[{id:'file',from,target,kind:'write',
+      expression:'Files.delete(file)',evidence:[from],complete:false,rationale:'Reviewed the path stored in this field.'}]}})
+    const {generationId,reviewDigest}=await run('bindings preview')
+    await run('bindings import',{generationId,reviewDigest})
+    const changed=await sync({[file]:source.replace('this.file=null','this.file=Path.of("new")')})
+    assert.notEqual(pick(changed.facts).evidence.flow.digest,original.evidence.flow.digest)
+    assert(changed.stale.includes(original.id))
+    assert.equal(changed.factsSha,(await sync({},true)).factsSha)
   })
 })

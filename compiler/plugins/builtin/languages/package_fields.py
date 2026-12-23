@@ -433,6 +433,13 @@ class FieldUses:
         if not ref:
             return
         value, category, direct = ref.value, ref.category, ref.direct
+        if self.java and category in ('file', 'stream') and value.get('symbol'):
+            self.g.depend(self.caller, value['symbol'])
+            target = outer(n)
+            if target.parent.type == 'assignment_expression' and field(target.parent, 'left') == target and \
+                    (self.reference(n) or self.package_variable(n, ref)):
+                # Another method may change which file an operation observes.
+                self.g.depend(value['symbol'], self.caller)
         if not self.java and n.type == 'selector_expression' and not direct and \
                 category in ('string', 'file', 'path') and not self.reference(n):
             return  # A local struct declaration alone proves no shared access.
@@ -475,7 +482,7 @@ class FieldUses:
         else:
             operator = None
         if operator:
-            if not self.java and category == 'file' and not indexed:
+            if category == 'file' and not indexed:
                 # A file slot represents the underlying object. Replacing
                 # the handle (including clearing it on close) performs no
                 # operation on that object. Inspect the RHS independently.
