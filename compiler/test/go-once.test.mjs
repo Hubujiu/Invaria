@@ -6,7 +6,7 @@ import {fixture} from './helpers.mjs'
 const file='src/main.go', state='src/state.go', worker='src/worker.go'
 const id=name=>file+'#'+name
 const scan=(src,more,check)=>fixture({[file]:src,...more},async(root,put)=>{
-  const run=(name,args={})=>bus.dispatch(name,args,{root})
+  const run=(name,args={},actor='human')=>bus.dispatch(name,args,{root,actor})
   const refresh=async(changes={},full=false)=>{
     put(changes)
     const sync=await run('sync',{full})
@@ -27,8 +27,8 @@ const scan=(src,more,check)=>fixture({[file]:src,...more},async(root,put)=>{
   return check({run,refresh,effects,possible,status,...await refresh()})
 })
 const once=(facts,name)=>facts.uncertainties.filter(u=>u.enclosing===id(name)&&
-  u.kind==='dynamic-dispatch'&&u.reason.summary.includes('sync.Once.Do'))
-const targets=u=>u.evidence.candidates.map(c=>c.symbolId)
+  u.kind==='dynamic-dispatch'&&u.evidence.flow?.callback?.protocol==='sync.Once')
+const targets=u=>u.evidence.flow.targets
 
 const basic=`package begin
 import lock "sync"
@@ -57,6 +57,8 @@ func Twice(){gate.Do(mark);gate.Do(other)}
   for (const name of ['Named','Inline','Alias','Method','Pointer','New','Value','Address','Local','Argument','Shadow','Twice']) {
     const [u,second]=once(facts,name)
     assert(u,name)
+    assert.equal(u.evidence.flow.callback.method,'Do')
+    assert.equal(u.evidence.flow.callback.index,0)
     assert.equal(u.evidence.candidateSetClosed,false)
     assert.equal(targets(u).length,1)
     assert(!facts.calls.some(c=>c.from===id(name)),name)
@@ -74,6 +76,11 @@ func Store(){_ = func(){gate.Do(mark)}}
 func Changed(){cb:=mark;cb=other;gate.Do(cb)}
 func Escaped(){cb:=mark;_ = &cb;gate.Do(cb)}
 func Nil(){var ptr *lock.Once=nil;ptr.Do(mark)}
+func Rebound(){ptr:=new(lock.Once);ptr=nil;ptr.Do(mark)}
+type Holder struct{gate *lock.Once}
+func Empty(){h:=Holder{};h.gate.Do(mark)}
+func Assigned(h *Holder){h.gate=nil;h.gate.Do(mark)}
+func Allocated(){h:=Holder{gate:&lock.Once{}};h.gate.Do(mark)}
 func Recurse(){gate.Do(Recurse)}
 func Inner(){gate.Do(func(){gate.Do(mark)})}
 func BadResult(){gate.Do(func()int{Count++;return 1})}
@@ -87,11 +94,12 @@ func Async(){go gate.Do(mark)}
       assert.deepEqual(once(facts,name),[])
       assert.deepEqual((await effects(name)).items,[])
     }
-    for (const name of ['Changed','Escaped','Nil','Recurse','Inner','BadResult','BadParameters',
+    for (const name of ['Changed','Escaped','Nil','Rebound','Empty','Assigned','Recurse','Inner','BadResult','BadParameters',
                         'Variadic','Unknown','Later','Async']) {
       assert.deepEqual(once(facts,name).flatMap(targets),[],name)
       await possible(name,[])
     }
+    await possible('Allocated',[id('Count')])
   }))
 
 const fake='package other\ntype Once struct{}\nfunc(x Once) Do(fn func()){}\n'
@@ -169,12 +177,20 @@ test('Go changing the declaring import or callback body invalidates the review a
       await run('uncertainty resolve',{id:issue.id,to:worker+'#step',rationale:'Reviewed the callback.'})
       assert.equal(await status(issue),'resolved')
       const change=await refresh(edited)
-      assert(change.sync.stale.includes(issue.id))
+      // A changed body keeps the callback operation. Losing the standard
+      // protocol removes that operation, leaving only the generic Do call.
+      if (edited[state]) {
+        assert(change.sync.archived.includes(issue.id))
+        assert.deepEqual(once(change.facts,'Start'),[])
+        await assert.rejects(status(issue),{code:'NO_UNCERTAINTY'})
+      } else {
+        assert(change.sync.stale.includes(issue.id))
+        assert.equal(await status(issue),'stale')
+      }
       assert.equal((await refresh({},true)).sync.factsSha,change.sync.factsSha)
       await possible('Start',edited[state]?[]:[worker+'#Y'])
-      assert.equal(await status(issue),'stale')
       assert.equal((await refresh({[worker]:work,[state]:decl})).sync.factsSha,sync.factsSha)
-      assert.equal(await status(issue),'stale')
+      assert.equal(await status(issue),edited[state]?'pending':'stale')
       await possible('Start',[worker+'#X'])
     })
   }
@@ -192,4 +208,68 @@ test('Go a startup change invalidates the independent launch inside a Once callb
     assert.equal((await refresh({[worker]:body})).sync.factsSha,sync.factsSha)
     assert.equal(await status(launch),'stale')
     await possible('Launch',[worker+'#Ready'])
+  }))
+
+test('Go callback approval is limited to the observed argument and cannot cross a wait',()=>
+  scan(basic+`
+var q=make(chan int)
+func worker(){for range q{Count++};Other++}
+func Named(){gate.Do(mark)}
+func Waiting(){gate.Do(worker)}
+func Missing(fn func()){gate.Do(fn)}
+`,{},async({facts,run,possible,effects})=>{
+    for (const [name,to] of [['Named','mark'],['Waiting','worker'],['Missing','mark']]) {
+      const [u]=once(facts,name)
+      assert.deepEqual(targets(u),name==='Named'?[id('mark')]:[])
+      const input={id:u.id,rationale:'Verify the supplied callback.'}
+      for (const target of [to,'other']) {
+        await assert.rejects(run('uncertainty resolve',{...input,to:id(target)},'ai'),{code:'HUMAN_REQUIRED'})
+        if (name!=='Named'||target!=='mark')
+          await assert.rejects(run('uncertainty resolve',{...input,to:id(target)}),{code:'INVALID_RESOLUTION'})
+      }
+      await assert.rejects(run('uncertainty dismiss',input,'ai'),{code:'HUMAN_REQUIRED'})
+      await possible(name,name==='Named'?[id('Count')]:[])
+    }
+    const [named]=once(facts,'Named')
+    await run('uncertainty resolve',{id:named.id,to:id('mark'),rationale:'Confirmed the named function.'})
+    const confirmed=await effects('Named','confirmed')
+    assert.deepEqual(confirmed.items.map(row=>row.binding),[id('Count')])
+    assert.equal(confirmed.staticTruth,'unknown')
+  }))
+
+test('Go waiting launches and sends exclude suspended targets even with another eligible body',()=>
+  scan(basic+`
+var q=make(chan int)
+var deferred=make(chan int)
+var shared=make(chan int)
+func quiet(){for range q{Count++};Other++}
+func wait(){quiet()}
+func receiver(){for range deferred{wait()};Other++}
+func blocked(){for range shared{quiet()};Count++}
+func allowed(){for range shared{Other++}}
+func Direct(){go quiet()}
+func Indirect(){go wait()}
+func Send(){deferred<-1}
+func Mixed(flag bool){fn:=other;if flag{fn=quiet};go fn()}
+func Deliver(){shared<-1}
+`,{},async({facts,run,possible})=>{
+    for (const [name,excluded,allowed] of [['Direct','quiet'],['Indirect','wait'],['Send','receiver'],
+      ['Mixed','quiet','other'],['Deliver','blocked','allowed']]) {
+      const u=facts.uncertainties.find(u=>u.enclosing===id(name)&&u.kind==='unmodeled-boundary')
+      assert(u,name)
+      if (allowed) {
+        assert.deepEqual(u.evidence.dispatchWindows.map(w=>w.target),[id(allowed)],name)
+        assert.deepEqual(u.evidence.candidates.map(c=>c.symbolId),[id(allowed)],name)
+      } else {
+        assert.equal(u.evidence.dispatchBlocked,true,name)
+        assert.deepEqual(u.evidence.candidates,[],name)
+      }
+      const input={id:u.id,rationale:'Verify a waiting dispatch.'}
+      await assert.rejects(run('uncertainty dismiss',input,'ai'),{code:'HUMAN_REQUIRED'})
+      for (const to of [excluded,allowed].filter(Boolean)) {
+        await assert.rejects(run('uncertainty resolve',{...input,to:id(to)},'ai'),{code:'HUMAN_REQUIRED'})
+        await assert.rejects(run('uncertainty resolve',{...input,to:id(to)}),{code:'INVALID_RESOLUTION'})
+      }
+      await possible(name,allowed?[id('Other')]:[])
+    }
   }))

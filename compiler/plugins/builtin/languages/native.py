@@ -47,6 +47,8 @@ def parse(data, profile):
         evidence = {k:site(proof[k]) for k in ('origin','spelling') if k in proof}
         if 'dispatchWindows' in proof:
             evidence['dispatchWindows'] = proof['dispatchWindows']
+        if proof.get('dispatchBlocked'):
+            evidence['dispatchBlocked'] = True
         if 'expansionDigest' in proof:
             evidence['expansionDigest'] = proof['expansionDigest']
         candidates, targets = [], []

@@ -1,5 +1,4 @@
 """A standard sync.Once conditionally invokes a single callback, synchronously."""
-from graph import cst_fingerprint
 from package_flow import unwrap
 from package_go_control import statements
 from package_go_state import package_target
@@ -48,11 +47,17 @@ class Once:
         self.blocks = set()
         self.ambiguous = set()
         self.consumed = set()
+        self.offsets = {}
+        self.pointers = set()
+        self.unavailable = set()
+        self.initializers = {}
+        self.replaced = set()
 
     def remember(self, key, typ, imports, hidden=(), uses=None):
         # Use the declaring file's import scope. A different use site can
         # bind the very same spelling to an unrelated package.
-        if typ.type == 'pointer_type':
+        pointer = typ.type == 'pointer_type'
+        if pointer:
             typ = typ.named_children[-1]
         if typ.type != 'qualified_type' or text(field(typ, 'name')) != 'Once':
             return
@@ -60,6 +65,8 @@ class Once:
         if imports.get(alias) == 'sync' and alias not in hidden and '.' not in imports and \
                 (id(imports), alias) not in self.ambiguous and not (uses and uses.local(alias, typ)):
             self.declarations.add(key)
+            if pointer:
+                self.pointers.add(key)
 
     def global_slot(self, key, typ, value, imports):
         address = value and value.type == 'unary_expression' and text(field(value, 'operator')) == '&'
@@ -67,17 +74,24 @@ class Once:
             value = unwrap(field(value, 'operand'))
         if not typ and value and value.type == 'composite_literal':
             typ = field(value, 'type')
-        if typ and (typ.type == 'qualified_type' or typ.type == 'pointer_type' and address):
+        if typ and typ.type in ('qualified_type', 'pointer_type'):
             self.remember(key, typ, imports)
+            if address and key in self.declarations:
+                self.pointers.add(key)
+            if key in self.pointers and not address:
+                self.unavailable.add(key)
 
     def local_slot(self, key, typ, node, value, uses):
-        if typ.type == 'pointer_type' and node.type != 'parameter_declaration':
-            if not value or value.type != 'unary_expression' or text(field(value, 'operator')) != '&':
-                return
         if not field(node, 'type') and value and value.type == 'call_expression':
             if text(field(value, 'function')) != 'new' or len(statements(field(value, 'arguments'))) != 1:
                 return
         self.remember(key, typ, uses.imports, uses.hidden, uses)
+        if key not in self.declarations:
+            return
+        self.offsets[key] = 0 if node.type == 'parameter_declaration' else node.end_byte
+        if key in self.pointers and node.type != 'parameter_declaration' and not (
+                value and value.type == 'unary_expression' and text(field(value, 'operator')) == '&'):
+            self.unavailable.add(key)
 
     def guard(self, uses, expr):
         base = unwrap(expr)
@@ -90,7 +104,25 @@ class Once:
                 return target
         return package_target(uses, base)
 
-    def observe(self, uses, scope, flow, node, obj, at):
+    def available(self, uses, guard, base):
+        if guard in self.unavailable or (uses.caller, guard) in self.replaced:
+            return False
+        if guard in self.offsets:
+            return uses.local(text(base), base).offset == self.offsets[guard]
+        if guard in self.pointers and base.type == 'selector_expression':
+            root = unwrap(field(base, 'operand'))
+            row = root and uses.local(text(root), root)
+            if row and row.offset:
+                # A freshly allocated container can still have a nil gate.
+                body = self.initializers.get((row.block, text(root), row.offset))
+                for entry in statements(body):
+                    if entry.type == 'keyed_element' and text(unwrap(field(entry, 'key'))) == text(field(base, 'field')):
+                        value = unwrap(field(entry, 'value'))
+                        return value and value.type == 'unary_expression' and text(field(value, 'operator')) == '&'
+                return False
+        return True
+
+    def observe(self, uses, scope, node, obj, at):
         if not obj or uses.fn.has_error or node.parent.type in ('go_statement', 'defer_statement'):
             return
         guard = self.guard(uses, obj)
@@ -100,8 +132,8 @@ class Once:
         if isinstance(guard, str):
             uses.g.depend(uses.caller, guard)
             uses.g.ref(at, uses.caller, guard, 'unknown', 'Do')
-        flow.arguments(at, args, {})
-        target = callback(uses, scope, args[0])
+        arg = args[0]
+        target = callback(uses, scope, arg) if self.available(uses, guard, unwrap(obj)) else None
         if node.parent.type == 'expression_statement':
             # A second call on the same gate in this block cannot borrow
             # the first callback's eligibility. Leave it open.
@@ -109,7 +141,9 @@ class Once:
             if key in self.blocks:
                 target = None
             self.blocks.add(key)
-        site = {**at, 'from': uses.caller, 'expressionHash': cst_fingerprint(node)}
+        site = {**at, 'from': uses.caller, 'kind': 'argument', 'index': 0, 'expression': text(arg)[:360],
+                'callback': dict(method='Do', receiver=dict(protocol='sync.Once'),
+                                 argumentSite=uses.g.loc(uses.file, arg.start_byte, arg.end_byte))}
         self.calls.append((site, target))
         return True
 
@@ -125,3 +159,15 @@ class Once:
             # the callback has no startup operation before that wait.
             self.consumed.add(scope.fn)
             yield site, target
+
+    def publish(self, g, callbacks, stops):
+        for site, target in callbacks:
+            if target and (target not in stops or stops[target]):
+                site['value'] = dict(symbol=target)
+                if target in stops:
+                    site['callback']['ranges'] = stops[target]
+            else:
+                # No callable or no operation before the first suspension.
+                # This input remains open without authorizing a whole body.
+                site['value'] = dict(unknown=True)
+            g.data.setdefault('flow', []).append(site)

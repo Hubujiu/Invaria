@@ -425,7 +425,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         launch = not java and n.parent.type == 'go_statement'
         if launch and not declared:
             declared = flow.static_target(n, obj, method)
-        if not java and method == 'Do' and not declared and uses.go.once.observe(uses, scope, flow, n, obj, at):
+        if not java and method == 'Do' and not declared and uses.go.once.observe(uses, scope, n, obj, at):
             uses.go.channels.waits[caller] = uses
             return
         operation, fingerprint, scheduled = flow.invoke(n, at, obj, method, declared)

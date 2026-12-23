@@ -263,6 +263,8 @@ class GoTypes:
             if spec and ident not in uses.hidden and not uses.local(ident, n) and \
                     ident not in uses.imports and field(spec[0], 'type').type == 'struct_type':
                 self.instances[block, name] = key
+                if self.once.pointers and value and value.type == 'composite_literal':
+                    self.once.initializers[block, name, n.end_byte] = field(value, 'body')
         if typ and typ.type in ('pointer_type', 'qualified_type'):
             self.once.local_slot((block, name), typ, n, value, uses)
         self.channels.local(uses, block, name, typ, value)

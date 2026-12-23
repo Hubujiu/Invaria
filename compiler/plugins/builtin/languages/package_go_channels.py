@@ -2,6 +2,7 @@
 from collections import defaultdict
 
 from package_flow import emit, unwrap
+from package_go_control import action_range
 from package_go_delivery import crosses_wait, delivery, launch_windows, message
 from package_go_state import package_target
 from syntax import field, first, text
@@ -21,13 +22,23 @@ def candidates(g, targets):
     return [{k: g.ids[key][k] for k in ('file', 'line', 'column', 'end', 'name')} for key in targets]
 
 
-def before_wait(g, targets, stops):
-    active = sorted(t for t in targets if t not in stops or stops[t])
-    windows = [dict(target=t, ranges=stops[t]) for t in active if t in stops]
-    proof = dict(candidates=candidates(g, active))
-    if windows:
-        proof['dispatchWindows'] = windows
-    return proof
+def bounded(g, active, scopes):
+    """Keep the restriction even when no target has a usable prefix.
+
+    In a mixed dispatch, any admitted whole body also needs its exact
+    source range so it cannot authorize the excluded waiting sibling.
+    """
+    if not active:
+        return dict(dispatchBlocked=True)
+    windows = []
+    for target, ranges in active.items():
+        if not ranges:
+            scope = scopes.get(target)
+            if not scope or not scope.body or scope.body.has_error:
+                return dict(dispatchBlocked=True)
+            ranges = [action_range(scope.uses, [scope.body])]
+        windows.append(dict(target=target, ranges=ranges))
+    return dict(candidates=candidates(g, active), dispatchWindows=windows)
 
 
 def destinations(scheduled):
@@ -94,11 +105,17 @@ class Channels:
         target = unwrap(n)
         if not target:
             return
+        if target.type == 'identifier':
+            symbol = package_target(uses, target)
+            if symbol in uses.go.once.pointers:
+                uses.go.once.replaced.add((uses.caller, symbol))
         if target.type == 'selector_expression':
             ref = uses.reference(target)
             member = ref[0] if ref else uses.go.local_member(uses, field(target, 'operand'), text(field(target, 'field')))
             if uses.families.get(member) in CHANNELS:
                 self.replacements.add((member, uses.caller))
+            if member in uses.go.once.pointers:
+                uses.go.once.replaced.add((uses.caller, member))
         elif target.type == 'unary_expression' and text(field(target, 'operator')) == '*':
             base = unwrap(field(target, 'operand'))
             if not base or base.type != 'identifier':
@@ -204,9 +221,7 @@ class Channels:
         launched = {target for _, scheduled in self.launches for target in destinations(scheduled) if target}
         callbacks = list(once.pending(g, self.branches.scopes))
         stops, barriers = launch_windows(g, self.waits, launched | {t for _, t in callbacks if t}, callbacks)
-        for site, target in callbacks:
-            proof = before_wait(g, [target], stops) if target else {}
-            g.problem({**site, 'proof': proof}, 'sync.Once.Do may invoke its callback synchronously', 'dynamic-dispatch')
+        once.publish(g, callbacks, stops)
         for at, scheduled in self.launches:
             # Scheduling is not delivery. Following an entire waiting worker
             # would attribute later messages and shutdown to the launch site.
@@ -218,7 +233,8 @@ class Channels:
                 else:
                     for target in targets:
                         g.depend(at['from'], target)
-                    proof = before_wait(g, targets, stops)
+                    active = {t: stops.get(t) for t in sorted(targets) if t not in stops or stops[t]}
+                    proof = bounded(g, active, self.branches.scopes)
             g.problem({**at, 'proof': proof}, 'Go goroutine launch does not establish completion', 'unmodeled-boundary')
         self.branches.seal(g)
         # Resolve case labels after the entire scope has been visited, so a
@@ -242,25 +258,29 @@ class Channels:
                     summary += '. Receiver candidates omitted because the search limit was exceeded'
                 elif receivers:
                     sources = self.branches.forwarded(site, symbol, message_node)
-                    dest, windows, evidence = [], [], []
+                    dest, evidence, limited = {}, [], False
                     for target, plans in sorted(receivers.items()):
                         if target == site['from']:
                             continue
                         ranges, inputs = self.branches.dispatch(plans, tags, site, symbol, target, sources)
-                        if ranges is None or crosses_wait(ranges, barriers.get(target)):
+                        if ranges is None:
+                            continue
+                        if crosses_wait(ranges, barriers.get(target)):
+                            limited = True
+                            g.depend(site['from'], target)
                             continue
                         if inputs:
                             evidence.append(inputs)
-                        dest.append(target)
+                        dest[target] = ranges
                         if ranges:
-                            windows.append(dict(target=target, ranges=ranges))
-                    if windows and len(dest) > 16:
+                            limited = True
+                    if limited and len(dest) > 16:
                         summary += '. Receiver ranges omitted because the search limit was exceeded'
+                        proof['dispatchBlocked'] = True
                     else:
-                        self.branches.publish(g, evidence)
-                        proof['candidates'] = candidates(g, dest)
-                        if windows:
-                            proof['dispatchWindows'] = windows
+                        proof = bounded(g, dest, self.branches.scopes) if limited else dict(candidates=candidates(g, dest))
+                        if not proof.get('dispatchBlocked'):
+                            self.branches.publish(g, evidence)
                         for key in dest:
                             g.depend(site['from'], key)
             g.problem({**site, 'proof': proof}, summary, 'unmodeled-boundary')
