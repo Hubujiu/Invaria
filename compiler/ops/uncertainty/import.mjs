@@ -2,8 +2,9 @@ import path from 'node:path'
 import { defineOp } from '../../core/op.mjs'
 import { integer, list, object, record, Resolution, string, Uncertainty, validate } from '../../core/schema.mjs'
 import { limits, readSetting, resolutionsFile } from '../../core/snapshot.mjs'
-import { claimDigest, driftReason, requireReviewer, supplied, targets } from '../../core/overlay.mjs'
-import { businessInputs, checkBusinessRecord } from '../../core/business.mjs'
+import { claimDigest, driftReason, supplied, targets } from '../../core/overlay.mjs'
+import { checkApproval, checkCompletion, requireReviewer } from '../../core/approval.mjs'
+import { businessInputs, checkBusinessRecord, reviewed } from '../../core/business.mjs'
 import { ensure, strictJSON } from '../../core/util.mjs'
 
 // The public IR permits annotations. An imported decision is a write, so accept
@@ -64,7 +65,7 @@ export const importResolutions = defineOp({
         unchanged.push(id)
         continue
       }
-      requireReviewer(prior,actor)
+      requireReviewer(prior,provenance.actor,store,id)
       ensure(!prior,'RESOLUTION_CONFLICT','Refusing to replace a local decision for ' + id)
       pending.set(id,row)
     }
@@ -82,11 +83,13 @@ export const importResolutions = defineOp({
         if (addsEdges) supplied({supplementalFacts:row.supplementalFacts},u,symbols,facts)
         else check(!Object.keys(row.supplementalFacts).length,'Unexpected supplemental facts for ' + u.id)
         check(row.status!=='partial' || row.business,'Missing business declaration for ' + u.id)
+        context ??= businessInputs({reuse:true,builds:[{facts}]},store)
         if (row.business) {
           check(addsEdges,'Unexpected business declaration for ' + u.id)
-          context ??= businessInputs({reuse:true,builds:[{facts}]},store)
           checkBusinessRecord(row,u,facts,context,symbols)
         }
+        checkApproval(u,row.status,row.business,reviewed(context,u,facts.variant),row.supplementalFacts,row.provenance.actor)
+        checkCompletion(u,row.status,row.supplementalFacts,symbols)
         const reason = driftReason(row,u,symbols,context,facts)
         ensure(!reason && !!row.boundAstDigest===!!u.astDigest && row.boundDependencyDigest===u.dependencyDigest,
           'STALE_RESOLUTION',u.id + ': ' + (reason ?? 'missing or incompatible fingerprint'))

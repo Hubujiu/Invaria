@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import fs from 'node:fs'
 import path from 'node:path'
 import { ensure, digest, hash } from './util.mjs'
+import { requiresReviewer } from './approval.mjs'
 
 const layers = ['lang_facts','framework_facts','linked_facts']
 const tables = [...layers,'settings_facts']
@@ -176,6 +177,11 @@ function handles(db, root) {
     plugins:() => records('plugins','plugin_id'),
     policy:() => JSON.parse(sql('SELECT policy_json FROM policy_state').get()?.policy_json ?? 'null'),
     resolutions:() => records('resolutions','uncertainty_id'),
+    archivedPrior(id) {
+      const [last,prior] = sql('SELECT record FROM resolution_history WHERE uncertainty_id=? ORDER BY seq DESC LIMIT 2')
+        .all(id).map(r=>JSON.parse(r.record))
+      if (last?.status==='archived' && !last.undoOf) return prior
+    },
     history:id => sql('SELECT gen_id,record FROM resolution_history WHERE uncertainty_id=? ORDER BY seq').all(id)
       .map(r => ({ ...JSON.parse(r.record), generationId:r.gen_id })),
     files:() => new Map(sql('SELECT file_path,content_sha FROM files ORDER BY file_path').all().map(r => [r.file_path,r.content_sha])),
@@ -240,6 +246,11 @@ function handles(db, root) {
       ensure(!id || id===row.command_id,'HISTORY_CHANGED','Undo the latest outstanding change first')
       ensure(actor!=='ai' || row.actor==='ai','HUMAN_REQUIRED','A human must undo a human change')
       const inverse = JSON.parse(row.inverse)
+      if (actor==='ai' && inverse.resolutions?.length) {
+        const active = new Map(read.resolutions().map(r=>[r.uncertaintyId,r]))
+        for (const {id} of inverse.resolutions)
+          ensure(!requiresReviewer(active.get(id) ?? read.archivedPrior(id)),'HUMAN_REQUIRED','A human must undo the hold on '+id)
+      }
       if ('policy' in inverse) write.setPolicy(inverse.policy)
       let retired, unregistered
       if (inverse.plugin) {

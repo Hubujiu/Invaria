@@ -60,7 +60,7 @@ const flowInput = object({...transferFields,value:flowValue,key:selector,channel
 const flowStep = object({...transferFields,source:string,selected:boolean,channel},['file','line','column','from','kind'])
 const flow = object({
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
-  consumption:choice('sync','async','any','await'),
+  consumption:choice('sync','async','any','await'),resourceKind,
   effects:{...list(object({kind:choice('read','write'),target:string,method:string},['kind','target','method'])),maxItems:128},
   targets:{...list(string),uniqueItems:true,maxItems:64},
   origins:{...list(string),uniqueItems:true,maxItems:128},steps:{...list(flowStep),maxItems:64}

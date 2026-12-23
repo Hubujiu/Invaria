@@ -262,6 +262,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
       evidence,providers.map(signature),ids.map(signature),
       truncated || providers.length>128 ? (allFiles ??= digest([...files].sort(([a],[b])=>compare(a,b)))) : null])
     const result = {role,open:true,targets:ids,origins:providers.slice(0,128),digest:proof,steps,
+      ...(domain && {resourceKind:domain}),
       ...(consumption && {consumption}),...(awaited && {consumption:'await'}),
       ...(declared && {declared:true}),
       ...(truncated ? {truncated:true} :

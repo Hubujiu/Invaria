@@ -36,8 +36,10 @@ export function businessInputs(work,store,prepare=false) {
   if (!work.business) {
     const text = work.reuse ? store.bindingsText() : work.bindingsText
     work.business = businessContext(text,text == null && !prepare ? undefined : work.reuse ? store.files() : work.hashes)
-    if ([...work.business.rules.values()].some(rule=>rule.analysis))
-      work.business.reviewInputs = store.reviewInputs()
+    // Direct decisions can have an independent review even without a
+    // published declaration (e.g. disagreement). Read receipts on demand.
+    let receipts
+    Object.defineProperty(work.business,'reviewInputs',{get:()=>receipts ??= store.reviewInputs()})
     // A guard can keep its body and still change meaning when an imported
     // constant changes. Reuse the exact L2 dependency calculation on its
     // original graph, even when comparing projections containing extra edges.
@@ -114,6 +116,11 @@ export function bindingsFor(context,u,variant) {
     .filter(rule=>(rule.variant ?? 'default')===variant && matches(rule,u))
 }
 
+// A checkout can have a generated proposal with no local receipts. A
+// disagreement can conversely leave only a receipt and no declaration.
+export const reviewed = (context,u,variant)=>!!(context && (context.reviewInputs?.has(u.id) ||
+  bindingsFor(context,u,variant).some(rule=>rule.analysis)))
+
 // A generated proposal may wait for review across several syncs. Seal its
 // inputs before it is accepted, when no resolution yet exists to expire.
 // These hashes detect drift, not reviewer identity or authorship.
@@ -139,9 +146,6 @@ export function managedProposal(rule) {
   const {declarationDigest,...meta} = analysis
   return declarationDigest===digest([body,meta])
 }
-
-export const requiresHuman = (rule,u) => !!rule.analysis && !!rule.complete &&
-  (!u.evidence.candidateSetClosed || rule.kind==='write')
 
 // A local review can disagree with an earlier draft even after the source
 // was restored byte-for-byte. A clean checkout has no local opinions and
@@ -232,8 +236,6 @@ export function checkBusinessRecord(row,u,facts,context,symbols) {
   const b = row.business, rule = context.rules.get(b.id)
   ensure(rule && digest(rule)===b.declarationDigest,'STALE_RESOLUTION',u.id+': binding-changed')
   if (rule.analysis || /^ai\.unc_[0-9a-f]{16,64}$/.test(rule.id)) {
-    ensure(!requiresHuman(rule,u) || row.provenance.actor==='human','HUMAN_REQUIRED',
-      'A human must approve this generated binding: '+u.id)
     bindEvidence(rule,u,facts,symbols,context)
     checkLatestReview(rule,context)
   }

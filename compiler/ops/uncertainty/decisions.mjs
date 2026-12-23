@@ -1,9 +1,10 @@
 import { defineOp } from '../../core/op.mjs'
 import { stage } from '../../core/stage.mjs'
 import { choice, object, record, string, integer, actor, confidence, supplementalFacts } from '../../core/schema.mjs'
-import { makeDecision, requireReviewer, revalidated, supplied, targets } from '../../core/overlay.mjs'
+import { makeDecision, revalidated, supplied, targets } from '../../core/overlay.mjs'
+import { checkApproval, checkCompletion, requireReviewer } from '../../core/approval.mjs'
 import { ensure } from '../../core/util.mjs'
-import { businessInputs } from '../../core/business.mjs'
+import { businessContext, businessInputs, reviewed } from '../../core/business.mjs'
 
 export const revalidate = stage('uncertainty.revalidateStale',(work,{store}) => {
   const previous = new Map(store.resolutions().map(r => [r.uncertaintyId,r]))
@@ -15,7 +16,7 @@ export const revalidate = stage('uncertainty.revalidateStale',(work,{store}) => 
       const prior = previous.get(u.id)
       if (!prior) continue
       previous.delete(u.id)
-      const current = revalidated(prior,u,symbols,prior.business && businessInputs(work,store),facts)
+      const current = revalidated(prior,u,symbols,businessInputs(work,store),facts)
       if (current !== prior) {
         store.resolution(current)
         work.stale.push(u.id)
@@ -49,11 +50,17 @@ export const decisions = Object.entries(statusOf).map(([action,status]) => defin
     ensure(!input.astDigest || input.astDigest===u.astDigest,'GENERATION_CHANGED','The inspected syntax has changed')
     const prior = store.resolutions().find(r => r.uncertaintyId === id)
     const before = prior?.status ?? 'pending'
-    requireReviewer(prior,actor)
+    requireReviewer(prior,actor,store,id)
     ensure(action === 'reopen' ? before !== 'pending' : ['pending','partial','stale','escalated'].includes(before) && before !== status,
       'INVALID_TRANSITION',before + ' → ' + status + ' is not allowed')
     const symbols = targets(facts)
     const extra = action === 'resolve' ? supplied(input,u,symbols,facts) : {}
+    if (actor==='ai') {
+      const review = prior?.business?.analysis || store.reviewInputs().has(id) ||
+        reviewed(businessContext(store.bindingsText()),u,facts.variant)
+      checkApproval(u,status,null,review,extra,actor)
+    }
+    checkCompletion(u,status,extra,symbols)
     store.resolution(makeDecision(u,symbols,extra,{status,rationale,actor,actorId,confidence}))
     return { change:{ id,before,after:status,actor } }
   }

@@ -2,7 +2,8 @@ import { evidenceDigest, withinCandidates } from './facts.mjs'
 export { evidenceDigest } from './facts.mjs'
 import { digest, ensure, siteOf, stable } from './util.mjs'
 import { Resolution, supplementalFacts, validate } from './schema.mjs'
-import { businessDrift } from './business.mjs'
+import { businessDrift, reviewed } from './business.mjs'
+import { accountsForOperation, needsHuman } from './approval.mjs'
 
 export function targets(facts) {
   return new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
@@ -38,13 +39,6 @@ function boundEvidence(u,extra,symbols,structural,business) {
 // and read/write kind. It does not authenticate the author of a review file.
 export const claimDigest = ({claimDigest,...row}) => digest(row)
 
-export function requireReviewer(prior,actor) {
-  if (!prior || actor==='human') return
-  const escalated = prior.status==='escalated' || prior.previousStatus==='escalated'
-  ensure(!escalated && !(prior.business && prior.provenance.actor==='human'),
-    'HUMAN_REQUIRED','A human must review '+prior.uncertaintyId)
-}
-
 export function makeDecision(u,symbols,extra,{status,rationale,actor,actorId,confidence,business}) {
   const row = {
     uncertaintyId:u.id,status,rationale,boundCodeDigest:u.codeDigest,
@@ -71,7 +65,14 @@ export function driftReason(resolution,uncertainty,symbols,context,facts) {
   }
   if ((structural || resolution.boundDependencyDigest) &&
       resolution.boundDependencyDigest!==uncertainty.dependencyDigest) return 'dependency-changed'
-  if (resolution.business) return businessDrift(resolution.business,uncertainty,facts,symbols,context)
+  if (resolution.business) {
+    const reason = businessDrift(resolution.business,uncertainty,facts,symbols,context)
+    if (reason) return reason
+  }
+  const {status,supplementalFacts:extra,provenance,business} = resolution
+  if (provenance.actor==='ai' && needsHuman(uncertainty,status,business,reviewed(context,uncertainty,facts?.variant),extra))
+    return 'review-required'
+  if (!accountsForOperation(uncertainty,status,extra,symbols)) return 'evidence-changed'
 }
 export function revalidated(resolution,uncertainty,symbols,context,facts) {
   if (!resolution || ['stale','pending'].includes(resolution.status)) return resolution

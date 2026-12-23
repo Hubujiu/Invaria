@@ -1,7 +1,8 @@
 import { stage } from '../../core/stage.mjs'
 import { record } from '../../core/schema.mjs'
-import { businessInputs, bindEvidence, checkLatestReview, requiresHuman, ruleFacts, selectedBindings } from '../../core/business.mjs'
-import { makeDecision, requireReviewer, revalidated, supplied, targets } from '../../core/overlay.mjs'
+import { businessInputs, bindEvidence, checkLatestReview, reviewed, ruleFacts, selectedBindings } from '../../core/business.mjs'
+import { makeDecision, revalidated, supplied, targets } from '../../core/overlay.mjs'
+import { checkCompletion, needsHuman, requireReviewer } from '../../core/approval.mjs'
 import { digest, ensure } from '../../core/util.mjs'
 
 // Resolve selectors against the same L2 builds that will be committed. Do not
@@ -29,15 +30,17 @@ function plan(work,{store,args,actor:caller}) {
     // Open dispatch and possible writes have no machine proof of completeness.
     // Independent suggestions do not authorize the generating client to
     // approve those claims on its own.
-    const humanRequired = requiresHuman(rule,u)
+    checkCompletion(u,status,extra,symbols)
+    const humanRequired = needsHuman(u,status,business,prior?.business?.analysis || reviewed(context,u,facts.variant),extra)
     ensure(same || ['pending','stale','escalated'].includes(before),
       'RESOLUTION_CONFLICT','Reopen the existing decision before replacing it: '+u.id)
-    if (!same) requireReviewer(prior,actor)
+    if (!same) requireReviewer(prior,actor,store,u.id)
     const next = makeDecision(u,symbols,extra,{actor,actorId:args.actorId,status,rationale:rule.rationale,business})
     items.push({bindingId:rule.id,uncertaintyId:u.id,variant:facts.variant,from:u.enclosing,site:u.site,
       expression:u.reason.expression,kind:rule.kind,targets:rule.targets ?? [rule.target],condition:rule.condition,
       evidence:business.evidence,rationale:rule.rationale,before,status,unchanged:same,
-      ...(business.analysis && {analysis:business.analysis,humanRequired}),
+      ...(business.analysis && {analysis:business.analysis}),
+      ...((business.analysis || humanRequired) && {humanRequired}),
       ...(prior?.staleReason && {staleReason:prior.staleReason})})
     if (same) unchanged.push(u.id)
     else changes.push(next)
@@ -59,7 +62,7 @@ export const importBindings = stage('uncertainty.importBindings',(work,ctx)=>{
   const generated = items.some(i=>i.analysis && !i.unchanged)
   const human = items.find(i=>i.humanRequired && !i.unchanged)
   ensure(!human || (ctx.args.actor ?? ctx.actor)==='human',
-    'HUMAN_REQUIRED','A human must approve this generated binding: '+human?.uncertaintyId)
+    'HUMAN_REQUIRED','A human must approve this binding: '+human?.uncertaintyId)
   const required = generated || items.some(i=>i.before==='stale')
   ensure((!generated || ctx.args.generationId!==undefined) &&
     (!required && !ctx.args.reviewDigest || ctx.args.reviewDigest===reviewDigest),

@@ -1,0 +1,50 @@
+import { ensure } from './util.mjs'
+
+// These checks apply equally to the single-issue API, the binding planner,
+// imported decisions and replay after undo. A partial suggestion adds no
+// active edge. A dismissal, like a resolution, removes the open frontier.
+export function needsHuman(u,status,business,receipt,extra) {
+  if (!['resolved','dismissed'].includes(status)) return false
+  const {flow,candidateSetClosed} = u.evidence
+  if (u.subject.effectBound==='may-write' || flow?.effects?.some(e=>e.kind==='write')) return true
+  if (u.subject.kind==='access' && flow?.role==='receiver') return true
+  // An existing independent opinion cannot be converted to a direct AI
+  // approval by removing the generated declaration or its analysis field.
+  return business?.analysis ? !candidateSetClosed || !!extra.accesses?.some(a=>a.kind==='write') : !!receipt
+}
+
+function locationKind(s) {
+  return s?.location?.kind ?? (s?.slot?.kind==='file' ? 'file' : undefined)
+}
+
+// For an observed operation the kind is known, even when its receiver is
+// open. Other upper bounds (e.g. a dynamic call) can admit other outcomes.
+export function accountsForOperation(u,status,extra,symbols) {
+  const {flow} = u.evidence
+  if (status!=='resolved' || u.subject.kind!=='access' || flow?.role!=='receiver') return true
+  const effect = u.subject.effectBound
+  if (!['may-read','may-write'].includes(effect)) return true
+  const kinds = new Set(flow.targets.map(id=>locationKind(symbols.get(id))).filter(Boolean))
+  if (!kinds.size && flow.resourceKind) kinds.add(flow.resourceKind)
+  return extra.accesses?.some(a=>'may-'+a.kind===effect &&
+    (!kinds.size || kinds.has(locationKind(symbols.get(a.binding))))) ?? false
+}
+
+export function checkCompletion(u,status,extra,symbols) {
+  ensure(accountsForOperation(u,status,extra,symbols),'INVALID_RESOLUTION',
+    u.id+': complete the observed operation on a compatible resource or leave the binding partial')
+}
+
+export function checkApproval(u,status,business,receipt,extra,actor) {
+  ensure(actor==='human' || !needsHuman(u,status,business,receipt,extra),'HUMAN_REQUIRED',
+    'A human must review '+u.id)
+}
+
+export const requiresReviewer = prior=>prior && (prior.status==='escalated' ||
+  prior.previousStatus==='escalated' || (prior.business && prior.provenance.actor==='human'))
+
+export function requireReviewer(prior,actor,store,id) {
+  if (actor==='human') return
+  // Archival on disappearance is not a human decision to release a hold.
+  ensure(!requiresReviewer(prior ?? store.archivedPrior(id)),'HUMAN_REQUIRED','A human must review '+id)
+}
