@@ -1,0 +1,940 @@
+[
+  {
+    "repo": "piskvorky/sqlitedict",
+    "rev": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+    "cohort": "unseen",
+    "lang": "py",
+    "sites": [
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__init__",
+        "role": "constructor",
+        "line": 148,
+        "column": 5,
+        "end": 232,
+        "endColumn": 25
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__enter__",
+        "role": "method",
+        "line": 242,
+        "column": 5,
+        "end": 245,
+        "endColumn": 20
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__exit__",
+        "role": "method",
+        "line": 247,
+        "column": 5,
+        "end": 248,
+        "endColumn": 21
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__str__",
+        "role": "method",
+        "line": 250,
+        "column": 5,
+        "end": 251,
+        "endColumn": 50
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__repr__",
+        "role": "method",
+        "line": 253,
+        "column": 5,
+        "end": 254,
+        "endColumn": 25
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__len__",
+        "role": "method",
+        "line": 256,
+        "column": 5,
+        "end": 264,
+        "endColumn": 47
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__bool__",
+        "role": "method",
+        "line": 266,
+        "column": 5,
+        "end": 271,
+        "endColumn": 48
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "iterkeys",
+        "role": "method",
+        "line": 273,
+        "column": 5,
+        "end": 276,
+        "endColumn": 42
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "itervalues",
+        "role": "method",
+        "line": 278,
+        "column": 5,
+        "end": 281,
+        "endColumn": 40
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "iteritems",
+        "role": "method",
+        "line": 283,
+        "column": 5,
+        "end": 286,
+        "endColumn": 59
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "keys",
+        "role": "method",
+        "line": 288,
+        "column": 5,
+        "end": 289,
+        "endColumn": 31
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "values",
+        "role": "method",
+        "line": 291,
+        "column": 5,
+        "end": 292,
+        "endColumn": 33
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "items",
+        "role": "method",
+        "line": 294,
+        "column": 5,
+        "end": 295,
+        "endColumn": 32
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__contains__",
+        "role": "method",
+        "line": 297,
+        "column": 5,
+        "end": 299,
+        "endColumn": 83
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__getitem__",
+        "role": "method",
+        "line": 301,
+        "column": 5,
+        "end": 306,
+        "endColumn": 36
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__setitem__",
+        "role": "method",
+        "line": 308,
+        "column": 5,
+        "end": 315,
+        "endColumn": 26
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__delitem__",
+        "role": "method",
+        "line": 317,
+        "column": 5,
+        "end": 326,
+        "endColumn": 26
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "update",
+        "role": "method",
+        "line": 328,
+        "column": 5,
+        "end": 343,
+        "endColumn": 26
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__iter__",
+        "role": "method",
+        "line": 345,
+        "column": 5,
+        "end": 346,
+        "endColumn": 31
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "clear",
+        "role": "method",
+        "line": 348,
+        "column": 5,
+        "end": 356,
+        "endColumn": 27
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "get_tablenames",
+        "role": "method",
+        "line": 359,
+        "column": 5,
+        "end": 368,
+        "endColumn": 41
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "commit",
+        "role": "method",
+        "line": 370,
+        "column": 5,
+        "end": 378,
+        "endColumn": 39
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "close",
+        "role": "method",
+        "line": 381,
+        "column": 5,
+        "end": 397,
+        "endColumn": 21
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "terminate",
+        "role": "method",
+        "line": 399,
+        "column": 5,
+        "end": 414,
+        "endColumn": 70
+      },
+      {
+        "file": "sqlitedict.py",
+        "owner": "SqliteDict",
+        "name": "__del__",
+        "role": "method",
+        "line": 416,
+        "column": 5,
+        "end": 424,
+        "endColumn": 17
+      }
+    ]
+  },
+  {
+    "repo": "sindresorhus/emittery",
+    "rev": "01326449864d598fa13e94f14d106516332326cc",
+    "cohort": "unseen",
+    "lang": "js",
+    "sites": [
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "mixin",
+        "role": "method",
+        "line": 420,
+        "column": 2,
+        "end": 466,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "isDebugEnabled",
+        "role": "getter",
+        "line": 468,
+        "column": 2,
+        "end": 479,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "isDebugEnabled",
+        "role": "setter",
+        "line": 481,
+        "column": 2,
+        "end": 483,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "constructor",
+        "role": "constructor",
+        "line": 485,
+        "column": 2,
+        "end": 519,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "logIfDebugEnabled",
+        "role": "method",
+        "line": 589,
+        "column": 2,
+        "end": 593,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "on",
+        "role": "method",
+        "line": 595,
+        "column": 2,
+        "end": 635,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "off",
+        "role": "method",
+        "line": 637,
+        "column": 2,
+        "end": 684,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "once",
+        "role": "method",
+        "line": 686,
+        "column": 2,
+        "end": 777,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "events",
+        "role": "method",
+        "line": 779,
+        "column": 2,
+        "end": 786,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "emit",
+        "role": "method",
+        "line": 788,
+        "column": 2,
+        "end": 835,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "emitSerial",
+        "role": "method",
+        "line": 837,
+        "column": 2,
+        "end": 868,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "onAny",
+        "role": "method",
+        "line": 870,
+        "column": 2,
+        "end": 890,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "anyEvent",
+        "role": "method",
+        "line": 892,
+        "column": 2,
+        "end": 894,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "offAny",
+        "role": "method",
+        "line": 896,
+        "column": 2,
+        "end": 907,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "clearListeners",
+        "role": "method",
+        "line": 909,
+        "column": 2,
+        "end": 995,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "init",
+        "role": "method",
+        "line": 997,
+        "column": 2,
+        "end": 1040,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "listenerCount",
+        "role": "method",
+        "line": 1042,
+        "column": 2,
+        "end": 1072,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "Emittery",
+        "name": "bindMethods",
+        "role": "method",
+        "line": 1074,
+        "column": 2,
+        "end": 1091,
+        "endColumn": 3
+      }
+    ]
+  },
+  {
+    "repo": "cskr/pubsub",
+    "rev": "b6f7af9f0550bc1a689da94576eb8d08768e444c",
+    "cohort": "unseen",
+    "lang": "go",
+    "sites": [
+      {
+        "file": "pubsub.go",
+        "owner": "PubSub",
+        "name": "New",
+        "role": "factory",
+        "line": 41,
+        "column": 1,
+        "end": 45,
+        "endColumn": 2
+      },
+      {
+        "file": "pubsub.go",
+        "owner": "PubSub",
+        "name": "Sub",
+        "role": "method",
+        "line": 49,
+        "column": 1,
+        "end": 51,
+        "endColumn": 2
+      },
+      {
+        "file": "pubsub.go",
+        "owner": "PubSub",
+        "name": "SubOnce",
+        "role": "method",
+        "line": 55,
+        "column": 1,
+        "end": 57,
+        "endColumn": 2
+      },
+      {
+        "file": "pubsub.go",
+        "owner": "PubSub",
+        "name": "SubOnceEach",
+        "role": "method",
+        "line": 61,
+        "column": 1,
+        "end": 63,
+        "endColumn": 2
+      },
+      {
+        "file": "pubsub.go",
+        "owner": "PubSub",
+        "name": "AddSub",
+        "role": "method",
+        "line": 72,
+        "column": 1,
+        "end": 74,
+        "endColumn": 2
+      },
+      {
+        "file": "pubsub.go",
+        "owner": "PubSub",
+        "name": "AddSubOnceEach",
+        "role": "method",
+        "line": 78,
+        "column": 1,
+        "end": 80,
+        "endColumn": 2
+      },
+      {
+        "file": "pubsub.go",
+        "owner": "PubSub",
+        "name": "Pub",
+        "role": "method",
+        "line": 83,
+        "column": 1,
+        "end": 85,
+        "endColumn": 2
+      },
+      {
+        "file": "pubsub.go",
+        "owner": "PubSub",
+        "name": "TryPub",
+        "role": "method",
+        "line": 89,
+        "column": 1,
+        "end": 91,
+        "endColumn": 2
+      },
+      {
+        "file": "pubsub.go",
+        "owner": "PubSub",
+        "name": "Unsub",
+        "role": "method",
+        "line": 99,
+        "column": 1,
+        "end": 106,
+        "endColumn": 2
+      },
+      {
+        "file": "pubsub.go",
+        "owner": "PubSub",
+        "name": "Close",
+        "role": "method",
+        "line": 111,
+        "column": 1,
+        "end": 113,
+        "endColumn": 2
+      },
+      {
+        "file": "pubsub.go",
+        "owner": "PubSub",
+        "name": "Shutdown",
+        "role": "method",
+        "line": 116,
+        "column": 1,
+        "end": 118,
+        "endColumn": 2
+      }
+    ]
+  },
+  {
+    "repo": "natefinch/lumberjack",
+    "rev": "4cb27fcfbb0f35cb48c542c5ea80b7c1d18933d0",
+    "cohort": "unseen",
+    "lang": "go",
+    "sites": [
+      {
+        "file": "lumberjack.go",
+        "owner": "Logger",
+        "name": "Write",
+        "role": "method",
+        "line": 135,
+        "column": 1,
+        "end": 162,
+        "endColumn": 2
+      },
+      {
+        "file": "lumberjack.go",
+        "owner": "Logger",
+        "name": "Close",
+        "role": "method",
+        "line": 165,
+        "column": 1,
+        "end": 169,
+        "endColumn": 2
+      },
+      {
+        "file": "lumberjack.go",
+        "owner": "Logger",
+        "name": "Rotate",
+        "role": "method",
+        "line": 186,
+        "column": 1,
+        "end": 190,
+        "endColumn": 2
+      }
+    ]
+  },
+  {
+    "repo": "square/tape",
+    "rev": "445cd3fd0a7b3ec48c9ea3e0e86663fe6d3735d8",
+    "cohort": "unseen",
+    "lang": "java",
+    "sites": [
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "QueueFile",
+        "name": "add",
+        "role": "method",
+        "line": 361,
+        "column": 3,
+        "end": 363,
+        "endColumn": 4
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "QueueFile",
+        "name": "add",
+        "role": "method",
+        "line": 374,
+        "column": 3,
+        "end": 405,
+        "endColumn": 4
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "QueueFile",
+        "name": "isEmpty",
+        "role": "method",
+        "line": 428,
+        "column": 3,
+        "end": 430,
+        "endColumn": 4
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "QueueFile",
+        "name": "peek",
+        "role": "method",
+        "line": 491,
+        "column": 3,
+        "end": 498,
+        "endColumn": 4
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "QueueFile",
+        "name": "iterator",
+        "role": "method",
+        "line": 510,
+        "column": 3,
+        "end": 512,
+        "endColumn": 4
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "QueueFile",
+        "name": "size",
+        "role": "method",
+        "line": 585,
+        "column": 3,
+        "end": 587,
+        "endColumn": 4
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "QueueFile",
+        "name": "remove",
+        "role": "method",
+        "line": 594,
+        "column": 3,
+        "end": 596,
+        "endColumn": 4
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "QueueFile",
+        "name": "remove",
+        "role": "method",
+        "line": 603,
+        "column": 3,
+        "end": 644,
+        "endColumn": 4
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "QueueFile",
+        "name": "clear",
+        "role": "method",
+        "line": 647,
+        "column": 3,
+        "end": 665,
+        "endColumn": 4
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "QueueFile",
+        "name": "file",
+        "role": "method",
+        "line": 668,
+        "column": 3,
+        "end": 670,
+        "endColumn": 4
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "QueueFile",
+        "name": "close",
+        "role": "method",
+        "line": 672,
+        "column": 3,
+        "end": 675,
+        "endColumn": 4
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "QueueFile",
+        "name": "toString",
+        "role": "method",
+        "line": 677,
+        "column": 3,
+        "end": 687,
+        "endColumn": 4
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "Builder",
+        "name": "Builder",
+        "role": "constructor",
+        "line": 728,
+        "column": 5,
+        "end": 733,
+        "endColumn": 6
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "Builder",
+        "name": "zero",
+        "role": "method",
+        "line": 736,
+        "column": 5,
+        "end": 739,
+        "endColumn": 6
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "Builder",
+        "name": "forceLegacy",
+        "role": "method",
+        "line": 742,
+        "column": 5,
+        "end": 745,
+        "endColumn": 6
+      },
+      {
+        "file": "tape/src/main/java/com/squareup/tape2/QueueFile.java",
+        "owner": "Builder",
+        "name": "build",
+        "role": "method",
+        "line": 751,
+        "column": 5,
+        "end": 762,
+        "endColumn": 6
+      }
+    ]
+  },
+  {
+    "repo": "BlueRaja/High-Speed-Priority-Queue-for-C-Sharp",
+    "rev": "33f4fd3fcc69a30edf9dc61021efcdb7f0f2c850",
+    "cohort": "unseen",
+    "lang": "cs",
+    "sites": [
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "GenericPriorityQueue",
+        "role": "constructor",
+        "line": 25,
+        "column": 9,
+        "end": 25,
+        "endColumn": 100
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "GenericPriorityQueue",
+        "role": "constructor",
+        "line": 32,
+        "column": 9,
+        "end": 32,
+        "endColumn": 120
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "GenericPriorityQueue",
+        "role": "constructor",
+        "line": 39,
+        "column": 9,
+        "end": 52,
+        "endColumn": 10
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "Count",
+        "role": "getter",
+        "line": 60,
+        "column": 13,
+        "end": 63,
+        "endColumn": 14
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "MaxSize",
+        "role": "getter",
+        "line": 72,
+        "column": 13,
+        "end": 75,
+        "endColumn": 14
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "Clear",
+        "role": "method",
+        "line": 82,
+        "column": 1,
+        "end": 89,
+        "endColumn": 10
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "Contains",
+        "role": "method",
+        "line": 96,
+        "column": 1,
+        "end": 117,
+        "endColumn": 10
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "Enqueue",
+        "role": "method",
+        "line": 126,
+        "column": 1,
+        "end": 157,
+        "endColumn": 10
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "Dequeue",
+        "role": "method",
+        "line": 356,
+        "column": 1,
+        "end": 393,
+        "endColumn": 10
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "Resize",
+        "role": "method",
+        "line": 400,
+        "column": 9,
+        "end": 418,
+        "endColumn": 10
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "First",
+        "role": "getter",
+        "line": 427,
+        "column": 13,
+        "end": 437,
+        "endColumn": 14
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "UpdatePriority",
+        "role": "method",
+        "line": 446,
+        "column": 1,
+        "end": 468,
+        "endColumn": 10
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "Remove",
+        "role": "method",
+        "line": 494,
+        "column": 1,
+        "end": 531,
+        "endColumn": 10
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "ResetNode",
+        "role": "method",
+        "line": 537,
+        "column": 1,
+        "end": 560,
+        "endColumn": 10
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "GetEnumerator",
+        "role": "method",
+        "line": 563,
+        "column": 9,
+        "end": 572,
+        "endColumn": 10
+      },
+      {
+        "file": "Priority Queue/GenericPriorityQueue.cs",
+        "owner": "GenericPriorityQueue",
+        "name": "IsValidQueue",
+        "role": "method",
+        "line": 583,
+        "column": 9,
+        "end": 599,
+        "endColumn": 10
+      }
+    ]
+  }
+]

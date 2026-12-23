@@ -1,0 +1,2178 @@
+[
+  {
+    "repo": "msiemens/tinydb",
+    "rev": "10644a0e07ad180c5b756aba272ee6b0dbd12df8",
+    "rows": [
+      {
+        "site": 0,
+        "resource": "json",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "tinydb/storages.py",
+            "line": 84,
+            "end": 84
+          },
+          {
+            "file": "tinydb/storages.py",
+            "line": 101,
+            "end": 101
+          },
+          {
+            "file": "tinydb/storages.py",
+            "line": 112,
+            "end": 116
+          },
+          {
+            "file": "tinydb/storages.py",
+            "line": 23,
+            "end": 28
+          },
+          {
+            "file": "tinydb/storages.py",
+            "line": 32,
+            "end": 33
+          }
+        ],
+        "reason": "可写模式会调用 touch，追加打开可创建缺失的文件。最终打开若使用 w 还可能截断。显式检查针对父目录，申请读权限没有读取 JSON。"
+      },
+      {
+        "site": 1,
+        "resource": "json",
+        "read": "no",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "tinydb/storages.py",
+            "line": 118,
+            "end": 119
+          }
+        ],
+        "reason": "仅关闭已打开的文件，关闭时可能发生的缓冲冲刷不另计为业务写入。"
+      },
+      {
+        "site": 2,
+        "resource": "json",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "tinydb/storages.py",
+            "line": 124,
+            "end": 127
+          },
+          {
+            "file": "tinydb/storages.py",
+            "line": 133,
+            "end": 136
+          }
+        ],
+        "reason": "检查文件长度。对非空文件回到开头，json.load 从同一文件读取数据。移动游标没有改变文件内容。"
+      },
+      {
+        "site": 3,
+        "resource": "json",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "tinydb/storages.py",
+            "line": 140,
+            "end": 143
+          },
+          {
+            "file": "tinydb/storages.py",
+            "line": 146,
+            "end": 149
+          },
+          {
+            "file": "tinydb/storages.py",
+            "line": 152,
+            "end": 157
+          }
+        ],
+        "reason": "从入参序列化。在可写模式且序列化成功时，写入后同步并截断尾部。回到文件起点没有取旧值。"
+      },
+      {
+        "site": 4,
+        "resource": "memory",
+        "read": "no",
+        "write": "no",
+        "initializes": true,
+        "evidence": [
+          {
+            "file": "tinydb/storages.py",
+            "line": 165,
+            "end": 165
+          },
+          {
+            "file": "tinydb/storages.py",
+            "line": 170,
+            "end": 171
+          }
+        ],
+        "reason": "在新实例上以 None 建立空槽，无旧值读取或共享数据替换。"
+      },
+      {
+        "site": 5,
+        "resource": "memory",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "tinydb/storages.py",
+            "line": 173,
+            "end": 174
+          }
+        ],
+        "reason": "返回接收者当前保存的对象。调用者之后对返回对象的操作不归入此入口。"
+      },
+      {
+        "site": 6,
+        "resource": "memory",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "tinydb/storages.py",
+            "line": 176,
+            "end": 177
+          }
+        ],
+        "reason": "用参数直接替换实例属性，没有先取原值。"
+      }
+    ]
+  },
+  {
+    "repo": "typicode/lowdb",
+    "rev": "31458f3173f133d153afc5a8dfb5a76eaa1c7b66",
+    "rows": [
+      {
+        "site": 0,
+        "resource": "memory",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/adapters/Memory.ts",
+            "line": 6,
+            "end": 8
+          }
+        ],
+        "reason": "求值 Promise.resolve 的实参时立即读取异步适配器的私有值，没有修改该槽。"
+      },
+      {
+        "site": 1,
+        "resource": "memory",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "src/adapters/Memory.ts",
+            "line": 10,
+            "end": 13
+          }
+        ],
+        "reason": "返回已解决的 Promise 前即用入参覆盖本实例私有值，无旧值查询。"
+      },
+      {
+        "site": 2,
+        "resource": "memory-sync",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/adapters/Memory.ts",
+            "line": 19,
+            "end": 21
+          }
+        ],
+        "reason": "取同步实例私有值参与逻辑或，假值回退到 null，未重写该槽。"
+      },
+      {
+        "site": 3,
+        "resource": "memory-sync",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "src/adapters/Memory.ts",
+            "line": 23,
+            "end": 25
+          }
+        ],
+        "reason": "直接把参数保存到同步实例私有槽，不读取旧值。"
+      },
+      {
+        "site": 4,
+        "resource": "target",
+        "read": "unknown",
+        "write": "unknown",
+        "evidence": [
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 20,
+            "end": 24
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 13,
+            "end": 16
+          }
+        ],
+        "reason": "构造 TextFile 时将正式路径交给外部 steno 的 Writer 构造器。切片缺少其实现，保存转换器不能消除文件读写的不确定性。"
+      },
+      {
+        "site": 5,
+        "resource": "target",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 21,
+            "end": 22
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 26,
+            "end": 33
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 2,
+            "end": 2
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 14,
+            "end": 14
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 21,
+            "end": 27
+          }
+        ],
+        "reason": "构造时绑定的 TextFile 调用 Node 的 readFile，等待正式文件内容或处理不存在错误。解析只处理取得的字符串，不调用外部写入器。"
+      },
+      {
+        "site": 6,
+        "resource": "target",
+        "read": "unknown",
+        "write": "unknown",
+        "evidence": [
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 21,
+            "end": 23
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 35,
+            "end": 37
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 13,
+            "end": 16
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 33,
+            "end": 35
+          }
+        ],
+        "reason": "序列化后委托 TextFile，再调用接收过正式路径的外部 Writer。只有方法名和返回的 Promise，无法确定会否读或修改文件及完成时机。"
+      },
+      {
+        "site": 7,
+        "resource": "target-sync",
+        "read": "no",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 54,
+            "end": 58
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 42,
+            "end": 46
+          }
+        ],
+        "reason": "构造 TextFileSync 并保存转换函数。下层只保存正式路径并计算临时文件名，没有文件操作。"
+      },
+      {
+        "site": 8,
+        "resource": "target-sync",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 55,
+            "end": 56
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 60,
+            "end": 67
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 1,
+            "end": 1
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 43,
+            "end": 43
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 51,
+            "end": 57
+          }
+        ],
+        "reason": "经同步适配器对正式文件调用 readFileSync，文件缺失时可返回 null。对返回内容的解析不写文件。"
+      },
+      {
+        "site": 9,
+        "resource": "target-sync",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 55,
+            "end": 57
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 69,
+            "end": 71
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 1,
+            "end": 1
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 43,
+            "end": 45
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 63,
+            "end": 66
+          }
+        ],
+        "reason": "先转换输入并写临时文件，再由 renameSync 以正式路径为目的地发布。成功时替换或创建正式文件，没有读取旧目标。"
+      },
+      {
+        "site": 10,
+        "resource": "target",
+        "read": "unknown",
+        "write": "unknown",
+        "evidence": [
+          {
+            "file": "src/adapters/node/JSONFile.ts",
+            "line": 3,
+            "end": 11
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 20,
+            "end": 24
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 13,
+            "end": 16
+          }
+        ],
+        "reason": "父类根据路径构造 TextFile，继而执行外部 Writer 构造。仅配置 JSON 转换器，关键依赖的文件读写仍无实现可查。"
+      },
+      {
+        "site": 11,
+        "resource": "target-sync",
+        "read": "no",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/adapters/node/JSONFile.ts",
+            "line": 3,
+            "end": 3
+          },
+          {
+            "file": "src/adapters/node/JSONFile.ts",
+            "line": 14,
+            "end": 20
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "src/adapters/node/DataFile.ts",
+            "line": 54,
+            "end": 58
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 42,
+            "end": 46
+          }
+        ],
+        "reason": "向同步父类提供路径及 JSON 转换函数，TextFileSync 仅记录路径并生成临时名称。构造链没有文件操作。"
+      },
+      {
+        "site": 12,
+        "resource": "target",
+        "read": "unknown",
+        "write": "unknown",
+        "evidence": [
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 13,
+            "end": 16
+          }
+        ],
+        "reason": "保存路径本身没有文件效果。外部 Writer 构造器同时获得此路径，实现不在清单内，无法确认或排除任何一个方向。"
+      },
+      {
+        "site": 13,
+        "resource": "target",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 2,
+            "end": 2
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 14,
+            "end": 14
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 18,
+            "end": 31
+          }
+        ],
+        "reason": "await 等待 Node 异步读取正式文件，ENOENT 分支返回 null。此方法没有调用 Writer 或更改文件。"
+      },
+      {
+        "site": 14,
+        "resource": "target",
+        "read": "unknown",
+        "write": "unknown",
+        "evidence": [
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 13,
+            "end": 16
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 33,
+            "end": 35
+          }
+        ],
+        "reason": "调用外部 Writer 的方法并返回 Promise。已知绑定了路径，缺少该方法的实现，无法从名字推出文件读写或完成时间。"
+      },
+      {
+        "site": 15,
+        "resource": "target-sync",
+        "read": "no",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 3,
+            "end": 3
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 42,
+            "end": 46
+          }
+        ],
+        "reason": "只记录正式路径，并通过纯路径运算生成临时路径。此时没有建文件或读取文件。"
+      },
+      {
+        "site": 16,
+        "resource": "target-sync",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 1,
+            "end": 1
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 43,
+            "end": 43
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 51,
+            "end": 57
+          }
+        ],
+        "reason": "标准库按正式路径读取文本，缺失时可返回 null，全程无修改。"
+      },
+      {
+        "site": 17,
+        "resource": "target-sync",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 1,
+            "end": 1
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 43,
+            "end": 45
+          },
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 63,
+            "end": 66
+          }
+        ],
+        "reason": "writeFileSync 先写入范围外的临时文件。renameSync 成功才把内容发布到正式路径，未显式查询或读取旧目标。"
+      }
+    ]
+  },
+  {
+    "repo": "peterbourgon/diskv",
+    "rev": "2566386005f64f58f34e1ff32907800a64537e6a",
+    "rows": [
+      {
+        "site": 0,
+        "resource": "keyspace",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 104,
+            "end": 107
+          },
+          {
+            "file": "diskv.go",
+            "line": 131,
+            "end": 139
+          },
+          {
+            "file": "diskv.go",
+            "line": 555,
+            "end": 557
+          },
+          {
+            "file": "diskv.go",
+            "line": 563,
+            "end": 577
+          },
+          {
+            "file": "diskv.go",
+            "line": 581,
+            "end": 585
+          },
+          {
+            "file": "diskv.go",
+            "line": 587,
+            "end": 589
+          },
+          {
+            "file": "diskv.go",
+            "line": 592,
+            "end": 607
+          },
+          {
+            "file": "index.go",
+            "line": 42,
+            "end": 47
+          },
+          {
+            "file": "index.go",
+            "line": 109,
+            "end": 114
+          }
+        ],
+        "reason": "当 Index 和 IndexLess 均已提供，初始化索引时先求值 Keys(nil)，由单独的 goroutine 遍历根目录并发送键。内置 BTreeIndex 会消费通道。修改索引不修改键空间。"
+      },
+      {
+        "site": 0,
+        "resource": "cache",
+        "read": "no",
+        "write": "no",
+        "initializes": true,
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 131,
+            "end": 141
+          },
+          {
+            "file": "diskv.go",
+            "line": 555,
+            "end": 557
+          },
+          {
+            "file": "diskv.go",
+            "line": 563,
+            "end": 576
+          },
+          {
+            "file": "diskv.go",
+            "line": 597,
+            "end": 607
+          }
+        ],
+        "reason": "新建实例时分配空映射。可选的索引初始化从磁盘枚举键，不查询或填充实例缓存。"
+      },
+      {
+        "site": 1,
+        "resource": "keyspace",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 155,
+            "end": 157
+          },
+          {
+            "file": "diskv.go",
+            "line": 175,
+            "end": 180
+          },
+          {
+            "file": "diskv.go",
+            "line": 182,
+            "end": 191
+          },
+          {
+            "file": "diskv.go",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "diskv.go",
+            "line": 228,
+            "end": 234
+          },
+          {
+            "file": "diskv.go",
+            "line": 621,
+            "end": 623
+          },
+          {
+            "file": "diskv.go",
+            "line": 201,
+            "end": 206
+          },
+          {
+            "file": "diskv.go",
+            "line": 219,
+            "end": 220
+          },
+          {
+            "file": "diskv.go",
+            "line": 238,
+            "end": 240
+          },
+          {
+            "file": "diskv.go",
+            "line": 248,
+            "end": 248
+          },
+          {
+            "file": "diskv.go",
+            "line": 272,
+            "end": 278
+          },
+          {
+            "file": "diskv.go",
+            "line": 615,
+            "end": 617
+          },
+          {
+            "file": "diskv.go",
+            "line": 626,
+            "end": 628
+          }
+        ],
+        "reason": "把传入字节包装为读取器后调用 WriteStream。有效路径下可建立目录、创建或截断键文件并复制输入。配置临时目录时以重命名发布。没有显式读取旧键或检查目标存在性。"
+      },
+      {
+        "site": 1,
+        "resource": "cache",
+        "read": "yes",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 155,
+            "end": 157
+          },
+          {
+            "file": "diskv.go",
+            "line": 175,
+            "end": 180
+          },
+          {
+            "file": "diskv.go",
+            "line": 182,
+            "end": 191
+          },
+          {
+            "file": "diskv.go",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "diskv.go",
+            "line": 272,
+            "end": 278
+          },
+          {
+            "file": "diskv.go",
+            "line": 284,
+            "end": 284
+          },
+          {
+            "file": "diskv.go",
+            "line": 658,
+            "end": 662
+          },
+          {
+            "file": "diskv.go",
+            "line": 664,
+            "end": 667
+          }
+        ],
+        "reason": "把传入字节包装为读取器后调用 WriteStream。写入成功后按原键查缓存，命中时删除旧项。即使不把新值缓存起来，也可能改变已有映射。"
+      },
+      {
+        "site": 2,
+        "resource": "keyspace",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 160,
+            "end": 162
+          },
+          {
+            "file": "diskv.go",
+            "line": 155,
+            "end": 157
+          },
+          {
+            "file": "diskv.go",
+            "line": 175,
+            "end": 180
+          },
+          {
+            "file": "diskv.go",
+            "line": 182,
+            "end": 191
+          },
+          {
+            "file": "diskv.go",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "diskv.go",
+            "line": 228,
+            "end": 234
+          },
+          {
+            "file": "diskv.go",
+            "line": 621,
+            "end": 623
+          },
+          {
+            "file": "diskv.go",
+            "line": 201,
+            "end": 206
+          },
+          {
+            "file": "diskv.go",
+            "line": 219,
+            "end": 220
+          },
+          {
+            "file": "diskv.go",
+            "line": 238,
+            "end": 240
+          },
+          {
+            "file": "diskv.go",
+            "line": 248,
+            "end": 248
+          },
+          {
+            "file": "diskv.go",
+            "line": 272,
+            "end": 278
+          },
+          {
+            "file": "diskv.go",
+            "line": 615,
+            "end": 617
+          },
+          {
+            "file": "diskv.go",
+            "line": 626,
+            "end": 628
+          }
+        ],
+        "reason": "把字符串转为字节，经 Write 调用 WriteStream。有效路径下可建立目录、创建或截断键文件并复制输入。配置临时目录时以重命名发布。没有显式读取旧键或检查目标存在性。"
+      },
+      {
+        "site": 2,
+        "resource": "cache",
+        "read": "yes",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 160,
+            "end": 162
+          },
+          {
+            "file": "diskv.go",
+            "line": 155,
+            "end": 157
+          },
+          {
+            "file": "diskv.go",
+            "line": 175,
+            "end": 180
+          },
+          {
+            "file": "diskv.go",
+            "line": 182,
+            "end": 191
+          },
+          {
+            "file": "diskv.go",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "diskv.go",
+            "line": 272,
+            "end": 278
+          },
+          {
+            "file": "diskv.go",
+            "line": 284,
+            "end": 284
+          },
+          {
+            "file": "diskv.go",
+            "line": 658,
+            "end": 662
+          },
+          {
+            "file": "diskv.go",
+            "line": 664,
+            "end": 667
+          }
+        ],
+        "reason": "把字符串转为字节，经 Write 调用 WriteStream。写入成功后按原键查缓存，命中时删除旧项。即使不把新值缓存起来，也可能改变已有映射。"
+      },
+      {
+        "site": 3,
+        "resource": "keyspace",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 175,
+            "end": 180
+          },
+          {
+            "file": "diskv.go",
+            "line": 182,
+            "end": 191
+          },
+          {
+            "file": "diskv.go",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "diskv.go",
+            "line": 228,
+            "end": 234
+          },
+          {
+            "file": "diskv.go",
+            "line": 621,
+            "end": 623
+          },
+          {
+            "file": "diskv.go",
+            "line": 201,
+            "end": 206
+          },
+          {
+            "file": "diskv.go",
+            "line": 219,
+            "end": 220
+          },
+          {
+            "file": "diskv.go",
+            "line": 238,
+            "end": 240
+          },
+          {
+            "file": "diskv.go",
+            "line": 248,
+            "end": 248
+          },
+          {
+            "file": "diskv.go",
+            "line": 272,
+            "end": 278
+          },
+          {
+            "file": "diskv.go",
+            "line": 615,
+            "end": 617
+          },
+          {
+            "file": "diskv.go",
+            "line": 626,
+            "end": 628
+          }
+        ],
+        "reason": "校验键并进入加锁的写入辅助函数。有效路径下可建立目录、创建或截断键文件并复制输入。配置临时目录时以重命名发布。没有显式读取旧键或检查目标存在性。"
+      },
+      {
+        "site": 3,
+        "resource": "cache",
+        "read": "yes",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 175,
+            "end": 180
+          },
+          {
+            "file": "diskv.go",
+            "line": 182,
+            "end": 191
+          },
+          {
+            "file": "diskv.go",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "diskv.go",
+            "line": 272,
+            "end": 278
+          },
+          {
+            "file": "diskv.go",
+            "line": 284,
+            "end": 284
+          },
+          {
+            "file": "diskv.go",
+            "line": 658,
+            "end": 662
+          },
+          {
+            "file": "diskv.go",
+            "line": 664,
+            "end": 667
+          }
+        ],
+        "reason": "校验键并进入加锁的写入辅助函数。写入成功后按原键查缓存，命中时删除旧项。即使不把新值缓存起来，也可能改变已有映射。"
+      },
+      {
+        "site": 4,
+        "resource": "keyspace",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 292,
+            "end": 303
+          },
+          {
+            "file": "diskv.go",
+            "line": 308,
+            "end": 319
+          },
+          {
+            "file": "diskv.go",
+            "line": 322,
+            "end": 330
+          },
+          {
+            "file": "diskv.go",
+            "line": 228,
+            "end": 234
+          },
+          {
+            "file": "diskv.go",
+            "line": 621,
+            "end": 623
+          },
+          {
+            "file": "diskv.go",
+            "line": 201,
+            "end": 206
+          },
+          {
+            "file": "diskv.go",
+            "line": 219,
+            "end": 220
+          },
+          {
+            "file": "diskv.go",
+            "line": 238,
+            "end": 240
+          },
+          {
+            "file": "diskv.go",
+            "line": 248,
+            "end": 248
+          },
+          {
+            "file": "diskv.go",
+            "line": 272,
+            "end": 278
+          },
+          {
+            "file": "diskv.go",
+            "line": 615,
+            "end": 617
+          },
+          {
+            "file": "diskv.go",
+            "line": 626,
+            "end": 628
+          }
+        ],
+        "reason": "检查和读取的是外部源。目标可先建立目录，移动成功时直接重命名到键文件。复制模式或跨设备回退则进入写流，均未显式读取旧目标。"
+      },
+      {
+        "site": 4,
+        "resource": "cache",
+        "read": "yes",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 303,
+            "end": 303
+          },
+          {
+            "file": "diskv.go",
+            "line": 312,
+            "end": 319
+          },
+          {
+            "file": "diskv.go",
+            "line": 322,
+            "end": 327
+          },
+          {
+            "file": "diskv.go",
+            "line": 284,
+            "end": 284
+          },
+          {
+            "file": "diskv.go",
+            "line": 658,
+            "end": 662
+          },
+          {
+            "file": "diskv.go",
+            "line": 664,
+            "end": 667
+          }
+        ],
+        "reason": "移动成功直接使目标键的缓存失效，复制成功则经写流走同一失效逻辑。检查映射，存在时删除。"
+      },
+      {
+        "site": 5,
+        "resource": "keyspace",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 338,
+            "end": 345
+          },
+          {
+            "file": "diskv.go",
+            "line": 364,
+            "end": 377
+          },
+          {
+            "file": "diskv.go",
+            "line": 386,
+            "end": 386
+          },
+          {
+            "file": "diskv.go",
+            "line": 393,
+            "end": 404
+          },
+          {
+            "file": "diskv.go",
+            "line": 615,
+            "end": 617
+          },
+          {
+            "file": "diskv.go",
+            "line": 626,
+            "end": 628
+          },
+          {
+            "file": "diskv.go",
+            "line": 409,
+            "end": 418
+          },
+          {
+            "file": "diskv.go",
+            "line": 424,
+            "end": 424
+          },
+          {
+            "file": "diskv.go",
+            "line": 433,
+            "end": 435
+          },
+          {
+            "file": "diskv.go",
+            "line": 465,
+            "end": 466
+          }
+        ],
+        "reason": "Read 以 direct=false 取得流并用 ReadAll 消费。缓存未命中时检查键文件、打开并读取，命中可跳过磁盘。填充缓存不写回键文件。"
+      },
+      {
+        "site": 5,
+        "resource": "cache",
+        "read": "yes",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 338,
+            "end": 345
+          },
+          {
+            "file": "diskv.go",
+            "line": 364,
+            "end": 377
+          },
+          {
+            "file": "diskv.go",
+            "line": 386,
+            "end": 386
+          },
+          {
+            "file": "diskv.go",
+            "line": 409,
+            "end": 416
+          },
+          {
+            "file": "diskv.go",
+            "line": 424,
+            "end": 424
+          },
+          {
+            "file": "diskv.go",
+            "line": 455,
+            "end": 461
+          },
+          {
+            "file": "diskv.go",
+            "line": 465,
+            "end": 474
+          },
+          {
+            "file": "diskv.go",
+            "line": 652,
+            "end": 656
+          },
+          {
+            "file": "diskv.go",
+            "line": 632,
+            "end": 639
+          },
+          {
+            "file": "diskv.go",
+            "line": 646,
+            "end": 648
+          },
+          {
+            "file": "diskv.go",
+            "line": 700,
+            "end": 713
+          },
+          {
+            "file": "diskv.go",
+            "line": 658,
+            "end": 662
+          },
+          {
+            "file": "diskv.go",
+            "line": 664,
+            "end": 667
+          }
+        ],
+        "reason": "Read 以 direct=false 取得流并用 ReadAll 消费。先查缓存，未命中且启用缓存时可通过 siphon 读到 EOF。数据大小允许时将缓冲值填入映射，必要时还会淘汰旧项。"
+      },
+      {
+        "site": 6,
+        "resource": "keyspace",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 349,
+            "end": 352
+          },
+          {
+            "file": "diskv.go",
+            "line": 338,
+            "end": 345
+          },
+          {
+            "file": "diskv.go",
+            "line": 364,
+            "end": 377
+          },
+          {
+            "file": "diskv.go",
+            "line": 386,
+            "end": 386
+          },
+          {
+            "file": "diskv.go",
+            "line": 393,
+            "end": 404
+          },
+          {
+            "file": "diskv.go",
+            "line": 615,
+            "end": 617
+          },
+          {
+            "file": "diskv.go",
+            "line": 626,
+            "end": 628
+          },
+          {
+            "file": "diskv.go",
+            "line": 409,
+            "end": 418
+          },
+          {
+            "file": "diskv.go",
+            "line": 424,
+            "end": 424
+          },
+          {
+            "file": "diskv.go",
+            "line": 433,
+            "end": 435
+          },
+          {
+            "file": "diskv.go",
+            "line": 465,
+            "end": 466
+          }
+        ],
+        "reason": "ReadString 调用 Read，后者以 direct=false 取得流并用 ReadAll 消费。缓存未命中时检查键文件、打开并读取，命中可跳过磁盘。填充缓存不写回键文件。"
+      },
+      {
+        "site": 6,
+        "resource": "cache",
+        "read": "yes",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 349,
+            "end": 352
+          },
+          {
+            "file": "diskv.go",
+            "line": 338,
+            "end": 345
+          },
+          {
+            "file": "diskv.go",
+            "line": 364,
+            "end": 377
+          },
+          {
+            "file": "diskv.go",
+            "line": 386,
+            "end": 386
+          },
+          {
+            "file": "diskv.go",
+            "line": 409,
+            "end": 416
+          },
+          {
+            "file": "diskv.go",
+            "line": 424,
+            "end": 424
+          },
+          {
+            "file": "diskv.go",
+            "line": 455,
+            "end": 461
+          },
+          {
+            "file": "diskv.go",
+            "line": 465,
+            "end": 474
+          },
+          {
+            "file": "diskv.go",
+            "line": 652,
+            "end": 656
+          },
+          {
+            "file": "diskv.go",
+            "line": 632,
+            "end": 639
+          },
+          {
+            "file": "diskv.go",
+            "line": 646,
+            "end": 648
+          },
+          {
+            "file": "diskv.go",
+            "line": 700,
+            "end": 713
+          },
+          {
+            "file": "diskv.go",
+            "line": 658,
+            "end": 662
+          },
+          {
+            "file": "diskv.go",
+            "line": 664,
+            "end": 667
+          }
+        ],
+        "reason": "ReadString 调用 Read，后者以 direct=false 取得流并用 ReadAll 消费。先查缓存，未命中且启用缓存时可通过 siphon 读到 EOF。数据大小允许时将缓冲值填入映射，必要时还会淘汰旧项。"
+      },
+      {
+        "site": 7,
+        "resource": "keyspace",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 364,
+            "end": 377
+          },
+          {
+            "file": "diskv.go",
+            "line": 386,
+            "end": 386
+          },
+          {
+            "file": "diskv.go",
+            "line": 393,
+            "end": 404
+          },
+          {
+            "file": "diskv.go",
+            "line": 615,
+            "end": 617
+          },
+          {
+            "file": "diskv.go",
+            "line": 626,
+            "end": 628
+          },
+          {
+            "file": "diskv.go",
+            "line": 409,
+            "end": 418
+          },
+          {
+            "file": "diskv.go",
+            "line": 424,
+            "end": 424
+          },
+          {
+            "file": "diskv.go",
+            "line": 433,
+            "end": 435
+          },
+          {
+            "file": "diskv.go",
+            "line": 465,
+            "end": 466
+          }
+        ],
+        "reason": "缓存未命中或要求直接访问时检查键文件并打开，返回可读流。内容可由调用者稍后消费，缓存命中且未要求直接读时可跳过磁盘。没有写入键文件。"
+      },
+      {
+        "site": 7,
+        "resource": "cache",
+        "read": "yes",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 364,
+            "end": 377
+          },
+          {
+            "file": "diskv.go",
+            "line": 386,
+            "end": 386
+          },
+          {
+            "file": "diskv.go",
+            "line": 409,
+            "end": 416
+          },
+          {
+            "file": "diskv.go",
+            "line": 424,
+            "end": 424
+          },
+          {
+            "file": "diskv.go",
+            "line": 455,
+            "end": 461
+          },
+          {
+            "file": "diskv.go",
+            "line": 465,
+            "end": 474
+          },
+          {
+            "file": "diskv.go",
+            "line": 652,
+            "end": 656
+          },
+          {
+            "file": "diskv.go",
+            "line": 632,
+            "end": 639
+          },
+          {
+            "file": "diskv.go",
+            "line": 646,
+            "end": 648
+          },
+          {
+            "file": "diskv.go",
+            "line": 700,
+            "end": 713
+          },
+          {
+            "file": "diskv.go",
+            "line": 658,
+            "end": 662
+          },
+          {
+            "file": "diskv.go",
+            "line": 664,
+            "end": 667
+          },
+          {
+            "file": "diskv.go",
+            "line": 379,
+            "end": 383
+          }
+        ],
+        "reason": "先查映射。命中且 direct 为真时启动 goroutine 延后删除，返回时不保证完成。启用缓存且走磁盘分支时，流被消费至 EOF 后还可能填充或淘汰，取决于容量。"
+      },
+      {
+        "site": 8,
+        "resource": "keyspace",
+        "read": "yes",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 484,
+            "end": 485
+          },
+          {
+            "file": "diskv.go",
+            "line": 497,
+            "end": 507
+          },
+          {
+            "file": "diskv.go",
+            "line": 510,
+            "end": 512
+          },
+          {
+            "file": "diskv.go",
+            "line": 615,
+            "end": 617
+          },
+          {
+            "file": "diskv.go",
+            "line": 626,
+            "end": 628
+          },
+          {
+            "file": "diskv.go",
+            "line": 671,
+            "end": 677
+          },
+          {
+            "file": "diskv.go",
+            "line": 684,
+            "end": 692
+          }
+        ],
+        "reason": "先对键文件执行 Stat。目标存在且不是目录时可删除，成功后还会检查目录并清理空目录。索引变化单独排除。"
+      },
+      {
+        "site": 8,
+        "resource": "cache",
+        "read": "yes",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 484,
+            "end": 489
+          },
+          {
+            "file": "diskv.go",
+            "line": 658,
+            "end": 662
+          },
+          {
+            "file": "diskv.go",
+            "line": 664,
+            "end": 667
+          },
+          {
+            "file": "diskv.go",
+            "line": 497,
+            "end": 498
+          }
+        ],
+        "reason": "在文件检查之前先按键查映射，命中时删除旧值。因此即使磁盘删除失败也可能改变缓存。"
+      },
+      {
+        "site": 9,
+        "resource": "keyspace",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 519,
+            "end": 528
+          }
+        ],
+        "reason": "以根目录为目标执行 RemoveAll，可递归清空业务键空间。调用方未查询是否存在、取值或枚举，临时目录的清理排除。"
+      },
+      {
+        "site": 9,
+        "resource": "cache",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 519,
+            "end": 524
+          }
+        ],
+        "reason": "对既有实例直接换入空映射，旧缓存被整体清空。未取原映射中的键或值。计数清零单独排除。"
+      },
+      {
+        "site": 10,
+        "resource": "keyspace",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 531,
+            "end": 549
+          },
+          {
+            "file": "diskv.go",
+            "line": 615,
+            "end": 617
+          },
+          {
+            "file": "diskv.go",
+            "line": 626,
+            "end": 628
+          }
+        ],
+        "reason": "缓存未命中才对目标执行 Stat 并判断文件类型。只检查存在性，无创建或删除。"
+      },
+      {
+        "site": 10,
+        "resource": "cache",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 531,
+            "end": 549
+          }
+        ],
+        "reason": "对缓存映射检查键是否存在。未命中后只检查文件，没有填充缓存。"
+      },
+      {
+        "site": 11,
+        "resource": "keyspace",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 555,
+            "end": 557
+          },
+          {
+            "file": "diskv.go",
+            "line": 563,
+            "end": 577
+          },
+          {
+            "file": "diskv.go",
+            "line": 581,
+            "end": 585
+          },
+          {
+            "file": "diskv.go",
+            "line": 587,
+            "end": 589
+          },
+          {
+            "file": "diskv.go",
+            "line": 592,
+            "end": 607
+          }
+        ],
+        "reason": "以空前缀委托 KeysPrefix，独立 goroutine 从根目录 Walk 并送出键。调用返回通道不表示遍历结束，取消或出错可提前停止。无文件修改。"
+      },
+      {
+        "site": 11,
+        "resource": "cache",
+        "read": "no",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 555,
+            "end": 557
+          },
+          {
+            "file": "diskv.go",
+            "line": 563,
+            "end": 577
+          },
+          {
+            "file": "diskv.go",
+            "line": 581,
+            "end": 585
+          },
+          {
+            "file": "diskv.go",
+            "line": 587,
+            "end": 589
+          },
+          {
+            "file": "diskv.go",
+            "line": 592,
+            "end": 607
+          }
+        ],
+        "reason": "委托空前缀遍历，异步回调根据目录项生成键并通过通道发送，不查询或填充缓存映射。"
+      },
+      {
+        "site": 12,
+        "resource": "keyspace",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 563,
+            "end": 577
+          },
+          {
+            "file": "diskv.go",
+            "line": 581,
+            "end": 585
+          },
+          {
+            "file": "diskv.go",
+            "line": 587,
+            "end": 589
+          },
+          {
+            "file": "diskv.go",
+            "line": 592,
+            "end": 607
+          },
+          {
+            "file": "diskv.go",
+            "line": 615,
+            "end": 617
+          }
+        ],
+        "reason": "空前缀使用根目录，非空前缀可从子目录开始。goroutine 调用 Walk，逐项过滤并发送键，可能在返回通道后执行，也可能被取消。没有文件修改。"
+      },
+      {
+        "site": 12,
+        "resource": "cache",
+        "read": "no",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 563,
+            "end": 577
+          },
+          {
+            "file": "diskv.go",
+            "line": 581,
+            "end": 585
+          },
+          {
+            "file": "diskv.go",
+            "line": 587,
+            "end": 589
+          },
+          {
+            "file": "diskv.go",
+            "line": 592,
+            "end": 607
+          },
+          {
+            "file": "diskv.go",
+            "line": 615,
+            "end": 617
+          }
+        ],
+        "reason": "前缀定位、异步目录遍历和向通道发送经过过滤的键，均不访问实例的缓存映射。"
+      }
+    ]
+  },
+  {
+    "repo": "tkem/cachetools",
+    "rev": "ca7508fd56103a1b6d6f17c8e93e36c60b44ca25",
+    "rows": [
+      {
+        "site": 0,
+        "resource": "values",
+        "read": "no",
+        "write": "no",
+        "initializes": true,
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 47,
+            "end": 54
+          }
+        ],
+        "reason": "为新实例创建空业务字典，尚无旧数据可取或替换。可选的大小字典及两个容量字段不在资源范围。"
+      },
+      {
+        "site": 1,
+        "resource": "values",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 56,
+            "end": 62
+          }
+        ],
+        "reason": "repr 接收业务字典，生成包含现有条目的表示。其余格式化参数是类型与大小信息，不修改字典。"
+      },
+      {
+        "site": 2,
+        "resource": "values",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 64,
+            "end": 68
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 94,
+            "end": 95
+          }
+        ],
+        "reason": "用给定键从字典取值。缺失时由基类的 __missing__ 抛错，不回填。"
+      },
+      {
+        "site": 3,
+        "resource": "values",
+        "read": "yes",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 70,
+            "end": 78
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 82,
+            "end": 84
+          }
+        ],
+        "reason": "在大小许可的分支检查业务字典的成员关系，再按键插入或替换。可能触发腾出空间的操作，直接查询和赋值已足以证明两种效果。"
+      },
+      {
+        "site": 4,
+        "resource": "values",
+        "read": "no",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 86,
+            "end": 89
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 27,
+            "end": 37
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 45,
+            "end": 45
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 50,
+            "end": 52
+          }
+        ],
+        "reason": "从尺寸对象弹出的是大小信息。业务字典仅执行 del，未显式取得旧值或另做成员检查。合法的现有键可被删除。"
+      },
+      {
+        "site": 5,
+        "resource": "values",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 91,
+            "end": 92
+          }
+        ],
+        "reason": "直接用 in 查询业务字典的键，不改变内容。"
+      },
+      {
+        "site": 6,
+        "resource": "values",
+        "read": "no",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 94,
+            "end": 95
+          }
+        ],
+        "reason": "基类实现只以传入的键抛出异常。外层在调用它之前的取值不计为此入口自身的操作。"
+      },
+      {
+        "site": 7,
+        "resource": "values",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 97,
+            "end": 98
+          }
+        ],
+        "reason": "由业务字典创建键迭代器，键可在调用者随后推进迭代时被枚举，不修改字典。"
+      },
+      {
+        "site": 8,
+        "resource": "values",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 100,
+            "end": 101
+          }
+        ],
+        "reason": "len 直接作用于业务字典，读取当前条目数。这里未访问独立的大小计数属性，也未修改字典。"
+      },
+      {
+        "site": 9,
+        "resource": "values",
+        "read": "yes",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 103,
+            "end": 107
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 91,
+            "end": 92
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 64,
+            "end": 68
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 94,
+            "end": 95
+          }
+        ],
+        "reason": "in 分派到 __contains__，命中时下标分派到 __getitem__，未命中返回默认值。基类均未写入。"
+      },
+      {
+        "site": 10,
+        "resource": "values",
+        "read": "yes",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 109,
+            "end": 117
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 91,
+            "end": 92
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 64,
+            "end": 68
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 94,
+            "end": 95
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 86,
+            "end": 89
+          }
+        ],
+        "reason": "先经成员协议检查键。命中分支通过下标读值，再由删除协议删除该键。缺失时返回默认值或抛错。"
+      },
+      {
+        "site": 11,
+        "resource": "values",
+        "read": "yes",
+        "write": "yes",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 119,
+            "end": 124
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 91,
+            "end": 92
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 64,
+            "end": 68
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 94,
+            "end": 95
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 70,
+            "end": 78
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 82,
+            "end": 84
+          }
+        ],
+        "reason": "先经成员协议检查键，命中则通过下标读值。缺失且大小允许时由赋值协议写入默认值。"
+      },
+      {
+        "site": 12,
+        "resource": "values",
+        "read": "no",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 127,
+            "end": 129
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 52,
+            "end": 54
+          }
+        ],
+        "reason": "只返回容量上限，没有访问业务字典。"
+      },
+      {
+        "site": 13,
+        "resource": "values",
+        "read": "no",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 132,
+            "end": 134
+          },
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 52,
+            "end": 54
+          }
+        ],
+        "reason": "只返回单独维护的大小计数，没有从业务字典求值或修改条目。"
+      },
+      {
+        "site": 14,
+        "resource": "values",
+        "read": "no",
+        "write": "no",
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 136,
+            "end": 139
+          }
+        ],
+        "reason": "基类静态方法返回常量，不使用实例字典。"
+      }
+    ]
+  }
+]

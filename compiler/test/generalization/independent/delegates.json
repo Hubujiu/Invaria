@@ -1,0 +1,2130 @@
+[
+  {
+    "repo": "ramda/ramda",
+    "rev": "980b3bf7712adb8ad8b5d9b2c6aca525cb3cf143",
+    "rows": [
+      {
+        "site": 0,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "source/internal/_arrayReduce.js",
+            "line": 1,
+            "end": 9
+          },
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 18,
+            "end": 18
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 6,
+            "end": 7
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 8,
+            "end": 9
+          }
+        ],
+        "reason": "_reduce.js 第 18 行将 _arrayReduce 传给 arrayReduce。返回的 _reduce 闭包在类数组分支调用该参数。"
+      },
+      {
+        "site": 1,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "source/internal/_xArrayReduce.js",
+            "line": 1,
+            "end": 13
+          },
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 23,
+            "end": 23
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 6,
+            "end": 7
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 8,
+            "end": 9
+          }
+        ],
+        "reason": "_xReduce.js 第 23 行将 _xArrayReduce 传给 arrayReduce。返回的 _reduce 闭包在类数组分支调用该参数。"
+      },
+      {
+        "site": 2,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 14,
+            "end": 16
+          },
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 18,
+            "end": 18
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 6,
+            "end": 7
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 14,
+            "end": 15
+          }
+        ],
+        "reason": "_reduce.js 第 18 行将 _methodReduce 传给 methodReduce。返回的 _reduce 闭包在支持 fantasy-land/reduce 的分支调用该参数。"
+      },
+      {
+        "site": 3,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 19,
+            "end": 21
+          },
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 23,
+            "end": 23
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 6,
+            "end": 7
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 14,
+            "end": 15
+          }
+        ],
+        "reason": "_xReduce.js 第 23 行将 _xMethodReduce 传给 methodReduce。返回的 _reduce 闭包在支持 fantasy-land/reduce 的分支调用该参数。"
+      },
+      {
+        "site": 4,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 5,
+            "end": 12
+          },
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 18,
+            "end": 18
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 6,
+            "end": 7
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 17,
+            "end": 18
+          }
+        ],
+        "reason": "_reduce.js 第 18 行将 _iterableReduce 传给 iterableReduce。返回的 _reduce 闭包在可迭代对象分支调用该参数。"
+      },
+      {
+        "site": 5,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 6,
+            "end": 17
+          },
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 23,
+            "end": 23
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 6,
+            "end": 7
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 17,
+            "end": 18
+          }
+        ],
+        "reason": "_xReduce.js 第 23 行将 _xIterableReduce 传给 iterableReduce。返回的 _reduce 闭包在可迭代对象分支调用该参数。"
+      },
+      {
+        "site": 6,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 5,
+            "end": 12
+          },
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 18,
+            "end": 18
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 6,
+            "end": 7
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 20,
+            "end": 21
+          }
+        ],
+        "reason": "_reduce.js 第 18 行将 _iterableReduce 传给 iterableReduce。返回的 _reduce 闭包在带 next 方法的分支调用该参数。"
+      },
+      {
+        "site": 7,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 6,
+            "end": 17
+          },
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 23,
+            "end": 23
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 6,
+            "end": 7
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 20,
+            "end": 21
+          }
+        ],
+        "reason": "_xReduce.js 第 23 行将 _xIterableReduce 传给 iterableReduce。返回的 _reduce 闭包在带 next 方法的分支调用该参数。"
+      },
+      {
+        "site": 8,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 14,
+            "end": 16
+          },
+          {
+            "file": "source/internal/_reduce.js",
+            "line": 18,
+            "end": 18
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 6,
+            "end": 7
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 23,
+            "end": 24
+          }
+        ],
+        "reason": "_reduce.js 第 18 行将 _methodReduce 传给 methodReduce。返回的 _reduce 闭包在普通 reduce 方法分支调用该参数。"
+      },
+      {
+        "site": 9,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 19,
+            "end": 21
+          },
+          {
+            "file": "source/internal/_xReduce.js",
+            "line": 23,
+            "end": 23
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 6,
+            "end": 7
+          },
+          {
+            "file": "source/internal/_createReduce.js",
+            "line": 23,
+            "end": 24
+          }
+        ],
+        "reason": "_xReduce.js 第 23 行将 _xMethodReduce 传给 methodReduce。返回的 _reduce 闭包在普通 reduce 方法分支调用该参数。"
+      }
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "rev": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+    "rows": [
+      {
+        "site": 0,
+        "bound": true,
+        "timing": "inline",
+        "evidence": [
+          {
+            "file": "src/click/_compat.py",
+            "line": 151,
+            "end": 155
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 284,
+            "end": 297
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 238,
+            "end": 247
+          }
+        ],
+        "reason": "读流适配函数把 _is_binary_reader 作为第 4 个位置实参传入。函数体第 247 行直接调用 is_binary。"
+      },
+      {
+        "site": 1,
+        "bound": true,
+        "timing": "inline",
+        "evidence": [
+          {
+            "file": "src/click/_compat.py",
+            "line": 160,
+            "end": 170
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 300,
+            "end": 313
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 238,
+            "end": 247
+          }
+        ],
+        "reason": "写流适配函数把 _is_binary_writer 作为第 4 个位置实参传入。函数体第 247 行直接调用 is_binary。"
+      },
+      {
+        "site": 2,
+        "bound": true,
+        "timing": "inline",
+        "evidence": [
+          {
+            "file": "src/click/_compat.py",
+            "line": 173,
+            "end": 188
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 284,
+            "end": 297
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 238,
+            "end": 259
+          }
+        ],
+        "reason": "读流适配函数把 _find_binary_reader 作为第 5 个位置实参传入。未提前返回时，函数体第 259 行调用 find_binary。"
+      },
+      {
+        "site": 3,
+        "bound": true,
+        "timing": "inline",
+        "evidence": [
+          {
+            "file": "src/click/_compat.py",
+            "line": 191,
+            "end": 206
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 300,
+            "end": 313
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 238,
+            "end": 259
+          }
+        ],
+        "reason": "写流适配函数把 _find_binary_writer 作为第 5 个位置实参传入。未提前返回时，函数体第 259 行调用 find_binary。"
+      },
+      {
+        "site": 4,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/click/_compat.py",
+            "line": 337,
+            "end": 341
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 607,
+            "end": 607
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 579,
+            "end": 597
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 604,
+            "end": 604
+          }
+        ],
+        "reason": "第 607 行将 get_text_stdin 传给 wrapper_func。返回的 func 闭包在流存在且缓存未命中时调用它。"
+      },
+      {
+        "site": 5,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/click/_compat.py",
+            "line": 344,
+            "end": 348
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 608,
+            "end": 608
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 579,
+            "end": 597
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 604,
+            "end": 604
+          }
+        ],
+        "reason": "第 608 行将 get_text_stdout 传给 wrapper_func。返回的 func 闭包在流存在且缓存未命中时调用它。"
+      },
+      {
+        "site": 6,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/click/_compat.py",
+            "line": 351,
+            "end": 355
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 609,
+            "end": 609
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 579,
+            "end": 597
+          },
+          {
+            "file": "src/click/_compat.py",
+            "line": 604,
+            "end": 604
+          }
+        ],
+        "reason": "第 609 行将 get_text_stderr 传给 wrapper_func。返回的 func 闭包在流存在且缓存未命中时调用它。"
+      }
+    ]
+  },
+  {
+    "repo": "samber/lo",
+    "rev": "5c8d84b205a85791cf908cc836673a79f3d17175",
+    "rows": [
+      {
+        "site": 0,
+        "bound": true,
+        "timing": "inline",
+        "evidence": [
+          {
+            "file": "tuples.go",
+            "line": 5,
+            "end": 7
+          },
+          {
+            "file": "types.go",
+            "line": 10,
+            "end": 13
+          },
+          {
+            "file": "tuples.go",
+            "line": 874,
+            "end": 876
+          },
+          {
+            "file": "tuples.go",
+            "line": 931,
+            "end": 941
+          }
+        ],
+        "reason": "CrossJoin2 把实例化的 T2 作为最后一个参数传给 CrossJoinBy2 的 project。各列表均非空时，最内层循环直接调用它。"
+      },
+      {
+        "site": 1,
+        "bound": true,
+        "timing": "inline",
+        "evidence": [
+          {
+            "file": "tuples.go",
+            "line": 11,
+            "end": 13
+          },
+          {
+            "file": "types.go",
+            "line": 21,
+            "end": 25
+          },
+          {
+            "file": "tuples.go",
+            "line": 881,
+            "end": 883
+          },
+          {
+            "file": "tuples.go",
+            "line": 952,
+            "end": 963
+          }
+        ],
+        "reason": "CrossJoin3 把实例化的 T3 作为最后一个参数传给 CrossJoinBy3 的 project。各列表均非空时，最内层循环直接调用它。"
+      },
+      {
+        "site": 2,
+        "bound": true,
+        "timing": "inline",
+        "evidence": [
+          {
+            "file": "tuples.go",
+            "line": 17,
+            "end": 19
+          },
+          {
+            "file": "types.go",
+            "line": 33,
+            "end": 38
+          },
+          {
+            "file": "tuples.go",
+            "line": 888,
+            "end": 890
+          },
+          {
+            "file": "tuples.go",
+            "line": 975,
+            "end": 987
+          }
+        ],
+        "reason": "CrossJoin4 把实例化的 T4 作为最后一个参数传给 CrossJoinBy4 的 project。各列表均非空时，最内层循环直接调用它。"
+      },
+      {
+        "site": 3,
+        "bound": true,
+        "timing": "inline",
+        "evidence": [
+          {
+            "file": "tuples.go",
+            "line": 23,
+            "end": 25
+          },
+          {
+            "file": "types.go",
+            "line": 46,
+            "end": 52
+          },
+          {
+            "file": "tuples.go",
+            "line": 895,
+            "end": 897
+          },
+          {
+            "file": "tuples.go",
+            "line": 1000,
+            "end": 1013
+          }
+        ],
+        "reason": "CrossJoin5 把实例化的 T5 作为最后一个参数传给 CrossJoinBy5 的 project。各列表均非空时，最内层循环直接调用它。"
+      },
+      {
+        "site": 4,
+        "bound": true,
+        "timing": "inline",
+        "evidence": [
+          {
+            "file": "tuples.go",
+            "line": 29,
+            "end": 31
+          },
+          {
+            "file": "types.go",
+            "line": 60,
+            "end": 67
+          },
+          {
+            "file": "tuples.go",
+            "line": 902,
+            "end": 904
+          },
+          {
+            "file": "tuples.go",
+            "line": 1027,
+            "end": 1041
+          }
+        ],
+        "reason": "CrossJoin6 把实例化的 T6 作为最后一个参数传给 CrossJoinBy6 的 project。各列表均非空时，最内层循环直接调用它。"
+      },
+      {
+        "site": 5,
+        "bound": true,
+        "timing": "inline",
+        "evidence": [
+          {
+            "file": "tuples.go",
+            "line": 35,
+            "end": 37
+          },
+          {
+            "file": "types.go",
+            "line": 75,
+            "end": 83
+          },
+          {
+            "file": "tuples.go",
+            "line": 909,
+            "end": 911
+          },
+          {
+            "file": "tuples.go",
+            "line": 1056,
+            "end": 1071
+          }
+        ],
+        "reason": "CrossJoin7 把实例化的 T7 作为最后一个参数传给 CrossJoinBy7 的 project。各列表均非空时，最内层循环直接调用它。"
+      },
+      {
+        "site": 6,
+        "bound": true,
+        "timing": "inline",
+        "evidence": [
+          {
+            "file": "tuples.go",
+            "line": 41,
+            "end": 43
+          },
+          {
+            "file": "types.go",
+            "line": 91,
+            "end": 100
+          },
+          {
+            "file": "tuples.go",
+            "line": 916,
+            "end": 918
+          },
+          {
+            "file": "tuples.go",
+            "line": 1087,
+            "end": 1103
+          }
+        ],
+        "reason": "CrossJoin8 把实例化的 T8 作为最后一个参数传给 CrossJoinBy8 的 project。各列表均非空时，最内层循环直接调用它。"
+      },
+      {
+        "site": 7,
+        "bound": true,
+        "timing": "inline",
+        "evidence": [
+          {
+            "file": "tuples.go",
+            "line": 47,
+            "end": 49
+          },
+          {
+            "file": "types.go",
+            "line": 108,
+            "end": 118
+          },
+          {
+            "file": "tuples.go",
+            "line": 923,
+            "end": 925
+          },
+          {
+            "file": "tuples.go",
+            "line": 1120,
+            "end": 1137
+          }
+        ],
+        "reason": "CrossJoin9 把实例化的 T9 作为最后一个参数传给 CrossJoinBy9 的 project。各列表均非空时，最内层循环直接调用它。"
+      }
+    ]
+  },
+  {
+    "repo": "caolan/async",
+    "rev": "85fb18f3d319d14d893ec24648929ff0eb908768",
+    "rows": [
+      {
+        "site": 0,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/each.js",
+            "line": 1,
+            "end": 4
+          },
+          {
+            "file": "lib/each.js",
+            "line": 105,
+            "end": 109
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 8
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "each.js 第 109 行将本模块第 105 行的 eachLimit 传给 asyncFn。有回调时由 awaitable 闭包调用。"
+      },
+      {
+        "site": 1,
+        "bound": false,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/each.js",
+            "line": 1,
+            "end": 4
+          },
+          {
+            "file": "lib/each.js",
+            "line": 105,
+            "end": 109
+          },
+          {
+            "file": "lib/eachLimit.js",
+            "line": 27,
+            "end": 29
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 8
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "each.js 第 109 行将本模块第 105 行的 eachLimit 传给 asyncFn。候选来自另一模块，同名声明没有绑定到这里。有回调时由 awaitable 闭包调用。"
+      },
+      {
+        "site": 2,
+        "bound": false,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/eachLimit.js",
+            "line": 1,
+            "end": 4
+          },
+          {
+            "file": "lib/eachLimit.js",
+            "line": 27,
+            "end": 30
+          },
+          {
+            "file": "lib/each.js",
+            "line": 105,
+            "end": 107
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 8
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "eachLimit.js 第 30 行将本模块第 27 行的 eachLimit 传给 asyncFn。候选来自另一模块，同名声明没有绑定到这里。有回调时由 awaitable 闭包调用。"
+      },
+      {
+        "site": 3,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/eachLimit.js",
+            "line": 1,
+            "end": 4
+          },
+          {
+            "file": "lib/eachLimit.js",
+            "line": 27,
+            "end": 30
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 8
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "eachLimit.js 第 30 行将本模块第 27 行的 eachLimit 传给 asyncFn。有回调时由 awaitable 闭包调用。"
+      },
+      {
+        "site": 4,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/eachOf.js",
+            "line": 1,
+            "end": 7
+          },
+          {
+            "file": "lib/eachOf.js",
+            "line": 151,
+            "end": 156
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 8
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "eachOf.js 第 156 行将本模块第 151 行的 eachOf 传给 asyncFn。有回调时由 awaitable 闭包调用。"
+      },
+      {
+        "site": 5,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/eachOfLimit.js",
+            "line": 1,
+            "end": 3
+          },
+          {
+            "file": "lib/eachOfLimit.js",
+            "line": 26,
+            "end": 30
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 8
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "eachOfLimit.js 第 30 行将本模块第 26 行的 eachOfLimit 传给 asyncFn。有回调时由 awaitable 闭包调用。"
+      },
+      {
+        "site": 6,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/eachOfSeries.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "lib/eachOfSeries.js",
+            "line": 22,
+            "end": 25
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 8
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "eachOfSeries.js 第 25 行将本模块第 22 行的 eachOfSeries 传给 asyncFn。有回调时由 awaitable 闭包调用。"
+      },
+      {
+        "site": 7,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/eachSeries.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "lib/eachSeries.js",
+            "line": 27,
+            "end": 30
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 8
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "eachSeries.js 第 30 行将本模块第 27 行的 eachSeries 传给 asyncFn。有回调时由 awaitable 闭包调用。"
+      },
+      {
+        "site": 8,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/each.js",
+            "line": 1,
+            "end": 4
+          },
+          {
+            "file": "lib/each.js",
+            "line": 105,
+            "end": 109
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 17
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "each.js 第 109 行将本模块第 105 行的 eachLimit 传给 asyncFn。缺少回调时由 awaitable 内的 Promise 执行器闭包调用。"
+      },
+      {
+        "site": 9,
+        "bound": false,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/each.js",
+            "line": 1,
+            "end": 4
+          },
+          {
+            "file": "lib/each.js",
+            "line": 105,
+            "end": 109
+          },
+          {
+            "file": "lib/eachLimit.js",
+            "line": 27,
+            "end": 29
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 17
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "each.js 第 109 行将本模块第 105 行的 eachLimit 传给 asyncFn。候选来自另一模块，同名声明没有绑定到这里。缺少回调时由 awaitable 内的 Promise 执行器闭包调用。"
+      },
+      {
+        "site": 10,
+        "bound": false,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/eachLimit.js",
+            "line": 1,
+            "end": 4
+          },
+          {
+            "file": "lib/eachLimit.js",
+            "line": 27,
+            "end": 30
+          },
+          {
+            "file": "lib/each.js",
+            "line": 105,
+            "end": 107
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 17
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "eachLimit.js 第 30 行将本模块第 27 行的 eachLimit 传给 asyncFn。候选来自另一模块，同名声明没有绑定到这里。缺少回调时由 awaitable 内的 Promise 执行器闭包调用。"
+      },
+      {
+        "site": 11,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/eachLimit.js",
+            "line": 1,
+            "end": 4
+          },
+          {
+            "file": "lib/eachLimit.js",
+            "line": 27,
+            "end": 30
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 17
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "eachLimit.js 第 30 行将本模块第 27 行的 eachLimit 传给 asyncFn。缺少回调时由 awaitable 内的 Promise 执行器闭包调用。"
+      },
+      {
+        "site": 12,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/eachOf.js",
+            "line": 1,
+            "end": 7
+          },
+          {
+            "file": "lib/eachOf.js",
+            "line": 151,
+            "end": 156
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 17
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "eachOf.js 第 156 行将本模块第 151 行的 eachOf 传给 asyncFn。缺少回调时由 awaitable 内的 Promise 执行器闭包调用。"
+      },
+      {
+        "site": 13,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/eachOfLimit.js",
+            "line": 1,
+            "end": 3
+          },
+          {
+            "file": "lib/eachOfLimit.js",
+            "line": 26,
+            "end": 30
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 17
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "eachOfLimit.js 第 30 行将本模块第 26 行的 eachOfLimit 传给 asyncFn。缺少回调时由 awaitable 内的 Promise 执行器闭包调用。"
+      },
+      {
+        "site": 14,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/eachOfSeries.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "lib/eachOfSeries.js",
+            "line": 22,
+            "end": 25
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 17
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "eachOfSeries.js 第 25 行将本模块第 22 行的 eachOfSeries 传给 asyncFn。缺少回调时由 awaitable 内的 Promise 执行器闭包调用。"
+      },
+      {
+        "site": 15,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "lib/eachSeries.js",
+            "line": 1,
+            "end": 2
+          },
+          {
+            "file": "lib/eachSeries.js",
+            "line": 27,
+            "end": 30
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 3,
+            "end": 17
+          },
+          {
+            "file": "lib/internal/awaitify.js",
+            "line": 20,
+            "end": 20
+          }
+        ],
+        "reason": "eachSeries.js 第 30 行将本模块第 27 行的 eachSeries 传给 asyncFn。缺少回调时由 awaitable 内的 Promise 执行器闭包调用。"
+      }
+    ]
+  },
+  {
+    "repo": "pallets/jinja",
+    "rev": "15206881c006c79667fe5154fe80c01c65410679",
+    "rows": [
+      {
+        "site": 0,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 25,
+            "end": 25
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 72,
+            "end": 72
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 81,
+            "end": 82
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 441,
+            "end": 443
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 474,
+            "end": 475
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "pass_environment 返回原函数。第 474 行将 sync_do_unique 传给 normal_func。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 1,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 26,
+            "end": 26
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 55,
+            "end": 55
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 68,
+            "end": 69
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 579,
+            "end": 581
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 637,
+            "end": 638
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "pass_eval_context 返回原函数。第 637 行将 sync_do_join 传给 normal_func。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 2,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 25,
+            "end": 25
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 72,
+            "end": 72
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 81,
+            "end": 82
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 652,
+            "end": 654
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 663,
+            "end": 664
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "pass_environment 返回原函数。第 663 行将 sync_do_first 传给 normal_func。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 3,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1059,
+            "end": 1060
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1102,
+            "end": 1103
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "第 1102 行将 sync_do_slice 传给 normal_func。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 4,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 25,
+            "end": 25
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 72,
+            "end": 72
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 81,
+            "end": 82
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1201,
+            "end": 1203
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1285,
+            "end": 1286
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "pass_environment 返回原函数。第 1285 行将 sync_do_groupby 传给 normal_func。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 5,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 25,
+            "end": 25
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 72,
+            "end": 72
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 81,
+            "end": 82
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1312,
+            "end": 1314
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1339,
+            "end": 1340
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "pass_environment 返回原函数。第 1339 行将 sync_do_sum 传给 normal_func。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 6,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1361,
+            "end": 1362
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1368,
+            "end": 1369
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "第 1368 行将 sync_do_list 传给 normal_func。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 7,
+        "bound": false,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 24,
+            "end": 24
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 38,
+            "end": 38
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 51,
+            "end": 52
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1436,
+            "end": 1443
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1446,
+            "end": 1453
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1456,
+            "end": 1459
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1526,
+            "end": 1527
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "第 1437 行是 typing.overload 签名。第 1526 行传入的是第 1457 行的 sync_do_map 实现。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 8,
+        "bound": false,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 24,
+            "end": 24
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 38,
+            "end": 38
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 51,
+            "end": 52
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1436,
+            "end": 1443
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1446,
+            "end": 1453
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1456,
+            "end": 1459
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1526,
+            "end": 1527
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "第 1447 行是 typing.overload 签名。第 1526 行传入的是第 1457 行的 sync_do_map 实现。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 9,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 24,
+            "end": 24
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 38,
+            "end": 38
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 51,
+            "end": 52
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1436,
+            "end": 1443
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1446,
+            "end": 1453
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1456,
+            "end": 1459
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1526,
+            "end": 1527
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "pass_context 返回原函数。第 1526 行将第 1457 行的 sync_do_map 传给 normal_func。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 10,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 24,
+            "end": 24
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 38,
+            "end": 38
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 51,
+            "end": 52
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1540,
+            "end": 1542
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1571,
+            "end": 1572
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "pass_context 返回原函数。第 1571 行将 sync_do_select 传给 normal_func。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 11,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 24,
+            "end": 24
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 38,
+            "end": 38
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 51,
+            "end": 52
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1581,
+            "end": 1583
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1607,
+            "end": 1608
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "pass_context 返回原函数。第 1607 行将 sync_do_reject 传给 normal_func。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 12,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 24,
+            "end": 24
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 38,
+            "end": 38
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 51,
+            "end": 52
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1617,
+            "end": 1619
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1647,
+            "end": 1648
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "pass_context 返回原函数。第 1647 行将 sync_do_selectattr 传给 normal_func。内部 wrapper 闭包在同步分支调用 normal_func。"
+      },
+      {
+        "site": 13,
+        "bound": true,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 17,
+            "end": 17
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 24,
+            "end": 24
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 38,
+            "end": 38
+          },
+          {
+            "file": "src/jinja2/utils.py",
+            "line": 51,
+            "end": 52
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1657,
+            "end": 1659
+          },
+          {
+            "file": "src/jinja2/filters.py",
+            "line": 1685,
+            "end": 1686
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 15,
+            "end": 18
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 37,
+            "end": 48
+          },
+          {
+            "file": "src/jinja2/async_utils.py",
+            "line": 50,
+            "end": 56
+          }
+        ],
+        "reason": "pass_context 返回原函数。第 1685 行将 sync_do_rejectattr 传给 normal_func。内部 wrapper 闭包在同步分支调用 normal_func。"
+      }
+    ]
+  },
+  {
+    "repo": "python-attrs/attrs",
+    "rev": "3dca08ce5bbe673d7df25f44f3dda92505d1043d",
+    "rows": [
+      {
+        "site": 0,
+        "bound": false,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 4,
+            "end": 7
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 13,
+            "end": 21
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 76,
+            "end": 78
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 126,
+            "end": 135
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 146,
+            "end": 146
+          },
+          {
+            "file": "src/attr/validators.py",
+            "line": 438,
+            "end": 450
+          }
+        ],
+        "reason": "第 78 行转交的是 cmp_using 的形参 lt。method 闭包捕获 func，源码没有将 validators.py 的同名函数绑定到该实参。"
+      },
+      {
+        "site": 1,
+        "bound": false,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 4,
+            "end": 7
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 13,
+            "end": 21
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 80,
+            "end": 82
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 126,
+            "end": 135
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 146,
+            "end": 146
+          },
+          {
+            "file": "src/attr/validators.py",
+            "line": 453,
+            "end": 465
+          }
+        ],
+        "reason": "第 82 行转交的是 cmp_using 的形参 le。method 闭包捕获 func，源码没有将 validators.py 的同名函数绑定到该实参。"
+      },
+      {
+        "site": 2,
+        "bound": false,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 4,
+            "end": 7
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 13,
+            "end": 21
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 84,
+            "end": 86
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 126,
+            "end": 135
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 146,
+            "end": 146
+          },
+          {
+            "file": "src/attr/validators.py",
+            "line": 483,
+            "end": 495
+          }
+        ],
+        "reason": "第 86 行转交的是 cmp_using 的形参 gt。method 闭包捕获 func，源码没有将 validators.py 的同名函数绑定到该实参。"
+      },
+      {
+        "site": 3,
+        "bound": false,
+        "timing": "closure",
+        "evidence": [
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 4,
+            "end": 7
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 13,
+            "end": 21
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 88,
+            "end": 90
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 126,
+            "end": 135
+          },
+          {
+            "file": "src/attr/_cmp.py",
+            "line": 146,
+            "end": 146
+          },
+          {
+            "file": "src/attr/validators.py",
+            "line": 468,
+            "end": 480
+          }
+        ],
+        "reason": "第 90 行转交的是 cmp_using 的形参 ge。method 闭包捕获 func，源码没有将 validators.py 的同名函数绑定到该实参。"
+      }
+    ]
+  }
+]

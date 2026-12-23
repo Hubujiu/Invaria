@@ -1,0 +1,1077 @@
+[
+  {
+    "repo": "expressjs/express",
+    "rev": "1faf228935aa0a13111f92c28ee795be64ce3f0f",
+    "rows": [
+      {
+        "site": 0,
+        "handler": {
+          "file": "examples/route-separation/site.js",
+          "line": 3,
+          "name": "exports.index"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 13,
+            "end": 13
+          },
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 36,
+            "end": 36
+          },
+          {
+            "file": "examples/route-separation/site.js",
+            "line": 3,
+            "end": 5
+          }
+        ],
+        "reason": "site 指向 site.js。首页处理器仅将固定标题交给响应渲染器。"
+      },
+      {
+        "site": 1,
+        "handler": {
+          "file": "examples/route-separation/user.js",
+          "line": 10,
+          "name": "exports.list"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 15,
+            "end": 15
+          },
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 40,
+            "end": 40
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 5,
+            "end": 8
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 10,
+            "end": 12
+          }
+        ],
+        "reason": "user 指向 user.js。第 11 行读取模块数组 users 用于渲染列表，处理器没有改动数组。"
+      },
+      {
+        "site": 2,
+        "handler": {
+          "file": "examples/route-separation/user.js",
+          "line": 14,
+          "name": "exports.load"
+        },
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 15,
+            "end": 15
+          },
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 41,
+            "end": 45
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 5,
+            "end": 8
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 14,
+            "end": 24
+          }
+        ],
+        "reason": "第 16 行把 users 中的对象挂到请求上。后续由 next 或 next(err) 分派，无法仅凭 load 确定后续写入。"
+      },
+      {
+        "site": 3,
+        "handler": {
+          "file": "examples/route-separation/user.js",
+          "line": 26,
+          "name": "exports.view"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 15,
+            "end": 15
+          },
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 41,
+            "end": 42
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 5,
+            "end": 8
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 14,
+            "end": 18
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 26,
+            "end": 31
+          }
+        ],
+        "reason": "按 id 注册的 view 从 req.user 读取姓名并渲染详情，未修改用户对象。"
+      },
+      {
+        "site": 4,
+        "handler": {
+          "file": "examples/route-separation/user.js",
+          "line": 26,
+          "name": "exports.view"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 15,
+            "end": 15
+          },
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 41,
+            "end": 41
+          },
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 43,
+            "end": 43
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 5,
+            "end": 8
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 14,
+            "end": 18
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 26,
+            "end": 31
+          }
+        ],
+        "reason": "带 /view 后缀的路径也使用第 26 行的 view，仅读取用户并渲染详情。"
+      },
+      {
+        "site": 5,
+        "handler": {
+          "file": "examples/route-separation/user.js",
+          "line": 33,
+          "name": "exports.edit"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 15,
+            "end": 15
+          },
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 41,
+            "end": 41
+          },
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 44,
+            "end": 44
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 5,
+            "end": 8
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 14,
+            "end": 18
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 33,
+            "end": 38
+          }
+        ],
+        "reason": "GET 对应 edit，读取 req.user 并渲染编辑页，没有向用户对象赋值。"
+      },
+      {
+        "site": 6,
+        "handler": {
+          "file": "examples/route-separation/user.js",
+          "line": 40,
+          "name": "exports.update"
+        },
+        "writes": [
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 5,
+            "name": "users"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 15,
+            "end": 15
+          },
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 41,
+            "end": 45
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 5,
+            "end": 8
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 14,
+            "end": 18
+          },
+          {
+            "file": "examples/route-separation/user.js",
+            "line": 40,
+            "end": 47
+          }
+        ],
+        "reason": "load 将 users[id] 的对象引用赋给 req.user。PUT 分派至 update 后，第 44、45 行通过该引用修改共享对象的 name 和 email。"
+      },
+      {
+        "site": 7,
+        "handler": {
+          "file": "examples/route-separation/post.js",
+          "line": 11,
+          "name": "exports.list"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 14,
+            "end": 14
+          },
+          {
+            "file": "examples/route-separation/index.js",
+            "line": 49,
+            "end": 49
+          },
+          {
+            "file": "examples/route-separation/post.js",
+            "line": 5,
+            "end": 13
+          }
+        ],
+        "reason": "post 指向 post.js。此处的 list 读取 posts 并渲染文章列表，未改动共享数组。"
+      }
+    ]
+  },
+  {
+    "repo": "pallets/flask",
+    "rev": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+    "rows": [
+      {
+        "site": 0,
+        "handler": {
+          "file": "examples/tutorial/flaskr/__init__.py",
+          "line": 30,
+          "name": "hello"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/tutorial/flaskr/__init__.py",
+            "line": 29,
+            "end": 31
+          }
+        ],
+        "reason": "应用直接注册 hello，函数返回固定字符串。"
+      },
+      {
+        "site": 1,
+        "handler": {
+          "file": "examples/tutorial/flaskr/auth.py",
+          "line": 47,
+          "name": "register"
+        },
+        "writes": [
+          {
+            "file": "examples/tutorial/flaskr/schema.sql",
+            "line": 7,
+            "name": "user"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/tutorial/flaskr/__init__.py",
+            "line": 39,
+            "end": 43
+          },
+          {
+            "file": "examples/tutorial/flaskr/auth.py",
+            "line": 16,
+            "end": 16
+          },
+          {
+            "file": "examples/tutorial/flaskr/auth.py",
+            "line": 14,
+            "end": 14
+          },
+          {
+            "file": "examples/tutorial/flaskr/auth.py",
+            "line": 46,
+            "end": 47
+          },
+          {
+            "file": "examples/tutorial/flaskr/auth.py",
+            "line": 53,
+            "end": 81
+          },
+          {
+            "file": "examples/tutorial/flaskr/db.py",
+            "line": 9,
+            "end": 20
+          },
+          {
+            "file": "examples/tutorial/flaskr/db.py",
+            "line": 33,
+            "end": 38
+          },
+          {
+            "file": "examples/tutorial/flaskr/schema.sql",
+            "line": 7,
+            "end": 11
+          }
+        ],
+        "reason": "注册表单通过校验后，POST 分支向 user 插入用户名和密码哈希并提交。重复用户名可触发异常。"
+      },
+      {
+        "site": 2,
+        "handler": {
+          "file": "examples/tutorial/flaskr/auth.py",
+          "line": 85,
+          "name": "login"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/tutorial/flaskr/__init__.py",
+            "line": 39,
+            "end": 43
+          },
+          {
+            "file": "examples/tutorial/flaskr/auth.py",
+            "line": 16,
+            "end": 16
+          },
+          {
+            "file": "examples/tutorial/flaskr/auth.py",
+            "line": 84,
+            "end": 109
+          }
+        ],
+        "reason": "登录只用 SELECT 查询 user。验证成功后清空并更新会话，会话不计入业务表写入。"
+      },
+      {
+        "site": 3,
+        "handler": {
+          "file": "examples/tutorial/flaskr/auth.py",
+          "line": 113,
+          "name": "logout"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/tutorial/flaskr/__init__.py",
+            "line": 39,
+            "end": 43
+          },
+          {
+            "file": "examples/tutorial/flaskr/auth.py",
+            "line": 16,
+            "end": 16
+          },
+          {
+            "file": "examples/tutorial/flaskr/auth.py",
+            "line": 112,
+            "end": 116
+          }
+        ],
+        "reason": "退出仅清空会话并重定向，未改动业务表。"
+      },
+      {
+        "site": 4,
+        "handler": {
+          "file": "examples/tutorial/flaskr/blog.py",
+          "line": 17,
+          "name": "index"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/tutorial/flaskr/__init__.py",
+            "line": 39,
+            "end": 43
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 13,
+            "end": 13
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 16,
+            "end": 25
+          }
+        ],
+        "reason": "首页通过 SELECT 联查 post 和 user 并渲染结果。"
+      },
+      {
+        "site": 5,
+        "handler": {
+          "file": "examples/tutorial/flaskr/blog.py",
+          "line": 62,
+          "name": "create"
+        },
+        "entry": {
+          "file": "examples/tutorial/flaskr/auth.py",
+          "line": 23,
+          "name": "wrapped_view"
+        },
+        "writes": [
+          {
+            "file": "examples/tutorial/flaskr/schema.sql",
+            "line": 13,
+            "name": "post"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/tutorial/flaskr/__init__.py",
+            "line": 39,
+            "end": 43
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 13,
+            "end": 13
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 10,
+            "end": 11
+          },
+          {
+            "file": "examples/tutorial/flaskr/auth.py",
+            "line": 19,
+            "end": 29
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 60,
+            "end": 83
+          },
+          {
+            "file": "examples/tutorial/flaskr/db.py",
+            "line": 9,
+            "end": 20
+          },
+          {
+            "file": "examples/tutorial/flaskr/db.py",
+            "line": 33,
+            "end": 38
+          },
+          {
+            "file": "examples/tutorial/flaskr/schema.sql",
+            "line": 13,
+            "end": 20
+          }
+        ],
+        "reason": "login_required 返回的 wrapped_view 先检查登录。已登录且标题非空时，POST 分支向 post 插入文章并提交。"
+      },
+      {
+        "site": 6,
+        "handler": {
+          "file": "examples/tutorial/flaskr/blog.py",
+          "line": 88,
+          "name": "update"
+        },
+        "entry": {
+          "file": "examples/tutorial/flaskr/auth.py",
+          "line": 23,
+          "name": "wrapped_view"
+        },
+        "writes": [
+          {
+            "file": "examples/tutorial/flaskr/schema.sql",
+            "line": 13,
+            "name": "post"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/tutorial/flaskr/__init__.py",
+            "line": 39,
+            "end": 43
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 13,
+            "end": 13
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 10,
+            "end": 11
+          },
+          {
+            "file": "examples/tutorial/flaskr/auth.py",
+            "line": 19,
+            "end": 29
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 28,
+            "end": 28
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 40,
+            "end": 57
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 86,
+            "end": 110
+          },
+          {
+            "file": "examples/tutorial/flaskr/db.py",
+            "line": 9,
+            "end": 20
+          },
+          {
+            "file": "examples/tutorial/flaskr/db.py",
+            "line": 33,
+            "end": 38
+          },
+          {
+            "file": "examples/tutorial/flaskr/schema.sql",
+            "line": 13,
+            "end": 20
+          }
+        ],
+        "reason": "wrapped_view 先检查登录，get_post 再检查文章和作者。标题有效的 POST 请求可更新 post 中该文章的标题与正文并提交。"
+      },
+      {
+        "site": 7,
+        "handler": {
+          "file": "examples/tutorial/flaskr/blog.py",
+          "line": 115,
+          "name": "delete"
+        },
+        "entry": {
+          "file": "examples/tutorial/flaskr/auth.py",
+          "line": 23,
+          "name": "wrapped_view"
+        },
+        "writes": [
+          {
+            "file": "examples/tutorial/flaskr/schema.sql",
+            "line": 13,
+            "name": "post"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "examples/tutorial/flaskr/__init__.py",
+            "line": 39,
+            "end": 43
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 13,
+            "end": 13
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 10,
+            "end": 11
+          },
+          {
+            "file": "examples/tutorial/flaskr/auth.py",
+            "line": 19,
+            "end": 29
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 28,
+            "end": 28
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 40,
+            "end": 57
+          },
+          {
+            "file": "examples/tutorial/flaskr/blog.py",
+            "line": 113,
+            "end": 125
+          },
+          {
+            "file": "examples/tutorial/flaskr/db.py",
+            "line": 9,
+            "end": 20
+          },
+          {
+            "file": "examples/tutorial/flaskr/db.py",
+            "line": 33,
+            "end": 38
+          },
+          {
+            "file": "examples/tutorial/flaskr/schema.sql",
+            "line": 13,
+            "end": 20
+          }
+        ],
+        "reason": "仅接收 POST。通过 wrapped_view 登录检查及 get_post 作者检查后，按 id 删除 post 记录并提交。"
+      }
+    ]
+  },
+  {
+    "repo": "go-chi/chi",
+    "rev": "9b9fb55def404397748a9fc7e044efe9db1d618e",
+    "rows": [
+      {
+        "site": 0,
+        "handler": {
+          "file": "_examples/rest/main.go",
+          "line": 114,
+          "name": "ListArticles"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "_examples/rest/main.go",
+            "line": 79,
+            "end": 80
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 114,
+            "end": 119
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 248,
+            "end": 254
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 455,
+            "end": 461
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 378,
+            "end": 384
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 295,
+            "end": 297
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 305,
+            "end": 308
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 360,
+            "end": 376
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 513,
+            "end": 520
+          }
+        ],
+        "reason": "paginate 转交请求。ListArticles 遍历 articles 构造响应列表，Role 和 Elapsed 属于新响应对象。"
+      },
+      {
+        "site": 1,
+        "handler": {
+          "file": "_examples/rest/main.go",
+          "line": 155,
+          "name": "CreateArticle"
+        },
+        "writes": [
+          {
+            "file": "_examples/rest/main.go",
+            "line": 455,
+            "name": "articles"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "_examples/rest/main.go",
+            "line": 79,
+            "end": 81
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 155,
+            "end": 167
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 319,
+            "end": 341
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 455,
+            "end": 461
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 469,
+            "end": 473
+          }
+        ],
+        "reason": "请求绑定成功后调用 dbNewArticle。第 471 行用 append 将新文章加入包级切片 articles。"
+      },
+      {
+        "site": 2,
+        "handler": {
+          "file": "_examples/rest/main.go",
+          "line": 149,
+          "name": "SearchArticles"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "_examples/rest/main.go",
+            "line": 79,
+            "end": 79
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 82,
+            "end": 82
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 147,
+            "end": 151
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 455,
+            "end": 461
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 378,
+            "end": 384
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 295,
+            "end": 297
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 305,
+            "end": 308
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 360,
+            "end": 376
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 513,
+            "end": 520
+          }
+        ],
+        "reason": "搜索示例直接用 articles 构造响应列表。遍历及用户查询只读，追加操作针对新建的局部列表。"
+      },
+      {
+        "site": 3,
+        "handler": {
+          "file": "_examples/rest/main.go",
+          "line": 173,
+          "name": "GetArticle"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "_examples/rest/main.go",
+            "line": 84,
+            "end": 86
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 124,
+            "end": 130
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 137,
+            "end": 144
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 475,
+            "end": 482
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 173,
+            "end": 183
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 455,
+            "end": 461
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 295,
+            "end": 297
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 305,
+            "end": 308
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 360,
+            "end": 376
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 513,
+            "end": 520
+          }
+        ],
+        "reason": "ArticleCtx 按 id 读取文章并放入请求上下文。GetArticle 读取该指针构造响应，未修改文章。"
+      },
+      {
+        "site": 4,
+        "handler": {
+          "file": "_examples/rest/main.go",
+          "line": 186,
+          "name": "UpdateArticle"
+        },
+        "writes": [
+          {
+            "file": "_examples/rest/main.go",
+            "line": 455,
+            "name": "articles"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "_examples/rest/main.go",
+            "line": 84,
+            "end": 87
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 124,
+            "end": 130
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 137,
+            "end": 144
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 475,
+            "end": 482
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 186,
+            "end": 198
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 319,
+            "end": 341
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 455,
+            "end": 461
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 493,
+            "end": 501
+          }
+        ],
+        "reason": "上下文指针来自 articles。绑定时可改写文章标题，绑定成功后 dbUpdateArticle 还会在 id 匹配时替换切片元素。"
+      },
+      {
+        "site": 5,
+        "handler": {
+          "file": "_examples/rest/main.go",
+          "line": 201,
+          "name": "DeleteArticle"
+        },
+        "writes": [
+          {
+            "file": "_examples/rest/main.go",
+            "line": 455,
+            "name": "articles"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "_examples/rest/main.go",
+            "line": 84,
+            "end": 88
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 124,
+            "end": 130
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 137,
+            "end": 144
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 475,
+            "end": 482
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 201,
+            "end": 216
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 455,
+            "end": 461
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 503,
+            "end": 511
+          }
+        ],
+        "reason": "取得上下文中的文章后调用 dbRemoveArticle。找到相同 id 时，第 506 行拼接前后两段并回写 articles。"
+      },
+      {
+        "site": 6,
+        "handler": {
+          "file": "_examples/rest/main.go",
+          "line": 173,
+          "name": "GetArticle"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "_examples/rest/main.go",
+            "line": 91,
+            "end": 92
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 124,
+            "end": 145
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 173,
+            "end": 183
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 455,
+            "end": 461
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 484,
+            "end": 491
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 295,
+            "end": 297
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 305,
+            "end": 308
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 360,
+            "end": 376
+          },
+          {
+            "file": "_examples/rest/main.go",
+            "line": 513,
+            "end": 520
+          }
+        ],
+        "reason": "ArticleCtx 按 slug 查询文章。此路由复用 GetArticle，读取上下文中的文章并构造响应。"
+      }
+    ]
+  }
+]

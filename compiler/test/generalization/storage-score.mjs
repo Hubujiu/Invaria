@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict'
+import {stable} from '../../core/util.mjs'
+import {agreed,at,outcome,uniqueRows,within} from './outcomes.mjs'
+
+// Name matching is supplementary to the recorded declaration position.
+// A path slot is a separate object from a file. Nested directory operations
+// are credited only to the logical root. A proxy alone is insufficient.
+export function binding(address,storage,locations,metadata) {
+  const declarations = metadata.declarations.filter(d=>stable(d.address)===stable(address))
+  if (declarations.length!==1) return declarations.length?'ambiguous':'outside'
+  const {slot,location} = declarations[0]
+  if (!slot) return 'outside'
+  const member = slot.member.replace(/^private:/,'#')
+  const matches = s=>at(address,s) && (slot.owner===s.owner || slot.owner.endsWith('.'+s.owner)) && member===s.member
+  const keys = locations.declarations.filter(matches)
+  if (keys.length>1) return 'ambiguous'
+  if (keys.length===0) return locations.proxy?.some(matches) ? 'proxy' : 'outside'
+  if (storage==='memory') return !location && slot.kind!=='file' ? 'target':'other'
+  if (location===storage || storage==='file' && !location && slot.kind==='file') return 'target'
+  return 'carrier'
+}
+
+const effect = (row,key)=>row.initializes && key==='write' ? 'initial' :
+  row[key]==='unknown' ? 'unknown' : row[key]==='none' || row[key]==='no' ? 'no' : 'yes'
+
+export function evaluateStorage(data,rows,metadata,items,flags) {
+  const {primary,second,definitions,locations} = data
+  const seen = new Set()
+  const cache = new Map()
+  const classify = (resource,address)=>{
+    const key = stable([resource,address])
+    if (!cache.has(key)) cache.set(key,binding(address,definitions[resource].storage,locations[resource],metadata))
+    return cache.get(key)
+  }
+  for (const row of rows) {
+    const {site} = row
+    items.push(outcome('entry',site,'yes',!!row.declaration,false))
+    if (!row.declaration) flags.push({site,type:'unmatched',count:row.unmatched})
+    if (row.truncated) flags.push({site,type:'truncated'})
+    const keys = primary.filter(r=>r.site===site).map(r=>r.resource)
+    const operations = uniqueRows([...(row.confirmed ?? []),...(row.possible ?? [])].map(r=>[r.kind,r.target]))
+    for (const [kind,address] of operations) {
+      const types = new Set(keys.map(k=>classify(k,address)))
+      if (types.has('target')) continue
+      const type = ['ambiguous','carrier','proxy','other','outside'].find(t=>types.has(t))
+      flags.push({site,type,kind,address})
+    }
+  }
+  for (const [i,a] of primary.entries()) {
+    const b = second[i], {site,resource} = a
+    const row = rows[site]
+    for (const kind of ['read','write']) {
+      const ref = effect(a,kind), alt = effect(b,kind)
+      const truth = agreed(ref,alt)
+      const match = hit=>hit.kind===kind && classify(resource,hit.target)==='target'
+      const proved = (row.confirmed ?? []).filter(match), tentative = (row.possible ?? []).filter(match)
+      const witnesses = [...proved,...tentative]
+      const key = stable([site,resource,kind])
+      assert(!seen.has(key))
+      seen.add(key)
+      const points = a[kind+'At']
+      const location = hit=>points.some(p=>within(hit.path.at(-1),p))
+      const mode = hit=>points.some(p=>within(hit.path.at(-1),p) &&
+        p.mode===(hit.path.length===1?'direct':'indirect'))
+      const extra = {resource,reference:a[kind],...(ref!==alt && {second:alt}),
+        ...(row.complete===true && !row.truncated && {complete:true})}
+      const witness = proved[0] ?? tentative[0]
+      if (witness) {
+        extra.witness = witness
+        extra.endpoint = witnesses.some(location)
+        extra.mode = witnesses.some(mode)
+      }
+      items.push(outcome(kind,site,truth,proved.length,tentative.length,extra))
+      if (truth==='yes') {
+        items.push(outcome(kind+'Endpoint',site,'yes',proved.some(location),tentative.some(location),{resource}))
+        items.push(outcome(kind+'Mode',site,'yes',proved.some(mode),tentative.some(mode),{resource}))
+      }
+    }
+  }
+}

@@ -1,0 +1,8333 @@
+[
+  {
+    "repo": "developit/mitt",
+    "rev": "b240473b5707857ba2c6a8e6d707c28d1e39da49",
+    "rows": [
+      {
+        "site": 0,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 52,
+            "end": 52
+          },
+          {
+            "file": "src/index.ts",
+            "line": 46,
+            "end": 48
+          },
+          {
+            "file": "src/index.ts",
+            "line": 58,
+            "end": 58
+          }
+        ],
+        "reason": "内建 Map 在未传入映射时创建空表，属于初始化。"
+      },
+      {
+        "site": 1,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 67,
+            "end": 67
+          },
+          {
+            "file": "src/index.ts",
+            "line": 46,
+            "end": 52
+          },
+          {
+            "file": "src/index.ts",
+            "line": 58,
+            "end": 58
+          }
+        ],
+        "reason": "读取闭包中 all 的键值，未更改处理器列表。"
+      },
+      {
+        "site": 2,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/index.ts",
+            "line": 47,
+            "name": "all"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 69,
+            "end": 69
+          },
+          {
+            "file": "src/index.ts",
+            "line": 66,
+            "end": 68
+          },
+          {
+            "file": "src/index.ts",
+            "line": 58,
+            "end": 58
+          },
+          {
+            "file": "src/index.ts",
+            "line": 47,
+            "end": 47
+          }
+        ],
+        "reason": "handlers 来自 all.get，push 原地追加到表内已有数组。"
+      },
+      {
+        "site": 3,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/index.ts",
+            "line": 47,
+            "name": "all"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 71,
+            "end": 71
+          },
+          {
+            "file": "src/index.ts",
+            "line": 66,
+            "end": 70
+          },
+          {
+            "file": "src/index.ts",
+            "line": 58,
+            "end": 58
+          },
+          {
+            "file": "src/index.ts",
+            "line": 47,
+            "end": 47
+          }
+        ],
+        "reason": "键不存在时 set 将新列表挂到共享映射。"
+      },
+      {
+        "site": 4,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 83,
+            "end": 83
+          },
+          {
+            "file": "src/index.ts",
+            "line": 46,
+            "end": 52
+          },
+          {
+            "file": "src/index.ts",
+            "line": 58,
+            "end": 58
+          }
+        ],
+        "reason": "get 仅查找待移除的处理器列表。"
+      },
+      {
+        "site": 5,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/index.ts",
+            "line": 47,
+            "name": "all"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 86,
+            "end": 86
+          },
+          {
+            "file": "src/index.ts",
+            "line": 82,
+            "end": 85
+          },
+          {
+            "file": "src/index.ts",
+            "line": 58,
+            "end": 58
+          },
+          {
+            "file": "src/index.ts",
+            "line": 47,
+            "end": 47
+          }
+        ],
+        "reason": "splice 在查得的原数组中删除匹配项，未命中时可能无变化。"
+      },
+      {
+        "site": 6,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 86,
+            "end": 86
+          },
+          {
+            "file": "src/index.ts",
+            "line": 82,
+            "end": 85
+          }
+        ],
+        "reason": "indexOf 只比较并返回位置，删除属于外层 splice。"
+      },
+      {
+        "site": 7,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/index.ts",
+            "line": 47,
+            "name": "all"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 88,
+            "end": 88
+          },
+          {
+            "file": "src/index.ts",
+            "line": 82,
+            "end": 87
+          },
+          {
+            "file": "src/index.ts",
+            "line": 58,
+            "end": 58
+          },
+          {
+            "file": "src/index.ts",
+            "line": 47,
+            "end": 47
+          }
+        ],
+        "reason": "省略 handler 时 set 将该键替换为空列表。"
+      },
+      {
+        "site": 8,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 104,
+            "end": 104
+          },
+          {
+            "file": "src/index.ts",
+            "line": 46,
+            "end": 52
+          },
+          {
+            "file": "src/index.ts",
+            "line": 58,
+            "end": 58
+          }
+        ],
+        "reason": "按类型读取映射供后续分发。"
+      },
+      {
+        "site": 9,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 106,
+            "end": 107
+          },
+          {
+            "file": "src/index.ts",
+            "line": 103,
+            "end": 105
+          }
+        ],
+        "reason": "slice 复制类型处理器数组，不执行后续 map。"
+      },
+      {
+        "site": 10,
+        "kind": "external",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 106,
+            "end": 110
+          },
+          {
+            "file": "src/index.ts",
+            "line": 66,
+            "end": 72
+          },
+          {
+            "file": "src/index.ts",
+            "line": 103,
+            "end": 105
+          }
+        ],
+        "reason": "标准 map 迭代副本，传入的箭头函数会调用来源开放的处理器。"
+      },
+      {
+        "site": 11,
+        "kind": "callback",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 109,
+            "end": 109
+          },
+          {
+            "file": "src/index.ts",
+            "line": 66,
+            "end": 72
+          },
+          {
+            "file": "src/index.ts",
+            "line": 103,
+            "end": 108
+          }
+        ],
+        "reason": "箭头函数参数来自按类型取出的注册列表，具体处理器未知。"
+      },
+      {
+        "site": 12,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 113,
+            "end": 113
+          },
+          {
+            "file": "src/index.ts",
+            "line": 46,
+            "end": 52
+          },
+          {
+            "file": "src/index.ts",
+            "line": 58,
+            "end": 58
+          }
+        ],
+        "reason": "查询通配符列表，无修改。"
+      },
+      {
+        "site": 13,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 115,
+            "end": 116
+          },
+          {
+            "file": "src/index.ts",
+            "line": 113,
+            "end": 114
+          }
+        ],
+        "reason": "slice 仅生成通配符列表副本。"
+      },
+      {
+        "site": 14,
+        "kind": "external",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 115,
+            "end": 119
+          },
+          {
+            "file": "src/index.ts",
+            "line": 66,
+            "end": 72
+          },
+          {
+            "file": "src/index.ts",
+            "line": 113,
+            "end": 114
+          }
+        ],
+        "reason": "标准 map 对副本逐个执行箭头函数，通配处理器的效果未决。"
+      },
+      {
+        "site": 15,
+        "kind": "callback",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/index.ts",
+            "line": 118,
+            "end": 118
+          },
+          {
+            "file": "src/index.ts",
+            "line": 66,
+            "end": 72
+          },
+          {
+            "file": "src/index.ts",
+            "line": 113,
+            "end": 117
+          }
+        ],
+        "reason": "调用通配符列表中的注册值，传入事件类型与数据，目标开放。"
+      }
+    ]
+  },
+  {
+    "repo": "pallets-eco/blinker",
+    "rev": "669f3a027828d19786e708b511277fabcd6b9532",
+    "rows": [
+      {
+        "site": 0,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 16,
+            "end": 16
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 5,
+            "end": 5
+          }
+        ],
+        "reason": "typing.TypeVar 创建类型变量，无监听器相关写入。"
+      },
+      {
+        "site": 1,
+        "kind": "constructor",
+        "target": {
+          "file": "src/blinker/_utilities.py",
+          "line": 12,
+          "name": "Symbol"
+        },
+        "writes": [
+          {
+            "file": "src/blinker/_utilities.py",
+            "line": 22,
+            "name": "Symbol.symbols"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 18,
+            "end": 18
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 14,
+            "end": 14
+          },
+          {
+            "file": "src/blinker/_utilities.py",
+            "line": 22,
+            "end": 33
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 30,
+            "end": 31
+          },
+          {
+            "file": "src/blinker/_utilities.py",
+            "line": 12,
+            "end": 12
+          }
+        ],
+        "reason": "导入的 Symbol 在 __new__ 中按需将 ANY 放入既有类级符号缓存，字段 name 初始化另计。"
+      },
+      {
+        "site": 2,
+        "kind": "constructor",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 24,
+          "name": "Signal"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 50,
+            "end": 50
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 41,
+            "end": 42
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 73,
+            "end": 89
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 24,
+            "end": 24
+          }
+        ],
+        "reason": "创建连接通知用的新 Signal，实例各表仅作初始化。"
+      },
+      {
+        "site": 3,
+        "kind": "constructor",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 24,
+          "name": "Signal"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 71,
+            "end": 71
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 52,
+            "end": 53
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 73,
+            "end": 89
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 24,
+            "end": 24
+          }
+        ],
+        "reason": "创建断开通知用的新 Signal，未改动既有监听器。"
+      },
+      {
+        "site": 4,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 7,
+            "end": 7
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 33,
+            "end": 33
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 73,
+            "end": 89
+          }
+        ],
+        "reason": "标准 defaultdict 以默认集合工厂初始化新实例的反向索引。"
+      },
+      {
+        "site": 5,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 7,
+            "end": 7
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 33,
+            "end": 33
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 73,
+            "end": 89
+          }
+        ],
+        "reason": "标准 defaultdict 初始化发送者索引，此时没有既有条目。"
+      },
+      {
+        "site": 6,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/_utilities.py",
+          "line": 42,
+          "name": "make_id"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 107,
+            "end": 107
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 12,
+            "end": 12
+          },
+          {
+            "file": "src/blinker/_utilities.py",
+            "line": 42,
+            "end": 57
+          }
+        ],
+        "reason": "导入的 make_id 按接收者类型提取标识，不更新索引。"
+      },
+      {
+        "site": 7,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/_utilities.py",
+          "line": 42,
+          "name": "make_id"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 108,
+            "end": 108
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 12,
+            "end": 12
+          },
+          {
+            "file": "src/blinker/_utilities.py",
+            "line": 42,
+            "end": 57
+          }
+        ],
+        "reason": "非 ANY 的发送者经工具函数取稳定标识。"
+      },
+      {
+        "site": 8,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/_utilities.py",
+          "line": 60,
+          "name": "make_ref"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 111,
+            "end": 113
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 13,
+            "end": 13
+          },
+          {
+            "file": "src/blinker/_utilities.py",
+            "line": 60,
+            "end": 64
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 399,
+            "end": 412
+          }
+        ],
+        "reason": "make_ref 创建弱引用并挂接清理函数。回收后的清理和外层写回均非本次调用的写入。"
+      },
+      {
+        "site": 9,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 399,
+          "name": "_make_cleanup_receiver"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 112,
+            "end": 112
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 399,
+            "end": 412
+          }
+        ],
+        "reason": "仅返回捕获 receiver_id 的 cleanup，未执行其中的 _disconnect。"
+      },
+      {
+        "site": 10,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 117,
+            "end": 117
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 33,
+            "end": 33
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 107,
+            "end": 108
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "add 将接收者标识加入发送者索引中的集合。"
+      },
+      {
+        "site": 11,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 118,
+            "end": 118
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 33,
+            "end": 33
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 107,
+            "end": 108
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          }
+        ],
+        "reason": "add 将发送者标识加入接收者反向集合。"
+      },
+      {
+        "site": 12,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/_utilities.py",
+          "line": 60,
+          "name": "make_ref"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 123,
+            "end": 125
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 13,
+            "end": 13
+          },
+          {
+            "file": "src/blinker/_utilities.py",
+            "line": 60,
+            "end": 64
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 120,
+            "end": 127
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 414,
+            "end": 428
+          }
+        ],
+        "reason": "只为发送者构造附清理函数的弱引用，写入弱引用表是调用后的赋值。"
+      },
+      {
+        "site": 13,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 414,
+          "name": "_make_cleanup_sender"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 124,
+            "end": 124
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 414,
+            "end": 428
+          }
+        ],
+        "reason": "生成并返回清理闭包，闭包内的删除要等弱引用清理时才执行。"
+      },
+      {
+        "site": 14,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 204,
+          "name": "send"
+        },
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 131,
+            "end": 133
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 41,
+            "end": 42
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 50,
+            "end": 50
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 129,
+            "end": 133
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 237,
+            "end": 251
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 337,
+            "end": 345
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 362
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 204,
+            "end": 204
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "receiver_connected 由属性创建为 Signal，send 迭代时可清除失效接收者，另会分发未知回调。"
+      },
+      {
+        "site": 15,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 364,
+          "name": "disconnect"
+        },
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 136,
+            "end": 136
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 129,
+            "end": 137
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 374,
+            "end": 386
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 52,
+            "end": 53
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 71,
+            "end": 71
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 237,
+            "end": 251
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 337,
+            "end": 345
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 362
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 364,
+            "end": 364
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "异常分支经 disconnect 和 _disconnect 更新登记及双向索引，也可能发送断开通知。"
+      },
+      {
+        "site": 16,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 91,
+          "name": "connect"
+        },
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 89,
+            "name": "self._weak_senders"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 162,
+            "end": 162
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 141,
+            "end": 142
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 161,
+            "end": 165
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 107,
+            "end": 125
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 129,
+            "end": 137
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 50,
+            "end": 50
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 374,
+            "end": 386
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 52,
+            "end": 53
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 71,
+            "end": 71
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 237,
+            "end": 251
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 337,
+            "end": 345
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 362
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 91,
+            "end": 91
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 89,
+            "end": 89
+          }
+        ],
+        "reason": "应用装饰器时 connect 登记接收者并更新双向索引，可跟踪弱发送者且可分发通知。"
+      },
+      {
+        "site": 17,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 91,
+          "name": "connect"
+        },
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 89,
+            "name": "self._weak_senders"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 184,
+            "end": 184
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 167,
+            "end": 170
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 107,
+            "end": 125
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 129,
+            "end": 137
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 50,
+            "end": 50
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 374,
+            "end": 386
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 52,
+            "end": 53
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 71,
+            "end": 71
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 237,
+            "end": 251
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 337,
+            "end": 345
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 362
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 91,
+            "end": 91
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 89,
+            "end": 89
+          }
+        ],
+        "reason": "临时连接使用强接收者，发送者仍可能加入弱引用表。连接通知可触发回调。"
+      },
+      {
+        "site": 18,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 364,
+          "name": "disconnect"
+        },
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 189,
+            "end": 189
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 184,
+            "end": 189
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 374,
+            "end": 386
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 52,
+            "end": 53
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 71,
+            "end": 71
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 237,
+            "end": 251
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 337,
+            "end": 345
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 362
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 364,
+            "end": 364
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "退出上下文时按默认 ANY 断开，清理接收记录及两向索引并可能发送通知。"
+      },
+      {
+        "site": 19,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 326,
+          "name": "receivers_for"
+        },
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 242,
+            "end": 242
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 337,
+            "end": 345
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 362
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 326,
+            "end": 326
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "for 消费生成器时可为 ANY 补桶，失效弱引用会经 _disconnect 清理三表，尚未执行接收者。"
+      },
+      {
+        "site": 20,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 243,
+            "end": 243
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 10,
+            "end": 10
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 242,
+            "end": 249
+          }
+        ],
+        "reason": "inspect.iscoroutinefunction 仅判断接收者是否为协程函数。"
+      },
+      {
+        "site": 21,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 245,
+            "end": 245
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 243,
+            "end": 245
+          }
+        ],
+        "reason": "内建异常构造，无共享表修改。"
+      },
+      {
+        "site": 22,
+        "kind": "callback",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 247,
+            "end": 247
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 209,
+            "end": 212
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 242,
+            "end": 247
+          }
+        ],
+        "reason": "先调用外部传入的 _async_wrapper 适配器以获得同步可调用值。"
+      },
+      {
+        "site": 23,
+        "kind": "callback",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 247,
+            "end": 247
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 209,
+            "end": 212
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 229,
+            "end": 231
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 242,
+            "end": 247
+          }
+        ],
+        "reason": "外层实际调用适配器返回的可调用值，其实现和效果未知。"
+      },
+      {
+        "site": 24,
+        "kind": "callback",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 249,
+            "end": 249
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 242,
+            "end": 249
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 362
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 110,
+            "end": 115
+          }
+        ],
+        "reason": "执行 receivers_for 迭代得到的注册接收者。未提供具体实现。"
+      },
+      {
+        "site": 25,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 251,
+            "end": 251
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 240,
+            "end": 240
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 253,
+            "end": 253
+          }
+        ],
+        "reason": "append 只累积本次发送的局部结果列表。"
+      },
+      {
+        "site": 26,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 326,
+          "name": "receivers_for"
+        },
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 292,
+            "end": 292
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 337,
+            "end": 345
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 362
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 326,
+            "end": 326
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "异步发送方法中的同步 for 消费生成器，可补默认桶并清理失效登记及双向索引。"
+      },
+      {
+        "site": 27,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 293,
+            "end": 293
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 10,
+            "end": 10
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 292,
+            "end": 299
+          }
+        ],
+        "reason": "inspect.iscoroutinefunction 仅读取接收者的协程属性。"
+      },
+      {
+        "site": 28,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 295,
+            "end": 295
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 293,
+            "end": 295
+          }
+        ],
+        "reason": "构造缺失同步适配器时抛出的内建异常。"
+      },
+      {
+        "site": 29,
+        "kind": "callback",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 297,
+            "end": 297
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 260,
+            "end": 263
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 292,
+            "end": 297
+          }
+        ],
+        "reason": "内层调用传入的 _sync_wrapper，把同步接收者交给外部适配器。"
+      },
+      {
+        "site": 30,
+        "kind": "callback",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 297,
+            "end": 297
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 260,
+            "end": 263
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 280,
+            "end": 282
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 292,
+            "end": 297
+          }
+        ],
+        "reason": "调用并等待适配器的返回函数，具体回调及效果不明。"
+      },
+      {
+        "site": 31,
+        "kind": "callback",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 299,
+            "end": 299
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 292,
+            "end": 299
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 362
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 110,
+            "end": 115
+          }
+        ],
+        "reason": "调用并等待从登记表迭代取得的协程接收者，目标开放。"
+      },
+      {
+        "site": 32,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 301,
+            "end": 301
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 290,
+            "end": 290
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 303,
+            "end": 303
+          }
+        ],
+        "reason": "只向局部结果列表追加当前分发结果。"
+      },
+      {
+        "site": 33,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/_utilities.py",
+          "line": 42,
+          "name": "make_id"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 324,
+            "end": 324
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 12,
+            "end": 12
+          },
+          {
+            "file": "src/blinker/_utilities.py",
+            "line": 42,
+            "end": 57
+          }
+        ],
+        "reason": "仅计算用于成员检测的发送者标识。"
+      },
+      {
+        "site": 34,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/_utilities.py",
+          "line": 42,
+          "name": "make_id"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 340,
+            "end": 340
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 12,
+            "end": 12
+          },
+          {
+            "file": "src/blinker/_utilities.py",
+            "line": 42,
+            "end": 57
+          }
+        ],
+        "reason": "工具函数取得发送者标识，后面的默认桶查找不计入本次调用。"
+      },
+      {
+        "site": 35,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 345,
+            "end": 345
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 33,
+            "end": 33
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 342,
+            "end": 345
+          }
+        ],
+        "reason": "默认集合的 copy 创建副本。下标访问触发的 defaultdict 补桶属于接收者求值。"
+      },
+      {
+        "site": 36,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 348,
+            "end": 348
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 79
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 351
+          }
+        ],
+        "reason": "普通字典 get 读取接收者，缺失时只返回 None。"
+      },
+      {
+        "site": 37,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 353,
+            "end": 353
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 6,
+            "end": 6
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 354
+          }
+        ],
+        "reason": "内建 isinstance 检查是否为弱引用，尚未解引用或分发。"
+      },
+      {
+        "site": 38,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 354,
+            "end": 354
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 110,
+            "end": 115
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 362
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 13,
+            "end": 13
+          },
+          {
+            "file": "src/blinker/_utilities.py",
+            "line": 60,
+            "end": 64
+          }
+        ],
+        "reason": "已由 isinstance 限定为弱引用。调用只解引用取对象或 None，不执行被引用的回调。"
+      },
+      {
+        "site": 39,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 388,
+          "name": "_disconnect"
+        },
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 357,
+            "end": 357
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 353,
+            "end": 358
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "弱引用失效时以 ANY_ID 删除接收者、反向桶并从发送者桶移除其标识。"
+      },
+      {
+        "site": 40,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/_utilities.py",
+          "line": 42,
+          "name": "make_id"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 377,
+            "end": 377
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 12,
+            "end": 12
+          },
+          {
+            "file": "src/blinker/_utilities.py",
+            "line": 42,
+            "end": 57
+          }
+        ],
+        "reason": "断开指定发送者前仅提取标识。"
+      },
+      {
+        "site": 41,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/_utilities.py",
+          "line": 42,
+          "name": "make_id"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 379,
+            "end": 379
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 12,
+            "end": 12
+          },
+          {
+            "file": "src/blinker/_utilities.py",
+            "line": 42,
+            "end": 57
+          }
+        ],
+        "reason": "提取接收者标识，删除在下一调用。"
+      },
+      {
+        "site": 42,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 388,
+          "name": "_disconnect"
+        },
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 380,
+            "end": 380
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 374,
+            "end": 380
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "给定发送者时移除两向关联，ANY_ID 时还删除接收者及反向桶。"
+      },
+      {
+        "site": 43,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 204,
+          "name": "send"
+        },
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 386,
+            "end": 386
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 52,
+            "end": 53
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 71,
+            "end": 71
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 382,
+            "end": 386
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 237,
+            "end": 251
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 337,
+            "end": 345
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 347,
+            "end": 362
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 204,
+            "end": 204
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "receiver_disconnected 属性返回 Signal，分发时能清理失效接收者及两向关联，另可执行外部回调。"
+      },
+      {
+        "site": 44,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 390,
+            "end": 390
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 392
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          }
+        ],
+        "reason": "pop 按接收者标识删除反向索引中的整桶。"
+      },
+      {
+        "site": 45,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 391,
+            "end": 391
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 390,
+            "end": 392
+          }
+        ],
+        "reason": "values 只提供发送者桶的视图，修改发生在循环体内。"
+      },
+      {
+        "site": 46,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 392,
+            "end": 392
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 390,
+            "end": 392
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "bucket 遍历 _by_sender 的实际集合，discard 原地移除接收者。"
+      },
+      {
+        "site": 47,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 394,
+            "end": 394
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 394
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          }
+        ],
+        "reason": "按标识从接收者表弹出记录，缺失时无变化。"
+      },
+      {
+        "site": 48,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 396,
+            "end": 396
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 389
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 395,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "从发送者索引的集合中移除接收者标识。"
+      },
+      {
+        "site": 49,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 397,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 389
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 395,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          }
+        ],
+        "reason": "从接收者反向索引的集合中移除发送者标识。"
+      },
+      {
+        "site": 50,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 409,
+            "end": 409
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 406,
+            "end": 410
+          }
+        ],
+        "reason": "sys.is_finalizing 仅查询解释器状态。"
+      },
+      {
+        "site": 51,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 388,
+          "name": "_disconnect"
+        },
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 410,
+            "end": 410
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 406,
+            "end": 412
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 388,
+            "end": 397
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "清理闭包执行时按 ANY_ID 注销，删除接收者记录并移除索引中的关联。"
+      },
+      {
+        "site": 52,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 89,
+            "name": "self._weak_senders"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 423,
+            "end": 423
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 414,
+            "end": 416
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 422,
+            "end": 426
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 89,
+            "end": 89
+          }
+        ],
+        "reason": "清理函数实际运行时移除失效发送者的弱引用。"
+      },
+      {
+        "site": 53,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 425,
+            "end": 425
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 422,
+            "end": 426
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "先从发送者索引弹出整桶，返回值交给循环遍历。"
+      },
+      {
+        "site": 54,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 426,
+            "end": 426
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 422,
+            "end": 426
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          }
+        ],
+        "reason": "按循环内接收者标识取得反向集合，移除失效发送者。"
+      },
+      {
+        "site": 55,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 452,
+            "end": 452
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 451,
+            "end": 454
+          }
+        ],
+        "reason": "内建 list 复制键值项供安全遍历。"
+      },
+      {
+        "site": 56,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 452,
+            "end": 452
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 451,
+            "end": 454
+          }
+        ],
+        "reason": "当前字典的 items 仅返回键值视图。"
+      },
+      {
+        "site": 57,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 454,
+            "end": 454
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 451,
+            "end": 454
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          }
+        ],
+        "reason": "mapping 依次别名两个索引，pop 可从任一索引删除空桶。"
+      },
+      {
+        "site": 58,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 89,
+            "name": "self._weak_senders"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 458,
+            "end": 458
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 456,
+            "end": 461
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 89,
+            "end": 89
+          }
+        ],
+        "reason": "clear 直接清空弱发送者表。"
+      },
+      {
+        "site": 59,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "name": "self.receivers"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 459,
+            "end": 459
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 456,
+            "end": 461
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 77,
+            "end": 77
+          }
+        ],
+        "reason": "clear 直接清空接收者表。"
+      },
+      {
+        "site": 60,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "name": "self._by_sender"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 460,
+            "end": 460
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 456,
+            "end": 461
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 88,
+            "end": 88
+          }
+        ],
+        "reason": "clear 直接清空按发送者建立的索引。"
+      },
+      {
+        "site": 61,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "name": "self._by_receiver"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 461,
+            "end": 461
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 456,
+            "end": 461
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 87,
+            "end": 87
+          }
+        ],
+        "reason": "clear 直接清空按接收者建立的反向索引。"
+      },
+      {
+        "site": 62,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 473,
+            "end": 473
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 464,
+            "end": 464
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 472,
+            "end": 473
+          }
+        ],
+        "reason": "内建 super 只生成基类查找代理。"
+      },
+      {
+        "site": 63,
+        "kind": "local",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 73,
+          "name": "__init__"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 473,
+            "end": 473
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 464,
+            "end": 464
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 472,
+            "end": 476
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 73,
+            "end": 89
+          }
+        ],
+        "reason": "NamedSignal 直接继承 Signal，显式调用其初始化方法构建新实例的容器。"
+      },
+      {
+        "site": 64,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 479,
+            "end": 479
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 464,
+            "end": 464
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 478,
+            "end": 480
+          }
+        ],
+        "reason": "内建 super 获取代理，未执行表示方法。"
+      },
+      {
+        "site": 65,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 479,
+            "end": 479
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 24,
+            "end": 24
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 464,
+            "end": 464
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 478,
+            "end": 480
+          }
+        ],
+        "reason": "Signal 没有覆盖 __repr__，继承到 object 的默认表示方法。"
+      },
+      {
+        "site": 66,
+        "kind": "constructor",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 464,
+          "name": "NamedSignal"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 494,
+            "end": 494
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 472,
+            "end": 476
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 493,
+            "end": 496
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 73,
+            "end": 89
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 464,
+            "end": 464
+          }
+        ],
+        "reason": "构造具名信号时只初始化自身，写入命名空间发生在外层下标赋值。"
+      },
+      {
+        "site": 67,
+        "kind": "constructor",
+        "target": {
+          "file": "src/blinker/base.py",
+          "line": 483,
+          "name": "Namespace"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "src/blinker/base.py",
+            "line": 503,
+            "end": 503
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 483,
+            "end": 486
+          },
+          {
+            "file": "src/blinker/base.py",
+            "line": 503,
+            "end": 508
+          }
+        ],
+        "reason": "本地 dict 子类生成新的默认命名空间，起始为空。"
+      }
+    ]
+  },
+  {
+    "repo": "asaskevich/EventBus",
+    "rev": "49d423059eefd67a7243331db83e16d347139b4a",
+    "rows": [
+      {
+        "site": 0,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 54,
+            "end": 54
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 41
+          },
+          {
+            "file": "event_bus.go",
+            "line": 52,
+            "end": 57
+          }
+        ],
+        "reason": "Go 内建 make 仅为新 EventBus 分配空映射。"
+      },
+      {
+        "site": 1,
+        "kind": "conversion",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 58,
+            "end": 58
+          },
+          {
+            "file": "event_bus.go",
+            "line": 30,
+            "end": 34
+          },
+          {
+            "file": "event_bus.go",
+            "line": 52,
+            "end": 58
+          }
+        ],
+        "reason": "Bus 是本包接口类型，此处把 *EventBus 值转换为接口。"
+      },
+      {
+        "site": 2,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 63,
+            "end": 63
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 41
+          }
+        ],
+        "reason": "调用 sync.Mutex 获取总线锁，锁不计作注册表。"
+      },
+      {
+        "site": 3,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 64,
+            "end": 64
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 41
+          }
+        ],
+        "reason": "延迟释放总线互斥锁。"
+      },
+      {
+        "site": 4,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 65,
+            "end": 65
+          },
+          {
+            "file": "event_bus.go",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "event_bus.go",
+            "line": 62,
+            "end": 62
+          }
+        ],
+        "reason": "reflect.TypeOf 只取得 fn 的动态类型，不执行 fn。"
+      },
+      {
+        "site": 5,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 65,
+            "end": 65
+          },
+          {
+            "file": "event_bus.go",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "event_bus.go",
+            "line": 62,
+            "end": 62
+          }
+        ],
+        "reason": "对反射类型查询 Kind 以检查函数类型。"
+      },
+      {
+        "site": 6,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 66,
+            "end": 66
+          },
+          {
+            "file": "event_bus.go",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "event_bus.go",
+            "line": 65,
+            "end": 67
+          }
+        ],
+        "reason": "fmt.Errorf 只构造函数类型错误。"
+      },
+      {
+        "site": 7,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 66,
+            "end": 66
+          },
+          {
+            "file": "event_bus.go",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "event_bus.go",
+            "line": 62,
+            "end": 66
+          }
+        ],
+        "reason": "为错误信息查询 fn 的反射类型。"
+      },
+      {
+        "site": 8,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 66,
+            "end": 66
+          },
+          {
+            "file": "event_bus.go",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "event_bus.go",
+            "line": 65,
+            "end": 66
+          }
+        ],
+        "reason": "只读取类型类别供格式化。"
+      },
+      {
+        "site": 9,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "event_bus.go",
+            "line": 38,
+            "name": "EventBus.handlers"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 68,
+            "end": 68
+          },
+          {
+            "file": "event_bus.go",
+            "line": 62,
+            "end": 69
+          },
+          {
+            "file": "event_bus.go",
+            "line": 181,
+            "end": 183
+          },
+          {
+            "file": "event_bus.go",
+            "line": 38,
+            "end": 38
+          }
+        ],
+        "reason": "移除后切片可有富余容量，append 可直接写共享底层数组的空槽。映射切片头的回写另计。"
+      },
+      {
+        "site": 10,
+        "kind": "local",
+        "target": {
+          "file": "event_bus.go",
+          "line": 62,
+          "name": "doSubscribe"
+        },
+        "writes": [
+          {
+            "file": "event_bus.go",
+            "line": 38,
+            "name": "EventBus.handlers"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 75,
+            "end": 77
+          },
+          {
+            "file": "event_bus.go",
+            "line": 74,
+            "end": 74
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 49
+          },
+          {
+            "file": "event_bus.go",
+            "line": 62,
+            "end": 69
+          }
+        ],
+        "reason": "接收者明确为 *EventBus，默认同步订阅经类型校验后写主题切片。"
+      },
+      {
+        "site": 11,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 76,
+            "end": 76
+          },
+          {
+            "file": "event_bus.go",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "event_bus.go",
+            "line": 74,
+            "end": 77
+          }
+        ],
+        "reason": "反射封装普通订阅函数供存储，未执行函数。"
+      },
+      {
+        "site": 12,
+        "kind": "local",
+        "target": {
+          "file": "event_bus.go",
+          "line": 62,
+          "name": "doSubscribe"
+        },
+        "writes": [
+          {
+            "file": "event_bus.go",
+            "line": 38,
+            "name": "EventBus.handlers"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 85,
+            "end": 87
+          },
+          {
+            "file": "event_bus.go",
+            "line": 84,
+            "end": 84
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 49
+          },
+          {
+            "file": "event_bus.go",
+            "line": 62,
+            "end": 69
+          }
+        ],
+        "reason": "*EventBus 的 doSubscribe 把异步处理器追加到主题映射。"
+      },
+      {
+        "site": 13,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 86,
+            "end": 86
+          },
+          {
+            "file": "event_bus.go",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "event_bus.go",
+            "line": 84,
+            "end": 87
+          }
+        ],
+        "reason": "反射封装异步订阅函数，未执行回调。"
+      },
+      {
+        "site": 14,
+        "kind": "local",
+        "target": {
+          "file": "event_bus.go",
+          "line": 62,
+          "name": "doSubscribe"
+        },
+        "writes": [
+          {
+            "file": "event_bus.go",
+            "line": 38,
+            "name": "EventBus.handlers"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 93,
+            "end": 95
+          },
+          {
+            "file": "event_bus.go",
+            "line": 92,
+            "end": 92
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 49
+          },
+          {
+            "file": "event_bus.go",
+            "line": 62,
+            "end": 69
+          }
+        ],
+        "reason": "一次性订阅调用总线自己的 doSubscribe 修改主题登记。"
+      },
+      {
+        "site": 15,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 94,
+            "end": 94
+          },
+          {
+            "file": "event_bus.go",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "event_bus.go",
+            "line": 92,
+            "end": 95
+          }
+        ],
+        "reason": "仅生成一次性处理器的反射值。"
+      },
+      {
+        "site": 16,
+        "kind": "local",
+        "target": {
+          "file": "event_bus.go",
+          "line": 62,
+          "name": "doSubscribe"
+        },
+        "writes": [
+          {
+            "file": "event_bus.go",
+            "line": 38,
+            "name": "EventBus.handlers"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 102,
+            "end": 104
+          },
+          {
+            "file": "event_bus.go",
+            "line": 101,
+            "end": 101
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 49
+          },
+          {
+            "file": "event_bus.go",
+            "line": 62,
+            "end": 69
+          }
+        ],
+        "reason": "异步一次性订阅经同一总线方法把处理器加入映射。"
+      },
+      {
+        "site": 17,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 103,
+            "end": 103
+          },
+          {
+            "file": "event_bus.go",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "event_bus.go",
+            "line": 101,
+            "end": 104
+          }
+        ],
+        "reason": "取得函数值的反射表示，不调用它。"
+      },
+      {
+        "site": 18,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 109,
+            "end": 109
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 41
+          }
+        ],
+        "reason": "查询前锁定总线互斥量。"
+      },
+      {
+        "site": 19,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 110,
+            "end": 110
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 41
+          }
+        ],
+        "reason": "延迟解锁，无监听器写入。"
+      },
+      {
+        "site": 20,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 113,
+            "end": 113
+          },
+          {
+            "file": "event_bus.go",
+            "line": 108,
+            "end": 115
+          }
+        ],
+        "reason": "内建 len 只读取主题处理器数目。"
+      },
+      {
+        "site": 21,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 121,
+            "end": 121
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 41
+          }
+        ],
+        "reason": "取消订阅前获取总线锁。"
+      },
+      {
+        "site": 22,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 122,
+            "end": 122
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 41
+          }
+        ],
+        "reason": "延迟释放总线锁。"
+      },
+      {
+        "site": 23,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 123,
+            "end": 123
+          },
+          {
+            "file": "event_bus.go",
+            "line": 120,
+            "end": 124
+          }
+        ],
+        "reason": "读取主题切片长度以判断是否能删除。"
+      },
+      {
+        "site": 24,
+        "kind": "local",
+        "target": {
+          "file": "event_bus.go",
+          "line": 171,
+          "name": "removeHandler"
+        },
+        "writes": [
+          {
+            "file": "event_bus.go",
+            "line": 38,
+            "name": "EventBus.handlers"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 124,
+            "end": 124
+          },
+          {
+            "file": "event_bus.go",
+            "line": 120,
+            "end": 125
+          },
+          {
+            "file": "event_bus.go",
+            "line": 171,
+            "end": 184
+          },
+          {
+            "file": "event_bus.go",
+            "line": 38,
+            "end": 38
+          }
+        ],
+        "reason": "有效下标时移位、清空尾元素并缩短登记切片。"
+      },
+      {
+        "site": 25,
+        "kind": "local",
+        "target": {
+          "file": "event_bus.go",
+          "line": 186,
+          "name": "findHandlerIdx"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 124,
+            "end": 124
+          },
+          {
+            "file": "event_bus.go",
+            "line": 186,
+            "end": 196
+          }
+        ],
+        "reason": "查找方法仅比较类型和函数指针并返回位置，移除属于外层调用。"
+      },
+      {
+        "site": 26,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 124,
+            "end": 124
+          },
+          {
+            "file": "event_bus.go",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "event_bus.go",
+            "line": 120,
+            "end": 120
+          },
+          {
+            "file": "event_bus.go",
+            "line": 186,
+            "end": 190
+          }
+        ],
+        "reason": "reflect.ValueOf 只包装用于比较的函数值。"
+      },
+      {
+        "site": 27,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 127,
+            "end": 127
+          },
+          {
+            "file": "event_bus.go",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "event_bus.go",
+            "line": 123,
+            "end": 127
+          }
+        ],
+        "reason": "fmt.Errorf 构建主题不存在的错误。"
+      },
+      {
+        "site": 28,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 132,
+            "end": 132
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 41
+          }
+        ],
+        "reason": "分发前获取总线锁。"
+      },
+      {
+        "site": 29,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 133,
+            "end": 133
+          },
+          {
+            "file": "event_bus.go",
+            "line": 37,
+            "end": 41
+          }
+        ],
+        "reason": "发布结束时延迟解锁。"
+      },
+      {
+        "site": 30,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 134,
+            "end": 134
+          },
+          {
+            "file": "event_bus.go",
+            "line": 131,
+            "end": 134
+          }
+        ],
+        "reason": "仅检查查得的处理器切片长度。"
+      },
+      {
+        "site": 31,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 137,
+            "end": 137
+          },
+          {
+            "file": "event_bus.go",
+            "line": 134,
+            "end": 139
+          }
+        ],
+        "reason": "make 分配单独的局部遍历切片。"
+      },
+      {
+        "site": 32,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 137,
+            "end": 137
+          },
+          {
+            "file": "event_bus.go",
+            "line": 134,
+            "end": 139
+          }
+        ],
+        "reason": "读取主题处理器数目作为局部切片长度。"
+      },
+      {
+        "site": 33,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 138,
+            "end": 138
+          },
+          {
+            "file": "event_bus.go",
+            "line": 134,
+            "end": 139
+          }
+        ],
+        "reason": "copy 写入新建的 copyHandlers，原登记切片只是数据源。"
+      },
+      {
+        "site": 34,
+        "kind": "local",
+        "target": {
+          "file": "event_bus.go",
+          "line": 171,
+          "name": "removeHandler"
+        },
+        "writes": [
+          {
+            "file": "event_bus.go",
+            "line": 38,
+            "name": "EventBus.handlers"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 141,
+            "end": 141
+          },
+          {
+            "file": "event_bus.go",
+            "line": 137,
+            "end": 142
+          },
+          {
+            "file": "event_bus.go",
+            "line": 171,
+            "end": 184
+          },
+          {
+            "file": "event_bus.go",
+            "line": 38,
+            "end": 38
+          }
+        ],
+        "reason": "一次性标志成立时，有效下标可触发原列表移位和截短。"
+      },
+      {
+        "site": 35,
+        "kind": "local",
+        "target": {
+          "file": "event_bus.go",
+          "line": 158,
+          "name": "doPublish"
+        },
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 144,
+            "end": 144
+          },
+          {
+            "file": "event_bus.go",
+            "line": 43,
+            "end": 48
+          },
+          {
+            "file": "event_bus.go",
+            "line": 74,
+            "end": 77
+          },
+          {
+            "file": "event_bus.go",
+            "line": 84,
+            "end": 87
+          },
+          {
+            "file": "event_bus.go",
+            "line": 92,
+            "end": 95
+          },
+          {
+            "file": "event_bus.go",
+            "line": 101,
+            "end": 104
+          },
+          {
+            "file": "event_bus.go",
+            "line": 134,
+            "end": 144
+          },
+          {
+            "file": "event_bus.go",
+            "line": 158,
+            "end": 161
+          },
+          {
+            "file": "server.go",
+            "line": 135,
+            "end": 141
+          },
+          {
+            "file": "server.go",
+            "line": 61,
+            "end": 76
+          }
+        ],
+        "reason": "doPublish 经反射执行未固定的处理器。一次性删除是分发前的单独调用。"
+      },
+      {
+        "site": 36,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 146,
+            "end": 146
+          },
+          {
+            "file": "event_bus.go",
+            "line": 40,
+            "end": 40
+          },
+          {
+            "file": "event_bus.go",
+            "line": 145,
+            "end": 152
+          }
+        ],
+        "reason": "WaitGroup 仅登记待完成的异步任务，属同步机制。"
+      },
+      {
+        "site": 37,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 148,
+            "end": 148
+          },
+          {
+            "file": "event_bus.go",
+            "line": 39,
+            "end": 39
+          },
+          {
+            "file": "event_bus.go",
+            "line": 147,
+            "end": 151
+          }
+        ],
+        "reason": "为串行执行暂时释放总线锁。"
+      },
+      {
+        "site": 38,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 149,
+            "end": 149
+          },
+          {
+            "file": "event_bus.go",
+            "line": 43,
+            "end": 49
+          },
+          {
+            "file": "event_bus.go",
+            "line": 147,
+            "end": 151
+          }
+        ],
+        "reason": "处理器嵌入 sync.Mutex，提升的 Lock 方法仅操作互斥量。"
+      },
+      {
+        "site": 39,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 150,
+            "end": 150
+          },
+          {
+            "file": "event_bus.go",
+            "line": 39,
+            "end": 39
+          },
+          {
+            "file": "event_bus.go",
+            "line": 147,
+            "end": 151
+          }
+        ],
+        "reason": "拿到处理器锁后重新获取总线锁。"
+      },
+      {
+        "site": 40,
+        "kind": "local",
+        "target": {
+          "file": "event_bus.go",
+          "line": 163,
+          "name": "doPublishAsync"
+        },
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 152,
+            "end": 152
+          },
+          {
+            "file": "event_bus.go",
+            "line": 145,
+            "end": 153
+          },
+          {
+            "file": "event_bus.go",
+            "line": 163,
+            "end": 169
+          },
+          {
+            "file": "event_bus.go",
+            "line": 43,
+            "end": 48
+          },
+          {
+            "file": "event_bus.go",
+            "line": 74,
+            "end": 77
+          },
+          {
+            "file": "event_bus.go",
+            "line": 84,
+            "end": 87
+          },
+          {
+            "file": "event_bus.go",
+            "line": 92,
+            "end": 95
+          },
+          {
+            "file": "event_bus.go",
+            "line": 101,
+            "end": 104
+          },
+          {
+            "file": "event_bus.go",
+            "line": 134,
+            "end": 144
+          },
+          {
+            "file": "event_bus.go",
+            "line": 158,
+            "end": 161
+          },
+          {
+            "file": "server.go",
+            "line": 135,
+            "end": 141
+          },
+          {
+            "file": "server.go",
+            "line": 61,
+            "end": 76
+          }
+        ],
+        "reason": "独立协程通过 doPublish 执行反射回调，处理器实现仍开放。"
+      },
+      {
+        "site": 41,
+        "kind": "local",
+        "target": {
+          "file": "event_bus.go",
+          "line": 198,
+          "name": "setUpPublish"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 159,
+            "end": 159
+          },
+          {
+            "file": "event_bus.go",
+            "line": 198,
+            "end": 210
+          }
+        ],
+        "reason": "按函数签名组装新的反射实参切片，未执行监听器。"
+      },
+      {
+        "site": 42,
+        "kind": "callback",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 160,
+            "end": 160
+          },
+          {
+            "file": "event_bus.go",
+            "line": 43,
+            "end": 48
+          },
+          {
+            "file": "event_bus.go",
+            "line": 74,
+            "end": 77
+          },
+          {
+            "file": "event_bus.go",
+            "line": 84,
+            "end": 87
+          },
+          {
+            "file": "event_bus.go",
+            "line": 92,
+            "end": 95
+          },
+          {
+            "file": "event_bus.go",
+            "line": 101,
+            "end": 104
+          },
+          {
+            "file": "event_bus.go",
+            "line": 134,
+            "end": 144
+          },
+          {
+            "file": "event_bus.go",
+            "line": 158,
+            "end": 161
+          },
+          {
+            "file": "server.go",
+            "line": 135,
+            "end": 141
+          },
+          {
+            "file": "server.go",
+            "line": 61,
+            "end": 76
+          }
+        ],
+        "reason": "reflect.Value.Call 分发注册值，可能包括服务器登记的远程转发闭包，无法确定回调效果。"
+      },
+      {
+        "site": 43,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 164,
+            "end": 164
+          },
+          {
+            "file": "event_bus.go",
+            "line": 40,
+            "end": 40
+          },
+          {
+            "file": "event_bus.go",
+            "line": 163,
+            "end": 169
+          }
+        ],
+        "reason": "延迟通知 WaitGroup 任务完成，属同步操作。"
+      },
+      {
+        "site": 44,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 166,
+            "end": 166
+          },
+          {
+            "file": "event_bus.go",
+            "line": 43,
+            "end": 49
+          },
+          {
+            "file": "event_bus.go",
+            "line": 163,
+            "end": 169
+          }
+        ],
+        "reason": "释放处理器嵌入的互斥锁。"
+      },
+      {
+        "site": 45,
+        "kind": "local",
+        "target": {
+          "file": "event_bus.go",
+          "line": 158,
+          "name": "doPublish"
+        },
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 168,
+            "end": 168
+          },
+          {
+            "file": "event_bus.go",
+            "line": 163,
+            "end": 169
+          },
+          {
+            "file": "event_bus.go",
+            "line": 43,
+            "end": 48
+          },
+          {
+            "file": "event_bus.go",
+            "line": 74,
+            "end": 77
+          },
+          {
+            "file": "event_bus.go",
+            "line": 84,
+            "end": 87
+          },
+          {
+            "file": "event_bus.go",
+            "line": 92,
+            "end": 95
+          },
+          {
+            "file": "event_bus.go",
+            "line": 101,
+            "end": 104
+          },
+          {
+            "file": "event_bus.go",
+            "line": 134,
+            "end": 144
+          },
+          {
+            "file": "event_bus.go",
+            "line": 158,
+            "end": 161
+          },
+          {
+            "file": "server.go",
+            "line": 135,
+            "end": 141
+          },
+          {
+            "file": "server.go",
+            "line": 61,
+            "end": 76
+          }
+        ],
+        "reason": "协程内部调用 doPublish，经 reflect.Value.Call 分发未知处理器。"
+      },
+      {
+        "site": 46,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 175,
+            "end": 175
+          },
+          {
+            "file": "event_bus.go",
+            "line": 171,
+            "end": 179
+          }
+        ],
+        "reason": "内建 len 只取原列表长度。"
+      },
+      {
+        "site": 47,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "event_bus.go",
+            "line": 38,
+            "name": "EventBus.handlers"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 181,
+            "end": 181
+          },
+          {
+            "file": "event_bus.go",
+            "line": 171,
+            "end": 184
+          },
+          {
+            "file": "event_bus.go",
+            "line": 38,
+            "end": 38
+          }
+        ],
+        "reason": "copy 目标直接指向消息表中切片的后缀，非末项删除时原地移动元素。"
+      },
+      {
+        "site": 48,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 189,
+            "end": 189
+          },
+          {
+            "file": "event_bus.go",
+            "line": 44,
+            "end": 44
+          },
+          {
+            "file": "event_bus.go",
+            "line": 186,
+            "end": 191
+          }
+        ],
+        "reason": "仅读取已登记回调的反射类型。"
+      },
+      {
+        "site": 49,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 189,
+            "end": 189
+          },
+          {
+            "file": "event_bus.go",
+            "line": 186,
+            "end": 191
+          }
+        ],
+        "reason": "读取待匹配反射值的类型。"
+      },
+      {
+        "site": 50,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 190,
+            "end": 190
+          },
+          {
+            "file": "event_bus.go",
+            "line": 44,
+            "end": 44
+          },
+          {
+            "file": "event_bus.go",
+            "line": 186,
+            "end": 191
+          }
+        ],
+        "reason": "读取已登记回调的代码指针用于比较。"
+      },
+      {
+        "site": 51,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 190,
+            "end": 190
+          },
+          {
+            "file": "event_bus.go",
+            "line": 186,
+            "end": 191
+          }
+        ],
+        "reason": "读取待匹配回调的代码指针，不执行回调。"
+      },
+      {
+        "site": 52,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 199,
+            "end": 199
+          },
+          {
+            "file": "event_bus.go",
+            "line": 44,
+            "end": 44
+          },
+          {
+            "file": "event_bus.go",
+            "line": 198,
+            "end": 203
+          }
+        ],
+        "reason": "从处理器的反射值取函数类型。"
+      },
+      {
+        "site": 53,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 200,
+            "end": 200
+          },
+          {
+            "file": "event_bus.go",
+            "line": 198,
+            "end": 209
+          }
+        ],
+        "reason": "仅分配本次调用的局部参数数组。"
+      },
+      {
+        "site": 54,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 200,
+            "end": 200
+          },
+          {
+            "file": "event_bus.go",
+            "line": 198,
+            "end": 201
+          }
+        ],
+        "reason": "只读取可变参数的数量。"
+      },
+      {
+        "site": 55,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 203,
+            "end": 203
+          },
+          {
+            "file": "event_bus.go",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "event_bus.go",
+            "line": 198,
+            "end": 205
+          }
+        ],
+        "reason": "为 nil 实参按签名分配新零值。"
+      },
+      {
+        "site": 56,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 203,
+            "end": 203
+          },
+          {
+            "file": "event_bus.go",
+            "line": 198,
+            "end": 205
+          }
+        ],
+        "reason": "反射 Elem 取得新分配对象的值，后续写入的是局部参数列表。"
+      },
+      {
+        "site": 57,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 203,
+            "end": 203
+          },
+          {
+            "file": "event_bus.go",
+            "line": 198,
+            "end": 205
+          }
+        ],
+        "reason": "reflect.Type.In 读取指定序号的形参类型。"
+      },
+      {
+        "site": 58,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 205,
+            "end": 205
+          },
+          {
+            "file": "event_bus.go",
+            "line": 5,
+            "end": 5
+          },
+          {
+            "file": "event_bus.go",
+            "line": 198,
+            "end": 209
+          }
+        ],
+        "reason": "转换实参为反射值，外层赋值只更新局部传参数组。"
+      },
+      {
+        "site": 59,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "event_bus.go",
+            "line": 214,
+            "end": 214
+          },
+          {
+            "file": "event_bus.go",
+            "line": 40,
+            "end": 40
+          },
+          {
+            "file": "event_bus.go",
+            "line": 212,
+            "end": 215
+          }
+        ],
+        "reason": "WaitGroup.Wait 等待协程完成，等待操作本身不执行回调。"
+      }
+    ]
+  },
+  {
+    "repo": "scottcorgan/tiny-emitter",
+    "rev": "a6026cc94da5d2d164104dd30586eee6bb4fb29c",
+    "rows": [
+      {
+        "site": 0,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "index.js",
+            "line": 8,
+            "name": "this.e"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 10,
+            "end": 13
+          },
+          {
+            "file": "index.js",
+            "line": 7,
+            "end": 8
+          }
+        ],
+        "reason": "接收数组位于 this.e[name]，push 本身把回调记录追加到共享队列。"
+      },
+      {
+        "site": 1,
+        "kind": "local",
+        "target": {
+          "file": "index.js",
+          "line": 42,
+          "name": "off"
+        },
+        "writes": [
+          {
+            "file": "index.js",
+            "line": 8,
+            "name": "this.e"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 21,
+            "end": 21
+          },
+          {
+            "file": "index.js",
+            "line": 18,
+            "end": 20
+          },
+          {
+            "file": "index.js",
+            "line": 42,
+            "end": 51
+          },
+          {
+            "file": "index.js",
+            "line": 58,
+            "end": 60
+          },
+          {
+            "file": "index.js",
+            "line": 8,
+            "end": 8
+          }
+        ],
+        "reason": "self 捕获当前实例，原型 off 筛选后替换或删除 this.e 的对应键。"
+      },
+      {
+        "site": 2,
+        "kind": "callback",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 22,
+            "end": 22
+          },
+          {
+            "file": "index.js",
+            "line": 18,
+            "end": 21
+          }
+        ],
+        "reason": "apply 调用 once 的外来 callback，前一行自移除不属于此调用。"
+      },
+      {
+        "site": 3,
+        "kind": "local",
+        "target": {
+          "file": "index.js",
+          "line": 7,
+          "name": "on"
+        },
+        "writes": [
+          {
+            "file": "index.js",
+            "line": 8,
+            "name": "this.e"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 26,
+            "end": 26
+          },
+          {
+            "file": "index.js",
+            "line": 7,
+            "end": 13
+          },
+          {
+            "file": "index.js",
+            "line": 18,
+            "end": 25
+          }
+        ],
+        "reason": "原型 on 将 listener 包装函数推入 this.e，不在注册时执行它。"
+      },
+      {
+        "site": 4,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 30,
+            "end": 30
+          },
+          {
+            "file": "index.js",
+            "line": 29,
+            "end": 29
+          }
+        ],
+        "reason": "固定接收者是数组内建 slice，call 仅从 arguments 复制数据。"
+      },
+      {
+        "site": 5,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 31,
+            "end": 31
+          },
+          {
+            "file": "index.js",
+            "line": 29,
+            "end": 33
+          }
+        ],
+        "reason": "slice 仅浅复制队列，缺失时给 this.e 赋值发生在接收者求值。"
+      },
+      {
+        "site": 6,
+        "kind": "callback",
+        "writes": [
+          {
+            "file": "index.js",
+            "line": 8,
+            "name": "this.e"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 36,
+            "end": 36
+          },
+          {
+            "file": "index.js",
+            "line": 7,
+            "end": 13
+          },
+          {
+            "file": "index.js",
+            "line": 18,
+            "end": 26
+          },
+          {
+            "file": "index.js",
+            "line": 29,
+            "end": 35
+          },
+          {
+            "file": "index.js",
+            "line": 42,
+            "end": 51
+          },
+          {
+            "file": "index.js",
+            "line": 58,
+            "end": 60
+          }
+        ],
+        "reason": "注册项可为 once 的 listener，执行它会经 self.off 移除自身，也可能调用任意外来回调。"
+      },
+      {
+        "site": 7,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "index.js",
+            "line": 50,
+            "end": 50
+          },
+          {
+            "file": "index.js",
+            "line": 42,
+            "end": 49
+          },
+          {
+            "file": "index.js",
+            "line": 58,
+            "end": 60
+          }
+        ],
+        "reason": "push 时 liveEvents 还是独立局部数组，写回共享表是稍后的赋值。"
+      }
+    ]
+  },
+  {
+    "repo": "jfhbrook/pyee",
+    "rev": "5157de2a68591ebdd1629f1756a49f35ca3281ee",
+    "rows": [
+      {
+        "site": 0,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 30,
+            "end": 30
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 5,
+            "end": 17
+          }
+        ],
+        "reason": "typing.TypeVar 仅构造类型变量。"
+      },
+      {
+        "site": 1,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 66,
+            "end": 66
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 62,
+            "end": 66
+          }
+        ],
+        "reason": "内建 dict 返回空字典，属实例初始化。"
+      },
+      {
+        "site": 2,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 67,
+            "end": 67
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 62,
+            "end": 67
+          }
+        ],
+        "reason": "threading.Lock 初始化同步对象，锁不在资源范围。"
+      },
+      {
+        "site": 3,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 70,
+            "end": 70
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 69,
+            "end": 72
+          }
+        ],
+        "reason": "浅复制实例属性，删除锁只影响外层副本。"
+      },
+      {
+        "site": 4,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 75,
+            "end": 75
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 62,
+            "end": 66
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 69,
+            "end": 76
+          }
+        ],
+        "reason": "按配套 __getstate__ 产生的状态，update 可整体覆盖实例的 _events。常规反序列化也可能仅初始化新实例。",
+        "doubtful": true
+      },
+      {
+        "site": 5,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 76,
+            "end": 76
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 74,
+            "end": 76
+          }
+        ],
+        "reason": "重新构造锁，未操作注册表。"
+      },
+      {
+        "site": 6,
+        "kind": "local",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 117,
+          "name": "listens_to"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 113,
+            "end": 113
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 112,
+            "end": 115
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 131,
+            "end": 135
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 117,
+            "end": 117
+          }
+        ],
+        "reason": "默认实现返回内部装饰器 on。尚未调用它或登记监听器。"
+      },
+      {
+        "site": 7,
+        "kind": "local",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 137,
+          "name": "add_listener"
+        },
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 115,
+            "end": 115
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 112,
+            "end": 115
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 150,
+            "end": 151
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 153,
+            "end": 155
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 220,
+            "end": 223
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 166,
+            "end": 172
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 236,
+            "end": 245
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 250,
+            "end": 252
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 260,
+            "end": 265
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 137,
+            "end": 137
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 63
+          }
+        ],
+        "reason": "经 add_listener 进入注册逻辑写入 _events，事前还分发 new_listener 回调。"
+      },
+      {
+        "site": 8,
+        "kind": "local",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 153,
+          "name": "_add_event_handler"
+        },
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 132,
+            "end": 132
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 131,
+            "end": 135
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 153,
+            "end": 155
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 220,
+            "end": 223
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 166,
+            "end": 172
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 236,
+            "end": 245
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 250,
+            "end": 252
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 260,
+            "end": 265
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 63
+          }
+        ],
+        "reason": "实际应用装饰器时登记 f，注册前会分发已有的 new_listener 监听器。"
+      },
+      {
+        "site": 9,
+        "kind": "local",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 153,
+          "name": "_add_event_handler"
+        },
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 150,
+            "end": 150
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 137,
+            "end": 138
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 153,
+            "end": 155
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 220,
+            "end": 223
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 166,
+            "end": 172
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 236,
+            "end": 245
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 250,
+            "end": 252
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 260,
+            "end": 265
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 63
+          }
+        ],
+        "reason": "登记 f 作为键和值，并可能执行既有的 new_listener 监听器。"
+      },
+      {
+        "site": 10,
+        "kind": "local",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 201,
+          "name": "emit"
+        },
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 155,
+            "end": 155
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 220,
+            "end": 223
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 166,
+            "end": 172
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 236,
+            "end": 245
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 250,
+            "end": 252
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 260,
+            "end": 265
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 201,
+            "end": 201
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 63
+          }
+        ],
+        "reason": "已注册的 new_listener 可为包装器 g，经分发后可能自移除。其他处理器未知。"
+      },
+      {
+        "site": 11,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 163,
+            "end": 163
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 3,
+            "end": 3
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          }
+        ],
+        "reason": "collections.OrderedDict 只分配空容器，挂到 _events 是外层赋值。"
+      },
+      {
+        "site": 12,
+        "kind": "callback",
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 172,
+            "end": 172
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 166,
+            "end": 172
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 236,
+            "end": 245
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 250,
+            "end": 252
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 260,
+            "end": 265
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 63
+          }
+        ],
+        "reason": "f 来自已登记值，可为 once 的 g 并间接移除监听器，也可能是外部函数。"
+      },
+      {
+        "site": 13,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 176,
+            "end": 176
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 174,
+            "end": 176
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 66
+          }
+        ],
+        "reason": "内建 set 对事件键视图创建独立集合。"
+      },
+      {
+        "site": 14,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 176,
+            "end": 176
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 66
+          }
+        ],
+        "reason": "字典 keys 仅读取事件键。"
+      },
+      {
+        "site": 15,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 180,
+            "end": 180
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 178,
+            "end": 183
+          }
+        ],
+        "reason": "内建 isinstance 只检查异常类型。"
+      },
+      {
+        "site": 16,
+        "kind": "constructor",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 26,
+          "name": "PyeeError"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 183,
+            "end": 183
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 22,
+            "end": 27
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 178,
+            "end": 183
+          }
+        ],
+        "reason": "构造本地异常类 PyeeError，未触及注册数据。"
+      },
+      {
+        "site": 17,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 194,
+            "end": 194
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 193,
+            "end": 197
+          }
+        ],
+        "reason": "list 只把映射值复制为快照，分发在后续循环。"
+      },
+      {
+        "site": 18,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 194,
+            "end": 194
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 66
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          }
+        ],
+        "reason": "dict.get 只查找事件字典，缺失时不会插入默认值。"
+      },
+      {
+        "site": 19,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 194,
+            "end": 194
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 193,
+            "end": 197
+          }
+        ],
+        "reason": "OrderedDict.values 提供值视图，未调用处理器。"
+      },
+      {
+        "site": 20,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 194,
+            "end": 194
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 3,
+            "end": 3
+          }
+        ],
+        "reason": "构建供 get 使用的空默认映射。"
+      },
+      {
+        "site": 21,
+        "kind": "local",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 166,
+          "name": "_emit_run"
+        },
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 196,
+            "end": 196
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 166,
+            "end": 172
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 236,
+            "end": 245
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 250,
+            "end": 252
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 260,
+            "end": 265
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 63
+          }
+        ],
+        "reason": "默认 _emit_run 调用注册值 f，可经 g 自移除，其他回调效果未决。"
+      },
+      {
+        "site": 22,
+        "kind": "local",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 185,
+          "name": "_call_handlers"
+        },
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 220,
+            "end": 220
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 166,
+            "end": 172
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 236,
+            "end": 245
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 250,
+            "end": 252
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 260,
+            "end": 265
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 185,
+            "end": 185
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 63
+          }
+        ],
+        "reason": "遍历快照经 _emit_run 调用监听器，其中 g 可自行注销，另有开放目标。"
+      },
+      {
+        "site": 23,
+        "kind": "local",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 178,
+          "name": "_emit_handle_potential_error"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 223,
+            "end": 223
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 178,
+            "end": 183
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 220,
+            "end": 223
+          }
+        ],
+        "reason": "默认错误处理仅按条件抛出异常，无注册变更。"
+      },
+      {
+        "site": 24,
+        "kind": "local",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 260,
+          "name": "_remove_listener"
+        },
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 245,
+            "end": 245
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 236,
+            "end": 245
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 260,
+            "end": 265
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 63
+          }
+        ],
+        "reason": "一次性包装器在确认记录仍存在后调用删除函数，移除条目并可能删除空键。"
+      },
+      {
+        "site": 25,
+        "kind": "callback",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 250,
+            "end": 250
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 236,
+            "end": 250
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 255,
+            "end": 258
+          }
+        ],
+        "reason": "执行被包装的外部 f，自移除在此前已经完成，不归于此调用。"
+      },
+      {
+        "site": 26,
+        "kind": "local",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 153,
+          "name": "_add_event_handler"
+        },
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 252,
+            "end": 252
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 236,
+            "end": 252
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 153,
+            "end": 155
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 220,
+            "end": 223
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 166,
+            "end": 172
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 236,
+            "end": 245
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 250,
+            "end": 252
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 260,
+            "end": 265
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 63
+          }
+        ],
+        "reason": "登记原函数 f 到包装器 g 的映射，事前触发 new_listener。此时不直接执行新 g。"
+      },
+      {
+        "site": 27,
+        "kind": "local",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 236,
+          "name": "_wrapper"
+        },
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": true,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 258,
+            "end": 258
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 252,
+            "end": 258
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 153,
+            "end": 155
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 220,
+            "end": 223
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 166,
+            "end": 172
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 193,
+            "end": 197
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 236,
+            "end": 245
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 250,
+            "end": 252
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 260,
+            "end": 265
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 63
+          }
+        ],
+        "reason": "词法作用域内的 _wrapper 直接调用登记函数，可能经 new_listener 分发其他回调。"
+      },
+      {
+        "site": 28,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 263,
+            "end": 263
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 260,
+            "end": 265
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 63
+          }
+        ],
+        "reason": "原有事件映射的 pop 删除监听器键。随后删除空映射是另一条语句。"
+      },
+      {
+        "site": 29,
+        "kind": "local",
+        "target": {
+          "file": "pyee/base.py",
+          "line": 260,
+          "name": "_remove_listener"
+        },
+        "writes": [
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "name": "self._events"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 270,
+            "end": 270
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 267,
+            "end": 270
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 260,
+            "end": 265
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 63
+          }
+        ],
+        "reason": "默认 _remove_listener 弹出监听器并按条件删除空的事件项。"
+      },
+      {
+        "site": 30,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 278,
+            "end": 278
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 3,
+            "end": 3
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 276,
+            "end": 280
+          }
+        ],
+        "reason": "仅新建空有序字典，覆盖指定事件项的是该行外层赋值。"
+      },
+      {
+        "site": 31,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 280,
+            "end": 280
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 276,
+            "end": 280
+          }
+        ],
+        "reason": "仅构造空字典，重置整个 _events 是外层赋值。"
+      },
+      {
+        "site": 32,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 284,
+            "end": 284
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 282,
+            "end": 284
+          }
+        ],
+        "reason": "list 将监听器键复制成独立列表。"
+      },
+      {
+        "site": 33,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 284,
+            "end": 284
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 63,
+            "end": 66
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          }
+        ],
+        "reason": "字典 get 取事件项，缺省映射不会被插回。"
+      },
+      {
+        "site": 34,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 284,
+            "end": 284
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 161,
+            "end": 164
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 282,
+            "end": 284
+          }
+        ],
+        "reason": "OrderedDict.keys 获取已登记的函数键视图。"
+      },
+      {
+        "site": 35,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "pyee/base.py",
+            "line": 284,
+            "end": 284
+          },
+          {
+            "file": "pyee/base.py",
+            "line": 3,
+            "end": 3
+          }
+        ],
+        "reason": "仅构造检索用的空默认映射。"
+      }
+    ]
+  },
+  {
+    "repo": "olebedev/emitter",
+    "rev": "349169dec2bac8be8f96cbc413f4c3813e979115",
+    "rows": [
+      {
+        "site": 0,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 62,
+            "end": 62
+          },
+          {
+            "file": "emitter.go",
+            "line": 59,
+            "end": 65
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "make 创建新 Emitter 的空监听器映射。"
+      },
+      {
+        "site": 1,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 63,
+            "end": 63
+          },
+          {
+            "file": "emitter.go",
+            "line": 59,
+            "end": 65
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "make 为新建的 Emitter 分配空中间件映射。"
+      },
+      {
+        "site": 2,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 81,
+            "end": 81
+          },
+          {
+            "file": "emitter.go",
+            "line": 79,
+            "end": 89
+          }
+        ],
+        "reason": "为新 listener 分配事件通道，属初始化。"
+      },
+      {
+        "site": 3,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 93,
+            "end": 93
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          },
+          {
+            "file": "emitter.go",
+            "line": 91,
+            "end": 97
+          }
+        ],
+        "reason": "仅分配空映射，初次绑定到字段另属外层赋值。"
+      },
+      {
+        "site": 4,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 94,
+            "end": 94
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          },
+          {
+            "file": "emitter.go",
+            "line": 91,
+            "end": 97
+          }
+        ],
+        "reason": "仅分配空中间件映射用于首次初始化。"
+      },
+      {
+        "site": 5,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 101,
+            "end": 101
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "注册中间件前获取互斥锁。"
+      },
+      {
+        "site": 6,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 91,
+          "name": "init"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 102,
+            "end": 102
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          },
+          {
+            "file": "emitter.go",
+            "line": 91,
+            "end": 97
+          },
+          {
+            "file": "emitter.go",
+            "line": 100,
+            "end": 107
+          }
+        ],
+        "reason": "接收者为 *Emitter，未初始化时才建两张空表，Use 的实际注册另在后面。"
+      },
+      {
+        "site": 7,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 103,
+            "end": 103
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "延迟解锁，锁不纳入写入。"
+      },
+      {
+        "site": 8,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 106,
+            "end": 106
+          },
+          {
+            "file": "emitter.go",
+            "line": 76,
+            "end": 76
+          },
+          {
+            "file": "emitter.go",
+            "line": 105,
+            "end": 107
+          }
+        ],
+        "reason": "仅读取该模式的中间件数量。"
+      },
+      {
+        "site": 9,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "emitter.go",
+            "line": 76,
+            "name": "Emitter.middlewares"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 107,
+            "end": 107
+          },
+          {
+            "file": "emitter.go",
+            "line": 100,
+            "end": 108
+          },
+          {
+            "file": "emitter.go",
+            "line": 76,
+            "end": 76
+          }
+        ],
+        "reason": "参数为空时内建 delete 从既有中间件映射移除模式键。"
+      },
+      {
+        "site": 10,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 119,
+          "name": "OnWithCap"
+        },
+        "writes": [
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "name": "Emitter.listeners"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 114,
+            "end": 114
+          },
+          {
+            "file": "emitter.go",
+            "line": 113,
+            "end": 114
+          },
+          {
+            "file": "emitter.go",
+            "line": 119,
+            "end": 130
+          },
+          {
+            "file": "emitter.go",
+            "line": 79,
+            "end": 89
+          },
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "end": 74
+          }
+        ],
+        "reason": "OnWithCap 在主题下追加监听器或创建对应记录。中间件仅存储。"
+      },
+      {
+        "site": 11,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 120,
+            "end": 120
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "仅锁定发射器以保护登记。"
+      },
+      {
+        "site": 12,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 91,
+          "name": "init"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 121,
+            "end": 121
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          },
+          {
+            "file": "emitter.go",
+            "line": 91,
+            "end": 97
+          }
+        ],
+        "reason": "按 *Emitter 接收者绑定，零值首次使用时只初始化空表。"
+      },
+      {
+        "site": 13,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 79,
+          "name": "newListener"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 122,
+            "end": 122
+          },
+          {
+            "file": "emitter.go",
+            "line": 79,
+            "end": 89
+          },
+          {
+            "file": "emitter.go",
+            "line": 119,
+            "end": 126
+          }
+        ],
+        "reason": "包内具名函数只构造新值和通道，中间件没有执行。"
+      },
+      {
+        "site": 14,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "name": "Emitter.listeners"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 124,
+            "end": 124
+          },
+          {
+            "file": "emitter.go",
+            "line": 119,
+            "end": 126
+          },
+          {
+            "file": "emitter.go",
+            "line": 154,
+            "end": 168
+          },
+          {
+            "file": "emitter.go",
+            "line": 340,
+            "end": 342
+          },
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "end": 74
+          }
+        ],
+        "reason": "listeners 来自共享映射，删除后可能保留容量，append 能复用并写底层数组，回写切片头另计。"
+      },
+      {
+        "site": 15,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 128,
+            "end": 128
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "登记后只释放发射器的互斥锁。"
+      },
+      {
+        "site": 16,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 113,
+          "name": "On"
+        },
+        "writes": [
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "name": "Emitter.listeners"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 134,
+            "end": 134
+          },
+          {
+            "file": "emitter.go",
+            "line": 113,
+            "end": 114
+          },
+          {
+            "file": "emitter.go",
+            "line": 119,
+            "end": 130
+          },
+          {
+            "file": "emitter.go",
+            "line": 132,
+            "end": 135
+          },
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "end": 74
+          }
+        ],
+        "reason": "接收者为 *Emitter，经 OnWithCap 登记新监听器，Once 中间件稍后才会执行。"
+      },
+      {
+        "site": 17,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 134,
+            "end": 134
+          },
+          {
+            "file": "emitter.go",
+            "line": 42,
+            "end": 42
+          },
+          {
+            "file": "emitter.go",
+            "line": 132,
+            "end": 135
+          }
+        ],
+        "reason": "把包内 Once 函数附加到传入的变参切片，未证明切片已在注册表内，登记由外层 On 执行。"
+      },
+      {
+        "site": 18,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 140,
+            "end": 140
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "取消订阅前仅获取互斥锁。"
+      },
+      {
+        "site": 19,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 141,
+            "end": 141
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "延迟释放发射器的锁。"
+      },
+      {
+        "site": 20,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 91,
+          "name": "init"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 142,
+            "end": 142
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          },
+          {
+            "file": "emitter.go",
+            "line": 91,
+            "end": 97
+          }
+        ],
+        "reason": "仅在零值首次使用时初始化映射，不清除既有登记。"
+      },
+      {
+        "site": 21,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 323,
+          "name": "matched"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 143,
+            "end": 143
+          },
+          {
+            "file": "emitter.go",
+            "line": 323,
+            "end": 338
+          }
+        ],
+        "reason": "matched 只读主题键，局部收集匹配结果供随后注销。"
+      },
+      {
+        "site": 22,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 148,
+            "end": 148
+          },
+          {
+            "file": "emitter.go",
+            "line": 139,
+            "end": 149
+          }
+        ],
+        "reason": "检查传入通道数以决定是否清空整个主题。"
+      },
+      {
+        "site": 23,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 149,
+            "end": 149
+          },
+          {
+            "file": "emitter.go",
+            "line": 145,
+            "end": 152
+          }
+        ],
+        "reason": "取得监听切片长度作为倒序删除的起点。"
+      },
+      {
+        "site": 24,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "emitter.go",
+            "line": 87,
+            "name": "listener.ch"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 150,
+            "end": 150
+          },
+          {
+            "file": "emitter.go",
+            "line": 79,
+            "end": 89
+          },
+          {
+            "file": "emitter.go",
+            "line": 122,
+            "end": 129
+          },
+          {
+            "file": "emitter.go",
+            "line": 145,
+            "end": 152
+          }
+        ],
+        "reason": "close 改变已交付调用者的监听通道关闭状态，不修改注册表结构。是否把关闭算作监听器状态写入须复核。",
+        "doubtful": true
+      },
+      {
+        "site": 25,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 340,
+          "name": "drop"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 151,
+            "end": 151
+          },
+          {
+            "file": "emitter.go",
+            "line": 145,
+            "end": 152
+          },
+          {
+            "file": "emitter.go",
+            "line": 165,
+            "end": 165
+          },
+          {
+            "file": "emitter.go",
+            "line": 340,
+            "end": 342
+          }
+        ],
+        "reason": "整桶逆序删除时 i 恒为当前末索引，drop 追加空后缀，只返回缩短的切片。表项在 165 行才写回。"
+      },
+      {
+        "site": 26,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 157,
+            "end": 157
+          },
+          {
+            "file": "emitter.go",
+            "line": 154,
+            "end": 161
+          }
+        ],
+        "reason": "读取待匹配监听器切片的长度。"
+      },
+      {
+        "site": 27,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "emitter.go",
+            "line": 87,
+            "name": "listener.ch"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 159,
+            "end": 159
+          },
+          {
+            "file": "emitter.go",
+            "line": 79,
+            "end": 89
+          },
+          {
+            "file": "emitter.go",
+            "line": 122,
+            "end": 129
+          },
+          {
+            "file": "emitter.go",
+            "line": 154,
+            "end": 161
+          }
+        ],
+        "reason": "匹配后 close 改变对外共享的监听通道关闭状态。是否将关闭纳入监听器状态写入须复核。",
+        "doubtful": true
+      },
+      {
+        "site": 28,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 340,
+          "name": "drop"
+        },
+        "writes": [
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "name": "Emitter.listeners"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 160,
+            "end": 160
+          },
+          {
+            "file": "emitter.go",
+            "line": 145,
+            "end": 146
+          },
+          {
+            "file": "emitter.go",
+            "line": 154,
+            "end": 165
+          },
+          {
+            "file": "emitter.go",
+            "line": 340,
+            "end": 342
+          },
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "end": 74
+          }
+        ],
+        "reason": "选择性删除可命中非末项，drop 把后缀原地左移到共享切片，表项回写另计。"
+      },
+      {
+        "site": 29,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 167,
+            "end": 167
+          },
+          {
+            "file": "emitter.go",
+            "line": 165,
+            "end": 169
+          }
+        ],
+        "reason": "只读取回写后主题的监听器数量。"
+      },
+      {
+        "site": 30,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "name": "Emitter.listeners"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 168,
+            "end": 168
+          },
+          {
+            "file": "emitter.go",
+            "line": 165,
+            "end": 169
+          },
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "end": 74
+          }
+        ],
+        "reason": "当列表为空时 delete 从监听器映射移除主题键。"
+      },
+      {
+        "site": 31,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 176,
+            "end": 176
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "查询监听器前仅获取互斥锁。"
+      },
+      {
+        "site": 32,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 91,
+          "name": "init"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 177,
+            "end": 177
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          },
+          {
+            "file": "emitter.go",
+            "line": 91,
+            "end": 97
+          }
+        ],
+        "reason": "Emitter 的 init 仅处理首次初始化，已有表不会被替换。"
+      },
+      {
+        "site": 33,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 178,
+            "end": 178
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "延迟释放查询使用的锁。"
+      },
+      {
+        "site": 34,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 323,
+          "name": "matched"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 180,
+            "end": 180
+          },
+          {
+            "file": "emitter.go",
+            "line": 323,
+            "end": 338
+          }
+        ],
+        "reason": "matched 遍历现有主题并返回独立的匹配列表。"
+      },
+      {
+        "site": 35,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 185,
+            "end": 185
+          },
+          {
+            "file": "emitter.go",
+            "line": 179,
+            "end": 189
+          }
+        ],
+        "reason": "append 的目标 acc 是本次查询的局部切片，只复制通道引用。"
+      },
+      {
+        "site": 36,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 194,
+            "end": 194
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "枚举主题前仅锁定发射器。"
+      },
+      {
+        "site": 37,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 91,
+          "name": "init"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 195,
+            "end": 195
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          },
+          {
+            "file": "emitter.go",
+            "line": 91,
+            "end": 97
+          }
+        ],
+        "reason": "仅首次构造零值发射器内部容器，跳过已初始化实例。"
+      },
+      {
+        "site": 38,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 196,
+            "end": 196
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "枚举后延迟解锁。"
+      },
+      {
+        "site": 39,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 197,
+            "end": 197
+          },
+          {
+            "file": "emitter.go",
+            "line": 193,
+            "end": 203
+          }
+        ],
+        "reason": "make 为查询结果分配单独的字符串切片。"
+      },
+      {
+        "site": 40,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 197,
+            "end": 197
+          },
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "end": 74
+          },
+          {
+            "file": "emitter.go",
+            "line": 193,
+            "end": 203
+          }
+        ],
+        "reason": "只读取监听器映射键数。"
+      },
+      {
+        "site": 41,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 209,
+            "end": 209
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "仅获取本次发布使用的锁。"
+      },
+      {
+        "site": 42,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 91,
+          "name": "init"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 210,
+            "end": 210
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          },
+          {
+            "file": "emitter.go",
+            "line": 91,
+            "end": 97
+          }
+        ],
+        "reason": "仅初次创建空映射，没有清除已注册条目的路径。"
+      },
+      {
+        "site": 43,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 211,
+            "end": 211
+          },
+          {
+            "file": "emitter.go",
+            "line": 208,
+            "end": 213
+          },
+          {
+            "file": "emitter.go",
+            "line": 263,
+            "end": 274
+          }
+        ],
+        "reason": "为此次发送新建完成通知通道，不是已登记监听器。"
+      },
+      {
+        "site": 44,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 323,
+          "name": "matched"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 213,
+            "end": 213
+          },
+          {
+            "file": "emitter.go",
+            "line": 323,
+            "end": 338
+          }
+        ],
+        "reason": "按主题键匹配，结果保存在独立局部切片。"
+      },
+      {
+        "site": 45,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 317,
+          "name": "applyMiddlewares"
+        },
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 225,
+            "end": 225
+          },
+          {
+            "file": "emitter.go",
+            "line": 100,
+            "end": 108
+          },
+          {
+            "file": "emitter.go",
+            "line": 217,
+            "end": 225
+          },
+          {
+            "file": "emitter.go",
+            "line": 305,
+            "end": 315
+          },
+          {
+            "file": "emitter.go",
+            "line": 317,
+            "end": 321
+          },
+          {
+            "file": "emitter.go",
+            "line": 38,
+            "end": 54
+          },
+          {
+            "file": "event.go",
+            "line": 5,
+            "end": 9
+          }
+        ],
+        "reason": "执行经 Use 存入的主题中间件。已知默认函数仅更新本次事件标志，外部函数效果开放。"
+      },
+      {
+        "site": 46,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 305,
+          "name": "getMiddlewares"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 225,
+            "end": 225
+          },
+          {
+            "file": "emitter.go",
+            "line": 76,
+            "end": 76
+          },
+          {
+            "file": "emitter.go",
+            "line": 305,
+            "end": 315
+          }
+        ],
+        "reason": "只遍历中间件映射并复制符合模式的函数，不会执行它们。"
+      },
+      {
+        "site": 47,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 233,
+            "end": 233
+          },
+          {
+            "file": "emitter.go",
+            "line": 217,
+            "end": 218
+          },
+          {
+            "file": "emitter.go",
+            "line": 232,
+            "end": 236
+          }
+        ],
+        "reason": "内建 len 取得本主题监听器数目。"
+      },
+      {
+        "site": 48,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 317,
+          "name": "applyMiddlewares"
+        },
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 236,
+            "end": 236
+          },
+          {
+            "file": "emitter.go",
+            "line": 79,
+            "end": 89
+          },
+          {
+            "file": "emitter.go",
+            "line": 119,
+            "end": 127
+          },
+          {
+            "file": "emitter.go",
+            "line": 132,
+            "end": 135
+          },
+          {
+            "file": "emitter.go",
+            "line": 232,
+            "end": 236
+          },
+          {
+            "file": "emitter.go",
+            "line": 317,
+            "end": 321
+          },
+          {
+            "file": "emitter.go",
+            "line": 38,
+            "end": 54
+          },
+          {
+            "file": "event.go",
+            "line": 5,
+            "end": 9
+          }
+        ],
+        "reason": "执行各监听器保存的函数，可含 Once，也可为外部中间件。事件副本标志和后续注销另计。"
+      },
+      {
+        "site": 49,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 277,
+          "name": "pushEvent"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 243,
+            "end": 243
+          },
+          {
+            "file": "emitter.go",
+            "line": 242,
+            "end": 246
+          },
+          {
+            "file": "emitter.go",
+            "line": 277,
+            "end": 303
+          },
+          {
+            "file": "emitter.go",
+            "line": 344,
+            "end": 379
+          }
+        ],
+        "reason": "pushEvent 调用 send 并计算 remove 结果。真正注销由外层条件分支另行执行。"
+      },
+      {
+        "site": 50,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 139,
+          "name": "Off"
+        },
+        "writes": [
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "name": "Emitter.listeners"
+          },
+          {
+            "file": "emitter.go",
+            "line": 87,
+            "name": "listener.ch"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 245,
+            "end": 245
+          },
+          {
+            "file": "emitter.go",
+            "line": 242,
+            "end": 246
+          },
+          {
+            "file": "emitter.go",
+            "line": 139,
+            "end": 146
+          },
+          {
+            "file": "emitter.go",
+            "line": 154,
+            "end": 169
+          },
+          {
+            "file": "emitter.go",
+            "line": 340,
+            "end": 342
+          },
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "end": 74
+          },
+          {
+            "file": "emitter.go",
+            "line": 87,
+            "end": 87
+          }
+        ],
+        "reason": "同步分支按条件延迟调用 Emitter.Off，关闭匹配的监听通道并更新或删除主题记录。"
+      },
+      {
+        "site": 51,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 248,
+            "end": 248
+          },
+          {
+            "file": "emitter.go",
+            "line": 215,
+            "end": 215
+          },
+          {
+            "file": "emitter.go",
+            "line": 248,
+            "end": 250
+          }
+        ],
+        "reason": "仅增加本次发布的局部等待组计数。"
+      },
+      {
+        "site": 52,
+        "kind": "literal",
+        "writes": [
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "name": "Emitter.listeners"
+          },
+          {
+            "file": "emitter.go",
+            "line": 87,
+            "name": "listener.ch"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 250,
+            "end": 258
+          },
+          {
+            "file": "emitter.go",
+            "line": 139,
+            "end": 146
+          },
+          {
+            "file": "emitter.go",
+            "line": 154,
+            "end": 169
+          },
+          {
+            "file": "emitter.go",
+            "line": 340,
+            "end": 342
+          },
+          {
+            "file": "emitter.go",
+            "line": 277,
+            "end": 303
+          },
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "end": 74
+          },
+          {
+            "file": "emitter.go",
+            "line": 87,
+            "end": 87
+          }
+        ],
+        "reason": "立即启动匿名协程，若 pushEvent 返回 remove，退出时延迟执行 Off 关闭监听通道并修改登记。"
+      },
+      {
+        "site": 53,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 251,
+            "end": 251
+          },
+          {
+            "file": "emitter.go",
+            "line": 71,
+            "end": 77
+          }
+        ],
+        "reason": "匿名协程获取发射器互斥锁。"
+      },
+      {
+        "site": 54,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 277,
+          "name": "pushEvent"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 252,
+            "end": 252
+          },
+          {
+            "file": "emitter.go",
+            "line": 250,
+            "end": 258
+          },
+          {
+            "file": "emitter.go",
+            "line": 277,
+            "end": 303
+          },
+          {
+            "file": "emitter.go",
+            "line": 344,
+            "end": 379
+          }
+        ],
+        "reason": "异步分支的 pushEvent 只投递并返回标志，Off 是独立的延迟调用。"
+      },
+      {
+        "site": 55,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 139,
+          "name": "Off"
+        },
+        "writes": [
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "name": "Emitter.listeners"
+          },
+          {
+            "file": "emitter.go",
+            "line": 87,
+            "name": "listener.ch"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 254,
+            "end": 254
+          },
+          {
+            "file": "emitter.go",
+            "line": 250,
+            "end": 258
+          },
+          {
+            "file": "emitter.go",
+            "line": 139,
+            "end": 146
+          },
+          {
+            "file": "emitter.go",
+            "line": 154,
+            "end": 169
+          },
+          {
+            "file": "emitter.go",
+            "line": 340,
+            "end": 342
+          },
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "end": 74
+          },
+          {
+            "file": "emitter.go",
+            "line": 87,
+            "end": 87
+          }
+        ],
+        "reason": "匿名协程退出时可执行 Emitter.Off，关闭匹配的监听通道并更新或删除主题记录。"
+      },
+      {
+        "site": 56,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 256,
+            "end": 256
+          },
+          {
+            "file": "emitter.go",
+            "line": 215,
+            "end": 215
+          },
+          {
+            "file": "emitter.go",
+            "line": 248,
+            "end": 258
+          }
+        ],
+        "reason": "局部 WaitGroup 仅记录任务完成。"
+      },
+      {
+        "site": 57,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 257,
+            "end": 257
+          },
+          {
+            "file": "emitter.go",
+            "line": 73,
+            "end": 73
+          },
+          {
+            "file": "emitter.go",
+            "line": 250,
+            "end": 258
+          }
+        ],
+        "reason": "释放发射器互斥量，随后才可能执行延迟注销。"
+      },
+      {
+        "site": 58,
+        "kind": "literal",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 264,
+            "end": 268
+          },
+          {
+            "file": "emitter.go",
+            "line": 211,
+            "end": 211
+          },
+          {
+            "file": "emitter.go",
+            "line": 215,
+            "end": 215
+          },
+          {
+            "file": "emitter.go",
+            "line": 263,
+            "end": 274
+          }
+        ],
+        "reason": "匿名协程只等待本次发送结束并关闭临时 done 通道。"
+      },
+      {
+        "site": 59,
+        "kind": "literal",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 265,
+            "end": 265
+          },
+          {
+            "file": "emitter.go",
+            "line": 263,
+            "end": 268
+          }
+        ],
+        "reason": "延迟运行的匿名函数只调用 recover。"
+      },
+      {
+        "site": 60,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 265,
+            "end": 265
+          },
+          {
+            "file": "emitter.go",
+            "line": 263,
+            "end": 268
+          }
+        ],
+        "reason": "内建 recover 尝试恢复异常，不触及登记表。"
+      },
+      {
+        "site": 61,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 266,
+            "end": 266
+          },
+          {
+            "file": "emitter.go",
+            "line": 215,
+            "end": 215
+          },
+          {
+            "file": "emitter.go",
+            "line": 248,
+            "end": 258
+          },
+          {
+            "file": "emitter.go",
+            "line": 263,
+            "end": 268
+          }
+        ],
+        "reason": "仅等待局部 WaitGroup 完成，不代替其他协程执行注销。"
+      },
+      {
+        "site": 62,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 267,
+            "end": 267
+          },
+          {
+            "file": "emitter.go",
+            "line": 211,
+            "end": 211
+          },
+          {
+            "file": "emitter.go",
+            "line": 263,
+            "end": 268
+          }
+        ],
+        "reason": "关闭本次发布新建的完成通知通道，未操作监听通道。"
+      },
+      {
+        "site": 63,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 270,
+            "end": 270
+          },
+          {
+            "file": "emitter.go",
+            "line": 211,
+            "end": 211
+          },
+          {
+            "file": "emitter.go",
+            "line": 263,
+            "end": 274
+          }
+        ],
+        "reason": "无异步任务时直接关闭本次发送的临时完成通道。"
+      },
+      {
+        "site": 64,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 273,
+            "end": 273
+          },
+          {
+            "file": "emitter.go",
+            "line": 73,
+            "end": 73
+          },
+          {
+            "file": "emitter.go",
+            "line": 273,
+            "end": 274
+          }
+        ],
+        "reason": "仅释放发射器互斥锁。"
+      },
+      {
+        "site": 65,
+        "kind": "local",
+        "target": {
+          "file": "emitter.go",
+          "line": 344,
+          "name": "send"
+        },
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 287,
+            "end": 292
+          },
+          {
+            "file": "emitter.go",
+            "line": 344,
+            "end": 379
+          }
+        ],
+        "reason": "包内 send 通过通道尝试发送或接收取消信号，仅更新返回值。"
+      },
+      {
+        "site": 66,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 308,
+            "end": 308
+          },
+          {
+            "file": "emitter.go",
+            "line": 11,
+            "end": 11
+          },
+          {
+            "file": "emitter.go",
+            "line": 305,
+            "end": 314
+          }
+        ],
+        "reason": "标准 path.Match 比较模式和主题，未执行中间件。"
+      },
+      {
+        "site": 67,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 309,
+            "end": 309
+          },
+          {
+            "file": "emitter.go",
+            "line": 305,
+            "end": 314
+          }
+        ],
+        "reason": "向局部结果 acc 复制匹配的中间件，注册切片只是数据源。"
+      },
+      {
+        "site": 68,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 310,
+            "end": 310
+          },
+          {
+            "file": "emitter.go",
+            "line": 11,
+            "end": 11
+          },
+          {
+            "file": "emitter.go",
+            "line": 305,
+            "end": 314
+          }
+        ],
+        "reason": "标准路径匹配反向比较主题和模式。"
+      },
+      {
+        "site": 69,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 311,
+            "end": 311
+          },
+          {
+            "file": "emitter.go",
+            "line": 305,
+            "end": 314
+          }
+        ],
+        "reason": "反向匹配分支也只更新本次查找的局部结果切片。"
+      },
+      {
+        "site": 70,
+        "kind": "callback",
+        "writes": [],
+        "open": true,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 319,
+            "end": 319
+          },
+          {
+            "file": "emitter.go",
+            "line": 100,
+            "end": 108
+          },
+          {
+            "file": "emitter.go",
+            "line": 119,
+            "end": 127
+          },
+          {
+            "file": "emitter.go",
+            "line": 132,
+            "end": 135
+          },
+          {
+            "file": "emitter.go",
+            "line": 217,
+            "end": 225
+          },
+          {
+            "file": "emitter.go",
+            "line": 232,
+            "end": 236
+          },
+          {
+            "file": "emitter.go",
+            "line": 305,
+            "end": 315
+          },
+          {
+            "file": "emitter.go",
+            "line": 317,
+            "end": 321
+          },
+          {
+            "file": "emitter.go",
+            "line": 38,
+            "end": 54
+          },
+          {
+            "file": "event.go",
+            "line": 5,
+            "end": 9
+          }
+        ],
+        "reason": "索引值取自注册或传入的中间件切片，可为 Once 等本地函数，也可能是外部函数。已知实现只写临时事件。"
+      },
+      {
+        "site": 71,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 327,
+            "end": 327
+          },
+          {
+            "file": "emitter.go",
+            "line": 11,
+            "end": 11
+          },
+          {
+            "file": "emitter.go",
+            "line": 323,
+            "end": 333
+          }
+        ],
+        "reason": "标准 path.Match 仅读取模式和当前主题键。"
+      },
+      {
+        "site": 72,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 330,
+            "end": 330
+          },
+          {
+            "file": "emitter.go",
+            "line": 323,
+            "end": 337
+          }
+        ],
+        "reason": "append 向本次匹配的局部字符串切片添加键。"
+      },
+      {
+        "site": 73,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 332,
+            "end": 332
+          },
+          {
+            "file": "emitter.go",
+            "line": 11,
+            "end": 11
+          },
+          {
+            "file": "emitter.go",
+            "line": 323,
+            "end": 337
+          }
+        ],
+        "reason": "标准路径匹配反向比较键和传入主题。"
+      },
+      {
+        "site": 74,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 333,
+            "end": 333
+          },
+          {
+            "file": "emitter.go",
+            "line": 323,
+            "end": 337
+          }
+        ],
+        "reason": "反向匹配后仅向局部 acc 添加键。"
+      },
+      {
+        "site": 75,
+        "kind": "external",
+        "writes": [
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "name": "Emitter.listeners"
+          }
+        ],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 341,
+            "end": 341
+          },
+          {
+            "file": "emitter.go",
+            "line": 145,
+            "end": 152
+          },
+          {
+            "file": "emitter.go",
+            "line": 154,
+            "end": 165
+          },
+          {
+            "file": "emitter.go",
+            "line": 340,
+            "end": 342
+          },
+          {
+            "file": "emitter.go",
+            "line": 74,
+            "end": 74
+          }
+        ],
+        "reason": "传入切片源于监听表，非末项删除时前缀容量足够，append 将后缀左移并覆盖共享数组元素。"
+      },
+      {
+        "site": 76,
+        "kind": "literal",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 350,
+            "end": 355
+          },
+          {
+            "file": "emitter.go",
+            "line": 344,
+            "end": 349
+          }
+        ],
+        "reason": "延迟调用匿名恢复函数，失败时仅重设 send 的命名返回值。"
+      },
+      {
+        "site": 77,
+        "kind": "external",
+        "writes": [],
+        "open": false,
+        "evidence": [
+          {
+            "file": "emitter.go",
+            "line": 351,
+            "end": 351
+          },
+          {
+            "file": "emitter.go",
+            "line": 344,
+            "end": 355
+          }
+        ],
+        "reason": "内建 recover 只检查并恢复当前异常，后续赋值也只是返回标志。"
+      }
+    ]
+  }
+]

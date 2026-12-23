@@ -1,0 +1,152 @@
+[
+  {
+    "repo": "msiemens/tinydb",
+    "rev": "10644a0e07ad180c5b756aba272ee6b0dbd12df8",
+    "resources": {
+      "json": {
+        "storage": "file",
+        "subjects": [
+          "JSONStorage"
+        ],
+        "evidence": [
+          {
+            "file": "tinydb/storages.py",
+            "line": 110,
+            "end": 116
+          }
+        ]
+      },
+      "memory": {
+        "storage": "memory",
+        "subjects": [
+          "MemoryStorage"
+        ],
+        "evidence": [
+          {
+            "file": "tinydb/storages.py",
+            "line": 160,
+            "end": 171
+          }
+        ]
+      }
+    }
+  },
+  {
+    "repo": "typicode/lowdb",
+    "rev": "31458f3173f133d153afc5a8dfb5a76eaa1c7b66",
+    "resources": {
+      "memory": {
+        "storage": "memory",
+        "subjects": [
+          "Memory"
+        ],
+        "evidence": [
+          {
+            "file": "src/adapters/Memory.ts",
+            "line": 3,
+            "end": 4
+          }
+        ]
+      },
+      "memory-sync": {
+        "storage": "memory",
+        "subjects": [
+          "MemorySync"
+        ],
+        "evidence": [
+          {
+            "file": "src/adapters/Memory.ts",
+            "line": 16,
+            "end": 17
+          }
+        ]
+      },
+      "target": {
+        "storage": "file",
+        "subjects": [
+          "DataFile",
+          "JSONFile",
+          "TextFile"
+        ],
+        "evidence": [
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 9,
+            "end": 15
+          }
+        ]
+      },
+      "target-sync": {
+        "storage": "file",
+        "subjects": [
+          "DataFileSync",
+          "JSONFileSync",
+          "TextFileSync"
+        ],
+        "evidence": [
+          {
+            "file": "src/adapters/node/TextFile.ts",
+            "line": 38,
+            "end": 45
+          }
+        ]
+      }
+    }
+  },
+  {
+    "repo": "peterbourgon/diskv",
+    "rev": "2566386005f64f58f34e1ff32907800a64537e6a",
+    "resources": {
+      "keyspace": {
+        "storage": "directory",
+        "subjects": [
+          "Diskv"
+        ],
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 71,
+            "end": 76
+          },
+          {
+            "file": "diskv.go",
+            "line": 92,
+            "end": 99
+          }
+        ]
+      },
+      "cache": {
+        "storage": "memory",
+        "subjects": [
+          "Diskv"
+        ],
+        "evidence": [
+          {
+            "file": "diskv.go",
+            "line": 94,
+            "end": 98
+          }
+        ]
+      }
+    }
+  },
+  {
+    "repo": "tkem/cachetools",
+    "rev": "ca7508fd56103a1b6d6f17c8e93e36c60b44ca25",
+    "resources": {
+      "values": {
+        "storage": "memory",
+        "subjects": [
+          "Cache"
+        ],
+        "evidence": [
+          {
+            "file": "src/cachetools/__init__.py",
+            "line": 47,
+            "end": 54
+          }
+        ]
+      }
+    }
+  }
+]

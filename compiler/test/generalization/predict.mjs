@@ -12,6 +12,7 @@ import {effects} from '../../model/navigation.mjs'
 import {manifestReader,sources} from './sources.mjs'
 
 export const cohorts = [['events',''],['routes','route-'],['delegates','delegate-'],['resources','resources/']]
+export const frames = resourcesOnly=>resourcesOnly ? [['resources','']] : cohorts
 export const here = dirname(fileURLToPath(import.meta.url))
 export const same = (site,s)=>s.file===site.file && s.line===site.line && s.column===site.column && (s.end ?? s.line)===site.end
 const inside = (site,s)=>s.file===site.file && (s.line>site.line || s.line===site.line && s.column>site.column)
@@ -93,8 +94,9 @@ export function predictions(facts,sites,prefix,projection,snapshot) {
         if (edges.length) result.unattributed = edges.map(c=>[c.kind ?? 'call',address(c.to ?? c.binding)])
       }
       const actual = sort(calls.map(c=>c.to))
-      const possible = issues.filter(u=>u.subject.effectBound==='may-write')
-        .flatMap(u=>[u.subject.targetSymbol,...(u.evidence.flow?.targets ?? [])])
+      const possible = issues.flatMap(u=>u.subject.effectBound==='may-write' ?
+        [u.subject.targetSymbol,...(u.evidence.flow?.targets ?? [])] :
+        u.subject.kind==='call' ? (u.evidence.flow?.effects ?? []).filter(e=>e.kind==='write').map(e=>e.target) : [])
         .filter(id=>['state','resource'].includes(symbols.get(id)?.kind))
       for (const id of sort([...actual,...candidates])) {
         const {confirmed,possible:assumed} = reach(id)
@@ -129,9 +131,9 @@ export function predictions(facts,sites,prefix,projection,snapshot) {
   return rows
 }
 
-export async function eachProject({root,data=here,engine=resolve(here,'../../..')},visit) {
+export async function eachProject({root,data=here,engine=resolve(here,'../../..'),resourcesOnly=false},visit) {
   const {bus} = await import(pathToFileURL(resolve(engine,'compiler/commands/index.mjs')))
-  for (const [group,stem] of cohorts) {
+  for (const [group,stem] of frames(resourcesOnly)) {
     const reader = manifestReader(stem.endsWith('/')?join(data,stem):data)
     const read = name=>reader((stem.endsWith('/')?'':stem)+name+'.json')
     const projects = read('projects'), census = read('sites')
@@ -159,7 +161,7 @@ export async function eachProject({root,data=here,engine=resolve(here,'../../..'
 
 async function run() {
   const string = {type:'string'}
-  const {values} = parseArgs({options:{root:string,out:string,data:string,engine:string,dump:string}})
+  const {values} = parseArgs({options:{root:string,out:string,data:string,engine:string,dump:string,resourcesOnly:{type:'boolean'}}})
   const {root,out,dump} = values
   assert(root && out,'Pass --root <source mirrors> --out <new receipt.json>')
   const receipt = {version:3,projects:[]}

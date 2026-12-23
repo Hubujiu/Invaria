@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {join,resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {parseArgs} from 'node:util'
+import {digest,group,hash,json,strictJSON} from '../../core/util.mjs'
+import {here} from './predict.mjs'
+import {checkBatch} from './population.mjs'
+import {references} from './independent/verify.mjs'
+import {evaluateDelegates,evaluateDispatch} from './dispatch-score.mjs'
+import {evaluateStorage} from './storage-score.mjs'
+import {compareAnalysis,evaluationRows,reviewStats} from './review-score.mjs'
+import {counts} from './outcomes.mjs'
+
+export const evidence = resolve(here,'../../../docs/gate/evidence/generalization')
+export const read = file=>strictJSON(readFileSync(file,'utf8'))
+const flags = entries=>Object.fromEntries([...group(entries,x=>x.type)].map(([type,list])=>[type,list.length]))
+const tally = projects=>({sites:projects.reduce((n,p)=>n+p.sites,0),
+  errors:projects.reduce((n,p)=>n+p.errors.length,0),
+  metrics:counts(projects.flatMap(p=>p.items)),flags:flags(projects.flatMap(p=>p.flags))})
+const breakdown = (projects,by)=>Object.fromEntries([...group(projects,by)].map(([name,list])=>[name,tally(list)]))
+
+export function score(receipt,metadata,analysis,data=here,resourcesOnly=false) {
+  const population = references(data,resourcesOnly)
+  assert.equal(receipt.version,3)
+  assert.equal(metadata.version,1)
+  assert.equal(receipt.projects.length,population.length)
+  assert.equal(metadata.projects.length,population.length)
+  assert.equal(metadata.predictions,digest(receipt),'Metadata belongs to a different prediction batch')
+  const answers = evaluationRows(analysis,population)
+  const projects = population.map((source,i)=>{
+    const {identity,sites} = source, batch = receipt.projects[i], info = metadata.projects[i]
+    checkBatch(batch,identity,sites)
+    const {declarations,issues,...input} = info
+    assert.deepEqual(input,identity)
+    const {rows,errors} = batch
+    const required = new Set(rows.flatMap(row=>row.issues ?? []))
+    assert.deepEqual(new Set(Object.keys(issues)),required,identity.repo)
+    assert(Array.isArray(declarations))
+    const items = [], flags = []
+    let projected
+    if (identity.group==='resources') evaluateStorage(source,rows,info,items,flags)
+    else if (identity.group==='delegates') projected = evaluateDelegates(source,rows,info,items,flags)
+    else evaluateDispatch(source,rows,info,items,flags)
+    if (answers) compareAnalysis(source,projected,rows,answers.get(identity.repo) ?? [],items,flags)
+    return {...identity,sites:sites.length,items,flags,errors}
+  })
+  const summary = {
+    projects:projects.length,
+    byGroup:breakdown(projects,p=>p.group),byCohort:breakdown(projects,p=>p.cohort),
+    byLanguage:breakdown(projects,p=>p.group+'/'+p.lang),byRepo:breakdown(projects,p=>p.repo),
+    ...(analysis && {review:reviewStats(analysis)})
+  }
+  return {version:1,predictions:digest(receipt),metadata:digest(metadata),
+    references:digest(population),summary,projects}
+}
+
+// Verify the pre-reveal receipt, including the pairing between requests and
+// the read-only analysis. Descriptors have their own post-freeze checksums.
+export function frozen(folder=evidence) {
+  const load = file=>read(join(folder,file))
+  const extra = readFileSync(join(folder,'supplement.sha256'),'utf8').trim().split('\n')
+  const descriptors = ['first/receipt.json','baseline-metadata.json','first/metadata.json']
+  assert.deepEqual(extra,descriptors.map(name=>hash(readFileSync(join(folder,name)))+'  '+name))
+  const receipt = load('first/receipt.json')
+  const files = ['baseline.json','first/predictions.json','first/requests.json','first/answers.json','first/analysis.json']
+  assert.deepEqual(Object.keys(receipt.artifacts).sort(),files.sort())
+  for (const file of files) assert.equal(hash(readFileSync(join(folder,file))),receipt.artifacts[file],file)
+  const requests = load('first/requests.json'), answers = load('first/answers.json'), analysis = load('first/analysis.json')
+  assert.equal(analysis.answersSha256,receipt.artifacts['first/answers.json'])
+  for (const artifact of [answers,analysis]) {
+    assert.equal(artifact.protocolDigest,requests.protocolDigest)
+    assert.deepEqual(artifact.rows.map(({proposer,reviewer,draft,status,...input})=>input),requests.rows)
+  }
+  return {base:score(load('baseline.json'),load('baseline-metadata.json')),
+    first:score(load('first/predictions.json'),load('first/metadata.json'),analysis)}
+}
+
+if (process.argv[1]===fileURLToPath(import.meta.url)) {
+  const string = {type:'string'}
+  const {values:{predictions,metadata,analysis,out,data,resourcesOnly}} =
+    parseArgs({options:{predictions:string,metadata:string,analysis:string,out:string,data:string,resourcesOnly:{type:'boolean'}}})
+  assert(predictions && metadata && out)
+  const result = score(read(predictions),read(metadata),analysis && read(analysis),data,resourcesOnly)
+  writeFileSync(out,json(result),{flag:'wx'})
+  console.log(result.summary.projects+' projects, '+result.projects.reduce((n,p)=>n+p.sites,0)+' sites scored')
+}

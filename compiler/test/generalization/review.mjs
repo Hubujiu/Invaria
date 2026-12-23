@@ -14,7 +14,7 @@ const protocol = roles.map(analysisProtocol)
 const protocolDigest = digest(protocol)
 const string = {type:'string'}
 const {values} = parseArgs({options:{root:string,data:string,out:string,requests:string,engine:string,
-  answers:string,pair:string,live:{type:'boolean'}}})
+  answers:string,pair:string,live:{type:'boolean'},resourcesOnly:{type:'boolean'}}})
 const {root,out,requests,answers,pair,live} = values
 assert(root && out && [requests,answers,pair,live].filter(Boolean).length===1,
   'Pass --root <Git directories> --out <new receipt.json> and one of --requests <new private directory>, --pair <answer directory>, --answers <frozen.json>, --live')
