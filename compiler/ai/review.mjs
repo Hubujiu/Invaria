@@ -4,6 +4,7 @@ import { staticCandidates } from '../core/facts.mjs'
 import { supplied } from '../core/overlay.mjs'
 import { acceptsRelation, accountsForOperation, checkCompletion } from '../core/approval.mjs'
 import { digest, ensure, stable, unique } from '../core/util.mjs'
+import { localReview } from '../core/review-files.mjs'
 
 export async function analyzeBatch(contexts,analysts,concurrency=2,signal) {
   if (!contexts.length) return []
@@ -87,7 +88,10 @@ export function reconcile(context,votes,u,facts,symbols,business) {
     kind:a.effect,targets,evidence,complete:false,rationale:a.rationale}
   // A unanimous claim can exceed the representable scope of a decision.
   // Do the same check as preview before writing the managed draft.
-  rule.complete = matchesEffect && a.complete && b.complete && !context.truncated && !open && storageCovered &&
+  // A locally bound deployment or routing file was deliberately withheld
+  // from both readers. Agreement cannot establish its contents.
+  const local = localReview(business,u,facts,symbols,targets)
+  rule.complete = matchesEffect && a.complete && b.complete && !context.truncated && !open && !local && storageCovered &&
     known.every(id=>targets.includes(id)) && accountsForOperation(u,'resolved',ruleFacts(rule,u,facts),symbols)
   const meta = {proposer,reviewer,reviewRationale:b.rationale,answersDigest:digest([a,b]),
     basisDigest:proposalBasis(rule,u,facts,symbols,business)}

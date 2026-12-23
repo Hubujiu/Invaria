@@ -16,7 +16,7 @@ export function executionMatches(symbol,flow) {
 export function needsHuman(u,status,business,receipt,extra) {
   if (!['resolved','dismissed'].includes(status)) return false
   const {flow,candidateSetClosed} = u.evidence
-  if (u.evidence.dispatchWindows || u.evidence.dispatchInvalidated || u.subject.propertyOperation ||
+  if (u.localReview || u.evidence.dispatchWindows || u.evidence.dispatchInvalidated || u.subject.propertyOperation ||
       flow?.consumption || flow?.callback ||
       u.evidence.inputGaps || flow?.inputGaps || flow?.unboundInputs || flow?.parameter && flow.targets.length>1) return true
   if (u.subject.effectBound==='may-write' || flow?.effects?.some(e=>e.kind==='write') ||
@@ -78,6 +78,7 @@ export function acceptsRelation(u,kind) {
 // For an observed operation the kind is known, even when its receiver is
 // open. Other upper bounds (e.g. a dynamic call) can admit other outcomes.
 export function accountsForOperation(u,status,extra,symbols) {
+  if (u.localReview?.missing && ['resolved','dismissed'].includes(status)) return false
   // The operand read and the write-back have independent review sites.
   // Even a partial declaration must not make its sibling appear covered.
   if (extra.calls?.length && !acceptsRelation(u,'call') ||
@@ -114,7 +115,8 @@ export function accountsForOperation(u,status,extra,symbols) {
 
 export function checkCompletion(u,status,extra,symbols) {
   ensure(accountsForOperation(u,status,extra,symbols),'INVALID_RESOLUTION',
-    u.id+(u.evidence.dispatchInvalidated ? ': the original dispatch evidence no longer applies' :
+    u.id+(u.localReview?.missing ? ': required local review files are missing from this snapshot' :
+      u.evidence.dispatchInvalidated ? ': the original dispatch evidence no longer applies' :
       u.evidence.dispatchWindows ? ': a conditional dispatch cannot confirm the entire target, leave it partial' :
       u.evidence.flow?.pathReview ? ': another operation uses the same path with a different or unverified type, leave it partial' :
       u.evidence.flow?.unboundInputs ? ': the supplied inputs cannot be separated, leave the binding partial' :

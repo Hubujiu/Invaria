@@ -57,7 +57,7 @@ export const evaluate = eachBuild('l1.evalUncertaintyPolicy',({model,context}) =
       const prior = model.uncertaintyPolicy[scope]
       if (prior==='block' || prior==='review' && u.action==='warn') u.action = prior
     }
-    if ((u.status==='escalated' || u.status==='stale' && u.resolution.business) && u.action==='warn')
+    if ((u.status==='escalated' || u.localReview || u.status==='stale' && u.resolution.business) && u.action==='warn')
       u.action = 'review'
     report(u.status === 'confirmed-risk' ? 'CONFIRMED_RISK' : 'UNCERTAINTY',u.site,u.reason.summary,
       { uncertaintyId:u.id,action:u.action,scope:u.scope,status:u.status,provenance:u.status==='confirmed-risk' ? u.resolution.provenance.actor : 'static' })

@@ -133,6 +133,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
       delete row.astDigest
       delete row.returnedCall
       delete row.dependencyDigest
+      delete row.localReview
       if (row.evidence.symbolHints || row.evidence.flow || row.evidence.argumentSite) {
         row.evidence = {...row.evidence}
         delete row.evidence.symbolHints

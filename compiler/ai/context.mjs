@@ -7,7 +7,7 @@ import { branchReader } from './branches.mjs'
 
 // Work from the committed L2 graph only. Neither a previous answer nor the
 // other reader's guesses should become inputs to an independent analysis.
-export function contextReader(facts,store) {
+export function contextReader(facts,store,excluded=new Set()) {
   const symbols = targets(facts)
   const byFile = group([...symbols.values()],s=>s.file)
   const byName = group([...symbols.values()],s=>s.name.split('.').at(-1))
@@ -48,6 +48,7 @@ export function contextReader(facts,store) {
   }
   return (u,{scope,action})=>{
     const {id,site,enclosing,kind,subject,reason,evidence,plugin} = u
+    ensure(!excluded.has(site.file),'AI_INVALID_CONTEXT','The enclosing source is reserved for local review')
     const issue = {id,site,enclosing,kind,plugin,subject,reason,evidence,scope,action}
     if (u.providerWrites?.length) issue.providerWrites = u.providerWrites
     if (u.providerModules?.length) issue.providerModules = u.providerModules
@@ -57,6 +58,7 @@ export function contextReader(facts,store) {
     // A bounded window centered on the operation for very large functions.
     // A clipped body cannot establish completeness.
     function source(s,role,center=s.line,accept) {
+      if (excluded.has(s.file)) return false
       // Every retrieval route, including name expansion, observes the same
       // boundary. Only checked, standalone settings may cross it.
       if (settingsFiles.has(s.file) && !['storage-setting','settings-default'].includes(role)) return false

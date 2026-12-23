@@ -2,6 +2,7 @@ import { BusinessBindings, validate } from './schema.mjs'
 import { digest, ensure, group, stable, strictJSON } from './util.mjs'
 import { dependencyDigests, evidenceDigest, resourceEvidence, staticCandidates, withinCandidates } from './facts.mjs'
 import { downstreamEvidence } from './transitive-evidence.mjs'
+import { localReview, reviewFiles } from './review-files.mjs'
 
 const check = (ok, message) => ensure(ok,'INVALID_BINDINGS',message)
 const origins = rule => [rule.from].flat()
@@ -11,8 +12,10 @@ const destinations = rule => rule.targets ?? [rule.target]
 // must already belong to this exact worktree/Git snapshot and build variant.
 export function businessContext(text,hashes) {
   const rules = new Map()
+  let inputs
   if (text != null) {
     const doc = validate(BusinessBindings,strictJSON(text,'invaria.bindings.json'),'invaria.bindings.json','INVALID_BINDINGS')
+    inputs = doc.reviewFiles
     let count = 0, bytes = 0
     for (const rule of doc.bindings) {
       const {id,uncertaintyId} = rule
@@ -26,7 +29,7 @@ export function businessContext(text,hashes) {
     }
   }
   const selectors = group([...rules.values()].flatMap(rule=>origins(rule).map(from=>({rule,from}))),r=>r.from)
-  return {rules,selectors,indexes:new WeakMap(),direct:new Map(),downstream:new Map(),
+  return {rules,selectors,local:reviewFiles(inputs),indexes:new WeakMap(),direct:new Map(),downstream:new Map(),
     hashes:hashes instanceof Map ? hashes : new Map(Object.entries(hashes ?? {}))}
 }
 
@@ -103,6 +106,8 @@ function evidenceHash(rule,u,facts,symbols,context) {
   }
   const downstream = context.downstream.get(facts.variant)?.(roots,files)
   if (downstream?.length) observed.push(['downstream',downstream])
+  const review = localReview(context,u,facts,symbols,destinations(rule))
+  if (review) observed.push(['local-review',review.digest])
   return digest(observed)
 }
 

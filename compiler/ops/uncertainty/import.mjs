@@ -5,6 +5,7 @@ import { limits, readSetting, resolutionsFile } from '../../core/snapshot.mjs'
 import { claimDigest, driftReason, supplied, targets } from '../../core/overlay.mjs'
 import { checkApproval, checkCompletion, requireReviewer } from '../../core/approval.mjs'
 import { businessInputs, checkBusinessRecord, reviewed } from '../../core/business.mjs'
+import { withReview } from '../../core/review-files.mjs'
 import { ensure, strictJSON } from '../../core/util.mjs'
 
 // The public IR permits annotations. An imported decision is a write, so accept
@@ -93,8 +94,9 @@ export const importResolutions = defineOp({
           !!row.boundAstDigest===!!u.astDigest && row.boundDependencyDigest===u.dependencyDigest,
           'STALE_RESOLUTION',u.id + ': ' + (reason ?? 'missing or incompatible fingerprint'))
         checkClaim(row)
-        checkApproval(u,row.status,row.business,reviewed(context,u,facts.variant),row.supplementalFacts,row.provenance.actor)
-        checkCompletion(u,row.status,row.supplementalFacts,symbols)
+        const checked=withReview(u,context,facts,symbols,row.supplementalFacts)
+        checkApproval(checked,row.status,row.business,reviewed(context,u,facts.variant),row.supplementalFacts,row.provenance.actor)
+        checkCompletion(checked,row.status,row.supplementalFacts,symbols)
         pending.delete(u.id)
         imported.push(row)
       }

@@ -77,7 +77,8 @@ function selectBatch(args,store,root) {
       queue.push({variant,u,issue,expired,manual:!!(matches.length && !managed) ||
         !!(issue.resolution?.business && !managed)})
     }
-    lookup.set(variant,{read:contextReader(facts,store),basis:(input,u)=>opinionBasis(input,u,facts,symbols,business)})
+    lookup.set(variant,{read:contextReader(facts,store,business.local.excluded),
+      basis:(input,u)=>opinionBasis(input,u,facts,symbols,business)})
   }
   ensure(!requested.size || requested.size===seen.size,'NO_UNCERTAINTY','Some requested positions do not exist in this variant')
   const items = []
@@ -107,7 +108,8 @@ function selectBatch(args,store,root) {
     }
     if (args.staleOnly && !expired && !changed && receipt?.status!=='failed') continue
     if (total>=offset && items.length<limit)
-      items.push({expired:expired || changed,manual,...(job ?? materialize())})
+      items.push({expired:expired || changed,manual,...(issue.localReview && {localReview:issue.localReview}),
+        ...(job ?? materialize())})
     total++
   }
   return {generationId:latest.generationId,snapshotSha:latest.snapshotSha,offset,total,items,
@@ -183,7 +185,8 @@ export const generate = defineOp({
         rules.set(rule.id,rule)
         generated.push(rule.id)
       }
-      const item = {id,variant,expired,manual,...result}
+      const {localReview} = jobs[index]
+      const item = {id,variant,expired,manual,...(localReview && {localReview}),...result}
       if (!args.dryRun) {
         const {rule:ignored,...receipt} = item
         store.receipt({...receipt,analyzedGeneration:latest.generationId,
@@ -193,7 +196,8 @@ export const generate = defineOp({
       }
       items.push(item)
     }
-    const config = {version:1,bindings:[...rules.values()]}
+    const config = {version:1,...(original.local.rows.length && {reviewFiles:original.local.rows}),
+      bindings:[...rules.values()]}
     const counts = Object.fromEntries([...group(items,i=>i.status)].map(([key,rows])=>[key,rows.length]))
     const result = {...meta,counts,items,generated,written:false}
     // The next page is selected from the remaining queue. The original

@@ -5,6 +5,7 @@ import { makeDecision, revalidated, supplied, targets } from '../../core/overlay
 import { checkApproval, checkCompletion, requireReviewer } from '../../core/approval.mjs'
 import { ensure } from '../../core/util.mjs'
 import { businessContext, businessInputs, reviewed } from '../../core/business.mjs'
+import { withReview } from '../../core/review-files.mjs'
 
 export const revalidate = stage('uncertainty.revalidateStale',(work,{store}) => {
   const previous = new Map(store.resolutions().map(r => [r.uncertaintyId,r]))
@@ -55,9 +56,14 @@ export const decisions = Object.entries(statusOf).map(([action,status]) => defin
       'INVALID_TRANSITION',before + ' → ' + status + ' is not allowed')
     const symbols = targets(facts)
     const extra = action === 'resolve' ? supplied(input,u,symbols,facts) : {}
+    const context = businessContext(store.bindingsText())
+    if (context.local.rows.length) {
+      context.hashes = store.files()
+      u = withReview(u,context,facts,symbols,extra)
+    }
     if (actor==='ai') {
       const review = prior?.business?.analysis || store.reviewInputs().has(id) ||
-        reviewed(businessContext(store.bindingsText()),u,facts.variant)
+        reviewed(context,u,facts.variant)
       checkApproval(u,status,null,review,extra,actor)
     }
     checkCompletion(u,status,extra,symbols)

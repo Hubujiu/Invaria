@@ -1,0 +1,192 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import {bus} from '../commands/index.mjs'
+import {WorkerPool} from '../plugins/worker.mjs'
+import {businessContext} from '../core/business.mjs'
+import {fixture} from './helpers.mjs'
+
+const pool=new WorkerPool()
+test.after(()=>pool.close())
+const cfg='invaria.bindings.json', manifest='src/client/site profile.json'
+const data={revision:'test-0',resource:'local-bucket-label'}
+const other={revision:'test-1',resource:'local-bucket-label'}
+const start='src/client/submit.ts#Submit', api='src/publishing/api.ts'
+const publish=api+'#Publish',save=api+'#Save',guard='src/client/guard.ts#Guard'
+const rationale='Reviewed these destinations against the current deployment.'
+const answer=(edit={})=>({effect:'call',targets:[publish,save],complete:true,evidence:[guard],rationale,...edit})
+const roles=fn=>Object.fromEntries(['proposer','reviewer'].map(id=>[id,{id,analyze:c=>fn(c,id)}]))
+const selector={symbol:start,files:[manifest]}
+const doc=(bindings=[],reviewFiles=[selector])=>({version:1,bindings,reviewFiles})
+const human={code:'HUMAN_REQUIRED'}, invalid={code:'INVALID_RESOLUTION'}
+const fixtureWithFiles=(body,setup={})=>()=>fixture('bindings',async(root,put)=>{
+  const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'))
+  const manual=read(cfg).bindings
+  put({[cfg]:doc(),[manifest]:data,...setup})
+  const requests=[]
+  const analysts=roles((context,id)=>{requests.push({id,context});return answer()})
+  const ask=(cmd,args={},options={})=>pool.run(()=>bus.dispatch(cmd,args,{root,analysts,...options}))
+  const sync=async(changes={},args={},opts)=>{put(changes);return ask('sync',args,opts)}
+  await sync({},{initFromRepo:true})
+  const facts=async(variant='default')=>(await ask('facts',{variant})).facts
+  const inspect=async id=>(await ask('uncertainty inspect',{id})).uncertainty
+  const issue=async(variant='default')=>(await facts(variant)).uncertainties.find(u=>u.enclosing===start)
+  const {id}=await issue()
+  const approve=async(actor='human')=>{
+    const {generationId,reviewDigest}=await ask('bindings preview')
+    return ask('bindings import',{generationId,reviewDigest},{actor})
+  }
+  const decide=(id,actor='human')=>ask('uncertainty resolve',{id,to:publish,rationale},{actor})
+  await body({ask,sync,facts,inspect,issue,id,approve,decide,requests,manual,read,put})
+})
+
+test('local review files seal a generated draft without exposing deployment data or changing L2',
+  fixtureWithFiles(async({ask,id,requests,read,inspect,approve,sync,facts})=>{
+    const initial=await facts(), u=await inspect(id)
+    assert.equal(u.localReview.files,1)
+    assert.equal(u.localReview.missing,0)
+    assert(!initial.uncertainties.find(x=>x.id===id).localReview)
+    const {items:[job]}=await ask('bindings context',{ids:[id]})
+    assert.deepEqual(job.localReview,u.localReview)
+    assert(!job.context.truncated)
+    const gen=await ask('bindings generate',{ids:[id]})
+    assert.deepEqual(gen.counts,{partial:1})
+    assert.equal(gen.items[0].rule.complete,false)
+    assert.deepEqual(read(cfg).reviewFiles,[selector])
+    assert.deepEqual(requests.map(r=>r.id).sort(),['proposer','reviewer'])
+    for(const {context} of requests) {
+      assert.deepEqual(context,job.context)
+      for(const term of [data.resource,data.revision,manifest,u.localReview.digest]) assert(!JSON.stringify(context).includes(term))
+    }
+    const preview=await ask('bindings preview')
+    assert.deepEqual(preview.reviewFiles,[{...selector,variant:'default',missing:[],known:true}])
+    assert.deepEqual(preview.items[0].localReview,u.localReview)
+    await approve('ai')
+    assert.equal((await inspect(id)).status,'partial')
+    assert.deepEqual(await facts(),initial)
+    const changed=await sync({[manifest]:other},{reanalyze:true})
+    assert.deepEqual(changed.stale,[id])
+    assert.deepEqual(changed.reanalysis.counts,{partial:1})
+    assert.equal((await inspect(id)).resolution.staleReason,'business-evidence-changed')
+    assert.equal(requests.length,4)
+    assert.deepEqual(requests[0].context,requests[2].context)
+    assert.notEqual(changed.reanalysis.items[0].rule.analysis.basisDigest,gen.items[0].rule.analysis.basisDigest)
+    assert.equal((await sync({},{reanalyze:true})).reanalysis.total,0)
+    assert.equal((await inspect(id)).status,'stale')
+    assert(!(await ask('model')).model.calls.some(c=>c.uncertaintyId===id))
+  }))
+
+test('a file can protect a target even if it is absent from the hand-written business evidence',
+  fixtureWithFiles(async({id,ask,sync,approve,inspect,manual,requests})=>{
+    const config=doc(manual,[{...selector,symbol:publish}])
+    await sync({[cfg]:config})
+    const {items:[p]}=await ask('bindings preview')
+    assert(p.humanRequired)
+    await assert.rejects(approve('ai'),human)
+    await approve()
+    assert.equal((await inspect(id)).status,'resolved')
+    const changed=await sync({[manifest]:other},{reanalyze:true})
+    assert.deepEqual(changed.stale,[id])
+    assert.equal(changed.reanalysis.items[0].manual,true)
+    assert.equal(changed.reanalysis.written,false)
+    assert.equal(requests.length,2)
+    assert.equal((await inspect(id)).resolution.staleReason,'business-evidence-changed')
+    await sync({[manifest]:data})
+    assert.equal((await inspect(id)).status,'stale')
+    assert(!(await ask('model')).model.calls.some(c=>c.uncertaintyId===id))
+  }))
+
+test('direct and archived decisions bind to the local files on the committed variant',
+  fixtureWithFiles(async({id,ask,sync,inspect,decide,issue,read})=>{
+    const otherId=(await issue('alternate')).id
+    await assert.rejects(decide(id,'ai'),human)
+    await decide(id)
+    await decide(otherId)
+    assert(!(await inspect(otherId)).localReview)
+    const archive='approved.json'
+    await ask('resolutions export',{file:archive})
+    const changed=await sync({[manifest]:other})
+    assert.deepEqual(changed.stale,[id])
+    assert.equal((await inspect(otherId)).status,'resolved')
+    assert.equal((await inspect(id)).resolution.staleReason,'evidence-changed')
+    await sync({[manifest]:data})
+    assert.equal((await inspect(id)).status,'stale')
+    await ask('uncertainty reopen',{id,rationale})
+    await sync({[manifest]:other})
+    await assert.rejects(ask('resolutions import',{file:archive}),{code:'RESOLUTION_CONFLICT'})
+    const exported=read(archive)
+    await fixtureWithFiles(async({ask,sync,put})=>{
+      put({[archive]:exported})
+      await assert.rejects(ask('resolutions import',{file:archive}),{code:'STALE_RESOLUTION'})
+      assert(!(await ask('model',{variant:'alternate'})).model.calls.some(c=>c.uncertaintyId===otherId))
+      await sync({[manifest]:data})
+      const imported=await ask('resolutions import',{file:archive})
+      assert.deepEqual(imported.change.imported.sort(),[id,otherId].sort())
+    },{'invaria.analysis.json':{ecmascript:{variants:{alternate:{}}}},[manifest]:other})()
+  },{'invaria.analysis.json':{ecmascript:{variants:{alternate:{}}}}}))
+
+test('a missing file cannot close a position, and an unrecognized selector is reported',
+  fixtureWithFiles(async({ask,id,inspect,decide,sync})=>{
+    const typo={symbol:'src/missing.ts#Missing',files:[manifest]}
+    await sync({[manifest]:null,[cfg]:doc([],[selector,typo])})
+    assert.equal((await inspect(id)).localReview.missing,1)
+    const {reviewFiles}=await ask('bindings preview')
+    assert.deepEqual(reviewFiles.map(r=>[r.known,r.missing]),[[true,[manifest]],[false,[manifest]]])
+    await assert.rejects(decide(id),invalid)
+    await assert.rejects(ask('uncertainty dismiss',{id,rationale}),invalid)
+    await sync({[manifest]:data})
+    await decide(id)
+    // Removing a requirement must not revive an approval from a prior configuration.
+    assert.deepEqual((await sync({[cfg]:doc([],[])})).stale,[id])
+    await sync({[cfg]:doc()})
+    assert.equal((await inspect(id)).status,'stale')
+  }))
+
+test('fresh local inputs retry inconclusive opinions without repeated publication or leakage of local text',
+  fixtureWithFiles(async({id,ask,sync,requests,inspect})=>{
+    const votes=[]
+    const analysts=roles(c=>{
+      votes.push(c)
+      return answer({targets:[],effect:'unknown',complete:false})
+    })
+    const initial=await ask('bindings generate',{ids:[id]},{analysts})
+    assert.deepEqual(initial.counts,{abstained:1})
+    const next=changes=>sync(changes,{reanalyze:true},{analysts})
+    assert.equal((await next({})).reanalysis.total,0)
+    assert.equal((await next({'src/client/other.json':other})).reanalysis.total,0)
+    assert.deepEqual((await next({[manifest]:other})).reanalysis.counts,{abstained:1})
+    assert.equal(votes.length,4)
+    assert.deepEqual(votes[0],votes[3])
+    assert.equal((await next({})).reanalysis.total,0)
+    assert.equal((await inspect(id)).status,'pending')
+    assert.deepEqual(requests,[])
+  }))
+
+test('a local-only source file stays out of all retrieval routes, including its own issue',
+  fixtureWithFiles(async({id,ask,sync,requests})=>{
+    const settings='src/client/settings.ts'
+    await sync({[cfg]:doc([],[{...selector,files:[settings]}])})
+    const {items:[item]}=await ask('bindings context',{ids:[id]})
+    assert(item.context.truncated)
+    assert(!item.context.sources.some(s=>s.file===settings))
+    await ask('bindings generate',{ids:[id],dryRun:true})
+    assert.equal(requests.length,2)
+    assert(requests.every(r=>!r.context.sources.some(s=>s.file===settings)))
+    await sync({[cfg]:doc([],[{...selector,files:[start.split('#')[0]]}])})
+    const skipped=await ask('bindings generate',{ids:[id]})
+    assert.deepEqual(skipped.counts,{failed:1})
+    assert.equal(skipped.items[0].reason,'AI_INVALID_CONTEXT')
+    assert.equal(requests.length,2)
+  }))
+
+test('selector files are existing snapshot keys, never a new source or an executable selector',()=>{
+  const check=rows=>businessContext(JSON.stringify(doc([],rows)))
+  check([selector,{...selector,variant:'prod'}])
+  const bad={code:'INVALID_BINDINGS'}
+  for(const value of ['', ' ', '../elsewhere','src/../a','a//b','/tmp/a','src/**','src/.git/x','src\\log','file://test'])
+    assert.throws(()=>check([{...selector,files:[value]}]),bad)
+  for(const row of [{...selector,symbol:'Submit'},{...selector,symbol:'a#b#c'},{...selector,files:[]},
+    {...selector,files:[manifest,manifest]},{...selector,query:true}]) assert.throws(()=>check([row]),bad)
+  assert.throws(()=>check([selector,{...selector,variant:'default'}]),bad)
+})

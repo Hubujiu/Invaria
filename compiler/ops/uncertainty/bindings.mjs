@@ -5,6 +5,7 @@ import { makeDecision, revalidated, supplied, targets } from '../../core/overlay
 import { checkCompletion, needsHuman, requireReviewer } from '../../core/approval.mjs'
 import { digest, ensure } from '../../core/util.mjs'
 import { protectedApprovals } from '../../model/approval.mjs'
+import { reviewInventory, withReview } from '../../core/review-files.mjs'
 
 // Resolve selectors against the same L2 builds that will be committed. Do not
 // let a file name a new source path, pick an arbitrary match or supply an actor.
@@ -31,15 +32,17 @@ function plan(work,{store,args,actor:caller}) {
     // Open dispatch and possible writes have no machine proof of completeness.
     // Independent suggestions do not authorize the generating client to
     // approve those claims on its own.
-    checkCompletion(u,status,extra,symbols)
-    const humanRequired = needsHuman(u,status,business,prior?.business?.analysis || reviewed(context,u,facts.variant),extra)
+    const checked = withReview(u,context,facts,symbols,extra)
+    checkCompletion(checked,status,extra,symbols)
+    const humanRequired = needsHuman(checked,status,business,prior?.business?.analysis || reviewed(context,u,facts.variant),extra)
     ensure(same || ['pending','stale','escalated'].includes(before),
       'RESOLUTION_CONFLICT','Reopen the existing decision before replacing it: '+u.id)
     if (!same) requireReviewer(prior,actor,store,u.id)
-    const next = makeDecision(u,symbols,extra,{actor,actorId:args.actorId,status,rationale:rule.rationale,business})
+    const next = makeDecision(checked,symbols,extra,{actor,actorId:args.actorId,status,rationale:rule.rationale,business})
     items.push({bindingId:rule.id,uncertaintyId:u.id,variant:facts.variant,from:u.enclosing,site:u.site,
       expression:u.reason.expression,kind:rule.kind,targets:rule.targets ?? [rule.target],condition:rule.condition,
       evidence:business.evidence,rationale:rule.rationale,before,status,unchanged:same,
+      ...(checked.localReview && {localReview:checked.localReview}),
       ...(business.analysis && {analysis:business.analysis}),
       ...((business.analysis || humanRequired) && {humanRequired}),
       ...(prior?.staleReason && {staleReason:prior.staleReason})})
@@ -59,12 +62,12 @@ function plan(work,{store,args,actor:caller}) {
   // metadata may change between the read-only preview and the import.
   const reviewDigest = digest([generation,work.snapshotSha,work.pluginsSha,items,
     changes.map(({provenance,claimDigest,...decision})=>decision)])
-  return {items,reviewDigest,changes,unchanged,orphaned}
+  return {items,reviewDigest,changes,unchanged,orphaned,reviewFiles:reviewInventory(context,work.builds)}
 }
 
 export const previewBindings = stage('uncertainty.previewBindings',(work,ctx)=>{
-  const {items,reviewDigest,orphaned} = plan(work,ctx)
-  return {items,reviewDigest,snapshotSha:work.snapshotSha,...(orphaned.length && {orphaned})}
+  const {items,reviewDigest,orphaned,reviewFiles} = plan(work,ctx)
+  return {items,reviewDigest,snapshotSha:work.snapshotSha,...(orphaned.length && {orphaned}),...(reviewFiles && {reviewFiles})}
 },{outputSchema:record})
 
 export const importBindings = stage('uncertainty.importBindings',(work,ctx)=>{

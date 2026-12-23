@@ -174,7 +174,9 @@ const binding = object({
 const requires = key=>({properties:{[key]:{}},required:[key]})
 binding.oneOf = ['target','targets'].map(requires)
 binding.anyOf = ['expression','uncertaintyId'].map(requires)
-export const BusinessBindings = object({version:{const:1},bindings:{...list(binding),maxItems:512}},['version','bindings'])
+const reviewFiles = object({variant:ref,symbol:ref,files:refs},['symbol','files'])
+export const BusinessBindings = object({version:{const:1},bindings:{...list(binding),maxItems:512},
+  reviewFiles:{...list(reviewFiles),maxItems:512}},['version','bindings'])
 const business = object({
   id:bindingId,complete:boolean,condition,evidence:refs,declarationDigest:sha,evidenceDigest:sha,analysis
 },['id','complete','evidence','declarationDigest','evidenceDigest'])

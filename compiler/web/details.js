@@ -222,6 +222,12 @@ function issueDetail(u,compact=false) {
   if (u.scopeBeforeBoth) children.append(row('未关联文件资源和补充候选时的范围',scopes[u.scopeBeforeBoth]))
   if (u.subject.evaluation) children.append(row('求值操作',u.subject.evaluation))
   if (u.subject.receiverSymbol) children.append(linkedRow('求值接收者',u.subject.receiverSymbol))
+  if (u.localReview) {
+    const {files,missing,digest} = u.localReview
+    children.append(row('本地复核文件',files+' 份 · '+digest.slice(0,16)),
+      el('p','subtle',missing?'快照中缺少 '+missing+' 份依据。补齐前只能保留候选。':
+        '复核文件仅在本地核对。两位分析者没有收到文件内容，完整结论需要人工确认。'))
+  }
   for (const id of u.evaluationProviders ?? []) children.append(linkedRow('求值相关方法',id))
   children.append(...[flowEvidence(u,compact),inputEvidence(u.enclosing,u.site),storageEvidence(u),resolutionInfo(u),
     !compact && scopeEffects(u)].filter(Boolean))
@@ -257,7 +263,7 @@ function issueDetail(u,compact=false) {
     if (u.status==='stale') children.append(el('p','subtle','先核对复核记录，按需重新生成。重新生成会调用已配置的模型。'),
       commandHint('invaria bindings generate --ids '+u.id))
   }
-  if (u.resolution?.business) children.append(commandHint('invaria bindings preview'))
+  if (u.resolution?.business || u.localReview) children.append(commandHint('invaria bindings preview'))
   if (!compact) {
     const action = ['pending','stale','escalated'].includes(u.status) ? 'resolve':'reopen'
     if (u.resolution?.business && u.status==='stale')

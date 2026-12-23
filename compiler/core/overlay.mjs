@@ -6,6 +6,7 @@ import { businessDrift, reviewed } from './business.mjs'
 import { accountsForOperation, executionMatches, needsHuman } from './approval.mjs'
 import { activationEvidence } from './activation.mjs'
 import { operandEvidence } from './path-origin.mjs'
+import { withReview } from './review-files.mjs'
 
 export function targets(facts) {
   return new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
@@ -38,7 +39,8 @@ export function supplied(input,u,symbols,view) {
 
 function boundEvidence(u,extra,symbols,structural,business) {
   const original = evidenceDigest(u,extra,symbols,structural)
-  return business ? digest([original,business]) : original
+  const standard = business ? digest([original,business]) : original
+  return u.localReview ? digest([standard,'local-review',u.localReview.digest]) : standard
 }
 
 // This detects accidental edits to exported claims, including status, actor
@@ -58,6 +60,7 @@ export function makeDecision(u,symbols,extra,{status,rationale,actor,actorId,con
 }
 
 export function driftReason(resolution,uncertainty,symbols,context,facts) {
+  uncertainty = withReview(uncertainty,context,facts,symbols,resolution.supplementalFacts)
   const structural = !!resolution.boundAstDigest
   if (structural ? resolution.boundAstDigest!==uncertainty.astDigest :
       resolution.boundCodeDigest!==uncertainty.codeDigest) return 'code-changed'
@@ -105,6 +108,7 @@ export function overlay(facts,resolutions,symbols,context) {
   }
   const uncertainties = facts.uncertainties.map(u => {
     const decision = revalidated(resolutions.get(u.id),u,symbols,context,facts)
+    u = withReview(u,context,facts,symbols,decision?.supplementalFacts)
     if (decision?.status === 'resolved') {
       const meta = { ...siteOf(u.site),uncertaintyId:u.id,provenance:decision.provenance.actor,
         ...(decision.business && {bindingId:decision.business.id}) }
