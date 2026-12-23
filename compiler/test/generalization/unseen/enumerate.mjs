@@ -7,10 +7,10 @@ import {fileURLToPath} from 'node:url'
 import {census as resourceCensus} from '../resources/enumerate.mjs'
 import {fetchMissing, inputOptions, sources} from '../sources.mjs'
 
-export function census(projects, root) {
+export function census(projects, root, batch='unseen') {
   return projects.map(project => {
     const {repo, rev, cohort, lang, subjects, focus} = project
-    assert.equal(cohort, 'unseen')
+    assert.equal(cohort, batch)
     assert.equal(new Set(focus).size, focus.length)
     assert.deepEqual(new Set(Object.keys(subjects)), new Set(focus))
     if (['js', 'ts', 'py'].includes(lang)) return resourceCensus([project], root)[0]

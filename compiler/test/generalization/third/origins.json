@@ -1,0 +1,136 @@
+[
+  {
+    "repo": "theskumar/python-dotenv",
+    "url": "https://github.com/theskumar/python-dotenv.git",
+    "ref": "refs/heads/main",
+    "rev": "4fbc6ff07215367ece731006855e732d1405992c",
+    "tree": "b6e43f6f9f31e97e4a7e29eaac85ce1e52edf644",
+    "blobs": {
+      "src/dotenv/__init__.py": {
+        "oid": "dde24a0138999bd3876dfdfad02d5d93014e481c",
+        "bytes": 1230
+      },
+      "src/dotenv/main.py": {
+        "oid": "5faa7f0e40ef73fbb87e024915ad775db25d4ff7",
+        "bytes": 16970
+      },
+      "src/dotenv/parser.py": {
+        "oid": "b3b550702cbafa28157e0d3a0d54fba9408cd87a",
+        "bytes": 5806
+      },
+      "src/dotenv/variables.py": {
+        "oid": "667f2f26ff2182ecdfc5b809ba97a6cf1d1be13a",
+        "bytes": 2348
+      }
+    }
+  },
+  {
+    "repo": "dbader/schedule",
+    "url": "https://github.com/dbader/schedule.git",
+    "ref": "refs/heads/master",
+    "rev": "82a43db1b938d8fdf60103bd41f329e06c8d3651",
+    "tree": "113c0a93af441e26f0d7736ff48c5f1e60e03762",
+    "blobs": {
+      "schedule/__init__.py": {
+        "oid": "8e12eeb74ed0ccc20991bb96f0f738a1b339228d",
+        "bytes": 31983
+      }
+    }
+  },
+  {
+    "repo": "sindresorhus/quick-lru",
+    "url": "https://github.com/sindresorhus/quick-lru.git",
+    "ref": "refs/heads/main",
+    "rev": "651b51f02e3bae95918c51d8f4fd4fb5d8effda2",
+    "tree": "38f224eee85843d06e1a9270f25d07bf049eb033",
+    "blobs": {
+      "index.js": {
+        "oid": "255f7c3d832945a3040e8035ca9a271edcbe91a6",
+        "bytes": 10589
+      }
+    }
+  },
+  {
+    "repo": "sony/gobreaker",
+    "url": "https://github.com/sony/gobreaker.git",
+    "ref": "refs/heads/master",
+    "rev": "fed8e9eb35f9cd3e5c2a67842c924346c3e1fbdd",
+    "tree": "b7a88f2f2be052d57f0d78091db0d987b7f766fd",
+    "blobs": {
+      "v2/counter.go": {
+        "oid": "e3bd15571ef006f0164dcad3b509e0f386ee4fda",
+        "bytes": 4494
+      },
+      "v2/gobreaker.go": {
+        "oid": "9563067f18ced24f726bc6d2625ba1b6fcf9c414",
+        "bytes": 9579
+      },
+      "v2/twostep_gobreaker.go": {
+        "oid": "3494b1448aa4aaed332da2ca05f3490e8c4ca904",
+        "bytes": 1520
+      }
+    }
+  },
+  {
+    "repo": "JakeWharton/DiskLruCache",
+    "url": "https://github.com/JakeWharton/DiskLruCache.git",
+    "ref": "refs/heads/master",
+    "rev": "3e016356cfc7e5f9644a7a732fe0223e9742e024",
+    "tree": "b0477387f65adc44f98f628d66fb21cd654d2420",
+    "blobs": {
+      "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java": {
+        "oid": "e81e7fbcca6e0496141d0b19b44d3f0c742a9f44",
+        "bytes": 30927
+      },
+      "src/main/java/com/jakewharton/disklrucache/StrictLineReader.java": {
+        "oid": "c90691ce459114f4e882f441107790d29f6af5a6",
+        "bytes": 7142
+      },
+      "src/main/java/com/jakewharton/disklrucache/Util.java": {
+        "oid": "0a7dba9bc283b35b8eafa7f2990a4a6b07f1621f",
+        "bytes": 2196
+      }
+    }
+  },
+  {
+    "repo": "robfig/cron",
+    "url": "https://github.com/robfig/cron.git",
+    "ref": "refs/heads/master",
+    "rev": "bc59245fe10efaed9d51b56900192527ed733435",
+    "tree": "85dbabf776b485e167eeb2f2957ebf2cd776cee8",
+    "blobs": {
+      "chain.go": {
+        "oid": "9c087b7b3f67a9665e0350d45ba38d9c851abf62",
+        "bytes": 2147
+      },
+      "constantdelay.go": {
+        "oid": "cd6e7b1be91a6bdb8afac0cc7cc7f45640a8032a",
+        "bytes": 934
+      },
+      "cron.go": {
+        "oid": "c7e9176658986c51768daf2d4ab966f571573a59",
+        "bytes": 8825
+      },
+      "doc.go": {
+        "oid": "fa5d08b4dbb8c76603baafeaab3d01aecdd2dea2",
+        "bytes": 8308
+      },
+      "logger.go": {
+        "oid": "b4efcc0535675928b61e13d78157e2d9beb8e4c1",
+        "bytes": 2577
+      },
+      "option.go": {
+        "oid": "09e4278e779e6277c8b8da4030704cc270a8e4d5",
+        "bytes": 1081
+      },
+      "parser.go": {
+        "oid": "8da6547a580749907fa04ab4e114a5f4bf452e40",
+        "bytes": 11337
+      },
+      "spec.go": {
+        "oid": "fa1e241e5fb57f12fcb3be7e50628aaa26319998",
+        "bytes": 4627
+      }
+    }
+  }
+]

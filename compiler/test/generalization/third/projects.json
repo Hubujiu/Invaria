@@ -1,0 +1,124 @@
+[
+  {
+    "repo": "theskumar/python-dotenv",
+    "rev": "4fbc6ff07215367ece731006855e732d1405992c",
+    "cohort": "third",
+    "lang": "py",
+    "focus": [
+      "src/dotenv/main.py"
+    ],
+    "subjects": {
+      "src/dotenv/main.py": [
+        "DotEnv"
+      ]
+    },
+    "files": {
+      "src/dotenv/__init__.py": "6e163e88aeb0c0765a996208e9e482b820165d435d9f64d016610eb97494ed23",
+      "src/dotenv/main.py": "fcb89122cd8756c43209f9052bb3c552dbe440d45493c762295c771f0d1ceaa8",
+      "src/dotenv/parser.py": "75f68bfa9e63b6f504b7d23a605b66edbb578d5e3e7ba797ab78ffcbc0eb44ae",
+      "src/dotenv/variables.py": "083d2a5cebefa41deae51a4140c0fda97eaf1d7ed2c96f92ba2c063054a5b74f"
+    }
+  },
+  {
+    "repo": "dbader/schedule",
+    "rev": "82a43db1b938d8fdf60103bd41f329e06c8d3651",
+    "cohort": "third",
+    "lang": "py",
+    "focus": [
+      "schedule/__init__.py"
+    ],
+    "subjects": {
+      "schedule/__init__.py": [
+        "Scheduler"
+      ]
+    },
+    "files": {
+      "schedule/__init__.py": "b0c93f8ee84cbb8dbb98bcb8284864f4ea04012fdbc216de13f8ad2141d09efa"
+    }
+  },
+  {
+    "repo": "sindresorhus/quick-lru",
+    "rev": "651b51f02e3bae95918c51d8f4fd4fb5d8effda2",
+    "cohort": "third",
+    "lang": "js",
+    "focus": [
+      "index.js"
+    ],
+    "subjects": {
+      "index.js": [
+        "QuickLRU"
+      ]
+    },
+    "files": {
+      "index.js": "1184373a2309b57947330d0cccc97b0031a63703a6a7a9218e65e82ec1ed1e92"
+    }
+  },
+  {
+    "repo": "sony/gobreaker",
+    "rev": "fed8e9eb35f9cd3e5c2a67842c924346c3e1fbdd",
+    "cohort": "third",
+    "lang": "go",
+    "focus": [
+      "v2/gobreaker.go",
+      "v2/twostep_gobreaker.go"
+    ],
+    "subjects": {
+      "v2/gobreaker.go": [
+        "CircuitBreaker"
+      ],
+      "v2/twostep_gobreaker.go": [
+        "TwoStepCircuitBreaker"
+      ]
+    },
+    "files": {
+      "v2/counter.go": "daa76f03242bcff3504e6af08ab31d370ddbc8a179c769657f46082733439776",
+      "v2/gobreaker.go": "7770f5ef974e5d566e7b804c9e195f22468b90328d1d3ff4a6d7768256418074",
+      "v2/twostep_gobreaker.go": "f0eb79ef3b4191bd2f639870d08b8763d6f9ca122291540a5287a32243644f9d"
+    }
+  },
+  {
+    "repo": "JakeWharton/DiskLruCache",
+    "rev": "3e016356cfc7e5f9644a7a732fe0223e9742e024",
+    "cohort": "third",
+    "lang": "java",
+    "focus": [
+      "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java"
+    ],
+    "subjects": {
+      "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java": [
+        "DiskLruCache",
+        "Editor",
+        "Snapshot"
+      ]
+    },
+    "files": {
+      "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java": "b74905ab88712d4b4b91ade20dd80546ac3d60306c92c72be18830789e06d452",
+      "src/main/java/com/jakewharton/disklrucache/StrictLineReader.java": "23bf75efc09127f72503eb98d2d2fa9b37a9a9fe4a3c2be9be15725abbb4fccf",
+      "src/main/java/com/jakewharton/disklrucache/Util.java": "e50052340a49bd96d1deb744d7880bb487c974d9638ea0d6d8c5773fb7f448bf"
+    }
+  },
+  {
+    "repo": "robfig/cron",
+    "rev": "bc59245fe10efaed9d51b56900192527ed733435",
+    "cohort": "third",
+    "lang": "go",
+    "focus": [
+      "cron.go"
+    ],
+    "subjects": {
+      "cron.go": [
+        "Cron"
+      ]
+    },
+    "files": {
+      "chain.go": "a66c78136aec5232865a62666abd6c055fb61da39d8d3672ac4a8f759437a394",
+      "constantdelay.go": "0a014f614180b2c3e45afc36cff2307ed07141259b45a37fbdc9574d7f329d3b",
+      "cron.go": "2940f1eb5e3e60a538e2ab06e4f395f1180f9f501881c4fac6960617dd068e8e",
+      "doc.go": "51e3a51e1f6f71412c7c301080077edd6c53c740f8e4c84ffa386044047f0bec",
+      "logger.go": "f278944d353c194f71ca7ebad2248e76d8e13e51103d65a40e42ae6159bf472b",
+      "option.go": "b4baa7cf817b7da1748be4426d9612aec0604e4417928be97253c8dbbe16984c",
+      "parser.go": "1da6876acb8410f3e4e098f3e503aee2a4b95f2418707463cb12bf6492c32723",
+      "spec.go": "d238b062c0ab311d30d62b6ab54d505f0e613cd54826e225e14f708849f3bf98"
+    }
+  }
+]

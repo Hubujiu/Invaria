@@ -1,0 +1,900 @@
+[
+  {
+    "repo": "theskumar/python-dotenv",
+    "rev": "4fbc6ff07215367ece731006855e732d1405992c",
+    "cohort": "third",
+    "lang": "py",
+    "sites": [
+      {
+        "file": "src/dotenv/main.py",
+        "owner": "DotEnv",
+        "name": "__init__",
+        "role": "constructor",
+        "line": 43,
+        "column": 5,
+        "end": 62,
+        "endColumn": 39
+      },
+      {
+        "file": "src/dotenv/main.py",
+        "owner": "DotEnv",
+        "name": "dict",
+        "role": "method",
+        "line": 79,
+        "column": 5,
+        "end": 93,
+        "endColumn": 26
+      },
+      {
+        "file": "src/dotenv/main.py",
+        "owner": "DotEnv",
+        "name": "parse",
+        "role": "method",
+        "line": 95,
+        "column": 5,
+        "end": 99,
+        "endColumn": 53
+      },
+      {
+        "file": "src/dotenv/main.py",
+        "owner": "DotEnv",
+        "name": "set_as_environment_variables",
+        "role": "method",
+        "line": 101,
+        "column": 5,
+        "end": 114,
+        "endColumn": 20
+      },
+      {
+        "file": "src/dotenv/main.py",
+        "owner": "DotEnv",
+        "name": "get",
+        "role": "method",
+        "line": 116,
+        "column": 5,
+        "end": 126,
+        "endColumn": 20
+      }
+    ]
+  },
+  {
+    "repo": "dbader/schedule",
+    "rev": "82a43db1b938d8fdf60103bd41f329e06c8d3651",
+    "cohort": "third",
+    "lang": "py",
+    "sites": [
+      {
+        "file": "schedule/__init__.py",
+        "owner": "Scheduler",
+        "name": "__init__",
+        "role": "constructor",
+        "line": 86,
+        "column": 5,
+        "end": 87,
+        "endColumn": 34
+      },
+      {
+        "file": "schedule/__init__.py",
+        "owner": "Scheduler",
+        "name": "run_pending",
+        "role": "method",
+        "line": 89,
+        "column": 5,
+        "end": 101,
+        "endColumn": 31
+      },
+      {
+        "file": "schedule/__init__.py",
+        "owner": "Scheduler",
+        "name": "run_all",
+        "role": "method",
+        "line": 103,
+        "column": 5,
+        "end": 120,
+        "endColumn": 38
+      },
+      {
+        "file": "schedule/__init__.py",
+        "owner": "Scheduler",
+        "name": "get_jobs",
+        "role": "method",
+        "line": 122,
+        "column": 5,
+        "end": 133,
+        "endColumn": 65
+      },
+      {
+        "file": "schedule/__init__.py",
+        "owner": "Scheduler",
+        "name": "clear",
+        "role": "method",
+        "line": 135,
+        "column": 5,
+        "end": 148,
+        "endColumn": 77
+      },
+      {
+        "file": "schedule/__init__.py",
+        "owner": "Scheduler",
+        "name": "cancel_job",
+        "role": "method",
+        "line": 150,
+        "column": 5,
+        "end": 160,
+        "endColumn": 72
+      },
+      {
+        "file": "schedule/__init__.py",
+        "owner": "Scheduler",
+        "name": "every",
+        "role": "method",
+        "line": 162,
+        "column": 5,
+        "end": 170,
+        "endColumn": 19
+      },
+      {
+        "file": "schedule/__init__.py",
+        "owner": "Scheduler",
+        "name": "get_next_run",
+        "role": "method",
+        "line": 177,
+        "column": 5,
+        "end": 193,
+        "endColumn": 43
+      },
+      {
+        "file": "schedule/__init__.py",
+        "owner": "Scheduler",
+        "name": "idle_seconds",
+        "role": "getter",
+        "line": 198,
+        "column": 5,
+        "end": 206,
+        "endColumn": 73
+      }
+    ]
+  },
+  {
+    "repo": "sindresorhus/quick-lru",
+    "rev": "651b51f02e3bae95918c51d8f4fd4fb5d8effda2",
+    "cohort": "third",
+    "lang": "js",
+    "sites": [
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "constructor",
+        "role": "constructor",
+        "line": 26,
+        "column": 2,
+        "end": 40,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "__oldCache",
+        "role": "getter",
+        "line": 159,
+        "column": 2,
+        "end": 161,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "get",
+        "role": "method",
+        "line": 163,
+        "column": 2,
+        "end": 166,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "getOrInsert",
+        "role": "method",
+        "line": 168,
+        "column": 2,
+        "end": 177,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "getOrInsertComputed",
+        "role": "method",
+        "line": 179,
+        "column": 2,
+        "end": 189,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "set",
+        "role": "method",
+        "line": 191,
+        "column": 2,
+        "end": 200,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "has",
+        "role": "method",
+        "line": 202,
+        "column": 2,
+        "end": 205,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "peek",
+        "role": "method",
+        "line": 207,
+        "column": 2,
+        "end": 210,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "expiresIn",
+        "role": "method",
+        "line": 212,
+        "column": 2,
+        "end": 217,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "delete",
+        "role": "method",
+        "line": 219,
+        "column": 2,
+        "end": 222,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "clear",
+        "role": "method",
+        "line": 224,
+        "column": 2,
+        "end": 227,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "resize",
+        "role": "method",
+        "line": 229,
+        "column": 2,
+        "end": 250,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "evict",
+        "role": "method",
+        "line": 252,
+        "column": 2,
+        "end": 273,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "keys",
+        "role": "method",
+        "line": 275,
+        "column": 2,
+        "end": 277,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "values",
+        "role": "method",
+        "line": 279,
+        "column": 2,
+        "end": 281,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "[Symbol.iterator]",
+        "role": "method",
+        "line": 283,
+        "column": 2,
+        "end": 286,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "entriesDescending",
+        "role": "method",
+        "line": 288,
+        "column": 2,
+        "end": 290,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "entriesAscending",
+        "role": "method",
+        "line": 292,
+        "column": 2,
+        "end": 294,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "size",
+        "role": "getter",
+        "line": 296,
+        "column": 2,
+        "end": 319,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "maxSize",
+        "role": "getter",
+        "line": 321,
+        "column": 2,
+        "end": 323,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "maxAge",
+        "role": "getter",
+        "line": 325,
+        "column": 2,
+        "end": 327,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "entries",
+        "role": "method",
+        "line": 329,
+        "column": 2,
+        "end": 331,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "forEach",
+        "role": "method",
+        "line": 333,
+        "column": 2,
+        "end": 337,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "[Symbol.toStringTag]",
+        "role": "getter",
+        "line": 339,
+        "column": 2,
+        "end": 341,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "toString",
+        "role": "method",
+        "line": 343,
+        "column": 2,
+        "end": 345,
+        "endColumn": 3
+      },
+      {
+        "file": "index.js",
+        "owner": "QuickLRU",
+        "name": "[Symbol.for('nodejs.util.inspect.custom')]",
+        "role": "method",
+        "line": 347,
+        "column": 2,
+        "end": 349,
+        "endColumn": 3
+      }
+    ]
+  },
+  {
+    "repo": "sony/gobreaker",
+    "rev": "fed8e9eb35f9cd3e5c2a67842c924346c3e1fbdd",
+    "cohort": "third",
+    "lang": "go",
+    "sites": [
+      {
+        "file": "v2/gobreaker.go",
+        "owner": "CircuitBreaker",
+        "name": "NewCircuitBreaker",
+        "role": "factory",
+        "line": 116,
+        "column": 1,
+        "end": 172,
+        "endColumn": 2
+      },
+      {
+        "file": "v2/gobreaker.go",
+        "owner": "CircuitBreaker",
+        "name": "Name",
+        "role": "method",
+        "line": 190,
+        "column": 1,
+        "end": 192,
+        "endColumn": 2
+      },
+      {
+        "file": "v2/gobreaker.go",
+        "owner": "CircuitBreaker",
+        "name": "State",
+        "role": "method",
+        "line": 195,
+        "column": 1,
+        "end": 202,
+        "endColumn": 2
+      },
+      {
+        "file": "v2/gobreaker.go",
+        "owner": "CircuitBreaker",
+        "name": "Counts",
+        "role": "method",
+        "line": 205,
+        "column": 1,
+        "end": 210,
+        "endColumn": 2
+      },
+      {
+        "file": "v2/gobreaker.go",
+        "owner": "CircuitBreaker",
+        "name": "Execute",
+        "role": "method",
+        "line": 217,
+        "column": 1,
+        "end": 235,
+        "endColumn": 2
+      },
+      {
+        "file": "v2/twostep_gobreaker.go",
+        "owner": "TwoStepCircuitBreaker",
+        "name": "NewTwoStepCircuitBreaker",
+        "role": "factory",
+        "line": 11,
+        "column": 1,
+        "end": 15,
+        "endColumn": 2
+      },
+      {
+        "file": "v2/twostep_gobreaker.go",
+        "owner": "TwoStepCircuitBreaker",
+        "name": "Name",
+        "role": "method",
+        "line": 18,
+        "column": 1,
+        "end": 20,
+        "endColumn": 2
+      },
+      {
+        "file": "v2/twostep_gobreaker.go",
+        "owner": "TwoStepCircuitBreaker",
+        "name": "State",
+        "role": "method",
+        "line": 23,
+        "column": 1,
+        "end": 25,
+        "endColumn": 2
+      },
+      {
+        "file": "v2/twostep_gobreaker.go",
+        "owner": "TwoStepCircuitBreaker",
+        "name": "Counts",
+        "role": "method",
+        "line": 28,
+        "column": 1,
+        "end": 30,
+        "endColumn": 2
+      },
+      {
+        "file": "v2/twostep_gobreaker.go",
+        "owner": "TwoStepCircuitBreaker",
+        "name": "Allow",
+        "role": "method",
+        "line": 36,
+        "column": 1,
+        "end": 45,
+        "endColumn": 2
+      }
+    ]
+  },
+  {
+    "repo": "JakeWharton/DiskLruCache",
+    "rev": "3e016356cfc7e5f9644a7a732fe0223e9742e024",
+    "cohort": "third",
+    "lang": "java",
+    "sites": [
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "DiskLruCache",
+        "name": "open",
+        "role": "method",
+        "line": 200,
+        "column": 3,
+        "end": 244,
+        "endColumn": 4
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "DiskLruCache",
+        "name": "get",
+        "role": "method",
+        "line": 411,
+        "column": 3,
+        "end": 450,
+        "endColumn": 4
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "DiskLruCache",
+        "name": "edit",
+        "role": "method",
+        "line": 456,
+        "column": 3,
+        "end": 458,
+        "endColumn": 4
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "DiskLruCache",
+        "name": "getDirectory",
+        "role": "method",
+        "line": 485,
+        "column": 3,
+        "end": 487,
+        "endColumn": 4
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "DiskLruCache",
+        "name": "getMaxSize",
+        "role": "method",
+        "line": 493,
+        "column": 3,
+        "end": 495,
+        "endColumn": 4
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "DiskLruCache",
+        "name": "setMaxSize",
+        "role": "method",
+        "line": 501,
+        "column": 3,
+        "end": 504,
+        "endColumn": 4
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "DiskLruCache",
+        "name": "size",
+        "role": "method",
+        "line": 511,
+        "column": 3,
+        "end": 513,
+        "endColumn": 4
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "DiskLruCache",
+        "name": "remove",
+        "role": "method",
+        "line": 586,
+        "column": 3,
+        "end": 612,
+        "endColumn": 4
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "DiskLruCache",
+        "name": "isClosed",
+        "role": "method",
+        "line": 615,
+        "column": 3,
+        "end": 617,
+        "endColumn": 4
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "DiskLruCache",
+        "name": "flush",
+        "role": "method",
+        "line": 626,
+        "column": 3,
+        "end": 630,
+        "endColumn": 4
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "DiskLruCache",
+        "name": "close",
+        "role": "method",
+        "line": 633,
+        "column": 3,
+        "end": 645,
+        "endColumn": 4
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "DiskLruCache",
+        "name": "delete",
+        "role": "method",
+        "line": 659,
+        "column": 3,
+        "end": 662,
+        "endColumn": 4
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "Snapshot",
+        "name": "edit",
+        "role": "method",
+        "line": 695,
+        "column": 5,
+        "end": 697,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "Snapshot",
+        "name": "getInputStream",
+        "role": "method",
+        "line": 700,
+        "column": 5,
+        "end": 702,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "Snapshot",
+        "name": "getString",
+        "role": "method",
+        "line": 705,
+        "column": 5,
+        "end": 707,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "Snapshot",
+        "name": "getLength",
+        "role": "method",
+        "line": 710,
+        "column": 5,
+        "end": 712,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "Snapshot",
+        "name": "close",
+        "role": "method",
+        "line": 714,
+        "column": 5,
+        "end": 718,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "Editor",
+        "name": "newInputStream",
+        "role": "method",
+        "line": 744,
+        "column": 5,
+        "end": 758,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "Editor",
+        "name": "getString",
+        "role": "method",
+        "line": 764,
+        "column": 5,
+        "end": 767,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "Editor",
+        "name": "newOutputStream",
+        "role": "method",
+        "line": 776,
+        "column": 5,
+        "end": 805,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "Editor",
+        "name": "set",
+        "role": "method",
+        "line": 808,
+        "column": 5,
+        "end": 816,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "Editor",
+        "name": "commit",
+        "role": "method",
+        "line": 822,
+        "column": 5,
+        "end": 830,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "Editor",
+        "name": "abort",
+        "role": "method",
+        "line": 836,
+        "column": 5,
+        "end": 838,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/com/jakewharton/disklrucache/DiskLruCache.java",
+        "owner": "Editor",
+        "name": "abortUnlessCommitted",
+        "role": "method",
+        "line": 840,
+        "column": 5,
+        "end": 847,
+        "endColumn": 6
+      }
+    ]
+  },
+  {
+    "repo": "robfig/cron",
+    "rev": "bc59245fe10efaed9d51b56900192527ed733435",
+    "cohort": "third",
+    "lang": "go",
+    "sites": [
+      {
+        "file": "cron.go",
+        "owner": "Cron",
+        "name": "New",
+        "role": "factory",
+        "line": 113,
+        "column": 1,
+        "end": 131,
+        "endColumn": 2
+      },
+      {
+        "file": "cron.go",
+        "owner": "Cron",
+        "name": "AddFunc",
+        "role": "method",
+        "line": 141,
+        "column": 1,
+        "end": 143,
+        "endColumn": 2
+      },
+      {
+        "file": "cron.go",
+        "owner": "Cron",
+        "name": "AddJob",
+        "role": "method",
+        "line": 148,
+        "column": 1,
+        "end": 154,
+        "endColumn": 2
+      },
+      {
+        "file": "cron.go",
+        "owner": "Cron",
+        "name": "Schedule",
+        "role": "method",
+        "line": 158,
+        "column": 1,
+        "end": 174,
+        "endColumn": 2
+      },
+      {
+        "file": "cron.go",
+        "owner": "Cron",
+        "name": "Entries",
+        "role": "method",
+        "line": 177,
+        "column": 1,
+        "end": 186,
+        "endColumn": 2
+      },
+      {
+        "file": "cron.go",
+        "owner": "Cron",
+        "name": "Location",
+        "role": "method",
+        "line": 189,
+        "column": 1,
+        "end": 191,
+        "endColumn": 2
+      },
+      {
+        "file": "cron.go",
+        "owner": "Cron",
+        "name": "Entry",
+        "role": "method",
+        "line": 194,
+        "column": 1,
+        "end": 201,
+        "endColumn": 2
+      },
+      {
+        "file": "cron.go",
+        "owner": "Cron",
+        "name": "Remove",
+        "role": "method",
+        "line": 204,
+        "column": 1,
+        "end": 212,
+        "endColumn": 2
+      },
+      {
+        "file": "cron.go",
+        "owner": "Cron",
+        "name": "Start",
+        "role": "method",
+        "line": 215,
+        "column": 1,
+        "end": 223,
+        "endColumn": 2
+      },
+      {
+        "file": "cron.go",
+        "owner": "Cron",
+        "name": "Run",
+        "role": "method",
+        "line": 226,
+        "column": 1,
+        "end": 235,
+        "endColumn": 2
+      },
+      {
+        "file": "cron.go",
+        "owner": "Cron",
+        "name": "Stop",
+        "role": "method",
+        "line": 323,
+        "column": 1,
+        "end": 336,
+        "endColumn": 2
+      }
+    ]
+  }
+]
