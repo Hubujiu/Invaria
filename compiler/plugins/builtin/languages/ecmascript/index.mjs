@@ -24,10 +24,15 @@ export const manifest = {
 }
 
 export function parse({ files, options, paths, virtualStubs }) {
-  const compiler = program(files,virtualStubs)
   const index = new Set(paths)
   const byFile = {}
-  for (const file of Object.keys(files)) byFile[file] = analyze(file,compiler,index,options)
+  // The cache unit is a file. The TS checker merges global JS assignments
+  // across its program, even with forced modules. A different cache batch
+  // must not change lexical bindings, documentation or inferred signatures.
+  for (const [file,body] of Object.entries(files)) {
+    const compiler = program({[file]:body},virtualStubs)
+    byFile[file] = analyze(file,compiler,index,options)
+  }
   return { byFile }
 }
 

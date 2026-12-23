@@ -73,9 +73,18 @@ export function syntax(ts,checker,source) {
     while (ts.isOuterExpression(node.parent) && node.parent.expression===node) node = node.parent
     return node
   }
-  const symbol = n => ts.isShorthandPropertyAssignment(n.parent) && n.parent.name===n ?
-    checker.getShorthandAssignmentValueSymbol(n.parent) : checker.getSymbolAtLocation(n)
   const member = n => ts.isPropertyAccessExpression(n) || ts.isElementAccessExpression(n)
+  const symbol = n => {
+    const ref = ts.isShorthandPropertyAssignment(n.parent) && n.parent.name===n ?
+      checker.getShorthandAssignmentValueSymbol(n.parent) : checker.getSymbolAtLocation(n)
+    // In JS a write such as Array.from = fn gives the unbound global an
+    // assignment symbol. Treat this as a replacement. Keep any lexical
+    // declaration, including a class with additional static assignments.
+    if (ts.isIdentifier(n) && (ref?.flags & ts.SymbolFlags.Assignment) &&
+        ref.declarations?.every(d=>ts.isIdentifier(d) ||
+          member(d) && ts.isIdentifier(d.expression) && d.expression.text==='globalThis')) return
+    return ref
+  }
   const constant = n => ts.isVariableDeclaration(n) && !!(n.parent.flags & ts.NodeFlags.Const)
   const fn = n => ts.isFunctionLike(n) && !!n.body
   // The assignment target is the binding, not an identifier used to
