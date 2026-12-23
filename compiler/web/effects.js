@@ -31,7 +31,8 @@ function evidenceList(rows,show) {
   return list
 }
 function transferSite(step) {
-  const labels = {argument:'传入实参',decorate:'装饰函数',default:'默认参数',store:'写入登记表',result:'返回值'}
+  const labels = {argument:'传入实参',decorate:'装饰函数',default:'默认参数',store:'写入登记表',result:'返回值',
+    replace:'方法替换'}
   if (step.channel==='iterator') return el('div','wrap',tag('生成器函数体'),siteLink(step,false,true))
   const slot = Number.isInteger(step.index) ? '第 '+(step.index+1)+' 个参数' : step.index
   const selected = typeof step.selected==='boolean' ? (step.selected?'键已匹配':'键未确定') : null
@@ -52,7 +53,8 @@ function flowEvidence(u,compact) {
   if (!['invoke','receiver'].includes(flow?.role)) return null
   const receiver = flow.role==='receiver'
   const body = mark(section((receiver?'接收者来源':'函数值来源')+' · 开放候选',
-    el('p','subtle',flow.consumption?'此处可能推进迭代器。创建或传递迭代器不代表函数体已运行。':
+    el('p','subtle',flow.consumption==='await'?'此处等待异步结果。创建协程时无法确认其函数体已执行。':
+      flow.consumption?'此处可能推进迭代器。创建或传递迭代器不代表函数体已运行。':
       receiver?'接收者的身份不能单独证明读取或写入。':'值传递可提供调用目标线索，实际调用仍需独立证据。'),
     evidenceList(flow.targets,id=>mark(linkedRow(receiver?'接收者候选':'调用候选',id),'flowTarget',id))),'flowRole',flow.role)
   if (flow.truncated) body.append(tag('只展示部分来源，候选集仍开放','amber'))
@@ -95,7 +97,7 @@ function effectPath(path) {
     const source = candidate?'候选':provenance[e.provenance]
     return mark(el('li','',el('div','wrap',tag(source,candidate?'amber':e.provenance==='static'?'static':'violet'),
       el('b','',relation[e.kind]),siteLink(e,false,true),e.plugin && el('small','mono',e.plugin)),
-      e.consumption && tag('消费迭代器','amber'),
+      e.consumption && tag(e.consumption==='await'?'等待异步结果':'消费迭代器','amber'),
       e.argumentSite && el('div','wrap',tag('资源实参'),siteLink(e.argumentSite,false,true)),
       el('div','wrap mono',el('span','',e.from),icon('arrow-right',13),el('span','',e.to)),
       e.bindingId && row('业务绑定',e.bindingId),effectIssue(e.uncertaintyId)),'step',e.provenance)

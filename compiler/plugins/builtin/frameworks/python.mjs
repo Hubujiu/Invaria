@@ -355,8 +355,17 @@ export const django = framework('fw-django-orm',python,(input,out) => {
 })
 django.declarationDependencies = djangoDependencies
 django.indexDeclarations = indexDjangoDeclarations
-django.bindResources = (facts,roots)=>{
+django.bindResources = (facts,roots,bodies)=>{
   if (!facts.resources.some(r=>r.plugin==='fw-django-orm')) return
+  // A selected iterator hook may be a generator. Include the matching
+  // execution scope as review evidence only at this evaluation site.
+  for (const u of facts.uncertainties) if (u.plugin==='fw-django-orm' && u.subject.evaluation && u.evaluationProviders) {
+    const async = u.subject.evaluation==='__aiter__'
+    const hook = u.subject.receiverSymbol+(async ? '.__aiter__' : '.__iter__')
+    if (!u.evaluationProviders.includes(hook)) continue
+    const scopes = bodies(hook,async?'async':'sync')
+    if (scopes.length) u.evaluationProviders = [...new Set([...u.evaluationProviders,...scopes])].sort()
+  }
   const forwarded = forwardedNames(facts)
   bindManagerEvidence(facts,modelBase,forwarded)
   bindFileFields(facts,roots,djangoPath,forwarded)

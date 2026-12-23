@@ -96,6 +96,8 @@ export function contextReader(facts,store) {
         return
       }
       context.symbols.push({id,kind,file,line,end,name,
+        ...(evidence.flow && s.execution && {execution:s.execution}),
+        ...(evidence.flow && s.valueKind && {valueKind:s.valueKind}),
         ...(s.slot && {slot:s.slot}),
         ...(s.location && {location:s.location}),
         ...(s.inherited && {inherited:true}),

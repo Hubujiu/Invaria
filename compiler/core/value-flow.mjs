@@ -18,6 +18,22 @@ const sourceId = value=>value.symbol ?? value.registry ?? value.result ?? value.
 // file in that directory. Preserve the weaker identity through all hops.
 const pathKind = (left,right)=>left==='directory' || right==='directory' ? 'directory' : left ?? right
 
+// Frameworks can consume values through implicit protocols. Let an
+// explicit consumption select a registered body without treating every
+// inline scope (closures, defaults, callbacks) as executable.
+export function deferredBodies(language) {
+  let bodies
+  return (producer,protocol)=>{
+    if (!bodies) {
+      bodies = new Map()
+      for (const {ir} of language.values()) for (const row of ir.syntax?.flow ?? []) {
+        if (row.kind==='store' && row.channel==='iterator') push(bodies,slot(row.from,row.key),row.value.symbol)
+      }
+    }
+    return unique(bodies.get(slot(producer,protocol)) ?? [])
+  }
+}
+
 // Run only on per-variant language inputs and already linked *static* calls.
 // All indexes are thrown away after sealing. Changes to a caller, import or
 // third-file registration are visible even when the callee came from cache.
