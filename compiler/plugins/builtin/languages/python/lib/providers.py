@@ -104,6 +104,9 @@ class Providers:
         for row in args:
             if row['kind']=='argument' and row.get('to')==owner:
                 row.update(to=target,declared=True,guards=guards)
+                # This provisional constructor has no static parameter
+                # transfer at which the saved result could be substituted.
+                row.pop('producerSite',None)
                 if isinstance(row.get('index'),int):
                     row['index'] += 1
 
@@ -191,6 +194,7 @@ class Providers:
                         # The path provider changed, but open(...) is still
                         # an operation on a now unidentified resource.
                         row['value'] = dict(literal=True)
+                        row.pop('producerSite',None)
                         return True
                     return False
             return True
