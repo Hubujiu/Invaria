@@ -82,6 +82,7 @@ export function bindBranches(facts,language,symbols) {
     deferred.add(key)
   }
   const wanted = new Set(Array.from(pending,call))
+  const dispatch = []
   const selected = row=>call({...row,to:row.target})
   for (const row of selections) wanted.add(selected(row))
   for (const u of facts.uncertainties) {
@@ -99,6 +100,11 @@ export function bindBranches(facts,language,symbols) {
     for (const to of targets) {
       const key = call({...u.site,from:u.enclosing,to})
       if (wanted.has(key)) record(key,u.id)
+      // A conditional dispatch can control a later review even when it
+      // forwards no selector. Only use the original language witness,
+      // never a business suggestion, search result or accepted decision.
+      if (flow?.role==='invoke' && flow.targets.includes(to) && symbols.get(to)?.kind==='function')
+        dispatch.push({...u.site,from:u.enclosing,to,uncertaintyId:u.id})
     }
   }
   for (const row of selections) {
@@ -142,7 +148,7 @@ export function bindBranches(facts,language,symbols) {
   if (actuals.length) {
     facts.branches = {guards:guards.sort(bySite),actuals:actuals.sort(bySite)}
     if (captures.length) facts.branches.captures = captures
-    bindBranchEvidence(facts,symbols)
+    bindBranchEvidence(facts,symbols,dispatch)
   }
 }
 
@@ -150,7 +156,7 @@ export function bindBranches(facts,language,symbols) {
 // the guarded declaration remains identical. Seal semantic inputs in source
 // order, independently of their physical positions. Only the retained slots
 // participate. A new decision must never enter this graph.
-function bindBranchEvidence(facts,symbols) {
+function bindBranchEvidence(facts,symbols,dispatch) {
   const {guards,captures} = facts.branches
   // Include the lexical dependency when invalidating a decision, without
   // representing a suspended body as a call in either graph.
@@ -176,14 +182,15 @@ function bindBranchEvidence(facts,symbols) {
   // A call can be controlled by a parameter it never forwards. Follow only
   // the branch containing that call, then retain the dependence through
   // ordinary unguarded helpers, including recursive wrappers.
-  const incoming = new Map(), controlled = new Set(), byCaller = group(facts.calls,c=>c.from)
+  const routes = [...facts.calls,...dispatch]
+  const incoming = new Map(), controlled = new Set(), byCaller = group(routes,c=>c.from)
   function condition(edge,terms) {
     if (!incoming.has(edge.to)) incoming.set(edge.to,[])
     incoming.get(edge.to).push([edge.from,terms])
     controlled.add(edge.to)
   }
   const controls = new Map()
-  for (const edge of facts.calls) {
+  for (const edge of routes) {
     const guards = tests.get(edge.from)
     if (!guards || !into.has(edge.from)) continue
     const terms = guards.filter(g=>coversGuard(g,edge)).map(g=>[g.index,g.literal ?? g.literals,g.when])

@@ -108,3 +108,43 @@ test('neither partial sets, duplicate values nor mixed representations can enter
       {literals:Array.from({length:17},(_,n)=>hash(String(n)))}]) assert.throws(()=>check(invalid))
   }
 })
+
+const gated={
+  py:`log={}
+def save(): log[0]=1
+class C:
+    def entry(self,flag): self.gate('red' if flag else 'orange')
+    def gate(self,k):
+        if k in ('red','orange'): self.step(save)
+    def step(self,cb): cb()`,
+  js:`const log=new Map()
+function save(){log.clear()}
+class C {
+    #step(cb){cb()}
+    #gate(k){ if(k==='red'||k==='orange') this.#step(save) }
+    entry(flag){this.#gate(flag?'red':'orange')}
+}`
+}
+for (const lang of ['py','js','ts']) {
+  const source=gated[lang] ?? gated.js
+  const original=lang==='py'?"else 'orange'":":'orange'"
+  test(lang+' changing one caller alternative expires a guarded method review without approving the route',
+    run(lang,source,async({ask,scan,facts,id,writes})=>{
+      const cb=facts.uncertainties.find(u=>u.reason.expression==='cb()')
+      const member=facts.uncertainties.find(u=>u.evidence.flow?.targets.some(t=>t===cb.enclosing))
+      assert(member)
+      assert(!facts.calls.some(e=>e.to===cb.enclosing))
+      await ask('uncertainty resolve',{id:cb.id,to:id('save'),rationale:'Review only the callback target.'})
+      const status=async row=>(await ask('uncertainty inspect',{id:row.id})).uncertainty.status
+      assert.equal(await status(member),'pending')
+      const enclosing=cb.enclosing.slice(id('').length)
+      assert.deepEqual(await writes(enclosing),['log'])
+      assert.equal((await scan(source+'\n')).stale.length,0)
+      const after=await scan(source.replace(original,original.replace('orange','blue')))
+      assert(after.stale.includes(cb.id))
+      assert.deepEqual(await writes(enclosing),[])
+      assert.equal(after.factsSha,(await scan(null,true)).factsSha)
+      await scan(source)
+      assert.equal(await status(cb),'stale')
+    }))
+}
