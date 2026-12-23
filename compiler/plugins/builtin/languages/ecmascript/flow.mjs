@@ -38,7 +38,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
   }
   // Index each class once, including non-method declarations that make a
   // lookup ambiguous. A string property named "#f" cannot access private #f.
-  const methods = new Map()
+  const methods = new Map(), selfCalls = new WeakSet()
   const overrides = new Map()
   if (fields) ast.writes.each((receiver,key)=>{
     const ref = shape(receiver)
@@ -47,21 +47,29 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
     if (!overrides.has(ref.target)) overrides.set(ref.target,new Set())
     overrides.get(ref.target).add(key)
   })
-  const keyOf = (owner,name,privateName)=>
-    (owner.modifiers?.some(m=>m.kind===ts.SyntaxKind.StaticKeyword) ? 'static':'instance')+
-    (privateName?'#':'.')+name
+  const stat = d=>!!d.modifiers?.some(m=>m.kind===ts.SyntaxKind.StaticKeyword)
+  const decorated = d=>!!ts.getDecorators(d)?.length
+  const keyOf = (owner,name,privateName)=>(stat(owner)?'static':'instance')+(privateName?'#':'.')+name
   function method(owner,node,name) {
+    if (decorated(owner) || decorated(owner.parent)) return
+    const branded = ts.isPropertyAccessExpression(node) && ts.isPrivateIdentifier(node.name)
+    if (!stat(owner) && !branded) {
+      // Use the same declaration, constructor and replacement checks for
+      // this.m() as for a stored instance of the class.
+      return declarations.get(fields.methods(owner.parent)?.get(name))?.id
+    }
     let index = methods.get(owner.parent)
     if (!index) {
       index = new Map()
       for (const m of owner.parent.members) {
-        if (typeof m.name?.text!=='string') continue
+        if (typeof m.name?.text!=='string' || ast.overloads.erased.has(m) && !stat(m)) continue
         const key = keyOf(m,m.name.text,ts.isPrivateIdentifier(m.name))
-        index.set(key,!index.has(key) && ts.isMethodDeclaration(m) ? declarations.get(m)?.id : undefined)
+        index.set(key,!index.has(key) && ts.isMethodDeclaration(m) && !decorated(m) &&
+          !m.parameters.some(decorated) && !ast.overloads.invalid.has(m) ? declarations.get(m)?.id : undefined)
       }
       methods.set(owner.parent,index)
     }
-    return index.get(keyOf(owner,name,ts.isPropertyAccessExpression(node) && ts.isPrivateIdentifier(node.name)))
+    return index.get(keyOf(owner,name,branded))
   }
   function binding(node) {
     if (!ts.isIdentifier(node) && !member(node)) return
@@ -97,13 +105,15 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
           return {registry:provider.target,imported:true,key:delegate.name}
       }
     }
-    if (member(node) && node.expression.kind===ts.SyntaxKind.ThisKeyword) {
+    if (member(node) && unwrap(node.expression).kind===ts.SyntaxKind.ThisKeyword) {
       const key = ts.isPropertyAccessExpression(node) ? node.name.text : literal(node.argumentExpression)
-      let owner = node.parent
-      while (owner && (!fn(owner) || ts.isArrowFunction(owner))) owner = owner.parent
-      if (typeof key!=='string' || !owner || !ts.isClassLike(owner.parent)) return
+      const owner = fields?.receiver(node.expression)
+      if (typeof key!=='string' || !owner || !fn(owner)) return
       const id = method(owner,node,key)
-      if (id) return {symbol:id,declared:true}
+      if (id) {
+        if (!stat(owner)) selfCalls.add(node)
+        return {symbol:id,declared:true}
+      }
     }
   }
   function entries(node) {
@@ -373,7 +383,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       // invocation. Imported providers are resolved by the host, after
       // linking their class declarations and checking replacements.
       const instance = invocation && (target.registry && !target.channel && target.key!==undefined ||
-        target.declared && member(callee) && fields?.delegate(callee)?.method)
+        target.declared && member(callee) && (selfCalls.has(callee) || fields?.delegate(callee)?.method))
       const proof = explicit || instance ? {expressionHash:hash(n.getText().slice(0,360))} : {}
       for (const [index,arg] of (explicit?.args ?? n.arguments).entries()) {
         if (ts.isSpreadElement(arg)) break

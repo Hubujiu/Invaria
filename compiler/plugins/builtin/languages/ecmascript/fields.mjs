@@ -372,12 +372,13 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     shadows.set(target,instance?.own ?? new Set([undefined]))
     if (!instance) return members
     for (const m of target.members) {
-      if (!m.name || m.modifiers?.some(t=>t.kind===K.StaticKeyword)) continue
+      if (!m.name || m.modifiers?.some(t=>t.kind===K.StaticKeyword) || ast.overloads.erased.has(m)) continue
       const name = key(m.name)
       if (!name && ts.isComputedPropertyName(m.name)) { members.clear(); return members }
       if (!name || name.startsWith('private:')) continue
       members.set(name,!members.has(name) && ts.isMethodDeclaration(m) && m.body &&
-        !unavailable(m) && !instance.shadowed(name) ? m : undefined)
+        !unavailable(m) && !ast.overloads.invalid.has(m) && !m.parameters.some(decorated) &&
+        !instance.shadowed(name) ? m : undefined)
     }
     if (instance.inputs.size) for (const m of members.values()) if (m) constructors.set(m,instance.inputs)
     const site = target.heritageClauses?.find(c=>c.token===K.ExtendsKeyword)?.types[0]?.expression

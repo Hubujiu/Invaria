@@ -64,6 +64,52 @@ export function locations(ts,sf) {
   }
   return {location,position}
 }
+
+// A TS overload group has exactly one runtime method. The checker also
+// reports incompatible signatures as overload implementations, so check
+// both the lexical group and diagnostics on the declarations themselves.
+export function methodOverloads(ts,program,checker,source,classes) {
+  const erased = new WeakSet(), invalid = new WeakSet(), starts = new WeakMap()
+  const groups = {erased,invalid,starts}
+  if (source.isDeclarationFile || ![ts.ScriptKind.TS,ts.ScriptKind.TSX].includes(source.scriptKind)) return groups
+  const K = ts.SyntaxKind
+  let errors
+  function headerError(node) {
+    errors ??= program.getSemanticDiagnostics(source).filter(d=>d.category===ts.DiagnosticCategory.Error &&
+      d.start!==undefined).map(d=>d.start).sort((a,b)=>a-b)
+    const start = node.getStart(source), end = node.body?.pos ?? node.end
+    let left = 0, right = errors.length
+    while (left<right) {
+      const mid = (left+right)>>>1
+      if (errors[mid]<start) left = mid+1
+      else right = mid
+    }
+    return errors[left]<end
+  }
+  for (const cls of classes) {
+    if (cls.flags & ts.NodeFlags.Ambient || ts.getDecorators(cls)?.length) continue
+    for (const [index,m] of cls.members.entries()) {
+      if (!ts.isMethodDeclaration(m) || !m.body) continue
+      const prior = cls.members[index-1]
+      if (!prior || !ts.isMethodDeclaration(prior) || prior.body) continue
+      const ref = checker.getSymbolAtLocation(m.name), decls = ref?.declarations
+      // A signature on the other side of a static/instance boundary can
+      // have a separate symbol, with the error on the implementation.
+      if (headerError(m)) { invalid.add(m); continue }
+      if (!decls || decls.length<2 || decls.at(-1)!==m || ref.valueDeclaration!==decls[0] ||
+          !checker.isImplementationOfOverload(m)) continue
+      const first = index+1-decls.length
+      if (!decls.every((d,i)=>d===cls.members[first+i] && ts.isMethodDeclaration(d) &&
+          d.parent===cls && (d===m || !d.body) && checker.getSymbolAtLocation(d.name)===ref &&
+          !(d.flags & ts.NodeFlags.Ambient) && !d.modifiers?.some(t=>[K.AbstractKeyword,K.DeclareKeyword].includes(t.kind)) &&
+          !ts.getDecorators(d)?.length && !d.parameters.some(p=>ts.getDecorators(p)?.length) && !headerError(d))) continue
+      for (const d of decls) if (d!==m) erased.add(d)
+      starts.set(decls[0],m)
+    }
+  }
+  return groups
+}
+
 export function syntax(ts,checker,source) {
   const unwrap = node => {
     while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node) ||

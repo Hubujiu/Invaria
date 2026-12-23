@@ -1,6 +1,6 @@
 import {object,list,string} from '../../../../core/schema.mjs'
 import { issue } from '../../../../core/facts.mjs'
-import { locations, program, importResolver, syntax } from './ast.mjs'
+import { locations, methodOverloads, program, importResolver, syntax } from './ast.mjs'
 import { shapes } from './anchors.mjs'
 import { fingerprint } from './fingerprint.mjs'
 import { commonExports } from './commonjs.mjs'
@@ -155,6 +155,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     if (decl) ir.providers.push({ ...decl,key:'source:' + key })
   }
   const declarationsById = new Map(ir.symbols.map(s => [s.id,s]))
+  ast.overloads = methodOverloads(ts,program,checker,sf,classes)
   ast.writes.bind(shape)
   const fields = classes.length ? instanceFields(ts,sf,ast,classes,location,reassigned,ids,shape) : undefined
   const dispatch = [], bases = []

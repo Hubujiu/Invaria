@@ -4,8 +4,9 @@ import { hash } from '../../../../core/util.mjs'
 // "return\nx" and "return x" have the same tokens and different ASTs.
 // Token text is length-delimited by JSON, so operators, template raw text,
 // regular expressions and whitespace inside literals remain significant.
-export function fingerprint(ts,source,declarations,bindings,{symbol,literal,fn},fields,deferred) {
+export function fingerprint(ts,source,declarations,bindings,{symbol,literal,fn,overloads},fields,deferred) {
   const scopes = {}, dependencies = {}, tokens = []
+  const signatures = new WeakMap()
   const module = source.fileName+'#<module>'
   function visit(node,owner,slot) {
     if (ts.isJSDoc(node)) return
@@ -40,6 +41,10 @@ export function fingerprint(ts,source,declarations,bindings,{symbol,literal,fn},
       if (constructor) (dependencies[slot] ??= new Set()).add(constructor.id)
     }
     const start = tokens.length
+    // Include the verified adjacent overloads in the implementation's
+    // digest without turning those declarations into executable symbols.
+    const implementation = overloads?.starts.get(node)
+    if (implementation) signatures.set(implementation,start)
     if (id) owner = id
     tokens.push(node.kind)
     const children = node.getChildren(source)
@@ -69,7 +74,7 @@ export function fingerprint(ts,source,declarations,bindings,{symbol,literal,fn},
       }
     }
     tokens.push(null)
-    if (id) scopes[id] = hash(JSON.stringify(tokens.slice(start)))
+    if (id) scopes[id] = hash(JSON.stringify(tokens.slice(signatures.get(node) ?? start)))
     if (phase) scopes[phase] = hash(JSON.stringify([scopes[phase],tokens.slice(start)]))
     // A declaration without an initializer may acquire its initial value in
     // the constructor. Preserve both pieces and the original owner's inputs.
