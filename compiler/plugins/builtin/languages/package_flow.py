@@ -226,4 +226,5 @@ class Transfers:
             self.send(at, 'invoke', dict(registry=target))
         elif not local:
             return
+        self.fields.go.state.calls[self.caller].append((n, None))
         self.g.problem({**at, 'from': self.caller}, 'Indexed callable requires review', 'dynamic-key')

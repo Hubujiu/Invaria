@@ -163,12 +163,22 @@ class Scope:
                 if identifier.type == 'identifier':
                     name = text(identifier)
                     row = self.lookup(name, n)
-                    scope = row.block if row and any(c.type == '=' for c in n.children) else block
+                    assigns = any(c.type == '=' for c in n.children)
+                    if assigns and not row:
+                        # A range/receive assigning to a package variable
+                        # introduces no new local in its body.
+                        continue
+                    scope = row.block if assigns else block
                     origin = None
                     if i == 1 and source and len(source.shape) > 1 and source.shape[1] in SHARED - {'array'}:
                         origin = source.project(source.shape[1:])
                     value = origin.value if origin and not origin.value.get('literal') else None
-                    self.locals[name].append(Binding(scope, offset, value=value, origin=origin))
+                    updated = Binding(scope, offset, value=value, origin=origin)
+                    if assigns:
+                        # A range may be empty and select can take another arm.
+                        self.replace(name, n, row, updated)
+                    else:
+                        self.locals[name].append(updated)
         else:
             pattern = n.type in ('type_pattern', 'record_pattern_component')
             name = first(n, 'identifier') if pattern else field(n, 'name')

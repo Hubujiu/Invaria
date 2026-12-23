@@ -1,12 +1,12 @@
 """Syntactic package binding for Java and Go. No class path, build or module download."""
-from collections import ChainMap, Counter, defaultdict
+from collections import Counter, defaultdict
 import json
 from posixpath import basename, dirname
 import re
 from syntax import field, first, walk, text, comment
 from package_flow import Transfers, registry, interface_method, method_owner
 from package_fields import FieldIndex, FieldUses
-from package_go import STANDARD, Selection
+from package_go import STANDARD, Selection, builtin
 from package_types import Origin, collection_effect, collection_imports, java_owner, modifiers, qualified
 from package_scopes import Binding, LOCAL_TYPES, SHADOWS, Scope, initialized_closure
 
@@ -193,8 +193,9 @@ def analyze(g,roots,profile,options):
         if len(matches) == 1 and name not in STANDARD:
             local[name] = matches[0]
     for file,package,imports,wildcards,declarations in units:
-        bindings = definitions if java else ChainMap(directories[dirname(file), package],
-            *(exported_go[local[module], module] for module in imports.values() if module != package and module in local))
+        bindings = definitions if java else directories[dirname(file), package]
+        imported = {} if java else {alias: exported_go[local[module], module] for alias, module in imports.items()
+                                    if module in local and local[module] != dirname(file)}
         for a in import_sites[file]:
             module = a['module']
             for target in sorted(containers.get(module,containers.get(module.rpartition('.')[0],set()))):
@@ -216,10 +217,12 @@ def analyze(g,roots,profile,options):
                 pending = [entry]
                 for scope in pending:
                     pending.extend(scope.children(g, file))
-                    inspect(g, file, scope, container, imports, wildcards, bindings, arities, fields)
+                    inspect(g, file, scope, container, imports, wildcards, bindings, arities, fields, imported)
+    if not java:
+        fields.go.state.seal()
 
 
-def inspect(g, file, scope, container, imports, wildcards, definitions, arities, fields):
+def inspect(g, file, scope, container, imports, wildcards, definitions, arities, fields, imported):
     java, body, caller = scope.java, scope.body, scope.caller
     owner = scope.owner
     locals, binding_at = scope.locals, scope.lookup
@@ -242,8 +245,13 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
                 return same_package
         return name
 
+    def lookup(name):
+        # A Go selector uses its import's directory even when package names coincide.
+        table = imported.get(name.partition('.')[0], {}) if not java and '.' in name else definitions
+        return table.get(canonical(name), ())
+
     def raw_binding(name):
-        matches = definitions.get(canonical(name),())
+        matches = lookup(name)
         if len(matches)==1:
             target,static = matches[0]
             return dict(target=target,static=static)
@@ -264,8 +272,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             return alias if not dot else dict(local=True)
         if dot and java and root in uses.names:
             return dict(local=True)
-        key = canonical(name)
-        matches = definitions.get(key,())
+        matches = lookup(name)
         if len(matches) == 1:
             target,static = matches[0]
             return dict(target=target,static=static)
@@ -317,6 +324,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             source = flow.value(val)
             origin = uses.alias(val)
             anonymous = uses.anonymous_object(val)
+            if not java:
+                uses.go.state.declare(uses, block, text(key), n, val)
             locals[text(key)].append(Binding(block, n.end_byte, value, source, method, receiver_alias, origin, anonymous))
 
     def declared_method(n, obj, method):
@@ -363,9 +372,9 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
                 effect = collection_effect(fields.families.get(target), method, n)
             g.ref(at,caller,target,effect or 'unknown',method)
             return
-        key = canonical((text(obj)+'.' if obj else '') + method)
+        name = (text(obj)+'.' if obj else '') + method
         shadowed = obj and uses.bound_root(obj, n)
-        items = definitions.get(key,[]) if not shadowed and not receiver_info.get('local') else []
+        items = lookup(name) if not shadowed and not receiver_info.get('local') else []
         # A declared static method may itself be named invoke. Name-only
         # reflection heuristics must not override an in-scope declaration.
         if java and (method in ('getMethod','getDeclaredMethod','getField','invoke','invokeExact','forName') and
@@ -390,11 +399,13 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             dest = items[0][0]
             param_count = sum('comment' not in arg.type for arg in field(n,'arguments').named_children)
             if java and arities[dest] != param_count:
-                g.problem(at,'Unmatched method signature '+key)
+                g.problem(at,'Unmatched method signature '+canonical(name))
             else:
                 g.ref(at,caller,dest,'call')
+                if not java:
+                    return dest
         elif items:
-            g.problem(at,'Overloaded or virtual call '+key,'dynamic-dispatch')
+            g.problem(at,'Overloaded or virtual call '+canonical(name),'dynamic-dispatch')
         elif receiver_info.get('module'):
             g.anchor(at,'call',caller,**shape(n),boundary=dict(summary='External method '+method))
         elif obj or not java and field(n,'function').type != 'identifier':
@@ -402,6 +413,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         elif method not in ('len','cap','make','new','append','copy','panic','recover','print','println','clear','close') \
                 and (java or method != 'delete'):
             g.problem(at,'Unknown callable '+method,'dynamic-dispatch')
+        elif not java and builtin(uses, method, n):
+            return False  # A built-in has no user-defined body to inspect.
 
     def access(n,at):
         data = ref(n)
@@ -477,7 +490,11 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             if row and row.block == body:
                 flow.send(at, 'result', row.value)
         elif n.type in calls:
-            invoke(n,at)
+            target = invoke(n,at)
+            if not java and target is not False:
+                uses.go.state.calls[caller].append((n, target))
         elif n.type in selectors or n.type == 'identifier':
+            if not java:
+                uses.go.state.access(uses, n, at)
             uses.access(n)
             access(n,at)

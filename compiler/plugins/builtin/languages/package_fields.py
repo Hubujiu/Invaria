@@ -12,7 +12,7 @@ from package_go import GoTypes, arguments, builtin, container_effects
 from package_paths import file_effects, path_origin
 from package_types import (COLLECTIONS, JAVA_COLLECTIONS, METHODS, SHARED, Origin, collection_effect,
                            java_family, java_name, java_owner, modifiers, qualified, type_parameters)
-from syntax import comment, field, first, text, walk
+from syntax import comment, field, first, text
 
 
 class FieldIndex:
@@ -87,7 +87,7 @@ class FieldIndex:
             if shape[0] in ('file', 'string', 'map', 'slice', 'pointer_array'):
                 self.results[target] = shape
         for target, (decl, package, imports) in self.globals.items():
-            shape = self.go.global_shape(decl, package, imports)
+            shape = self.go.global_shape(decl, package, imports, g.ids[target]['name'])
             self.families[target], self.shapes[target] = shape[0], shape
         for key, declarations in self.types.items():
             if len(declarations) != 1:
@@ -163,7 +163,6 @@ class FieldUses:
         self.owner = (*self.package, owner) if owner else None
         self.go, self.shapes, self.binding = index.go, index.shapes, binding
         self.copy, self.rebindings = False, defaultdict(list)
-        self.mutable = None
         if scope.parent:
             outer = scope.parent.uses
             self.members, self.names, self.copy = outer.members, outer.names, outer.copy
@@ -365,6 +364,7 @@ class FieldUses:
             emit(self.g, at, self.caller, 'receiver', value, operation=op)
             if value.get('symbol'):
                 self.g.depend(self.caller, value['symbol'])
+        return op
 
     def invoke(self, n, obj, method):
         if not self.java and not obj:
@@ -385,29 +385,6 @@ class FieldUses:
     def package_variable(self, n, ref):
         return ref.value.get('symbol') and not ref.value.get('declared') and not self.local(text(n).partition('.')[0], n)
 
-    def fixed_map_alias(self, n, ref):
-        # Copying a package map preserves the backing map. Require the exact
-        # value, a local declaration in this body and no conflicting stores.
-        # This does not apply to copied arrays, slices or receiver fields.
-        symbol = ref.value.get('symbol')
-        if not symbol or ref.value.get('declared') or ref.alternatives or n.type != 'identifier':
-            return False
-        name = text(n)
-        row = self.local(name, n)
-        if not row or not row.shape or row.shape.get('target') != symbol or row.shape.get('chain') or \
-                row.block.start_byte < self.fn.start_byte or self.families.get(symbol) != 'map':
-            return False
-        if self.mutable is None:
-            self.mutable = set()
-            for item in walk(field(self.fn, 'body')):
-                if item.type in ('assignment_statement', 'receive_statement', 'range_clause'):
-                    left = field(item, 'left')
-                    if left:
-                        self.mutable.update(text(v) for v in left.named_children if v.type == 'identifier')
-                elif item.type == 'unary_expression' and text(field(item, 'operator')) == '&':
-                    self.mutable.add(text(unwrap(field(item, 'operand'))))
-        return name not in self.mutable
-
     def access(self, n):
         ref = self.operand(n)
         if not ref:
@@ -423,11 +400,10 @@ class FieldUses:
             return
         indexed = parent.type in ('index_expression', 'array_access') and \
             base == (field(parent, 'operand') or field(parent, 'array'))
+        map_alias = not self.java and indexed and category == 'map' and not direct
         if indexed:
             if category not in (('array',) if self.java else ('array', 'pointer_array', 'map', 'slice')):
                 return
-            if not self.java and category == 'map' and not direct:
-                direct = self.fixed_map_alias(n, ref)
             base = outer(parent)
             parent = base.parent
             # A nested index accesses the retrieved element, which may be
@@ -435,6 +411,7 @@ class FieldUses:
             while parent.type in ('index_expression', 'array_access') and \
                     base == (field(parent, 'operand') or field(parent, 'array')):
                 direct = False
+                map_alias = False
                 base = outer(parent)
                 parent = base.parent
         elif not direct and n.type not in ('selector_expression', 'field_access'):
@@ -463,7 +440,9 @@ class FieldUses:
                 if operator == '=' and parent.parent.type == 'expression_statement' and \
                         parent.parent.parent.type == 'constructor_body':
                     return
-            self.send(n, ref, 'write', ('[]' if indexed else '') + operator, direct, parent)
+            op = self.send(n, ref, 'write', ('[]' if indexed else '') + operator, direct, parent)
+            if map_alias:
+                self.go.state.indexed(self, n, ref, parent, op)
             return
         # Only value positions count. In particular the field in x.f.m(),
         # x.f.g, &x.f, or an alias declaration is not a separate business read.
@@ -487,4 +466,6 @@ class FieldUses:
             return
         if parent.type == 'enhanced_for_statement' and category != 'array':
             direct = False
-        self.send(n, ref, 'read', '[]' if indexed else '.', direct, expression)
+        op = self.send(n, ref, 'read', '[]' if indexed else '.', direct, expression)
+        if map_alias:
+            self.go.state.indexed(self, n, ref, expression, op)

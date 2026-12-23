@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 from graph import cst_fingerprint
 from package_flow import unwrap
+from package_go_state import PackageState
 from package_types import GO_COLLECTIONS, go_name, type_parameters
 from syntax import field, text
 
@@ -29,11 +30,13 @@ class Selection(NamedTuple):
 
 class GoTypes:
     def __init__(self):
+        self.state = PackageState()
         self.specs = {}
         self.members = defaultdict(lambda: defaultdict(list))
         self.embedded = defaultdict(list)
         self.methods = defaultdict(lambda: defaultdict(list))
         self.cache = {}
+        self.initializers = {}
 
     def declare(self, key, n, imports):
         self.specs[key] = None if key in self.specs else (n, imports)
@@ -79,10 +82,18 @@ class GoTypes:
             break
         return tuple(parts) or ('value',)
 
-    def global_shape(self, n, package, imports):
+    def global_shape(self, n, package, imports, name):
         typ = field(n, 'type')
         if not typ:
-            value = unwrap(field(n, 'value'))
+            values = field(n, 'value')
+            if values:
+                if n not in self.initializers:
+                    names = n.children_by_field_name('name')
+                    parts = [v for v in values.named_children if 'comment' not in v.type]
+                    # One multi-result call supplies no syntactic type per slot.
+                    self.initializers[n] = dict(zip(map(text, names), parts)) if len(parts) == len(names) else {}
+                values = self.initializers[n].get(name)
+            value = unwrap(values)
             if value and value.type in ('interpreted_string_literal', 'raw_string_literal'):
                 return ('string',)
             if value and value.type == 'composite_literal':
