@@ -199,6 +199,62 @@ class FileSlots:
             info = self.local_info(uses)
             return not info or info.opaque or text(item) in info.unsafe
 
+    def producer_site(self, uses, arg, ref):
+        """The call that supplied this string, before any path projections."""
+        if ref.shape != ('string',) or not ref.producer or ref.alternatives or \
+                ref.value.get('result') not in self.signatures or id(ref.producer) in self.escaped:
+            return
+        owner, call = ref.producer
+        if owner is not uses or self.escaped_local(uses, arg):
+            return
+        return uses.g.loc(uses.file, call.start_byte, call.end_byte)
+
+    def escaped_input(self, uses, arg, ref):
+        # A pointer to a local can overwrite the saved factory result.
+        # An untracked actual keeps its own call-site gap at the host.
+        return ref.shape == ('string',) and (ref.value.get('result') in self.signatures or
+                ref.value.get('resourceKind')) and (self.escaped_local(uses, arg) or
+                ref.producer and id(ref.producer) in self.escaped)
+
+    def return_projection(self, uses, node):
+        """One string expression, optionally stored immediately before return."""
+        caller = uses.caller
+        signature = self.signatures.get(caller)
+        if not signature or not signature[1] or caller in self.tuples or signature[0] != ('string',):
+            return
+        block = node.parent
+        if block.type == 'statement_list':
+            block = block.parent
+        statements_here = statements(node.parent)
+        if block != field(uses.fn, 'body') or len(statements_here) not in (1, 2) or statements_here[-1] != node:
+            return
+        item = unwrap(next(iter(statements(node)), None))
+        if len(statements_here) == 2:
+            init = statements_here[0]
+            if item:
+                if item.type != 'identifier' or init.type != 'short_var_declaration':
+                    return
+                name = text(item)
+            else:
+                name = self.named.get(caller)
+                if not name or init.type != 'assignment_statement' or text(field(init, 'operator')) != '=':
+                    return
+            if text(unwrap(field(init, 'left'))) != name:
+                return
+        elif not item:
+            return
+        # returned() has checked escapes and re-read a named assignment
+        # in its original environment. A wrapper needs the inner call site
+        # so the host can independently check the exact static call.
+        choices = self.results[caller]
+        ref = choices[0] if len(choices) == 1 else None
+        if not ref or ref.alternatives:
+            return
+        if ref.value.get('owner') == caller and ref.value.get('stable') and ref.value.get('resourceKind'):
+            return ref.value, uses.g.loc(uses.file, node.start_byte, node.end_byte)
+        if uses.fn.type == 'function_declaration' and (site := self.producer_site(uses, item, ref)):
+            return ref.value, site
+
     def returned(self, uses, node, at):
         caller = uses.caller
         if caller not in self.signatures:
@@ -215,6 +271,8 @@ class FileSlots:
         # Do not promote that value or a mutable captured alias to a source.
         if not info or info.opaque or self.named.get(caller) in info.unsafe or self.escaped_local(uses, item):
             self.results[caller].append(None)
+            if self.signatures[caller][0] == ('string',):
+                self.path_gaps[caller].append(at)
             return
         if item:
             if nil_value(uses, item):
@@ -242,7 +300,8 @@ class FileSlots:
                 ref.shape == ('stream',) and self.signatures[caller][0] == ('file',)):
             ref = None
         self.results[caller].append(ref)
-        if self.signatures[caller][0] == ('string',) and (not ref or ref.value.get('literal')):
+        if self.signatures[caller][0] == ('string',) and (not ref or ref.value.get('literal') or
+                ref.value.get('owner') == caller and not ref.value.get('stable')):
             self.path_gaps[caller].append(at)
         # Ordinary one-expression returns are already emitted by Transfers.
         # A non-leading slot has no unindexed result transfer. Only an
@@ -372,6 +431,13 @@ class FileSlots:
         for row in g.data.get('flow', ()):
             if row['kind'] == 'result' and row['from'] in self.results:
                 rows[row['from']].append(row['value'])
+        # A parameter-derived path can reach a receiver through the argument
+        # of a different function. Mark incomplete alternatives there too,
+        # without promoting this factory into the caller-independent set.
+        for target, gaps in self.path_gaps.items():
+            if any(value.get('owner') == target and value.get('resourceKind') for value in rows[target]):
+                for at in gaps:
+                    emit(g, at, target, 'result', dict(unknown=True))
         wrappers, direct = {}, set()
         for target, choices in self.results.items():
             if target in independent or self.signatures[target][0] != ('string',):

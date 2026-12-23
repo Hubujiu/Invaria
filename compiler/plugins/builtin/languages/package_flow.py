@@ -218,10 +218,20 @@ class Transfers:
             choices = self.alternatives(arg)
             if choices is None:
                 continue
-            self.send(at, 'argument', value, index=index, **fields)
+            origin = self.fields.operand(arg) if value else None
+            proof = {}
+            if not self.java and origin and fields.get('to') and not fields.get('declared'):
+                files = self.fields.go.files
+                if files.escaped_input(self.fields, arg, origin):
+                    continue
+                if not choices and value.get('result') and origin.value == value:
+                    site = files.producer_site(self.fields, arg, origin)
+                    if site:
+                        proof['producerSite'] = site
+            self.send(at, 'argument', value, index=index, **fields, **proof)
             for other in choices:
                 self.send(at, 'argument', other, index=index, **fields)
-            if value and (origin := self.fields.operand(arg)):
+            if origin:
                 for other in origin.alternatives:
                     if not other.get('literal'):
                         self.send(at, 'argument', other, index=index, **fields)

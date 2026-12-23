@@ -610,6 +610,9 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             flow.indexed_conversion(n,at)
         elif java and n.type == 'return_statement' and caller in fields.iteration.returns:
             fields.iteration.returned(scope, n, at, flow)
+        elif not java and n.type == 'return_statement' and (projection := uses.go.files.return_projection(uses, n)):
+            value, site = projection
+            flow.send(site, 'result', value, singleReturn=True)
         elif n.type == 'return_statement' and n.named_child_count == 1:
             value = flow.value(n.named_children[0])
             proof = {}
