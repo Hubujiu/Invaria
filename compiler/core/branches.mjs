@@ -14,6 +14,16 @@ export function coversGuard(guard,edge) {
     insideRange(guard,edge)
 }
 
+// A mixed result is not a failed test. An unknown or partially matching
+// input must keep both paths, including after forwarding and suspension.
+export function literalMatch(guard,value) {
+  if (!value) return
+  const accepts = v=>(guard.literals ? guard.literals.includes(v) : guard.literal===v)===guard.when
+  if (!Array.isArray(value)) return accepts(value)
+  const match = accepts(value[0])
+  if (value.every(v=>accepts(v)===match)) return match
+}
+
 // The parser owns ranges and immutable inputs. Never accept either from a
 // model response, a framework hint or an imported review.
 export function checkBranches(syntax,symbols,index,plugin) {
@@ -159,8 +169,8 @@ function bindBranchEvidence(facts,symbols) {
   const downstream = componentDigests(id=>{
     const calls = out.get(id) ?? []
     return {local:[
-      (tests.get(id) ?? []).map(g=>[g.index,g.literal,g.when,...(g.target ? [g.target,g.uncertaintyId] : [])]),
-      calls.map(a=>[a.to,a.index,a.literal,a.sourceIndex])
+      (tests.get(id) ?? []).map(g=>[g.index,g.literal ?? g.literals,g.when,...(g.target ? [g.target,g.uncertaintyId] : [])]),
+      calls.map(a=>[a.to,a.index,a.literal ?? a.literals,a.sourceIndex])
     ],targets:unique([...calls.map(a=>a.to),...(edges.get(id) ?? [])])}
   })
   // A call can be controlled by a parameter it never forwards. Follow only
@@ -176,7 +186,7 @@ function bindBranchEvidence(facts,symbols) {
   for (const edge of facts.calls) {
     const guards = tests.get(edge.from)
     if (!guards || !into.has(edge.from)) continue
-    const terms = guards.filter(g=>coversGuard(g,edge)).map(g=>[g.index,g.literal,g.when])
+    const terms = guards.filter(g=>coversGuard(g,edge)).map(g=>[g.index,g.literal ?? g.literals,g.when])
     if (terms.length) controls.set(edge,terms)
   }
   for (const [edge,terms] of controls) condition(edge,terms)
@@ -185,7 +195,7 @@ function bindBranchEvidence(facts,symbols) {
   const upstream = componentDigests(id=>{
     const inputs = into.get(id) ?? []
     const gates = incoming.get(id) ?? []
-    return {local:[inputs.map(a=>[a.from,a.index,a.literal,a.sourceIndex]),gates],
+    return {local:[inputs.map(a=>[a.from,a.index,a.literal ?? a.literals,a.sourceIndex]),gates],
       targets:unique([...inputs.filter(a=>a.sourceIndex!==undefined).map(a=>a.from),...gates.map(g=>g[0])])}
   })
   const basis = new Map()

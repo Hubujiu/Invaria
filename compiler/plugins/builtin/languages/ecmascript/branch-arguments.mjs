@@ -11,10 +11,20 @@ export function branchArguments(ts,ast,{declarations,location,position,module}) 
   for (const [node,decl] of declarations) if (fn(node)) functions.set(decl.id,node)
   const decorated = n=>!!ts.getDecorators(n)?.length
   const offset = owner=>ts.getThisParameter(owner) ? 1 : 0
+  function union(a,b) {
+    const literals = [...new Set([...(a.literals ?? [a.literal]),...(b.literals ?? [b.literal])])].sort()
+    if (literals.length>16) return
+    return literals.length===1 ? {literal:literals[0]} : {literals}
+  }
 
   function value(node,from,depth=0) {
     if (!node || depth>12) return
     const n = unwrap(node)
+    if (ts.isConditionalExpression(n)) {
+      const yes = value(n.whenTrue,from,depth+1), no = value(n.whenFalse,from,depth+1)
+      if (yes && no && yes.sourceIndex===undefined && no.sourceIndex===undefined) return union(yes,no)
+      return
+    }
     if (n.kind===K.NullKeyword) return {literal:hash('n:null')}
     if (ts.isVoidExpression(n)) return {literal:absent}
     if (ts.isStringLiteralLike(n)) {
@@ -48,14 +58,39 @@ export function branchArguments(ts,ast,{declarations,location,position,module}) 
     if (index>=0) return {sourceIndex:index}
   }
 
-  function condition(node,from) {
+  // Only compose tests on the same unmodified input. Unknown subexpressions
+  // never supply the missing arms of an exhaustive finite set.
+  function condition(node,from,depth=0,inline=true) {
+    if (depth>16) return
     let n = unwrap(node), negate = false
     while (ts.isPrefixUnaryExpression(n) && n.operator===K.ExclamationToken) {
       negate = !negate
       n = unwrap(n.operand)
     }
+    if (inline && ts.isCallExpression(n) && n.arguments.length===1 && !n.questionDotToken) {
+      const index = value(n.arguments[0],from)?.sourceIndex
+      const callee = unwrap(n.expression)
+      if (index===undefined || !ts.isIdentifier(callee)) return
+      const ref = symbol(callee), d = ref?.valueDeclaration
+      if (!d || !constant(d) || !ts.isIdentifier(d.name) || ref.declarations.length!==1 ||
+          reassigned.has(ref) || !d.initializer || d.end>n.pos) return
+      const fn = unwrap(d.initializer), id = declarations.get(fn)?.id
+      if (!id || !ts.isArrowFunction(fn) || fn.modifiers?.some(m=>m.kind===K.AsyncKeyword) ||
+          fn.parameters.length!==1 || ts.isBlock(fn.body) || observable(fn.body)) return
+      const test = condition(fn.body,id,depth+1,false)
+      if (test?.index===0) return {...test,from,index,when:test.when!==negate}
+      return
+    }
     if (!ts.isBinaryExpression(n)) return
     const op = n.operatorToken.kind
+    if (op===K.BarBarToken || op===K.AmpersandAmpersandToken) {
+      const when = op===K.BarBarToken
+      const a = condition(n.left,from,depth+1,inline), b = condition(n.right,from,depth+1,inline)
+      if (a?.when!==when || b?.when!==when || a.index!==b.index) return
+      const values = union(a,b)
+      if (values) return {from,index:a.index,...values,when:when!==negate}
+      return
+    }
     if (op!==K.EqualsEqualsEqualsToken && op!==K.ExclamationEqualsEqualsToken) return
     const left = value(n.left,from), right = value(n.right,from)
     if (!left || !right) return

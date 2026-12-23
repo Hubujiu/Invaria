@@ -1,6 +1,7 @@
 import { candidateIds, missingSource } from '../core/facts.mjs'
 import { executionMatches } from '../core/approval.mjs'
 import { activationEvidence } from '../core/activation.mjs'
+import { literalMatch } from '../core/branches.mjs'
 import { ensure, group, siteOf, unique } from '../core/util.mjs'
 import { pending } from './projection.mjs'
 import { parameterKey, argumentIndex, transfer, argumentValues, matchesArgument } from './arguments.mjs'
@@ -386,6 +387,6 @@ export function effectQuery(p,g,args,page,brief) {
 // The offline map embeds these same functions, without serializing a graph
 // or a list of paths per entry into each projection.
 export const effectKernel = {resource,keyOf,fileOf,operationKey,missingSource,callSite,branchSite,branchIndex,insideRange,coversGuard,admits,argumentsFor,branchProof,valueKey,
-  selectors,matchesArgument,activationEvidence,operationCandidates,
+  selectors,literalMatch,matchesArgument,activationEvidence,operationCandidates,
   parameterKey,argumentIndex,transfer,argumentValues,executionMatches,alternatives,inDispatch,returnedSteps,walk,
   ownership,collect,pathTo,boundary,effect,effectQuery}

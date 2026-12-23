@@ -1,4 +1,4 @@
-import {insideRange} from '../core/branches.mjs'
+import {insideRange,literalMatch} from '../core/branches.mjs'
 import {group} from '../core/util.mjs'
 
 // Show only a comparison that L2 has linked to a particular call. The
@@ -34,8 +34,10 @@ export function branchReader(branches) {
         ...(guard.target && {candidateTarget:guard.target}),
         controlledRegion:region(guard),...(typeof input.index==='number' ?
           {parameterIndex:input.index} : {selector:'message'}),
-        test:guard.when?'equal':'not-equal',
-        ...(input.literal ? {inputMatchesCondition:(input.literal===guard.literal)===guard.when} :
+        test:guard.literals ? (guard.when?'in':'not-in') : guard.when?'equal':'not-equal',
+        ...(guard.literals && {testedValues:guard.literals.length}),
+        ...(input.literals && {possibleValues:input.literals.length}),
+        ...(input.literal || input.literals ? {inputMatchesCondition:literalMatch(guard,input.literal ?? input.literals) ?? null} :
           {inputMatchesCondition:null,forwardedParameterIndex:input.sourceIndex})}
       used += Buffer.byteLength(JSON.stringify(row))
       if (comparisons.length>=12 || used>4096) {

@@ -1,5 +1,5 @@
 import {group} from '../core/util.mjs'
-import {coversGuard,insideRange} from '../core/branches.mjs'
+import {coversGuard,insideRange,literalMatch} from '../core/branches.mjs'
 import {branchSite,argumentIndex,matchesArgument,transfer,argumentValues} from './arguments.mjs'
 export {coversGuard,insideRange}
 export {callSite,branchSite} from './arguments.mjs'
@@ -13,7 +13,7 @@ export function branchIndex(branches,model,symbols) {
   if (!branches && !reviewed.size) return
   const guards = branches?.guards ?? []
   return {guards:group(guards,row=>row.from),actuals:group(branches?.actuals ?? [],branchSite),
-    captures:group(branches?.captures ?? [],row=>row.to),labels:new Set(guards.map(row=>row.literal)),
+    captures:group(branches?.captures ?? [],row=>row.to),labels:new Set(guards.flatMap(row=>row.literals ?? [row.literal])),
     ...(reviewed.size && {reviewed,symbols,inputs:argumentIndex(model,{symbols},u=>reviewed.has(u.id))})}
 }
 
@@ -43,10 +43,13 @@ export function selectors(index,edge,caller) {
   if (!rows) return
   const values = new Map()
   for (const row of rows) {
-    const value = row.literal ?? caller?.get(row.sourceIndex)
+    const value = row.literal ?? row.literals ?? caller?.get(row.sourceIndex)
     // Inputs unequal to every literal in this snapshot are equivalent for
     // equality tests, including after forwarding across several calls.
-    if (value) values.set(row.index,index.labels.has(value) ? value : '*')
+    if (Array.isArray(value)) {
+      const labels = [...new Set(value.map(v=>index.labels.has(v) ? v : '*'))].sort()
+      values.set(row.index,labels.length===1 ? labels[0] : labels)
+    } else if (value) values.set(row.index,index.labels.has(value) ? value : '*')
   }
   if (values.size) return values
 }
@@ -68,7 +71,7 @@ export function admits(index,values,from,site) {
   const flow = index.reviewed?.get(site.uncertaintyId)
   if (flow && !matchesArgument(flow,values,index.symbols,site.to ?? site.binding)) return false
   for (const g of index.guards.get(from) ?? []) {
-    if (values.has(g.index) && (values.get(g.index)===g.literal)!==g.when && coversGuard(g,site)) return false
+    if (coversGuard(g,site) && literalMatch(g,values.get(g.index))===false) return false
   }
   return true
 }
@@ -87,7 +90,7 @@ export function branchProof(index,node,edge) {
   if (!guards) return edge
   const conditions = []
   for (const {from,...g} of guards) if (coversGuard(g,edge))
-    conditions.push({...g,known:!!node.values?.has(g.index)})
+    conditions.push({...g,known:literalMatch(g,node.values?.get(g.index))===true})
   return conditions.length ? {...edge,conditions} : edge
 }
 

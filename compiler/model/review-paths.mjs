@@ -143,7 +143,7 @@ function openEntries(open,model,facts,sites,context,visibility) {
 // arguments. Tag all paths to such a call in both reverse relations.
 function literalInputs(facts) {
   const sources = new Set()
-  for (const row of facts.branches?.actuals ?? []) if (row.literal) sources.add(row.from)
+  for (const row of facts.branches?.actuals ?? []) if (row.literal || row.literals) sources.add(row.from)
   return [...sources].map(id=>[id,parameter])
 }
 

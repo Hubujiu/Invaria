@@ -379,3 +379,21 @@ test('policy scopes and effect proofs agree on both a captured literal and a ret
     const restore = await scan(suspended)
     assert.equal(issue(restore.model,'cb()').status,'stale')
   }))
+
+const grouped=base+callback.replace("key==='red'","key==='red'||key==='orange'")+
+  "export function limited(flag:boolean, cb:()=>void){relay(flag?'green':'blue',cb)}"
+test('entry permissions consider every value of a finite argument passed through a relay',run(grouped,
+  async({model,scan,ask,full})=>{
+    const before=await model()
+    assert.deepEqual(issue(before,'cb()').entities,[])
+    assert.equal(rule(before,'red').truth,'true')
+    assert.equal(before.verdict,'pass')
+    assert.equal((await ask('effects',{start:'limited',kind:'write'})).complete,true)
+    const mixed=await scan(grouped.replace("?'green'","?'orange'"))
+    assert.deepEqual(issue(mixed.model,'cb()').entryScopeOnly,['red'])
+    assert.equal(rule(mixed.model,'red').truth,'unknown')
+    const effects=await ask('effects',{start:'limited',kind:'write'})
+    assert.equal(effects.complete,false)
+    assert.deepEqual(effects.items.map(i=>i.binding),[id('green')])
+    await full()
+  }))

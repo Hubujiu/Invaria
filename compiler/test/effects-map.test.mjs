@@ -239,3 +239,27 @@ export function entry(){apply('keep')}`
   await panel.getByLabel('读写分组').selectOption('resource')
   assert.equal(await cards.count(),1)
 }))
+
+test('offline branch proofs distinguish mixed inputs from an exact membership result',()=>map({
+  'src/paths.ts':`const yes=new Map(),no=new Map()
+const test=x=>x==='a'||x==='b'
+function select(tag){if(test(tag)) yes.clear(); else no.clear()}
+export function all(flag){select(flag?'a':'b')}
+export function mixed(flag){select(flag?'a':'c')}`
+},async({page,run,render,enter})=>{
+  await render()
+  for (const [name,badge,count] of [['all','实参匹配',1],['mixed','分支条件未定',2]]) {
+    const start='src/paths.ts#'+name
+    const expected=await run('effects',{start,kind:'write'})
+    assert.equal(expected.total,count)
+    const panel=await enter(start)
+    assert.equal(await panel.locator('[data-binding]').count(),count)
+    for (const {binding} of expected.items) {
+      const card=panel.locator('[data-binding="'+binding+'"]')
+      await card.locator('summary').click()
+      await card.getByText(badge,{exact:true}).waitFor({timeout:3000})
+    }
+    await page.setViewportSize({width:375,height:740})
+    assert(await fits(panel))
+  }
+}))

@@ -85,12 +85,17 @@ const dispatchGuards = {...object({
 // Only probes inside the same lexical function may reference its formal
 // slots. A message selector is a different namespace from a parameter.
 const argument = {...point,from:string,index:{anyOf:[slot,{type:'string',pattern:'^message:[0-9a-f]{64}$'}]}}
-const branch = {...argument,endColumn:integer,literal:sha,when:boolean}
+const branch = {...argument,endColumn:integer,when:boolean}
+// A list is a complete finite domain, never a preview. A singleton retains
+// the original v3 wire format. A forwarded slot is a third, exclusive case.
+const literals = {literal:sha,literals:{...list(sha),minItems:2,maxItems:16,uniqueItems:true}}
+const exclusive = keys=>keys.map(key=>({properties:{[key]:{}},required:[key]}))
 // Only the host can attach an uncertainty after matching a target to
 // independent dispatch evidence at the same operation.
-const guards = metadata=>list(object({...branch,target:string,...metadata},Object.keys(branch)))
-const actuals = metadata=>list({ ...object({...argument,to:string,literal:sha,sourceIndex:slot,...metadata},
-  [...Object.keys(argument),'to']),oneOf:['literal','sourceIndex'].map(key=>({properties:{[key]:{}},required:[key]})) })
+const guards = metadata=>list({...object({...branch,...literals,target:string,...metadata},Object.keys(branch)),
+  oneOf:exclusive(['literal','literals'])})
+const actuals = metadata=>list({...object({...argument,to:string,...literals,sourceIndex:slot,...metadata},
+  [...Object.keys(argument),'to']),oneOf:exclusive(['literal','literals','sourceIndex'])})
 const evidence = fields({
   candidates: { ...list(candidate), uniqueItems: true, maxItems: 16 },
   dispatchWindows:{...list(dispatchWindow),minItems:1,maxItems:16},

@@ -102,3 +102,43 @@ test('candidate selector evidence is site specific, omits unavailable sources an
   assert.equal(large.truncated,true)
   assert.equal(large.issue.branchEvidence.comparisons.length,12)
 })
+
+const choices = `rows={}
+def save(): rows[0]=1
+def route(cb,tag):
+    if tag in ('write','update'): cb()
+def first(flag): route(save,'write' if flag else 'update')
+def second(flag): route(save,'read' if flag else 'delete')
+def third(flag): route(save,'read' if flag else 'update')
+`
+test('a finite input reports unanimous, mixed or unknown comparisons to both roles and expires on a partial edit',()=>
+  fixture({[file]:choices},async(root,put)=>{
+    const log=[]
+    const analysts=Object.fromEntries(['proposer','reviewer'].map(role=>[role,{id:role,analyze(c){
+      log.push(c.issue.branchEvidence)
+      return {effect:'call',targets:[id('save')],evidence:[id('route')],complete:false,rationale:'One callback is possible.'}
+    }}]))
+    const ask=(cmd,args={})=>bus.dispatch(cmd,args,{root,analysts})
+    await ask('sync')
+    const {facts}=await ask('facts')
+    const u=facts.uncertainties.find(i=>i.enclosing===id('route') && i.evidence.flow)
+    const ids=[u.id]
+    await ask('bindings generate',{ids})
+    assert.equal(log.length,2)
+    assert.deepEqual(log[0],log[1])
+    const matches=x=>x.comparisons.map(c=>c.inputMatchesCondition)
+    assert.deepEqual(matches(log[0]),[true,false,null])
+    assert(log[0].comparisons.every(c=>c.test==='in' && c.possibleValues===2 && c.testedValues===2))
+    assert(!/[0-9a-f]{64}/.test(JSON.stringify(log[0])))
+    const {reviewDigest,generationId}=await ask('bindings preview')
+    await ask('bindings import',{reviewDigest,generationId})
+    put({[file]:choices.replace("else 'delete'","else 'write'")})
+    const change=await ask('sync',{reanalyze:true})
+    assert.deepEqual(change.stale,ids)
+    assert.deepEqual(change.reanalysis.counts,{partial:1})
+    assert.equal(log.length,4)
+    assert.deepEqual(log[2],log[3])
+    assert.deepEqual(matches(log[2]),[true,null,null])
+    for (const name of ['first','second','third'])
+      assert.deepEqual((await ask('effects',{start:id(name),view:'confirmed',kind:'write'})).items,[])
+  }))
