@@ -15,18 +15,20 @@ export function branchReader(branches) {
     ...(row.endColumn && {endColumn:row.endColumn})})
   return context=>{
     const {issue,sources} = context
-    const guards = tests.get(issue.enclosing)?.filter(g=>insideRange(g,issue.site))
+    const guards = tests.get(issue.enclosing)?.filter(g=>g.target ?
+      g.uncertaintyId===issue.id : insideRange(g,issue.site))
     const dispatch = candidate.get(issue.id)
     if (!guards?.length && !dispatch) return
     const visible = r=>sources.some(s=>s.file===r.file && s.symbol===r.from && s.start<=r.line && s.end>=r.end)
     const comparisons = []
     let used = 0
     function compare(guard,input) {
-      if (!visible(input) || !visible(guard)) {
+      if (!visible(input) || !visible(guard) || guard.target && !sources.some(s=>s.symbol===guard.target)) {
         context.truncated = true
         return
       }
       const row = {call:region(input),link:input.uncertaintyId?'candidate':'static',
+        ...(guard.target && {candidateTarget:guard.target}),
         controlledRegion:region(guard),...(typeof input.index==='number' ?
           {parameterIndex:input.index} : {selector:'message'}),
         test:guard.when?'equal':'not-equal',

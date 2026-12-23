@@ -81,7 +81,9 @@ const dispatchWindow = object({target:string,ranges:{...list(dispatchRange),minI
 // slots. A message selector is a different namespace from a parameter.
 const argument = {...point,from:string,index:{anyOf:[slot,{type:'string',pattern:'^message:[0-9a-f]{64}$'}]}}
 const branch = {...argument,endColumn:integer,literal:sha,when:boolean}
-const guards = list(object(branch,Object.keys(branch)))
+// Only the host can attach an uncertainty after matching a target to
+// independent dispatch evidence at the same operation.
+const guards = metadata=>list(object({...branch,target:string,...metadata},Object.keys(branch)))
 const actuals = metadata=>list({ ...object({...argument,to:string,literal:sha,sourceIndex:slot,...metadata},
   [...Object.keys(argument),'to']),oneOf:['literal','sourceIndex'].map(key=>({properties:{[key]:{}},required:[key]})) })
 const evidence = fields({
@@ -183,7 +185,7 @@ export const LanguageIR = object({
   anchors: list(Anchor), dependencies: list(string),
   skipped: list(Site), surface: {}, engine: string,
   syntax: object({scopes:dictionary(sha),dependencies:dictionary(list(string)),flow:list(flowInput),
-    guards,actuals:actuals({imported:{const:true}})},['scopes'])
+    guards:guards(),actuals:actuals({imported:{const:true}})},['scopes'])
 }, ['symbols','anchors'])
 export const FrameworkIR = object({
   ...common, resources: list(Resource),
@@ -234,7 +236,7 @@ const functionInput = object({...point,from:string,kind:choice('argument','decor
 export const L3Projection = fields({
   schema:{const:3}, variant:string, reasoning:Reasoning, verdict:choice('blocked','review','pass'), topology:record,
   capabilities:list(record), uncertainties:list(Uncertainty), coverage:record, diagnostics:list(record),
-  branches:object({guards,actuals:actuals({uncertaintyId:string})},['guards','actuals']),
+  branches:object({guards:guards({uncertaintyId:string}),actuals:actuals({uncertaintyId:string})},['guards','actuals']),
   functionInputs:list(functionInput),
   deferredResults:list(object({...point,from:string,to:string,uncertaintyId:string,consumption:choice(...resumptions,'await','forward')},
     ['file','line','column','end','from','to','consumption']))

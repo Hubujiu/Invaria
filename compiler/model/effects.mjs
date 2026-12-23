@@ -4,7 +4,7 @@ import { ensure, group, siteOf, unique } from '../core/util.mjs'
 import { pending } from './projection.mjs'
 import { parameterKey, argumentIndex, transfer, argumentValues } from './arguments.mjs'
 import { pathConclusion } from './reasoning.mjs'
-import { callSite, branchSite, branchIndex, insideRange, admits, argumentsFor, branchProof, valueKey } from './branches.mjs'
+import { callSite, branchSite, branchIndex, insideRange, coversGuard, admits, argumentsFor, branchProof, valueKey } from './branches.mjs'
 
 const resource = s => s?.kind==='state' || s?.kind==='resource'
 const keyOf = (kind,id) => kind+'\0'+id
@@ -17,7 +17,12 @@ function operationKey(e) {
 // A symbol hint, escaped callback or ordinary reference is not an invocation.
 // A speculative step is only available at an operation with a compatible
 // effect, or as an explicit *partial* proposal at that operation.
-function* alternatives(p,g,u,args) {
+function* alternatives(p,g,u,args,values) {
+  for (const edge of operationCandidates(p,g,u,args))
+    if (admits(g.branches,values,u.enclosing,edge)) yield edge
+}
+
+function* operationCandidates(p,g,u,args) {
   const {kind,effectBound} = u.subject
   if (!pending(u) || u.kind==='conditional-inactive' || effectBound==='may-escape' ||
       !['call','access','resource'].includes(kind)) return
@@ -103,7 +108,7 @@ function returnedSteps(p,g,node,visit) {
         }
         for (const e of g.outgoing.get(node.id) ?? []) add(e)
         for (const u of g.byCaller.get(node.id) ?? [])
-          for (const e of alternatives(p,g,u,node.args)) add(e)
+          for (const e of alternatives(p,g,u,node.args,node.values)) add(e)
       }
       const witness = calls.get(callSite(row)+(row.uncertaintyId ?? ''))
       if (witness) visit({...witness,consumption:'forward'},true,true)
@@ -189,7 +194,7 @@ function walk(p,g,roots,depth,mode,entry,groupBy) {
     if (speculative) for (const u of g.byCaller.get(node.id) ?? []) {
       if (!inDispatch(ranges,u.site) || !admits(branches,node.values,node.id,u.site)) continue
       if (pending(u) && u.evidence.flow?.truncated && !u.evidence.flow.previewOnly) clipped = true
-      for (const e of alternatives(p,g,u,node.args)) visit(e,true)
+      for (const e of alternatives(p,g,u,node.args,node.values)) visit(e,true)
     }
   }
   function at(id,site) {
@@ -384,6 +389,7 @@ export function effectQuery(p,g,args,page,brief) {
 
 // The offline map embeds these same functions, without serializing a graph
 // or a list of paths per entry into each projection.
-export const effectKernel = {resource,keyOf,fileOf,operationKey,missingSource,callSite,branchSite,branchIndex,insideRange,admits,argumentsFor,branchProof,valueKey,
+export const effectKernel = {resource,keyOf,fileOf,operationKey,missingSource,callSite,branchSite,branchIndex,insideRange,coversGuard,admits,argumentsFor,branchProof,valueKey,
+  operationCandidates,
   parameterKey,argumentIndex,transfer,argumentValues,executionMatches,alternatives,inDispatch,returnedSteps,walk,
   ownership,collect,pathTo,boundary,effect,effectQuery}

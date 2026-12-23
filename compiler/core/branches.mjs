@@ -7,6 +7,13 @@ export function insideRange(r,site) {
     (r.end>site.line || r.end===site.line && r.endColumn>site.column)
 }
 
+// A condition for one possible callee cannot remove the unresolved
+// operation, its arguments, another alternative or a nearby static edge.
+export function coversGuard(guard,edge) {
+  return (!guard.target || guard.target===edge.to && guard.uncertaintyId===edge.uncertaintyId) &&
+    insideRange(guard,edge)
+}
+
 // The parser owns ranges and immutable inputs. Never accept either from a
 // model response, a framework hint or an imported review.
 export function checkBranches(syntax,symbols,index,plugin) {
@@ -41,12 +48,12 @@ const slot = (id,i)=>JSON.stringify([id,i])
 // Work backwards from used slots to avoid retaining unrelated literals.
 export function bindBranches(facts,language,symbols) {
   if (!language) return
-  const guards = [], inputs = []
+  const guards = [], inputs = [], selections = []
   for (const {ir} of language.values()) {
-    for (const row of ir.syntax?.guards ?? []) guards.push(row)
+    for (const row of ir.syntax?.guards ?? []) (row.target ? selections : guards).push(row)
     for (const row of ir.syntax?.actuals ?? []) inputs.push(row)
   }
-  if (!guards.length || !inputs.length) return
+  if ((!guards.length && !selections.length) || !inputs.length) return
   const sites = new Map()
   const record = (key,id)=>sites.set(key,sites.has(key) ? null : id)
   const pending = new Set()
@@ -59,6 +66,8 @@ export function bindBranches(facts,language,symbols) {
   if (!pending.size) return
   for (const row of facts.calls) record(call(row),'')
   const wanted = new Set(Array.from(pending,call))
+  const selected = row=>call({...row,to:row.target})
+  for (const row of selections) wanted.add(selected(row))
   for (const u of facts.uncertainties) {
     if (u.layer!=='language' || u.kind==='conditional-inactive' || u.subject.kind!=='call' ||
       !['may-call','unknown-effect'].includes(u.subject.effectBound) || u.evidence.flow?.consumption) continue
@@ -69,6 +78,12 @@ export function bindBranches(facts,language,symbols) {
       if (wanted.has(key)) record(key,u.id)
     }
   }
+  for (const row of selections) {
+    const uncertaintyId = sites.get(selected(row))
+    if (uncertaintyId && symbols.get(row.target)?.kind==='function')
+      guards.push({...row,uncertaintyId})
+  }
+  if (!guards.length) return
   const unique = new Map()
   for (const row of pending) {
     const at = call(row), id = sites.get(at)
@@ -109,7 +124,7 @@ function bindBranchEvidence(facts,symbols) {
   const downstream = componentDigests(id=>{
     const calls = out.get(id) ?? []
     return {local:[
-      (tests.get(id) ?? []).map(g=>[g.index,g.literal,g.when]),
+      (tests.get(id) ?? []).map(g=>[g.index,g.literal,g.when,...(g.target ? [g.target,g.uncertaintyId] : [])]),
       calls.map(a=>[a.to,a.index,a.literal,a.sourceIndex])
     ],targets:unique([...calls.map(a=>a.to),...(edges.get(id) ?? [])])}
   })
@@ -126,7 +141,7 @@ function bindBranchEvidence(facts,symbols) {
   for (const edge of facts.calls) {
     const guards = tests.get(edge.from)
     if (!guards || !into.has(edge.from)) continue
-    const terms = guards.filter(g=>insideRange(g,edge)).map(g=>[g.index,g.literal,g.when])
+    const terms = guards.filter(g=>coversGuard(g,edge)).map(g=>[g.index,g.literal,g.when])
     if (terms.length) controls.set(edge,terms)
   }
   for (const [edge,terms] of controls) condition(edge,terms)

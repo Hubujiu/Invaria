@@ -1,6 +1,6 @@
 import {group} from '../core/util.mjs'
-import {insideRange} from '../core/branches.mjs'
-export {insideRange}
+import {coversGuard,insideRange} from '../core/branches.mjs'
+export {coversGuard,insideRange}
 
 // Path-local evidence. A lookup is tied to the exact target and source
 // operation, including its uncertainty when the call is still hypothetical.
@@ -37,7 +37,7 @@ export function argumentsFor(index,edge,caller) {
 export function admits(index,values,from,site) {
   if (!values) return true
   for (const g of index.guards.get(from) ?? []) {
-    if (values.has(g.index) && (values.get(g.index)===g.literal)!==g.when && insideRange(g,site)) return false
+    if (values.has(g.index) && (values.get(g.index)===g.literal)!==g.when && coversGuard(g,site)) return false
   }
   return true
 }
@@ -46,7 +46,7 @@ export function branchProof(index,node,edge) {
   const guards = index?.guards.get(node.id)
   if (!guards) return edge
   const conditions = []
-  for (const {from,...g} of guards) if (insideRange(g,edge))
+  for (const {from,...g} of guards) if (coversGuard(g,edge))
     conditions.push({...g,known:!!node.values?.has(g.index)})
   return conditions.length ? {...edge,conditions} : edge
 }
