@@ -27,17 +27,38 @@ export function bindValueFlow(facts,language,dependency,observe) {
     if (row.operation) {
       if (row.operation.certainty==='open') operations.push({row,plugin})
     } else if (row.kind==='replace') replacements.push({row,plugin})
-    else if (row.kind==='invoke' && row.channel==='iterator') consumers.push({row,plugin})
+    else if (row.kind==='invoke' && row.channel) consumers.push({row,plugin})
     else if (row.kind==='invoke' || row.kind==='receiver') push(uses,point(row),row)
     else inputs.push(row)
   }
-  if (!uses.size && !inputs.length && !operations.length && !replacements.length) return
+  const deferred = facts.symbols.some(s=>s.execution==='await')
+  if (!uses.size && !inputs.length && !operations.length && !replacements.length && !deferred) return
   const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
   const supported = (id,value,kind)=>!value.requiresMethod ||
     symbols.get(id)?.operations?.some(op=>op.method===value.requiresMethod && op.kind===kind)
   const calls = group(facts.calls,point)
   const parameters = new Map(), registries = new Map(), results = new Map()
   const resolve = (id,imported)=>imported ? Object.hasOwn(facts.exports,id) && facts.exports[id] : id
+  // Calling an async producer binds arguments immediately but does not
+  // execute its body. Keep the pre-demotion index for those transfers.
+  // Only an immediate await of this very call can keep a static call edge.
+  const immediate = new Set()
+  if (deferred) {
+    const keep = new Set()
+    for (const {row} of consumers) if (row.direct) {
+      const matched = calls.get(point(row))
+      const id = resolve(row.value.result,row.value.imported)
+      if (matched?.length===1 && matched[0].to===id && symbols.get(id)?.execution==='await') {
+        keep.add(matched[0])
+        immediate.add(row)
+      }
+    }
+    facts.calls = facts.calls.filter(call=>{
+      if (symbols.get(call.to)?.execution!=='await' || keep.has(call)) return true
+      facts.references.push({...call,context:'deferred'})
+      return false
+    })
+  }
   const functionInputs = []
   for (const row of inputs) {
     const {kind,from,index} = row
@@ -74,8 +95,8 @@ export function bindValueFlow(facts,language,dependency,observe) {
     } else if (kind==='result') push(results,from,row)
   }
   if (functionInputs.length) facts.functionInputs = functionInputs.sort(bySite)
-  const iterators = consumers.length && inputs.some(r=>r.channel==='iterator')
-  if (!replacements.length && !operations.length && !iterators && (!uses.size || !facts.uncertainties.length)) return
+  const resumes = consumers.length && (deferred || inputs.some(r=>r.channel==='iterator'))
+  if (!replacements.length && !operations.length && !resumes && (!uses.size || !facts.uncertainties.length)) return
   const files = new Map(facts.files.map(({file,hash})=>[file,hash]))
   const locations = new Map()
   function located(s,kind) {
@@ -101,29 +122,38 @@ export function bindValueFlow(facts,language,dependency,observe) {
       locations.get(id)?.astDigest ?? files.get(file)
     const s = symbols.get(id)
     return [id,sha,dependency(id,file),s?.slot,...(s?.valueKind ? [s.valueKind] : []),
+      ...(s?.execution ? [s.execution] : []),
       ...(invalidations?.changes.get(id) ?? [])]
   }
   let allFiles
   const cached = new Map()
-  function follow(value,role,operation,method,consumption) {
+  function follow(value,role,operation,method,consumption,direct) {
     const observed = !!operation, domain = operation?.resourceKind
     // A backwards worklist terminates on cycles and does not enumerate paths.
     // A bounded preview can never confer completeness. If traversal itself
     // overflows, any source change must invalidate a decision about the site.
-    const cacheKey = stable([value,role,observed,domain,method,consumption])
+    const cacheKey = stable([value,role,observed,domain,method,consumption,direct])
     if (cached.has(cacheKey)) return cached.get(cacheKey)
     const visited = new Set([stable(value)]), targets = new Set(), origins = new Set(), steps = [], evidence = []
     const queue = [value], receivers = new Set()
-    let truncated = false, declared = false
+    let truncated = false, declared = false, delayed = false, awaited = false
     for (const current of queue) {
       const id = resolve(sourceId(current),current.imported)
       if (!id) continue
+      // Awaiting an ordinary wrapper consumes the awaitable it returns,
+      // not the wrapper itself. Carry the demand through parameters and
+      // registry entries. Only an asynchronous producer consumes a layer.
+      let waiting = (current.waiting ?? 0) + Number(!!current.awaited)
       const kind = observed && pathKind(domain,current.resourceKind)
       if (current.symbol) {
         // Consuming gen and consuming gen() are different. A bare
         // function passed to a consumer cannot resume its own body.
-        if (consumption) continue
+        if (consumption || waiting) continue
         const s = symbols.get(id)
+        if (s?.execution==='await' && role==='invoke') {
+          if (!direct) { origins.add(id); delayed = true; continue }
+          awaited = true
+        }
         // A numeric descriptor or a known non-path value can reach a file
         // operation. Keep that evidence (including negative dependencies)
         // without assigning a file identity to the value.
@@ -145,7 +175,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
       } else if (current.registry) {
         const proven = supported(id,current,'read')
         const s = symbols.get(id)
-        if (role==='receiver' && !kind && proven && s?.kind==='state' &&
+        if (role==='receiver' && !waiting && !kind && proven && s?.kind==='state' &&
             (s.slot?.kind==='collection' || s.operations?.length)) {
           if (targets.size>=64 && !targets.has(id)) { truncated = true; break }
           targets.add(id)
@@ -154,6 +184,19 @@ export function bindValueFlow(facts,language,dependency,observe) {
         if (table) matches = current.key===undefined ? table.all :
           (table.keys.get(current.key) ?? []).concat(table.keys.get(undefined) ?? [])
       } else {
+        // A result of an async function is an awaitable until consumed.
+        // A stored or forwarded awaitable only supplies an open path.
+        const coroutine = symbols.get(id)?.execution==='await'
+        if (coroutine && !waiting) {
+          origins.add(id)
+          if (consumption==='await') {
+            if (targets.size>=64 && !targets.has(id)) { truncated = true; break }
+            targets.add(id)
+            declared = true
+          }
+          continue
+        }
+        if (coroutine) waiting--
         // For a generator the call returns an iterator, not the value of
         // a return inside its body. Follow ordinary wrapper functions
         // until we reach the specific producer of a consumed value.
@@ -170,10 +213,11 @@ export function bindValueFlow(facts,language,dependency,observe) {
         evidence.push([identity(row),source])
         // Once a path is derived from a directory, forwarding it through
         // more slots cannot designate one exact file at the root.
-        const next = observed && current.resourceKind ?
+        let next = observed && current.resourceKind ?
           {...value,resourceKind:pathKind(current.resourceKind,value.resourceKind)} : value
+        if (waiting) next = {...next,waiting}
         const key = stable(next)
-        if (consumption && row.channel==='iterator') {
+        if (consumption && row.channel==='iterator' && !waiting) {
           if (targets.size>=64 && !targets.has(source)) { truncated = true; break }
           targets.add(source)
           if (value.declared) declared = true
@@ -194,15 +238,15 @@ export function bindValueFlow(facts,language,dependency,observe) {
     // The operation is a syntax observation even if no caller supplies an
     // identifiable resource. Keep that frontier distinct from an optional
     // hint for a call which already has its own uncertainty.
-    if (!targets.size && !truncated && !observed) { cached.set(cacheKey,null); return }
+    if (!targets.size && !truncated && !observed && !delayed) { cached.set(cacheKey,null); return }
     const ids = unique(targets), providers = unique(origins)
     // The dependency graph can only visit providers included in the stored
     // evidence. An omitted provider may itself import a changed helper.
-    const proof = digest([value,role,...(domain?[domain]:[]),...(consumption?[consumption]:[]),
+    const proof = digest([value,role,...(domain?[domain]:[]),...(consumption?[consumption]:[]),...(awaited?['await']:[]),
       evidence,providers.map(signature),ids.map(signature),
       truncated || providers.length>128 ? (allFiles ??= digest([...files].sort(([a],[b])=>compare(a,b)))) : null])
     const result = {role,open:true,targets:ids,origins:providers.slice(0,128),digest:proof,steps,
-      ...(consumption && {consumption}),
+      ...(consumption && {consumption}),...(awaited && {consumption:'await'}),
       ...(declared && {declared:true}),
       ...(truncated ? {truncated:true} :
         evidence.length>steps.length || providers.length>128 ? {truncated:true,previewOnly:true} : {})}
@@ -234,20 +278,21 @@ export function bindValueFlow(facts,language,dependency,observe) {
       matches = matches.filter(m=>!m.expressionHash || m.expressionHash===sha)
     }
     if (matches?.length!==1) continue
-    const [{kind,value,method}] = matches
-    const flow = follow(value,kind,undefined,method)
+    const [{kind,value,method,direct}] = matches
+    const flow = follow(value,kind,undefined,method,undefined,direct)
     if (flow) u.evidence.flow = flow
   }
   for (const {row,plugin} of operations) {
     observe(row,plugin,follow(row.value,'receiver',row.operation))
   }
   for (const {row,plugin,flow} of invalidations?.pending ?? []) observe(row,plugin,flow)
-  if (iterators) {
+  if (resumes) {
     const existing = group(facts.uncertainties.filter(u=>u.subject.kind==='call' && !u.subject.evaluation &&
       !u.evidence.candidateSetClosed && u.subject.effectBound!=='may-escape' && u.kind!=='conditional-inactive'),
     u=>location(u.enclosing,u.site))
     for (const {row,plugin} of consumers) {
-      const flow = follow(row.value,'invoke',undefined,undefined,row.key ?? 'any')
+      if (immediate.has(row)) continue
+      const flow = follow(row.value,'invoke',undefined,undefined,row.channel==='await' ? 'await' : row.key ?? 'any')
       if (!flow) continue
       const linked = existing.get(point(row))?.filter(u=>!row.expressionHash ||
         u.reason.expression && hash(u.reason.expression)===row.expressionHash)

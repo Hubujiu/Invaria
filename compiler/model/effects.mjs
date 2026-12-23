@@ -33,14 +33,16 @@ function* alternatives(p,g,u) {
   // bound for review and expose an independent hypothetical invocation.
   // A registered value alone never enters this branch.
   if (kind==='access' && flow?.role==='invoke') for (const to of flow.targets) {
-    if (g.symbols.get(to)?.kind==='function') yield {...meta,kind:'call',to}
+    const s = g.symbols.get(to)
+    if (s?.kind==='function' && (!s.execution || s.execution===flow.consumption)) yield {...meta,kind:'call',to}
   }
   let evidence = flow && flow.role!==(kind==='call'?'invoke':'receiver') ?
     {...u.evidence,flow:undefined} : u.evidence
   if (missingSource(u)) evidence = {...evidence,candidates:[],setDigest:undefined}
   for (const to of candidateIds(p,{...u,evidence,businessTargets:undefined})) {
     const target = g.symbols.get(to)
-    if (kind==='call' && ['may-call','unknown-effect'].includes(effectBound) && target?.kind==='function')
+    if (kind==='call' && ['may-call','unknown-effect'].includes(effectBound) && target?.kind==='function' &&
+        (!target.execution || target.execution===flow?.consumption))
       yield {...meta,kind:'call',to}
     if (kind!=='call' && ['may-read','may-write'].includes(effectBound) && resource(target))
       yield {...meta,kind:effectBound.slice(4),to}

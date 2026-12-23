@@ -18,6 +18,7 @@ class Transfers:
         self.scope, self.node, self.at, self.rows = scope, node, at, rows
         self.outer_writes = outer_writes
         self.methods = {}
+        self.awaited_calls = set()
         self.instance = False
         self.uses = Uses(self)
 
@@ -67,11 +68,23 @@ class Transfers:
                     return
                 scope = scope.parent
 
+    def deferred_source(self, node, depth=0):
+        # A consumer needs a value slot. A bare declaration or a path
+        # projection cannot identify a generator or coroutine instance.
+        value = self.value(node,depth)
+        if value and not value.get('resourceKind') and ('result' in value or 'owner' in value or 'registry' in value):
+            return value
+
     def value(self, node, depth=0):
         if node is None or depth > 12:
             return
         if isinstance(node,ast.Lambda):
             return dict(symbol=self.scope.anonymous_decl(node)[1]['id'],declared=True)
+        if isinstance(node,ast.Await):
+            source = self.deferred_source(node.value,depth+1)
+            if source and not source.get('awaited'):
+                return dict(source,awaited=True)
+            return
         if isinstance(node,ast.Name):
             owner = binding(self.scope,node.id)
             if owner and node.id in owner.context_bindings:
@@ -200,10 +213,28 @@ class Transfers:
                         break
                     self.emit(v, 'store', self.value(v), to=table['symbol'], key=index)
 
+    def awaited(self, n):
+        """Distinguish creating a coroutine, advancing it and using its result."""
+        value = self.deferred_source(n.value)
+        direct = isinstance(n.value,ast.Call)
+        if value:
+            if direct and value.get('awaited'):
+                return
+            # A lookup can return a saved coroutine. Only a result whose
+            # callee was identified may retain the direct call at this site.
+            called = direct and 'result' in value
+            site = n.value if called else n
+            self.emit(site,'invoke',value,channel='await',expression=self.scope.scope.src.expr(site)[:360],
+                      **({'direct':True} if called else {}))
+        elif direct:
+            # await callback() consumes the result of invoking the callable,
+            # whereas await pending consumes the value in the parameter.
+            self.awaited_calls.add(n.value)
+
     def call(self, n):
         target = self.value(n.func)
         if target and ('symbol' not in target or target.get('declared')):
-            self.emit(n, 'invoke', target)
+            self.emit(n,'invoke',target,**({'direct':True} if n in self.awaited_calls else {}))
         if not self.uses.call(n) and not target and isinstance(n.func, ast.Attribute):
             base = self.value(n.func.value)
             if base and ('owner' in base or base.get('imported') or 'result' in base):
@@ -232,5 +263,5 @@ class Transfers:
                 self.emit(n, 'argument', self.value(arg.value), index=arg.arg, **fields)
 
     def result(self, n):
-        if isinstance(self.node, ast.FunctionDef) and not self.scope.scope.generator:
+        if isinstance(self.node,(ast.FunctionDef,ast.AsyncFunctionDef)) and not self.scope.scope.generator:
             self.emit(n, 'result', self.value(n.value))

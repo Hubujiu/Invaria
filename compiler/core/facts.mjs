@@ -125,6 +125,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid(!symbol.slot || symbol.kind==='state',id + ': a member slot must be a state')
     invalid(!symbol.valueKind || ['state','value'].includes(symbol.kind) && symbol.slot?.kind!=='file',
       id + ': invalid value classification')
+    invalid(!symbol.execution || symbol.kind==='function',id + ': deferred execution requires a function')
   }
   const checkArgument = (step,argumentSite)=>{
     if (!argumentSite) return
@@ -144,13 +145,19 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid(indexed===(step.index!==undefined),id + ': invalid value transfer index')
     invalid((!step.imported || step.to) && (step.kind!=='store' && step.kind!=='default' || step.to),
       id + ': missing value transfer destination')
-    const consumes = step.kind==='invoke' && step.channel==='iterator'
+    const consumes = step.kind==='invoke' && (step.channel==='iterator' || step.channel==='await')
+    invalid(!step.direct || step.kind==='invoke' && step.channel!=='iterator',id + ': invalid immediate await')
     const replaces = step.kind==='replace'
     invalid((!step.to || indexed || step.kind==='store') &&
       (step.kind==='store' || !step.requiresMethod && (consumes || !step.channel &&
         (step.key===undefined || replaces && typeof step.key==='string' && !!step.key.trim()))),
     id + ': invalid value transfer destination')
-    if (step.channel==='iterator') {
+    if (step.channel==='await') {
+      invalid(consumes && step.key===undefined && !step.value.resourceKind && !(step.direct && step.value.awaited) &&
+        (step.value.result || !step.direct && (step.value.owner || step.value.registry)),
+        id + ': invalid awaitable consumption')
+      step.scopeDigest = owner ? index.scopeHash(owner) : index.fileHash(step.file)
+    } else if (step.channel==='iterator') {
       invalid((step.key===undefined && consumes || ['sync','async'].includes(step.key)) && !step.requiresMethod,
         id + ': invalid iterator protocol')
       if (consumes) {
@@ -353,7 +360,7 @@ function syntaxLocations(ir) {
   // Add new deferred operations after the existing ordinals. They cannot
   // renumber unrelated decisions in old snapshots.
   locations.push(...(ir.syntax?.flow ?? []).filter(row=>row.operation ||
-    row.kind==='invoke' && row.channel==='iterator').sort(position))
+    row.kind==='invoke' && row.channel).sort(position))
   for (const row of locations) {
     const site = row.site ?? row
     const owner = row.enclosing ?? row.from ?? site.file+'#<module>'
@@ -439,7 +446,7 @@ function bindSyntax(facts,language) {
       return
     }
     if (flow.consumption) {
-      const code = 'ITERATOR_BODY'
+      const code = flow.consumption==='await' ? 'AWAIT_BODY' : 'ITERATOR_BODY'
       const row = issue('dynamic-dispatch',step,'Consumption can resume a deferred body',{code,expression:step.expression})
       const id = 'unc_'+digest([facts.variant,plugin,row.enclosing,row.kind,code]).slice(0,16)
       const u = {...row,id,plugin,layer:'language',codeDigest:step.scopeDigest,evidence:{...row.evidence,flow}}

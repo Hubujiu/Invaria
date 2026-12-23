@@ -285,7 +285,8 @@
                   "enum": [
                     "sync",
                     "async",
-                    "any"
+                    "any",
+                    "await"
                   ]
                 },
                 "effects": {
@@ -414,7 +415,8 @@
                         "enum": [
                           "entry",
                           "property",
-                          "iterator"
+                          "iterator",
+                          "await"
                         ]
                       }
                     },
@@ -1647,7 +1649,8 @@
                         "enum": [
                           "sync",
                           "async",
-                          "any"
+                          "any",
+                          "await"
                         ]
                       },
                       "effects": {
@@ -1776,7 +1779,8 @@
                               "enum": [
                                 "entry",
                                 "property",
-                                "iterator"
+                                "iterator",
+                                "await"
                               ]
                             }
                           },
@@ -2301,6 +2305,9 @@
                   "null",
                   "collection"
                 ]
+              },
+              "execution": {
+                "const": "await"
               },
               "slot": {
                 "type": "object",
@@ -2997,6 +3004,9 @@
                               "file",
                               "directory"
                             ]
+                          },
+                          "awaited": {
+                            "const": true
                           }
                         },
                         "required": [
@@ -3044,6 +3054,9 @@
                               "file",
                               "directory"
                             ]
+                          },
+                          "awaited": {
+                            "const": true
                           }
                         },
                         "required": [
@@ -3068,6 +3081,9 @@
                               "file",
                               "directory"
                             ]
+                          },
+                          "awaited": {
+                            "const": true
                           }
                         },
                         "required": [
@@ -3092,7 +3108,8 @@
                     "enum": [
                       "entry",
                       "property",
-                      "iterator"
+                      "iterator",
+                      "await"
                     ]
                   },
                   "requiresMethod": {
@@ -3115,6 +3132,9 @@
                   },
                   "imported": {
                     "type": "boolean"
+                  },
+                  "direct": {
+                    "const": true
                   },
                   "expressionHash": {
                     "type": "string",
@@ -3644,7 +3664,8 @@
                         "enum": [
                           "sync",
                           "async",
-                          "any"
+                          "any",
+                          "await"
                         ]
                       },
                       "effects": {
@@ -3773,7 +3794,8 @@
                               "enum": [
                                 "entry",
                                 "property",
-                                "iterator"
+                                "iterator",
+                                "await"
                               ]
                             }
                           },
@@ -4993,7 +5015,8 @@
                         "enum": [
                           "sync",
                           "async",
-                          "any"
+                          "any",
+                          "await"
                         ]
                       },
                       "effects": {
@@ -5122,7 +5145,8 @@
                               "enum": [
                                 "entry",
                                 "property",
-                                "iterator"
+                                "iterator",
+                                "await"
                               ]
                             }
                           },
@@ -6444,7 +6468,8 @@
                         "enum": [
                           "sync",
                           "async",
-                          "any"
+                          "any",
+                          "await"
                         ]
                       },
                       "effects": {
@@ -6573,7 +6598,8 @@
                               "enum": [
                                 "entry",
                                 "property",
-                                "iterator"
+                                "iterator",
+                                "await"
                               ]
                             }
                           },
@@ -7423,7 +7449,8 @@
                         "enum": [
                           "sync",
                           "async",
-                          "any"
+                          "any",
+                          "await"
                         ]
                       },
                       "effects": {
@@ -7552,7 +7579,8 @@
                               "enum": [
                                 "entry",
                                 "property",
-                                "iterator"
+                                "iterator",
+                                "await"
                               ]
                             }
                           },

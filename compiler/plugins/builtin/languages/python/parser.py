@@ -540,6 +540,10 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 return
             decl = self.defs[n]
             child = self.method_scopes.pop(n,None) or self.function_scope(n)
+            if isinstance(n,ast.AsyncFunctionDef) and not child.scope.generator:
+                # Calling the declaration prepares a coroutine. Its existing
+                # symbol remains the owner of the suite when execution resumes.
+                decl['execution'] = 'await'
             if self.is_class:
                 child.flow.receiver(self)
                 self.bind_class_receiver(n,child)
@@ -944,6 +948,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             self.generic_visit(n)
 
         def visit_Await(self,n):
+            self.flow.awaited(n)
             iterators.awaited(self.flow,n)
             self.generic_visit(n)
 

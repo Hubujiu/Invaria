@@ -43,10 +43,10 @@ def consume(flow, expr, *, site=None, asynchronous=False, acquire=True, source_s
                 (not asynchronous and name == 'builtins.enumerate' and len(expr.args)<=2)):
             break
         acquire, expr = True, expr.args[0]
-    value = scope.flow.value(expr)
+    value = scope.flow.deferred_source(expr)
     if acquire and (method := scope.instance_method(expr,'__aiter__' if asynchronous else '__iter__')):
         value = dict(result=method)
-    if value and ('owner' in value or 'result' in value or 'registry' in value):
+    if value:
         flow.emit(site,'invoke',value,channel='iterator',key='async' if asynchronous else 'sync',
                   expression=flow.scope.scope.src.expr(site)[:360])
 

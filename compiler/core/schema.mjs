@@ -38,15 +38,16 @@ const candidate = fields({ ...point, name: string, symbolId: string }, ['symbolI
 // linking. A missing selector means the key is not statically known.
 const slot = {type:'integer',minimum:0}
 const selector = {anyOf:[{type:'string'},{type:'number'}]}
-const channel = choice('entry','property','iterator')
+const channel = choice('entry','property','iterator','await')
 const resourceKind = choice('file','directory')
 const flowValue = {oneOf:[
   object({literal:{const:true}},['literal']),
   object({protocol:string},['protocol']),
   object({symbol:string,imported:boolean,declared:boolean,resourceKind},['symbol']),
-  object({owner:string,index:{anyOf:[slot,string]},keyword:string,resourceKind},['owner','index']),
-  object({registry:string,imported:boolean,key:selector,channel:choice('entry','property'),requiresMethod:string,resourceKind},['registry']),
-  object({result:string,imported:boolean,resourceKind},['result'])
+  object({owner:string,index:{anyOf:[slot,string]},keyword:string,resourceKind,awaited:{const:true}},['owner','index']),
+  object({registry:string,imported:boolean,key:selector,channel:choice('entry','property'),requiresMethod:string,resourceKind,
+    awaited:{const:true}},['registry']),
+  object({result:string,imported:boolean,resourceKind,awaited:{const:true}},['result'])
 ]}
 const transfer = choice('argument','default','store','result','invoke','receiver','decorate','replace')
 const transferFields = {...point,from:string,kind:transfer,to:string,index:{anyOf:[slot,string]},declared:boolean}
@@ -54,12 +55,12 @@ const valueOperation = object({kind:choice('read','write'),method:string,certain
   expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,resourceKind},['kind','method','certainty'])
 const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,method:string,
   expression:{type:'string',maxLength:360},scopeDigest:sha,
-  imported:boolean,expressionHash:sha,operation:valueOperation},
+  imported:boolean,direct:{const:true},expressionHash:sha,operation:valueOperation},
   ['file','line','column','from','kind','value'])
 const flowStep = object({...transferFields,source:string,selected:boolean,channel},['file','line','column','from','kind'])
 const flow = object({
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
-  consumption:choice('sync','async','any'),
+  consumption:choice('sync','async','any','await'),
   effects:{...list(object({kind:choice('read','write'),target:string,method:string},['kind','target','method'])),maxItems:128},
   targets:{...list(string),uniqueItems:true,maxItems:64},
   origins:{...list(string),uniqueItems:true,maxItems:128},steps:{...list(flowStep),maxItems:64}
@@ -136,7 +137,7 @@ const resourceDetails = {
 export const SymbolFact = located({
   id: string, name: string, kind: choice('function','value','state','type','resource'),
   protocol:string, operations, inlineIn:string,
-  valueKind:choice('number','boolean','null','collection'),
+  valueKind:choice('number','boolean','null','collection'),execution:{const:'await'},
   slot:object({owner:string,member:string,kind:choice('value','collection','file')},['owner','member','kind']),
   doc: { type:'string' }, signature: string, astDigest:sha, declarationDigest:sha,
   declarationInputs:{...list(string),uniqueItems:true}, ...resourceDetails
