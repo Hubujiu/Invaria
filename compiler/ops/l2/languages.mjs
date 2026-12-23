@@ -65,8 +65,10 @@ export const parse = eachBuild('l2.parseLang', async (build,work,{store}) => {
       // A LOW build already checked the environment and the byte diff.
       // External parsers may also inspect the entire list of paths.
       const old = q.get(env.low && plugin.builtin && !changedFiles.has(file))
-      if (old) byFile.set(file,old)
-      else dirty.add(file)
+      // Reserve each file's position in snapshot order. Later batches
+      // replace its value without moving cached files ahead of new inputs.
+      byFile.set(file,old)
+      if (!old) dirty.add(file)
     }
     const invalidate = invalidationIndex(store,variant,plugin.id,queries,dirty)
     for (const file of work.diff.removed) invalidate.membership(file)
