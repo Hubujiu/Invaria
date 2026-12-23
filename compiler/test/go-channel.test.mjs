@@ -265,3 +265,52 @@ test('Go competing consumers stay open beyond the candidate preview and bounded 
     assert.equal(over.sync.factsSha,(await refresh({},true)).sync.factsSha)
   })
 })
+
+const guarded = {
+  [api]:`package shop
+var Jobs=make(chan int)
+var Work, Closing, Stopped, OnIdle, Fallback int
+func Submit(){ Jobs <- 1 }
+func Drain(){ for value:=range Jobs { Work+=value }; Closing++ }
+func Finish(){ _,ok:=<-Jobs; if !ok { Stopped++ } }
+func Handle(){ value,ok:=<-Jobs; if ok { Work+=value } else { OnIdle++ } }
+func Multi(){ value:=<-Jobs; switch value {case 1: Work++; default: Fallback++} }
+func Start(){ go Drain() }
+func Inline(){ go func(){ <-Jobs; Work++ }() }
+`
+}
+test('Go scheduling and ordinary sends cannot claim shutdown effects or unselected message handlers',()=>
+  scan(guarded,async(f,{effects})=>{
+    for (const [caller,forbidden] of [
+      ['Submit',['Closing','Stopped','OnIdle','Fallback']],
+      ['Start',['Closing','Work']],
+      ['Inline',['Work']]
+    ]) {
+      const start = entry(caller)
+      assert(issues(f,start).length)
+      for (const name of forbidden) {
+        const result = await effects(start,entry(name),'write','possible')
+        open(result)
+        assert.deepEqual(result.items,[],caller+' / '+name)
+      }
+    }
+    // The worker's own facts and a direct analysis of its body stay intact.
+    assert.equal((await effects(entry('Drain'),entry('Closing'))).staticTruth,'true')
+    assert.equal((await effects(entry('Finish'),entry('Stopped'))).staticTruth,'true')
+  }))
+
+test('Go a waiting receiver withdraws an earlier launch hypothesis after a source edit',()=>
+  scan({[api]:guarded[api].replace('go Drain()','go active()')+'func active(){ Work++ }\n'},
+    async(f,{effects,refresh,run})=>{
+      const start = entry('Start')
+      const [launch] = issues(f,start)
+      const query = ()=>effects(start,entry('Work'),'write','possible')
+      assert.equal((await query()).total,1)
+      await run('uncertainty resolve',{id:launch.id,to:entry('active'),rationale:'Reviewed task in this version.'})
+      const changed = await refresh({[api]:guarded[api].replace('go Drain()','go active()')+
+        'func active(){ <-Jobs; Work++ }\n'})
+      assert(changed.sync.stale.includes(launch.id))
+      open(await query())
+      assert.equal((await query()).total,0)
+      assert.equal(changed.sync.factsSha,(await refresh({},true)).sync.factsSha)
+    }))

@@ -1,7 +1,7 @@
 """Go task and channel boundaries. Shared declarations are review hints only."""
 from collections import defaultdict
 
-from package_flow import unwrap
+from package_flow import emit, unwrap
 from package_go_state import package_target
 from syntax import field, first, text, walk
 
@@ -14,6 +14,10 @@ def direction(typ):
     if tokens[0] == '<-':
         return 'receive_only'
     return 'send_only' if '<-' in tokens else 'channel'
+
+
+def statements(node):
+    return [c for c in node.named_children if 'comment' not in c.type and c.type != 'empty_statement']
 
 
 def entry_receive(uses, node, builtin):
@@ -40,15 +44,14 @@ def entry_receive(uses, node, builtin):
             return False
     elif stmt.type != 'expression_statement':
         return False
+    direct = stmt
     if stmt.parent.type == 'labeled_statement':
         stmt = stmt.parent
     if stmt.parent.type != 'statement_list' or stmt.parent.parent != field(uses.fn, 'body'):
         return False
-    for prior in stmt.parent.named_children:
-        if prior == stmt:
-            return True
-        if 'comment' in prior.type:
-            continue
+    body = statements(stmt.parent)
+    index = body.index(stmt)
+    for prior in body[:index]:
         if prior.type not in ('short_var_declaration', 'var_declaration'):
             return False
         for n in walk(prior):
@@ -60,7 +63,30 @@ def entry_receive(uses, node, builtin):
                 name = text(field(n, 'function'))
                 if name not in ('make', 'new') or not builtin(uses, name, n):
                     return False
-    return False
+    tail = body[index+1:]
+    if node.type == 'range_clause':
+        # Finishing a range requires closure or a separate exit. The tail
+        # is not evidence of what handling one ordinary send can do.
+        if tail:
+            return False
+        tail = [field(direct, 'body')]
+    elif direct.type == 'short_var_declaration':
+        names = statements(field(direct, 'left'))
+        if len(names) == 2:
+            # A closed channel can select !ok. An entire-function hint
+            # is only suitable for an unambiguous positive delivery arm.
+            guard = tail[0] if len(tail) == 1 else None
+            if not guard or guard.type != 'if_statement' or field(guard, 'initializer') or \
+                    field(guard, 'alternative') or text(unwrap(field(guard, 'condition'))) != text(names[1]):
+                return False
+            tail = [field(guard, 'consequence')]
+    for part in tail:
+        for n in walk(part):
+            if n.type in ('select_statement', 'if_statement', 'expression_switch_statement',
+                          'type_switch_statement', 'range_clause') or \
+                    n.type == 'unary_expression' and text(field(n, 'operator')) == '<-':
+                return False
+    return True
 
 
 class Channels:
@@ -68,6 +94,8 @@ class Channels:
         self.locals = {}
         self.receivers = defaultdict(set)
         self.sends = []
+        self.launches = []
+        self.waits = set()
 
     def local(self, uses, block, name, typ, value):
         # A copy can establish that "range" is a channel receive. It cannot
@@ -155,6 +183,7 @@ class Channels:
             category, symbol = self.source(uses, field(n, 'operand'))
         else:
             return
+        self.waits.add(uses.caller)
         if category == 'channel' and symbol and entry_receive(uses, n, builtin):
             self.receivers[symbol].add(uses.caller)
         if category in CHANNELS and symbol:
@@ -163,6 +192,16 @@ class Channels:
         g.problem(site, 'Go channel receive may block or observe a closed channel', 'unmodeled-boundary')
 
     def seal(self, g):
+        for at, caller, value, extras in self.launches:
+            # Scheduling is not delivery. Following an entire waiting worker
+            # would attribute later messages and shutdown to the launch site.
+            targets = [v.get('symbol') for v in (value, *extras.get('alternatives', ()))]
+            if all(targets) and not self.waits.intersection(targets):
+                emit(g, at, caller, 'invoke', value, **extras)
+            else:
+                for target in targets:
+                    if target:
+                        g.depend(caller, target)
         for site, symbol in self.sends:
             proof = {}
             summary = 'Go channel send does not establish receipt or completion'

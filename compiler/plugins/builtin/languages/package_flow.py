@@ -165,8 +165,13 @@ class Transfers:
             # Multiple assignments to this binding supply one use. Nested
             # calls such as f()() can share all visible source coordinates.
             fingerprint = cst_fingerprint(n)
-            extras = dict(alternatives=choices) if choices else {}
-            self.send(at, role, value, expressionHash=fingerprint, **extras)
+            extras = dict(expressionHash=fingerprint)
+            if choices:
+                extras['alternatives'] = choices
+            if not self.java and n.parent.type == 'go_statement' and role == 'invoke':
+                self.fields.go.channels.launches.append((at, self.caller, value, extras))
+            else:
+                self.send(at, role, value, **extras)
 
         operation = self.fields.invoke(n, obj, method)
         if declared:
