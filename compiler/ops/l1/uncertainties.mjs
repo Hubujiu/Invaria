@@ -175,7 +175,7 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
       u.entities = unique([...u.entities,...model.entities.map(e=>e.id)])
     }
   }
-  extendReview(model,facts,context,store)
+  extendReview(model,facts,{...context,databaseEntities},store)
 })
 
 export const paths = eachBuild('l1.computePaths',({model}) => {

@@ -29,11 +29,47 @@ function openOperation(facts,u) {
       ['may-call','unknown-effect'].includes(u.subject.effectBound) && flow?.role!=='receiver') return 'call'
 }
 
+// Module membership alone does not make an in-memory value visible to an
+// unrelated runtime. Scope this fallback to the binding, its public entries
+// and owner code that can actually reach it. A shared resource, missing
+// runtime information or a concrete cross-runtime edge stays in review.
+function entryVisibility(facts,{home,symbols,byBinding,databaseEntities},sites) {
+  const runtime = new Map(facts.files.filter(f=>f.language).map(f=>[f.file,
+    f.runtimeGroup ? 'group:'+f.runtimeGroup : f.language]))
+  const visible = new Map(), entries = new Map()
+  for (const e of byBinding.values()) {
+    const binding = symbols.get(e.binding)
+    const groups = new Set([runtime.get(binding.file)])
+    const shared = binding.kind==='resource' || databaseEntities.has(e.id)
+    for (const id of e.targets) {
+      groups.add(runtime.get(symbols.get(id)?.file))
+      if (!id) continue
+      if (!entries.has(id)) entries.set(id,[])
+      entries.get(id).push(e.id)
+    }
+    visible.set(e.id,{owner:e.owner,groups,shared})
+  }
+  function observe(symbol,entity) {
+    const site = sites.get(symbol)
+    if (site && !pending(site)) return
+    const file = site?.site.file ?? symbols.get(symbol)?.file
+    const {owner,groups} = visible.get(entity)
+    if (home.get(file)===owner) groups.add(runtime.get(file))
+  }
+  function contact({from,to}) {
+    for (const id of entries.get(to) ?? []) observe(from,id)
+  }
+  function includes(file,entity) {
+    const group = runtime.get(file), {groups,shared} = visible.get(entity)
+    return shared || !group || groups.has(undefined) || groups.has(group)
+  }
+  return {runtime,observe,contact,includes}
+}
+
 // Intersect the authorizations of public entries reaching each open site.
 // Traversal stops at an owner boundary just as it does for entry witnesses.
 // A cycle can remove authorities but cannot add them back.
-function openEntries(open,edges,sites,context) {
-  if (!open.size) return
+function openEntries(open,edges,sites,context,visibility) {
   const {home,symbols,byBinding} = context
   const affected = new Set([...open.keys()].map(u=>u.module))
   const owners = group([...byBinding.values()].filter(e=>affected.has(e.owner)),e=>e.owner)
@@ -59,24 +95,29 @@ function openEntries(open,edges,sites,context) {
     for (const [entry,permissions] of grants) visit(entry,permissions)
   }
   for (const from of queue) for (const e of outgoing.get(from) ?? []) visit(e.to,allowed.get(from))
-  function mark(u,kind,permissions) {
+  function mark(u,kind,permissions,file) {
     if (!permissions) return
     const siblings = (owners.get(u.module) ?? []).filter(e=>!permissions.has(e.id) &&
+      visibility.includes(file,e.id) &&
       (kind==='call' || symbols.get(e.binding)?.location?.kind===kind)).map(e=>e.id)
     const extra = siblings.filter(id=>!u.entities.includes(id))
     if (extra.length) u.entryScopeOnly = unique([...(u.entryScopeOnly ?? []),...extra])
     protect(u,siblings)
   }
-  for (const [u,kind] of open) mark(u,kind,allowed.get(u.id))
+  for (const [u,kind] of open) mark(u,kind,allowed.get(u.id),u.site.file)
   // If a reviewed choice cut the last route to a gap, the rule now holds
   // under that choice. Preserve its ID as a premise of the static answer.
   const decisions = [...sites.values()].filter(u=>!pending(u) && !open.has(u))
   if (!decisions.length) return
   const callers = group([...local,...decisions.map(u=>({from:u.enclosing,to:u.id}))],e=>e.to)
-  for (const [kind,items] of group(open.keys(),u=>open.get(u))) {
+  // A decision may close a remote callback. Its premise depends on the
+  // runtime of the gap, which can differ from the decision's own site.
+  const gaps = group(open.keys(),u=>JSON.stringify([open.get(u),visibility.runtime.get(u.site.file)]))
+  for (const items of gaps.values()) {
+    const [gap] = items
     const reached = new Set(items.map(u=>u.id))
     for (const to of reached) for (const e of callers.get(to) ?? []) reached.add(e.from)
-    for (const u of decisions) if (reached.has(u.id)) mark(u,kind,allowed.get(u.enclosing))
+    for (const u of decisions) if (reached.has(u.id)) mark(u,open.get(gap),allowed.get(u.enclosing),gap.site.file)
   }
 }
 
@@ -160,10 +201,16 @@ export function extendReview(model,facts,context,store) {
   }
   if (!sites.size) return
   const edges = [...model.calls,...links]
+  const visibility = open.size && byBinding.size>1 && entryVisibility(facts,context,sites)
+  if (visibility) {
+    for (const edge of edges) visibility.contact(edge)
+    for (const ref of facts.references) visibility.contact(ref)
+  }
   if (seeds.length) {
     const reached = new Map(), transfer = new Set()
     let filter
     for (const {symbol,entity} of store.upstream(edges,seeds)) {
+      if (visibility && entity!==parameter) visibility.observe(symbol,entity)
       if (!sites.has(symbol)) continue
       if (entity===parameter) { transfer.add(symbol); continue }
       if (!reached.has(symbol)) reached.set(symbol,[])
@@ -177,5 +224,5 @@ export function extendReview(model,facts,context,store) {
       protect(u,transfer.has(id) ? filter(u,extra) : extra)
     }
   }
-  openEntries(open,edges,sites,context)
+  if (visibility) openEntries(open,edges,sites,context,visibility)
 }

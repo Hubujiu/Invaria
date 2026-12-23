@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { bus } from '../commands/index.mjs'
+import { validateManifest } from '../core/schema.mjs'
 import { fixture } from './helpers.mjs'
 
 const file = 'src/core.ts', main = 'src/api.ts'
@@ -272,3 +273,92 @@ test('a repeated wide dispatch visits protected candidates beyond the preview',r
   assert.equal((await ask('effects',{start})).total,0)
   await full()
 }))
+
+const entry = 'src/entry.py', native = 'src/port.c', bridge = 'src/link.py'
+const entity = (binding,name)=>({owner:'core',binding,public:[name]})
+const domains = entities=>({modules:policy.modules,entities})
+const python = 'main = {}\ndef Start(cb): cb()\n'
+const library = `int Rows[1]={0},Other[1]={0};
+int Save(int n){ Rows[0]=n; return n; }
+int Send(int n){ return Save(n); }
+int Separate(int n){ Other[0]=n; return n; }
+`
+const foreign = `import ctypes as ffi
+lib = ffi.CDLL("./libport.so")
+send = lib.Send
+send.argtypes = (ffi.c_int32,)
+send.restype = ffi.c_int32
+def Bridge(n): return send(n)
+`
+
+test('a shared module supplies no foreign runtime bridge, but a linked ABI reaches its exact resource',run({
+  'invaria.json':domains({primary:entity(entry+'#main','Start'),records:entity(native+'#Rows','Save'),
+    unrelated:entity(native+'#Other','Separate')}),
+  [entry]:python,[native]:library
+},async({model,put,ask,full})=>{
+  const start = entry+'#Start', initial = await model(), u = site(initial,start)
+  assert.equal(initial.verdict,'pass')
+  assert.equal(u.action,'warn')
+  assert.equal(u.truth,'unknown')
+  assert.deepEqual(u.entities,[])
+  assert.equal(initial.entities.find(e=>e.id==='primary').proofs[0].truth,'unknown')
+  assert.equal((await ask('facts')).facts.files.some(f=>Object.hasOwn(f,'runtimeGroup')),false)
+  put({[bridge]:foreign})
+  await ask('sync')
+  const linked = await model()
+  assert(linked.calls.some(c=>c.from===bridge+'#Bridge' && c.to===native+'#Send' && c.via.domain==='abi'))
+  protectedSite(site(linked,start),['records'])
+  assert.deepEqual(outcome(rule(linked,'records')),['unknown','unknown'])
+  assert.deepEqual(outcome(rule(linked,'unrelated')),['true','true'])
+  assert(!linked.calls.some(c=>c.from===start))
+  assert.equal((await ask('effects',{start,view:'possible'})).total,0)
+  await full()
+  put({[bridge]:null})
+  await ask('sync')
+  assert.deepEqual(await model(),initial)
+}))
+
+test('an explicit shared runtime preserves open call risk across language plugins',run({
+  'invaria.json':domains({primary:entity('src/Api.java#Main','Start'),records:entity('src/Data.kt#Rows','Save'),
+    queue:entity('src/Log.scala#More','Append'),other:entity(entry+'#extra','Other')}),
+  'src/Api.java':`package app;
+public class Api {
+  public static int[] Main = {0};
+  public static void Start(Runnable callback){ callback.run(); }
+}`,
+  'src/Data.kt':'package data\nval Rows = intArrayOf(0)\nfun Save(n: Int){Rows[0] = n}',
+  'src/Log.scala':'package log\nobject Entries { val More = Array(0); def Append(n: Int): Unit = {More(0)=n} }',
+  [entry]:'extra={}\ndef Other(): extra.clear()'
+},async({model,ask,full})=>{
+  const {facts} = await ask('facts')
+  const grouped = facts.files.filter(f=>f.runtimeGroup==='jvm')
+  assert.equal(grouped.length,3)
+  assert.equal(new Set(grouped.map(f=>f.language)).size,3)
+  const start = 'src/Api.java#Start'
+  protectedSite(site(await model(),start),['queue','records'])
+  assert.equal((await ask('effects',{start,view:'possible'})).total,0)
+  await full()
+}))
+
+test('one language plugin can cover several extensions, and external storage remains shared',run({
+  'invaria.json':domains({primary:entity(file+'#main','Start'),records:entity('src/port.js#rows','Save'),
+    table:entity('src/schema.sql#notes','Append'),other:entity(entry+'#extra','Other')}),
+  [file]:'export const main=new Map(); export function Start(cb){cb()}',
+  'src/port.js':'export const rows=new Map(); export function Save(){rows.clear()}',
+  'src/schema.sql':'CREATE TABLE notes(id INTEGER);',
+  [entry]:'extra={}\ndef Other(): extra.clear()\ndef Append(): pass'
+},async({model,ask,full})=>{
+  const m = await model()
+  protectedSite(site(m,file+'#Start'),['records','table'])
+  assert.equal((await ask('effects',{start:'Start',view:'possible'})).total,0)
+  assert(!m.diagnostics.some(d=>d.rule==='OWNER_WRITE' || d.rule==='ENTRY_SCOPE'))
+  await full()
+}))
+
+test('a language runtime group is optional and distinct from the plugin command',()=>{
+  const manifest = {kind:'language',id:'lang-group',version:'1',extensions:['.group'],runtime:'node'}
+  assert.equal(validateManifest(manifest).runtimeGroup,undefined)
+  assert.equal(validateManifest({...manifest,runtimeGroup:'example-runtime'}).runtime,'node')
+  for (const update of [{runtimeGroup:''},{runtimeGroup:'bad id'},{kind:'framework',runtimeGroup:'runtime'}])
+    assert.throws(()=>validateManifest({...manifest,...update}),{code:'PLUGIN_CONTRACT'})
+})
