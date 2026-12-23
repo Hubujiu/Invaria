@@ -106,6 +106,7 @@ const flow = object({
     [...Object.keys(point),'from','method','object'])),maxItems:16},pathUseCount:integer,
   paths:{...list(object({target:string,relation:evaluatedPath},['target','relation'])),maxItems:384,uniqueItems:true},
   parameter:object({owner:string,index:transferFields.index,resourceKind},['owner','index']),unboundInputs:{const:true},
+  argumentOrigins:{...list(string),uniqueItems:true,minItems:1,maxItems:128},
   inputGaps,inputGapCount:integer,
   effects:{...list(object({kind:choice('read','write'),target:string,method:string},['kind','target','method'])),maxItems:128},
   targets:{...list(string),uniqueItems:true,maxItems:64},

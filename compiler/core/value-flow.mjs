@@ -272,6 +272,10 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     const pathInputs = roles?.inputs?.(value,operation)
     const queue = [value,...(alternatives ?? [])], receivers = new Set()
     const visited = new Set(queue.map(v=>stable(v))), targets = new Set(), origins = new Set(), steps = [], evidence = []
+    // Passing a value to this helper does not make the rest of that
+    // caller's dependencies reachable from every other invocation. Keep
+    // the caller fingerprint, and preserve any independent origin role.
+    const callersOnly = new Set()
     let truncated = false, declared = false, delayed = false, awaited = false
     // Each parameter must retain its incoming value. Conditional inputs
     // apply only on the matching hypothetical dispatch, never a static edge.
@@ -465,7 +469,8 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
           else { visited.add(key); queue.push(next) }
         }
         check?.edge(current,row,key)
-        origins.add(from)
+        if (kind==='argument') callersOnly.add(from)
+        else origins.add(from)
         if (steps.length<64) steps.push({...siteOf(row),kind,from,...(to && {to}),
           ...(parameter && conditional.has(row) && {conditional:true}),
           ...(parameter && value.owner && {sourceIndex:value.index}),
@@ -499,10 +504,11 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       return
     }
     for (const gap of gaps) {
-      origins.add(gap.from)
+      if (gap.kind==='argument' || gap.kind==='source') callersOnly.add(gap.from)
+      else origins.add(gap.from)
       origins.add(gap.owner)
     }
-    const ids = unique(targets), providers = unique(origins)
+    const ids = unique(targets), providers = unique([...origins,...callersOnly])
     // The dependency graph can only visit providers included in the stored
     // evidence. An omitted provider may itself import a changed helper.
     const proof = digest([value,role,...(alternatives ? [alternatives] : []),
@@ -561,6 +567,13 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       result.digest = digest([proof,effects])
     }
     if (result.unboundInputs) result.digest = digest([result.digest,'unbound-inputs'])
+    if (result.parameter && !result.truncated) {
+      const upstream = providers.filter(id=>!origins.has(id) && !targets.has(id))
+      if (upstream.length) {
+        result.argumentOrigins = upstream
+        result.digest = digest([result.digest,'argument-origins',upstream])
+      }
+    }
     if (absent) negative.add(result)
     cached.set(cacheKey,result)
     return result

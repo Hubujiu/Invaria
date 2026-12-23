@@ -17,11 +17,17 @@ function namedLink(u) {
 
 // Follow the IDs in the static evidence, including alternatives outside the
 // bounded preview. Do not follow businessTargets or any supplemental facts.
-export function issueInputs(u,facts) {
+export function issueInputs(u,facts,upstream) {
   const {flow,symbolHints} = u.evidence
+  let origins = flow?.origins ?? []
+  if (upstream && flow?.argumentOrigins) {
+    const supplied = new Set(flow.argumentOrigins)
+    for (const id of supplied) upstream.add(id)
+    origins = origins.filter(id=>!supplied.has(id))
+  }
   return [
     ...staticCandidates(facts,u),...(symbolHints ?? []).map(h=>h.symbolId),
-    ...(flow?.origins ?? []),...(flow?.targets ?? []),
+    ...origins,...(flow?.targets ?? []),
     u.subject.receiverSymbol,...(u.providerSymbols ?? []),...(u.evaluationProviders ?? []),
     ...[u.subject.viaModule,...(u.providerWrites ?? []),...(u.providerModules ?? [])].filter(Boolean).map(moduleId),
     ...(u.storageUses ?? []).flatMap(h=>[h.from,h.storage])
@@ -119,11 +125,11 @@ function index(facts,lexical,direct,hashes) {
       }
     }
     if (s) for (const input of resourceInputs(s)) targets.add(input)
-    const hints = []
+    const hints = [], upstream = new Set()
     const dependencies = present ? direct(id,file) : undefined
     for (const raw of issues.get(id) ?? []) {
       const u = namedLink(raw)
-      const inputs = issueInputs(u,facts)
+      const inputs = issueInputs(u,facts,upstream)
       if (!inputs.length && !u.evidence.flow) continue
       for (const input of inputs) targets.add(input)
       if (u!==raw && exported(u.subject.targetSymbol)) targets.add(exported(u.subject.targetSymbol))
@@ -143,14 +149,23 @@ function index(facts,lexical,direct,hashes) {
     const local = digest([present,s?.kind,s?.signature,s?.table,s?.database,sha,
       bindings,linked,hints,header,...resourceEvidence(s,symbols)])
     const row = {targets:[...targets].sort(),local,active:!!(targets.size || hints.length || header?.length),dependencies}
+    if (upstream.size) row.upstream = unique(upstream)
     nodes.set(key,row)
     return row
   }
   const seal = componentDigests(node)
+  // A review of the parameter itself (or of a cited definition) depends
+  // on all its supplying contexts. Walking through a callee still seals
+  // every supplier's own syntax, imports, slots, steps and callback targets
+  // in the flow digest, without following unrelated callers backwards.
+  function atRoot(id) {
+    const {upstream} = node(id)
+    return upstream ? digest([seal(id),upstream.map(from=>[from,seal(from)])]) : seal(id)
+  }
   return (roots,files)=>{
     const extra = []
     for (const scope of unique(roots)) {
-      if (node(scope).active) extra.push([scope,seal(scope)])
+      if (node(scope).active) extra.push([scope,atRoot(scope)])
     }
     // Citing the whole file includes the imports used inside its individual
     // declarations. Restrict named evidence to that symbol's own dependencies.
@@ -158,7 +173,7 @@ function index(facts,lexical,direct,hashes) {
       if (!fileInputs.has(file)) {
         byFile ??= group(symbols.values(),s=>s.file)
         const active = (byFile.get(file) ?? []).filter(({id})=>node(id).dependencies || node(id).active)
-        fileInputs.set(file,active.length ? digest(active.map(({id})=>[id,seal(id)])) : undefined)
+        fileInputs.set(file,active.length ? digest(active.map(({id})=>[id,atRoot(id)])) : undefined)
       }
       if (fileInputs.get(file)) extra.push([file,fileInputs.get(file)])
     }
