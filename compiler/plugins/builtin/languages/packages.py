@@ -331,7 +331,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             if not java:
                 uses.go.state.declare(uses, block, text(key), n, val)
                 uses.go.local_declaration(uses, block, text(key), n, val)
-            scope.bind(text(key), Binding(block, n.end_byte, value, source, method, receiver_alias, origin, anonymous))
+            scope.bind(text(key), Binding(block, n.end_byte, value, source, method, receiver_alias, origin, anonymous,
+                                          flow.alternatives(val)))
 
     def declared_method(n, obj, method):
         # A receiver declaration is a candidate, not a static invocation.
@@ -359,8 +360,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         launch = not java and n.parent.type == 'go_statement'
         if launch and not declared:
             declared = flow.static_target(n, obj, method)
-        operation = flow.invoke(n, at, obj, method, declared)
-        at = {**at, 'from':caller}
+        operation, fingerprint = flow.invoke(n, at, obj, method, declared)
+        at = {**at, 'from':caller, **(dict(expressionHash=fingerprint) if fingerprint else {})}
         if launch:
             # Evaluation of arguments belongs to the caller, execution of
             # the outer invocation belongs to a separately scheduled task.
@@ -497,7 +498,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
                     val = values[i] if i < len(values) else None
                     scope.replace(text(name), n, row, Binding(row.block, n.end_byte, value=flow.assigned(val),
                                   method=row.method, receiver_alias=bool(uses.receiver(val)), origin=uses.alias(val),
-                                  anonymous=uses.anonymous_object(val)))
+                                  anonymous=uses.anonymous_object(val), alternatives=flow.alternatives(val)))
         elif n.type == 'type_conversion_expression' and not java:
             flow.indexed_conversion(n,at)
         elif n.type == 'return_statement' and n.named_child_count == 1:

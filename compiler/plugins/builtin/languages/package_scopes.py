@@ -67,6 +67,8 @@ class Binding(NamedTuple):
     receiver_alias: bool = False
     origin: Origin | None = None
     anonymous: object | None = None
+    alternatives: tuple | None = ()
+    declaration: object | None = None
 
 
 def literal_symbol(g, file, n, owner, number):
@@ -96,6 +98,7 @@ class Scope:
         self.fn, self.caller, self.parent, self.java = fn, caller, parent, java
         self.body = field(fn, 'body')
         self.locals, self.closures, self.results = defaultdict(list), {}, []
+        self.joins = {}
         self.changed = parent.changed if parent else possible_rebindings(self.body, java)
         if parent:
             self.instance, self.owner = parent.instance, parent.owner
@@ -113,7 +116,14 @@ class Scope:
             if origin:
                 origin = origin._replace(value=unstable(origin.value),
                                          alternatives=tuple(map(unstable, origin.alternatives)))
-            row = row._replace(value=unstable(row.value), origin=origin)
+            choices = row.alternatives
+            value = unstable(row.value)
+            if choices:
+                choices = ()
+                for other in map(unstable, row.alternatives):
+                    if other != value and other not in choices:
+                        choices += (other,)
+            row = row._replace(value=value, origin=origin, alternatives=choices)
         self.locals[name].append(row)
 
     def lookup(self, name, node):
@@ -134,28 +144,56 @@ class Scope:
             outer = outer.parent
         return False
 
+    def merge(self, old, new, end):
+        # A receiver no longer has a single direct origin. Keep resource
+        # alternatives on Origin and callable alternatives on the binding.
+        previous = old if old.value or old.origin or old.receiver_alias or old is self.instance else new
+        origin = previous.origin
+        if not origin and previous.value and (shape := self.uses.shared_type(previous.value)):
+            origin = Origin(previous.value, shape)
+        choices = previous.alternatives
+        if origin:
+            origin = origin.merge(new.origin)
+        elif choices is None or new.alternatives is None:
+            choices = None
+        else:
+            for value in (new.value, *new.alternatives):
+                if value and value != previous.value and value not in choices:
+                    if len(choices) == 15:
+                        choices = None  # No partial set presented as an entire dispatch.
+                        break
+                    choices += (value,)
+        return previous._replace(offset=end, shape=None, origin=origin, alternatives=choices,
+                                 receiver_alias=previous is self.instance or previous.receiver_alias)
+
     def replace(self, name, n, old, new):
         """A branch-local assignment only dominates the rest of its own arm."""
-        if not self.java:
-            branch = n.parent
-            while branch and branch != old.block and branch != self.body:
-                if branch.type in ('if_statement', 'for_statement', 'expression_case', 'type_case',
-                                   'communication_case', 'default_case'):
-                    block = n.parent
-                    while block != branch and block.type != 'block':
-                        block = block.parent
-                    self.bind(name, new._replace(block=block))
-                    # Beyond the arm the old source may survive. A receiver
-                    # binding loses the right to claim a direct operation.
-                    previous = old if old.value or old.origin or old.receiver_alias or old is self.instance else new
-                    origin = previous.origin
-                    if not origin and previous.value and (shape := self.uses.shared_type(previous.value)):
-                        origin = Origin(previous.value, shape)
-                    new = previous._replace(offset=block.end_byte, shape=None,
-                                            origin=origin.merge(new.origin) if origin else None,
-                                            receiver_alias=previous is self.instance or previous.receiver_alias)
+        # A preceding assignment may be visible only in this arm. A local
+        # declared here must never update an outer name after the branch.
+        declaration = old.declaration or old.block
+        new = new._replace(declaration=declaration)
+        child, branch = n, n.parent
+        while branch and branch != self.body and branch != declaration:
+            conditional = (branch.type == 'if_statement' and child in
+                           (field(branch, 'consequence'), field(branch, 'alternative')))
+            loop = branch.type in ('for_statement', 'while_statement', 'enhanced_for_statement',
+                                   'do_statement') and child == field(branch, 'body')
+            if conditional or loop:
+                # Delay the join until after the whole conditional. Otherwise
+                # the first arm would supply a value inside its sibling.
+                incoming = self.lookup(name, branch)
+                if not incoming:
                     break
-                branch = branch.parent
+                self.bind(name, new._replace(block=child))
+                key = name, branch
+                new = self.merge(self.joins.get(key, incoming), new, branch.end_byte)
+                self.joins[key] = new
+            elif not self.java and branch.type in ('for_statement', 'expression_case', 'type_case',
+                                                    'communication_case', 'default_case'):
+                self.bind(name, new._replace(block=branch))
+                new = self.merge(old, new, branch.end_byte)
+                break
+            child, branch = branch, branch.parent
         self.bind(name, new)
 
     def nodes(self):

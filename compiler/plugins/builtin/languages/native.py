@@ -61,8 +61,11 @@ def parse(data, profile):
             subject.update(targetSymbol=target,kind='symbol' if kind=='callback-escape' else 'access',effectBound='may-escape')
         if kind == 'conditional-inactive':
             subject = dict(kind='range',effectBound='unknown-effect')
+        reason = dict(code=kind.replace('-','_').upper(), summary=summary)
+        if 'expressionHash' in row:
+            reason['expressionHash'] = row['expressionHash']
         by_file[row['file']]['uncertainties'].append(dict(site=site(row),kind=kind,enclosing=enclosing(row),
-            subject=subject, reason=dict(code=kind.replace('-','_').upper(), summary=summary), evidence=evidence))
+            subject=subject, reason=reason, evidence=evidence))
 
     for field in ('symbols','imports','calls','accesses','references','skipped','anchors'):
         for row in graph.get(field,[]):

@@ -1,4 +1,5 @@
 """Package-local variable and function-value transfers for the CST front ends."""
+from graph import cst_fingerprint
 from syntax import text, first, field
 
 
@@ -136,6 +137,11 @@ class Transfers:
     def send(self, at, kind, value, **extra):
         emit(self.g, at, self.caller, kind, value, **extra)
 
+    def alternatives(self, source):
+        name = unwrap(source)
+        local = self.local(text(name), name) if name and name.type == 'identifier' else None
+        return local.alternatives if local else ()
+
     def static_target(self, n, obj, method):
         shadowed = self.fields.bound_root(obj, n) if obj else self.local(method, n)
         if shadowed:
@@ -149,41 +155,60 @@ class Transfers:
         return raw['target']
 
     def invoke(self, n, at, obj, method, declared):
+        fingerprint = None
+
+        def dispatch(role, value, source=None):
+            nonlocal fingerprint
+            choices = self.alternatives(source)
+            if not value or choices is None:
+                return
+            # Multiple assignments to this binding supply one use. Nested
+            # calls such as f()() can share all visible source coordinates.
+            fingerprint = cst_fingerprint(n)
+            extras = dict(alternatives=choices) if choices else {}
+            self.send(at, role, value, expressionHash=fingerprint, **extras)
+
         operation = self.fields.invoke(n, obj, method)
         if declared:
-            self.send(at, 'invoke', dict(symbol=declared, declared=True))
+            dispatch('invoke', dict(symbol=declared, declared=True))
         elif self.java:
             target = self.local(text(obj), n) if obj else None
             value = self.value(obj) if obj else None
             if target and target.method == method:
-                self.send(at, 'invoke', target.value)
+                dispatch('invoke', target.value, obj)
             elif value and self.fields.callables.get(value.get('registry')) == method:
-                self.send(at, 'invoke', value)
+                dispatch('invoke', value, obj)
             elif target and not operation:
-                self.send(at, 'receiver', target.value)
+                dispatch('receiver', target.value, obj)
         else:
             callee = unwrap(field(n, 'function'))
             value = self.value(callee)
             if value and (not value.get('symbol') or callee in self.closures or
                           callee.type == 'identifier' and self.local(text(callee), n)):
-                self.send(at, 'invoke', value)
+                dispatch('invoke', value, callee)
             if obj and not operation and not value:
-                self.send(at, 'receiver', self.value(obj))
+                dispatch('receiver', self.value(obj), obj)
         target = None if not self.java and n.parent.type == 'go_statement' else self.static_target(n, obj, method)
         fields = dict(to=target) if target else dict(to=declared, declared=True) if declared else {}
         arguments = [c for c in field(n, 'arguments').named_children if 'comment' not in c.type]
         for index, arg in enumerate(arguments):
             value = self.value(arg)
+            choices = self.alternatives(arg)
+            if choices is None:
+                continue
             self.send(at, 'argument', value, index=index, **fields)
+            for other in choices:
+                self.send(at, 'argument', other, index=index, **fields)
             if value and (origin := self.fields.operand(arg)):
                 for other in origin.alternatives:
                     if not other.get('literal'):
                         self.send(at, 'argument', other, index=index, **fields)
-        return operation
+        return operation, fingerprint
 
     def assigned(self, n):
         value = self.value(n)
-        if value and (self.g.ids.get(value.get('symbol'), {}).get('kind') == 'function' or self.fields.shared_type(value)):
+        if value and (value.get('owner') or self.g.ids.get(value.get('symbol'), {}).get('kind') == 'function' or
+                      self.fields.shared_type(value)):
             return value
 
     def assignment(self, n, at):
