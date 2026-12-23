@@ -42,6 +42,9 @@ export function argumentIndex(p,g,selected=pending) {
       captures.get(inner.id).set(parameterKey(owner.id,flow.parameter.index),owner.id)
     }
     for (const step of flow.steps) {
+      // The return of a factory was substituted into this operand already.
+      // Its call must never bind a parameter of the consuming operation.
+      if (step.viaResult) continue
       const keyOfCall = callSite(step)
       const id = step.conditional && dispatch.get(keyOfCall)
       if (step.conditional && !id && !(suspended.has(keyOfCall) && !dispatch.has(keyOfCall))) continue

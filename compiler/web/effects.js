@@ -37,6 +37,7 @@ function transferSite(step) {
   const slot = Number.isInteger(step.index) ? '第 '+(step.index+1)+' 个参数' : step.index
   const selected = typeof step.selected==='boolean' ? (step.selected?'键已匹配':'键未确定') : null
   return el('div','wrap',tag(labels[step.kind] ?? step.kind),slot && el('small','mono',slot),
+    step.viaResult && el('small','','同一调用的返回来源'),
     selected && el('small','',selected),siteLink(step,false,true))
 }
 function inputEvidence(id,site) {

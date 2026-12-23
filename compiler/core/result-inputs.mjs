@@ -1,0 +1,85 @@
+import {bySite,digest,siteOf,unique} from './util.mjs'
+
+// A result known to be constructed from one formal can describe an
+// operand at one invocation. Pull that invocation's actual back into the
+// original caller. Other invocations of the factory are not its inputs.
+// No step created here is executable or a decision about the operand.
+export function resultInputs({calls,parameters,results,symbols,linkedArguments,signature,resolve,
+  point,slot,pathKind,follow}) {
+  let actuals,ordinal
+  function index() {
+    actuals=new Map()
+    for (const entries of parameters.values()) for (const row of entries) {
+      if (!linkedArguments.has(row)) continue
+      const key=point(row)
+      if (!actuals.has(key)) actuals.set(key,[])
+      actuals.get(key).push(row)
+    }
+    // Stable through whitespace and movement of the lexical function.
+    ordinal=new Map()
+    const counts=new Map()
+    for (const edge of [...calls.values()].flat().sort(bySite)) {
+      const key=slot(edge.from,edge.to), n=counts.get(key) ?? 0
+      counts.set(key,n+1)
+      ordinal.set(edge,n)
+    }
+  }
+  return row=>{
+    const at=row.producerSite ?? row.operation.argumentSite
+    if (!at || !row.operation.resourceKind || !row.value.result || row.sourceGuards || row.alternatives) return
+    const owner=resolve(row.value.result,row.value.imported)
+    if (!results.get(owner)?.some(r=>r.singleReturn)) return
+    const anchor=row.operation.argumentSite
+    const direct=anchor && point({...anchor,from:row.from}), selected=point({...at,from:row.from})
+    const targets=calls.get(selected)
+    if (direct && direct!==selected && calls.get(direct)?.some(c=>c.to===owner) ||
+        targets?.length!==1 || targets[0].to!==owner) {
+      const flow=follow(row.value,'receiver',row.operation)
+      const gap={...siteOf(anchor ?? at),from:row.from,owner,kind:'result'}
+      return {...flow,inputGaps:[gap,...(flow.inputGaps ?? [])].slice(0,16),
+        inputGapCount:1+(flow.inputGapCount ?? 0),...(flow.targets.length && {unboundInputs:true}),
+        digest:digest([flow.digest,'missing-producer',owner,signature(row.from)])}
+    }
+    if (!actuals) index()
+    const steps=[],providers=new Set(),stamp=[]
+    function project(value,from,at) {
+      const to=resolve(value.result,value.imported)
+      const edges=calls.get(point({...at,from})), callee=symbols.get(to)
+      if (value.awaited || callee?.kind!=='function' || callee.execution || edges?.length!==1 ||
+          edges[0].to!==to || providers.has(to) || providers.size>=12) return
+      const [call]=edges, returned=results.get(to)
+      if (returned?.length!==1) return
+      const [result]=returned
+      if (!result.singleReturn || result.sourceGuards || result.guards || result.value.awaited) return
+      providers.add(to)
+      const output=result.value
+      steps.push({...siteOf(result),kind:'result',from:to,viaResult:true,
+        source:output.result ? resolve(output.result,output.imported) : output.owner})
+      const formal=output.result ? project(output,to,result.producerSite ?? result) : output
+      if (!formal?.stable || formal.owner!==to) return
+      if (parameters.get(slot(to,formal.index))?.some(r=>r.kind==='default')) return
+      const inputs=actuals.get(point(call))?.filter(arg=>arg.to===to &&
+        (arg.index===formal.index || formal.keyword && arg.index===formal.keyword))
+      if (inputs?.length!==1) return
+      const [arg]=inputs, source=arg.value
+      if (arg.guards || arg.sourceGuards || arg.declared || source.awaited || source.pathOnly) return
+      const id=resolve(source.symbol ?? source.owner,source.imported)
+      if (!symbols.has(id) || !source.symbol && !(source.stable && source.owner===from)) return
+      const resourceKind=pathKind(value.resourceKind,pathKind(formal.resourceKind,source.resourceKind))
+      steps.push({...siteOf(call),kind:'argument',from,to,index:arg.index,source:id,viaResult:true,
+        ...(source.owner && {sourceIndex:source.index}),...(resourceKind && {resourceKind})})
+      stamp.push([from,to,ordinal.get(call),output,formal.index,arg.index,source,id])
+      return resourceKind ? {...source,resourceKind} : source
+    }
+    const value=project(row.value,row.from,at)
+    // Only a witnessed path construction licenses this substitution.
+    // A general return of an opaque value still needs the ordinary union.
+    if (!value?.resourceKind) return
+    const flow=follow(value,'receiver',row.operation)
+    const extra=unique([...providers,row.from])
+    const origins=unique([...flow.origins,...extra])
+    if (origins.length>128 || flow.truncated || steps.length+flow.steps.length>64) return
+    return {...flow,steps:[...steps,...flow.steps],origins,
+      digest:digest([flow.digest,'projected-result',stamp,extra.map(signature)])}
+  }
+}

@@ -6,6 +6,7 @@ import { guardDispatch } from './dispatch.mjs'
 import { memberLineage, instanceInputs } from './lineage.mjs'
 import { projectedWrites } from './import-writes.mjs'
 import { inputCoverage } from './input-coverage.mjs'
+import { resultInputs } from './result-inputs.mjs'
 import { defaultInputs } from './default-inputs.mjs'
 
 // A value graph and a call graph answer different questions. A function
@@ -19,7 +20,7 @@ const push = (index,key,value)=>{
   if (!index.has(key)) index.set(key,[])
   index.get(key).push(value)
 }
-const identity = ({file,line,column,end,expressionHash,...record})=>record
+const identity = ({file,line,column,end,expressionHash,producerSite,...record})=>record
 const sourceId = value=>value.symbol ?? value.registry ?? value.result ?? value.owner
 // A path constructed relative to a directory does not identify a single
 // file in that directory. Preserve the weaker identity through all hops.
@@ -525,8 +526,10 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       u.evidence.inputGapDigest = flow.digest
     } else if (flow) u.evidence.flow = flow
   }
+  const project=resultInputs({calls,parameters,results,symbols,linkedArguments,signature,resolve,point,slot,pathKind,follow})
   for (const {row,plugin} of operations) {
-    observe(row,plugin,follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards))
+    const selected=project(row)
+    observe(row,plugin,selected ?? follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards))
   }
   for (const {row,plugin,flow} of invalidations?.pending ?? []) observe(row,plugin,flow)
   if (resumes) {
