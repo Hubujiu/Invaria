@@ -1,4 +1,4 @@
-import { ensure, group, unique, bySite, position, digest, hash, compare, siteOf, canonical, isObject } from './util.mjs'
+import { ensure, group, unique, bySite, position, digest, hash, compare, siteOf, canonical, stable, isObject } from './util.mjs'
 import { lineIndex, excerpt } from './snapshot.mjs'
 import { bindValueFlow } from './value-flow.mjs'
 import { bindBranches, checkBranches } from './branches.mjs'
@@ -209,7 +209,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
       slots.add(name)
     }
   }
-  const {members,operators} = guardedMembers(data.syntax,symbols,id)
+  const {members,operators,producers} = guardedMembers(data.syntax,symbols,id)
   for (const step of data.syntax?.flow ?? []) {
     index.check(step)
     const owner = symbols.get(step.from)
@@ -298,8 +298,14 @@ export function normalize(plugin, raw, index, symbols, variant) {
       }
     }
     invalid(consumes || step.expression===undefined && !step.scopeDigest,id + ': invalid consumption site')
+    // A result retains the declaration's complete guard. The receiving
+    // method can have an independent guard on the very same transfer.
+    const declarationGuards = !step.value.imported && step.kind!=='replace' && producers.get(step.value.result)
+    if (declarationGuards) invalid(step.sourceGuards && stable(step.sourceGuards)===stable(declarationGuards) &&
+      symbols.get(step.value.result)?.file===step.file,id+': incomplete producer guard')
     if (step.sourceGuards) {
       invalid((['argument','default','result','store'].includes(step.kind) && step.channel!=='iterator' ||
+        declarationGuards && !step.channel && !step.operation && ['invoke','receiver'].includes(step.kind) ||
         consumes && !step.direct || step.kind==='receiver' && step.operation?.certainty==='open') &&
         !step.alternatives && !step.value.imported &&
         symbols.get(step.value.result)?.kind==='function',id + ': invalid guarded value producer')
@@ -312,7 +318,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
     }
     const member = step.guards && (step.kind==='store' || step.kind==='argument') &&
       step.value.declared && !step.value.imported && members.get(step.value.symbol)
-    for (const list of [step.guards,step.sourceGuards]) if (list) {
+    for (const list of [step.guards,!declarationGuards && step.sourceGuards]) if (list) {
       for (const guard of list) {
         const type = symbols.get(guard.owner)
         if (guard.protocol) {

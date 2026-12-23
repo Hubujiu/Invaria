@@ -9,15 +9,17 @@ const inside = (type,s)=>type?.kind==='type' && s?.kind==='function' && s.file==
 // Only a declaration-site store establishes a type/member pair. A later
 // transfer can carry its guard but cannot invent that original declaration.
 export function guardedMembers(syntax,symbols,plugin) {
-  const members = new Map(), operators = new Set()
+  const members = new Map(), operators = new Set(), producers = new Map()
   for (const row of syntax?.flow ?? []) {
     if (row.kind!=='store' || row.imported || row.channel || !row.value.declared || row.value.imported ||
-        !row.guards?.some(g=>g.operator)) continue
+        !row.guards) continue
     const s = symbols.get(row.value.symbol), type = symbols.get(row.to)
     if (!inside(type,s) || row.file!==s.file || row.line!==s.line || row.column!==s.column || row.end!==s.end) continue
     const member = row.guards.find(g=>!g.imported && !g.protocol && !g.operator &&
       g.owner===type.id && g.members.length===1 && g.members[0]===row.key)
     if (!member) continue
+    producers.set(s.id,producers.has(s.id) ? null : row.guards)
+    if (!row.guards.some(g=>g.operator)) continue
     members.set(s.id,members.has(s.id) ? null : member)
     for (const guard of row.guards) if (guard.operator && guard.owner===type.id && !guard.imported &&
         guard.members.length===1 && guard.members[0]===row.key &&
@@ -34,7 +36,7 @@ export function guardedMembers(syntax,symbols,plugin) {
       dependencies(syntax,to).includes(from) && inputs.every(id=>sources.get(from).has(id)),
     'PLUGIN_CONTRACT',plugin+': invalid member guard dependencies')
   }
-  return {members,operators}
+  return {members,operators,producers}
 }
 
 // A binding can depend on a key from an imported constant or a provider
