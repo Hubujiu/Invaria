@@ -1,0 +1,11 @@
+{
+  "engine": "6f025f12a25cf451c75c189688b573c08654e800",
+  "inputs": "249e7ccaff7563747985e2db456ba1967a81e75ff772a7924f067c3913d4cdc1",
+  "cohort": "release",
+  "samples": [
+    ["hashicorp/golang-lru","go","simplelru/lru.go","LRU","items"],
+    ["apache/commons-collections","java","src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java","CircularFifoQueue","elements"],
+    ["sindresorhus/yocto-queue","js","index.js","Queue","#head"],
+    ["pallets-eco/cachelib","py","src/cachelib/simple.py","SimpleCache","_cache"]
+  ]
+}
