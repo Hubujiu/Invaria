@@ -83,15 +83,18 @@ export function replacements(ts,ast,{declarations,location,shape,flow,fields,def
     if (ref.targetFile && ref.target && !ref.dynamic && ref.chain.length===2 &&
         ref.chain[0].name==='prototype' && !('args' in ref.chain[1])) {
       const method = ref.chain[1].name
-      for (const operator of ['call','apply']) if (key===operator || key===undefined || key==='__proto__')
+      for (const operator of ['call','apply','bind']) if (key===operator || key===undefined || key==='__proto__')
         record(site,{symbol:ref.target,imported:true},typeof method==='string' && method.trim() ? method : undefined,operator)
     }
     const chain = ref.chain.map(e=>e.name)
     const global = !ref.target && !ref.local && !ref.module
     if (global && ref.root!=='globalThis') chain.unshift(ref.root)
     if (global && chain.length===2 && chain[0]==='Function' && chain[1]==='prototype' &&
-        (key===undefined || ['__proto__','call','apply'].includes(key)))
+        (key===undefined || ['__proto__','call','apply','bind'].includes(key)))
       return record(site,{protocol:'Function'},key==='__proto__' ? undefined : key)
+    if (global && chain.length===1 && chain[0]==='Object' &&
+        (key===undefined || key==='__proto__' || key==='defineProperty'))
+      return record(site,{protocol:'builtin:Object'},key==='__proto__' ? undefined : key)
     if (key!==undefined && key!=='__proto__' && !effects.has(key) && !array.has(key)) return
     if (global && chain.length===2 && chain[1]==='prototype' && builtins.has(chain[0]))
       return record(site,{protocol:chain[0]},key==='__proto__' ? undefined : key)

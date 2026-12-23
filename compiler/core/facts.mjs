@@ -2,6 +2,7 @@ import { ensure, group, unique, bySite, position, digest, hash, compare, siteOf,
 import { lineIndex, excerpt } from './snapshot.mjs'
 import { bindValueFlow } from './value-flow.mjs'
 import { bindBranches, checkBranches } from './branches.mjs'
+import { guardedMembers, guardDependencies } from './guard-inputs.mjs'
 import { Site, Uncertainty, Resource, validate, LanguageIR, FrameworkIR, LinkedFacts, resumptions } from './schema.mjs'
 
 const types = { language:LanguageIR, framework:FrameworkIR, linker:LinkedFacts }
@@ -208,6 +209,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
       slots.add(name)
     }
   }
+  const members = guardedMembers(data.syntax,symbols,id)
   for (const step of data.syntax?.flow ?? []) {
     index.check(step)
     const owner = symbols.get(step.from)
@@ -301,16 +303,21 @@ export function normalize(plugin, raw, index, symbols, variant) {
       invalid(['invoke','argument','store'].includes(step.kind) && (!['iterator','await'].includes(step.channel) || producer) &&
         (step.declared || step.value.declared) && !step.alternatives,id + ': only declared dispatches can be guarded')
     }
+    const member = step.guards && (step.kind==='store' || step.kind==='argument') &&
+      step.value.declared && !step.value.imported && members.get(step.value.symbol)
     for (const list of [step.guards,step.sourceGuards]) if (list) {
       for (const guard of list) {
         const type = symbols.get(guard.owner)
         if (guard.protocol) {
           invalid(!guard.operator && !guard.imported && type?.file===step.file && type.kind==='function' &&
             (step.kind==='invoke' && step.value.symbol===guard.owner ||
-              step.kind==='argument' && step.to===guard.owner),id + ': expected the callable protocol owner')
+              step.kind==='argument' && step.to===guard.owner ||
+              member && list===step.guards && step.value.symbol===guard.owner),id + ': expected the callable protocol owner')
           continue
         }
-        if (guard.operator) invalid(step.kind==='invoke' || step.kind==='argument',
+        if (guard.operator) invalid(step.kind==='invoke' || step.kind==='argument' ||
+          member && list===step.guards && !guard.imported && guard.owner===member.owner &&
+            guard.members.length===1 && guard.members[0]===member.members[0],
           id + ': expected an explicit method invocation')
         invalid(guard.imported ? guard.owner.includes('#') && !guard.owner.startsWith(step.file+'#') :
           type?.file===step.file && type.kind==='type',id + ': invalid guard owner '+guard.owner)
@@ -619,7 +626,7 @@ function bindSyntax(facts,language) {
     for (const [i,s] of stores.entries()) s.storageBasis = bases[i]
   }
   const makeDependency = ()=>dependencyDigests(facts,file=>syntax(file)?.dependencies)
-  const dependency = makeDependency()
+  const dependency = guardDependencies(facts,language,makeDependency(),lexicalTarget)
   bindValueFlow(facts,language,dependency,(step,plugin,flow)=>{
     if (step.replacement) {
       const code = 'METHOD_REPLACED'

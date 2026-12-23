@@ -7,6 +7,9 @@ import { hash } from '../../../../core/util.mjs'
 export function fingerprint(ts,source,declarations,bindings,{symbol,literal,fn,overloads},fields,deferred) {
   const scopes = {}, dependencies = {}, tokens = []
   const signatures = new WeakMap()
+  const keys = new Map()
+  for (const byMember of fields?.bindingInputs.values() ?? [])
+    for (const refs of byMember.values()) for (const node of refs) keys.set(node,undefined)
   const module = source.fileName+'#<module>'
   function visit(node,owner,slot) {
     if (ts.isJSDoc(node)) return
@@ -69,6 +72,7 @@ export function fingerprint(ts,source,declarations,bindings,{symbol,literal,fn,o
         // An imported constant need not generate a call, reference or access.
         // Track the import identity even for unresolved external packages.
         if (!target && binding?.module) target = 'import:'+binding.module+'#'+binding.imported
+        if (target && keys.has(node)) keys.set(node,target)
         if (target && target!==owner) (dependencies[owner] ??= new Set()).add(target)
         if (slot && target && target!==slot) (dependencies[slot] ??= new Set()).add(target)
       }
@@ -81,5 +85,22 @@ export function fingerprint(ts,source,declarations,bindings,{symbol,literal,fn,o
     if (field) scopes[slot] = hash(JSON.stringify([scopes[slot],field.kind,tokens.slice(start)]))
   }
   visit(source,module)
-  return {scopes,dependencies:Object.fromEntries(Object.entries(dependencies).map(([id,refs])=>[id,[...refs].sort()]))}
+  const syntax = {scopes,dependencies:Object.fromEntries(Object.entries(dependencies).map(([id,refs])=>[id,[...refs].sort()]))}
+  // Only keys read by this constructor contribute to its guarded methods.
+  // A different property or another initializer remains independent.
+  for (const [ctor,byMember] of fields?.bindingInputs ?? []) {
+    const from = declarations.get(ctor)?.id
+    if (!from || declarations.get(ctor.parent)?.kind!=='type') continue
+    for (const [name,method] of fields.methods(ctor.parent) ?? []) {
+      const id = declarations.get(method)?.id
+      if (!id || !dependencies[id]?.has(from)) continue
+      const inputs = new Set()
+      for (const member of [name,undefined]) for (const ref of byMember.get(member) ?? []) {
+        const target = keys.get(ref)
+        if (target && dependencies[from]?.has(target)) inputs.add(target)
+      }
+      if (inputs.size) (syntax.guardInputs ??= {})[id] = {from,inputs:[...inputs].sort()}
+    }
+  }
+  return syntax
 }

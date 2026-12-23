@@ -1,0 +1,60 @@
+import {componentDigests} from './component-digests.mjs'
+import {digest,ensure,unique} from './util.mjs'
+
+const dependencies = (syntax,id)=>syntax?.dependencies && Object.hasOwn(syntax.dependencies,id)
+  ? syntax.dependencies[id] : []
+const inside = (type,s)=>type?.kind==='type' && s?.kind==='function' && s.file===type.file &&
+  type.line<=s.line && type.end>=s.end && (type.line!==s.line || type.column<=s.column)
+
+// Only a declaration-site store establishes a type/member pair. A later
+// transfer can carry its guard but cannot invent that original declaration.
+export function guardedMembers(syntax,symbols,plugin) {
+  const members = new Map()
+  for (const row of syntax?.flow ?? []) {
+    if (row.kind!=='store' || row.imported || row.channel || !row.value.declared || row.value.imported ||
+        !row.guards?.some(g=>g.operator)) continue
+    const s = symbols.get(row.value.symbol), type = symbols.get(row.to)
+    if (!inside(type,s) || row.file!==s.file || row.line!==s.line || row.column!==s.column || row.end!==s.end) continue
+    const member = row.guards.find(g=>!g.imported && !g.protocol && !g.operator &&
+      g.owner===type.id && g.members.length===1 && g.members[0]===row.key)
+    if (member) members.set(s.id,members.has(s.id) ? null : member)
+  }
+  const sources = new Map()
+  for (const [to,{from,inputs}] of Object.entries(syntax?.guardInputs ?? {})) {
+    const declaration = members.get(to), source = symbols.get(from)
+    if (!sources.has(from)) sources.set(from,new Set(dependencies(syntax,from)))
+    ensure(declaration && to!==from && inside(symbols.get(declaration.owner),source) &&
+      dependencies(syntax,to).includes(from) && inputs.every(id=>sources.get(from).has(id)),
+    'PLUGIN_CONTRACT',plugin+': invalid member guard dependencies')
+  }
+  return members
+}
+
+// A binding can depend on a key from an imported constant or a provider
+// behind it. Follow only lexical dependencies of those named inputs. Do not
+// change dependency depth for ordinary declarations or traverse approvals.
+export function guardDependencies(facts,language,direct,resolve) {
+  const guards = new Map()
+  for (const {ir} of language.values())
+    for (const [id,inputs] of Object.entries(ir.syntax?.guardInputs ?? {})) guards.set(id,inputs)
+  if (!guards.size) return direct
+  const symbols = new Map(facts.symbols.map(s=>[s.id,s])), nodes = new Map(), sealed = new Map()
+  const seal = componentDigests(id=>{
+    if (!nodes.has(id)) {
+      const s = symbols.get(id), file = s?.file
+      const names = dependencies(language.get(file)?.ir.syntax,id)
+      const targets = unique(names.map(name=>resolve(facts,file,name)))
+      nodes.set(id,{targets,local:s && [s.kind,s.astDigest,s.signature,direct(id,file)]})
+    }
+    return nodes.get(id)
+  })
+  return (id,file)=>{
+    const row = guards.get(id)
+    if (!row) return direct(id,file)
+    if (!sealed.has(id)) sealed.set(id,digest([direct(id,file),row.from,row.inputs.map(name=>{
+      const target = resolve(facts,file,name)
+      return [name,target,seal(target)]
+    })]))
+    return sealed.get(id)
+  }
+}

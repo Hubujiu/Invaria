@@ -184,6 +184,11 @@ function analyze(file,{ts,program,checker},paths,options) {
         const target = declarations.get(m)?.id
         if (!target) continue
         const guards = [{owner:id,members:[key]}]
+        const bound = fields.bindings.get(d)
+        if (bound?.has(key) || bound?.has(undefined))
+          guards.push({owner:id,members:[key],operator:'bind'},
+            {owner:target,protocol:'Function',members:['bind']},
+            {owner:target,protocol:'builtin:Object',members:['defineProperty']})
         for (const base of fields.constructors.get(m) ?? []) if (typeof base==='string')
           guards.push({owner:base,imported:true,members:[key]})
         dispatch.push({...location(m),from:module,kind:'store',to:id,key,
@@ -191,7 +196,7 @@ function analyze(file,{ts,program,checker},paths,options) {
       }
     }
   }
-  for (const d of classes) if (fields.shadows.has(d) ||
+  for (const d of classes) if (fields.shadows.has(d) || fields.bindings.has(d) ||
       d.heritageClauses?.some(c=>c.token===ts.SyntaxKind.ExtendsKeyword)) {
     registerType(d)
     const parent = fields.bases.get(d)?.base

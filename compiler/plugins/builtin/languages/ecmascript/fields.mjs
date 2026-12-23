@@ -2,6 +2,7 @@ import { hash, position } from '../../../../core/util.mjs'
 import { containerType, containerOperation, operationsFor } from './collections.mjs'
 import { projectedWrites, selections } from './projections.mjs'
 import { privateRebindings } from './rebindings.mjs'
+import { methodBindings } from './method-bindings.mjs'
 
 export const privateName = name=>'private:'+name.text.slice(1)
 const wellKnown = new Set(['asyncDispose','asyncIterator','dispose','hasInstance','isConcatSpreadable',
@@ -294,11 +295,15 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
 
   // Invalidate a protocol or delegate when its field is replaced. A write
   // through an alias, descriptor or prototype can invalidate a single method.
-  const changed = new Map()
-  function replace(target,key) {
+  const changed = new Map(), methodWrites = new Map(), bindings = new Map()
+  function record(table,target,key) {
+    if (!table.has(target)) table.set(target,new Set())
+    table.get(target).add(key==='__proto__' ? undefined : key)
+  }
+  function replace(target,key,bound=false) {
     if (!target) return
-    if (!changed.has(target)) changed.set(target,new Set())
-    changed.get(target).add(key==='__proto__' ? undefined : key)
+    record(changed,target,key)
+    if (ts.isClassLike(target)) record(bound ? bindings : methodWrites,target,key)
   }
   function replaced(target,key,branded=false) {
     const keys = changed.get(target)
@@ -318,7 +323,10 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     if (unique.has(candidate) && !decorated(candidate) && !(candidate.flags & ts.NodeFlags.Ambient))
       return candidate
   }
-  ast.writes.each((node,name,assignment)=>{
+  const overwritten = new Map(), bindingInputs = new Map()
+  const binds = methodBindings(ts,ast,{receiver,localClass,inputs:bindingInputs,
+    overwritten:(cls,name)=>record(overwritten,cls,name)})
+  ast.writes.each((node,name,assignment,object)=>{
     if (assignment && initialized.has(outer(assignment).parent)) return
     const n = unwrap(node), owner = receiver(n)
     if (owner) {
@@ -330,7 +338,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
       if (!assignment || !name || !owner.parent.members.some(m=>
           (ts.isGetAccessorDeclaration(m) || ts.isSetAccessorDeclaration(m)) &&
           !m.modifiers?.some(t=>t.kind===K.StaticKeyword) && key(m.name)===name))
-        replace(owner.parent,name)
+        replace(owner.parent,name,!assignment && binds(owner,object))
     }
     if (member(n) && fieldName(n)==='prototype') replace(localClass(n.expression),name)
     replace(lookup(n),name)
@@ -379,7 +387,12 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
         inputs.add(provider.target)
       }
     }
-    for (const cls of lineage) for (const key of changed.get(cls) ?? []) own.add(key)
+    for (const cls of lineage) {
+      for (const key of methodWrites.get(cls) ?? []) own.add(key)
+      const bound = bindings.get(cls), altered = overwritten.get(cls)
+      if (bound && altered) for (const key of bound.has(undefined) ? altered : bound)
+        if (altered.has(undefined) || altered.has(key)) own.add(key)
+    }
     return {inputs,own,shadowed:name=>own.has(name) || own.has(undefined)}
   }
   function methods(target) {
@@ -550,6 +563,6 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     for (const root of roots) if (root.used || !root.receiver) read(root.node,root.from,root.slot,true)
     return roots.length ? rows.sort(position) : rows
   }
-  return {slots,scopes,visit,finish,reference,delegate,methods,constructors,shadows,bases,localClass,collection,initializers,invoked,addresses,lookup,blocked,
+  return {slots,scopes,visit,finish,reference,delegate,methods,constructors,shadows,bases,bindings,bindingInputs,collection,initializers,invoked,addresses,lookup,blocked,
     receiver:node=>receiver(node,0,true),localClass}
 }

@@ -42,6 +42,7 @@ export function memberReplacements(rows,symbols,resolve,facts,inputs,members,anc
         ...(shadow && {shadow:true})})
   }
   return function* conflicts(guards) {
+    let emitted
     for (const guard of guards) {
       const owner = resolve(guard.owner,guard.imported)
       if (guard.protocol) {
@@ -55,6 +56,13 @@ export function memberReplacements(rows,symbols,resolve,facts,inputs,members,anc
           // An explicit method call bypasses own properties on the
           // receiver. Conversely, replacing f.call never replaces f itself.
           if (row.shadow && guard.operator || row.operator && row.operator!==guard.operator) continue
+          // One member replacement may invalidate both its lookup and an
+          // operator on it. Distinct sites and operators carry distinct rows.
+          if (guards.length>1) {
+            emitted ??= new Set()
+            if (emitted.has(row)) continue
+            emitted.add(row)
+          }
           yield {owner,row}
         }
     }
