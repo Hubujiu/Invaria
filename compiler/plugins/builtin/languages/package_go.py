@@ -6,6 +6,7 @@ from graph import cst_fingerprint
 from package_flow import unwrap
 from package_go_channels import Channels, direction
 from package_go_generics import declaration, target as instantiated
+from package_go_sort import Sorting
 from package_go_state import PackageState
 from package_types import GO_COLLECTIONS, go_name, type_parameters
 from syntax import field, text
@@ -38,6 +39,7 @@ class GoTypes:
     def __init__(self):
         self.state = PackageState()
         self.channels = Channels()
+        self.sorting = Sorting()
         self.instances = {}
         self.specs = {}
         self.members = defaultdict(lambda: defaultdict(list))

@@ -192,7 +192,7 @@ class Channels:
                 unstable.add(symbol)
                 g.depend(symbol, row['from'])
         launched = {target for _, scheduled in self.launches for target in destinations(scheduled) if target}
-        stops = launch_windows(g, self.waits, launched)
+        stops, barriers = launch_windows(g, self.waits, launched)
         for at, scheduled in self.launches:
             # Scheduling is not delivery. Following an entire waiting worker
             # would attribute later messages and shutdown to the launch site.
@@ -215,7 +215,7 @@ class Channels:
         by_symbol = defaultdict(lambda: defaultdict(list))
         for symbol, uses, node, builtin in self.receivers:
             if symbol in symbols and symbol not in unstable:
-                plan = delivery(uses, node, builtin, stops or self.waits)
+                plan = delivery(uses, node, builtin, stops or self.waits, barriers.get(uses.caller, ()))
                 if plan is not None:
                     by_symbol[symbol][uses.caller].append(plan)
         for site, symbol, tags in self.sends:

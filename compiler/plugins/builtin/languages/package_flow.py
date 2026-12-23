@@ -287,6 +287,12 @@ class Transfers:
         # In Go, f[k](arg) and a generic type conversion can share a CST.
         # Use an in-scope state binding to disambiguate the former. Neither
         # a type nor an imported generic function is a registry.
+        if n.parent.type == 'go_statement':
+            # Generic calls with a known declaration were handled earlier.
+            # An indexed launch has no independently bound startup window.
+            self.fields.go.channels.launches.append(({**at, 'from': self.caller}, None))
+            self.fields.go.state.calls[self.caller].append((n, None))
+            return
         form = field(n, 'type')
         while form and form.type == 'parenthesized_type':
             form = form.named_children[0]

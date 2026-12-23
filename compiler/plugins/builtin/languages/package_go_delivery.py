@@ -63,6 +63,27 @@ def construction(uses, stmt, builtin):
     return True
 
 
+def collection_range(uses, stmt):
+    """The range expression is evaluated before iterating a slice or map.
+
+    Do not include the body: it may have no iterations. A channel range,
+    a generator, a jump or another communication ends the startup prefix.
+    """
+    if stmt.type != 'for_statement' or not (loop := first(stmt, 'range_clause')):
+        return
+    source = field(loop, 'right')
+    ref = uses.operand(source)
+    if not ref or ref.category not in ('slice', 'map') or loop in uses.go.channels.receives:
+        return
+    body = field(stmt, 'body')
+    if body and linear(walk(body)) and not any(n.type in ('send_statement', 'go_statement') for n in walk(body)):
+        return source
+
+
+def endless(stmt):
+    return stmt and stmt.type == 'for_statement' and statements(stmt) == [field(stmt, 'body')]
+
+
 def initial(uses, stmt, builtin, waits):
     """Allow a linear setup prefix only if the delivery excludes it."""
     parent = uses.fn
@@ -85,6 +106,8 @@ def initial(uses, stmt, builtin, waits):
         if construction(uses, prior, builtin):
             continue
         limited = True
+        if collection_range(uses, prior):
+            continue
         if prior.type == 'defer_statement':
             prior = first(prior, 'call_expression')
         elif prior.type not in ('expression_statement', 'assignment_statement', 'short_var_declaration',
@@ -198,7 +221,89 @@ def routes(uses, parts, received):
     return choices or None
 
 
-def delivery(uses, n, builtin, waits):
+def repeated_select(uses, stmt, arm, assignment, builtin, waits, barriers):
+    """One arm in an unconditional event loop, plus a proven restart prefix.
+
+    An inner select followed by an unconditional break can return to the
+    outer loop head. Never walk through the next selection or take a sibling
+    branch. A return, continue, label or a second communication severs that
+    restart evidence.
+    """
+    if stmt.parent.type != 'statement_list':
+        return
+    loop = stmt.parent.parent.parent
+    if not endless(loop):
+        return
+    body = statements(stmt.parent)
+    if len(body) == 2 and body[0] == stmt and body[-1].type == 'break_statement' and not statements(body[-1]):
+        if loop.parent.type != 'statement_list' or statements(loop.parent)[-1] != loop:
+            return
+        body, loop = statements(loop.parent), loop.parent.parent.parent
+        if not endless(loop):
+            return
+    elif body[-1] != stmt:
+        return
+    if not initial(uses, loop, builtin, waits):
+        return
+
+    def segment(node):
+        span = action_range(uses, [node])
+        if not intersects(barriers, (span['line'], span['column']), (span['end'], span['endColumn'])):
+            return span
+
+    prefix = []
+    before_branch = True
+    for prior in body[:-1]:
+        # A simple if may prepare the next wait, but none of its arms
+        # belongs to the communication that ended the previous iteration.
+        if prior.type == 'if_statement':
+            before_branch = False
+        elif prior.type not in ('expression_statement', 'assignment_statement', 'short_var_declaration',
+                                'var_declaration', 'inc_statement', 'dec_statement'):
+            return
+        if not linear(n for n in walk(prior) if n != prior) or \
+                any(n.type in ('send_statement', 'go_statement') for n in walk(prior)):
+            return
+        if not (span := segment(prior)):
+            return
+        if before_branch:
+            prefix.append(span)
+    names = statements(field(assignment, 'left'))
+    if names and not any(c.type == ':=' for c in assignment.children):
+        return
+    actions = statements(first(arm, 'statement_list'))
+    restart = len(names) < 2
+    if not restart:
+        actions = successful(actions, names[1])
+    if not actions:
+        return
+    spans = []
+    for action in actions:
+        if action.type in ('break_statement', 'continue_statement', 'return_statement', 'goto_statement',
+                           'defer_statement', 'go_statement', 'send_statement'):
+            restart = False
+            if action.type == 'send_statement':
+                for node in send_inputs(action):
+                    if not linear(walk(node)) or not (span := segment(node)):
+                        break
+                    spans.append(span)
+            break
+        if not linear(walk(action)):
+            if any(not segment(part) or any(n.type in ('go_statement', 'send_statement') for n in walk(part))
+                   for part in actions):
+                return
+            return routes(uses, actions, names[0] if names else None)
+        if not (span := segment(action)):
+            restart = False
+            break
+        spans.append(span)
+    if restart:
+        spans.extend(prefix)
+    if spans:
+        return {None: spans}
+
+
+def delivery(uses, n, builtin, waits, barriers):
     """None means no safe hint, {} is the simple whole-function case.
 
     A keyed map contains only ranges applicable to one delivered value.
@@ -223,6 +328,8 @@ def delivery(uses, n, builtin, waits):
         return
     context = initial(uses, stmt, builtin, waits)
     if not context:
+        if arm:
+            return repeated_select(uses, stmt, arm, assignment, builtin, waits, barriers)
         return
     tail, prefix = context
     if arm:
@@ -274,8 +381,19 @@ def send_inputs(node):
 
 def startup_inputs(uses):
     """Statements evaluated before the first possible channel suspension."""
-    for stmt in statements(first(field(uses.fn, 'body'), 'statement_list')):
-        if stmt.type in ('defer_statement', 'go_statement'):
+    yield from startup_prefix(uses, field(uses.fn, 'body'), 0)
+
+
+def startup_prefix(uses, body, depth):
+    if depth >= 8:
+        return
+    for stmt in statements(first(body, 'statement_list')):
+        if source := collection_range(uses, stmt):
+            yield source
+        elif endless(stmt):
+            yield from startup_prefix(uses, field(stmt, 'body'), depth+1)
+            return
+        elif stmt.type in ('defer_statement', 'go_statement'):
             # Only arguments are immediate. A receiver expression can share
             # its start with the outer call, so do not include that prefix.
             call = first(stmt, 'call_expression')
@@ -321,8 +439,8 @@ def intersects(points, start, stop):
 
 def launch_windows(g, waits, targets):
     """Restrict direct launches and avoid walking through a waiting helper."""
-    if not waits or not targets:
-        return {}
+    if not waits:
+        return {}, {}
     points, incoming = defaultdict(set), defaultdict(list)
     for row in g.data['calls']:
         point = row['line'], row['column']
@@ -363,4 +481,4 @@ def launch_windows(g, waits, targets):
                 if len(windows[target]) > 16:
                     windows[target] = []
                     break
-    return windows
+    return windows, {key: sorted(points) for key, points in blocked.items()}

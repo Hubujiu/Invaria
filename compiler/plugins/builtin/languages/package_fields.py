@@ -87,6 +87,7 @@ class FieldIndex:
                     continue
             else:
                 self.go.register_generic(target, fn, package, imports)
+                self.go.sorting.declare(self.go, g, target, fn, package)
                 typ = field(fn, 'result')
                 if typ and typ.type == 'parameter_list':
                     params = [p for p in typ.named_children if p.type == 'parameter_declaration']
@@ -420,6 +421,8 @@ class FieldUses:
         if not self.java and not obj:
             return file_effects(self, n, obj, method) or container_effects(self, n, method)
         if file_effects(self, n, obj, method):
+            return True
+        if not self.java and self.go.sorting.observe(self, n, obj, method):
             return True
         if self.java:
             ref = self.operand(obj)
