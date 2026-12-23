@@ -6,7 +6,7 @@ Invaria 把已证实的调用与读写、动态行为和解析错误分别记录
 
 [交接与设计](HANDOFF.md) · [命令和策略](docs/usage.md) · [业务绑定](docs/business-bindings.md) · [插件协议与边界](docs/plugins.md) · [业务仓门禁](docs/gate/consumer.md) · [验收和实测](docs/gate/README.md) · [Schema v3](docs/schema-v3.json)
 
-业务绑定与可选的 AI 独立复核保留包版本 `0.7.0` 和 v3 协议。参见[架构说明](docs/architecture-0.7.md)和[已有状态库的升级说明](docs/usage.md)。
+**[三层架构第一版](docs/architecture-v1.md)** 提供可运行的三语言示例，展示如何证明读写、排除特定操作、独立复核动态行为并撤回失效结论。包版本仍为 `0.7.0`，协议和存储版本仍为 3。参见[跨项目实测](docs/generalization.md)、[分阶段设计](docs/architecture-0.7.md)和[已有状态库的升级说明](docs/usage.md)。
 
 ## 先看一个真实路径
 
@@ -21,6 +21,8 @@ node compiler/cli.mjs route stock reserve --root examples/market
 ```
 
 查看 [示例地图](output/market/index.html)。`route` 会单列首个外部调用点和调用总数。沿 `inventory` 的 `reserve` 入口，可以看到 `hold` 对 `ledger` 中 `stock` 的写入。点文件名查看同步当时的源码。`Ctrl/⌘ K` 或 `/` 搜索，`Esc` 关闭弹窗。报告无需联网。
+
+运行 `npm run demo:architecture` 可查看三语言示例的[初始路径](output/architecture-v1/evidence.html)、[模拟单点裁决](output/architecture-v1/reviewed.html)和[依据变化后的撤回](output/architecture-v1/changed.html)。用本地预设回答验证同一操作的读写、审批和失效，不调用远程模型。详见[运行步骤](docs/architecture-v1.md#运行三语言示例)。
 
 运行 `npm run demo:review` 可在临时目录重现[四类关系](output/review/index.html)和[版本对照](output/pr/index.html)。示例故意加入越权写入，模拟两位复核者，并编辑已裁决的函数触发过期。示例中的阻断是预期行为，所有裁决都标为演示。脚本只在临时 Git 仓库中生成对照提交。
 
@@ -69,7 +71,7 @@ node compiler/cli.mjs effects reserve --view frontiers --root examples/market
 
 先运行 `sync`，再用 `bindings context` 查看单个疑点会附带的源码。按[模型配置和复核指南](docs/ai-provider.md)配置两个独立会话后，`bindings generate` 并行分析同一份静态证据，把一致的正向候选写进同一个业务文件。生成不会自动批准。用 `bindings reviews` 查看两份意见，用 `bindings preview` 核对关系，再按预览摘要显式导入。默认关闭模型调用，`watch --reanalyze` 可在依据变化后重新分析。
 
-[六种语言的跨项目验证](docs/generalization.md)覆盖 39 个公开仓库，分别报告首次预测与看过标注后的回归。在资源组，当前静态确认和开放候选合计覆盖 233/274 个已知读取、180/221 个已知写入。各有 41 个未覆盖，负例上另有 3 个读候选和 2 个写候选。这里的命中不能直接计为完整入图。引擎冻结后另做[4 个新仓库的盲测](docs/gate/evidence/release-holdout/METHODS.md)，47 个入口中读覆盖 22/25，写覆盖 16/18。
+[六种语言的跨项目验证](docs/generalization.md)覆盖 39 个公开仓库。在资源组，静态确认和开放候选合计覆盖 233/274 个已知读取、180/221 个已知写入。各有 41 个未覆盖，负例上另有 5 个读候选和 2 个写候选。这里的命中不能直接计为完整入图。[另 4 个仓库的首次盲测](docs/gate/evidence/release-holdout/METHODS.md)中读覆盖 22/25，写覆盖 16/18。架构第一版开封后复测为 23/25 和 16/18。
 
 [Saleor 写入实验](docs/saleor-ai.md)固定了原来的 223 个疑点。Django 静态规则判明 200 处，对余下 23 处回放两路独立意见，生成 [6 条写入候选](docs/gate/evidence/current/saleor-resource-bindings.json)。5 处同时识别到模型和逻辑文件存储，后端仍有多个可能，均保留为部分候选。模拟批准后完整写入关系覆盖 19/24，17 条无写入意见继续待审。
 

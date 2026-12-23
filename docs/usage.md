@@ -122,9 +122,19 @@ node "$CLI" callbacks --start reserve --view invocations --root "$PROJECT"
 | `deferred` | 继续消费返回值后可能发生什么？仅创建生成器不执行其主体。 |
 | `assumptions` | 当前入口依赖哪些裁决，包括排除的疑点？ |
 
-`truth` 回答已确认的路径中是否存在匹配项，`staticTruth` 只采信静态关系。即使切换视图或翻页，这两个值也保持相同含义。存在见证时可同时得到 `truth=true` 和 `complete=false`。没有见证且仍有未决点时返回 `unknown`。确定不存在静态路径还要求 `staticComplete=true`。候选和延迟查询另看 `possibleTruncated`、`deferredTruncated`。
+`truth` 回答已确认的路径中是否存在匹配项，`staticTruth` 只采信静态关系。即使切换视图或翻页，这两个值也保持相同含义。存在见证时可同时得到 `truth=true` 和 `complete=false`。没有见证且仍有相关未决点时返回 `unknown`。确定不存在静态路径还要求 `staticComplete=true`。候选和延迟查询另看 `possibleTruncated`、`deferredTruncated`。
 
 默认按资源和读写方向归组。加 `--group-by operation` 区分不同操作位置和操作数，使用 `--binding` 和 `--kind read` 或 `--kind write` 限定目标，深度上限为 64。跨查询可传 `--generation-id` 固定已读世代。`callbacks [目标]` 的两种视图分别查传入的函数值与开放的调用位置。注册和传参本身不能证明调用。
+
+同时限定声明和方向时，`effects` 可以证明某些未决点与这个问题无关。用 `--view frontiers` 核查每行的 `exclusion`。其 `binding` 和 `kind` 指明该操作数实际涉及的声明与方向。顶层 `exclusions.byReason` 按以下理由计数。没有此类证据时省略该字段。
+
+| 理由 | 检查范围 |
+| --- | --- |
+| `direction` | 单个操作数只可能读或只可能写，查询的是另一方向 |
+| `storage-domain` | 内存状态和文件系统对象属于不同的存储空间 |
+| `distinct-field` | 同一文件内同一所属类型上两个不同的标量字段 |
+
+原始 `counts.frontiers` 和复核状态不变。若一次更新另有旧值读，须分别检查读写。只有方法名、开放派发、路径截断或其他缺口时，不能仅凭找不到路径给出否定结论。任何依赖裁决的完整结论都仍会保留假设。见[可直接运行的示例](architecture-v1.md#运行三语言示例)。
 
 保护存储时先从 `facts` 查找声明。保存路径的变量、文件和目录是不同的对象。使用 `bindingMode: "location"` 时，`binding` 必须用完整声明 ID 指向带 `slot` 的 `state`（包括值、集合和文件槽），或带 `location` 的 `resource`。不能使用短名称或指向其他声明的导出别名。一个文件位置示例是事实中的 `src/port.ts#Driver.path::file`。不能从任意字符串或相同的主机名推出所有者和物理路径。
 
