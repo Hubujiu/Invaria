@@ -44,7 +44,8 @@ export function privateRebindings(ts,ast,{declarations,initialized,scopes,contex
   if (links.size) ast.writes.each(node=>{
     // A copied reference can carry a patch in either direction. Include
     // projected helper arguments even when only one endpoint is reassigned.
-    const slot = lookup(node)
+    const slot = lookup(node) ?? (ts.isPropertyAccessExpression(node) &&
+      ts.isPrivateIdentifier(node.name) && declaration(node))
     if (links.has(slot)) invalid.add(slot)
   },true)
   const seen = new Set(), stable = new Set()
@@ -64,7 +65,10 @@ export function privateRebindings(ts,ast,{declarations,initialized,scopes,contex
       stable.add(item)
       // Bind both declarations and every replacement to the review. A
       // changed supplier in a copy chain must invalidate its consumers.
-      if (group.size>1) scopes.get(item.decl).peers = members
+      if (group.size>1) {
+        scopes.get(item.decl).peers = members
+        item.data.possibleAliases = members.filter(id=>id!==item.id).sort()
+      }
       for (const op of sites.get(item) ?? [])
         scopes.set(op,{id:item.id,kind:item.data.slot.kind,ctor:context(op)})
     }

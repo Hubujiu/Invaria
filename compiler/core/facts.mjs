@@ -149,6 +149,16 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid(!symbol.valueKind || ['state','value'].includes(symbol.kind) && symbol.slot?.kind!=='file',
       id + ': invalid value classification')
     invalid(!symbol.execution || symbol.kind==='function',id + ': deferred execution requires a function')
+    if (symbol.possibleAliases) {
+      const peers = new Set([symbol.id,...symbol.possibleAliases])
+      invalid(layer==='language' && symbol.slot?.kind==='collection' && symbol.protocol &&
+        peers.size===symbol.possibleAliases.length+1 && symbol.possibleAliases.every(name=>{
+          const other = symbols.get(name)
+          return other?.file===symbol.file && other.protocol===symbol.protocol &&
+            other.slot?.owner===symbol.slot.owner && other.slot.kind==='collection' &&
+            other.possibleAliases?.length===peers.size-1 && other.possibleAliases.every(s=>peers.has(s) && s!==name)
+        }),id + ': invalid receiver alias group')
+    }
   }
   const checkArgument = (step,argumentSite)=>{
     if (!argumentSite) return

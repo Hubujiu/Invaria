@@ -48,7 +48,13 @@ export function invalidateMethods({rows,symbols,facts,files,language,resolve,sig
       // A truncated lookup cannot certify any omitted receiver. Quarantine
       // only implementations of this method for this language.
       record(shared,key(plugin,unknown ? null : value.protocol),proof)
-    } else for (const id of trace.targets) record(exact,id,proof)
+    } else {
+      // A method patch can reach all slots that may share this instance.
+      // Invalidation is symmetric. Their contents and effects remain separate.
+      const affected = new Set(trace.targets)
+      for (const id of trace.targets) for (const peer of symbols.get(id)?.possibleAliases ?? []) affected.add(peer)
+      for (const id of affected) record(exact,id,proof)
+    }
   }
   const revoked = new Map()
   for (const s of symbols.values()) {

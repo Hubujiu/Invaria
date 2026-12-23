@@ -44,6 +44,8 @@ test('mixed, patched, imported and dynamically supplied containers do not establ
     add('reset(){this.#active ||= new Map()}'),
     add('reset(x){[this.#active] = x}'),
     add('static update(other,val) { other.#active = val }'),
+    add('static update(other,val) { other.#active.get = val }'),
+    add('static update(other,val) { const copy=other.#older; copy.set = val }'),
     add('update() { const m = this.#older; m.get=other }'),
     add('update() { Object.defineProperty(this.#active,"set",patch) }'),
     add('update() { patch(this.#active) }')+';function patch(m){m.set=other}',
@@ -63,6 +65,7 @@ test('approvals of the receiving slot expire when a supplier or a replacement ch
     code.replace('#active=new Map()', '#active=new Map(seed)'),
     code.replace('this.#active=new Map()', 'this.#active=new Map(refill)'),
     code.replace('this.#active=new Map()', 'this.#active=unknown'),
+    code.replace('total(){','static patch(other){other.#active.get=noop} total(){'),
     code.replace('this.#older=this.#active', 'this.#older=new Map()')
   ]) await fixture({[file]:code,'invaria.bindings.json':config},async(root,put)=>{
     const ask=(name,args={})=>bus.dispatch(name,args,{root})
@@ -74,6 +77,33 @@ test('approvals of the receiving slot expire when a supplier or a replacement ch
     const edit=await ask('sync')
     assert.deepEqual(edit.stale,imported,change)
     assert.equal((await ask('effects',{start:'read',view:'confirmed'})).total,0)
+    assert.equal(edit.factsSha,(await ask('sync',{full:true})).factsSha)
+  })
+})
+
+test('an imported method patch invalidates all aliases but never merges the resources',()=>{
+  const helper='src/tools.js'
+  const source="import {patch} from './tools.js'; "+code.replace('flush(){','flush(){patch(this.#active);')
+  const config={version:1,bindings:[{id:'inspect',from:id('read@1'),target:back,expression:'this.#older.get(a)',
+    kind:'read',complete:false,evidence:[id('read@1')],rationale:'Use the native collection operation in this fixture.'}]}
+  return fixture({[file]:source,[helper]:'export function patch(m){}','invaria.bindings.json':config},async(root,put)=>{
+    const ask=(name,args={})=>bus.dispatch(name,args,{root})
+    await ask('sync')
+    const {generationId,reviewDigest}=await ask('bindings preview')
+    const {change:{imported}}=await ask('bindings import',{generationId,reviewDigest})
+    assert.equal(imported.length,1)
+    put({[helper]:'export function patch(m){ m.get = ()=>0 }'})
+    const edit=await ask('sync')
+    assert.deepEqual(edit.stale,imported)
+    const {facts}=await ask('facts')
+    for (const [name,peer] of [[front,back],[back,front]]) {
+      const s=facts.symbols.find(i=>i.id===name)
+      assert.deepEqual(s.possibleAliases,[peer])
+      assert(!s.operations.some(op=>op.method==='get'))
+      assert(s.operations.some(op=>op.method==='set'))
+    }
+    const paths=await ask('effects',{start:'read',view:'possible'})
+    assert(paths.items.every(r=>r.binding===back && r.path.every(e=>!e.bindingId)))
     assert.equal(edit.factsSha,(await ask('sync',{full:true})).factsSha)
   })
 })
