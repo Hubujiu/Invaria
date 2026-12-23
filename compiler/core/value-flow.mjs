@@ -397,7 +397,10 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
           table.all.filter(row=>row.key==='sync' || row.key==='async') : table.keys.get(consumption)
         if (domain && !table && matches?.length>1) multipleReturns=true
       }
-      if (symbols.has(id)) origins.add(id)
+      if (symbols.has(id)) {
+        if (current.owner===id && id!==value.owner) callersOnly.add(id)
+        else origins.add(id)
+      }
       for (const input of pathInputs?.actuals(matches,current) ?? matches ?? []) {
         const row = pathInputs ? input.row : input
         if (row.requiresMethod && !supported(id,row,'write')) continue
@@ -504,9 +507,14 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       return
     }
     for (const gap of gaps) {
-      if (gap.kind==='argument' || gap.kind==='source') callersOnly.add(gap.from)
-      else origins.add(gap.from)
-      origins.add(gap.owner)
+      if (gap.kind==='argument' || gap.kind==='source' || gap.kind==='external') {
+        callersOnly.add(gap.from)
+        if (gap.owner===value.owner) origins.add(gap.owner)
+        else callersOnly.add(gap.owner)
+      } else {
+        origins.add(gap.from)
+        origins.add(gap.owner)
+      }
     }
     const ids = unique(targets), providers = unique([...origins,...callersOnly])
     // The dependency graph can only visit providers included in the stored
