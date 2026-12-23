@@ -38,7 +38,7 @@ export function deferredBodies(language) {
 // A producer's own effects do not account for later use of its return
 // value. Record the producer/body relation without manufacturing a call.
 // Retain forwarding edges once per site, even through recursive wrappers.
-function returnedBodies(inputs,symbols,resolve,facts,invocations) {
+function returnedBodies(inputs,symbols,resolve,facts,invocations,conflicts) {
   const entries = [], forwarded = new Map(), seen = new Set(), queue = []
   function remember(edge) {
     entries.push(edge)
@@ -51,6 +51,7 @@ function returnedBodies(inputs,symbols,resolve,facts,invocations) {
     if (kind==='store' && row.channel==='iterator') {
       remember({...siteOf(row),from,to:value.symbol,consumption:row.key})
     } else if (kind==='result' && value.result && !value.awaited && !value.resourceKind) {
+      if (row.sourceGuards && !conflicts(row.sourceGuards).next().done) continue
       const to = resolve(value.result,value.imported)
       if (symbols.get(to)?.kind!=='function') continue
       const edge = {...siteOf(row),from,to}
@@ -108,7 +109,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
   const resolve = (id,imported)=>imported ? Object.hasOwn(facts.exports,id) && facts.exports[id] : id
   const conflicts = memberReplacements(replacements,symbols,resolve)
   if (deferred || inputs.some(row=>row.channel==='iterator')) {
-    const returned = returnedBodies(inputs,symbols,resolve,facts,invocations)
+    const returned = returnedBodies(inputs,symbols,resolve,facts,invocations,conflicts)
     if (returned.length) facts.deferredResults = returned
     // Only the host can mark a resumable body, using a validated producer
     // registration. Its symbol remains distinct from the callable factory.
@@ -326,7 +327,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
         if (evidence.length>=4096) { truncated = true; break }
         const {kind,from,value,index,to} = row
         if (row.declared) declared = true
-        if (overridden(row.guards)) { origins.add(from); continue }
+        if (overridden(row.guards) || overridden(row.sourceGuards)) { origins.add(from); continue }
         const source = resolve(sourceId(value),value.imported)
         if (parameter && (!linkedArguments.has(row) || !current.stable || !source ||
             !value.symbol && !(value.stable && value.owner===from))) parameter = false
@@ -425,8 +426,9 @@ export function bindValueFlow(facts,language,dependency,observe) {
     u=>location(u.enclosing,u.site))
     for (const {row,plugin} of consumers) {
       if (immediate.has(row)) continue
+      const guards = row.sourceGuards ? [...(row.guards ?? []),...row.sourceGuards] : row.guards
       const flow = follow(row.value,'invoke',undefined,undefined,row.channel==='await' ? 'await' : row.key ?? 'any',
-        undefined,undefined,row.guards)
+        undefined,undefined,guards)
       if (!flow) continue
       const linked = existing.get(point(row))?.filter(u=>!row.expressionHash ||
         u.reason.expression && hash(u.reason.expression)===row.expressionHash)

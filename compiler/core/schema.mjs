@@ -58,8 +58,9 @@ const valueOperation = object({kind:choice('read','write'),method:string,certain
   expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,resourceKind},['kind','method','certainty'])
 const memberGuard = object({owner:string,imported:{const:true},
   members:{...list(string),minItems:1,maxItems:16,uniqueItems:true}},['owner','members'])
+const guardsOfMember = {...list(memberGuard),minItems:1,maxItems:16,uniqueItems:true}
 const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,method:string,
-  guards:{...list(memberGuard),minItems:1,maxItems:16,uniqueItems:true},
+  guards:guardsOfMember,sourceGuards:guardsOfMember,
   alternatives:{...list(flowValue),minItems:1,maxItems:15,uniqueItems:true},
   expression:{type:'string',maxLength:360},scopeDigest:sha,
   imported:boolean,direct:{const:true},expressionHash:sha,operation:valueOperation},

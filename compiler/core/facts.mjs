@@ -215,12 +215,19 @@ export function normalize(plugin, raw, index, symbols, variant) {
       }
     }
     invalid(consumes || step.expression===undefined && !step.scopeDigest,id + ': invalid consumption site')
+    if (step.sourceGuards) {
+      invalid((['argument','default','result','store'].includes(step.kind) && step.channel!=='iterator' ||
+        consumes && !step.direct) && !step.alternatives && !step.value.imported &&
+        symbols.get(step.value.result)?.kind==='function',id + ': invalid guarded value producer')
+    }
     if (step.guards) {
       const producer = consumes && step.channel==='iterator' && step.declared && !step.value.imported &&
         symbols.get(step.value.result)?.kind==='function'
       invalid(['invoke','argument','store'].includes(step.kind) && (!['iterator','await'].includes(step.channel) || producer) &&
         (step.declared || step.value.declared) && !step.alternatives,id + ': only declared dispatches can be guarded')
-      for (const guard of step.guards) {
+    }
+    for (const list of [step.guards,step.sourceGuards]) if (list) {
+      for (const guard of list) {
         const type = symbols.get(guard.owner)
         invalid(guard.imported ? guard.owner.includes('#') && !guard.owner.startsWith(step.file+'#') :
           type?.file===step.file && type.kind==='type',id + ': invalid guard owner '+guard.owner)
