@@ -19,8 +19,10 @@ export function inputCoverage(callers,symbols,point,linked,conditional) {
       if (!incoming.length) return
       // A declared (non-static) call can explain the value at this site
       // without providing the stronger proof required to narrow a path.
-      const seen = new Set(rows.filter(row=>row.kind==='argument' &&
-        (linked.has(row) || conditional.has(row) || row.declared)).map(point))
+      // A declaration alone is not an incoming argument. A default can
+      // cover a call only after its omission was proven at that exact site.
+      const seen = new Set(rows.filter(row=>linked.has(row) ||
+        row.kind==='argument' && (conditional.has(row) || row.declared)).map(point))
       for (const site of incoming) if (!seen.has(point(site)))
         missing('argument',id,current.index,site,site.from)
     }

@@ -6,6 +6,7 @@ import { guardDispatch } from './dispatch.mjs'
 import { memberLineage, instanceInputs } from './lineage.mjs'
 import { projectedWrites } from './import-writes.mjs'
 import { inputCoverage } from './input-coverage.mjs'
+import { defaultInputs } from './default-inputs.mjs'
 
 // A value graph and a call graph answer different questions. A function
 // arriving in a parameter, a returned value or a registry slot can explain
@@ -163,6 +164,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
   const functionInputs = [], linkedArguments = new WeakSet(), conditional = new WeakSet()
   const callers = group(facts.calls,c=>c.to)
   const coverage = inputCoverage(callers,symbols,point,linkedArguments,conditional)
+  const inputsFor = defaultInputs({language,symbols,parameters,callers,calls,resolve,slot,point,linkedArguments})
   const indirect = [], bound = new WeakMap()
   for (const row of inputs) {
     const {kind,from,index} = row
@@ -322,8 +324,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       let matches
       if (current.owner) {
         supplied = true
-        matches = parameters.get(slot(id,current.index)) ?? []
-        if (current.keyword) matches = matches.concat(parameters.get(slot(id,current.keyword)) ?? [])
+        matches = inputsFor(current,id)
         check?.parameter(current,id,matches,current===value)
       } else if (current.registry) {
         const proven = supported(id,current,'read')

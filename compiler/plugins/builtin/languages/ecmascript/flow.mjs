@@ -150,9 +150,9 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       if (ts.isParameter(decl) && !decl.dotDotDotToken && ts.isIdentifier(decl.name)) {
         const owner = declarations.get(decl.parent)?.id
         const index = parameters(decl.parent).indexOf(decl)
-        // A guard or default can supply a different receiver even when a
-        // caller passed an argument. Keep every candidate for that slot.
-        const stable = ref.declarations?.length===1 && !decl.initializer && !reassigned.has(ref) && !captures?.fallback(n)
+        // The host matches ordinary initializers to the original argument
+        // slot. A guarded fallback or a later assignment can replace it.
+        const stable = ref.declarations?.length===1 && !reassigned.has(ref) && !captures?.fallback(n)
         if (owner && index>=0) return {owner,index,...(stable && {stable:true})}
       }
       if (constant(decl) && ts.isIdentifier(decl.name)) return value(decl.initializer,depth+1)
