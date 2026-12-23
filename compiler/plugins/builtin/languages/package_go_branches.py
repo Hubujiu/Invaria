@@ -34,6 +34,7 @@ class Branches:
     def __init__(self):
         self.constants = Constants()
         self.scopes = {}
+        self.calls = {}
         self.params = {}
         self.reachable = set()
         self.channels = {}
@@ -131,7 +132,7 @@ class Branches:
     def register(self, uses, scope):
         # Closures have distinct callers. A capture is never a formal of
         # the inner function, even when both functions share an argument name.
-        if scope.body.has_error:
+        if uses.fn.has_error:
             return
         self.scopes[uses.caller] = scope
         params = []
@@ -217,9 +218,7 @@ class Branches:
 
     def inputs(self, uses, n, target, at):
         params = self.params.get(target)
-        callee = unwrap(field(n, 'function'))
-        if not params or '.' in uses.imports or callee and callee.type == 'identifier' and \
-                (text(callee) in uses.hidden or (*uses.package, text(callee)) in uses.go.specs):
+        if not params:
             return
         args = actuals(n)
         if len(args) != len(params):
@@ -235,7 +234,7 @@ class Branches:
                 yield dict(row, literal=digest)
 
     def seal(self, g):
-        if not self.params:
+        if not self.scopes:
             return
         # A call and the outer consumer of its result may share all recorded
         # coordinates. Do not attach inputs if syntax cannot isolate one.
@@ -267,7 +266,13 @@ class Branches:
             for key, pair in calls.items():
                 if pair:
                     node, at = pair
-                    inputs.extend(self.inputs(uses, node, targets[key][0], at))
+                    callee = unwrap(field(node, 'function'))
+                    if '.' in uses.imports or callee and callee.type == 'identifier' and \
+                            (text(callee) in uses.hidden or (*uses.package, text(callee)) in uses.go.specs):
+                        continue
+                    target = targets[key][0]
+                    self.calls[node] = target
+                    inputs.extend(self.inputs(uses, node, target, at))
         # Only a concrete input can justify adding a channel continuation.
         # Compute existence, never a union of values to apply to every sender.
         edges, queue = defaultdict(list), []

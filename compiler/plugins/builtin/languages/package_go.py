@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 from graph import cst_fingerprint
 from package_flow import unwrap
+from package_go_branches import Branches
 from package_go_channels import Channels, direction
 from package_go_generics import declaration, target as instantiated
 from package_go_sort import Sorting
@@ -38,7 +39,8 @@ class Selection(NamedTuple):
 class GoTypes:
     def __init__(self):
         self.state = PackageState()
-        self.channels = Channels()
+        self.branches = Branches()
+        self.channels = Channels(self.branches)
         self.sorting = Sorting()
         self.instances = {}
         self.specs = {}
@@ -87,12 +89,12 @@ class GoTypes:
                 self.changed[package].add(text(name))
 
     def record_alias(self, target, decl, imports, name):
-        self.channels.branches.constants.register(target, decl, imports, name)
+        self.branches.constants.register(target, decl, imports, name)
         value = self.initializer(decl, name)
         typ = field(decl, 'type')
         if not typ and value and value.type == 'call_expression' and text(field(value, 'function')) == 'make':
             typ = next(iter(arguments(value)), None)
-        self.channels.branches.channel(target, typ, imports)
+        self.branches.channel(target, typ, imports)
         # Exported variables can be replaced through a qualified selector.
         if name[:1].isupper():
             return
@@ -208,7 +210,7 @@ class GoTypes:
     def add_field(self, key, decl, member=None, target=None):
         typ = field(decl, 'type')
         if target and typ.type == 'channel_type' and (spec := self.specs.get(key)) and not type_parameters(spec[0]):
-            self.channels.branches.channel(target, typ, spec[1])
+            self.branches.channel(target, typ, spec[1])
         pointer = typ.type == 'pointer_type' or any(c.type == '*' for c in decl.children)
         base = typ.named_children[-1] if typ.type == 'pointer_type' else typ
         if base.type == 'generic_type':

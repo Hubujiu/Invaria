@@ -8,6 +8,7 @@ from package_flow import Transfers, registry, interface_method, method_owner
 from package_fields import FieldIndex, FieldUses
 from package_go import STANDARD, Selection, builtin
 from package_go_generics import target as instantiated
+from package_go_readers import reader_consumers
 from package_java import deferred_result, factory_origin, inherited_names, java_imports
 from package_java_guards import BooleanWindows
 from package_java_handoffs import ReaderHandoffs
@@ -238,6 +239,7 @@ def analyze(g,roots,profile,options):
         project_paths(g, fields)
     else:
         fields.go.channels.seal(g)
+        reader_consumers(g, fields.go.branches)
         fields.go.state.seal()
 
 
@@ -279,7 +281,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         uses.java_scope = JavaScope(uses, scope, fields, container)
     scope.parameters(imports, uses)
     if not java:
-        uses.go.channels.branches.register(uses, scope)
+        uses.go.branches.register(uses, scope)
     flow = Transfers(g, scope, raw_binding, string, arities)
 
     def ref(n):

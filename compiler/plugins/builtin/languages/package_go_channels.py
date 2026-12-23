@@ -2,7 +2,6 @@
 from collections import defaultdict
 
 from package_flow import emit, unwrap
-from package_go_branches import Branches
 from package_go_delivery import delivery, launch_windows, message
 from package_go_state import package_target
 from syntax import field, first, text
@@ -30,8 +29,8 @@ def destinations(scheduled):
 
 
 class Channels:
-    def __init__(self):
-        self.branches = Branches()
+    def __init__(self, branches):
+        self.branches = branches
         self.locals = {}
         self.receivers = []
         self.receives = set()
