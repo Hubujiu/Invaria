@@ -107,9 +107,15 @@ test('Go generic argument context narrows only the invocation and edits invalida
       assert.deepEqual(labels(result),[id(expected)])
       assert.deepEqual(labels(await ask(fn,'write','confirmed')),[])
     }
-    await run('uncertainty resolve',{id:issue.id,to:id('first'),rationale:'Check lifetime of one reviewed input'})
+    const rationale = 'Verify each input at the generic call and its lifetime after an edit'
+    await assert.rejects(run('uncertainty resolve',{id:issue.id,to:id('first'),rationale}),{code:'INVALID_RESOLUTION'})
+    const reviewed = ['first','second'].map(name=>({from:lib('invoke'),to:id(name)}))
+    await run('uncertainty resolve',{id:issue.id,supplementalFacts:{calls:reviewed},rationale})
+    assert.deepEqual(labels(await ask('Left','write','confirmed')),[id('One')])
+    assert.deepEqual(labels(await ask('Right','write','confirmed')),[id('Two')])
     const changed = await refresh({[app]:relay.replace('forward[int](first)','forward[int](second)')})
     assert(changed.sync.stale.includes(issue.id))
+    assert.deepEqual(labels(await ask('Left','write','confirmed')),[])
     assert.deepEqual(labels(await ask('Left')),[id('Two')])
     assert.equal(changed.sync.factsSha,(await refresh({},true)).sync.factsSha)
     const duplicate = await refresh({'src/tasks/duplicate.go':'package tasks\nfunc forward[T any](x func()){}\n'})
