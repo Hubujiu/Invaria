@@ -112,11 +112,11 @@ export function branchArguments(ts,ast,{declarations,location,position,module}) 
     }
   }
 
-  function call(n,from,to,imported=false) {
+  function call(n,from,to,imported=false,args=n.arguments) {
     if (!to || from!==module && !functions.has(from)) return
     const site = location(n)
     if (imported && to.startsWith(site.file+'#')) return
-    for (const [index,arg] of n.arguments.entries()) {
+    for (const [index,arg] of args.entries()) {
       if (ts.isSpreadElement(arg)) break
       const input = value(arg,from)
       if (input) actuals.push({...site,from,to,index,...input,...(imported && {imported:true})})
