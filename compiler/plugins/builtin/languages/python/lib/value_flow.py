@@ -14,6 +14,47 @@ def key(node):
     return {}
 
 
+def saved_awaits(scope):
+    """Pair a saved call with its await only in the same statement list.
+
+    Nested assignments cannot enter the ordinary scope initializer table:
+    they may belong to an arm that never ran. Require single bindings for
+    all copies, and keep the result local to the actual await expression.
+    """
+    pending = [scope.flow.node]
+    while pending:
+        for _, suite in ast.iter_fields(pending.pop()):
+            if not isinstance(suite, list) or not suite:
+                continue
+            if isinstance(suite[0], (ast.ExceptHandler, ast.match_case)):
+                pending.extend(suite)
+                continue
+            if not isinstance(suite[0], ast.stmt):
+                continue
+            created = {}
+            for stmt in suite:
+                if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    continue
+                if not isinstance(stmt, (ast.Assign, ast.AnnAssign, ast.Expr, ast.Return)):
+                    pending.append(stmt)
+                    continue
+                value = stmt.value
+                if isinstance(value, ast.Await) and isinstance(value.value, ast.Name) and value.value.id in created:
+                    yield value, created[value.value.id]
+                if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
+                    name = stmt.targets[0]
+                elif isinstance(stmt, ast.AnnAssign):
+                    name = stmt.target
+                else:
+                    continue
+                if not isinstance(name, ast.Name) or binding(scope, name.id) is not scope:
+                    continue
+                if isinstance(value, ast.Call):
+                    created[name.id] = value
+                elif isinstance(value, ast.Name) and value.id in created:
+                    created[name.id] = created[value.id]
+
+
 class Transfers:
     def __init__(self, scope, node, at, rows, outer_writes, syntax):
         self.scope, self.node, self.at, self.rows = scope, node, at, rows
@@ -24,6 +65,7 @@ class Transfers:
         self.descriptors, self.static_methods = {}, {}
         self.bound_decorator = False
         self.awaited_calls = set()
+        self.saved_awaits = None
         self.instance = False
         self.uses = Uses(self)
 
@@ -229,7 +271,14 @@ class Transfers:
 
     def awaited(self, n):
         """Distinguish creating a coroutine, advancing it and using its result."""
-        value = self.deferred_source(n.value)
+        source = n.value
+        value = self.deferred_source(source)
+        if not value and isinstance(source, ast.Name) and binding(self.scope, source.id) is self.scope:
+            if self.saved_awaits is None:
+                self.saved_awaits = dict(saved_awaits(self.scope))
+            if created := self.saved_awaits.get(n):
+                source = created
+                value = self.deferred_source(source)
         direct = isinstance(n.value,ast.Call)
         if value:
             if direct and value.get('awaited'):
@@ -239,7 +288,7 @@ class Transfers:
             called = direct and 'result' in value
             site = n.value if called else n
             self.emit(site,'invoke',value,channel='await',expression=self.scope.scope.src.expr(site)[:360],
-                      **self.producer(n.value,value),
+                      **self.producer(source,value),
                       **({'direct':True} if called else {}))
         elif direct:
             # await callback() consumes the result of invoking the callable,

@@ -118,3 +118,85 @@ function entry(){choose('skip')}
       assert.equal(next.factsSha,(await scan({},true)).factsSha)
     }))
 }
+
+const callbacks = `red={}
+blue={}
+def first(): red[1]=1
+def second(): blue[1]=1
+class C:
+    async def work(self,cb): cb()
+`
+const suite = callbacks+`    async def choose(self,mode):
+        if mode=='run':
+            unused=self.work(second)
+            future=self.work(first)
+            copy=future
+            return await copy
+        else:
+            other: object=self.work(second)
+            value=await other
+    async def run(self): await self.choose('run')
+    async def skip(self): await self.choose('skip')
+`
+
+test('a nested suite can resume a single assignment or copy with a precise creation site',
+  check({[jobs]:suite},async({facts,writes,ask,scan,status})=>{
+    const resumed = facts.uncertainties.filter(u=>u.enclosing===id('C.choose') && u.evidence.flow?.consumption)
+    assert.deepEqual(resumed.map(u=>[u.reason.expression,u.evidence.flow.activation[0].line]),
+      [['await copy',10],['await other',14]])
+    for(const [name,color] of [['run','red'],['skip','blue']]) {
+      assert.deepEqual(await writes(id('C.'+name)),[id(color)])
+      assert.deepEqual(await writes(id('C.'+name),'confirmed'),[])
+    }
+    await ask('uncertainty resolve',{id:resumed[0].id,to:id('C.work'),rationale})
+    await ask('uncertainty dismiss',{id:resumed[1].id,rationale})
+    assert.deepEqual(await writes(id('C.run')),[id('red')])
+    assert.deepEqual(await writes(id('C.skip')),[])
+    const patch = 'src/patch.py'
+    const change = await scan({[patch]:'from jobs import C\nC.work=replacement\n'})
+    for (const u of resumed) assert(change.stale.includes(u.id))
+    assert.deepEqual(await writes(id('C.run')),[])
+    assert.equal(change.factsSha,(await scan({},true)).factsSha)
+    await scan({[patch]:null})
+    for (const u of resumed) assert.equal(await status(u.id),'stale')
+    assert.deepEqual(await writes(id('C.skip')),[id('blue')])
+  }))
+
+test('reassigned names, nested scopes and uses outside an arm cannot borrow a saved call',
+  check({[jobs]:callbacks+`    async def outside(self,cond):
+        if cond: job=self.work(first)
+        await job
+    async def nested(self,cond):
+        if cond:
+            job=self.work(second)
+            if cond: await job
+    async def reassigned(self,cond):
+        if cond:
+            job=self.work(first)
+            job=self.work(second)
+            await job
+    async def alias(self,cond):
+        if cond:
+            job=self.work(first)
+            another=job
+            another=self.work(second)
+            await another
+    async def deleted(self,cond):
+        if cond:
+            job=self.work(first)
+            del job
+            await job
+    async def hidden(self,cond):
+        if cond:
+            job=self.work(first)
+            async def later():
+                await job
+    async def cloned(self,cond):
+        if cond: job=self.work(first)
+        else: job=self.work(second)
+        await job
+`},async({facts,writes})=>{
+    assert(!facts.uncertainties.some(u=>u.evidence.flow?.consumption))
+    for (const name of ['outside','nested','reassigned','alias','deleted','hidden','cloned'])
+      assert.deepEqual(await writes(id('C.'+name)),[],name)
+  }))
