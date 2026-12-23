@@ -123,6 +123,8 @@ export function normalize(plugin, raw, index, symbols, variant) {
   for (const symbol of [...(data.symbols ?? []),...(data.resources ?? [])]) {
     invalid(!Object.hasOwn(symbol,'location'),id + ': only the host can derive a resource location')
     invalid(!symbol.slot || symbol.kind==='state',id + ': a member slot must be a state')
+    invalid(!symbol.valueKind || ['state','value'].includes(symbol.kind) && symbol.slot?.kind!=='file',
+      id + ': invalid value classification')
   }
   const checkArgument = (step,argumentSite)=>{
     if (!argumentSite) return

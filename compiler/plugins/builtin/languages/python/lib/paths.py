@@ -108,6 +108,18 @@ def opening(flow, call):
             return call.func.value, 0
 
 
+def value_kind(scope, value):
+    """Exclude only known non-path values. bytes and PathLike remain viable."""
+    _, value = origin(scope, value)
+    if isinstance(value, ast.Constant):
+        return {type(None):'null', bool:'boolean', int:'number', float:'number', complex:'number'}.get(type(value.value))
+    if (isinstance(value, ast.UnaryOp) and isinstance(value.op,(ast.UAdd,ast.USub))
+            and isinstance(value.operand,ast.Constant) and isinstance(value.operand.value,(int,float,complex))):
+        return 'number'
+    if isinstance(value,(ast.Tuple,ast.List,ast.Dict,ast.Set,ast.ListComp,ast.SetComp,ast.DictComp)):
+        return 'collection'
+
+
 def reference(flow, path):
     if path is None:
         return

@@ -2291,6 +2291,15 @@
                 "minLength": 1,
                 "pattern": "\\S"
               },
+              "valueKind": {
+                "type": "string",
+                "enum": [
+                  "number",
+                  "boolean",
+                  "null",
+                  "collection"
+                ]
+              },
               "slot": {
                 "type": "object",
                 "properties": {

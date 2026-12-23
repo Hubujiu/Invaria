@@ -96,7 +96,8 @@ export function bindValueFlow(facts,language,dependency,observe) {
     const file = id.split('#')[0]
     const sha = language.get(file)?.ir.syntax?.scopes[id] ?? symbols.get(id)?.astDigest ??
       locations.get(id)?.astDigest ?? files.get(file)
-    return [id,sha,dependency(id,file),symbols.get(id)?.slot]
+    const s = symbols.get(id)
+    return [id,sha,dependency(id,file),s?.slot,...(s?.valueKind ? [s.valueKind] : [])]
   }
   let allFiles
   const cached = new Map()
@@ -119,6 +120,10 @@ export function bindValueFlow(facts,language,dependency,observe) {
         // function passed to a consumer cannot resume its own body.
         if (consumption) continue
         const s = symbols.get(id)
+        // A numeric descriptor or a known non-path value can reach a file
+        // operation. Keep that evidence (including negative dependencies)
+        // without assigning a file identity to the value.
+        if (kind && s?.valueKind) { origins.add(id); continue }
         if (role==='invoke' ? s?.kind==='function' : ['state','resource'].includes(s?.kind) || kind && s?.kind==='value') {
           if (current.declared) declared = true
           const target = kind && s.slot?.kind!=='file' ? located(s,kind) : id

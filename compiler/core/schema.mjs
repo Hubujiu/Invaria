@@ -135,6 +135,7 @@ const resourceDetails = {
 export const SymbolFact = located({
   id: string, name: string, kind: choice('function','value','state','type','resource'),
   protocol:string, operations, inlineIn:string,
+  valueKind:choice('number','boolean','null','collection'),
   slot:object({owner:string,member:string,kind:choice('value','collection','file')},['owner','member','kind']),
   doc: { type:'string' }, signature: string, astDigest:sha, declarationDigest:sha,
   declarationInputs:{...list(string),uniqueItems:true}, ...resourceDetails

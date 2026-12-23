@@ -6,7 +6,7 @@ from hashlib import sha256
 from .lib.facts_python import Scope, Source, module_index, dotted, FUNCTIONS
 from .lib.bindings import implementations, member_change, origin, standard
 from .lib.value_flow import Transfers
-from .lib import iterators
+from .lib import iterators, paths
 from .lib.locations import Location, Protocol, collection, locations, operations, effects, replacements
 
 
@@ -305,6 +305,10 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                             # Open observations can use the declaration.
                             item.update(kind='state',protocol=factory.name,operations=operations[factory.name])
                             self.flow.uses.containers[name.id] = Location(file+'#'+owner,name,factory)
+                        if not self.scope.star:
+                            kind = 'collection' if item.get('protocol') else paths.value_kind(self,value)
+                            if kind:
+                                item['valueKind'] = kind
             self.implementations = implementations(self)
 
         def resolve(self, name, depth):

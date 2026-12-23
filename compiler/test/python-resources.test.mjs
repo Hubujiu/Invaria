@@ -338,3 +338,32 @@ class Unknown:
   assert.equal(expression(accesses,'json.load(s.stream)').length,0)
   assert(!facts.symbols.find(s=>s.name==='Unknown.table').operations)
 },{'src/json.py':'def load(stream): pass','src/collections.py':'def defaultdict(arg): pass'}))
+
+test('cross-file descriptors and containers stay evidence without acquiring a file identity',()=>inspect(`
+from config import fd, log, path, backup, flag, empty, raw
+def consume(arg): return open(arg, 'r')
+def start():
+    consume(fd)
+    consume(log)
+    consume(path)
+    consume(backup)
+    consume(flag)
+    consume(empty)
+    consume(raw)
+    return open(fd, 'r')
+`,async ({facts,accesses},{write,scan})=>{
+  const config = 'src/config.py'
+  const names = entries=>entries.map(x=>config+'#'+x+'::file').sort()
+  assert.deepEqual(facts.resources.map(x=>x.id).sort(),names(['path','backup','raw']))
+  const [forwarded] = expression(accesses,"open(arg, 'r')")
+  assert.deepEqual(forwarded.evidence.flow.targets,names(['path','backup','raw']))
+  assert(forwarded.evidence.flow.origins.includes(config+'#fd'))
+  const [direct] = expression(accesses,"open(fd, 'r')")
+  assert.deepEqual(direct.evidence.flow.targets,[])
+  assert.deepEqual(direct.evidence.flow.origins,[config+'#fd'])
+  write({[config]:"fd = 'file'\nlog = []\npath = 'a'\nbackup = make_path()\nflag = False\nempty = None\nraw = b'b'\n"})
+  const next = await scan()
+  assert.deepEqual(targets(expression(next.accesses,"open(fd, 'r')")),names(['fd']))
+  assert.notEqual(next.accesses.find(u=>u.id===direct.id).evidence.flow.digest,direct.evidence.flow.digest)
+  assert.equal(next.factsSha,(await scan(true)).factsSha)
+},{'src/config.py':"fd = 1\nlog = []\npath = 'a'\nbackup = make_path()\nflag = False\nempty = None\nraw = b'b'\n"}))
