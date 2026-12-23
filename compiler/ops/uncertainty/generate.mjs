@@ -1,6 +1,7 @@
 import { defineOp } from '../../core/op.mjs'
 import { boolean, choice, integer, list, object, record, scopes, string, Uncertainty } from '../../core/schema.mjs'
-import { bindingsFor, businessContext, businessInputs, managedProposal, opinionBasis, proposalBasis, superseded } from '../../core/business.mjs'
+import { bindingsFor, businessContext, businessInputs, managedProposal, opinionBasis, opinionEvidence, proposalBasis, superseded } from '../../core/business.mjs'
+import { withReview } from '../../core/review-files.mjs'
 import { targets } from '../../core/overlay.mjs'
 import { destination, publish } from '../../core/publish.mjs'
 import { bindingsFile, limits, snapshot } from '../../core/snapshot.mjs'
@@ -40,7 +41,7 @@ function selectBatch(args,store,root) {
   const requested = new Set(args.ids)
   const {offset=0,limit=8} = args
   const queue = [], lookup = new Map(), seen = new Set()
-  const receipts = store.reviewInputs()
+  const receipts = store.reviewInputs(true)
   if (args.staleOnly && !requested.size && !receipts.size &&
       !store.resolutions().some(row=>row.status==='stale') &&
       ![...businessContext(store.bindingsText()).rules.values()].some(managedProposal))
@@ -77,8 +78,13 @@ function selectBatch(args,store,root) {
       queue.push({variant,u,issue,expired,manual:!!(matches.length && !managed) ||
         !!(issue.resolution?.business && !managed)})
     }
-    lookup.set(variant,{read:contextReader(facts,store,business.local.excluded),
-      basis:(input,u)=>opinionBasis(input,u,facts,symbols,business)})
+    const read=contextReader(facts,store,business.local.excluded)
+    lookup.set(variant,{read(u,issue) {
+      const context=read(u,issue)
+      const {localReview}=business.local.rows.length ?
+        withReview(u,business,facts,symbols,{},opinionEvidence(context)) : u
+      return {context,...(localReview && {localReview})}
+    },basis:(input,u,receipt)=>opinionBasis(input,u,facts,symbols,business,receipt)})
   }
   ensure(!requested.size || requested.size===seen.size,'NO_UNCERTAINTY','Some requested positions do not exist in this variant')
   const items = []
@@ -86,7 +92,7 @@ function selectBatch(args,store,root) {
   for (const {variant,u,issue,expired,manual} of queue.sort(priority)) {
     const receipt = receipts.get(u.id)
     function materialize() {
-      try { return {context:lookup.get(variant).read(u,issue)} }
+      try { return lookup.get(variant).read(u,issue) }
       catch (error) {
         // A minified single line may not fit the prompt budget. Do not
         // send a clipped request or lose other sites in the same batch.
@@ -103,7 +109,7 @@ function selectBatch(args,store,root) {
       // imported constant or implementation outside a bounded source window.
       // Old receipts lacking a local basis are refreshed once when requested.
       changed = receipt.inputDigest!==digest(job.context) || !job.error &&
-        receipt.basisDigest!==lookup.get(variant).basis(job.context,u)
+        receipt.basisDigest!==lookup.get(variant).basis(job.context,u,receipt)
       if (!changed) continue
     }
     if (args.staleOnly && !expired && !changed && receipt?.status!=='failed') continue
@@ -185,13 +191,14 @@ export const generate = defineOp({
         rules.set(rule.id,rule)
         generated.push(rule.id)
       }
-      const {localReview} = jobs[index]
+      const {localReview} = business.local.rows.length && context.sources ?
+        withReview(issues.get(id),business,facts,symbols,{},rule?.evidence ?? opinionEvidence(context,result)) : jobs[index]
       const item = {id,variant,expired,manual,...(localReview && {localReview}),...result}
       if (!args.dryRun) {
         const {rule:ignored,...receipt} = item
         store.receipt({...receipt,analyzedGeneration:latest.generationId,
           ...(rule && !manual ? {declarationDigest:rule.analysis.declarationDigest} :
-            context.sources && {basisDigest:opinionBasis(context,issues.get(id),facts,symbols,business)}),
+            context.sources && {basisDigest:opinionBasis(context,issues.get(id),facts,symbols,business,result)}),
           inputDigest:digest(context),published:!!rule && !manual})
       }
       items.push(item)

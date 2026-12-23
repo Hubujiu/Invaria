@@ -90,7 +90,7 @@ export function reconcile(context,votes,u,facts,symbols,business) {
   // Do the same check as preview before writing the managed draft.
   // A locally bound deployment or routing file was deliberately withheld
   // from both readers. Agreement cannot establish its contents.
-  const local = localReview(business,u,facts,symbols,targets)
+  const local = localReview(business,u,facts,symbols,targets,evidence)
   rule.complete = matchesEffect && a.complete && b.complete && !context.truncated && !open && !local && storageCovered &&
     known.every(id=>targets.includes(id)) && accountsForOperation(u,'resolved',ruleFacts(rule,u,facts),symbols)
   const meta = {proposer,reviewer,reviewRationale:b.rationale,answersDigest:digest([a,b]),

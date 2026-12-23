@@ -1,6 +1,6 @@
 import {digest,ensure,unique} from './util.mjs'
 import {safePart} from './snapshot.mjs'
-import {staticCandidates} from './facts.mjs'
+import {issueInputs,resourceInputs} from './transitive-evidence.mjs'
 
 // These declarations operate on the existing source snapshot. They never
 // open a path, select a plugin, create a graph edge or grant ownership.
@@ -34,20 +34,21 @@ export function reviewInventory(context,builds) {
 }
 
 // Match exact declarations, including the logical resources already in the
-// evidence. The binding's reviewer can introduce an additional target. Such
-// a target needs its own local inputs even when neither reader predicted it.
-export function localReview(context,u,facts,symbols,destinations=[]) {
+// evidence. Include explicitly cited guards and the declarations in an
+// explicitly cited whole file. Both independent readers can only choose IDs
+// present in their sources, even when their replies disagree.
+export function localReview(context,u,facts,symbols,destinations=[],evidence=[]) {
   const selectors=context?.local?.variants.get(facts?.variant)
   if (!selectors?.size) return
   const {flow}=u.evidence
-  const sources=new Set([u.enclosing,...staticCandidates(facts,u),...destinations,
-    ...(flow?.targets ?? []),...(flow?.origins ?? []),...(flow?.pathReview ?? []),flow?.callback?.receiver,
-    ...(u.storageUses ?? []).map(s=>s.storage),...(u.providerSymbols ?? []),...(u.evaluationProviders ?? [])])
+  const sources=new Set([u.enclosing,...issueInputs(u,facts),...destinations,...evidence,
+    ...(u.relatedResources ?? []),...(flow?.pathReview ?? []),flow?.callback?.receiver])
+  const filesCited=new Set(evidence.filter(ref=>!symbols.has(ref)))
+  if (filesCited.size) for (const id of selectors.keys())
+    if (filesCited.has(symbols.get(id)?.file)) sources.add(id)
   for (const id of sources) {
     const s=symbols.get(id)
-    if (s?.location) sources.add(s.location.via)
-    if (s?.storageClass) sources.add(s.storageClass)
-    for (const x of s?.fileFields ?? []) if (x.storage) sources.add(x.storage)
+    if (s) for (const ref of resourceInputs(s)) sources.add(ref)
   }
   const selected=unique([...sources].filter(id=>selectors.has(id)))
   if (!selected.length) return
@@ -59,10 +60,10 @@ export function localReview(context,u,facts,symbols,destinations=[]) {
 
 // The model only carries a bounded summary. Inspection of the selectors
 // belongs to the local preview, never to the prompts or the static facts.
-export function withReview(u,context,facts,symbols,extra={}) {
+export function withReview(u,context,facts,symbols,extra={},evidence) {
   if (!context?.local?.rows.length) return u
   const targets=[...(extra.calls ?? []).map(c=>c.to),...(extra.accesses ?? []).map(a=>a.binding)]
-  const review=localReview(context,u,facts,symbols,targets)
+  const review=localReview(context,u,facts,symbols,targets,evidence)
   if (!review) return u
   return {...u,localReview:{digest:review.digest,files:review.files.length,missing:review.missing.length}}
 }

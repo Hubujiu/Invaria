@@ -128,12 +128,18 @@ function handles(db, root) {
       if (!exists('analysis_receipt_versions')) return 0
       return sql('SELECT revision FROM analysis_receipt_versions WHERE uncertainty_id=?').get(id)?.revision ?? 0
     },
-    reviewInputs() {
+    reviewInputs(citations=false) {
       if (!exists('analysis_receipts')) return new Map()
       return new Map(sql(`SELECT uncertainty_id,record->>'status' AS status,
           record->>'published' AS published,record->>'inputDigest' AS inputDigest,
-          record->>'basisDigest' AS basisDigest,record->>'declarationDigest' AS declarationDigest FROM analysis_receipts`)
-        .all().map(row=>[row.uncertainty_id,row]))
+          record->>'basisDigest' AS basisDigest,record->>'declarationDigest' AS declarationDigest
+          ${citations ? ",record->'$.proposal.evidence' AS proposal,record->'$.review.evidence' AS review" : ''}
+          FROM analysis_receipts`).all().map(row=>{
+        if (citations) for (const key of ['proposal','review']) {
+          if (row[key]) row[key]={evidence:JSON.parse(row[key])}
+        }
+        return [row.uncertainty_id,row]
+      }))
     },
     reviews({id=null,variant=null,limit=12,offset=0}) {
       if (!exists('analysis_receipts')) return {offset,total:0,items:[]}

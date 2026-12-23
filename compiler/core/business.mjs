@@ -106,7 +106,7 @@ function evidenceHash(rule,u,facts,symbols,context) {
   }
   const downstream = context.downstream.get(facts.variant)?.(roots,files)
   if (downstream?.length) observed.push(['downstream',downstream])
-  const review = localReview(context,u,facts,symbols,destinations(rule))
+  const review = localReview(context,u,facts,symbols,destinations(rule),rule.evidence)
   if (review) observed.push(['local-review',review.digest])
   return digest(observed)
 }
@@ -139,8 +139,16 @@ export function proposalBasis(rule,u,facts,symbols,context) {
 // An opinion without a declaration has no targets or additional callers
 // to bind. Its evidence can change outside the excerpts sent to a model.
 // Seal those local inputs with the same checks used for a pending draft.
-export function opinionBasis(input,u,facts,symbols,context) {
-  const evidence = [...new Set(input.sources.map(s=>s.symbol ?? s.file))]
+export function opinionEvidence(input,votes) {
+  // A reader may cite an entire file even if the excerpts supplied only
+  // its individual definitions. Seal that explicit citation too.
+  const refs = input.sources.map(s=>s.symbol ?? s.file)
+  for (const vote of [votes?.proposal,votes?.review]) refs.push(...(vote?.evidence ?? []))
+  return [...new Set(refs)]
+}
+
+export function opinionBasis(input,u,facts,symbols,context,votes) {
+  const evidence = opinionEvidence(input,votes)
   return proposalBasis({evidence,targets:[]},u,facts,symbols,context)
 }
 

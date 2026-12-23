@@ -126,6 +126,73 @@ test('direct and archived decisions bind to the local files on the committed var
     },{'invaria.analysis.json':{ecmascript:{variants:{alternate:{}}}},[manifest]:other})()
   },{'invaria.analysis.json':{ecmascript:{variants:{alternate:{}}}}}))
 
+test('a cited guard is part of the human review even when it is neither a target nor the caller',
+  fixtureWithFiles(async({id,ask,sync,approve,inspect,manual})=>{
+    await sync({[cfg]:doc(manual,[{...selector,symbol:guard}])})
+    const {items:[item]}=await ask('bindings preview')
+    assert.equal(item.localReview.files,1)
+    assert(item.humanRequired)
+    await assert.rejects(approve('ai'),human)
+    await approve()
+    assert.deepEqual((await inspect(id)).localReview,item.localReview)
+    assert.equal((await sync({})).stale.length,0)
+    assert.deepEqual((await sync({[manifest]:other})).stale,[id])
+    assert.equal((await inspect(id)).resolution.staleReason,'business-evidence-changed')
+    await sync({[manifest]:null})
+    await assert.rejects(approve(),invalid)
+  }))
+
+test('a target suggested by one reader still restarts both readers after a local change',
+  fixtureWithFiles(async({ask,id,sync,inspect})=>{
+    await sync({[cfg]:doc([],[{...selector,symbol:guard}])})
+    const votes=[]
+    const analysts=roles((context,role)=>{
+      votes.push(context)
+      return answer({targets:[role==='proposer'?guard:publish],evidence:[start]})
+    })
+    const {items:[job]}=await ask('bindings context',{ids:[id]})
+    assert.equal(job.localReview.files,1)
+    assert(!job.context.issue.localReview)
+    const gen=await ask('bindings generate',{ids:[id]},{analysts})
+    assert.deepEqual(gen.counts,{disputed:1})
+    assert.deepEqual(gen.items[0].localReview,job.localReview)
+    assert.equal((await sync({},{reanalyze:true},{analysts})).reanalysis.total,0)
+    const {reanalysis}=await sync({[manifest]:other},{reanalyze:true},{analysts})
+    assert.deepEqual(reanalysis.counts,{disputed:1})
+    assert.equal(reanalysis.written,false)
+    assert.equal(votes.length,4)
+    assert.deepEqual(votes[3],votes[0])
+    assert.equal((await inspect(id)).status,'pending')
+  }))
+
+test('a whole-file citation on one negative vote retains its local conditions independently of excerpts',
+  fixtureWithFiles(async({ask,inspect,sync})=>{
+    const plugin={id:'fw-change',kind:'framework',version:'1',languages:['lang-ecmascript'],imports:['change'],
+      rules:[{match:{kind:'call-anchor',module:'change',chain:['write']},emit:{kind:'write',domain:'sql',name:'$arg0'}}]}
+    const file='src/client/change.ts', entry=file+'#send', unused=file+'#unrelated'
+    const src="import {write} from 'change'\nexport function send(name){write(name)}\nexport function unrelated(){return 0}"
+    await sync({[file]:src,'plugin.json':plugin,[cfg]:doc([],[{...selector,symbol:unused}])})
+    await ask('plugin install',{source:'plugin.json'})
+    const votes=[]
+    const analysts=roles((ctx,role)=>{
+      votes.push(ctx)
+      return answer({effect:'no-write',complete:false,targets:[],evidence:[role==='reviewer'?file:entry]})
+    })
+    const initial=await ask('bindings generate',{effect:'may-write'},{analysts})
+    assert.deepEqual(initial.counts,{'no-write':1})
+    const [{id,localReview}]=initial.items
+    assert(!votes[0].sources.some(s=>s.symbol===unused))
+    assert.equal(localReview.files,1)
+    const next=async change=>(await sync(change,{reanalyze:true},{analysts})).reanalysis
+    assert.equal((await next({})).total,0)
+    assert.deepEqual((await next({[manifest]:other})).counts,{'no-write':1})
+    assert.deepEqual((await next({[file]:src.replace('return 0','return 1')})).counts,{'no-write':1})
+    assert.equal((await next({})).total,0)
+    assert.equal(votes.length,6)
+    assert.deepEqual(votes[5],votes[0])
+    assert.equal((await inspect(id)).status,'pending')
+  }))
+
 test('a missing file cannot close a position, and an unrecognized selector is reported',
   fixtureWithFiles(async({ask,id,inspect,decide,sync})=>{
     const typo={symbol:'src/missing.ts#Missing',files:[manifest]}

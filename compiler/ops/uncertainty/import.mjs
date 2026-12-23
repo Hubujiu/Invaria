@@ -94,7 +94,7 @@ export const importResolutions = defineOp({
           !!row.boundAstDigest===!!u.astDigest && row.boundDependencyDigest===u.dependencyDigest,
           'STALE_RESOLUTION',u.id + ': ' + (reason ?? 'missing or incompatible fingerprint'))
         checkClaim(row)
-        const checked=withReview(u,context,facts,symbols,row.supplementalFacts)
+        const checked=withReview(u,context,facts,symbols,row.supplementalFacts,row.business?.evidence)
         checkApproval(checked,row.status,row.business,reviewed(context,u,facts.variant),row.supplementalFacts,row.provenance.actor)
         checkCompletion(checked,row.status,row.supplementalFacts,symbols)
         pending.delete(u.id)

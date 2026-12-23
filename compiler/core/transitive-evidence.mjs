@@ -17,7 +17,7 @@ function namedLink(u) {
 
 // Follow the IDs in the static evidence, including alternatives outside the
 // bounded preview. Do not follow businessTargets or any supplemental facts.
-function issueInputs(u,facts) {
+export function issueInputs(u,facts) {
   const {flow,symbolHints} = u.evidence
   return [
     ...staticCandidates(facts,u),...(symbolHints ?? []).map(h=>h.symbolId),
@@ -28,7 +28,7 @@ function issueInputs(u,facts) {
   ].filter(Boolean)
 }
 
-function resourceInputs(s) {
+export function resourceInputs(s) {
   const config = s.storageConfig
   return [
     s.location?.via,

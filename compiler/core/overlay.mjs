@@ -60,7 +60,7 @@ export function makeDecision(u,symbols,extra,{status,rationale,actor,actorId,con
 }
 
 export function driftReason(resolution,uncertainty,symbols,context,facts) {
-  uncertainty = withReview(uncertainty,context,facts,symbols,resolution.supplementalFacts)
+  uncertainty = withReview(uncertainty,context,facts,symbols,resolution.supplementalFacts,resolution.business?.evidence)
   const structural = !!resolution.boundAstDigest
   if (structural ? resolution.boundAstDigest!==uncertainty.astDigest :
       resolution.boundCodeDigest!==uncertainty.codeDigest) return 'code-changed'
@@ -108,7 +108,7 @@ export function overlay(facts,resolutions,symbols,context) {
   }
   const uncertainties = facts.uncertainties.map(u => {
     const decision = revalidated(resolutions.get(u.id),u,symbols,context,facts)
-    u = withReview(u,context,facts,symbols,decision?.supplementalFacts)
+    u = withReview(u,context,facts,symbols,decision?.supplementalFacts,decision?.business?.evidence)
     if (decision?.status === 'resolved') {
       const meta = { ...siteOf(u.site),uncertaintyId:u.id,provenance:decision.provenance.actor,
         ...(decision.business && {bindingId:decision.business.id}) }

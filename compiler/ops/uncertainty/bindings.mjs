@@ -32,7 +32,7 @@ function plan(work,{store,args,actor:caller}) {
     // Open dispatch and possible writes have no machine proof of completeness.
     // Independent suggestions do not authorize the generating client to
     // approve those claims on its own.
-    const checked = withReview(u,context,facts,symbols,extra)
+    const checked = withReview(u,context,facts,symbols,extra,business.evidence)
     checkCompletion(checked,status,extra,symbols)
     const humanRequired = needsHuman(checked,status,business,prior?.business?.analysis || reviewed(context,u,facts.variant),extra)
     ensure(same || ['pending','stale','escalated'].includes(before),
