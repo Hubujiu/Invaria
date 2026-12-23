@@ -99,6 +99,12 @@ def parse_tree(parser, profile, data):
         probe = b';'.join(data[a:b] for a,b in zip(offsets,offsets[1:]))
         if not parser.parse(probe).root_node.has_error:
             errors.clear()
+    # Go's implicit semicolon at EOF can be marked as a missing hidden
+    # token on the root. Never ignore a visible syntax error, or use the
+    # extra newline for offsets, source evidence or file hashing.
+    if profile == 'go' and errors == [root] and not data.endswith(b'\n') and \
+            not parser.parse(data + b'\n').root_node.has_error:
+        errors.clear()
     return root, errors
 
 

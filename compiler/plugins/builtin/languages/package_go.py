@@ -1,0 +1,175 @@
+"""Go type shapes and selector lookup within one source directory and package."""
+from collections import defaultdict
+from typing import NamedTuple
+
+from graph import cst_fingerprint
+from package_flow import unwrap
+from package_types import GO_COLLECTIONS, go_name, type_parameters
+from syntax import field, text
+
+
+# Go searches its standard library before any workspace package. The
+# package binder models only bare source-root imports, without a module
+# graph. Never let a coincident directory or package clause prove a
+# standard-library call has a local implementation.
+STANDARD = frozenset("""
+    C arena bufio builtin bytes cmp context crypto embed encoding errors expvar flag fmt hash html
+    image io iter log maps math mime net os path plugin reflect regexp runtime slices sort strconv
+    strings structs sync syscall testing time unicode unique unsafe weak
+""".split())
+
+
+class Selection(NamedTuple):
+    target: str | None
+    nested: tuple | None = None
+    pointer: bool = False
+    indirect: bool = False
+    promoted: tuple = ()
+
+
+class GoTypes:
+    def __init__(self):
+        self.specs = {}
+        self.members = defaultdict(lambda: defaultdict(list))
+        self.embedded = defaultdict(list)
+        self.methods = defaultdict(lambda: defaultdict(list))
+        self.cache = {}
+
+    def declare(self, key, n, imports):
+        self.specs[key] = None if key in self.specs else (n, imports)
+
+    def describe(self, typ, package, imports, hidden, evidence=None):
+        """Keep a shape per level, e.g. map -> slice -> value, including named types."""
+        parts, seen = [], set()
+        while typ:
+            kind = typ.type
+            if kind == 'parenthesized_type':
+                typ = typ.named_children[0]
+                continue
+            if kind in GO_COLLECTIONS:
+                parts.append(GO_COLLECTIONS[kind])
+                typ = field(typ, 'element') or field(typ, 'value')
+                continue
+            raw = go_name(typ)
+            if raw and raw not in hidden and (*package, raw) in self.specs:
+                entry = self.specs[*package, raw]
+                if not entry or raw in seen:
+                    break
+                seen.add(raw)
+                spec, imports = entry
+                hidden = type_parameters(spec)
+                if evidence is not None:
+                    evidence.append(cst_fingerprint(spec).encode())
+                typ = field(spec, 'type')
+                continue
+            base = typ.named_children[-1] if kind == 'pointer_type' else typ
+            if base.type == 'qualified_type' and text(field(base, 'name')) == 'File' and \
+                    imports.get(text(field(base, 'package'))) == 'os':
+                parts.append('file')
+            elif kind == 'pointer_type' and base.type == 'array_type':
+                parts.append('pointer_array')
+                typ = field(base, 'element')
+                continue
+            elif kind in ('pointer_type', 'interface_type', 'function_type'):
+                parts.append('reference')
+            elif raw == 'string' and raw not in hidden:
+                parts.append('string')
+            else:
+                parts.append('value')
+            break
+        return tuple(parts) or ('value',)
+
+    def global_shape(self, n, package, imports):
+        typ = field(n, 'type')
+        if not typ:
+            value = unwrap(field(n, 'value'))
+            if value and value.type in ('interpreted_string_literal', 'raw_string_literal'):
+                return ('string',)
+            if value and value.type == 'composite_literal':
+                typ = field(value, 'type')
+            if value and value.type == 'call_expression' and text(field(value, 'function')) == 'make':
+                typ = next(iter(field(value, 'arguments').named_children), None)
+        return self.describe(typ, package, imports, ())
+
+    def add_field(self, key, decl, member=None, target=None):
+        typ = field(decl, 'type')
+        pointer = typ.type == 'pointer_type' or any(c.type == '*' for c in decl.children)
+        base = typ.named_children[-1] if typ.type == 'pointer_type' else typ
+        if base.type == 'generic_type':
+            base = field(base, 'type')
+        name = go_name(base)
+        child = (*key[:2], name) if name else None
+        selection = Selection(target, child, pointer)
+        if member is None:
+            # The embedded type's own name is selectable even if it promotes
+            # no known members. A qualified external type stays unresolved.
+            member = name or text(field(base, 'name'))
+            self.embedded[key].append(selection)
+        self.members[key][member].append(selection)
+
+    def resolve(self, key, member):
+        pair = key, member
+        if pair not in self.cache:
+            self.cache[pair] = self._lookup(key, member)
+        return self.cache[pair]
+
+    def _lookup(self, root, name):
+        # Go promotes the unique shallowest selection. Keep multiplicity
+        # when two paths meet at one type, including a diamond through *T.
+        level, seen = {root: (False, False, ())}, set()
+        while level:
+            seen.update(level)
+            new, found = {}, None
+            for key, (pointer, multiple, prefix) in level.items():
+                entry = self.specs.get(key)
+                if not entry:
+                    return
+                spec, _ = entry
+                typ = field(spec, 'type')
+                if typ.type == 'interface_type' or go_name(typ):
+                    # Such a type can contribute unknown fields or methods.
+                    return
+                candidates = self.members[key].get(name, []) + self.methods[key].get(name, [])
+                if candidates:
+                    if len(candidates) > 1 or multiple or found:
+                        return
+                    item = candidates[0]
+                    found = item._replace(indirect=pointer, promoted=prefix)
+                for item in self.embedded[key]:
+                    if item.nested not in seen:
+                        step = item.nested[-1] if item.nested else None
+                        new[item.nested] = (pointer or item.pointer, multiple or item.nested in new, (*prefix, step))
+            if found:
+                return found
+            level = new
+
+
+def arguments(n):
+    return [a for a in field(n, 'arguments').named_children if 'comment' not in a.type]
+
+
+def builtin(uses, name, n):
+    return not (uses.local(name, n) or name in uses.hidden or name in uses.imports or '.' in uses.imports or
+                uses.binding(name) or (*uses.package, name) in uses.go.specs)
+
+
+def container_effects(uses, n, method):
+    if method not in ('len', 'cap', 'clear', 'delete', 'copy', 'append') or not builtin(uses, method, n):
+        return
+    args = arguments(n)
+    if method == 'append':
+        if len(args) < 2:
+            return
+    elif len(args) != (2 if method in ('delete', 'copy') else 1):
+        return
+    spread = method == 'append' and len(args) == 2 and args[1].type == 'variadic_argument'
+    for i, arg in enumerate(args if method == 'copy' or spread else args[:1]):
+        ref = uses.operand(arg.named_children[0] if i and spread else arg)
+        if not ref:
+            continue
+        category = ref.category
+        if category == 'map' and method in ('len', 'clear', 'delete') or \
+                category == 'slice' and method in ('len', 'cap', 'clear', 'copy', 'append'):
+            # append may grow the backing array and leave the old one intact.
+            effect = 'read' if method in ('len', 'cap') or i else 'write'
+            uses.send(n, ref, effect, method, ref.direct and (method != 'append' or i == 1), argument=arg)

@@ -1,11 +1,13 @@
 """Syntactic package binding for Java and Go. No class path, build or module download."""
-from collections import Counter, defaultdict
+from collections import ChainMap, Counter, defaultdict
 import json
+from posixpath import basename, dirname
 import re
 from syntax import field, first, walk, text, comment
 from package_flow import Transfers, registry, interface_method, method_owner
 from package_fields import FieldIndex, FieldUses
-from package_types import collection_effect, collection_imports, java_owner, modifiers, qualified
+from package_go import STANDARD, Selection
+from package_types import Origin, collection_effect, collection_imports, java_owner, modifiers, qualified
 from package_scopes import Binding, LOCAL_TYPES, SHADOWS, Scope, initialized_closure
 
 calls = ('method_invocation','call_expression')
@@ -24,10 +26,10 @@ def string(n):
         return None
 
 
-def single(n):
+def expressions(n):
     if n and n.type == 'expression_list':
-        return n.named_children[0] if n.named_child_count == 1 else None
-    return n
+        return [c for c in n.named_children if 'comment' not in c.type]
+    return [n]
 
 
 def receiver(n):
@@ -65,7 +67,8 @@ def analyze(g,roots,profile,options):
     initializers = {}
     definitions, containers, arities = defaultdict(list), defaultdict(set), {}
     units = []
-    package_types = defaultdict(set)
+    directories, exported_go = defaultdict(dict), defaultdict(dict)
+    package_types, package_dirs = defaultdict(set), defaultdict(set)
     if java:
         for root in roots.values():
             pkg = first(root, 'package_declaration')
@@ -75,7 +78,9 @@ def analyze(g,roots,profile,options):
     for file,root in roots.items():
         pkg = first(root,'package_declaration','package_clause')
         package = text(pkg.named_children[-1]) if pkg else ''
-        imports, wildcards, declarations = {}, [], []
+        if not java:
+            package_dirs[package].add(dirname(file))
+        imports, wildcards, declarations, anonymous = {}, [], [], {}
         for n in walk(root):
             if n.type in (('class_declaration',) if java else ('type_spec', 'type_alias')):
                 fields.declare(file, package, n, imports)
@@ -97,15 +102,15 @@ def analyze(g,roots,profile,options):
                 category = 'function'
             elif java and n.type == 'variable_declarator' and n.parent.type == 'field_declaration':
                 category = 'state'
-            elif not java and n.type == 'var_spec' and n.parent.parent.type == 'source_file':
-                category = 'state'
-            elif not java and n.type == 'const_spec' and n.parent.parent.type == 'source_file':
+            elif not java and n.type in ('const_spec', 'var_spec') and (n.parent.parent.type == 'source_file' or
+                    n.parent.type == 'var_spec_list' and n.parent.parent.parent.type == 'source_file'):
+                category = 'state' if n.type == 'var_spec' else 'value'
                 for identifier in n.children_by_field_name('name'):
                     name = text(identifier)
                     if not name or name == '_':
                         continue
                     at = g.loc(file,identifier.start_byte,n.end_byte)
-                    declarations.append((n,at,package,package+'.'+name,name,'value',name[0].isupper(),None,True))
+                    declarations.append((n,at,package,package+'.'+name,name,category,name[0].isupper(),None,True))
                     containers[package].add(file)
                 continue
             else:
@@ -117,6 +122,11 @@ def analyze(g,roots,profile,options):
             if java:
                 cls = parent.parent.parent
                 container = qualified(package, java_owner(cls) or text(field(cls, 'name')))
+                if cls.type == 'object_creation_expression':
+                    # An anonymous body is a distinct class, even when its
+                    # method happens to share an enclosing member's spelling.
+                    number = anonymous.setdefault(cls, len(anonymous)+1)
+                    container = file + '#<anonymous>@' + str(number)
                 if category == 'state' and 'static' not in flags:
                     continue
                 if n.type == 'constructor_declaration':
@@ -124,13 +134,15 @@ def analyze(g,roots,profile,options):
             owner = method_owner(n)[1] if not java else None
             key = container + '.' + (owner + '.' if owner else '') + name
             exported = 'private' not in flags and n.type != 'constructor_declaration' if java else name[0].isupper()
+            if java and cls in anonymous:
+                exported = False
             signature = function_header(n,imports) if category == 'function' else None
             declarations.append((n,where,container,key,name,category,exported and not owner,signature,
                                  'static' in flags if java else not owner))
             containers[container].add(file)
         if java:
             collection_imports(imports, wildcards, package_types[package])
-        units.append((file,imports,wildcards,declarations))
+        units.append((file,package,imports,wildcards,declarations))
         counts = Counter(d[4] for d in declarations)
         instances = Counter()
         for n,where,container,key,name,kind,exported,sig,static in declarations:
@@ -142,6 +154,17 @@ def analyze(g,roots,profile,options):
             target = g.symbol(where,name,kind,exported and counts[name] == 1,comment(n),label,signature=sig,node=node)
             if target:
                 definitions[key].append((target,static))
+                if kind == 'function':
+                    fields.results[target] = n, (dirname(file), container), imports
+                if not java:
+                    package_key = (dirname(file), container)
+                    directories[package_key].setdefault(key, []).append((target, static))
+                    if exported:
+                        exported_go[package_key].setdefault(key, []).append((target, static))
+                    if kind in ('state', 'value'):
+                        fields.globals[target] = n, package_key, imports
+                    elif owner := method_owner(n)[1]:
+                        fields.go.methods[*package_key, owner][name].append(Selection(target))
                 if kind == 'state':
                     if java:
                         fields.static(target, n, container, imports)
@@ -153,25 +176,39 @@ def analyze(g,roots,profile,options):
                     if literal or method or not java and typ and typ.type == 'function_type':
                         fields.callables[target] = method
                 if java and kind=='function':
+                    if n.parent.parent in anonymous:
+                        fields.anonymous[n.parent.parent][name].append(target)
                     arities[target] = sum('comment' not in p.type for p in field(n,'parameters').named_children)
     fields.seal(g)
     import_sites = defaultdict(list)
     for anchor in g.data['anchors']:
         if anchor['kind'] == 'import-anchor':
             import_sites[anchor['file']].append(anchor)
-    for file,imports,wildcards,declarations in units:
+    # A package name by itself does not identify its source directory.
+    # Retain only the existing simple source-root convention and require a
+    # unique matching directory. Longer import paths need a module resolver.
+    local = {}
+    for name, dirs in package_dirs.items():
+        matches = [d for d in dirs if basename(d) == name]
+        if len(matches) == 1 and name not in STANDARD:
+            local[name] = matches[0]
+    for file,package,imports,wildcards,declarations in units:
+        bindings = definitions if java else ChainMap(directories[dirname(file), package],
+            *(exported_go[local[module], module] for module in imports.values() if module != package and module in local))
         for a in import_sites[file]:
             module = a['module']
             for target in sorted(containers.get(module,containers.get(module.rpartition('.')[0],set()))):
+                if not java and dirname(target) != local.get(module):
+                    continue
                 if target != file:
                     site = {key:a[key] for key in ('file','line','column','end')}
                     g.add('imports',site,target=target,names=[a['name']])
         for n,where,container,key,name,kind,*_ in declarations:
             entry = initializers.get(n)
             if not java and kind == 'state':
-                registry(g, file, n, container, definitions, string)
+                registry(g, file, n, container, bindings, string)
             if kind == 'function':
-                caller = next((key for key,static in definitions[key] if g.ids[key]['file']==file and
+                caller = next((key for key,static in bindings[key] if g.ids[key]['file']==file and
                                g.ids[key]['line']==where['line'] and g.ids[key]['column']==where['column']),None)
                 if caller:
                     entry = Scope(n, caller, java)
@@ -179,7 +216,7 @@ def analyze(g,roots,profile,options):
                 pending = [entry]
                 for scope in pending:
                     pending.extend(scope.children(g, file))
-                    inspect(g, file, scope, container, imports, wildcards, definitions, arities, fields)
+                    inspect(g, file, scope, container, imports, wildcards, bindings, arities, fields)
 
 
 def inspect(g, file, scope, container, imports, wildcards, definitions, arities, fields):
@@ -211,7 +248,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             target,static = matches[0]
             return dict(target=target,static=static)
 
-    uses = FieldUses(g, fields, file, scope, container, imports)
+    uses = FieldUses(g, fields, file, scope, container, imports, raw_binding)
     scope.parameters(imports, uses)
     flow = Transfers(g, scope, raw_binding, string, arities)
 
@@ -262,26 +299,54 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
 
     def bind(n):
         if n.type == 'short_var_declaration':
-            names = field(n,'left').named_children
-            val = single(field(n,'right'))
+            names = expressions(field(n,'left'))
+            values = expressions(field(n,'right'))
         else:
             names = n.children_by_field_name('name')
-            val = single(field(n,'value'))
+            values = expressions(field(n,'value'))
         block = n.parent
         while block != body and block.type not in ('block','try_with_resources_statement','if_statement','for_statement',
                 'type_switch_statement', 'expression_switch_statement', 'communication_case', 'type_case',
                 'expression_case', 'default_case'):
             block = block.parent
         for i,key in enumerate(names):
-            value = shape(val) if val and i == 0 else None
+            val = values[i] if i < len(values) else None
+            value = shape(val) if val else None
             method = interface_method(n.parent, imports) if java else None
-            receiver_alias = not i and bool(uses.receiver(val))
-            source = flow.value(val) if not i else None
-            locals[text(key)].append(Binding(block, n.end_byte, value, source, method, receiver_alias))
+            receiver_alias = bool(uses.receiver(val))
+            source = flow.value(val)
+            origin = uses.alias(val)
+            anonymous = uses.anonymous_object(val)
+            locals[text(key)].append(Binding(block, n.end_byte, value, source, method, receiver_alias, origin, anonymous))
+
+    def declared_method(n, obj, method):
+        # A receiver declaration is a candidate, not a static invocation.
+        if owner and obj:
+            selected = uses.selection(obj, method)
+            if selected and g.ids[selected[0]]['kind'] == 'function':
+                return selected[0]
+        elif java:
+            if anonymous := uses.anonymous_object(obj):
+                candidates = fields.anonymous[anonymous].get(method, ())
+            elif uses.receiver(obj) or not obj and not binding_at(method, n):
+                candidates = [ident for ident, static in definitions.get(container+'.'+method, ()) if not static]
+            else:
+                return
+            if len(candidates) == 1 and arities.get(candidates[0]) == sum(
+                    'comment' not in c.type for c in field(n, 'arguments').named_children):
+                return candidates[0]
+
+    def call_result(n):
+        obj, method = receiver(n)
+        target = flow.static_target(n, obj, method) or declared_method(n, obj, method)
+        if target in fields.results:
+            return Origin(dict(result=target), fields.results[target])
+
+    uses.call_result = call_result
 
     def invoke(n,at):
         obj,method = receiver(n)
-        operation = flow.invoke(n,at,obj,method)
+        operation = flow.invoke(n, at, obj, method, declared_method(n, obj, method))
         at = {**at, 'from':caller}
         receiver_info = shape(obj) if obj else {}
         target = receiver_info.get('target')
@@ -301,17 +366,6 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         key = canonical((text(obj)+'.' if obj else '') + method)
         shadowed = obj and uses.bound_root(obj, n)
         items = definitions.get(key,[]) if not shadowed and not receiver_info.get('local') else []
-        # An instance declaration is useful evidence for dynamic dispatch;
-        # it cannot prove the effective implementation or a runtime call.
-        member = None
-        if owner and obj and uses.receiver(obj, True):
-            member = container+'.'+owner+'.'+method
-        elif java and (uses.receiver(obj) or not obj and not local(method,n)[0]):
-            member = container+'.'+method
-        if member and len(definitions.get(member,()))==1:
-            ident,static = definitions[member][0]
-            if not static and g.ids[ident]['kind']=='function':
-                flow.send(at,'invoke',dict(symbol=ident,declared=True))
         # A declared static method may itself be named invoke. Name-only
         # reflection heuristics must not override an in-scope declaration.
         if java and (method in ('getMethod','getDeclaredMethod','getField','invoke','invokeExact','forName') and
@@ -365,6 +419,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         if parent.type == 'expression_list' and parent.parent.type=='short_var_declaration':
             return
         if parent.type in ('index_expression','array_access') and parent.named_children[0] == n:
+            if uses.bound_root(n, n):
+                return  # A local alias or copied array cannot confer a static package access.
             container_node = parent.parent
             operand = parent
             if container_node.type == 'expression_list':
@@ -399,18 +455,19 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             scope.shadow(n)
         elif n.type in ('assignment_expression','assignment_statement'):
             flow.assignment(n,at)
-            left = field(n,'left')
-            names = left.named_children if left.type == 'expression_list' else (left,)
-            for name in names:
+            names = expressions(field(n, 'left'))
+            values = expressions(field(n, 'right')) if text(field(n, 'operator')) == '=' else []
+            for i, name in enumerate(names):
+                if not java and name.type == 'selector_expression':
+                    uses.substitute(name, n)
                 if name.type != 'identifier':
                     continue
                 row = binding_at(text(name), n)
                 if row:
-                    alias = flow.assigned(n) if len(names) == 1 else None
-                    direct = len(names) == 1 and text(field(n, 'operator')) == '='
-                    receiver_alias = direct and bool(uses.receiver(field(n, 'right')))
-                    locals[text(name)].append(Binding(row.block, n.end_byte, value=alias,
-                                                      method=row.method, receiver_alias=receiver_alias))
+                    val = values[i] if i < len(values) else None
+                    scope.replace(text(name), n, row, Binding(row.block, n.end_byte, value=flow.assigned(val),
+                                  method=row.method, receiver_alias=bool(uses.receiver(val)), origin=uses.alias(val),
+                                  anonymous=uses.anonymous_object(val)))
         elif n.type == 'type_conversion_expression' and not java:
             flow.indexed_conversion(n,at)
         elif n.type == 'return_statement' and n.named_child_count == 1:

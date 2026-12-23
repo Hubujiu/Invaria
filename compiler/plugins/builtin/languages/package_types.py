@@ -1,5 +1,31 @@
 """Lexical type resolution and standard-library operation contracts for Java and Go."""
+from typing import NamedTuple
 from syntax import field, first, text, walk
+
+
+class Origin(NamedTuple):
+    value: dict
+    shape: tuple
+    direct: bool = False
+    copied: bool = False
+    alternatives: tuple = ()
+
+    @property
+    def values(self):
+        return (self.value, *self.alternatives)
+
+    def project(self, shape):
+        return Origin(self.value, shape, alternatives=self.alternatives)
+
+    def merge(self, other):
+        if not other or self.shape != other.shape:
+            return self
+        added = tuple(value for value in other.values if value not in self.values)
+        return self._replace(direct=False, alternatives=self.alternatives + added)
+
+    @property
+    def category(self):
+        return self.shape[0]
 
 
 def java_owner(cls):
@@ -49,23 +75,10 @@ def java_name(typ, imports, hidden):
         return imports.get(raw, raw)
 
 
-def family(decl, name, java, imports, hidden, named):
+def java_family(decl, name, imports, hidden):
     typ = field(decl, 'type')
     if not typ:
         return 'reference'
-    if not java:
-        raw = go_name(typ)
-        if raw in named and raw not in hidden:
-            return named[raw][0]
-        base = typ.named_children[-1] if typ.type == 'pointer_type' else typ
-        if base.type == 'qualified_type' and text(field(base, 'name')) == 'File' and \
-                imports.get(text(field(base, 'package'))) == 'os':
-            return 'file'
-        if typ.type == 'pointer_type' and base.type == 'array_type':
-            return 'pointer_array'
-        if typ.type in ('pointer_type', 'interface_type', 'function_type'):
-            return 'reference'
-        return GO_COLLECTIONS.get(typ.type, 'value')
     if typ.type == 'array_type' or field(name.parent, 'dimensions'):
         return 'array'
     if typ.type in ('integral_type', 'floating_point_type', 'boolean_type'):
@@ -74,7 +87,7 @@ def family(decl, name, java, imports, hidden, named):
     if java_type == 'java.nio.file.Path':
         return 'file'
     if java_type in ('String', 'java.lang.String'):
-        return 'value'
+        return 'string'
     return JAVA_COLLECTIONS.get(java_type, 'reference')
 
 
@@ -94,9 +107,9 @@ JAVA_COLLECTIONS = {
 def collection_imports(imports, wildcards, package_types):
     # Only resolve wildcard namespaces whose contracts are enumerated here.
     # A same-package class takes precedence over any on-demand import.
-    if not wildcards or set(wildcards) - {'java.util', 'java.util.concurrent'}:
+    if not wildcards or set(wildcards) - {'java.util', 'java.util.concurrent', 'java.nio.file'}:
         return
-    for qualified_name in JAVA_COLLECTIONS:
+    for qualified_name in (*JAVA_COLLECTIONS, 'java.nio.file.Path', 'java.nio.file.Paths', 'java.nio.file.Files'):
         namespace, _, name = qualified_name.rpartition('.')
         if namespace in wildcards and name not in package_types:
             imports.setdefault(name, qualified_name)
@@ -104,7 +117,7 @@ def collection_imports(imports, wildcards, package_types):
 
 GO_COLLECTIONS = {'slice_type': 'slice', 'array_type': 'array', 'map_type': 'map'}
 COLLECTIONS = {'map', 'array', 'pointer_array', 'slice', 'list', 'collection'}
-SHARED = COLLECTIONS | {'file'}
+SHARED = COLLECTIONS | {'file', 'string', 'stream', 'path'}
 METHODS = {
     'map': ({'get', 'getOrDefault', 'containsKey', 'containsValue', 'size', 'isEmpty'},
             {'put', 'putAll', 'putIfAbsent', 'remove', 'clear', 'replace', 'replaceAll',
@@ -120,7 +133,12 @@ GO_FILE = {'Read': ('read', 1), 'ReadAt': ('read', 2), 'WriteTo': ('read', 1),
 # Path comes first. Vararg options on writes have no fixed upper bound.
 JAVA_FILES = {'readAllBytes': ('read', 1, 1), 'readString': ('read', 1, 2), 'readAllLines': ('read', 1, 2),
               'write': ('write', 2, None), 'writeString': ('write', 2, None),
-              'delete': ('write', 1, 1), 'deleteIfExists': ('write', 1, 1)}
+              'delete': ('write', 1, 1), 'deleteIfExists': ('write', 1, 1),
+              'copy': ('read', 2, None), 'move': ('write', 2, None), 'createFile': ('write', 1, None),
+              'newBufferedReader': ('read', 1, 2), 'newBufferedWriter': ('write', 1, None),
+              'newInputStream': ('read', 1, None), 'newOutputStream': ('write', 1, None),
+              'lines': ('read', 1, 2), 'size': ('read', 1, 1), 'exists': ('read', 1, None),
+              'isRegularFile': ('read', 1, None), 'readAttributes': ('read', 2, None)}
 
 
 def collection_effect(category, method, call):

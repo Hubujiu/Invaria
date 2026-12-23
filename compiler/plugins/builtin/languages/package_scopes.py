@@ -3,6 +3,7 @@ from collections import defaultdict
 from typing import NamedTuple
 
 from package_flow import emit, interface_method, method_owner, unwrap
+from package_types import Origin, SHARED
 from syntax import field, first, text
 
 
@@ -19,6 +20,8 @@ class Binding(NamedTuple):
     value: dict | None = None
     method: str | None = None
     receiver_alias: bool = False
+    origin: Origin | None = None
+    anonymous: object | None = None
 
 
 def literal_symbol(g, file, n, owner, number):
@@ -64,6 +67,39 @@ class Scope:
                 if offset <= node.start_byte and block.start_byte <= node.start_byte < block.end_byte:
                     return row
             scope = scope.parent
+
+    def captured_rebind(self, name):
+        outer = self.parent
+        while outer:
+            if any(row.block == self.instance.block and row.offset > self.fn.start_byte
+                   for row in outer.locals.get(name, ())):
+                return True
+            outer = outer.parent
+        return False
+
+    def replace(self, name, n, old, new):
+        """A branch-local assignment only dominates the rest of its own arm."""
+        if not self.java:
+            branch = n.parent
+            while branch and branch != old.block and branch != self.body:
+                if branch.type in ('if_statement', 'for_statement', 'expression_case', 'type_case',
+                                   'communication_case', 'default_case'):
+                    block = n.parent
+                    while block != branch and block.type != 'block':
+                        block = block.parent
+                    self.locals[name].append(new._replace(block=block))
+                    # Beyond the arm the old source may survive. A receiver
+                    # binding loses the right to claim a direct operation.
+                    previous = old if old.value or old.origin or old.receiver_alias or old is self.instance else new
+                    origin = previous.origin
+                    if not origin and previous.value and (shape := self.uses.shared_type(previous.value)):
+                        origin = Origin(previous.value, shape)
+                    new = previous._replace(offset=block.end_byte, shape=None,
+                                            origin=origin.merge(new.origin) if origin else None,
+                                            receiver_alias=previous is self.instance or previous.receiver_alias)
+                    break
+                branch = branch.parent
+        self.locals[name].append(new)
 
     def nodes(self):
         # The literal is evaluated here. Its body belongs to another function.
@@ -122,12 +158,17 @@ class Scope:
                 return
             block = n if n.type == 'type_switch_statement' else n.parent
             offset = (field(n, 'value') or n).end_byte
-            for identifier in names.named_children:
+            source = self.uses.operand(field(n, 'right')) if n.type == 'range_clause' else None
+            for i, identifier in enumerate(c for c in names.named_children if 'comment' not in c.type):
                 if identifier.type == 'identifier':
                     name = text(identifier)
                     row = self.lookup(name, n)
                     scope = row.block if row and any(c.type == '=' for c in n.children) else block
-                    self.locals[name].append(Binding(scope, offset))
+                    origin = None
+                    if i == 1 and source and len(source.shape) > 1 and source.shape[1] in SHARED - {'array'}:
+                        origin = source.project(source.shape[1:])
+                    value = origin.value if origin and not origin.value.get('literal') else None
+                    self.locals[name].append(Binding(scope, offset, value=value, origin=origin))
         else:
             pattern = n.type in ('type_pattern', 'record_pattern_component')
             name = first(n, 'identifier') if pattern else field(n, 'name')

@@ -148,9 +148,11 @@ class Transfers:
             return
         return raw['target']
 
-    def invoke(self, n, at, obj, method):
-        operation = self.fields.invoke(n, obj, method, self.binding)
-        if self.java:
+    def invoke(self, n, at, obj, method, declared):
+        operation = self.fields.invoke(n, obj, method)
+        if declared:
+            self.send(at, 'invoke', dict(symbol=declared, declared=True))
+        elif self.java:
             target = self.local(text(obj), n) if obj else None
             value = self.value(obj) if obj else None
             if target and target.method == method:
@@ -165,28 +167,35 @@ class Transfers:
             if value and (not value.get('symbol') or callee in self.closures or
                           callee.type == 'identifier' and self.local(text(callee), n)):
                 self.send(at, 'invoke', value)
-            if obj and not operation:
+            if obj and not operation and not value:
                 self.send(at, 'receiver', self.value(obj))
         target = self.static_target(n, obj, method)
-        fields = dict(to=target) if target else {}
+        fields = dict(to=target) if target else dict(to=declared, declared=True) if declared else {}
         arguments = [c for c in field(n, 'arguments').named_children if 'comment' not in c.type]
         for index, arg in enumerate(arguments):
-            self.send(at, 'argument', self.value(arg), index=index, **fields)
+            value = self.value(arg)
+            self.send(at, 'argument', value, index=index, **fields)
+            if value and (origin := self.fields.operand(arg)):
+                for other in origin.alternatives:
+                    if not other.get('literal'):
+                        self.send(at, 'argument', other, index=index, **fields)
         return operation
 
     def assigned(self, n):
-        if text(field(n, 'operator')) == '=':
-            value = self.value(field(n, 'right'))
-            if value and (self.g.ids.get(value.get('symbol'), {}).get('kind') == 'function' or self.fields.shared_type(value)):
-                return value
+        value = self.value(n)
+        if value and (self.g.ids.get(value.get('symbol'), {}).get('kind') == 'function' or self.fields.shared_type(value)):
+            return value
 
     def assignment(self, n, at):
         lhs = unwrap(field(n, 'left'))
         if lhs and lhs.type in ('identifier', 'field_access', 'selector_expression') and \
-                text(field(n, 'operator')) == '=' and not self.local(text(lhs).partition('.')[0], n):
-            target = self.binding(text(lhs))
-            if target and target['target'] in self.fields.callables:
-                self.send(at, 'store', self.value(field(n, 'right')), to=target['target'])
+                text(field(n, 'operator')) == '=':
+            target = self.fields.member(lhs)
+            if not target and not self.local(text(lhs).partition('.')[0], n):
+                ref = self.binding(text(lhs))
+                target = ref and ref['target']
+            if target in self.fields.callables:
+                self.send(at, 'store', self.value(field(n, 'right')), to=target)
         if lhs and lhs.type in ('index_expression', 'array_access'):
             target = self.value(lhs)
             if target and target.get('registry'):
@@ -198,12 +207,23 @@ class Transfers:
         # Use an in-scope state binding to disambiguate the former. Neither
         # a type nor an imported generic function is a registry.
         form = field(n, 'type')
+        while form and form.type == 'parenthesized_type':
+            form = form.named_children[0]
         if not form or form.type != 'generic_type':
             return
-        base = text(field(form, 'type'))
-        if self.local(base, n):
+        base = field(form, 'type')
+        root = field(base, 'package') or base
+        local = self.local(text(root), n)
+        if local and base.type == 'qualified_type':
+            selected = self.fields.selection(root, text(field(base, 'name')))
+            target = selected and selected[0]
+        elif local:
+            target = local.value and local.value.get('symbol')
+        else:
+            ref = self.binding(text(base))
+            target = ref and ref['target']
+        if target and self.g.ids[target]['kind'] == 'state':
+            self.send(at, 'invoke', dict(registry=target))
+        elif not local:
             return
-        ref = self.binding(base)
-        if ref and self.g.ids[ref['target']]['kind'] == 'state':
-            self.send(at, 'invoke', dict(registry=ref['target']))
-            self.g.problem({**at, 'from': self.caller}, 'Indexed callable requires review', 'dynamic-key')
+        self.g.problem({**at, 'from': self.caller}, 'Indexed callable requires review', 'dynamic-key')

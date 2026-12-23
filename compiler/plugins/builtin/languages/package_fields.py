@@ -6,12 +6,13 @@ on a lexical binding, never an assumption about which implementation runs.
 from collections import Counter, defaultdict
 from posixpath import dirname
 
-from graph import cst_fingerprint, structural_digest
-from package_flow import emit, unwrap
-from package_types import (COLLECTIONS, GO_COLLECTIONS, GO_FILE, JAVA_COLLECTIONS, JAVA_FILES, METHODS,
-                           SHARED, collection_effect, family, go_name, java_name, java_owner, modifiers,
-                           qualified, type_parameters)
-from syntax import comment, field, first, text
+from graph import structural_digest
+from package_flow import emit, interface_method, unwrap
+from package_go import GoTypes, arguments, builtin, container_effects
+from package_paths import file_effects, path_origin
+from package_types import (COLLECTIONS, JAVA_COLLECTIONS, METHODS, SHARED, Origin, collection_effect,
+                           java_family, java_name, java_owner, modifiers, qualified, type_parameters)
+from syntax import comment, field, first, text, walk
 
 
 class FieldIndex:
@@ -20,14 +21,18 @@ class FieldIndex:
         self.types = defaultdict(list)
         self.members, self.families = defaultdict(dict), {}
         self.hidden, self.names = {}, {}
-        self.named = defaultdict(dict)
+        self.go = GoTypes()
+        self.results = {}
+        self.shapes, self.globals = {}, {}
         self.initialized = defaultdict(set)
         self.fixed = set()
         self.callables = {}
+        self.anonymous = defaultdict(lambda: defaultdict(list))
 
     def static(self, target, n, container, imports):
         hidden = self.hidden.get(container, ())
-        category = family(n.parent, field(n, 'name'), True, imports, hidden, {})
+        category = java_family(n.parent, field(n, 'name'), imports, hidden)
+        self.shapes[target] = (category,)
         self.families[target] = category
         # A local copy of a final reference to an exact standard-library
         # allocation retains that contract. Exclude factories and subclasses.
@@ -61,22 +66,35 @@ class FieldIndex:
             key = (dirname(file), package, name)
             typ = field(n, 'type')
             self.hidden[key] = type_parameters(n)
-            named = self.named[dirname(file), package]
-            if key in self.types:
-                named.pop(name, None)
-            elif typ.type in GO_COLLECTIONS:
-                named[name] = GO_COLLECTIONS[typ.type], cst_fingerprint(n)
+            self.go.declare(key, n, imports)
             body = first(typ, 'field_declaration_list') if n.type == 'type_spec' and typ.type == 'struct_type' else None
         self.types[key].append((file, package, name, body, imports))
 
     def seal(self, g):
+        functions, self.results = self.results, {}
+        for target, (fn, package, imports) in functions.items():
+            hidden = type_parameters(fn) | self.hidden.get(package[1], set())
+            if self.java:
+                shape = (java_family(fn, field(fn, 'name'), imports, hidden),)
+            else:
+                typ = field(fn, 'result')
+                if typ and typ.type == 'parameter_list':
+                    params = [p for p in typ.named_children if p.type == 'parameter_declaration']
+                    if len(params) != 1 or len(params[0].children_by_field_name('name')) > 1:
+                        continue
+                    typ = field(params[0], 'type')
+                shape = self.go.describe(typ, package, imports, hidden)
+            if shape[0] in ('file', 'string', 'map', 'slice', 'pointer_array'):
+                self.results[target] = shape
+        for target, (decl, package, imports) in self.globals.items():
+            shape = self.go.global_shape(decl, package, imports)
+            self.families[target], self.shapes[target] = shape[0], shape
         for key, declarations in self.types.items():
             if len(declarations) != 1:
                 continue
             file, package, name, body, imports = declarations[0]
             if not body:
                 continue
-            named = self.named.get((dirname(file), package), {})
             hidden = self.hidden[key]
             entries = []
             for decl in body.named_children:
@@ -87,28 +105,41 @@ class FieldIndex:
                     for var in decl.children_by_field_name('declarator'):
                         entries.append((decl, field(var, 'name'), static))
                 else:
-                    # Embedded and promoted fields have no declared member here.
-                    entries.extend((decl, ident, False) for ident in decl.children_by_field_name('name'))
+                    names = decl.children_by_field_name('name')
+                    if not names:
+                        self.go.add_field(key, decl)
+                    entries.extend((decl, ident, False) for ident in names)
             counts = Counter(text(ident) for _, ident, _ in entries)
             for decl, ident, static in entries:
                 member = text(ident)
                 if static or member == '_' or counts[member] != 1:
                     continue
-                category = family(decl, ident, self.java, imports, hidden, named)
+                evidence = []
+                if self.java:
+                    shape = (java_family(decl, ident, imports, hidden),)
+                else:
+                    shape = self.go.describe(field(decl, 'type'), key[:2], imports, hidden, evidence)
+                category = shape[0]
                 kind = 'collection' if category in COLLECTIONS else 'file' if category == 'file' else 'value'
                 slot = dict(owner=qualified(package, name), member=member, kind=kind)
                 at = g.loc(file, ident.start_byte, decl.end_byte)
                 target = g.symbol(at, name + '.' + member, 'state', False, comment(decl), node=decl, slot=slot)
                 if target:
                     self.members[key][member] = target
-                    self.families[target] = category
+                    self.families[target], self.shapes[target] = category, shape
+                    if not self.java:
+                        self.go.add_field(key, decl, member, target)
+                    if self.java and (method := interface_method(decl, imports)):
+                        self.callables[target] = method
+                    if not self.java and field(decl, 'type').type == 'function_type':
+                        self.callables[target] = None
                     if self.java and field(ident.parent, 'value'):
                         self.initialized[key].add(target)
-                    if not self.java and (raw := go_name(field(decl, 'type'))) in named and raw not in hidden:
+                    if evidence:
                         # Changing a named map's value type changes the field's
                         # evidence even if its own declaration remains intact.
                         scopes = g.data['scopes'][file]
-                        scopes[target] = structural_digest([scopes[target].encode(), named[raw][1].encode()])
+                        scopes[target] = structural_digest([scopes[target].encode(), *evidence])
 
 
 def outer(n):
@@ -118,18 +149,21 @@ def outer(n):
 
 
 class FieldUses:
-    def __init__(self, g, index, file, scope, container, imports):
+    def __init__(self, g, index, file, scope, container, imports, binding):
         fn, caller, owner = scope.fn, scope.caller, scope.owner
         self.g, self.file, self.fn, self.caller = g, file, fn, caller
         self.java, self.local, self.imports = index.java, scope.lookup, imports
         self.families, self.params, self.initialized = index.families, {}, set()
         self.fixed = index.fixed
-        self.callables = index.callables
-        self.instance = scope.instance
+        self.callables, self.anonymous = index.callables, index.anonymous
+        self.instance, self.rebound = scope.instance, scope.captured_rebind
         self.members = {}
         self.hidden, self.names = type_parameters(fn), set()
-        self.named = index.named.get((dirname(file), container), {})
+        self.package = (dirname(file), container)
+        self.owner = (*self.package, owner) if owner else None
+        self.go, self.shapes, self.binding = index.go, index.shapes, binding
         self.copy, self.rebindings = False, defaultdict(list)
+        self.mutable = None
         if scope.parent:
             outer = scope.parent.uses
             self.members, self.names, self.copy = outer.members, outer.names, outer.copy
@@ -148,16 +182,18 @@ class FieldUses:
                 if delegated and text(field(delegated, 'constructor')) == 'this':
                     self.initialized.update(self.members.values())
         elif owner:
-            self.members = index.members.get((dirname(file), container, owner), {})
             typ = field(first(field(fn, 'receiver'), 'parameter_declaration'), 'type')
             while typ.type == 'parenthesized_type':
                 typ = typ.named_children[0]
             self.copy = typ.type != 'pointer_type'
 
     def param(self, p, name, index):
-        category = family(p, name, self.java, self.imports, self.hidden, self.named)
-        if category in SHARED:
-            self.params[self.caller, index] = category
+        if self.java:
+            shape = (java_family(p, name, self.imports, self.hidden),)
+        else:
+            shape = self.go.describe(field(p, 'type'), self.package, self.imports, self.hidden)
+        if shape[0] in SHARED:
+            self.params[self.caller, index] = shape
 
     def bound_root(self, obj, node):
         root = text(unwrap(obj)).partition('.')[0]
@@ -171,134 +207,227 @@ class FieldUses:
             return 'direct'
         if not self.java and dereference and obj.type == 'unary_expression' and text(field(obj, 'operator')) == '*':
             obj = unwrap(field(obj, 'operand'))
-        if obj and obj.type == 'identifier':
+        if obj and obj.type in ('identifier', 'package_identifier'):
             row = self.local(text(obj), obj)
             if row is self.instance:
-                return 'direct'
+                return 'alias' if self.rebound(text(obj)) else 'direct'
             if row and row.receiver_alias:
                 return 'alias'
 
-    def reference(self, n):
-        if not self.members or not n:
+    def selection(self, obj, name, include_path=False):
+        if not self.owner:
             return
-        if self.java and n.type == 'identifier':
-            if text(n) in self.members and not self.local(text(n), n):
-                return self.members[text(n)], True
-        elif n.type == ('field_access' if self.java else 'selector_expression'):
-            target = self.members.get(text(field(n, 'field')))
-            if not target:
+        chain = [name]
+        obj = unwrap(obj)
+        while obj and obj.type == 'selector_expression':
+            chain.append(text(field(obj, 'field')))
+            obj = unwrap(field(obj, 'operand'))
+        mode = self.receiver(obj, True)
+        if not mode:
+            return
+        key, copied, path = self.owner, self.copy, ()
+        for i, member in enumerate(reversed(chain)):
+            selection = self.go.resolve(key, member)
+            if not selection:
                 return
-            mode = self.receiver(field(n, 'object' if self.java else 'operand'), True)
-            if not mode:
+            key = selection.nested
+            path = (*path, *selection.promoted, member)
+            if selection.indirect or selection.pointer and i+1 < len(chain):
+                copied = False
+        if include_path:
+            return selection.target, mode == 'direct', copied, path
+        if selection.target:
+            return selection.target, mode == 'direct', copied
+
+    def substitute(self, n, assignment):
+        # Copying a Go struct copies each map/slice header. Replacing an
+        # ancestor (including a promoted field) detaches the old header too.
+        if not self.copy:
+            return
+        item = self.selection(field(n, 'operand'), text(field(n, 'field')), True)
+        if item and item[1] and item[2]:
+            block = assignment.parent.parent if assignment.parent.type == 'statement_list' else None
+            self.rebindings[item[3]].append((block, assignment.end_byte))
+
+    def reference(self, n):
+        if not n:
+            return
+        if self.java:
+            if n.type == 'identifier' and text(n) in self.members and not self.local(text(n), n):
+                return self.members[text(n)], True, False
+            if n.type == 'field_access':
+                target = self.members.get(text(field(n, 'field')))
+                mode = self.receiver(field(n, 'object'))
+                if target and mode:
+                    return target, mode == 'direct', False
+        elif n.type == 'selector_expression':
+            ref = self.selection(field(n, 'operand'), text(field(n, 'field')), True)
+            if not ref or not ref[0] or self.g.ids[ref[0]]['kind'] != 'state':
                 return
-            direct = mode == 'direct'
-            for block, offset in self.rebindings.get(target, ()):
-                if n.start_byte < offset:
-                    continue
-                if block and block.start_byte <= n.start_byte < block.end_byte:
-                    return
-                # A substitution in a branch might not have run.
-                direct = False
-            return target, direct
+            target, direct, copied, path = ref
+            for i in range(1, len(path)+1):
+                for block, offset in self.rebindings.get(path[:i], ()):
+                    if n.start_byte < offset:
+                        continue
+                    if block and block.start_byte <= n.start_byte < block.end_byte:
+                        return
+                    # A substitution in a branch might not have run.
+                    direct = False
+            return target, direct, copied
 
     def member(self, n):
         ref = self.reference(n)
         return ref and ref[0]
 
-    def value(self, n):
-        target = self.member(n)
-        if target:
-            return dict(symbol=target, declared=True)
+    def anonymous_object(self, n):
+        if self.java and (n := unwrap(n)):
+            if n in self.anonymous:
+                return n
+            if n.type == 'identifier' and (row := self.local(text(n), n)):
+                return row.anonymous
 
-    def operand(self, n):
+    def value(self, n):
+        if self.java and n in self.anonymous:
+            candidates = self.anonymous[n].get(interface_method(n, self.imports), ())
+            if len(candidates) == 1:
+                return dict(symbol=candidates[0], declared=True)
+        if not self.java and n.type == 'selector_expression':
+            member = self.selection(field(n, 'operand'), text(field(n, 'field')))
+            if member and self.g.ids[member[0]]['kind'] == 'function':
+                return dict(symbol=member[0], declared=True)
+        ref = self.operand(n)
+        if ref and ref.value.get('symbol') in self.callables:
+            return dict(registry=ref.value['symbol'])
+        if ref and not ref.value.get('literal') and (ref.category in SHARED or self.member(n)):
+            return ref.value
+
+    def operand(self, n, depth=0):
         n = unwrap(n)
+        if not n or depth > 16:
+            return
+        if n.type in ('interpreted_string_literal', 'string_literal', 'raw_string_literal'):
+            return Origin(dict(literal=True), ('string',))
         ref = self.reference(n)
         if ref:
-            target, direct = ref
-            return dict(symbol=target, declared=True), self.families[target], direct
-        if n and n.type == 'identifier':
+            target, direct, copied = ref
+            return Origin(dict(symbol=target, declared=True), self.shapes[target], direct, copied)
+        if n.type == 'identifier':
             row = self.local(text(n), n)
-            value = row and row.value
-            category = self.shared_type(value)
-            if category:
-                return value, category, False
+            if row:
+                if row.origin:
+                    return row.origin
+                value = row.value
+                if value and (shape := self.shared_type(value)):
+                    return Origin(value, shape)
+                return
+        if n.type == 'identifier' or n.type in ('selector_expression', 'field_access') and not self.bound_root(n, n):
+            item = self.binding(text(n))
+            if item and (shape := self.shapes.get(item['target'])) and shape[0] in SHARED:
+                return Origin(dict(symbol=item['target']), shape, not self.java)
+        if not self.java and n.type in ('index_expression', 'slice_expression'):
+            base = self.operand(field(n, 'operand'), depth+1)
+            if not base or base.category not in ('slice', 'map', 'array', 'pointer_array'):
+                return
+            if n.type == 'index_expression':
+                if len(base.shape) > 1 and base.shape[1] in SHARED:
+                    return base.project(base.shape[1:])
+            elif base.category != 'map' and not (base.category == 'array' and
+                    (base.copied or 'owner' in base.value)):
+                return base.project(('slice', *base.shape[1:]))
+        if n.type in ('call_expression', 'method_invocation'):
+            if not self.java and text(field(n, 'function')) == 'append' and builtin(self, 'append', n):
+                args = arguments(n)
+                base = args and self.operand(args[0], depth+1)
+                if base and base.category == 'slice':
+                    return base.project(base.shape)
+            return path_origin(self, n, depth) or self.call_result(n)
 
     def shared_type(self, value):
         if value:
-            category = self.families.get(value.get('symbol')) or self.params.get((value.get('owner'), value.get('index')))
-            if category in SHARED and (self.java or category != 'array' or 'owner' in value):
-                return category
+            shape = self.shapes.get(value.get('symbol')) or self.params.get((value.get('owner'), value.get('index')))
+            if shape and shape[0] in SHARED and (self.java or shape[0] != 'array' or 'owner' in value):
+                return shape
 
-    def send(self, n, value, kind, method, direct, expression=None):
+    def alias(self, n):
+        ref = self.operand(n)
+        if ref and ref.category in SHARED and (self.java or ref.category != 'array'):
+            return ref.project(ref.shape)
+
+    def send(self, n, ref, kind, method, direct, expression=None, argument=None, resource=None):
         expression = expression or n
         at = self.g.loc(self.file, n.start_byte, expression.end_byte)
         op = dict(kind=kind, method=method, certainty='direct' if direct else 'open', expression=text(expression)[:360])
-        emit(self.g, at, self.caller, 'receiver', value, operation=op)
-        if value.get('symbol'):
-            self.g.depend(self.caller, value['symbol'])
+        if argument:
+            op['argumentSite'] = self.g.loc(self.file, argument.start_byte, argument.end_byte)
+        if resource:
+            op['resourceKind'] = resource
+        for value in ref.values:
+            emit(self.g, at, self.caller, 'receiver', value, operation=op)
+            if value.get('symbol'):
+                self.g.depend(self.caller, value['symbol'])
 
-    def invoke(self, n, obj, method, binding):
+    def invoke(self, n, obj, method):
+        if not self.java and not obj:
+            return container_effects(self, n, method)
+        if file_effects(self, n, obj, method):
+            return True
         if self.java:
-            if obj and method in JAVA_FILES:
-                name = text(obj)
-                root = name.partition('.')[0]
-                if self.imports.get(name, name) == 'java.nio.file.Files' and root not in self.hidden \
-                        and root not in self.names and not self.local(root, n):
-                    args = [a for a in field(n, 'arguments').named_children if 'comment' not in a.type]
-                    kind, minimum, maximum = JAVA_FILES[method]
-                    if len(args) < minimum or maximum and len(args) > maximum:
-                        return
-                    ref = self.operand(args[0])
-                    if ref and ref[1] == 'file':
-                        self.send(n, ref[0], kind, 'java.nio.file.Files.' + method, False)
-                        return True
             ref = self.operand(obj)
-            effect = ref and collection_effect(ref[1], method, n)
-            if effect:
-                target = ref[0].get('symbol')
+            effect = ref and collection_effect(ref.category, method, n)
+            if effect and not self.package_variable(obj, ref):
+                target = ref.value.get('symbol')
                 row = self.local(text(obj), n) if target in self.fixed else None
                 origin = row and row.shape
                 exact = origin and origin.get('target') == target and not origin.get('chain')
-                self.send(n, ref[0], effect, method, exact)
+                self.send(n, ref, effect, method, exact)
                 return True
-        elif obj and method in GO_FILE:
-            ref = self.operand(obj)
-            kind, arity = GO_FILE[method]
-            if ref and ref[1] == 'file' and \
-                    sum('comment' not in a.type for a in field(n, 'arguments').named_children) == arity:
-                self.send(n, ref[0], kind, 'os.File.' + method, False)
-                return True
-        elif not obj and method in ('len', 'cap', 'clear', 'delete', 'copy'):
-            if self.local(method, n) or method in self.imports or binding(method):
-                return
-            args = [a for a in field(n, 'arguments').named_children if 'comment' not in a.type]
-            if len(args) != (2 if method in ('delete', 'copy') else 1):
-                return
-            for i, arg in enumerate(args if method == 'copy' else args[:1]):
-                ref = self.operand(arg)
-                if not ref:
-                    continue
-                value, category, direct = ref
-                if category == 'map' and method in ('len', 'clear', 'delete') or \
-                        category == 'slice' and method in ('len', 'cap', 'clear', 'copy'):
-                    self.send(arg, value, 'read' if method in ('len', 'cap') or i else 'write', method, direct, n)
+
+    def package_variable(self, n, ref):
+        return ref.value.get('symbol') and not ref.value.get('declared') and not self.local(text(n).partition('.')[0], n)
+
+    def fixed_map_alias(self, n, ref):
+        # Copying a package map preserves the backing map. Require the exact
+        # value, a local declaration in this body and no conflicting stores.
+        # This does not apply to copied arrays, slices or receiver fields.
+        symbol = ref.value.get('symbol')
+        if not symbol or ref.value.get('declared') or ref.alternatives or n.type != 'identifier':
+            return False
+        name = text(n)
+        row = self.local(name, n)
+        if not row or not row.shape or row.shape.get('target') != symbol or row.shape.get('chain') or \
+                row.block.start_byte < self.fn.start_byte or self.families.get(symbol) != 'map':
+            return False
+        if self.mutable is None:
+            self.mutable = set()
+            for item in walk(field(self.fn, 'body')):
+                if item.type in ('assignment_statement', 'receive_statement', 'range_clause'):
+                    left = field(item, 'left')
+                    if left:
+                        self.mutable.update(text(v) for v in left.named_children if v.type == 'identifier')
+                elif item.type == 'unary_expression' and text(field(item, 'operator')) == '&':
+                    self.mutable.add(text(unwrap(field(item, 'operand'))))
+        return name not in self.mutable
 
     def access(self, n):
         ref = self.operand(n)
         if not ref:
             return
-        value, category, direct = ref
+        value, category, direct = ref.value, ref.category, ref.direct
+        if self.package_variable(n, ref):
+            return  # Package variables use their own access records.
         base = outer(n)
         parent = base.parent
         if self.java and category == 'array' and parent.type == 'field_access' and \
                 field(parent, 'object') == base and text(field(parent, 'field')) == 'length':
-            self.send(n, value, 'read', 'length', direct, parent)
+            self.send(n, ref, 'read', 'length', direct, parent)
             return
         indexed = parent.type in ('index_expression', 'array_access') and \
             base == (field(parent, 'operand') or field(parent, 'array'))
         if indexed:
             if category not in (('array',) if self.java else ('array', 'pointer_array', 'map', 'slice')):
                 return
+            if not self.java and category == 'map' and not direct:
+                direct = self.fixed_map_alias(n, ref)
             base = outer(parent)
             parent = base.parent
             # A nested index accesses the retrieved element, which may be
@@ -325,19 +454,16 @@ class FieldUses:
         if operator:
             if not self.java and category == 'array' and 'owner' in value:
                 return  # Go array arguments are copies. Slices and array pointers are shared.
-            if self.copy and (not indexed or category == 'array'):
+            if ref.copied and (not indexed or category == 'array'):
                 # A value receiver can replace its own copy of a map/slice
                 # header. Subsequent indexed writes need no longer be shared.
-                block = parent.parent.parent if parent.parent.type == 'statement_list' else None
-                if self.receiver(field(n, 'operand'), True) == 'direct':
-                    self.rebindings[value['symbol']].append((block, parent.end_byte))
                 return
             if not indexed and self.fn.type == 'constructor_declaration' and value['symbol'] not in self.initialized:
                 self.initialized.add(value['symbol'])
                 if operator == '=' and parent.parent.type == 'expression_statement' and \
                         parent.parent.parent.type == 'constructor_body':
                     return
-            self.send(n, value, 'write', ('[]' if indexed else '') + operator, direct, parent)
+            self.send(n, ref, 'write', ('[]' if indexed else '') + operator, direct, parent)
             return
         # Only value positions count. In particular the field in x.f.m(),
         # x.f.g, &x.f, or an alias declaration is not a separate business read.
@@ -347,7 +473,9 @@ class FieldUses:
                 parent.type == 'unary_expression' and text(field(parent, 'operator')) == '&' or \
                 parent.type == 'short_var_declaration' and field(parent, 'left') == base:
             return
-        if not indexed and category != 'value' and \
+        if not indexed and category in ('file', 'stream', 'path'):
+            return
+        if not indexed and category not in ('value', 'string') and \
                 parent.type not in ('range_clause', 'enhanced_for_statement', 'binary_expression'):
             return
         if self.java and n.type == 'identifier' and not indexed and parent.type not in (
@@ -359,4 +487,4 @@ class FieldUses:
             return
         if parent.type == 'enhanced_for_statement' and category != 'array':
             direct = False
-        self.send(n, value, 'read', '[]' if indexed else '.', direct, expression)
+        self.send(n, ref, 'read', '[]' if indexed else '.', direct, expression)
