@@ -357,11 +357,17 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
           for (const arg of n.arguments) store(n,from,destination,{},arg,'property',operation.method)
         }
       }
+      // An instance delegation can bind inputs only on this particular
+      // invocation. Imported providers are resolved by the host, after
+      // linking their class declarations and checking replacements.
+      const instance = invocation && (target.registry && !target.channel && target.key!==undefined ||
+        target.declared && member(callee) && fields?.delegate(callee)?.method)
+      const proof = explicit || instance ? {expressionHash:hash(n.getText().slice(0,360))} : {}
       for (const [index,arg] of (explicit?.args ?? n.arguments).entries()) {
         if (ts.isSpreadElement(arg)) break
         const destination = target?.symbol ? {to:target.symbol,...(target.imported && {imported:true}),
           ...(target.declared && {declared:true}),...(explicit?.guards && {guards:explicit.guards}),
-          ...(explicit && {expressionHash:hash(n.getText().slice(0,360))})} : {}
+          ...proof} : proof
         if (!projections.argument(n,arg,from,index,destination))
           emit(n,from,'argument',payload(arg),{index,...destination})
       }

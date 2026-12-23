@@ -1,4 +1,4 @@
-import { compare, digest, siteOf } from './util.mjs'
+import { compare, digest, hash, siteOf } from './util.mjs'
 
 // A base declaration supplies a possible implementation only for a named
 // instance lookup. Never add it to the export table, or treat it as an
@@ -82,4 +82,36 @@ export function memberLineage({language,symbols,resolve,conflicts,makeDependency
       guards:[{owner:id,members:[key]}]}
   }
   return {conflicts:guarded,inherited}
+}
+
+// Match the argument to a single, independently observed invocation.
+// Following a type registry may cross several class declarations. Do not
+// apply this to general callback tables, defaults, mutable registrations,
+// competing uses at the same site, or a target supplied by a resolution.
+export function* instanceInputs({indirect,uses,point,follow,resolve,symbols,facts}) {
+  const pending = new Set(indirect.map(point)), sites = new Map()
+  for (const u of facts.uncertainties) {
+    if (u.subject.kind!=='call' || u.kind==='conditional-inactive' ||
+        !['may-call','unknown-effect'].includes(u.subject.effectBound) ||
+        u.evidence.dispatchGuards || u.evidence.candidateSetClosed) continue
+    const key = point({...u.site,from:u.enclosing})
+    if (pending.has(key)) sites.set(key,sites.has(key) ? null : u)
+  }
+  for (const row of indirect) {
+    const key = point(row), matches = uses.get(key), u = sites.get(key)
+    if (!u || matches?.length!==1 || row.declared || row.guards) continue
+    const [{kind,value,expressionHash,alternatives,guards}] = matches
+    if (kind!=='invoke' || alternatives || guards || expressionHash!==row.expressionHash ||
+        (u.reason.expressionHash ?? (u.reason.expression && hash(u.reason.expression)))!==expressionHash ||
+        !value.registry || value.channel || typeof value.key!=='string' || value.requiresMethod) continue
+    const owner = resolve(value.registry,value.imported)
+    if (symbols.get(owner)?.kind!=='type') continue
+    const flow = follow(value,'invoke')
+    if (!flow?.declared || flow.truncated || flow.consumption || flow.targets.length!==1 ||
+        !flow.steps.length || flow.steps[0].to!==owner || flow.steps.at(-1).source!==flow.targets[0]) continue
+    if (!flow.steps.every((s,i)=>s.kind==='store' && !s.channel && s.selected &&
+        symbols.get(s.to)?.kind==='type' && (!i || s.to===flow.steps[i-1].source))) continue
+    const [to] = flow.targets
+    yield {argument:{...row,to,declared:true,dispatchDigest:flow.digest},origins:flow.origins}
+  }
 }

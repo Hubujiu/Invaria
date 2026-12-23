@@ -3,7 +3,7 @@ import { resumptions } from './schema.mjs'
 import { invalidateMethods, memberReplacements } from './methods.mjs'
 import { activationReader } from './activation.mjs'
 import { guardDispatch } from './dispatch.mjs'
-import { memberLineage } from './lineage.mjs'
+import { memberLineage, instanceInputs } from './lineage.mjs'
 
 // A value graph and a call graph answer different questions. A function
 // arriving in a parameter, a returned value or a registry slot can explain
@@ -148,6 +148,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     })
   }
   const functionInputs = [], linkedArguments = new WeakSet(), conditional = new WeakSet()
+  const indirect = [], bound = new WeakMap()
   for (const row of inputs) {
     const {kind,from,index} = row
     if (kind==='argument' || kind==='decorate') {
@@ -161,6 +162,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       // weaker origin visible and never add that missing call.
       const declared = kind==='argument' && !linked && row.declared && symbols.get(ref)?.kind==='function' && ref
       const destination = callee || declared
+      if (!linked && kind==='argument' && !row.to && row.expressionHash) indirect.push(row)
       if (destination && index!==undefined) {
         const input = {...row,to:destination}
         push(parameters,slot(destination,index),input)
@@ -348,6 +350,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         if (row.requiresMethod && !supported(id,row,'write')) continue
         if (evidence.length>=4096) { truncated = true; break }
         const {kind,from,value,index,to} = row
+        if (bound.has(row)) for (const origin of bound.get(row)) origins.add(origin)
         if (row.declared) declared = true
         if (overridden(row.guards) || overridden(row.sourceGuards)) { origins.add(from); continue }
         const source = resolve(sourceId(value),value.imported)
@@ -427,6 +430,14 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     if (result.unboundInputs) result.digest = digest([result.digest,'unbound-inputs'])
     cached.set(cacheKey,result)
     return result
+  }
+  if (indirect.length) {
+    for (const {argument,origins} of instanceInputs({indirect,uses,point,follow,resolve,symbols,facts})) {
+      push(parameters,slot(argument.to,argument.index),argument)
+      conditional.add(argument)
+      bound.set(argument,origins)
+    }
+    cached.clear()
   }
   if (replacements.length) {
     invalidations = invalidateMethods({rows:replacements,symbols,facts,files,language,signature,

@@ -174,3 +174,79 @@ test('the host accepts one anchored class relation and derives the slot seal its
     assert.throws(()=>accept([{...link,...change}]),{code:'PLUGIN_CONTRACT'})
   assert.throws(()=>accept([link],{basis:'f'.repeat(64)}),{code:'PLUGIN_CONTRACT'})
 })
+
+const service = 'class Sender { deliver(cb){ cb() } }'
+const routes = `
+  const red=new Set(), blue=new Set()
+  function save(){red.add(1)}
+  function announce(){blue.add(1)}
+  class Router {
+    #out=new Sender()
+    first(){this.#out.deliver(save)}
+    second(){this.#out.deliver(announce)}
+    unknown(input){this.#out.deliver(input)}
+  }`
+const client = "import {Sender} from './adapter';"+routes
+const parent = 'export class Parent { deliver(cb){ cb() } }'
+const inherits = "import {Parent} from './base'; export class Sender extends Parent {}"
+
+test('callback inputs through declared instance members stay on their own invocation, including after review',async()=>{
+  for (const [provider,project] of [
+    [entry,{[entry]:service+routes}],
+    [middle,{[entry]:client,[middle]:'export '+service}],
+    [base,{[entry]:client,[middle]:inherits,[base]:parent}]
+  ]) await check(project,async({facts,run,sync})=>{
+    const relay = provider+'#deliver@1'
+    const callback = facts.uncertainties.find(u=>u.reason.expression==='cb()')
+    const dispatch = facts.uncertainties.find(u=>u.reason.expression==='this.#out.deliver(save)')
+    const flow = callback.evidence.flow
+    assert.deepEqual(flow.parameter,{owner:relay,index:0})
+    assert(flow.steps.every(s=>s.kind==='argument' && s.conditional && s.to===relay))
+    assert(!facts.calls.some(c=>c.to===relay || c.from===relay))
+    const writes = async (which,view='possible')=>{
+      const result = await run('effects',{start:entry+'#'+which+'@1',kind:'write',view})
+      return result.items.map(i=>i.binding.split('#')[1]).sort()
+    }
+    assert.deepEqual(await writes('first'),['red'])
+    assert.deepEqual(await writes('second'),['blue'])
+    assert.deepEqual(await writes('unknown'),['blue','red'])
+    assert.deepEqual(await writes('first','confirmed'),[])
+    await run('uncertainty resolve',{id:dispatch.id,to:relay,rationale:'Observed the provider.'})
+    assert.deepEqual(await writes('first'),['red'])
+    assert.deepEqual(await writes('first','confirmed'),[])
+    await run('uncertainty dismiss',{id:callback.id,rationale:'Test the lifetime of this judgment.'})
+    const changed = await sync({[entry]:project[entry].replace('deliver(save)','deliver(announce)')},true)
+    assert(changed.stale.includes(callback.id))
+    assert.deepEqual(await writes('first'),['blue'])
+    assert.deepEqual(await writes('first','confirmed'),[])
+  })
+})
+
+test('a replacement removes the former method’s argument source and expires the downstream decision',()=>
+  check({[entry]:client,[middle]:inherits,[base]:parent},async({facts,run,sync})=>{
+    const getCallback=f=>f.uncertainties.find(u=>u.reason.expression==='cb()')
+    const {id,evidence}=getCallback(facts)
+    assert(evidence.flow.origins.includes(middle+'#Sender'))
+    await run('uncertainty dismiss',{id,rationale:'Inspect downstream invalidation.'})
+    const reviewed = await sync({[middle]:inherits+'\n // no semantic change'},true)
+    assert(!reviewed.stale.includes(id))
+    const patch = 'src/update.ts'
+    const changed = await sync({[patch]:`import {Sender} from './adapter'; Sender.prototype.deliver=other`},true)
+    assert(changed.stale.includes(id))
+    assert(!getCallback(changed.facts).evidence.flow?.targets.length)
+    const restored = await sync({[patch]:''},true)
+    assert.deepEqual(getCallback(restored.facts).evidence.flow.targets,evidence.flow.targets)
+    assert.equal((await run('uncertainty inspect',{id})).uncertainty.status,'stale')
+  }))
+
+test('an unselected member, static method or chained call cannot supply an instance argument',()=>
+  check({[base]:parent,[middle]:inherits,[entry]:client.slice(0,client.indexOf('    first'))+`
+    a(){this.#out[key](save)}
+    b(){Sender.deliver(save)}
+    c(){this.#out.deliver()(announce)}
+    d(xs){this.#out.deliver(...xs,save)}
+    e(){this.#out.deliver.call(other,save)}
+  }`},async({facts})=>{
+    const cb = facts.uncertainties.find(u=>u.reason.expression==='cb()')
+    assert(!cb.evidence.flow?.targets.length)
+  }))
