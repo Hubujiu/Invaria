@@ -192,9 +192,11 @@ const pattern = object({
     name:{type:'string',pattern:'^(?:[^$].*|\\$(?:name|method|(?:[0-9]+\\.)?arg[0-9]+))$'},
     issueKind:choice(...kinds),message:string},['kind'])
 },['match','emit'])
+const pluginId = {type:'string',pattern:'^[a-z][a-z0-9._-]{0,95}$'}
 export const Manifest = object({
   rules:{...list(pattern),minItems:1,maxItems:256},
-  id: {type:'string',pattern:'^[a-z][a-z0-9._-]{0,95}$'}, kind:choice('language','framework','linker','symbol-provider'), version:string,
+  id:pluginId, kind:choice('language','framework','linker','symbol-provider'), version:string,
+  runtimeGroup:pluginId,
   provider:choice('lsp','scip'),index:string,digests:string,languageId:string,
   description:string, extensions:{...list({type:'string',pattern:'^\\.[\\w-]+$'}),minItems:1,uniqueItems:true},
   languages:list(string), imports:list(string), annotations:list(string), domains:list(string),
@@ -245,6 +247,7 @@ export function validate(schema, value, label = 'input', code = 'INVALID_INPUT')
 export function validateManifest(value) {
   validate(Manifest, value, 'manifest', 'PLUGIN_CONTRACT')
   ensure(value.kind !== 'language' || value.extensions?.length, 'PLUGIN_CONTRACT', 'Missing language extensions')
+  ensure(!value.runtimeGroup || value.kind==='language','PLUGIN_CONTRACT','Only a language can declare a shared runtime')
   ensure(value.kind!=='symbol-provider' || value.languages?.length,'PLUGIN_CONTRACT','Missing language plugin IDs')
   ensure(!value.provider || value.kind==='symbol-provider' && !value.rules,'PLUGIN_CONTRACT','Invalid symbol provider')
   ensure(!value.rules || value.kind==='framework','PLUGIN_CONTRACT','Invalid pattern pack')

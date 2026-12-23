@@ -118,7 +118,9 @@ export const parse = eachBuild('l2.parseLang', async (build,work,{store}) => {
     for (const file of paths) {
       const { ir } = byFile.get(file)
       queries.get(file).keep()
-      facts.files.push({ file, hash:hashes[file], language:plugin.id, engine:ir.engine ?? plugin.manifest.version, frameworks:[] })
+      const {runtimeGroup} = plugin.manifest
+      facts.files.push({ file, hash:hashes[file], language:plugin.id, ...(runtimeGroup && {runtimeGroup}),
+        engine:ir.engine ?? plugin.manifest.version, frameworks:[] })
       addFacts(facts,ir,plugin.id)
       for (const s of ir.symbols) symbols.set(s.id,s)
     }
