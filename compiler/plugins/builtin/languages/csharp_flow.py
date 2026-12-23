@@ -63,6 +63,17 @@ def by_reference(n):
     return any(c.type in ('ref', 'out', 'in') for c in n.children)
 
 
+def file_rebinding(base):
+    """A writable alias or tuple target can change the handle seen by a later consumer."""
+    p = base.parent
+    if p.type == 'ref_expression' or p.type == 'argument' and any(c.type in ('ref', 'out') for c in p.children):
+        return True
+    while p.type == 'argument' and p.parent.type == 'tuple_expression':
+        base = p.parent
+        p = base.parent
+    return p.type == 'assignment_expression' and field(p, 'left') == base
+
+
 def possibly_rebound(body):
     """Look through captures, tuple assignments and aliases obtained by ref.
 
@@ -687,6 +698,16 @@ class Scope:
                 return
             ref = self.slot(n, m)
             direct = ref.direct
+            if ref.category == 'file':
+                # This slot represents the file reached through the handle.
+                # Replacing it changes review evidence, not file contents.
+                # Visit RHS calls and constructors separately, and retain
+                # the unresolved escape below for by-reference arguments.
+                self.g.depend(self.caller, m.symbol)
+                if file_rebinding(base):
+                    self.g.depend(m.symbol, self.caller)
+                if p.type == 'assignment_expression' and field(p, 'left') == base:
+                    return
         op = None
         if p.type == 'assignment_expression' and field(p, 'left') == base:
             op = text(field(p, 'operator'))
