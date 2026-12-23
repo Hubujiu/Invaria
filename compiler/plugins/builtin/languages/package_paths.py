@@ -216,7 +216,7 @@ def file_effects(uses, n, obj, method):
             domain = 'directory'
         operation = uses.send(n, ref, kind, label, False, argument=arg, resource=domain)
         if not uses.java:
-            uses.go.files.consume(uses, n, ref, operation)
+            uses.go.files.consume(uses, n, arg, ref, operation)
         emitted = True
 
     if uses.java:

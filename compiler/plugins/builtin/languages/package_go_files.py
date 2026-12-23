@@ -9,6 +9,7 @@ from package_flow import emit, unwrap
 from package_go import arguments
 from package_go_control import nil_value, statements
 from package_go_readers import parts
+from package_go_walk import Walks
 from package_types import Origin, go_name, type_parameters
 from syntax import field, text
 
@@ -89,6 +90,7 @@ def paired(uses, node, pairs):
 
 class FileSlots:
     def __init__(self, index):
+        self.walks = Walks()
         self.signatures, self.pairs = {}, set()
         self.results, self.stores, self.operations = defaultdict(list), defaultdict(list), defaultdict(list)
         self.local_uses = {}
@@ -171,7 +173,8 @@ class FileSlots:
             return
         self.stores[target].append((uses.caller, at, ref))
 
-    def consume(self, uses, node, ref, operation):
+    def consume(self, uses, node, arg, ref, operation):
+        self.walks.observe(uses, node, arg, ref, operation)
         if ref.producer and (ref.value.get('result') in self.pairs or ref.category == 'stream'):
             self.local_uses[id(operation)] = ref, demand(uses, node, operation)
             return
@@ -252,6 +255,7 @@ class FileSlots:
 
     def seal(self, g):
         self.specialize(g)
+        self.walks.seal(g)
         for target, operations in self.operations.items():
             if target in self.unknown or not self.stores.get(target):
                 continue
