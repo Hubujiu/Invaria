@@ -107,6 +107,24 @@ test('the host rejects forged locations, direct path effects and out-of-range ar
     }
   }))
 
+test('a directory observation on a stored file handle cannot be approved as a byte write',()=>
+  run(async({ask,put,install})=>{
+    await ask('plugin remove',{id:'lang-demo'})
+    const source = extension.replace("member:'path',kind:'value'","member:'path',kind:'file'")
+      .replace("resourceKind:'file'","resourceKind:'directory'")
+    put({'custom.mjs':source})
+    await install()
+    const {facts} = await ask('facts')
+    const u = facts.uncertainties.find(item=>item.site.column===2)
+    assert.deepEqual(u.evidence.flow.targets,[member+'::directory'])
+    assert.deepEqual(facts.resources.map(r=>r.location),[{via:member,kind:'directory'}])
+    const input = {id:u.id,kind:'write',binding:member,rationale:'Synthetic domain check.'}
+    await assert.rejects(ask('uncertainty resolve',input),{code:'INVALID_RESOLUTION'})
+    await ask('uncertainty resolve',{...input,binding:member+'::directory'})
+    assert.equal((await ask('effects',{start:entry,kind:'write',binding:member})).total,0)
+    assert.equal((await ask('effects',{start:entry,kind:'write',binding:member+'::directory'})).total,1)
+  }))
+
 test('a host-derived location cannot supply a second value transfer in either order',()=>
   run(async({ask,put,install})=>{
     const extra = "{...site,column:5,from:symbol.id,kind:'receiver',value:{symbol:file+'#Box.path::file'},"+

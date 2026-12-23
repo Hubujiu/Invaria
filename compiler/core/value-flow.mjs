@@ -237,7 +237,9 @@ export function bindValueFlow(facts,language,dependency,observe) {
         if (kind && s?.valueKind) { origins.add(id); continue }
         if (role==='invoke' ? s?.kind==='function' : ['state','resource'].includes(s?.kind) || kind && s?.kind==='value') {
           if (current.declared) declared = true
-          const target = kind && s.slot?.kind!=='file' ? located(s,kind) : id
+          // A handle can support both byte access and directory listing.
+          // The two operations must never share an approval by accident.
+          const target = kind && (kind==='directory' || s.slot?.kind!=='file') ? located(s,kind) : id
           if (target!==id) origins.add(id)
           if (targets.size>=64 && !targets.has(target)) { truncated = true; break }
           targets.add(target)
