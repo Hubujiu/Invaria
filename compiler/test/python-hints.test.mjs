@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { contextReader } from '../ai/context.mjs'
+import { contextReader } from '../core/review/context.mjs'
 import { bus } from '../commands/index.mjs'
 import { digest } from '../core/util.mjs'
 import { fixture } from './helpers.mjs'

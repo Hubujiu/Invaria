@@ -1,6 +1,10 @@
+import { matchesEffect } from './relations.mjs'
+import { coversStorage } from './resources.mjs'
+import { reviewCoverage } from './review/context.mjs'
+import { accountsForOperation } from './approval.mjs'
 import { BusinessBindings, validate } from './schema.mjs'
 import { digest, ensure, group, stable, strictJSON } from './util.mjs'
-import { dependencyDigests, evidenceDigest, resourceEvidence, staticCandidates, withinCandidates } from './facts.mjs'
+import { dependencyDigests, evidenceDigest, operationTargets, resourceEvidence, staticCandidates, withinCandidates } from './facts.mjs'
 import { downstreamEvidence } from './transitive-evidence.mjs'
 import { localReview, reviewFiles } from './review-files.mjs'
 
@@ -29,7 +33,7 @@ export function businessContext(text,hashes) {
     }
   }
   const selectors = group([...rules.values()].flatMap(rule=>origins(rule).map(from=>({rule,from}))),r=>r.from)
-  return {rules,selectors,local:reviewFiles(inputs),indexes:new WeakMap(),direct:new Map(),downstream:new Map(),
+  return {rules,selectors,local:reviewFiles(inputs),indexes:new WeakMap(),direct:new Map(),downstream:new Map(),coverage:new WeakMap(),
     hashes:hashes instanceof Map ? hashes : new Map(Object.entries(hashes ?? {}))}
 }
 
@@ -53,6 +57,10 @@ export function businessInputs(work,store,prepare=false) {
         return cache.get(file)
       }
       const direct = dependencyDigests(facts,lookup)
+      // Use the same L2 material as context generation. No network, working
+      // tree reads, prior answers or approved edges enter this calculation.
+      const snapshot = work.reuse ? store : {source:file=>work.sources?.[file],lexical:(_,file)=>lookup(file)}
+      work.business.coverage.set(facts,reviewCoverage(facts,snapshot,work.business.local.excluded))
       work.business.direct.set(facts.variant,direct)
       work.business.downstream.set(facts.variant,downstreamEvidence(facts,lookup,direct,work.business.hashes))
     }
@@ -126,10 +134,31 @@ export function bindingsFor(context,u,variant) {
 export const reviewed = (context,u,variant)=>!!(context && (context.reviewInputs?.has(u.id) ||
   bindingsFor(context,u,variant).some(rule=>rule.analysis)))
 
+// Both readers can agree on a claim that the evidence cannot support.
+// Apply the same coverage test when generating, importing, and revisiting
+// an old managed rule. A human's separate direct observation stays distinct.
+export function coversProposal(rule,u,facts,symbols,context,input) {
+  const ids = destinations(rule)
+  const resource = symbols.get(u.subject.targetSymbol)
+  const {missingLinkKey,flow,inputGaps,dispatchWindows,dispatchInvalidated} = u.evidence
+  if (missingLinkKey || flow || inputGaps || dispatchWindows || dispatchInvalidated ||
+      u.subject.viaModule || u.classReceiver || u.providerWrites?.length || u.providerModules?.length ||
+      resource?.inherited && resource.fileFields?.length) return false
+  const review = context.coverage.get(facts)?.(u,input)
+  if (!review || !ids.every(id=>review.targets.has(id))) return false
+  const cited = new Set(rule.evidence)
+  if (review.sources.some(s=>!cited.has(s.file) && !cited.has(s.symbol))) return false
+  return matchesEffect(u,rule.kind) && withinCandidates(facts,u,ids) &&
+    operationTargets(facts,u).every(id=>ids.includes(id)) &&
+    coversStorage(u,review.storage,rule.kind,ids,symbols) && !localReview(context,u,facts,symbols,ids,rule.evidence) &&
+    accountsForOperation(u,'resolved',ruleFacts(rule,u,facts),symbols)
+}
+
 // A generated proposal may wait for review across several syncs. Seal its
 // inputs before it is accepted, when no resolution yet exists to expire.
 // These hashes detect drift, not reviewer identity or authorship.
 export function proposalBasis(rule,u,facts,symbols,context) {
+  if (rule.complete && !coversProposal(rule,u,facts,symbols,context)) return
   const evidence = evidenceHash(rule,u,facts,symbols,context)
   if (!evidence) return
   return digest([u.id,u.astDigest ?? u.codeDigest,u.dependencyDigest,
@@ -181,6 +210,7 @@ export function businessDrift(business,u,facts,symbols,context) {
   if (selected.length!==1 || selected[0]!==rule || scope.filter(hit=>matches(rule,hit)).length!==1)
     return 'binding-changed'
   if (business.evidenceDigest!==evidenceHash(rule,u,facts,symbols,context)) return 'business-evidence-changed'
+  if (rule.analysis && rule.complete && !coversProposal(rule,u,facts,symbols,context)) return 'review-required'
 }
 
 function select(rule,from,facts,context) {
@@ -190,20 +220,8 @@ function select(rule,from,facts,context) {
   const [u] = found
   check(!['import','range'].includes(u.subject.kind) && u.kind!=='conditional-inactive',
     rule.id+': cannot bind an import, range or inactive branch')
-  if (rule.complete) {
-    const effect = u.subject.effectBound
-    const compatible = u.subject.kind==='call' ? rule.kind==='call' :
-      ['access','resource'].includes(u.subject.kind) && rule.kind!=='call'
-    // A receiver method can have the same proven access on every supplied
-    // target. Completion still checks the exact targets and review authority.
-    const {flow} = u.evidence
-    const receiver = u.subject.kind==='call' && effect==='may-call' && flow?.role==='receiver' &&
-      flow.parameter && !flow.truncated && !flow.unboundInputs && !flow.inputGaps && !u.evidence.inputGaps &&
-      flow.targets.length && flow.effects?.length===flow.targets.length &&
-      flow.effects.every(e=>e.kind===rule.kind) && flow.targets.every(id=>flow.effects.some(e=>e.target===id))
-    check(receiver || compatible && (effect==='unknown-effect' || effect==='may-'+rule.kind),
-      rule.id+': '+rule.kind+' does not account for '+effect+'; leave this binding partial')
-  }
+  if (rule.complete) check(matchesEffect(u,rule.kind),
+    rule.id+': '+rule.kind+' does not account for '+u.subject.effectBound+'; leave this binding partial')
   return u
 }
 

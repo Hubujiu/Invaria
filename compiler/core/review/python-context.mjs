@@ -1,4 +1,5 @@
-import { group } from '../core/util.mjs'
+import { incompleteStorage } from '../resources.mjs'
+import { group } from '../util.mjs'
 
 // Inspect member calls on retrieved bodies, never comments or strings.
 // Names help retrieve possible implementations. They do not prove that a
@@ -15,7 +16,7 @@ function storageHints(resource,context,anchors,declarations,symbols,add,collecte
   function hint(from,method,storage,field,incomplete=false) {
     const target = symbols.get(storage)
     hints.push({from,...(field && {field}),method,storage,
-      ...((incomplete || target?.storageConfig?.incomplete || target?.storageInputsIncomplete) && {incomplete:true})})
+      ...((incomplete || incompleteStorage(target)) && {incomplete:true})})
   }
   for (const {from,method,storage,incomplete} of uses) {
     add(from,'dependency')

@@ -13,6 +13,7 @@
     "setup:analysis": "python3 -I compiler/setup.py",
     "test": "npm run test:gate",
     "test:gate": "node --test --test-concurrency=2 compiler/test/*.test.mjs",
+    "test:contract": "node --test --test-concurrency=2 compiler/test/operation-evidence.test.mjs compiler/test/resource-coverage.test.mjs compiler/test/evidence-lifecycle.test.mjs compiler/test/approval-policy.test.mjs compiler/test/dispatch-windows.test.mjs compiler/test/effects.test.mjs",
     "test:consumer": "python3 -I compiler/test/consumer-workflow.py",
     "test:business": "node compiler/test/validate-business.mjs",
     "test:generalization": "node compiler/test/generalization/run.mjs",

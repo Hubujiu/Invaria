@@ -1,5 +1,5 @@
 import { locationKind, openPath } from '../core/approval.mjs'
-import { staticCandidates } from '../core/facts.mjs'
+import { operationTargets } from '../core/facts.mjs'
 import { group, unique } from '../core/util.mjs'
 import { effectKernel } from './effects.mjs'
 import { pending } from './projection.mjs'
@@ -26,7 +26,7 @@ function protect(u,entities) {
 // relevant. A file operation cannot use a directory or a path value as proof.
 function openOperation(facts,u) {
   const {flow,candidateSetClosed} = u.evidence
-  if (u.kind==='conditional-inactive' || candidateSetClosed || staticCandidates(facts,u).length) return
+  if (u.kind==='conditional-inactive' || candidateSetClosed || operationTargets(facts,u).length) return
   // A different caller supplying a known callback does not close an
   // externally supplied parameter. Check that invocation during traversal.
   const input = flow?.parameter || flow?.unboundInputs || u.subject.parameter

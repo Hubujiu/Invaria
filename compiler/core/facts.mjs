@@ -1,3 +1,4 @@
+import { storageProvider } from './resources.mjs'
 import { ensure, group, unique, bySite, position, digest, hash, compare, siteOf, canonical, stable, isObject } from './util.mjs'
 import { lineIndex, excerpt } from './snapshot.mjs'
 import { bindValueFlow } from './value-flow.mjs'
@@ -505,7 +506,7 @@ export function validateFacts(facts) {
 // The same field syntax can bind a different imported store. Keep the
 // resolved identity and its provider separate from the source AST hash.
 // Do not invalidate unrelated decisions that predate these optional facts.
-export function resourceEvidence(s,symbols) {
+function operationEvidence(s,symbols) {
   if (s?.branchDigest) return ['branches',s.branchDigest,...(s.execution ? ['execution',s.execution] : [])]
   if (s?.location) {
     const via = symbols.get(s.location.via)
@@ -514,7 +515,12 @@ export function resourceEvidence(s,symbols) {
   if (s?.execution) return ['execution',s.execution]
   if (s?.operations) return ['operations',s.protocol,s.operations,s.slot,...(s.possibleAliases ?? [])]
   if (s?.slot) return ['slot',s.slot]
-  if (!s?.fileFields && !s?.storageClass && !s?.storageType && !s?.storageConfig) return []
+  return []
+}
+
+export function resourceEvidence(s,symbols) {
+  const operation = operationEvidence(s,symbols)
+  if (!s?.fileFields && !storageProvider(s)) return operation
   const definition = id=>[id,symbols.get(id)?.astDigest]
   const describe = id => {
     const service = symbols.get(id)
@@ -523,10 +529,10 @@ export function resourceEvidence(s,symbols) {
       assignments.map(d=>[d.file,d.path,definition(d.symbol)])]
     return [id,service?.kind,service?.astDigest,service?.storageType,service?.storageBasis,definition(service?.storageClass),
       service?.storageInputs?.map(definition),service?.storageInputsIncomplete,config,
-      service?.storageProviders?.map(p=>[definition(p.id),p.bases,p.methods])]
+      service?.storageProviders?.map(p=>[definition(p.id),p.bases.map(definition),p.methods.map(definition)])]
   }
-  return [s.fileFields?.map(({name,storage,incomplete})=>[name,describe(storage),...(incomplete ? ['open'] : [])]),
-    (s.storageType || s.storageClass || s.storageConfig) && describe(s.id)]
+  return [...operation,s.fileFields?.map(({name,storage,incomplete})=>[name,describe(storage),...(incomplete ? ['open'] : [])]),
+    storageProvider(s) ? describe(s.id) : undefined]
 }
 
 // Include signatures for both the candidate set and any manually supplied
@@ -563,6 +569,10 @@ export function evidenceDigest(u, supplemental, symbols, structural=!!u.astDiges
     ...(supplemental.accesses ?? []).map(c => describe(c.binding))])
 }
 
+export function targets(facts) {
+  return new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
+}
+
 export function staticCandidates(view,u) {
   const ids = view.candidateSets?.[u.evidence.setDigest] ?? u.evidence.candidates.map(c=>c.symbolId)
   return [...new Set([u.subject.targetSymbol,...ids].filter(Boolean))]
@@ -577,6 +587,12 @@ export function missingSource(u) {
   const prefix = 'source:'+targetFile+'#'
   if (key.startsWith(prefix) && /^[^#*?\[\]\s]+$/.test(key.slice(prefix.length)))
     return key.slice('source:'.length)
+}
+
+// A search result is not necessarily a possible effect of this operation.
+// A missing named link can still list neighboring declarations for review.
+export function operationTargets(view,u) {
+  return missingSource(u) ? [] : staticCandidates(view,u)
 }
 
 export function withinCandidates(view,u,ids) {
@@ -626,7 +642,7 @@ export function lexicalTarget(facts,file,id) {
 // Resolve one hop only, after linking. Body-sensitive review dependencies
 // are deliberately separate from the export surface used to schedule parsing.
 export function dependencyDigests(facts,lexical) {
-  const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
+  const symbols = targets(facts)
   const edges = group([...facts.calls,...facts.references,...facts.accesses],e=>e.from)
   const signatures = new Map()
   return (key,file) => {
@@ -776,7 +792,7 @@ export function sealFacts(facts,language) {
     if (!exported.has(file)) exported.set(file,new Set())
     exported.get(file).add(id)
   }
-  const symbols = new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
+  const symbols = targets(facts)
   reviewPaths(facts,symbols)
   const namespaces = new Map()
   for (const u of facts.uncertainties) {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {normalize,sourceIndex} from '../core/facts.mjs'
 import {bindBranches} from '../core/branches.mjs'
 import {hash} from '../core/util.mjs'
-import {branchReader} from '../ai/branches.mjs'
+import {branchReader} from '../core/review/branches.mjs'
 import {admits,argumentsFor,branchIndex,branchProof} from '../model/branches.mjs'
 import {effectKernel} from '../model/effects.mjs'
 

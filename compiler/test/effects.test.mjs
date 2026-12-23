@@ -398,6 +398,9 @@ test('a missing named import cannot execute unrelated search suggestions',()=>fi
   const {facts} = await run('facts')
   const u = facts.uncertainties.find(x=>x.enclosing.endsWith('#run'))
   assert(u.evidence.candidates.some(c=>c.symbolId.endsWith('#other')))
+  const request={id:u.id,actor:'ai',rationale:'The only function in the file is a search result.'}
+  await assert.rejects(run('uncertainty resolve',{...request,to:'src/lib.ts#other'}),{code:'HUMAN_REQUIRED'})
+  await assert.rejects(run('uncertainty dismiss',request),{code:'HUMAN_REQUIRED'})
   const answer = await run('effects',{start:'run',kind:'write',view:'possible'})
   assert.equal(answer.total,0)
   assert.equal(answer.truth,'unknown')

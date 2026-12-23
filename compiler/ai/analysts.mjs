@@ -3,7 +3,7 @@ import path from 'node:path'
 import { boolean, choice, integer, list, object, record, string, validate } from '../core/schema.mjs'
 import { digest, ensure, InvariaError, strictJSON } from '../core/util.mjs'
 import { commandAnswer, openaiAnswer } from './providers.mjs'
-import { executionMatches } from '../core/approval.mjs'
+import { callableTarget } from '../core/relations.mjs'
 
 const required = fields => object(fields,Object.keys(fields))
 const effect = choice('call','read','write','no-write','unknown')
@@ -26,8 +26,7 @@ export function validateAnswer(answer,context) {
   const files = new Set(context.sources.map(s=>s.file))
   const kinds = answer.effect==='call' ? ['function'] : ['state','resource']
   if (!answer.targets.every(id=>kinds.includes(symbols.get(id)?.kind) &&
-      !context.issue?.evidence?.dispatchInvalidated?.includes(id) &&
-      executionMatches(symbols.get(id),context.issue?.evidence?.flow)) ||
+      (answer.effect!=='call' || callableTarget(context.issue?.evidence,id,symbols.get(id)))) ||
       !answer.evidence.every(ref=>symbols.has(ref) || files.has(ref))) throw invalid()
   return answer
 }

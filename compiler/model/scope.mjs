@@ -1,3 +1,4 @@
+import { relatedStores } from '../core/resources.mjs'
 import { staticCandidates } from '../core/facts.mjs'
 import { group, unique } from '../core/util.mjs'
 import { extendReview, protectedTargets } from './review-paths.mjs'
@@ -51,12 +52,10 @@ export function scopeUncertainties({model,context,facts,lexical},work,{store}) {
   for (const u of model.uncertainties) {
     const { subject } = u
     const origin = home.get(u.site.file)
-    // A manager can reach storage through its model's fields. Include
-    // these resources in review scope, without manufacturing a write or
-    // requiring every method to access every field of its model.
-    if (subject.kind==='resource' && subject.effectBound==='may-write' && u.status!=='resolved') {
-      const fields = symbols.get(subject.targetSymbol)?.fileFields ?? []
-      const stores = unique([...fields,...(u.storageUses ?? [])].map(f=>f.storage).filter(Boolean))
+    // Review scope includes associated declarations. The path walker
+    // considers only independently witnessed operations on those resources.
+    if (u.status!=='resolved' && ['resource','access'].includes(subject.kind) && subject.effectBound==='may-write') {
+      const stores = unique([...(u.relatedResources ?? []),...relatedStores(u,symbols)])
       if (stores.length) u.relatedResources = stores
     }
     const possible = staticCandidates(facts,u)

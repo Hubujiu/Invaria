@@ -1,9 +1,34 @@
-import { lexicalTarget, staticCandidates } from '../core/facts.mjs'
-import { targets } from '../core/overlay.mjs'
-import { excerpt, lineIndex } from '../core/snapshot.mjs'
-import { ensure, group, unique } from '../core/util.mjs'
+import { resourceContext } from './resource-context.mjs'
+import { storageProvider } from '../resources.mjs'
+import { lexicalTarget, staticCandidates, targets } from '../facts.mjs'
+import { excerpt, lineIndex } from '../snapshot.mjs'
+import { ensure, group, unique } from '../util.mjs'
 import { pythonContext } from './python-context.mjs'
 import { branchReader } from './branches.mjs'
+
+// A draft may cross a checkout or survive an engine update. Reconstruct
+// exactly the admissible sources from this snapshot, even without receipts.
+// Keep only the coverage data, never source text, in the per-build cache.
+export function reviewCoverage(facts,store,excluded) {
+  const cache = new Map()
+  let read
+  return (u,input)=>{
+    if (!cache.has(u.id)) {
+      try {
+        const current = input ?? (read ??= contextReader(facts,store,excluded))(u,{})
+        cache.set(u.id,current.truncated ? null : {
+          targets:new Set(current.symbols.map(s=>s.id)),
+          sources:current.sources.map(({symbol,file})=>({symbol,file})),
+          storage:current.issue.storageHints ?? []
+        })
+      } catch (error) {
+        if (error.code!=='AI_INVALID_CONTEXT') throw error
+        cache.set(u.id,null)
+      }
+    }
+    return cache.get(u.id)
+  }
+}
 
 // A declaration can be absent from the excerpts yet still occur in a
 // candidate, a transfer step, a guarded window or a path witness. Decline
@@ -29,7 +54,7 @@ export function contextReader(facts,store,excluded=new Set()) {
   // declaration carrying that helper's parameter and mutation evidence.
   const declarations = new Map(facts.anchors.filter(a=>a.kind==='decl-anchor' &&
     (a.plugin!=='lang-python' || !a.value || a.moduleBinding)).map(a=>[a.symbolId,a]))
-  const settingsFiles = new Set(facts.resources.flatMap(r=>r.storageConfig?.settingsFiles ?? []))
+  const settingsFiles = new Set([...symbols.values()].flatMap(r=>r.storageConfig?.settingsFiles ?? []))
   const supplement = pythonContext({facts,symbols,anchors,declarations,outgoing})
   const branches = branchReader(facts.branches)
   const files = new Map()
@@ -90,7 +115,7 @@ export function contextReader(facts,store,excluded=new Set()) {
       }
       if (bytes()>max) return false
       const body = excerpt(text,start,end,index)
-      if (s.storage==='django-file' && body.includes(';')) return false
+      if (storageProvider(s) && s.file.endsWith('.py') && body.includes(';')) return false
       if (accept && !accept(body)) return false
       const cost = Buffer.byteLength(JSON.stringify(body))
       if (cost>max) return false
@@ -116,7 +141,7 @@ export function contextReader(facts,store,excluded=new Set()) {
         ...(s.slot && {slot:s.slot}),
         ...(s.location && {location:s.location}),
         ...(s.inherited && {inherited:true}),
-        ...(s.storage==='django-file' && {storage:s.storage,...(s.storageClass && {storageClass:s.storageClass}),
+        ...(storageProvider(s) && {...(typeof s.storage==='string' && {storage:s.storage}),...(s.storageClass && {storageClass:s.storageClass}),
           ...(!s.storageConfig && s.storageType && {storageType:s.storageType})})})
       collected.add(id)
     }
@@ -262,6 +287,7 @@ export function contextReader(facts,store,excluded=new Set()) {
         supplement(resource,selected,{context,add,source,related,collected,uses:u.storageUses})
       }
     }
+    resourceContext(u,symbols,{context,collected,add})
     // Include registrations, imports, guards and immediate uses. Read only
     // symbols that the snapshot makes available, never a path supplied by AI.
     const expand = s=>{

@@ -1,5 +1,5 @@
-import { candidateIds, missingSource } from '../core/facts.mjs'
-import { executionMatches } from '../core/approval.mjs'
+import { candidateIds, missingSource, operationTargets } from '../core/facts.mjs'
+import { executionMatches, callableTarget, isOperation, relationEvidence, storageUse } from '../core/relations.mjs'
 import { activationEvidence } from '../core/activation.mjs'
 import { literalMatch } from '../core/branches.mjs'
 import { ensure, group, siteOf, unique } from '../core/util.mjs'
@@ -22,17 +22,17 @@ function operationKey(e) {
 // effect, or as an explicit *partial* proposal at that operation.
 function* alternatives(p,g,u,args,values) {
   for (const candidate of operationCandidates(p,g,u,args)) {
-    if (u.evidence.dispatchInvalidated?.includes(candidate.to)) continue
-    const origin = candidate.kind==='call' && activationEvidence(u,candidate.to)
-    const edge = origin ? {...candidate,...origin} : candidate
+    const proof = relationEvidence(u,candidate.kind,candidate.to,g.symbols.get(candidate.to))
+    if (!proof) continue
+    const origin = proof.kind==='call' && activationEvidence(u,proof.to)
+    const edge = {...candidate,...proof,...origin}
     if (admits(g.branches,values,u.enclosing,edge)) yield edge
   }
 }
 
 function* operationCandidates(p,g,u,args) {
   const {kind,effectBound} = u.subject
-  if (!pending(u) || u.evidence.dispatchBlocked || u.kind==='conditional-inactive' || effectBound==='may-escape' ||
-      !['call','access','resource'].includes(kind)) return
+  if (!pending(u) || !isOperation(u)) return
   const partial = u.status==='partial' && u.resolution
   const matches = id=>matchesArgument(u.evidence.flow,args,g.symbols,id)
   const operand = id=>operandEvidence(u.evidence.flow,id,argumentOrigins(u.evidence.flow,args,g.symbols,id))
@@ -42,16 +42,10 @@ function* operationCandidates(p,g,u,args) {
     ...(u.evidence.flow?.consumption && {consumption:u.evidence.flow.consumption})}
   if (partial) {
     const source = {...meta,bindingId:partial.business.id,actor:partial.provenance.actor}
-    for (const e of partial.supplementalFacts.calls ?? []) {
-      if (!matches(e.to)) continue
-      if (u.evidence.flow?.callback && !u.evidence.flow.targets.includes(e.to)) continue
-      const dispatchRanges = u.evidence.dispatchWindows?.find(w=>w.target===e.to)?.ranges
-      if (u.evidence.dispatchWindows && !dispatchRanges) continue
-      yield {...source,kind:'call',to:e.to,...(dispatchRanges && {dispatchRanges})}
-    }
-    if (!u.evidence.dispatchWindows && !u.evidence.flow?.callback)
-      for (const e of partial.supplementalFacts.accesses ?? [])
-        if (matches(e.binding)) yield {...source,kind:e.kind,to:e.binding,...operand(e.binding)}
+    for (const e of partial.supplementalFacts.calls ?? [])
+      if (matches(e.to)) yield {...source,kind:'call',to:e.to}
+    for (const e of partial.supplementalFacts.accesses ?? [])
+      if (matches(e.binding)) yield {...source,kind:e.kind,to:e.binding,...operand(e.binding)}
   }
   // A partial read must not become a possible write by borrowing the upper
   // bound from the original operation. Revisit only independent candidates.
@@ -65,20 +59,22 @@ function* operationCandidates(p,g,u,args) {
   // A collection lookup can yield a callable. Keep the original access
   // bound for review and expose an independent hypothetical invocation.
   // A registered value alone never enters this branch.
-  if (kind!=='call' && flow?.role==='invoke') for (const to of flow.targets) {
-    const s = g.symbols.get(to)
-    if (s?.kind==='function' && executionMatches(s,flow)) yield {...meta,kind:'call',to}
+  if (kind!=='call' && flow?.role==='invoke') for (const to of flow.targets)
+    yield {...meta,kind:'call',to}
+  const role = kind==='call'?'invoke':'receiver'
+  const targets = new Set(operationTargets(p,u))
+  if (flow?.role===role) {
+    for (const id of flow.targets) targets.add(id)
+    // An independent definition can corroborate a supplied target even
+    // when narrowing to one path. It cannot create an invocation by itself.
+    for (const hint of u.evidence.symbolHints ?? [])
+      if (u.evidence.flow.targets.includes(hint.symbolId)) targets.add(hint.symbolId)
   }
-  let evidence = {...u.evidence,flow:flow?.role===(kind==='call'?'invoke':'receiver') ? flow : undefined}
-  if (missingSource(u)) evidence = {...evidence,candidates:[],setDigest:undefined}
-  for (const to of candidateIds(p,{...u,evidence,businessTargets:undefined})) {
-    const target = g.symbols.get(to)
-    if (kind==='call' && ['may-call','unknown-effect'].includes(effectBound) && target?.kind==='function' &&
-        executionMatches(target,flow)) {
-      const dispatchRanges = evidence.dispatchWindows?.find(w=>w.target===to)?.ranges
-      yield {...meta,kind:'call',to,...(dispatchRanges && {dispatchRanges})}
-    }
-    if (kind!=='call' && ['may-read','may-write'].includes(effectBound) && resource(target))
+  if (effectBound==='may-write') for (const use of u.storageUses ?? [])
+    if (storageUse(u,use,g.symbols)) targets.add(use.storage)
+  for (const to of targets) {
+    if (kind==='call' && ['may-call','unknown-effect'].includes(effectBound)) yield {...meta,kind:'call',to}
+    if (kind!=='call' && ['may-read','may-write'].includes(effectBound))
       yield {...meta,kind:effectBound.slice(4),to,...operand(to)}
   }
 }
@@ -414,7 +410,7 @@ export function effectQuery(p,g,args,page,brief) {
 
 // The offline map embeds these same functions, without serializing a graph
 // or a list of paths per entry into each projection.
-export const effectKernel = {resource,keyOf,fileOf,operationKey,missingSource,callSite,branchSite,branchIndex,insideRange,coversGuard,admits,argumentsFor,branchProof,valueKey,
+export const effectKernel = {resource,keyOf,fileOf,operationKey,missingSource,operationTargets,storageUse,callableTarget,isOperation,relationEvidence,callSite,branchSite,branchIndex,insideRange,coversGuard,admits,argumentsFor,branchProof,valueKey,
   selectors,literalMatch,composePath,losesRoot,operandEvidence,argumentOrigins,matchesArgument,activationEvidence,operationCandidates,
   parameterKey,pathParameter,argumentIndex,transfer,argumentValues,executionMatches,alternatives,inDispatch,returnedSteps,walk,
   ownership,collect,pathTo,boundary,effect,effectQuery}

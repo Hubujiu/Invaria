@@ -1,5 +1,5 @@
-import {insideRange,literalMatch} from '../core/branches.mjs'
-import {group} from '../core/util.mjs'
+import {insideRange,literalMatch} from '../branches.mjs'
+import {group} from '../util.mjs'
 
 // Show only a comparison that L2 has linked to a particular call. The
 // outcome describes a single condition, never reachability or target choice.

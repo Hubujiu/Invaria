@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {branchReader} from '../ai/branches.mjs'
+import {branchReader} from '../core/review/branches.mjs'
 import {bus} from '../commands/index.mjs'
 import {fixture} from './helpers.mjs'
 

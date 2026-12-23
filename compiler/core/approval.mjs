@@ -1,14 +1,7 @@
+import { matchesEffect, relationEvidence } from './relations.mjs'
 import { ensure } from './util.mjs'
 
 export const pending = u => !['resolved','dismissed'].includes(u.status)
-
-// Registering or returning a producer does not execute its deferred body.
-// "any" is an iterator protocol (e.g. for-await), never a coroutine await.
-export function executionMatches(symbol,flow) {
-  if (!symbol?.execution) return true
-  return flow?.role==='invoke' && (flow.consumption===symbol.execution ||
-    flow.consumption==='any' && ['sync','async'].includes(symbol.execution))
-}
 
 // These checks apply equally to the single-issue API, the binding planner,
 // imported decisions and replay after undo. A partial suggestion adds no
@@ -16,10 +9,14 @@ export function executionMatches(symbol,flow) {
 export function needsHuman(u,status,business,receipt,extra) {
   if (!['resolved','dismissed'].includes(status)) return false
   const {flow,candidateSetClosed} = u.evidence
+  // Search results may identify a nearby definition, but cannot stand in
+  // for the missing link or independently establish a dispatch.
+  if (u.evidence.missingLinkKey || !candidateSetClosed && u.evidence.symbolHints?.length) return true
   if (u.localReview || u.evidence.dispatchBlocked || u.evidence.dispatchWindows || u.evidence.dispatchInvalidated || u.subject.propertyOperation ||
       flow?.consumption || flow?.callback ||
       u.evidence.inputGaps || flow?.inputGaps || flow?.unboundInputs || flow?.parameter && flow.targets.length>1) return true
   if (['may-write','may-escape'].includes(u.subject.effectBound) || flow?.effects?.some(e=>e.kind==='write') ||
+      u.subject.kind==='call' && extra.accesses?.length ||
       extra.accesses?.some(a=>a.kind==='write')) return true
   if (flow?.role==='receiver' && (u.subject.kind==='access' || flow.parameter && flow.effects?.length)) return true
   // An existing independent opinion cannot be converted to a direct AI
@@ -66,38 +63,17 @@ function coversInputs(u,extra) {
   return true
 }
 
-// A partial method suggestion can help explain a receiver. A separate
-// update operand and its write-back already own distinct questions.
-export function acceptsRelation(u,kind,targets=[]) {
-  // A delivery can be suspended before its first observable operation.
-  // Neither an access nor a whole callback can represent an empty prefix.
-  if (u.evidence.dispatchBlocked || u.subject.effectBound==='may-escape') return false
-  const {dispatchWindows,flow} = u.evidence
-  if (dispatchWindows && !targets.every(id=>dispatchWindows.some(w=>w.target===id))) return false
-  if (flow?.callback && !targets.every(id=>flow.targets.includes(id))) return false
-  if (dispatchWindows || flow?.callback) return kind==='call'
-  const {effectBound} = u.subject
-  const update = u.evidence.update || u.evidence.implicit==='previous-value'
-  if (kind==='call') return !update
-  const observed = u.subject.kind==='access' && u.evidence.flow?.role==='receiver' &&
-    ['may-read','may-write'].includes(effectBound)
-  return !(update || observed) || effectBound==='may-'+kind
-}
-
 // For an observed operation the kind is known, even when its receiver is
 // open. Other upper bounds (e.g. a dynamic call) can admit other outcomes.
 export function accountsForOperation(u,status,extra,symbols) {
   if (u.localReview?.missing && ['resolved','dismissed'].includes(status)) return false
-  // The operand read and the write-back have independent review sites.
-  // Even a partial declaration must not make its sibling appear covered.
-  if (extra.calls?.length && !acceptsRelation(u,'call',extra.calls.map(c=>c.to)) ||
-      extra.accesses?.some(a=>!acceptsRelation(u,a.kind))) return false
-  if (extra.calls?.some(c=>u.evidence.dispatchInvalidated?.includes(c.to))) return false
+  for (const {to} of extra.calls ?? []) {
+    const edge=relationEvidence(u,'call',to,symbols.get(to))
+    if (!edge || status==='resolved' && (edge.dispatchRanges || !matchesEffect(u,'call'))) return false
+  }
+  for (const {kind,binding} of extra.accesses ?? [])
+    if (!relationEvidence(u,kind,binding,symbols.get(binding)) || status==='resolved' && !matchesEffect(u,kind,true)) return false
   if (status==='resolved' && !coversInputs(u,extra)) return false
-  if (extra.calls?.some(c=>!executionMatches(symbols.get(c.to),u.evidence.flow))) return false
-  // A whole-function edge would confirm *all* of the branches, including
-  // independent shutdown operations. The active graph has no guarded calls.
-  if (status==='resolved' && u.evidence.dispatchWindows && extra.calls?.length) return false
   const {flow} = u.evidence
   if (status!=='resolved' || u.subject.kind!=='access' || flow?.role!=='receiver') return true
   const effect = u.subject.effectBound

@@ -3,14 +3,13 @@ export { evidenceDigest } from './facts.mjs'
 import { digest, ensure, siteOf, stable } from './util.mjs'
 import { Resolution, supplementalFacts, validate } from './schema.mjs'
 import { businessDrift, reviewed } from './business.mjs'
-import { accountsForOperation, executionMatches, needsHuman } from './approval.mjs'
+import { accountsForOperation, needsHuman } from './approval.mjs'
+import { callableTarget } from './relations.mjs'
 import { activationEvidence } from './activation.mjs'
 import { operandEvidence } from './path-origin.mjs'
 import { withReview } from './review-files.mjs'
 
-export function targets(facts) {
-  return new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
-}
+export { targets } from './facts.mjs'
 
 const destinations = extra=>[...(extra.calls ?? []),...(extra.accesses ?? [])].map(e=>e.to ?? e.binding)
 
@@ -29,10 +28,8 @@ export function supplied(input,u,symbols,view) {
     const target = symbols.get(e.to ?? e.binding)
     ensure(e.to ? target?.kind === 'function' : ['resource','state'].includes(target?.kind),
       'INVALID_RESOLUTION','Unknown or incompatible target ' + (e.to ?? e.binding))
-    if (e.to) ensure(executionMatches(target,u.evidence.flow),'INVALID_RESOLUTION',
-      'Calling this body requires a matching consumption site: '+e.to)
-    if (e.to) ensure(!u.evidence.dispatchInvalidated?.includes(e.to),'INVALID_RESOLUTION',
-      'The original dispatch evidence no longer applies: '+e.to)
+    if (e.to) ensure(callableTarget(u.evidence,e.to,target),'INVALID_RESOLUTION',
+      'No compatible dispatch or consumption for '+e.to)
   }
   return facts
 }

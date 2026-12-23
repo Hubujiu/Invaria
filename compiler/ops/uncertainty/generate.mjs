@@ -1,3 +1,4 @@
+import { isOperation } from '../../core/relations.mjs'
 import { defineOp } from '../../core/op.mjs'
 import { boolean, choice, integer, list, object, record, scopes, string, Uncertainty } from '../../core/schema.mjs'
 import { bindingsFor, businessContext, businessInputs, managedProposal, opinionBasis, opinionEvidence, proposalBasis, superseded } from '../../core/business.mjs'
@@ -6,7 +7,7 @@ import { targets } from '../../core/overlay.mjs'
 import { destination, publish } from '../../core/publish.mjs'
 import { bindingsFile, limits, snapshot } from '../../core/snapshot.mjs'
 import { bySite, digest, ensure, group, json, stable } from '../../core/util.mjs'
-import { contextReader } from '../../ai/context.mjs'
+import { contextReader } from '../../core/review/context.mjs'
 import { analyzeBatch, reconcile } from '../../ai/review.mjs'
 
 const selection = {
@@ -53,9 +54,8 @@ function selectBatch(args,store,root) {
     const candidates = model.uncertainties.filter(u=>{
       if (requested.size && !requested.has(u.id)) return false
       seen.add(u.id)
-      return ['pending','stale'].includes(u.status) && u.kind!=='conditional-inactive' &&
+      return ['pending','stale'].includes(u.status) && isOperation(u) &&
         !['escalated','confirmed-risk','dismissed'].includes(u.resolution?.previousStatus) &&
-        ['call','resource','access'].includes(u.subject.kind) && u.subject.effectBound!=='may-escape' &&
         (!args.scope || args.scope===u.scope) && (!args.effect || args.effect===u.subject.effectBound) &&
         (!args.module || args.module===u.module) && (!args.plugin || args.plugin===u.plugin)
     })
