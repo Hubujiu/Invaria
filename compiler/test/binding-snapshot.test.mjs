@@ -341,3 +341,30 @@ test('MCP escalation still requires a human after the source changes',()=>fixtur
     assert.equal((await run('bindings import',{reviewDigest})).verdict,'pass')
   })
 }))
+
+test('source names with interior spaces have distinct identities on disk, in Git and in the graph',()=>
+  fixture({
+    'src/io adapters/load file.ts':'export function run(){ return 1 }',
+    'src/io_adapters/load_file.ts':'export function run(){ return 2 }',
+    'src/use.ts':"import {run} from './io adapters/load file'; export function use(){return run()}"
+  },async (root,put)=>{
+    const {commit} = repository(root)
+    const disk = snapshot(root), rev = commit()
+    assert.deepEqual(snapshot(root,rev),{...disk,revision:rev})
+    assert.equal(Object.keys(disk.hashes).length,3)
+    const run = api(root)
+    await run('sync')
+    assert.deepEqual((await run('facts')).facts.calls.map(c=>c.to),['src/io adapters/load file.ts#run'])
+    put({'src/io adapters/load file.ts':'export function run(){ return 3 }'})
+    assert.equal((await run('sync')).factsSha,(await run('sync',{full:true})).factsSha)
+    assert.throws(()=>sourceDirectories(['repo root']))
+    assert.throws(()=>readSetting(root,'src/io adapters/a.json'),{code:'INVALID_INPUT'})
+    for (const part of ['leading ', ' trailing','tab\tinside','line\nbreak','.git ', 'a#b']) {
+      const file = 'src/'+part+'/input.ts'
+      put({[file]:'export const safe=1'})
+      assert.throws(()=>snapshot(root),/Unsupported snapshot/)
+      put({[file]:null})
+    }
+    fs.symlinkSync('use.ts',path.join(root,'src','file name.ts'))
+    assert.throws(()=>snapshot(root),/symbolic link/)
+  }))

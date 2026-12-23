@@ -11,6 +11,10 @@ export const settings = Object.freeze([analysisFile, config, bindingsFile, resol
 const MiB = 1024 * 1024
 export const limits = Object.freeze({files: 10000, file:12*MiB, config:MiB, resolutions:12*MiB, bytes:64*MiB, depth:80})
 export const safePart=s=>/^[\p{L}\p{N}\p{M}_.-]+$/u.test(s) && !['.','..','.git'].includes(s.toLowerCase())
+// Only discovered source names can contain interior ASCII spaces. The
+// original spelling remains the Git, disk and symbol key. Configuration
+// selectors and explicit file imports retain their narrower grammar.
+const sourcePart = name=>name.trim()===name && safePart(name.replaceAll(' ','_'))
 
 // Source positions are one-based UTF-16 coordinates. Keep one checkpoint per
 // 128 lines and one hot block per file, including the final empty line. This
@@ -67,7 +71,7 @@ function budget(dirs, files, maxBytes) {
     if (file.split('/').length > limits.depth || file.length > 2048)
       throw Error('Snapshot path exceeds limits')
     if (dirs.some(d=>file.startsWith(d+'/'))) {
-      if (!file.split('/').every(safePart))
+      if (!file.split('/').every(sourcePart))
         throw Error('Unsupported snapshot path or encoding: ' + file)
       if (size > limits.file)
         throw Error('Source file exceeds 12 MiB: ' + file)
