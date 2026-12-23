@@ -14,45 +14,54 @@ def key(node):
     return {}
 
 
-def saved_awaits(scope):
-    """Pair a saved call with its await only in the same statement list.
+def saved_calls(scope):
+    """Index uses under an earlier, unique assignment in the same suite.
 
-    Nested assignments cannot enter the ordinary scope initializer table:
-    they may belong to an arm that never ran. Require single bindings for
-    all copies, and keep the result local to the actual await expression.
+    A nested assignment cannot become a scope initializer. Only explicit
+    consumers may use the index. A nested statement has its own suite, but
+    its test, iterable and other eagerly evaluated expressions belong here.
     """
-    pending = [scope.flow.node]
+    pending, uses, possible = [scope.flow.node.body], {}, set()
     while pending:
-        for _, suite in ast.iter_fields(pending.pop()):
-            if not isinstance(suite, list) or not suite:
+        created = {}
+        for stmt in pending.pop():
+            nodes = [stmt]
+            while nodes:
+                n = nodes.pop()
+                if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef,
+                                  ast.Lambda, ast.GeneratorExp)):
+                    continue
+                if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id in created:
+                    uses[n] = created[n.id]
+                for _, child in ast.iter_fields(n):
+                    if isinstance(child, ast.AST):
+                        nodes.append(child)
+                    elif isinstance(child, list) and child:
+                        if isinstance(child[0], ast.stmt):
+                            pending.append(child)
+                        else:
+                            nodes.extend(part for part in child if isinstance(part, ast.AST))
+            if isinstance(stmt, ast.Assign):
+                targets = stmt.targets
+            elif isinstance(stmt, ast.AnnAssign):
+                targets = [stmt.target]
+            else:
                 continue
-            if isinstance(suite[0], (ast.ExceptHandler, ast.match_case)):
-                pending.extend(suite)
+            value = stmt.value
+            if isinstance(value, ast.Call):
+                source = value
+            elif isinstance(value, ast.Name):
+                source = created.get(value.id, value if value.id in scope.initializers else None)
+            else:
                 continue
-            if not isinstance(suite[0], ast.stmt):
-                continue
-            created = {}
-            for stmt in suite:
-                if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            for name in targets:
+                if not isinstance(name, ast.Name):
                     continue
-                if not isinstance(stmt, (ast.Assign, ast.AnnAssign, ast.Expr, ast.Return)):
-                    pending.append(stmt)
-                    continue
-                value = stmt.value
-                if isinstance(value, ast.Await) and isinstance(value.value, ast.Name) and value.value.id in created:
-                    yield value, created[value.value.id]
-                if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
-                    name = stmt.targets[0]
-                elif isinstance(stmt, ast.AnnAssign):
-                    name = stmt.target
-                else:
-                    continue
-                if not isinstance(name, ast.Name) or binding(scope, name.id) is not scope:
-                    continue
-                if isinstance(value, ast.Call):
-                    created[name.id] = value
-                elif isinstance(value, ast.Name) and value.id in created:
-                    created[name.id] = created[value.id]
+                possible.add(name.id)
+                if (source is not None and len(scope.scope.names[name.id]) == 1
+                        and name.id not in scope.flow.outer_writes):
+                    created[name.id] = source
+    return uses, possible
 
 
 class Transfers:
@@ -65,7 +74,7 @@ class Transfers:
         self.descriptors, self.static_methods = {}, {}
         self.bound_decorator = False
         self.awaited_calls = set()
-        self.saved_awaits = None
+        self.saved_calls = None
         self.instance = False
         self.uses = Uses(self)
 
@@ -116,6 +125,22 @@ class Transfers:
                         return scope.defs[impl]['id'], 0
                     return
                 scope = scope.parent
+
+    def saved(self, node, site=None):
+        """A missing or competing producer cannot establish an execution."""
+        scope = self.scope
+        if (not isinstance(node, ast.Name) or node.id in scope.initializers
+                or node.id not in scope.scope.names or node.id in scope.masked
+                or node.id in scope.scope.parameters and len(scope.scope.names[node.id]) == 1):
+            return node
+        if self.saved_calls is None:
+            self.saved_calls = saved_calls(scope)
+        uses, possible = self.saved_calls
+        if node in uses and binding(scope, node.id) is scope:
+            return uses[node]
+        if site is not None and node.id in possible:
+            scope.unresolved_resume(site)
+        return node
 
     def producer(self, node, value, scope=None):
         if value.get('result'):
@@ -271,14 +296,8 @@ class Transfers:
 
     def awaited(self, n):
         """Distinguish creating a coroutine, advancing it and using its result."""
-        source = n.value
+        source = self.saved(n.value)
         value = self.deferred_source(source)
-        if not value and isinstance(source, ast.Name) and binding(self.scope, source.id) is self.scope:
-            if self.saved_awaits is None:
-                self.saved_awaits = dict(saved_awaits(self.scope))
-            if created := self.saved_awaits.get(n):
-                source = created
-                value = self.deferred_source(source)
         direct = isinstance(n.value,ast.Call)
         if value:
             if direct and value.get('awaited'):
@@ -294,6 +313,8 @@ class Transfers:
             # await callback() consumes the result of invoking the callable,
             # whereas await pending consumes the value in the parameter.
             self.awaited_calls.add(n.value)
+        else:
+            self.scope.unresolved_resume(n)
 
     def call(self, n):
         target = self.value(n.func)

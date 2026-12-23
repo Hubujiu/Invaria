@@ -72,10 +72,11 @@ def defer(scope, declaration, declare, dependencies, context=None):
 
 def enter(flow, expr, asynchronous):
     """Entering one context consumes that value, never its 'as' binding."""
-    value = flow.deferred_source(expr)
+    source = flow.saved(expr,expr)
+    value = flow.deferred_source(source)
     if value:
         flow.emit(expr,'invoke',value,channel='iterator',key='async-enter' if asynchronous else 'enter',
-                  **flow.producer(expr,value),
+                  **flow.producer(source,value),
                   expression=flow.scope.scope.src.expr(expr)[:360])
 
 
@@ -88,7 +89,7 @@ def consume(flow, expr, *, site=None, asynchronous=False, acquire=True, source_s
     site = site or expr
     scope = source_scope or flow.scope
     for _ in range(8):
-        scope, expr = origin(scope,expr)
+        scope, expr = origin(scope,scope.flow.saved(expr,site if scope is flow.scope else None))
         if not isinstance(expr,ast.Call) or not expr.args or isinstance(expr.args[0],ast.Starred):
             break
         name = standard(scope,expr.func)
@@ -130,7 +131,7 @@ def call(flow, node):
 
 def awaited(flow, node):
     # anext returns an awaitable. Constructing one does not resume the body.
-    scope, call = origin(flow.scope,node.value)
+    scope, call = origin(flow.scope,flow.saved(node.value))
     if not isinstance(call,ast.Call):
         return
     if standard(scope,call.func)=='builtins.anext' and len(call.args) in (1,2) and not call.keywords:

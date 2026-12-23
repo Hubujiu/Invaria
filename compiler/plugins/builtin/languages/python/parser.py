@@ -217,6 +217,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             self.is_class = isinstance(node,ast.ClassDef)
             self.method_scopes = {}
             self.context_bindings = set()
+            self.unresolved_resumes = set()
             self.class_owner = self.class_receiver = self.returned_call = None
             self.none_defaults = set()
             self.parameter_defaults = {}
@@ -996,6 +997,13 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             if isinstance(n.ctx,ast.Load):
                 iterators.consume(self.flow,n.value,site=n)
             self.generic_visit(n)
+
+        def unresolved_resume(self, site):
+            # Awaiting an iterator advance can expose both unresolved steps
+            # at the same operation. Leave one independent review location.
+            if site not in self.unresolved_resumes:
+                self.unresolved_resumes.add(site)
+                problem(site,self.caller,'dynamic-dispatch','The consumed value has no unique producer')
 
         def visit_Await(self,n):
             self.flow.awaited(n)
