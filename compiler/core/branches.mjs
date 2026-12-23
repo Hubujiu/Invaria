@@ -83,12 +83,17 @@ export function bindBranches(facts,language,symbols) {
   }
   const wanted = new Set(Array.from(pending,call))
   const dispatch = []
+  const producers = new Map()
   const selected = row=>call({...row,to:row.target})
   for (const row of selections) wanted.add(selected(row))
   for (const u of facts.uncertainties) {
-    if (u.kind==='conditional-inactive' || u.subject.kind!=='call' ||
-      !['may-call','unknown-effect'].includes(u.subject.effectBound) || u.evidence.flow?.consumption) continue
     const {flow} = u.evidence
+    if (u.kind==='conditional-inactive' || u.subject.kind!=='call' ||
+      !['may-call','unknown-effect'].includes(u.subject.effectBound)) continue
+    if (flow?.consumption) {
+      for (const step of flow.activation ?? []) if (step.conditional) producers.set(call(step),step)
+      continue
+    }
     // A boundary can be reported by a different layer. Retain only the
     // unique declaration proven by the host from the language's value flow,
     // never a name suggested by a framework, index, model or resolution.
@@ -106,6 +111,14 @@ export function bindBranches(facts,language,symbols) {
       if (flow?.role==='invoke' && flow.targets.includes(to) && symbols.get(to)?.kind==='function')
         dispatch.push({...u.site,from:u.enclosing,to,uncertaintyId:u.id})
     }
+  }
+  // One creation may have multiple consumers. Supply its values only to
+  // the activation step. Neither the creation issue nor an arbitrary new
+  // decision can enter the coroutine with these arguments.
+  for (const [key,step] of producers) {
+    record(key,'')
+    deferred.add(key)
+    dispatch.push(step)
   }
   for (const row of selections) {
     const uncertaintyId = sites.get(selected(row))

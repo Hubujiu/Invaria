@@ -203,7 +203,7 @@ class Providers:
                 # Both ends of self.consume(self.make()) can be replaced.
                 # A known source says nothing about the receiving callee.
                 row['sourceGuards'] = self.guards(result)
-            if result and row.get('channel')=='iterator' and row['kind']=='invoke':
+            if result and row.get('channel') in ('iterator','await') and row['kind']=='invoke':
                 # The original factory call and later consumption are
                 # separate review sites. Guard both against replacement.
                 row.update(guards=self.guards(result),declared=True)

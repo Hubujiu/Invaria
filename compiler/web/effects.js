@@ -103,7 +103,7 @@ function effectPath(path) {
     return mark(el('li','',el('div','wrap',tag(source,candidate?'amber':e.provenance==='static'?'static':'violet'),
       el('b','',e.kind==='consume'?'执行延迟函数体':relation[e.kind]),siteLink(e,false,true),e.plugin && el('small','mono',e.plugin)),
       e.consumption && tag(({await:'等待异步结果',forward:'转交返回值',async:'异步迭代',enter:'进入上下文','async-enter':'异步进入上下文'})[e.consumption] ?? '消费迭代器','amber'),
-      e.activation?.map(r=>el('div','wrap',tag('返回值来源'),siteLink(r,false,true),el('small','mono',r.to),
+      e.activation?.map(r=>el('div','wrap',tag(r.conditional?'候选返回值来源':'返回值来源'),siteLink(r,false,true),el('small','mono',r.to),
         r.conditions?.map(condition))),
       e.conditions?.map(condition),
       e.dispatchRanges?.map(r=>el('div','wrap',tag('候选分支','amber'),siteLink(r,false,true),

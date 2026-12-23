@@ -69,7 +69,8 @@ const flowInput = object({...transferFields,value:flowValue,key:selector,channel
 const flowStep = object({...transferFields,source:string,sourceIndex:transferFields.index,formalIndex:transferFields.index,conditional:{const:true},
   resourceKind,pathOnly:{const:true},selected:boolean,channel},['file','line','column','from','kind'])
 const flow = object({
-  activation:{...list(object({...point,from:string,to:string},[...Object.keys(point),'from','to'])),minItems:1,maxItems:64},
+  activation:{...list(object({...point,from:string,to:string,conditional:{const:true}},
+    [...Object.keys(point),'from','to'])),minItems:1,maxItems:64},
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
   consumption:choice(...resumptions,'any','await'),resourceKind,
   parameter:object({owner:string,index:transferFields.index,resourceKind},['owner','index']),unboundInputs:{const:true},

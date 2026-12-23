@@ -245,7 +245,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
         symbols.get(step.value.result)?.kind==='function',id + ': invalid guarded value producer')
     }
     if (step.guards) {
-      const producer = consumes && step.channel==='iterator' && step.declared && !step.value.imported &&
+      const producer = consumes && step.declared && !step.value.imported &&
         symbols.get(step.value.result)?.kind==='function'
       invalid(['invoke','argument','store'].includes(step.kind) && (!['iterator','await'].includes(step.channel) || producer) &&
         (step.declared || step.value.declared) && !step.alternatives,id + ': only declared dispatches can be guarded')

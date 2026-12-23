@@ -442,6 +442,9 @@
                         "type": "string",
                         "minLength": 1,
                         "pattern": "\\S"
+                      },
+                      "conditional": {
+                        "const": true
                       }
                     },
                     "required": [
@@ -2095,6 +2098,9 @@
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "conditional": {
+                              "const": true
                             }
                           },
                           "required": [
@@ -5069,6 +5075,9 @@
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "conditional": {
+                              "const": true
                             }
                           },
                           "required": [
@@ -6709,6 +6718,9 @@
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "conditional": {
+                              "const": true
                             }
                           },
                           "required": [
@@ -8455,6 +8467,9 @@
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "conditional": {
+                              "const": true
                             }
                           },
                           "required": [
@@ -9725,6 +9740,9 @@
                               "type": "string",
                               "minLength": 1,
                               "pattern": "\\S"
+                            },
+                            "conditional": {
+                              "const": true
                             }
                           },
                           "required": [

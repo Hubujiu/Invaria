@@ -1,4 +1,4 @@
-import {bySite,digest,siteOf} from './util.mjs'
+import {bySite,digest,siteOf,stable} from './util.mjs'
 
 // A decision supplies a target, never its inputs. Keep the independent
 // creation evidence only for the body identified by this very consumer.
@@ -11,7 +11,7 @@ export function activationEvidence(u,to) {
 // Preserve the arguments of a consumed *value*. A function name or a
 // nearby call alone cannot identify its creation. Walk only an exact,
 // unique result chain. Any ambiguity keeps the wider candidate set.
-export function activationReader(facts,calls,point,resolve) {
+export function activationReader(facts,calls,point,resolve,uses=new Map()) {
   let transfers,ordinals
   const identity = e=>JSON.stringify([point(e),e.to])
   function index() {
@@ -30,6 +30,14 @@ export function activationReader(facts,calls,point,resolve) {
       counts.set(key,n+1)
       ordinals.set(step,n)
     }
+    counts.clear()
+    for (const [use,...others] of uses.values()) {
+      if (others.length || use.kind!=='invoke' || !use.value.declared || use.alternatives || !use.guards) continue
+      const key = JSON.stringify([use.from,use.value.symbol])
+      const n = counts.get(key) ?? 0
+      counts.set(key,n+1)
+      ordinals.set(use,n)
+    }
   }
   return (row,flow)=>{
     if (!row.producerSite || !flow.consumption || flow.truncated || flow.targets.length!==1 ||
@@ -47,6 +55,19 @@ export function activationReader(facts,calls,point,resolve) {
       return true
     }
     let owner = resolve(row.value.result,row.value.imported)
+    // The caller can await a method immediately or save this same result.
+    // An open method is never a static call. Both the consumer and its
+    // unique creation must independently name the same guarded declaration.
+    const at = point({...row.producerSite,from:row.from})
+    if (!calls.has(at) && row.declared && row.guards && flow.consumption==='await' &&
+        flow.declared && !flow.steps.length && target===owner) {
+      const [use] = uses.get(at) ?? []
+      if (!ordinals.has(use) || use.value.symbol!==target || !use.expressionHash ||
+          stable(use.guards)!==stable(row.guards) ||
+          row.direct && (point(row)!==at || use.expressionHash!==row.expressionHash)) return flow
+      const step = {...siteOf(use),from:row.from,to:target,conditional:true}
+      return {...flow,activation:[step],digest:digest([flow.digest,'guarded-creation',target,ordinals.get(use)])}
+    }
     if (!link(row.from,row.producerSite,owner)) return flow
     for (const step of flow.steps) {
       if (step.from!==owner) return flow

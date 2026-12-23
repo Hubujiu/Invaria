@@ -17,12 +17,16 @@ export const parameterKey = (owner,index)=>JSON.stringify([owner,index])
 
 export function argumentIndex(p,g,selected=pending) {
   const index = new Map(), captures = new Map()
-  const dispatch = new Map()
+  const dispatch = new Map(), suspended = new Set()
   for (const u of p.uncertainties) {
     const flow = u.evidence.flow
     if (!['language','framework'].includes(u.layer) || u.kind==='conditional-inactive' || u.subject.kind!=='call' ||
         !['may-call','unknown-effect'].includes(u.subject.effectBound) ||
-        !flow?.declared || flow.role!=='invoke' || flow.consumption || flow.truncated || flow.targets.length!==1) continue
+        !flow?.declared || flow.role!=='invoke' || flow.truncated || flow.targets.length!==1) continue
+    if (flow.consumption) {
+      for (const step of flow.activation ?? []) if (step.conditional) suspended.add(callSite(step))
+      continue
+    }
     const at = callSite({...u.site,from:u.enclosing,to:flow.targets[0]})
     dispatch.set(at,dispatch.has(at) ? null : u.id)
   }
@@ -40,7 +44,7 @@ export function argumentIndex(p,g,selected=pending) {
     for (const step of flow.steps) {
       const keyOfCall = callSite(step)
       const id = step.conditional && dispatch.get(keyOfCall)
-      if (step.conditional && !id) continue
+      if (step.conditional && !id && !(suspended.has(keyOfCall) && !dispatch.has(keyOfCall))) continue
       const at = id ? branchSite({...step,uncertaintyId:id}) : keyOfCall
       if (!index.has(at)) index.set(at,new Map())
       const slots = index.get(at), key = parameterKey(step.to,step.formalIndex ?? step.index)

@@ -446,7 +446,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
   }
   for (const {row,plugin,flow} of invalidations?.pending ?? []) observe(row,plugin,flow)
   if (resumes) {
-    const activate = activationReader(facts,calls,point,resolve)
+    const activate = activationReader(facts,calls,point,resolve,uses)
     const existing = group(facts.uncertainties.filter(u=>u.subject.kind==='call' && !u.subject.evaluation &&
       !u.evidence.candidateSetClosed && u.subject.effectBound!=='may-escape' && u.kind!=='conditional-inactive'),
     u=>location(u.enclosing,u.site))
