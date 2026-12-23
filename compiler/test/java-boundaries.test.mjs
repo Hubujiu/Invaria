@@ -218,3 +218,55 @@ class Parent { File root; }
     assert.equal(change.factsSha,(await sync({},true)).factsSha)
   })
 })
+
+test('Only submitting a known task to a known JDK pool yields an open execution candidate',()=>{
+  const source=`package p;
+import java.io.File;
+import java.util.concurrent.*;
+class Service {
+  File target;
+  final ExecutorService pool = new ThreadPoolExecutor(0,2,0,TimeUnit.SECONDS,new LinkedBlockingQueue<>());
+  final ScheduledThreadPoolExecutor timer = new ScheduledThreadPoolExecutor(1);
+  final Callable<Void> later = new Callable<Void>() {
+    public Void call() { purge(); return null; }
+  };
+  final Runnable action = new Runnable() { public void run() { purge(); } };
+  final ExecutorService wrapper = new ScheduledThreadPoolExecutor(1) {};
+  ExecutorService changing = new ScheduledThreadPoolExecutor(1);
+  void purge() { target.delete(); }
+  Callable<Void> keep() { return later; }
+  void register() { observe(later); }
+  void invokeLater() { pool.submit(later); }
+  void runNow() { pool.execute(action); }
+  void lambda() { timer.schedule(() -> purge(),1, TimeUnit.SECONDS); }
+  void storeOnly() { Runnable f=()->purge(); }
+  void alias() { var executor=new ScheduledThreadPoolExecutor(1); executor.submit(action); }
+  void custom() { var executor = new Other(); executor.submit(action); }
+  void replace() { var executor=new ScheduledThreadPoolExecutor(1); executor=opaque(); executor.submit(action); }
+  void unknown(ExecutorService pool) { pool.submit(later); }
+  void changed() { changing.submit(later); wrapper.submit(later); }
+  void wrong() { pool.execute(later); pool.submit(later, null); }
+  void masked(Callable<Void> later) { pool.submit(later); }
+}
+class Other { void submit(Runnable request) {} }
+`
+  return scan(source,async(f,{query,sync,inspect})=>{
+    const hits=async name=>(await query(name)).items.filter(x=>x.location)
+    for(const name of ['invokeLater','runNow','lambda','alias']) {
+      const [item]=await hits(name)
+      assert.equal(item?.binding,id('Service.target::file'),name)
+      assert.equal(item.truth,'unknown')
+      const [u]=inspect(f,name).filter(x=>x.reason.summary.includes('Submitted task'))
+      assert(u?.evidence.flow.open)
+      assert.equal(u.evidence.candidateSetClosed,false)
+      assert(!f.calls.some(c=>c.from===id(name)))
+    }
+    for (const name of ['keep','register','storeOnly','custom','replace','unknown','changed','wrong','masked'])
+      assert.deepEqual(await hits(name),[],name)
+    const change=await sync({'src/OtherType.java':'package p; class ThreadPoolExecutor {}'})
+    assert.deepEqual(await hits('invokeLater'),[])
+    assert.deepEqual(await hits('runNow'),[])
+    assert.equal((await hits('lambda')).length,1)
+    assert.equal(change.factsSha,(await sync({},true)).factsSha)
+  })
+})

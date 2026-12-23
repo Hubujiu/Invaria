@@ -10,6 +10,7 @@ from package_go import STANDARD, Selection, builtin
 from package_go_generics import target as instantiated
 from package_java import deferred_result, factory_origin, inherited_names, java_imports
 from package_java_links import JavaScope
+from package_java_tasks import submitted
 from package_types import Origin, collection_effect, java_owner, modifiers, qualified
 from package_scopes import Binding, LOCAL_TYPES, SHADOWS, Scope, initialized_closure
 
@@ -373,6 +374,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         if launch and not declared:
             declared = flow.static_target(n, obj, method)
         operation, fingerprint, scheduled = flow.invoke(n, at, obj, method, declared)
+        if java and not declared and not fingerprint and submitted(uses, scope, n, obj, method, arities, at):
+            return
         at = {**at, 'from':caller, **(dict(expressionHash=fingerprint) if fingerprint else {})}
         if launch:
             # Evaluation of arguments belongs to the caller, execution of

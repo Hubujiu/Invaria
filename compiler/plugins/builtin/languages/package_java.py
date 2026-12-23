@@ -5,6 +5,7 @@ from typing import NamedTuple
 from graph import cst_fingerprint
 from package_flow import unwrap
 from package_go import arguments
+from package_java_tasks import CALLABLE, POOLS, RUNNABLE
 from package_paths import derived, qualified_call
 from package_types import Origin, collection_imports, java_family, java_name, modifiers, qualified
 from syntax import field, first, text
@@ -45,7 +46,9 @@ def java_imports(imports, wildcards, package_types):
     if set(wildcards) - {'java.io', 'java.nio.channels', 'java.util', 'java.util.concurrent', 'java.nio.file'}:
         return
     collection_imports(imports, set(wildcards) - {'java.io', 'java.nio.channels'}, package_types)
-    for name in sorted(HANDLES | ITERATORS | INPUTS | OUTPUTS | MEMORY_STREAMS | WRAPPERS.keys()):
+    if 'Runnable' not in package_types:
+        imports.setdefault('Runnable', RUNNABLE)
+    for name in sorted(HANDLES | ITERATORS | INPUTS | OUTPUTS | MEMORY_STREAMS | WRAPPERS.keys() | POOLS.keys() | {CALLABLE}):
         namespace, _, short = name.rpartition('.')
         if namespace in wildcards and short not in package_types:
             imports.setdefault(short, name)
