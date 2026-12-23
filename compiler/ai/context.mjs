@@ -3,6 +3,7 @@ import { targets } from '../core/overlay.mjs'
 import { excerpt, lineIndex } from '../core/snapshot.mjs'
 import { ensure, group, unique } from '../core/util.mjs'
 import { pythonContext } from './python-context.mjs'
+import { branchReader } from './branches.mjs'
 
 // Work from the committed L2 graph only. Neither a previous answer nor the
 // other reader's guesses should become inputs to an independent analysis.
@@ -19,6 +20,7 @@ export function contextReader(facts,store) {
     (a.plugin!=='lang-python' || !a.value || a.moduleBinding)).map(a=>[a.symbolId,a]))
   const settingsFiles = new Set(facts.resources.flatMap(r=>r.storageConfig?.settingsFiles ?? []))
   const supplement = pythonContext({facts,symbols,anchors,declarations,outgoing})
+  const branches = branchReader(facts.branches)
   const files = new Map()
   function file(name) {
     if (!files.has(name)) {
@@ -260,6 +262,7 @@ export function contextReader(facts,store) {
       if (budget<4096) { context.truncated = true; break }
       for (const key of related(symbol,file)) add(key,'dependency')
     }
+    branches(context)
     ensure(Buffer.byteLength(JSON.stringify(context))<=128*1024,'AI_INVALID_CONTEXT','Context exceeds 128 KiB')
     return context
   }
