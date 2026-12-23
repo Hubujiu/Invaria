@@ -8,7 +8,8 @@ from package_flow import Transfers, registry, interface_method, method_owner
 from package_fields import FieldIndex, FieldUses
 from package_go import STANDARD, Selection, builtin
 from package_go_generics import target as instantiated
-from package_java import declared_candidate, deferred_iterator, factory_origin, inherited_names, java_imports
+from package_java import deferred_result, factory_origin, inherited_names, java_imports
+from package_java_links import JavaScope
 from package_types import Origin, collection_effect, java_owner, modifiers, qualified
 from package_scopes import Binding, LOCAL_TYPES, SHADOWS, Scope, initialized_closure
 
@@ -264,6 +265,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             return dict(target=target,static=static)
 
     uses = FieldUses(g, fields, file, scope, container, imports, raw_binding)
+    if java:
+        uses.java_scope = JavaScope(uses, scope, fields, container)
     scope.parameters(imports, uses)
     flow = Transfers(g, scope, raw_binding, string, arities)
 
@@ -345,7 +348,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             if member and g.ids[member]['kind'] == 'function':
                 return member
         elif java:
-            return declared_candidate(uses, container, n, obj, method, definitions, arities)
+            return uses.java_scope.candidate(n, obj, method, definitions, arities)
 
     def call_result(n, depth=0):
         if not java:
@@ -482,7 +485,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
     for n in scope.nodes():
         at = g.loc(file,n.start_byte,n.end_byte)
         if java and n.type == 'return_statement':
-            deferred_iterator(uses, n)
+            deferred_result(uses, n)
         if not java:
             if n.type in ('type_spec', 'type_alias'):
                 uses.hidden.add(text(field(n, 'name')))

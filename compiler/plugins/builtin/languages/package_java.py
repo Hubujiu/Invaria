@@ -4,7 +4,7 @@ from collections import defaultdict, deque
 from package_flow import unwrap
 from package_go import arguments
 from package_paths import derived, qualified_call
-from package_types import Origin, collection_imports, java_family, java_name, java_owner, modifiers, qualified
+from package_types import Origin, collection_imports, java_family, java_name, modifiers, qualified
 from syntax import field, first, text
 
 
@@ -298,7 +298,7 @@ def java_effects(uses, n, obj, method, ref):
     return True
 
 
-def deferred_iterator(uses, n):
+def deferred_result(uses, n):
     if uses.fn.type != 'method_declaration' or not (typ := field(uses.fn, 'type')):
         return
     if field(uses.fn, 'dimensions'):
@@ -326,34 +326,3 @@ def deferred_iterator(uses, n):
         return
     site = uses.g.loc(uses.file, n.start_byte, n.end_byte)
     uses.g.problem({**site, 'from': uses.caller}, message, 'unmodeled-boundary')
-
-
-def declared_candidate(uses, container, n, obj, method, definitions, arities):
-    """Use arity to narrow an open candidate only; never create a static call."""
-    static_owner = False
-    if anonymous := uses.anonymous_object(obj):
-        members = [(ident, False) for ident in uses.anonymous[anonymous].get(method, ())]
-    elif uses.receiver(obj) or not obj and not uses.local(method, n):
-        members = definitions.get(container+'.'+method, ())
-        if not members and not obj and method not in uses.imports:
-            # A member class can use a static method of a lexical owner.
-            # Do not search the package, unrelated classes, or past a base
-            # class which could provide the unqualified method.
-            cls = uses.fn.parent.parent
-            owner = java_owner(cls)
-            while owner and '.' in owner and not field(cls, 'superclass') and not field(cls, 'interfaces'):
-                container = container.rpartition('.')[0]
-                members = definitions.get(container+'.'+method, ())
-                if members:
-                    static_owner = True
-                    break
-                cls, owner = cls.parent.parent, owner.rpartition('.')[0]
-    else:
-        return
-    # A varargs overload can match multiple syntactic argument counts.
-    if not members or any(arities.get(ident) is None for ident, _ in members):
-        return
-    count = len(arguments(n))
-    matches = [(ident, static) for ident, static in members if arities[ident] == count]
-    if len(matches) == 1 and matches[0][1] == static_owner:
-        return matches[0][0]

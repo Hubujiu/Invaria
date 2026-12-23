@@ -1,0 +1,202 @@
+"""Open Java method candidates on source-visible instances and enclosing classes."""
+from typing import NamedTuple
+
+from package_flow import interface_method, unwrap
+from package_go import arguments
+from package_types import java_owner, modifiers, qualified, type_parameters
+from syntax import field, first, text
+
+
+class Frame(NamedTuple):
+    key: str
+    node: object
+    instance: bool
+    implicit: bool
+
+
+def classes(uses, container, package):
+    instance, implicit = True, True
+    node = uses.fn
+    while node:
+        if node.type == 'class_declaration':
+            owner = java_owner(node)
+            if not owner:
+                return  # A local type does not share the surrounding class namespace.
+            yield Frame(qualified(package, owner), node, instance, implicit)
+            if field(node, 'superclass') or field(node, 'interfaces'):
+                implicit = False  # An inherited member could shadow a lexical owner.
+        elif node.type == 'object_creation_expression' and first(node, 'class_body'):
+            yield Frame(container, node, instance, implicit)
+            if not interface_method(node, uses.imports):
+                implicit = False
+        if node.type in ('method_declaration', 'field_declaration', 'class_declaration') and 'static' in modifiers(node):
+            instance = False
+        if node.type == 'static_initializer':
+            instance = False
+        node = node.parent
+
+
+class JavaScope:
+    def __init__(self, uses, scope, index, container):
+        self.uses, self.index = uses, index
+        root = uses.fn
+        while root.parent:
+            root = root.parent
+        pkg = first(root, 'package_declaration')
+        self.package = text(pkg.named_children[-1]) if pkg else ''
+        self.frames = list(classes(uses, container, self.package))
+        self.type_parameters = set(uses.hidden - index.hidden.get(container, set()))
+        self.type_parameters.update(type_parameters(uses.fn))
+        self.locals = {}
+        self.field_maps = {}
+        if scope.parent:
+            outer = scope.parent.uses.java_scope
+            self.type_parameters.update(outer.type_parameters)
+            self.locals.update(outer.locals)
+        for frame in self.frames:
+            self.type_parameters.update(type_parameters(frame.node))
+        params = field(uses.fn, 'parameters')
+        for param in params.named_children if params else ():
+            name = field(param, 'name')
+            if name:
+                self.locals[scope.body, 0, text(name)] = param
+        for n in scope.nodes():
+            if n.type in ('variable_declarator', 'resource') and (name := field(n, 'name')):
+                self.locals[None, n.end_byte, text(name)] = n
+            elif n.type == 'assignment_expression' and text(field(n, 'operator')) == '=':
+                self.locals[None, n.end_byte, text(field(n, 'left'))] = n
+
+    def known(self, key):
+        if len(self.index.types.get(key, ())) == 1:
+            return key
+
+    def declared_type(self, typ):
+        if not typ:
+            return
+        raw = text(typ.named_children[0] if typ.type == 'generic_type' else typ)
+        head, sep, tail = raw.partition('.')
+        if head in self.type_parameters or self.uses.local(head, typ):
+            return
+        for frame in self.frames:
+            if not frame.implicit:
+                return
+            if frame.key+'.'+head in self.index.types:
+                return self.known(frame.key+'.'+raw)
+            if frame.key.rpartition('.')[2] == head:
+                return self.known(frame.key+sep+tail)
+        if head in self.uses.hidden:
+            return
+        if head in self.uses.imports:
+            return self.known(self.uses.imports[head]+sep+tail)
+        local = qualified(self.package, raw)
+        if local in self.index.types:
+            return self.known(local)
+        if sep:
+            return self.known(raw)
+
+    def members(self, frame):
+        if frame.key not in self.field_maps:
+            body = field(frame.node, 'body') or first(frame.node, 'class_body')
+            self.field_maps[frame.key] = {
+                text(field(var, 'name')): var for decl in body.named_children if decl.type == 'field_declaration'
+                for var in decl.children_by_field_name('declarator')
+            } if body else {}
+        return self.field_maps[frame.key]
+
+    def enclosing_this(self, n):
+        if n and n.type == 'field_access' and text(field(n, 'field')) == 'this':
+            name = text(field(n, 'object'))
+            for frame in self.frames:
+                if frame.instance and (frame.key == name or frame.key.endswith('.'+name)):
+                    return frame.key
+
+    def member(self, n):
+        if n.type == 'identifier' and not self.uses.local(text(n), n):
+            name, owner = text(n), None
+        elif n.type == 'field_access':
+            obj = unwrap(field(n, 'object'))
+            owner = self.frames[0].key if self.frames and obj and obj.type == 'this' else self.enclosing_this(obj)
+            if not owner:
+                return None, None
+            name = text(field(n, 'field'))
+        else:
+            return None, None
+        for frame in self.frames:
+            if not frame.instance or (owner != frame.key if owner else not frame.implicit):
+                continue
+            var = self.members(frame).get(name)
+            if var:
+                if 'static' in modifiers(var.parent):
+                    break
+                return frame.key, var
+        return None, None
+
+    def outer_field(self, n):
+        owner, var = self.member(n)
+        if owner and owner != self.frames[0].key and self.known(owner):
+            return self.index.members.get(owner, {}).get(text(field(var, 'name')))
+
+    def receiver(self, n, depth=0):
+        n = unwrap(n)
+        if not n or depth > 8:
+            return
+        if self.uses.receiver(n) and self.frames and self.frames[0].instance:
+            return self.frames[0].key
+        if owner := self.enclosing_this(n):
+            return owner
+        if n.type == 'object_creation_expression' and not first(n, 'class_body'):
+            return self.declared_type(field(n, 'type'))
+        if n.type == 'identifier' and (row := self.uses.local(text(n), n)):
+            decl = self.locals.get((None if row.offset else row.block, row.offset, text(n)))
+            if not decl:
+                return
+            value = unwrap(field(decl, 'right') if decl.type == 'assignment_expression' else field(decl, 'value'))
+            if value and value.type == 'object_creation_expression':
+                return self.receiver(value, depth+1)
+            if decl.type == 'assignment_expression':
+                return  # Opaque replacement never recovers the original class.
+            typ = field(decl.parent if decl.type == 'variable_declarator' else decl, 'type')
+            if text(typ) == 'var':
+                return self.receiver(value, depth+1)
+            return self.declared_type(typ)
+        owner, var = self.member(n)
+        if owner:
+            return self.declared_type(field(var.parent, 'type'))
+
+    def candidate(self, n, obj, method, definitions, arities):
+        """Only a unique declaration by exact owner and fixed arity is usable."""
+        if anonymous := self.uses.anonymous_object(obj):
+            members = [(ident, False) for ident in self.uses.anonymous[anonymous].get(method, ())]
+        elif obj:
+            owner = self.receiver(obj)
+            if not owner or not self.known(owner) and not (
+                    self.frames and self.frames[0].key == owner and self.frames[0].node.type == 'object_creation_expression'):
+                return
+            members = definitions.get(owner+'.'+method, ())
+        else:
+            if self.uses.local(method, n):
+                return
+            for i, frame in enumerate(self.frames):
+                if not frame.implicit or i and method in self.uses.imports:
+                    return
+                members = definitions.get(frame.key+'.'+method, ())
+                if members:
+                    if frame.node.type == 'class_declaration' and not self.known(frame.key):
+                        return
+                    break
+            else:
+                return
+        if not members or any(arities.get(ident) is None for ident, _ in members):
+            return
+        count = len(arguments(n))
+        matches = [(ident, static) for ident, static in members if arities[ident] == count]
+        if len(matches) != 1:
+            return
+        target, static = matches[0]
+        if obj:
+            return None if static else target
+        # A unique static call in the current class has its own exact link.
+        if static:
+            return target if i else None
+        if frame.instance:
+            return target

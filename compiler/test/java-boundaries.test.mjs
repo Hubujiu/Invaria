@@ -124,3 +124,50 @@ class Service {
     assert.equal(changed.factsSha,(await sync({},true)).factsSha)
   })
 })
+
+test('Member classes invoke their lexical instance and typed receivers through open candidates',()=>{
+  const source=`package p;
+import java.io.File;
+class Service {
+  File local;
+  private void expire() { local.delete(); }
+  class Stage {
+    void direct() { Service.this.expire(); }
+    void implicit() { expire(); }
+    void consume(Item input) { input.read(); }
+    void masked() { class Item { void read() {} } new Item().read(); }
+    void replaced(Item input) { input=unknown(); input.read(); }
+    void allocated() { new Item().read(); }
+    void uncertain(Item input) { input.work(1); }
+    void nested() { var item = new Item(); item.read(); }
+  }
+  class Item {
+    File payload;
+    void read() { payload.exists(); }
+    void work(int n) { payload.delete(); }
+    void work(long n) { payload.exists(); }
+  }
+  static class Standalone { void illegal() { expire(); } }
+  class Sub extends Base { void inherited() { expire(); } }
+  class Generic<Item> { void erased(Item input) { input.read(); } }
+}
+class Base { void expire() {} }
+class Item { void read() {} }
+`
+  return scan(source,async(f,{query,sync})=>{
+    const hits=async name=>(await query(name)).items.filter(x=>x.location).map(x=>x.binding)
+    for (const name of ['direct','implicit']) {
+      assert.deepEqual(await hits(name),[id('Service.local::file')])
+      assert(!(await query(name)).complete)
+    }
+    for (const name of ['consume','allocated','nested']) {
+      assert.deepEqual(await hits(name),[id('Service.Item.payload::file')])
+      assert(!(await query(name)).complete)
+    }
+    for (const name of ['masked','replaced','uncertain','illegal','inherited','erased']) assert.deepEqual(await hits(name),[])
+    assert(!f.calls.some(c=>['direct','implicit','consume','allocated','nested'].includes(c.from.split('#')[1])))
+    const change=await sync({[file]:source.replace('void read() { payload.exists(); }','void read() {}')})
+    for (const name of ['consume','allocated','nested']) assert.deepEqual(await hits(name),[])
+    assert.equal(change.factsSha,(await sync({},true)).factsSha)
+  })
+})
