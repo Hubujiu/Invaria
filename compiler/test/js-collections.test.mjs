@@ -352,3 +352,67 @@ test('a reviewed method expires when a constructor returns a substitute or an an
     [provider]:"import {Base} from './base';export "+service,[ancestor]:'export '+base}
   await replay(files,{[ancestor]:replace(files[ancestor])},true)
 })
+
+test('replacing a nested collection during construction expires a partial review of its former method',async()=>{
+  const from=id('run@1'), target=slot('inner.rows'), expression='this.#box.inner.rows.clear()'
+  const source=`class Ledger {
+    #box={inner:{rows:new Map()}}
+    constructor(){ prepare(this.#box) }
+    run(){ this.#box.inner.rows.clear() }
+  }`
+  const policy = {version:1,bindings:[{id:'clear',from,target,expression,kind:'write',evidence:[from],
+    complete:false,rationale:'Use the collection selected by this fixture.'}]}
+  async function replay(files,changes,external=false) {
+    return scenario({...files,'invaria.bindings.json':policy},async({current:f,run,refresh})=>{
+      const u = method(f,expression,target,'write','clear')
+      const query = ()=>run('effects',{view:'possible',kind:'write',binding:target,start:from})
+      const {generationId,reviewDigest} = await run('bindings preview')
+      await run('bindings import',{generationId,reviewDigest})
+      assert.equal((await query()).items[0].path.at(-1).bindingId,'clear')
+      const {edit,current} = await refresh(changes)
+      assert.deepEqual(edit.stale,[u.id])
+      assert.equal((await run('uncertainty inspect',{id:u.id})).uncertainty.status,'stale')
+      const after = await query()
+      assert(!after.items.some(item=>item.path.some(step=>step.bindingId)))
+      assert.equal(after.counts.confirmed,0)
+      if (!external) {
+        assert.equal(after.total,0)
+        assert.equal(issue(current,expression).evidence.flow?.effects,undefined)
+      }
+    })
+  }
+  const local = source+'\nfunction prepare(box){}'
+  for (const change of [
+    local.replace('prepare(this.#box)','this.#box.inner.rows.clear=noop'),
+    local.replace('prepare(box){}','prepare(box){box.inner.rows.clear=noop}'),
+    local.replace('run(){','run(){prepare(this.#box);').replace('prepare(box){}','prepare(box){box.inner.rows.clear=noop}'),
+    local.replace('prepare(box){}','prepare(box){box.inner.rows={clear(){}}}'),
+    local.replace('prepare(box){}','prepare({inner}){Object.defineProperty(inner.rows,"clear",{value:noop})}'),
+    local.replace('prepare(box){}','prepare(box){swap(box.inner)} function swap(x){x.rows.clear=noop}')
+  ]) await replay({[file]:local},{[file]:change})
+  const helper='src/prepare.ts'
+  await replay({[file]:"import {prepare} from './prepare';"+source,[helper]:'export function prepare(box){}'},
+    {[helper]:'export function prepare(box){box.inner.rows.clear=noop}'},true)
+})
+
+test('a local mutation through a helper affects only subsequent uses on its own execution path',()=>
+  scenario(`
+    function replace(box){box.inner.rows={clear(){}}}
+    function patch(box){box.inner.rows.clear=noop}
+    function optional(box){if(flag)box.inner.rows.clear=noop}
+    function delayed(box){return ()=>box.inner.rows.clear=noop}
+    class Ledger {
+      #box={inner:{rows:new Map()}}
+      before(){this.#box.inner.rows.clear(); patch(this.#box); this.#box.inner.rows.clear(); this.#box.inner.rows.get(1)}
+      after(){replace(this.#box); this.#box.inner.rows.get(2)}
+      choose(){if(flag)patch(this.#box);this.#box.inner.rows.clear()}
+      maybe(){optional(this.#box);this.#box.inner.rows.clear()}
+      schedule(){delayed(this.#box);this.#box.inner.rows.clear()}
+    }
+  `,({current:f})=>{
+    const effects = fn=>f.uncertainties.filter(u=>u.enclosing===id(fn+'@1') && u.reason.expression.includes('.rows.'))
+      .map(u=>u.evidence.flow?.effects?.map(e=>e.method) ?? [])
+    assert.deepEqual(effects('before'),[['clear'],[],['get']])
+    assert.deepEqual(effects('after'),[[]])
+    for (const fn of ['choose','maybe','schedule']) assert.deepEqual(effects(fn),[['clear']])
+  }))

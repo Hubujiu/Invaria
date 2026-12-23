@@ -41,6 +41,86 @@ export function selections(ts,ast) {
   return {key,source}
 }
 
+// A local function can replace a leaf or one of its methods through a
+// containing object. Trace only straight-line mutations and synchronous
+// calls. A later mutation must not erase a use preceding that call.
+export function projectedWrites(ts,ast,{source,lookup,context,replace}) {
+  const {fn,outer,reassigned,symbol,unwrap,writes} = ast
+  const changes = new Map()
+  function parameter(n) {
+    if (ts.isIdentifier(n)) {
+      const ref = symbol(n)
+      if (ref?.declarations?.length!==1 || reassigned.has(ref)) return
+      n = ref.valueDeclaration
+    }
+    if (n && ts.isParameter(n) && !n.dotDotDotToken && !n.initializer) return n
+  }
+  function statement(n) {
+    const node = outer(n), p = node.parent
+    if (ts.isArrowFunction(p) && p.body===node) return node
+    if ((ts.isExpressionStatement(p) || ts.isReturnStatement(p)) && p.expression===node && ts.isBlock(p.parent))
+      return p
+  }
+  function unconditional(owner,site) {
+    if (!site || owner.asteriskToken || owner.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)) return false
+    if (site===owner.body) return true
+    if (site.parent!==owner.body) return false
+    for (const s of owner.body.statements) {
+      if (s===site) return true
+      if (!ts.isExpressionStatement(s) && !ts.isVariableStatement(s) && !ts.isEmptyStatement(s)) break
+    }
+    return false
+  }
+  function trace(node,key,site,path=[],visited=new Map(),depth=0) {
+    if (!site || depth>=12) return
+    const input = source(node,parameter)
+    const p = input?.direct
+    if (!p || !unconditional(p.parent,site)) return
+    const names = [...input.path,...path]
+    if (names.length>12) return
+    // Recursive forwarding can revisit a parameter through many call sites.
+    // Resolve each distinct path once at its shortest depth so far.
+    if (!visited.has(p)) visited.set(p,new Map())
+    const paths = visited.get(p), selector = JSON.stringify(names)
+    if (paths.get(selector)<=depth) return
+    paths.set(selector,depth)
+    for (const arg of writes.supplied.get(p) ?? []) {
+      const call = statement(arg.parent)
+      if (!call) continue
+      let slot = lookup(arg)
+      if (!slot) {
+        trace(arg,key,call,names,visited,depth+1)
+        continue
+      }
+      for (const name of names) slot = slot?.children?.get(name)
+      if (!slot) continue
+      const owner = context(call)
+      if (owner && ts.isConstructorDeclaration(owner) && unconditional(owner,call)) replace(slot,key)
+      else {
+        if (!changes.has(slot)) changes.set(slot,[])
+        changes.get(slot).push({call,key})
+      }
+    }
+  }
+  if (writes.supplied.size) writes.each((node,key,assignment,receiver)=>{
+    if (node!==unwrap(receiver)) return
+    const mutation = outer(assignment ?? receiver).parent
+    if (assignment && ts.isBinaryExpression(mutation) && mutation.operatorToken.kind!==ts.SyntaxKind.EqualsToken) return
+    trace(node,key==='__proto__' ? undefined : key,statement(mutation))
+  })
+  return function blocked(slot,method,node) {
+    if (!changes.size) return false
+    for (let item=slot;item;item=item.parent) {
+      for (const {call,key} of changes.get(item) ?? []) {
+        if (key!==undefined && key!==method || call.end>node.pos) continue
+        for (let p=node;p && !fn(p);p=p.parent) if (p===call.parent) return true
+      }
+      method = item.data.slot.member
+    }
+    return false
+  }
+}
+
 // A projected argument has a different identity from its containing object.
 // Keep the numeric argument position and each key in the selector. This
 // also distinguishes a direct parameter from one destructured at the same
@@ -104,7 +184,8 @@ export function projectedArguments(ts,ast,{declarations,fields,parameters,emit})
     if (field?.children) {
       const add = (item,path)=>{
         if (item.children) for (const [name,child] of item.children) add(child,[...path,name])
-        else if (item.data.protocol) project(call,path,{symbol:item.id,declared:true})
+        else if (item.data.protocol && !fields.blocked(item,undefined,arg))
+          project(call,path,{symbol:item.id,declared:true})
       }
       add(field,[])
       return true

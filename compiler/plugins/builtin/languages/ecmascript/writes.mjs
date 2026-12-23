@@ -19,7 +19,7 @@ export function propertyWrites(ts,{mutations,unwrap,literal,symbol,constant,reas
   }
   // A possibly overwritten alias cannot prove a call. Its initial value
   // and subsequent assignments can still disprove a method contract.
-  const aliases = new Map(), inputs = new Map()
+  const aliases = new Map(), inputs = new Map(), supplied = new Map()
   function add(index,name,value) {
     if (!value || !ts.isIdentifier(name)) return
     const ref = symbol(name)
@@ -37,11 +37,17 @@ export function propertyWrites(ts,{mutations,unwrap,literal,symbol,constant,reas
       const d = ts.isIdentifier(callee) ? lexical(callee)?.valueDeclaration : callee
       const target = d && constant(d) && d.initializer ? unwrap(d.initializer) : d
       if (!target || !fn(target)) return
+      const stable = !ts.isOptionalChain(n) && (!ts.isIdentifier(callee) ||
+        !reassigned.has(symbol(callee)) && !reassigned.has(lexical(callee)))
       const offset = ts.getThisParameter(target) ? 1 : 0
       for (const [i,arg] of n.arguments.entries()) {
         const p = target.parameters[i+offset]
         if (!p || p.dotDotDotToken || ts.isSpreadElement(arg)) break
         add(inputs,p.name,arg)
+        if (stable) {
+          if (!supplied.has(p)) supplied.set(p,[])
+          supplied.get(p).push(arg)
+        }
       }
     }
   })
@@ -116,5 +122,5 @@ export function propertyWrites(ts,{mutations,unwrap,literal,symbol,constant,reas
     if (ts.isIdentifier(receiver) && receiver.text==='globalThis' &&
         !symbol(receiver)?.declarations?.length && typeof key==='string') globals.add(key)
   },true)
-  return {bind,replaced,namespace,each,lexical}
+  return {bind,replaced,namespace,each,lexical,supplied}
 }

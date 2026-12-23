@@ -1,6 +1,6 @@
 import { hash, position } from '../../../../core/util.mjs'
 import { containerType, containerOperation, operationsFor } from './collections.mjs'
-import { selections } from './projections.mjs'
+import { projectedWrites, selections } from './projections.mjs'
 
 export const privateName = name=>'private:'+name.text.slice(1)
 
@@ -263,6 +263,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     if (member(n) && fieldName(n)==='prototype') replace(localClass(n.expression),name)
     replace(lookup(n),name)
   })
+  const blocked = projectedWrites(ts,ast,{source:select.source,lookup,context,replace})
   const delegates = new Map(), constructors = new Map()
   function changesInstance(node) {
     if (fn(node) || ts.isClassLike(node)) return false
@@ -340,13 +341,16 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
   }
   function delegate(node) {
     const slot = lookup(node.expression), name = fieldName(node)
-    if (!slot?.initial || !name || name.startsWith('private:') || replaced(slot,name)) return
+    if (!slot?.initial || !name || name.startsWith('private:') || replaced(slot,name) || blocked(slot,name,node)) return
     if (slot.delegate) return {method:slot.delegate.get(name)}
     if (!slot.protocol && ts.isNewExpression(slot.initial)) return {ctor:slot.initial.expression,name}
   }
   function collection(node) {
-    const item = lookup(node)?.data
-    if (item?.protocol) return item
+    const slot = lookup(node), item = slot?.data
+    if (!item?.protocol || blocked(slot,undefined,node)) return
+    if (item.operations.some(op=>blocked(slot,op.method,node)))
+      return {...item,operations:item.operations.filter(op=>!blocked(slot,op.method,node))}
+    return item
   }
   function emit(n,from,slot,operation,method) {
     const expression = n.getText(source).slice(0,360)
@@ -363,7 +367,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
   // declaration is an open origin, never a proof about the next receiver.
   function reference(node) {
     const slot = lookup(node)
-    if (slot) return {symbol:slot.id,declared:true}
+    if (slot && !blocked(slot,undefined,node)) return {symbol:slot.id,declared:true}
   }
   function visit(n,from) {
     let alias, slot
@@ -405,6 +409,12 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
       node = outer(node.parent)
     }
     const p = node.parent
+    if ((ts.isCallExpression(p) || ts.isNewExpression(p)) && p.expression!==node) {
+      // Passing a container to a constructor helper can change its methods
+      // without editing this field declaration or the eventual caller.
+      const owner = context(node)
+      if (owner && ts.isConstructorDeclaration(owner)) scopes.get(slot.decl).ctor = owner
+    }
     if ((ts.isCallExpression(p) || ts.isNewExpression(p)) && p.expression===node ||
         ts.isTaggedTemplateExpression(p) && p.tag===node) {
       if (alias) alias.receiver = true
@@ -418,6 +428,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     if (initialized.has(p) && p.left===node) return
     const action = write(node)
     if (composite) {
+      if (blocked(slot,undefined,node)) return
       // Passing a wrapper or a collection reference, returning it and
       // extracting a method are all distinct from inspecting its contents.
       const protocol = slot.data.protocol
@@ -430,7 +441,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
       if (nested && (slot.children || !protocol)) return
       if (nested && protocol!=='Array') {
         if (action || !['Map','Set'].includes(protocol) || fieldName(d)!=='size' ||
-            replaced(slot,'size') || ast.writes.replaced('prototype:'+protocol,'size')) return
+            replaced(slot,'size') || blocked(slot,'size',node) || ast.writes.replaced('prototype:'+protocol,'size')) return
       }
     }
     if (action) emit(action.site,from,slot,{kind:'write',method:action.method,
@@ -441,5 +452,5 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     for (const root of roots) if (root.used || !root.receiver) read(root.node,root.from,root.slot,true)
     return roots.length ? rows.sort(position) : rows
   }
-  return {slots,scopes,visit,finish,reference,delegate,methods,constructors,collection,initializers,invoked,addresses,lookup}
+  return {slots,scopes,visit,finish,reference,delegate,methods,constructors,collection,initializers,invoked,addresses,lookup,blocked}
 }
