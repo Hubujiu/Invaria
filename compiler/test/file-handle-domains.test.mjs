@@ -67,7 +67,20 @@ test('Static and package handles have file slots, while opening paths and direct
     assert.equal(slot(count).kind,'value')
     for (const name of ['fake','alternate']) assert.equal(slot(go+'#'+name),undefined)
     assert.deepEqual(operations(f,go+'#Skip'),[])
-    assert.deepEqual(f.accesses,[])
+    // Join evaluates the string operand by value. Neither the handle nor
+    // the directory it names gets a static access from that evaluation.
+    const carrier=go+'#folder'
+    assert.equal(f.symbols.find(s=>s.id===carrier).kind,'state')
+    assert.deepEqual(f.accesses.map(a=>[a.from,a.kind,a.binding,a.provenance,a.contract]),[
+      [go+'#Setup','read',carrier,'static',{basis:'field',role:'receiver'}]
+    ])
+    const [arg]=f.accesses
+    assert.equal(files[go].split('\n')[arg.line-1].slice(arg.column-1,arg.column+5),'folder')
+    assert.deepEqual(await writes(go+'#Setup'),[])
+    for(const binding of [folder,output]) {
+      const r=await run('effects',{start:go+'#Setup',binding,view:'confirmed'})
+      assert.equal(r.counts.static,0)
+    }
     const targets=fn=>operations(f,fn).flatMap(u=>u.evidence.flow.targets).sort()
     assert.deepEqual(targets(cs+'#Setup'),[cs+'#path::file'])
     assert.deepEqual(targets(go+'#Setup'),[folder])
