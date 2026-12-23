@@ -109,50 +109,71 @@ def compatible(flags, key):
     return bool(flags & {'os.O_WRONLY', 'os.O_RDWR'}) and (key != 'WriteAt' or 'os.O_APPEND' not in flags)
 
 
-def paired(uses, node, pairs):
+def unpacked(uses, node, position, tuples):
     while node.parent.type == 'parenthesized_expression':
         node = node.parent
     values = node.parent
     if values.type != 'expression_list' or statements(values) != [node]:
         return False
     parent = values.parent
+    _, size = position
     if parent.type in ('short_var_declaration', 'assignment_statement'):
-        return field(parent, 'right') == values and len(statements(field(parent, 'left'))) == 2
+        return field(parent, 'right') == values and len(statements(field(parent, 'left'))) == size
     if parent.type == 'var_spec':
-        return len(parent.children_by_field_name('name')) == 2
-    return parent.type == 'return_statement' and uses.caller in pairs
+        return len(parent.children_by_field_name('name')) == size
+    return parent.type == 'return_statement' and tuples.get(uses.caller) == position
 
 
 class FileSlots:
     def __init__(self, index):
-        self.signatures, self.pairs, self.named = {}, set(), {}
+        self.signatures, self.tuples, self.named = {}, {}, {}
+        self.shifted = False
         self.results, self.stores, self.operations = defaultdict(list), defaultdict(list), defaultdict(list)
         self.local_uses, self.locals = {}, {}
         self.walks = Walks(self.locals)
         self.unknown, self.escaped = set(), set()
         for target, (fn, package, imports) in index.results.items():
             result = parts(field(fn, 'result'))
-            if len(result) not in (1, 2) or fn.has_error or type_parameters(fn):
+            if not result or fn.has_error or type_parameters(fn):
                 continue
-            shape = index.go.describe(result[0][1], package, imports, ())
-            if shape not in (('file',), ('string',)):
-                continue
-            if len(result) == 2:
-                if text(result[1][1]) != 'error' or 'error' in imports or '.' in imports or \
-                        (*package, 'error') in index.go.specs:
+            kinds = [index.go.describe(typ, package, imports, ()) for _, typ in result]
+            column = 0
+            if len(result) > 1:
+                # There is no generic tuple projection in the host. Keep
+                # only one unambiguous descriptor or a path/error pair.
+                if any(text(typ) == 'error' for _, typ in result) and (
+                        'error' in imports or '.' in imports or (*package, 'error') in index.go.specs):
                     continue
-                self.pairs.add(target)
-            self.signatures[target] = shape, len(parts(field(fn, 'parameters')))
-            if name := result[0][0]:
+                if kinds.count(('file',)) == 1:
+                    column = kinds.index(('file',))
+                elif len(result) != 2 or kinds[0] != ('string',) or text(result[1][1]) != 'error':
+                    continue
+                self.tuples[target] = column, len(result)
+                self.shifted |= bool(column)
+            elif kinds[0] not in (('file',), ('string',)):
+                continue
+            self.signatures[target] = kinds[column], len(parts(field(fn, 'parameters')))
+            if name := result[column][0]:
                 self.named[target] = name
 
     def result(self, uses, n, target):
         signature = self.signatures.get(target)
-        if not signature or target in self.pairs and not paired(uses, n, self.pairs):
+        if not signature or target in self.tuples and not unpacked(uses, n, self.tuples[target], self.tuples):
             return
         shape, arity = signature
         if len(arguments(n)) == arity:
             return Origin(dict(result=target), shape, producer=(uses, n))
+
+    def align(self, uses, names, values):
+        """A single RHS supplying several slots belongs only to its declared column."""
+        if self.shifted and len(names) > 1 and len(values) == 1:
+            node = unwrap(values[0])
+            if node and node.type == 'call_expression':
+                ref = uses.call_result(node)
+                position = ref and self.tuples.get(ref.value.get('result'))
+                if position and position[0] and position[1] == len(names):
+                    return [None] * position[0] + values
+        return values
 
     def local_info(self, uses):
         scope = uses.go.branches.scopes.get(uses.caller)
@@ -173,16 +194,27 @@ class FileSlots:
             return
         group = next(iter(statements(node)), None)
         items = statements(group)
+        column, size = self.tuples.get(caller, (0, 1))
+        if items and len(items) not in (1, size):
+            self.results[caller].append(None)
+            return
+        item = items[column] if len(items) == size else items[0] if items else None
         info = self.local_info(uses)
         # A deferred closure can overwrite even an explicit named return.
         # Do not promote that value or a mutable captured alias to a source.
-        if not info or info.opaque or self.named.get(caller) in info.unsafe or items and self.escaped_local(uses, items[0]):
+        if not info or info.opaque or self.named.get(caller) in info.unsafe or self.escaped_local(uses, item):
             self.results[caller].append(None)
             return
-        if items:
-            if nil_value(uses, items[0]):
+        if item:
+            if nil_value(uses, item):
                 return
-            ref = uses.operand(items[0])
+            ref = uses.operand(item)
+            if ref and len(items) == 1 and size > 1 and self.tuples.get(ref.value.get('result')) != (column, size):
+                # A standard opener can be returned directly only as its
+                # own pair. It cannot fill an extra or reordered column.
+                if size != 2 or column or text(info.result[1][1]) != 'error' or \
+                        not (call := unwrap(item)) or call.type != 'call_expression':
+                    ref = None
         elif name := self.named.get(caller):
             row = uses.local(name, node)
             ref = row and (row.declaration or row.block) == field(uses.fn, 'body') and row.origin
@@ -195,10 +227,14 @@ class FileSlots:
                 ref = uses.operand(field(initial, 'right'))
         else:
             return
+        if ref and ref.shape != self.signatures[caller][0] and not (
+                ref.shape == ('stream',) and self.signatures[caller][0] == ('file',)):
+            ref = None
         self.results[caller].append(ref)
-        # An ordinary one-expression return is already emitted by Transfers.
-        # The error slot must not be interpreted as a path or handle.
-        if caller in self.pairs and len(items) in (0, 2) and ref:
+        # Ordinary one-expression returns are already emitted by Transfers.
+        # A non-leading slot has no unindexed result transfer. Only an
+        # explicit unpacking can receive its source via align().
+        if size > 1 and not column and len(items) in (0, size) and ref:
             for value in ref.values:
                 if not value.get('literal'):
                     emit(uses.g, at, caller, 'result', value)
@@ -223,6 +259,8 @@ class FileSlots:
                 self.store(uses, target, field(node, 'value'), at)
             return
         names, values = statements(field(node, 'left')), statements(field(node, 'right'))
+        if node.type == 'assignment_statement':
+            values = self.align(uses, names, values)
         for i, name in enumerate(names):
             if not (target := carrier(uses, name)):
                 continue
@@ -305,7 +343,7 @@ class FileSlots:
         return Source(source, mode, substituted)
 
     def specialize(self, g):
-        # Bind an unambiguous leading result at this call only. Keep
+        # Bind an unambiguous result at this call only. Keep
         # ordinary result steps when no substitution is needed.
         if not self.local_uses:
             return
@@ -340,7 +378,7 @@ class FileSlots:
             if result:
                 # An indirect use of a parameter is never evidence of a
                 # direct use. Keep its unbound result/argument proof intact.
-                if 'owner' not in result.value and (ref.value.get('result') in self.pairs or
+                if 'owner' not in result.value and (provider in self.tuples or
                         result.substituted and not shared.isdisjoint(dependencies)):
                     row['value'] = result.value
                 target = result.value.get('symbol')

@@ -364,6 +364,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         else:
             names = n.children_by_field_name('name')
             values = expressions(field(n,'value'))
+        if not java:
+            values = uses.go.files.align(uses, names, values)
         block = n.parent
         while block != body and block.type not in ('block','try_with_resources_statement','if_statement','for_statement',
                 'type_switch_statement', 'expression_switch_statement', 'communication_case', 'type_case',
@@ -589,6 +591,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             flow.assignment(n,at)
             names = expressions(field(n, 'left'))
             values = expressions(field(n, 'right')) if text(field(n, 'operator')) == '=' else []
+            if not java:
+                values = uses.go.files.align(uses, names, values)
             for i, name in enumerate(names):
                 if not java and name.type == 'selector_expression':
                     uses.substitute(name, n)

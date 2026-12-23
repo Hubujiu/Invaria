@@ -225,3 +225,71 @@ func(g *Group) Write(flag bool,b []byte){g.selectFile(flag).Write(b)}
     await expect('Write','write',[stream,'Group.spare'])
     assert.deepEqual(locations(facts,'Write'),[])
   }))
+
+const tuples=`package bundle
+import "os"
+import p "path/filepath"
+func pick(root string)(int,*os.File,error){
+  out,err:=os.OpenFile(p.Join(root,"unit"),os.O_RDWR,0600)
+  return 1,out,err
+}
+func relay(root string)(int,*os.File,error){return pick(root)}
+func named(root string)(n int, err error, f *os.File){n,f,err=pick(root);return}
+func reordered(root string)(*os.File,int,error){n,f,e:=pick(root);return f,n,e}
+`
+const positions=header+`
+func(g *Group) Load(){_,g.stream,_=relay(g.first);_,_,g.spare=named(g.second)}
+func(g *Group) Scratch(b []byte){_,x,_:=pick(g.first);x.WriteAt(b,1)}
+func(g *Group) Declared(b []byte){var _,x,_=relay(g.second);x.Write(b)}
+func(g *Group) Assigned(b []byte){var x *disk.File;_,_,x=named(g.first);x.Write(b)}
+func(g *Group) Changed(b []byte){_,x,_:=pick(g.first);x,_,_=reordered(g.second);x.WriteAt(b,0)}
+func(g *Group) Primary(b []byte){g.stream.ReadAt(b,1);g.stream.WriteAt(b,1)}
+func(g *Group) Other(b []byte){g.spare.Read(b);g.spare.Write(b)}
+`
+test('Go file tuple positions survive forwarding, declarations, assignment and named returns',()=>
+  check(positions,tuples,async({facts},{expect})=>{
+    for(const [fn,target] of [['Scratch',first],['Declared',second],['Assigned',first],['Changed',second]]){
+      const write=locations(facts,fn).filter(u=>u.reason.code==='VALUE_WRITE')
+      assert.deepEqual(write.map(u=>u.evidence.flow.targets),[[id(target)]],fn)
+      assert.equal(write[0].evidence.candidateSetClosed,false)
+    }
+    for(const kind of ['read','write']){
+      await expect('Primary',kind,[stream,first])
+      await expect('Other',kind,['Group.spare',second])
+    }
+    assert(!facts.accesses.some(a=>a.binding.endsWith('::directory')))
+  }))
+
+test('Go competing or shifted tuple results cannot borrow the original file slot',()=>
+  check(header+`
+func(g *Group) Split(){g.stream,g.spare=two(g.first,g.second)}
+func(g *Group) Use(b []byte){g.stream.Write(b);g.spare.Write(b)}
+func(g *Group) Shadow(pick func(string)(int,*disk.File,error),b []byte){_,h,_:=pick(g.first);h.Write(b)}
+func(g *Group) Wrong(b []byte){h,_:=pick(g.first);h.Write(b)}
+func(g *Group) WrongResult(b []byte){_,h,_:=mismatch(g.first);h.Write(b)}
+func(g *Group) Replaced(other *disk.File,b []byte){_,h,_:=pick(g.first);h=other;h.Write(b)}
+func(g *Group) Metadata(){name,_,_:=label(g.first);disk.Remove(name)}
+`,tuples+`
+func two(a,b string)(*os.File,*os.File){_,x,_:=pick(a);_,y,_:=pick(b);return x,y}
+func label(root string)(string,*os.File,error){_,f,e:=pick(root);return "name",f,e}
+func mismatch(root string)(int,*os.File,error){return os.Create(root)}
+`,({facts})=>{
+    for(const fn of ['Use','Shadow','Wrong','WrongResult','Replaced','Metadata'])assert.deepEqual(locations(facts,fn),[],fn)
+    assert(!facts.calls.some(c=>c.from===id('Shadow')&&c.to===lib+'#pick'))
+  }))
+
+test('Go edits to a non-leading file result invalidate the supplying store even after restoration',()=>
+  check(positions,tuples,async(initial,{run,scan,effects})=>{
+    const issue=locations(initial.facts,'Primary').find(u=>u.reason.code==='VALUE_WRITE')
+    await run('uncertainty resolve',{id:issue.id,binding:id(first),kind:'write',rationale:'Check the second return position.'})
+    const approved=()=>effects('Primary','write','confirmed')
+    assert.equal((await approved()).total,1)
+    const altered=await scan({[lib]:tuples.replace('os.O_RDWR','os.O_RDONLY')})
+    assert.deepEqual(altered.stale,[issue.id])
+    assert.equal((await approved()).total,0)
+    assert.deepEqual(locations(altered.facts,'Primary').map(u=>u.reason.code),['VALUE_READ'])
+    assert.equal(altered.factsSha,(await scan({},true)).factsSha)
+    assert.equal((await scan({[lib]:tuples})).factsSha,initial.factsSha)
+    assert.equal((await approved()).total,0)
+    assert.equal((await run('projection')).projection.uncertainties.find(u=>u.id===issue.id).status,'stale')
+  }))
