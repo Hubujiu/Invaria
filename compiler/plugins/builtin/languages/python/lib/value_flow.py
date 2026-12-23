@@ -361,7 +361,12 @@ class Transfers:
                 else:
                     pending.extend((expr.orelse, expr.body))
             else:
-                self.emit(expr if isinstance(expr, ast.Call) else n, 'result', self.value(expr))
+                value = self.value(expr)
+                single = value and not value.get('awaited') and expr is n.value and self.node.body == [n] and (
+                    value.get('owner') == self.scope.caller and value.get('stable')
+                    or value.get('result') and isinstance(expr, ast.Call))
+                self.emit(expr if isinstance(expr, ast.Call) else n, 'result', value,
+                          **({'singleReturn': True} if single else {}))
                 if isinstance(expr, ast.Call):
                     key = sha256(self.scope.scope.src.expr(expr)[:360].encode()).hexdigest()
                     self.emit(expr, 'result', dict(invocation=key))

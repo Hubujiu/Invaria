@@ -829,6 +829,9 @@
                           "iterator",
                           "await"
                         ]
+                      },
+                      "viaResult": {
+                        "const": true
                       }
                     },
                     "required": [
@@ -2770,6 +2773,9 @@
                                 "iterator",
                                 "await"
                               ]
+                            },
+                            "viaResult": {
+                              "const": true
                             }
                           },
                           "required": [
@@ -4466,6 +4472,9 @@
                       "end"
                     ],
                     "additionalProperties": false
+                  },
+                  "singleReturn": {
+                    "const": true
                   },
                   "guards": {
                     "type": "array",
@@ -6202,6 +6211,9 @@
                                 "iterator",
                                 "await"
                               ]
+                            },
+                            "viaResult": {
+                              "const": true
                             }
                           },
                           "required": [
@@ -8130,6 +8142,9 @@
                                 "iterator",
                                 "await"
                               ]
+                            },
+                            "viaResult": {
+                              "const": true
                             }
                           },
                           "required": [
@@ -10135,6 +10150,9 @@
                                 "iterator",
                                 "await"
                               ]
+                            },
+                            "viaResult": {
+                              "const": true
                             }
                           },
                           "required": [
@@ -11693,6 +11711,9 @@
                                 "iterator",
                                 "await"
                               ]
+                            },
+                            "viaResult": {
+                              "const": true
                             }
                           },
                           "required": [

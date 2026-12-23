@@ -225,12 +225,17 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid((!step.imported || step.to) && (step.kind!=='store' && step.kind!=='default' || step.to),
       id + ': missing value transfer destination')
     const consumes = step.kind==='invoke' && (step.channel==='iterator' || step.channel==='await')
+    if (step.singleReturn)
+      invalid(step.kind==='result' && owner?.kind==='function' && !step.value.awaited &&
+        (step.value.result || step.value.owner===owner.id && step.value.stable),
+        id+': expected an ordinary return of one stable parameter or result')
     if (step.consumerProtocol) invalid(consumes && step.channel==='iterator' &&
       (!step.key || step.key==='sync' || step.key==='async'),id+': invalid consumer protocol')
     if (step.producerSite) {
       const src = step.producerSite
       index.check(src)
-      invalid(consumes && step.value.result && !step.alternatives && src.file===step.file &&
+      const projects = step.kind==='receiver' && step.operation?.certainty==='open' && step.operation.resourceKind
+      invalid((consumes || projects || step.singleReturn) && step.value.result && !step.alternatives && src.file===step.file &&
         (!owner || owner.line<=src.line && owner.end>=src.end &&
           (owner.line!==src.line || owner.column<=src.column)),
         id + ': invalid origin of consumed result')

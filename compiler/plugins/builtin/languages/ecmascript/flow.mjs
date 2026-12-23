@@ -286,6 +286,8 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
     }
   }
   function returned(n,from,expression) {
+    const single = n===expression || ts.isBlock(n.parent) && n.parent.statements.length===1 &&
+      fn(n.parent.parent) && n.parent.parent.body===n.parent
     const pending = [expression]
     while (pending.length) {
       const expr = unwrap(pending.pop())
@@ -295,7 +297,10 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
         if (kind!==ts.SyntaxKind.FalseKeyword) pending.push(expr.whenTrue)
       } else {
         // A returned alias cannot borrow an invocation at another site.
-        emit(ts.isCallExpression(expr) ? expr : n,from,'result',payload(expr))
+        const origin=payload(expr)
+        const projected=single && expr===unwrap(expression) && !origin?.awaited &&
+          (origin?.owner===from && origin.stable || origin?.result && ts.isCallExpression(expr))
+        emit(ts.isCallExpression(expr) ? expr : n,from,'result',origin,projected ? {singleReturn:true} : {})
         if (ts.isCallExpression(expr)) emit(expr,from,'result',{invocation:hash(expr.getText().slice(0,360))})
       }
     }

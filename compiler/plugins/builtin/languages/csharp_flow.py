@@ -625,6 +625,12 @@ class Scope:
                 extra['alternatives'] = values[1:]
             extra['expressionHash'] = cst_fingerprint(n)
             values = values[:1]
+        if kind == 'result' and len(values) == 1:
+            value = values[0]
+            carrier = value.get('owner') == self.caller and value.get('stable') or returned and value.get('result')
+            if carrier and not value.get('awaited') and (self.body.type != 'block' or
+                    [c.type for c in self.body.named_children if 'comment' not in c.type] == ['return_statement']):
+                extra['singleReturn'] = True
         for value in values:
             emit(self.g, at, self.caller, kind, value, **extra)
         if returned:

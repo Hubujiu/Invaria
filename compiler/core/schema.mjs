@@ -65,14 +65,14 @@ const flowInput = object({...transferFields,value:flowValue,key:selector,channel
   memberView:choice('type','instance','own','project'),
   baseDepth:{...integer,maximum:12},
   consumerProtocol:object({protocol:string,member:string},['protocol','member']),
-  producerSite:object(point,Object.keys(point)),
+  producerSite:object(point,Object.keys(point)),singleReturn:{const:true},
   guards:guardsOfMember,sourceGuards:guardsOfMember,shadow:{const:true},operator:string,
   alternatives:{...list(flowValue),minItems:1,maxItems:15,uniqueItems:true},
   expression:{type:'string',maxLength:360},scopeDigest:sha,
   imported:boolean,direct:{const:true},expressionHash:sha,operation:valueOperation},
   ['file','line','column','from','kind','value'])
 const flowStep = object({...transferFields,source:string,sourceIndex:transferFields.index,formalIndex:transferFields.index,conditional:{const:true},
-  resourceKind,pathOnly:{const:true},selected:boolean,channel},['file','line','column','from','kind'])
+  resourceKind,pathOnly:{const:true},selected:boolean,channel,viaResult:{const:true}},['file','line','column','from','kind'])
 const inputGap = {...point,from:string,owner:string}
 const inputGaps = {...list({oneOf:[
   object({...inputGap,kind:choice('argument','external','source'),index:transferFields.index},

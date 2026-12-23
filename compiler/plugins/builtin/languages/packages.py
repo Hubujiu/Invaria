@@ -611,7 +611,14 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         elif java and n.type == 'return_statement' and caller in fields.iteration.returns:
             fields.iteration.returned(scope, n, at, flow)
         elif n.type == 'return_statement' and n.named_child_count == 1:
-            flow.send(at,'result',flow.value(n.named_children[0]))
+            value = flow.value(n.named_children[0])
+            proof = {}
+            if value and value.get('owner') == caller and value.get('stable'):
+                parent = n.parent
+                if (parent == body or parent.type == 'statement_list' and parent.parent == body) and \
+                        [c for c in parent.named_children if 'comment' not in c.type] == [n]:
+                    proof['singleReturn'] = True
+            flow.send(at,'result',value,**proof)
         elif n.type == 'return_statement' and not n.named_child_count and len(scope.results) == 1:
             row = binding_at(scope.results[0], n)
             if row and row.block == body:
