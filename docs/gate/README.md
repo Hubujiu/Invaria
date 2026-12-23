@@ -4,36 +4,41 @@
 
 本目录保存本地运行证据，**尚待独立人工审阅**。用例通过只说明给定输入和断言成立。它不能证明所有目标仓库都不存在误报或漏报。时间、加速比和 token 是对本次实现的观测。它们单独显示，不参与默认正确性判定。
 
-## 本次观测
+## 三层架构第一版
 
-Linux x64、Node.js 24.22.3、Python 3.12.14、Chromium 156。当前[逐例记录](evidence/eval-v3.json)的输入指纹为 `249e7ccaff7563747985e2db456ba1967a81e75ff772a7924f067c3913d4cdc1`。`npm test` 用时 962 秒，1,579 项全部通过，失败、跳过和取消均为 0。另有 24 个套件的 215 项功能验收通过。编译器自检覆盖 496 个文件，结果为 `review`，阻断 0 项。注入的 3 项架构违规均被检测到。
+Linux x64、Node.js 24.22.3、Python 3.12.14、Chromium 156。当前[逐例记录](evidence/eval-v3.json)的输入指纹为 `0834669a996e59113346bc5bc5dd62fe6139a8271958af26bc97da783fa33973`。24 个套件的 215 项功能验收通过。编译器自检覆盖 507 个文件，结果为 `review`，阻断 0 项。注入的 3 项架构违规均被检测到。
+
+在重新安装依赖的副本中执行 `npm test`，用时约 1,272 秒。1,608 项全部通过，失败、跳过和取消均为 0。另从干净副本生成验收记录，在开发目录运行 `eval:check` 与 `eval:diff`。两次指纹、功能结果及超标项目逐项一致。单独核对所有字段后，只有增量早停、翻页和保存至 MCP 可见的计时发生变化。三语言演示另用 CLI 和 MCP 子进程逐项对照了 9 个查询，包含保留未决点、限定方向和不同字段。
 
 | 历史基线 | 保留 | 新增 | 移除 | 旧用例的结果或预期变化 |
 | --- | ---: | ---: | ---: | ---: |
 | 远端交接 `741871b` | 204 | 11 | 0 | 0 |
 | 本地第一阶段 `4ea95da` | 210 | 5 | 0 | 0 |
+| 上次统一语义回归 `39dd690` | 215 | 0 | 0 | 0 |
 
 核对的是套件、阶段、标识、预期、实际结果、通过状态和回归类别。计时和样本量另计。旧测试程序中有两处判据变化。`resolution-loop/lifecycle` 先验证 AI 不能自行确认直接写入，再经人工裁决。`business-bindings/saleor-dispatch` 逐项锁定原 435 条分派，另断言 6 个值操作、7 个待定的恢复执行点，总计 448 条。新增的[语义流套件](../../compiler/eval/suites/semantic-flow.mjs)验证所有权、重新分析、执行条件、操作证据和无效输入。
 
 单元回归中两处易混淆的断言也保留了对照。Go 的 `os.Remove` 可删除文件或空目录。[文件槽测试](../../compiler/test/policy-file-slots.test.mjs)用 `os.WriteFile` 独立锁定文件专属场景，并覆盖 `Remove` 两种对象。[实参测试](../../compiler/test/java-argument-paths.test.mjs)要求读和写各保留三个复核目标，未知调用者没有独立的输入证据时不能借用这六条路径，也不能把未决点排除或批准。
 
+本版新增操作数和返回值证据后，[文件句柄测试](../../compiler/test/file-handle-domains.test.mjs)中原先要求没有静态访问的断言触发。调用 `Join(folder, "item")` 按值传入字符串，必须读取 `folder`。回归测试现在要求只有这一次静态读，逐项核对源位置、声明和角色，并独立验证文件句柄与目录均无静态访问，不能据此产生写入。测试用例和原保护条件均保留。
+
 固定种子 `1795` 下的 200 组增量序列覆盖 1,309 步和 158 次故障回滚。多语言样本另有 10 组、53 个文件、50 步，含改名 29 次、平移 9 次、换行变化 6 次、恢复 6 次。两组均与全量重建核对。
 
 ### 严格预算
 
-`npm run eval:audit -- --enforce-budgets` 在此次归档上返回 1。下列三项仍超标。两份历史基线均有同名超标项。门槛未调整，功能验收通过不能抵销超标。
+`npm run eval:audit -- --enforce-budgets` 在此次归档上返回 1。下列三项仍超标。三份历史基线均有同名超标项。门槛未调整，功能验收通过不能抵销超标。
 
 | 用例 | 本次记录 | 参考值 |
 | --- | --- | --- |
 | `navigation-budget/route` | market 417/1,452，mixed 358/611，warehouse 374/2,663 个 token | 各不超过全读成本的 25%、42%、10% |
-| `navigation-budget/triage` | 检查疑点用 577 和 611 个 token，裁决往返为 127 和 130 | 查看不超过 450，裁决不超过 250 |
-| `watch-mcp-live/live-generation` | 保存至 MCP 可见用时 1,052.7 ms | 不超过 500 ms |
+| `navigation-budget/triage` | 检查疑点用 577 和 611 个 token，裁决往返为 130 和 131 | 查看不超过 450，裁决不超过 250 |
+| `watch-mcp-live/live-generation` | 保存至 MCP 可见用时 1,543.7 ms | 不超过 500 ms |
 
-market 路由较上一阶段的 379 个 token 增加了 38 个。监听耗时会受并发负载影响，上表保留原始单次测量。另有 20,001 条引用的逐页和跳页校验，以及 12 MiB 长文件的内存限制检查，均在门槛内。
+与 `39dd690` 相比，三个路由与两个疑点查看的 token 数相同，两处裁决往返分别增加 3 和 1 个 token。另一次独立复跑的保存至 MCP 可见耗时为 1,136.8 ms，同样超标。监听耗时会受并发负载影响。另有 20,001 条引用的逐页和跳页校验，以及 12 MiB 长文件的内存限制检查，均在门槛内。
 
 ### 真实项目验证
 
-固定上游提交后，先记录原始分母与预测，再与独立意见比较。详见[39 个仓库的首次结果与回归](../generalization.md)、[引擎冻结后新增的四个项目](evidence/release-holdout/METHODS.md)和[当前 223 个疑点](evidence/current/saleor-resources.json)。这些指标与 215 项功能验收分别报告。检测到候选、允许提交复核、批准后完整入图是三个不同的结论。
+固定上游提交后，先记录原始分母与预测，再与独立意见比较。详见[39 个仓库的首次结果与回归](../generalization.md)、[逐声明排除审计](evidence/generalization/architecture-v1/exclusions.json)、[引擎冻结后新增的四个项目](evidence/release-holdout/METHODS.md)和[当前 223 个疑点](evidence/current/saleor-resources.json)。这些指标与 215 项功能验收分别报告。检测到候选、允许提交复核、批准后完整入图是三个不同的结论。
 
 ## 4ea95da 阶段观测
 
@@ -105,16 +110,18 @@ npm run test:generalization -- --archive
 npm run verify:all
 ```
 
-先检查受影响的证据链。在输入稳定后运行一次 `verify:all`，它已包含 `npm test`、`eval:audit`、`eval:check` 和 `eval:diff`。如需历史对照，以下命令复用检查产生的候选文件。需要本地保留两份提交对象。
+先检查受影响的证据链。在输入稳定后运行一次 `verify:all`，它已包含 `npm test`、`eval:audit`、`eval:check` 和 `eval:diff`。如需历史对照，以下命令复用检查产生的候选文件。需要本地保留这三份提交对象。
 
 ```sh
 npm run eval:diff -- --base 741871be6a40e28b0c2f34aca3f0c33d49de808f --candidate output/eval-v3.json
 npm run eval:diff -- --base 4ea95daf268de7d84b7437c35f5e31c3f1052841 --candidate output/eval-v3.json
+npm run eval:diff -- --base 39dd69037837bea07379d03360ac4dc63ffd7a66 --candidate output/eval-v3.json
 ```
 
 | 命令 | 读取和写入 |
 | --- | --- |
-| `npm run test:contract` | 59 项针对性检查，覆盖实参隔离、读写方向、授权、复核、失效和离线投影。此次约 17 秒 |
+| `npm run demo:architecture` | 在临时目录用三语言示例核对静态查询、拒绝不完整提议、模拟人工裁决、撤回和重分析。生成[三张地图和查询数据](../architecture-v1.md#运行三语言示例) |
+| `npm run test:contract` | 88 项针对性检查，覆盖实参隔离、读写方向、操作数和返回值、定向排除、授权、复核、失效和离线投影 |
 | `npm run test:generalization -- --archive` | 仅用固定资料重算四批回归及报告。加上游核对时改用 `--fetch --check`。版本冻结后的四仓样本另有[独立入口](evidence/release-holdout/METHODS.md#复现) |
 | `npm test` | Node 测试，包括离线地图、归档看板、CLI 和 MCP 子进程。测试项目在临时目录创建 |
 | `npm run test:business` | 校验固定的 Saleor 库存源码和许可证，调用 CLI 复现完整、部分和过期裁决。扩展样本与历史回放见 [Saleor 实测](../business-validation.md) |

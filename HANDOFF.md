@@ -1,10 +1,29 @@
 # Invaria v3 开发交接
 
-当前分支为 `work`，包版本 `0.7.0`，协议和存储版本为 3。请先看[分阶段设计与三层缺口](docs/architecture-0.7.md)、[模型接入](docs/ai-provider.md)、[Saleor 实验](docs/saleor-ai.md)、[六种语言的跨项目验证](docs/generalization.md)和[验收流程](docs/gate/README.md)。[P0 业务绑定](docs/business-bindings.md)和 P1.1 到 P1.5 已完成。
+当前分支为 `work`，包版本 `0.7.0`，协议和存储版本为 3。请先看[三层架构第一版](docs/architecture-v1.md)、[分阶段设计与三层缺口](docs/architecture-0.7.md)、[模型接入](docs/ai-provider.md)、[Saleor 实验](docs/saleor-ai.md)、[六种语言的跨项目验证](docs/generalization.md)和[验收流程](docs/gate/README.md)。[P0 业务绑定](docs/business-bindings.md)和 P1.1 到 P1.5 已完成。
 
-## 2026-12-23 统一操作与复核依据
+## 2026-12-23 三层架构第一版
 
-当前分析输入指纹以 `249e7ccaff75` 开头。远端交接基线为 `741871be6a40e28b0c2f34aca3f0c33d49de808f`。`4ea95da` 是完成交接复现后的本地阶段。下文保留当时的观测，当前的命令与证据链接已单独标明。
+当前输入指纹以 `0834669a996e` 开头。安装[依赖](#新环境复现)后，先执行 `npm run demo:architecture`。在临时目录中，三种语言的样例演示了读写查询、排除理由、部分意见、模拟人工单点裁决和依据变化后的撤回。产物在 `output/architecture-v1/`。静态事实、两路复核意见和获准生效的补充路径可分别核对。
+
+| 问题 | 第一版的处理方式 |
+| --- | --- |
+| 跨语言的一次操作如何表达 | [操作数证据](compiler/core/access-contract.mjs)区分来源、目标与接收对象。按实际调用位置关联返回值。一次操作使用了旧值时可以同时产生读和写。缺失输入保留未知，不能借另一次调用的目标 |
+| 可否排除某个方向 | [定向查询](docs/usage.md#按操作区分路径)要求同时指定声明和方向。排除只作用于本次问题。未决点仍显示在原始结果中，开放调用和未解析的别名仍会限制结论 |
+| 动态关系何时生效 | 两路都只看未批准的材料。即使回答相同，也要检查对每个方向和目标的覆盖。只写一条无关调用不能关闭多效果操作。重验使用同一套条件，变更后先撤回，再按配置重新分析。无写入意见继续待审 |
+
+### 验证与交付范围
+
+- [验收](docs/gate/README.md)在新副本通过全部 1,608 项测试，失败、取消和跳过均为 0。`test:contract` 可单独跑其中 88 项跨层检查。24 个套件的 215 项功能验收在两次运行中一致，交接时的 204 项全部保留。严格预算仍有路径查询、疑点查看和保存至 MCP 可见这三项超标。
+- [跨项目验证](docs/generalization.md)保留 39 仓库的首次预测和历次回归。读写覆盖分别为 233/274 和 180/221，含候选。额外候选为 5 个读和 2 个写。513 个负例中 328 个可定位到唯一声明，其中 58 个可完整排除。未定位的 185 个没有用于扩大排除比例。67 对复核输入有 10 对发生变化，重新独立分析后合计得到 52 条部分建议和 15 处弃权，零采纳。
+- [另 4 个仓库](docs/gate/evidence/release-holdout/METHODS.md)在首次盲测时覆盖 38/43。架构版在原标注上[复测](docs/gate/evidence/generalization/architecture-v1/holdout/exclusions.json)为 39/43，另有 13/43 个负例能排除。两次结果分开归档。
+- [固定的 223 个位置](docs/saleor-ai.md)仍为静态判明 200 个、双路复核 23 个。已知写入 24/24，明确误报和漏判均为 0，模拟完整入图 19/24。5 处缺部署依据，17 条无写入意见待审。没有将本地回放计作远程 API 验证。
+
+正式环境接入时，先核对真实资源、所有者、授权入口和模型可见范围。跨服务的运行时选择、第三方行为和事务最终状态仍依赖额外证据。按[正式验收步骤](docs/gate/README.md)保留原阈值、未决数和独立标注，避免按单一业务仓库的命名扩充规则。
+
+## 2026-12-23 统一操作与复核依据（39dd690 阶段）
+
+这一阶段的分析输入指纹以 `249e7ccaff75` 开头。远端交接基线为 `741871be6a40e28b0c2f34aca3f0c33d49de808f`。`4ea95da` 是完成交接复现后的本地阶段。下文保留当时的观测，当前的命令与证据链接已单独标明。
 
 ### 应从哪里继续
 
@@ -17,7 +36,7 @@
 | 谁能采纳，什么变化需要撤回 | [审批条件](compiler/core/approval.mjs)、[裁决重验](compiler/core/overlay.mjs)、[下游依据](compiler/core/transitive-evidence.mjs)、[本地复核文件](compiler/core/review-files.mjs)。人工单点观察与复用声明有不同的证据要求。失效后即使恢复源码也不会自动复活。 |
 | 一个查询的结论有多强 | [操作查询](docs/usage.md#按操作区分路径)区分静态与采纳后的结论、可能路径、延迟执行和开放位置。L1 的所有权与授权不能由命名推断，L2 缺失的操作不应被隐藏，L3 不能据可能路径推断全局事务。 |
 
-### 当前验收范围
+### 当时的验收范围
 
 - `npm test` 通过 1,579 项，失败和跳过均为 0。功能验收 24 套件 215 项通过。交接版的 204 项全部保留。强制执行预算仍有 3 项失败，涉及导航、复核上下文和保存至 MCP 可见的时间。详见[验收与超标项](docs/gate/README.md#严格预算)。
 - [交接项目](docs/saleor-ai.md)重新获取 1,145 个固定文件。223 处疑点仍由静态判明 200 处，23 处用两路冻结回答复核。已知写入识别 24/24，明确误报和漏判均为 0。位置与目标组合覆盖 29/29。模拟采纳后完整入图 19/24，5 处缺部署依据，17 条无写入意见保留待审。整库疑点从前一阶段的 26,919 变为 28,606，不能把样本分数外推到这些位置。
@@ -25,7 +44,7 @@
 - [跨项目回归](docs/generalization.md)有 39 个仓库、6 种语言、707 条抽样记录。资源组读覆盖 233/274，写覆盖 180/221，分别仍漏 41 个正例，另有 3 个读和 2 个写的额外候选。67 对分析请求产生 52 条部分建议和 15 处弃权，0 个自动采纳。未配置远程提供方。
 - [版本冻结后的盲测](docs/gate/evidence/release-holdout/METHODS.md)另有 4 个仓库的 47 个入口。43 个正例中只静态确认 20 个，另有 18 个开放候选和 5 个未覆盖。43 个负例中只有 13 个达到完整排除。未用这批标注修改分析规则。
 
-### 推荐的复核顺序
+### 当时的复核顺序
 
 1. 按下方[环境步骤](#新环境复现)安装依赖。先用 `npm run test:contract` 检查 59 项跨阶段约束，再运行受影响的测试。保留旧的正例、反例和原始分母，单独列出调整断言的依据。
 2. 用 `npm run test:generalization -- --archive` 查阅归档。在有源码的环境运行 `npm run test:generalization -- --fetch --check`。最后一组使用[独立复现步骤](docs/gate/evidence/release-holdout/METHODS.md#复现)。变更业务依据后，核对意见、候选、已生效边和条件路径各自的撤回情况。
@@ -69,6 +88,7 @@ git fetch origin work
 git rev-parse HEAD origin/work
 npm ci --ignore-scripts
 npm run setup:analysis
+npm run demo:architecture
 npm run test:contract
 npm run test:generalization -- --archive
 node --test compiler/test/ai-bindings.test.mjs compiler/test/ai-workflow.test.mjs compiler/test/analysts.test.mjs compiler/test/django-semantics.test.mjs compiler/test/saleor-ai.test.mjs compiler/test/saleor-reference.test.mjs
