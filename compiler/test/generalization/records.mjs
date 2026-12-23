@@ -55,7 +55,9 @@ export function align(requests,prior) {
     else missing.push(input.index)
   }
   const {version,protocolDigest} = requests
-  return {missing,answers:{version,protocolDigest,dryRun:true,rows}}
+  // Match the collector's byte order. The paired analysis records the
+  // SHA-256 of the complete answer file, including its serialization.
+  return {missing,answers:{version,protocolDigest,rows,dryRun:true}}
 }
 
 export function compareArtifacts(folder,reference=archive) {

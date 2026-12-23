@@ -170,6 +170,7 @@ test('replay selects only identical independent inputs, even when requests move 
   const readBatch = name=>read(join(evidence,'third',name+'.json'))
   const requests = readBatch('requests'), answers = readBatch('answers')
   assert.deepEqual(align(requests,answers),{missing:[],answers})
+  assert.equal(JSON.stringify(align(requests,answers).answers),JSON.stringify(answers))
   const changed = structuredClone(requests)
   changed.rows.reverse()
   changed.rows.forEach((row,i)=>row.index=i)
