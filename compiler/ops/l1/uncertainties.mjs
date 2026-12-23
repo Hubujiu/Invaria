@@ -145,8 +145,14 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
     // A known alternative may itself reach one protected entity. Keep
     // independent imported owners in the review set alongside that witness.
     let additional = touched.length ? importedOwners : []
-    if (runtime.length && subject.kind==='call' && !subject.targetFile && staticModules.includes(origin))
-      additional = inScope(u,runtime).map(imp=>home.get(imp.target))
+    if (runtime.length && subject.kind==='call' && !subject.targetFile && staticModules.length) {
+      // A known branch may be in any module. When the parser provides
+      // expression-level import identities, prefer them over a function-wide
+      // approximation and intersect with real runtime imports.
+      const selected = subject.dispatchFiles ? runtime.filter(imp=>subject.dispatchFiles.includes(imp.target)) :
+        inScope(u,runtime)
+      additional = selected.map(imp=>home.get(imp.target))
+    }
     if (additional.length) {
       if (u.scope!=='CRITICAL_PROTECTED') u.scopeBeforeImports = u.scope
       u.scope = 'CRITICAL_PROTECTED'

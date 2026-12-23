@@ -117,3 +117,41 @@ test('a reviewed local target cannot turn the original owner assessment into sta
     assert.deepEqual(rule.assumptions,[u.id])
     assert.deepEqual((await lookup('request')).entities,['data'])
   }))
+
+test('a known external branch and a separate linked call cannot erase a computed import branch',()=>trial(
+  `import {save as update} from './vault'
+import * as journal from './audit'
+function fallback(){}
+export function external(flag,k){return (flag ? journal.record : update[k])()}
+export function both(flag,k){update(); return (flag ? fallback : update[k])()}
+export function mixed(flag,k){journal.record();return (flag ? fallback : update[k])()}
+export function split(flag,k){(flag ? fallback : update[k])(); (flag ? fallback : journal[k])()}
+export function nested(a,b,k){return (a ? fallback : b ? journal[k] : update[k])()}`,
+  async({model,lookup})=>{
+    for (const name of ['both','mixed']) {
+      const u = await lookup(name)
+      assert.deepEqual(u.entities,['data'],name)
+      assert.equal(u.action,'block')
+      assert.deepEqual(u.subject.dispatchFiles,[vault])
+    }
+    const external = await lookup('external')
+    assert.deepEqual(external.entities,['data','history'])
+    assert.equal(external.scope,'CRITICAL_PROTECTED')
+    assert.deepEqual((await lookup('nested')).entities,['data','history'])
+    const rows = (await model()).uncertainties.filter(u=>u.enclosing===app+'#split' && u.subject.kind==='call')
+    assert.deepEqual(rows.map(u=>u.entities),[['data'],['history']])
+  }))
+
+test('an external unprotected candidate does not exclude an unresolved protected import',()=>fixture({
+  ...files,'src/helpers.ts':'export function safe(){}',
+  'invaria.json':{...policy,modules:{...policy.modules,helpers:'src/helpers.ts'}},
+  [app]:"import {safe} from './helpers'; import * as vault from './vault'; export function call(k,p){return (p?safe:vault[k])()}"
+},async root=>{
+  await bus.dispatch('sync',{initFromRepo:true},{root})
+  const {model} = await bus.dispatch('model',{},{root})
+  const [u] = model.uncertainties
+  assert.deepEqual(u.entities,['data'])
+  assert.equal(u.action,'block')
+  assert.equal(u.scopeBeforeImports,'CROSS_BOUNDARY')
+  assert(!model.calls.some(e=>e.from===u.enclosing))
+}))

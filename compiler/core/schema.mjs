@@ -29,8 +29,8 @@ const subject = fields({
   effectBound: choice('may-call','may-read','may-write','may-escape','unknown-effect'),
   targetSymbol: string, resourceName: string, targetFile:string, parameter:boolean,
   evaluation:string, receiverSymbol:string, viaModule:string,
-  possibleTargets:{...list(string),uniqueItems:true}
-}, ['targetSymbol','resourceName','targetFile','possibleTargets','parameter','evaluation','receiverSymbol','viaModule'])
+  possibleTargets:{...list(string),uniqueItems:true},dispatchFiles:{...list(string),uniqueItems:true}
+}, ['targetSymbol','resourceName','targetFile','possibleTargets','dispatchFiles','parameter','evaluation','receiverSymbol','viaModule'])
 const reason = fields({ code: string, summary: string, expression: { type: 'string' } }, ['expression'])
 const candidate = fields({ ...point, name: string, symbolId: string }, ['symbolId','end'])
 // Value transfers are syntax, not calls. A parameter belongs to the declaring

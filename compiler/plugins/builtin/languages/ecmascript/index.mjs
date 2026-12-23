@@ -242,6 +242,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     const expression = n.getText().slice(0,360)
     const subject = { kind:'call',effectBound:'may-call',...(data.target && {targetSymbol:data.target}),
       ...(data.parameter && {parameter:true}),
+      ...(data.dispatchFiles && {dispatchFiles:data.dispatchFiles}),
       ...(data.targetFile && {targetFile:data.targetFile}),...(data.possibleTargets && { possibleTargets:data.possibleTargets }) }
     const state = data.kind === 'state'
     const indirect = {kind:'call',effectBound:'may-call',...(data.targetFile && {targetFile:data.targetFile})}

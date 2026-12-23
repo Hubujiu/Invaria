@@ -48,7 +48,12 @@ export function shapes(ts, ast, bindings) {
       const choicesById = new Set(choices.flatMap(c => c.target && !c.chain.length ? [c.target] : c.possibleTargets ?? []))
       const closed = choicesById.size<=16 && choices.every(c=>!c.chain.length &&
         (c.kind==='function' && c.target && !c.targetFile || c.closed))
-      return {root:'?',chain:[],dynamic:true,possibleTargets:[...choicesById],closed}
+      // A computed member may identify its module without identifying an
+      // export. Keep it separate from candidate targets, including when the
+      // same import is used by a different, already linked call.
+      const files = new Set(choices.flatMap(c=>c.targetFile ? [c.targetFile] : c.dispatchFiles ?? []))
+      return {root:'?',chain:[],dynamic:true,possibleTargets:[...choicesById],closed,
+        ...(!closed && {dispatchFiles:[...files].sort()})}
     }
     if (member(n)) {
       const base = shape(n.expression,depth+1)
