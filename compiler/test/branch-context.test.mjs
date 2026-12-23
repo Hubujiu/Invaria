@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {bus} from '../commands/index.mjs'
+import {normalize,sourceIndex} from '../core/facts.mjs'
+import {bindBranches} from '../core/branches.mjs'
+import {hash} from '../core/util.mjs'
+import {fixture} from './helpers.mjs'
+
+const file = 'src/demo.py'
+const id = name=>file+'#'+name
+const source = `rows={}
+archive={}
+def writer(mode):
+    if mode=='read': return rows.get(0)
+    if mode=='save':
+        rows[0]=mode
+    else: archive[0]=mode
+def get(): return writer('read')
+def save(): return writer('save')
+def store(): return writer('store')
+def saveOrLoad(x):
+    writer('read')
+    writer(x)
+def loop(x):
+    writer(x)
+    if x=='read': return
+    loop('read')
+def caller():
+    writer('read')
+    loop('read')
+def call_both():
+    writer('read')
+    writer('save')
+`
+const policy = {modules:{log:'src'},entities:{
+  data:{owner:'log',binding:id('rows'),public:['get','save','writer']},
+  alt:{owner:'log',binding:id('archive'),public:['store','writer']}
+}}
+const run = (body,verify,extra={})=>()=>fixture({[file]:body,...extra},async(root,put)=>{
+  const ask = (name,args={})=>bus.dispatch(name,args,{root})
+  const scan = async(full=false)=>{
+    const state = await ask('sync',{full})
+    const {facts} = await ask('facts')
+    const {model} = await ask('model')
+    const {projection} = await ask('projection')
+    assert.deepEqual(facts.parseErrors,[])
+    assert.deepEqual(projection.branches,facts.branches)
+    return {facts,model,projection,...state}
+  }
+  const writes = (start,opts={})=>ask('effects',{start,kind:'write',...opts})
+  const path = (start,end='data')=>ask('trace',{start,end})
+  const route = caller=>ask('route',{entity:'data',entry:'writer',caller})
+  await verify({ask,put,scan,writes,path,route})
+})
+
+test('L1 ownership and L3 witnesses follow only compatible inputs, including repeated calls and cycles',
+  run(source,async({ask,scan,writes,path,route,put})=>{
+    await ask('policy import',{policy})
+    const before = await scan(), {model,projection,facts} = before
+    assert.equal(model.verdict,'pass')
+    assert.equal(model.diagnostics.length,0)
+    assert.equal(facts.accesses.filter(a=>a.kind==='write').length,2)
+    assert(!JSON.stringify(facts.branches).includes('"read"'))
+    for (const name of ['get','caller']) {
+      assert.equal((await writes(name)).truth,'false')
+      assert.equal((await path(name)).truth,'false')
+      assert.equal((await route(name)).connected,false)
+      const c = projection.capabilities.find(c=>c.id===id(name))
+      assert.deepEqual(c.effects.map(i=>projection.accesses[i].kind),['read'])
+    }
+    assert.equal((await path('store','alt')).truth,'true')
+    assert.equal((await path('store')).truth,'false')
+    assert.equal((await route('store')).total,0)
+    const both = await route('call_both')
+    assert.equal(both.incoming[0].line,23)
+    assert.equal(both.items[0].conditions.length,2)
+    assert(both.items[0].conditions.every(g=>g.known))
+    assert.deepEqual((await writes('saveOrLoad')).items.map(i=>i.binding).sort(),[id('archive'),id('rows')])
+    assert((await path('saveOrLoad')).items.at(-1).conditions.every(g=>!g.known))
+    // The original shortest path is impossible. Another, longer unauthorized
+    // path remains a violation and has to keep its own witness.
+    put({[file]:source.replace("def get(): return writer('read')",
+      "def get():\n    writer('read')\n    return pass_on('store')")+"def pass_on(x): writer(x)\n"})
+    const changed = await scan()
+    const diagnostic = changed.model.diagnostics.find(d=>d.rule==='ENTRY_SCOPE')
+    assert.equal(diagnostic.entity,'alt')
+    assert.deepEqual(diagnostic.path.calls.map(i=>changed.model.calls[i].to),[id('pass_on'),id('writer')])
+    assert.equal((await path('get','alt')).total,3)
+    assert.equal(changed.factsSha,(await scan(true)).factsSha)
+    put({[file]:source})
+    const restored = await scan()
+    assert.equal(restored.factsSha,before.factsSha)
+    assert.deepEqual(restored.model,model)
+  }))
+
+const actions = `log = {}
+def fallback(): pass
+def route(mode, callback=None):
+    if mode == 'record':
+        callback()
+        log[1] = 2
+`
+test('forwarded inputs bind after re-export, keep open branches and never follow a reassigned parameter',
+  run(`from facade import route as select
+def inspect(): select('observe')
+def update(): select('record')
+def either(mode): select('observe'); select(mode)
+def rebound(mode):
+    mode = 'record'
+    select(mode)
+def caller(): rebound('observe')
+def unpack(modes): select(*modes)
+`,async({ask,put,scan,writes})=>{
+    const before = await scan()
+    assert(before.facts.branches.actuals.some(r=>r.to==='src/actions.py#route'))
+    const inspect = await writes('inspect')
+    assert.equal(inspect.truth,'false')
+    assert.equal(inspect.counts.frontiers,0)
+    assert.equal((await writes('update')).truth,'true')
+    assert.equal((await writes('update')).counts.frontiers,1)
+    for (const name of ['either','caller','unpack']) {
+      assert.equal((await writes(name)).truth,'true',name)
+      assert.equal((await writes(name)).counts.frontiers,1)
+    }
+    const site = before.facts.uncertainties.find(u=>u.reason.expression==='callback()')
+    await ask('uncertainty resolve',{id:site.id,to:'src/actions.py#fallback',rationale:'Fixture only.'})
+    assert.equal((await writes('inspect')).counts.assumptions,0)
+    assert.equal((await writes('update')).counts.assumptions,1)
+    put({'src/actions.py':actions.replace("mode == 'record'","mode != 'record'")})
+    const changed = await scan()
+    assert(changed.stale.includes(site.id))
+    assert.equal((await writes('update')).truth,'false')
+    assert.equal((await writes('inspect')).truth,'true')
+    assert.equal(changed.factsSha,(await scan(true)).factsSha)
+  },{'src/facade.py':'from actions import route as route\n','src/actions.py':actions}))
+
+test('only compatible scalar comparisons narrow a branch, without conflating identity or truthiness',
+  run(`state = {}
+def route(mode):
+    if mode == True: state[0]=1
+def read(): route('1')
+def write(): route(1)
+def mutate(mode):
+    mode = 1
+    if mode == 1: state[0]=1
+def arbitrary(): mutate('1')
+def identity(mode):
+    if mode is True: state[0]=1
+def ambiguous(): identity('1')
+def repeated(mode):
+    if mode=='go': state[0]=mode
+def local(selector):
+    def nested():
+        nonlocal selector
+        selector='go'
+    nested()
+    repeated(selector)
+def entry(): local('no')
+`,async({scan,writes})=>{
+    await scan()
+    assert.equal((await writes('read')).truth,'false')
+    for (const s of ['write','arbitrary','ambiguous','entry']) assert.equal((await writes(s)).truth,'true',s)
+  }))
+
+test('missing or colliding argument witnesses never filter a call and malformed syntax is rejected',()=>{
+  const plugin = {id:'lang-test',manifest:{kind:'language'}}, index=sourceIndex({[file]:'X()\n📕 read'})
+  const point = line=>({file,line,column:1,end:line})
+  const symbols = ['start','target'].map((name,i)=>({...point(i+1),id:id(name),name,kind:'function'}))
+  const members = new Map(symbols.map(s=>[s.id,s]))
+  const literal = hash('s:log')
+  const guard = {...point(2),from:id('target'),column:4,endColumn:8,index:0,when:true,literal}
+  const row = {...point(1),from:id('start'),to:id('target'),index:0,literal}
+  function bind(actuals,guards=[guard],calls=[row]) {
+    const ir = normalize(plugin,{symbols,anchors:[],syntax:{scopes:{},actuals,guards}},index,members,'demo')
+    const facts = {calls,uncertainties:[],exports:{}}
+    bindBranches(facts,new Map([[file,{ir,plugin:plugin.id}]]),members)
+    return facts.branches
+  }
+  assert.equal(bind([row]).actuals.length,1)
+  assert(!bind([row,row]))
+  assert(!bind([row],[guard],[]))
+  assert(!bind([row],[guard],[row,row]))
+  for (const g of [{column:8},{endColumn:10},{line:1},{index:-1},{literal:'s:leak'},{when:0}])
+    assert.throws(()=>bind([row],[{...guard,...g}]),{code:'PLUGIN_CONTRACT'})
+  assert.throws(()=>bind([{...row,sourceIndex:1}]),{code:'PLUGIN_CONTRACT'})
+})

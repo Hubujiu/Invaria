@@ -6,6 +6,7 @@ import { defaults } from '../../core/policy.mjs'
 import { bySite, group, unique } from '../../core/util.mjs'
 import { L1Model, validate } from '../../core/schema.mjs'
 import { extendReview } from '../../model/review-paths.mjs'
+import { admits, argumentsFor, branchIndex, visitArguments } from '../../model/branches.mjs'
 
 // A local alternative does not close a dispatch. Look for imports still
 // used in its enclosing scope, without treating unrelated imports or a
@@ -178,23 +179,28 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
   extendReview(model,facts,{...context,databaseEntities},store)
 })
 
-export const paths = eachBuild('l1.computePaths',({model}) => {
+export const paths = eachBuild('l1.computePaths',({model,facts}) => {
   const invalid = model.diagnostics.filter(d=>['PARSE_ERROR','BINDING','ENTRY'].includes(d.rule))
   const possible = group(model.uncertainties,u => u.enclosing)
   const outgoing = group(model.calls,c => c.from)
+  const branches = branchIndex(facts.branches)
   for (const entity of model.entities) {
     const upstream = model.uncertainties.filter(u => u.action !== 'none' && u.entities.includes(entity.id))
     entity.uncertainFrontiers = upstream.map(u => u.id)
     entity.proofs = entity.targets.map((entry,index) => {
       const path = entity.paths[index]
       const frontiers = new Set(), assumed = new Set()
-      const reached = new Set([entry])
-      for (const id of reached) {
-        for (const hit of possible.get(id) ?? []) (hit.action==='none' ? assumed : frontiers).add(hit.id)
-        for (const step of outgoing.get(id) ?? []) reached.add(step.to)
+      const reached = new Map(), queue = [visitArguments(reached,entry)]
+      for (const {id,values} of queue) {
+        for (const hit of possible.get(id) ?? []) if (admits(branches,values,id,hit.site))
+          (hit.action==='none' ? assumed : frontiers).add(hit.id)
+        for (const step of outgoing.get(id) ?? []) if (admits(branches,values,id,step)) {
+          const next = visitArguments(reached,step.to,argumentsFor(branches,step,values))
+          if (next) queue.push(next)
+        }
       }
       for (const u of upstream) if (u.module!==entity.owner && u.targetModules.includes(entity.owner) || u.scopeBeforeTruncation) frontiers.add(u.id)
-      const files = new Set([...reached].filter(Boolean).map(key=>key.split('#')[0]))
+      const files = new Set([...reached.keys()].filter(Boolean).map(key=>key.split('#')[0]))
       for (const d of invalid) if (d.entity===entity.id || files.has(d.file)) frontiers.add(d.id)
       const segments = path ? pathEdges(model,path) : []
       return { entry,provenance:segments.map(edge => edge.provenance),

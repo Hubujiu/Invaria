@@ -5,6 +5,7 @@ import { pathConclusion } from './reasoning.mjs'
 import { pending } from './projection.mjs'
 import { effectQuery } from './effects.mjs'
 import { pathEdges } from './paths.mjs'
+import { admits, argumentsFor, branchIndex, branchProof, visitArguments } from './branches.mjs'
 
 export function page(rows,{offset=0,limit=12}) {
   const items = rows.slice(offset,offset+limit)
@@ -91,13 +92,15 @@ export function graph(p) {
     ...p.calls.map(c=>({...c,kind:'call'})),...p.accesses.map(a=>({...a,to:a.binding})),
     ...p.references.map(c=>({...c,kind:'reference'}))
   ]
-  const index = { symbols,modules,target,edges, incoming:group(edges,e=>e.to), outgoing:group(edges,e=>e.from) }
+  const index = { symbols,modules,target,edges,branches:branchIndex(p.branches),
+    incoming:group(edges,e=>e.to),outgoing:group(edges,e=>e.from) }
   graphs.set(p,index)
   return index
 }
 const fileOf = symbol => symbol.split('#')[0]
 const matches = (id,key) => id === key || fileOf(id) === key
 const brief = e => ({file:e.file,line:e.line,column:e.column,...(e.end>e.line && {end:e.end}),
+  ...(e.conditions && {conditions:e.conditions}),
   from:e.from,to:e.to ?? e.binding,kind:e.kind ?? 'call',
   provenance:e.provenance,...(e.bindingId && {bindingId:e.bindingId}),...(e.uncertaintyId && {uncertaintyId:e.uncertaintyId})})
 const possible = (p,u,id) => candidateIds(p,u).some(target=>matches(target,id)) ||
@@ -142,42 +145,55 @@ export function impact(p,args) {
 
 // Only a confirmed call can advance the frontier. A reference is a use, never
 // proof of invocation. A read cannot close a requested write path.
-function shortest(g,start,end,maximum,writeOnly,staticOnly=false) {
-  const parents = new Map()
-  if (start.includes('#')) parents.set(start,null)
-  else for (const id of g.outgoing.keys()) if (fileOf(id) === start) parents.set(id,null)
-  const depth = new Map()
+function shortest(g,start,end,maximum,writeOnly,staticOnly=false,via) {
+  const parents = new Map(), before = new Map(), after = new Map(), queue = []
   let truncated = false
-  for (const [id,via] of parents) {
-    const distance = via ? depth.get(via.from)+1 : 0
-    depth.set(id,distance)
+  // A caller may use the same public entry several times. Preserve which
+  // invocation can reach a write without leaving the entry's owner.
+  function enqueue(id,prior,edge) {
+    const distance = prior ? prior.distance+1 : 0
+    const entered = prior?.entered ?? (via?.entry===id ? distance : undefined)
+    const item = visitArguments(entered===undefined ? before : after,id,
+      edge && argumentsFor(g.branches,edge,prior.values),true)
+    if (item===false) truncated = true
+    if (!item) return
+    if (!parents.has(id)) parents.set(id,[])
+    parents.get(id).push(item.values)
+    queue.push({...item,prior,edge,entered,distance})
+  }
+  if (start.includes('#')) enqueue(start)
+  else for (const id of g.outgoing.keys()) if (fileOf(id)===start) enqueue(id)
+  for (const node of queue) {
+    const {id,values,distance,entered} = node
     if (distance >= maximum) {
-      if (g.outgoing.get(id)?.some(e=>e.kind!=='reference')) truncated = true
+      if (g.outgoing.get(id)?.some(e=>e.kind!=='reference' && admits(g.branches,values,id,e))) truncated = true
       continue
     }
-    for (const edge of g.outgoing.get(id) ?? []) {
-      if (edge.kind==='reference' || staticOnly && edge.uncertaintyId) continue
-      if (matches(edge.to,end) && (!writeOnly || edge.kind==='write')) {
+    for (const raw of g.outgoing.get(id) ?? []) {
+      if (raw.kind==='reference' || staticOnly && raw.uncertaintyId || !admits(g.branches,values,id,raw)) continue
+      if (entered!==undefined && raw.kind==='call' && g.modules.get(fileOf(raw.to))!==via.owner) continue
+      const edge = branchProof(g.branches,node,raw)
+      if ((!via || entered!==undefined) && matches(edge.to,end) && (!writeOnly || edge.kind==='write')) {
         const path = [edge]
-        for (let step=via;step;step=parents.get(step.from)) path.unshift(step)
-        return {path,parents}
+        for (let step=node;step.edge;step=step.prior) path.unshift(step.edge)
+        return {path,parents,entered}
       }
-      if (edge.kind==='call' && !parents.has(edge.to)) parents.set(edge.to,edge)
+      if (edge.kind==='call') enqueue(edge.to,node,edge)
     }
   }
   return {path:null,parents,truncated}
 }
 
 const reviewed = edge=>!!edge.uncertaintyId
-function witnesses(g,start,end,maximum,writeOnly) {
-  const hit = shortest(g,start,end,maximum,writeOnly)
+function witnesses(g,start,end,maximum,writeOnly,via) {
+  const hit = shortest(g,start,end,maximum,writeOnly,false,via)
   if (!hit.path?.some(reviewed)) return hit
   // A reviewed shortcut may have visited a node before the static route
   // reaches it. Reuse the original depth budget with a fresh predecessor map.
-  const direct = shortest(g,start,end,maximum,writeOnly,true)
+  const direct = shortest(g,start,end,maximum,writeOnly,true,via)
   if (!direct.path) return hit
   if (direct.path.length===hit.path.length) return direct
-  return {...hit,staticPath:direct.path}
+  return {...hit,staticPath:direct.path,staticEntered:direct.entered}
 }
 
 function pathPage(edges,args,show=brief) {
@@ -189,10 +205,12 @@ function pathPage(edges,args,show=brief) {
 // A file with only an unresolved call (or only a parse error) has no
 // outgoing edge. It still participates in a negative reachability answer.
 function boundaries(p,start,parents) {
+  const {branches} = graph(p)
   const files = new Set([fileOf(start),...[...parents.keys()].map(fileOf)])
   const uncertain = [], assumed = []
   for (const u of p.uncertainties) {
-    if (!parents.has(u.enclosing) && !matches(u.enclosing,start)) continue
+    if (!matches(u.enclosing,start) &&
+        !parents.get(u.enclosing)?.some(values=>admits(branches,values,u.enclosing,u.site))) continue
     const target = pending(u) ? uncertain : assumed
     target.push(u.id)
   }
@@ -269,6 +287,19 @@ export function route(p,store,args) {
     result.externalSites = count
     if (args.caller) {
       const start = g.target(args.caller)
+      if (proof && g.branches) {
+        const hit = witnesses(g,start,e.binding,64,true,{entry,owner:e.owner})
+        const {path,entered,staticPath,staticEntered,truncated} = hit
+        const {uncertain,assumed} = boundaries(p,start,hit.parents)
+        const remaining = [...new Set([...uncertainFrontiers,...uncertain])]
+        return {...base,entry,caller:start,externalSites:count,connected:!!path,
+          ...pathConclusion(path,remaining,assumed,truncated,!!staticPath),
+          ...(truncated && {truncated}),uncertainFrontiers:remaining,
+          incoming:path ? path.slice(0,entered).map(show) : null,
+          ...pathPage(path?.slice(entered) ?? [],args,show),
+          ...(staticPath && {staticPath:{incoming:staticPath.slice(0,staticEntered).map(show),
+            ...pathPage(staticPath.slice(staticEntered),args,show)}})}
+      }
       const {path,parents,truncated,staticPath} = matches(entry,start) ? {path:[],parents:new Map()} : witnesses(g,start,entry,64,false)
       incoming = path
       staticIncoming = staticPath

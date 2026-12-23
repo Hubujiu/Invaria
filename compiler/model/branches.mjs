@@ -59,13 +59,17 @@ export function valueKey(values) {
 // A public entry or a cycle can reach many combinations. Summaries and
 // policy checks broaden to unknown inputs at the cap. Queries instead expose
 // an explicit frontier and never infer a negative answer after clipping.
-export function visitArguments(visited,id,values) {
+export function visitArguments(visited,id,values,bounded=false) {
   let seen = visited.get(id)
   if (!seen) visited.set(id,seen=new Set())
   if (seen.has('')) return
-  if (seen.size>=64) values = undefined
-  const key = valueKey(values)
+  let key = valueKey(values)
   if (seen.has(key)) return
+  if (seen.size>=64 && values) {
+    if (bounded) return false
+    values = undefined
+    key = ''
+  }
   seen.add(key)
   return {id,values}
 }

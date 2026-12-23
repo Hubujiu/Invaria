@@ -8,7 +8,7 @@ import { cycles, dependencyLimits, moduleLinks, describeLink } from '../../model
 
 export const ownership = eachBuild('l1.evalOwnership',({facts,model,context}) => {
   const { home,symbols,report,byBinding } = context
-  const { paths } = writeIndex(model,home,symbols)
+  const { paths } = writeIndex(model,home,symbols,facts.branches)
   const owners = group(model.entities,e => e.owner)
   for (const a of model.accesses) {
     const e = byBinding.get(a.binding)

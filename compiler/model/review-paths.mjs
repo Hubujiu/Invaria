@@ -2,6 +2,7 @@ import { staticCandidates } from '../core/facts.mjs'
 import { group, unique } from '../core/util.mjs'
 import { effectKernel } from './effects.mjs'
 import { pending } from './projection.mjs'
+import { branchSite, branchIndex } from './branches.mjs'
 
 const { alternatives, inDispatch, walk } = effectKernel
 // Policy IDs cannot contain a colon. Use one additional reachability tag
@@ -133,7 +134,7 @@ function contextual(model,facts,{symbols,byBinding}) {
     const seen = new Set()
     for (const edge of alternatives(view,graph,original(u))) {
       if (edge.kind!=='call') { seen.add(byBinding.get(edge.to)?.id); continue }
-      const key = JSON.stringify([edge.to,edge.dispatchRanges])
+      const key = JSON.stringify([edge.to,edge.dispatchRanges,facts.branches && branchSite(edge)])
       if (!cache.has(key)) {
         const {clipped,limits,hits} = walk(view,graph,[edge.to],64,'possible',edge)
         cache.set(key,clipped || limits.size ? null : unique([...hits.values()]
@@ -156,6 +157,7 @@ export function extendReview(model,facts,context,store) {
   if (!byBinding.size || !model.uncertainties.length) return
   const open = new Map(), links = [], sites = new Map(), shared = new Map()
   const seeds = []
+  const selectors = branchIndex(facts.branches)
   let bodies
   function access(from,binding) {
     const e = byBinding.get(binding)
@@ -168,6 +170,7 @@ export function extendReview(model,facts,context,store) {
     const from = u.id
     const prior = seeds.length
     const targets = new Set()
+    let specialized = false
     // Retain a reviewed operation's own static assumptions. Its surrounding
     // function cannot use the withdrawn alternative as a continuation.
     for (const edge of alternatives(facts,{symbols},original(u))) {
@@ -175,6 +178,7 @@ export function extendReview(model,facts,context,store) {
         access(from,edge.to)
         continue
       }
+      if (selectors?.actuals.has(branchSite(edge))) specialized = true
       if (!edge.dispatchRanges) {
         targets.add(edge.to)
         continue
@@ -189,7 +193,7 @@ export function extendReview(model,facts,context,store) {
     if (!targets.size && seeds.length===prior && !kind) continue
     sites.set(from,u)
     if (pending(u) || kind) links.push({from:u.enclosing,to:from})
-    if (pending(u) && u.evidence.flow?.parameter && !u.evidence.flow.truncated) seeds.push([from,parameter])
+    if (pending(u) && (specialized || u.evidence.flow?.parameter && !u.evidence.flow.truncated)) seeds.push([from,parameter])
     // Intern repeated wide target lists without truncating any alternatives.
     // Use a site as representative only when it has no independent effects.
     if (pending(u) && targets.size>16 && seeds.length===prior) {

@@ -1,25 +1,31 @@
 import { bySite, group, unique, siteOf } from '../core/util.mjs'
+import { branchIndex, admits, argumentsFor, visitArguments } from './branches.mjs'
 
 export const pending = u => !['resolved','dismissed'].includes(u.status)
 const firstSentence = text => text?.split(/[。！？\r\n]|[.!?]\s/)[0].trim().slice(0,160)
 const counts = values => Object.fromEntries([...group(values,x => x)].map(([k,v]) => [k,v.length]))
 
-function traversal(model) {
+function traversal(model,branches) {
   const byFrom = group(model.calls.map((edge,i) => ({edge,i})),row => row.edge.from)
   const bySource = group(model.accesses.map((edge,i) => ({edge,i})),row => row.edge.from)
   const frontiers = group(model.uncertainties.filter(pending),u => u.enclosing)
+  const index = branchIndex(branches)
   return function trace(root) {
-    const reached = new Set([root])
-    const calls = [], effects = [], uncertainFrontiers = []
-    for (const symbol of reached) {
+    const reached = new Map(), queue = [visitArguments(reached,root)]
+    const calls = new Set(), effects = new Set(), uncertainFrontiers = new Set()
+    for (const {id:symbol,values} of queue) {
       for (const {edge,i} of byFrom.get(symbol) ?? []) {
-        reached.add(edge.to)
-        calls.push(i)
+        if (!admits(index,values,symbol,edge)) continue
+        const next = visitArguments(reached,edge.to,argumentsFor(index,edge,values))
+        if (next) queue.push(next)
+        calls.add(i)
       }
-      for (const {i} of bySource.get(symbol) ?? []) effects.push(i)
-      for (const u of frontiers.get(symbol) ?? []) uncertainFrontiers.push(u.id)
+      for (const {edge,i} of bySource.get(symbol) ?? [])
+        if (admits(index,values,symbol,edge)) effects.add(i)
+      for (const u of frontiers.get(symbol) ?? [])
+        if (admits(index,values,symbol,u.site)) uncertainFrontiers.add(u.id)
     }
-    return { calls,effects,uncertainFrontiers }
+    return {calls:[...calls],effects:[...effects],uncertainFrontiers:[...uncertainFrontiers]}
   }
 }
 
@@ -101,7 +107,7 @@ export function deriveL3(model,facts) {
   const symbolMap = new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
   const publicIds = new Set([...Object.values(facts.exports),
     ...model.entities.flatMap(e => e.targets),...facts.operations.map(o => o.entry).filter(Boolean)])
-  const trace = traversal(model)
+  const trace = traversal(model,facts.branches)
   const capabilities = []
   for (const s of facts.symbols) {
     if (s.kind !== 'function' || !publicIds.has(s.id)) continue

@@ -1,3 +1,5 @@
+import { branchIndex, admits, argumentsFor, visitArguments } from './branches.mjs'
+
 // Paths in the stored model are indexes into the confirmed graph. Keep their
 // original numbering when traversing just the static subset.
 export function pathEdges(view,path) {
@@ -7,8 +9,9 @@ export function pathEdges(view,path) {
 // Build a reverse call index once, then search from each entity's writes.
 // Traversal stops at the owner boundary. Cross-language edges already carry
 // the same from/to IDs as every other call. No language matching here.
-export function writeIndex(facts, home, symbols) {
+export function writeIndex(facts, home, symbols, branches=facts.branches) {
   const callers = new Map(), writes = new Map()
+  const index = branchIndex(branches), outgoing = new Map()
   function add(map, key, value) {
     let rows = map.get(key)
     if (!rows) map.set(key, rows = [])
@@ -16,7 +19,10 @@ export function writeIndex(facts, home, symbols) {
   }
   for (const [i, c] of facts.calls.entries()) {
     const same = home.get(c.file) === home.get(symbols.get(c.to).file)
-    if (same) add(callers, c.to, i)
+    if (same) {
+      add(callers, c.to, i)
+      if (index) add(outgoing,c.from,i)
+    }
   }
   for (const [i, a] of facts.accesses.entries()) {
     if (a.kind === 'write') add(writes, a.binding, i)
@@ -39,16 +45,47 @@ export function writeIndex(facts, home, symbols) {
           next.set(from, { distance: hop.distance+1, call: i })
       }
     }
+    // Only replay when the shortest unqualified witness is impossible.
+    // Another route (even another call on the same line) can still write.
+    function alternate(start) {
+      const visited = new Map(), queue = [visitArguments(visited,start)]
+      const byWriter = new Map()
+      for (const i of writes.get(entity.binding) ?? []) {
+        const a = facts.accesses[i]
+        if (home.get(a.file)===entity.owner && !(staticOnly && a.uncertaintyId)) add(byWriter,a.from,i)
+      }
+      for (const node of queue) {
+        const {id,values} = node
+        for (const i of byWriter.get(id) ?? []) {
+          if (!admits(index,values,id,facts.accesses[i])) continue
+          const calls = []
+          for (let at=node;at.prior;at=at.prior) calls.push(at.call)
+          return {calls:calls.reverse(),write:i}
+        }
+        for (const i of outgoing.get(id) ?? []) {
+          const edge = facts.calls[i]
+          if (!next.has(edge.to) || staticOnly && edge.uncertaintyId || !admits(index,values,id,edge)) continue
+          const child = visitArguments(visited,edge.to,argumentsFor(index,edge,values))
+          if (child) queue.push({...child,prior:node,call:i})
+        }
+      }
+      return null
+    }
     // Store compact references into the normalized fact lists, without
     // embedding source copies. Both web and CLI consumers see the same path.
     return function trace(start) {
       if (!next.has(start)) return null
       const calls = []
-      let step = next.get(start)
+      let step = next.get(start), values
       while (step.distance) {
+        const call = facts.calls[step.call]
+        if (!admits(index,values,call.from,call)) return alternate(start)
+        values = argumentsFor(index,call,values)
         calls.push(step.call)
-        step = next.get(facts.calls[step.call].to)
+        step = next.get(call.to)
       }
+      const a = facts.accesses[step.write]
+      if (!admits(index,values,a.from,a)) return alternate(start)
       return { calls, write: step.write }
     }
   }
