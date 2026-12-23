@@ -121,27 +121,62 @@ function inDispatch(ranges,site) {
     (r.end>site.line || r.end===site.line && r.endColumn>site.column))
 }
 
+// Returned values can be ignored. An explicit consumption scenario walks
+// only forwarding sites until a body is reached. Never run a producer's
+// other statements again, or borrow an invocation from another expression.
+function returnedSteps(p,g,node,visit) {
+  const rows = g.returned?.get(node.id)
+  if (!rows) return 0
+  let missing = 0, calls
+  for (const row of rows) {
+    if (!inDispatch(node.via?.dispatchRanges,row)) continue
+    if (row.consumption==='forward') {
+      if (!calls) {
+        calls = new Map()
+        const add = e=>{
+          if (e.kind==='call' && !calls.has(callSite(e))) calls.set(callSite(e),e)
+        }
+        for (const e of g.outgoing.get(node.id) ?? []) add(e)
+        for (const u of g.byCaller.get(node.id) ?? [])
+          for (const e of alternatives(p,g,u,node.args)) add(e)
+      }
+      const witness = calls.get(callSite(row))
+      if (witness) visit({...witness,consumption:'forward'},true,true)
+      else missing++
+      continue
+    }
+    if (row.consumption==='await') {
+      g.awaitable ??= new Set((p.references ?? []).filter(r=>r.context==='deferred').map(callSite))
+      if (!g.awaitable.has(callSite(row))) { missing++; continue }
+    }
+    visit({...row,kind:'consume',provenance:'conditional'},true)
+  }
+  return missing
+}
+
 // Keep only a predecessor per reached function and a first witness per
 // (operation, resource) pair. A speculative search has a second visited set:
 // arriving via a confirmed path must not consume a candidate path, or vice versa.
 function walk(p,g,roots,depth,mode,entry) {
   const reached = new Map(), tentative = new Set(), hits = new Map(), limits = new Map()
   let clipped = false
-  const inputs = mode==='possible' && (g.argumentIndex ??= argumentIndex(p,g))
+  const speculative = mode==='possible' || mode==='deferred'
+  const inputs = speculative && (g.argumentIndex ??= argumentIndex(p,g))
+  let unmatched = 0
   // Collapse equal sets, including on cycles. A bounded candidate traversal
   // never determines completeness or changes a confirmed/negative answer.
   const contexts = new Map()
-  const queue = roots.map(id=>({id,distance:0,possible:!!entry,via:entry}))
+  const queue = roots.map(id=>({id,distance:0,possible:!!entry,via:entry,returning:mode==='deferred'}))
   for (const root of queue) reached.set(root.id,root)
   for (const node of queue) {
     const ranges = node.via?.dispatchRanges
-    function visit(edge,possible) {
+    function visit(edge,possible,returning=false) {
       if (edge.kind==='reference' || mode==='static' && edge.uncertaintyId) return
-      const call = edge.kind==='call'
+      const call = edge.kind==='call' || edge.kind==='consume'
       const args = call && inputs && transfer(inputs,edge,node.args)
       let states,signature
-      if (args || edge.dispatchRanges) {
-        const key = keyOf(possible,edge.to)
+      if (args || edge.dispatchRanges || returning) {
+        const key = keyOf(returning ? 'return' : possible,edge.to)
         if (!contexts.has(key)) contexts.set(key,new Set())
         states = contexts.get(key)
         signature = JSON.stringify([edge.dispatchRanges,args && [...args.keys()].sort().map(i=>[i,[...args.get(i)].sort()])])
@@ -154,24 +189,28 @@ function walk(p,g,roots,depth,mode,entry) {
         return
       }
       if (call) {
-        const next = {id:edge.to,prior:node,via:edge,distance:node.distance+1,possible,args}
+        const next = {id:edge.to,prior:node,via:edge,distance:node.distance+1,possible,args,returning}
         if (states) states.add(signature)
         else if (possible) tentative.add(edge.to)
         else reached.set(edge.to,next)
         queue.push(next)
-      } else if (possible===(mode==='possible')) {
+      } else if (possible===speculative) {
         const key = keyOf(edge.kind,edge.to)
         if (!hits.has(key)) hits.set(key,{node,edge,key})
       }
     }
+    if (node.returning) {
+      unmatched += returnedSteps(p,g,node,visit)
+      continue
+    }
     for (const e of g.outgoing.get(node.id) ?? []) if (inDispatch(ranges,e)) visit(e,node.possible)
-    if (mode==='possible') for (const u of g.byCaller.get(node.id) ?? []) {
+    if (speculative) for (const u of g.byCaller.get(node.id) ?? []) {
       if (!inDispatch(ranges,u.site)) continue
       if (pending(u) && u.evidence.flow?.truncated && !u.evidence.flow.previewOnly) clipped = true
       for (const e of alternatives(p,g,u,node.args)) visit(e,true)
     }
   }
-  return {reached,hits,limits,clipped}
+  return {reached,hits,limits,clipped,unmatched}
 }
 
 // Relate findings to their exact reachable write, including violations that
@@ -309,11 +348,13 @@ export function effectQuery(p,g,args,page,brief) {
   const counts = {confirmed:selection.found.length,static:selection.staticCount,
     frontiers:frontiers.length,assumptions:assumptions.length}
   let rows = selection.found
-  if (view==='possible') {
+  const speculative = view==='possible' || view==='deferred'
+  if (speculative) {
     g.byCaller ??= group(p.uncertainties,u=>u.enclosing)
-    index.possible ??= walk(p,g,index.roots,depth,'possible')
-    rows = selection.possible ??= matching(index.possible)
-    counts.possible = rows.length
+    index[view] ??= walk(p,g,index.roots,depth,view)
+    rows = selection[view] ??= matching(index[view])
+    counts[view] = rows.length
+    if (view==='deferred') counts.unmatchedReturns = index.deferred.unmatched
   } else if (view!=='confirmed') rows = index[view]
   const result = page(rows,args)
   const step = e=>({...brief(e),...(e.plugin && {plugin:e.plugin}),...(e.method && {method:e.method}),
@@ -322,7 +363,8 @@ export function effectQuery(p,g,args,page,brief) {
     ...(e.provenance==='candidate' && {status:e.status,...(e.actor && {actor:e.actor})})})
   result.items = result.items.map(row=>{
     if (!row.edge) return boundary(p,row,step)
-    const hit = effect(index,row,view==='possible',step)
+    const hit = effect(index,row,speculative,step)
+    if (view==='deferred') hit.consumption = hit.path.find(e=>e.kind==='consume').consumption
     const {location,slot} = g.symbols.get(hit.binding) ?? {}
     return {...hit,...(location && {location}),...(slot && {slot})}
   })
@@ -331,12 +373,12 @@ export function effectQuery(p,g,args,page,brief) {
   const complete = !frontiers.length
   const staticComplete = complete && !assumptions.length
   return {start,view,...(binding && {binding}),...(kind && {kind}),counts,complete,staticComplete,
-    truncated:!!confirmed.limits.size,...(view==='possible' && {possibleTruncated:index.possible.clipped || !!index.possible.limits.size}),
+    truncated:!!confirmed.limits.size,...(speculative && {[view+'Truncated']:index[view].clipped || !!index[view].limits.size}),
     truth:counts.confirmed ? 'true' : complete ? 'false':'unknown',
     staticTruth:counts.static ? 'true' : staticComplete ? 'false':'unknown',...result}
 }
 
 // The offline map embeds these same functions, without serializing a graph
 // or a list of paths per entry into each projection.
-export const effectKernel = {resource,keyOf,fileOf,missingSource,callSite,parameterKey,argumentIndex,transfer,alternatives,inDispatch,walk,
+export const effectKernel = {resource,keyOf,fileOf,missingSource,callSite,parameterKey,argumentIndex,transfer,alternatives,inDispatch,returnedSteps,walk,
   ownership,collect,pathTo,boundary,effect,effectQuery}

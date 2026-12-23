@@ -263,5 +263,15 @@ class Transfers:
                 self.emit(n, 'argument', self.value(arg.value), index=arg.arg, **fields)
 
     def result(self, n):
-        if isinstance(self.node,(ast.FunctionDef,ast.AsyncFunctionDef)) and not self.scope.scope.generator:
-            self.emit(n.value if isinstance(n.value, ast.Call) else n, 'result', self.value(n.value))
+        if not isinstance(self.node,(ast.FunctionDef,ast.AsyncFunctionDef)) or self.scope.scope.generator:
+            return
+        pending = [n.value]
+        while pending:
+            expr = pending.pop()
+            if isinstance(expr, ast.IfExp):
+                if isinstance(expr.test, ast.Constant):
+                    pending.append(expr.body if expr.test.value else expr.orelse)
+                else:
+                    pending.extend((expr.orelse, expr.body))
+            else:
+                self.emit(expr if isinstance(expr, ast.Call) else n, 'result', self.value(expr))

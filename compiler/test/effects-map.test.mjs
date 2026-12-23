@@ -185,3 +185,29 @@ test('a candidate shows its declaration, an approval adds its owner finding, and
   await view(panel,'frontiers')
   assert.match(await panel.locator('[data-effect-issue="'+id+'"]').innerText(),/已过期/)
 }))
+
+test('the offline deferred view labels conditional consumption without merging it into entry effects',()=>map({
+  'src/lazy.js':`const state = new Map()
+    function* pages(){state.set(1,true); yield true}
+    export function request(){return pages()}
+    export function drop(){pages()}`
+},async({page,render,enter,run})=>{
+  await render()
+  const start = 'src/lazy.js#request'
+  const {items:[hit]} = await run('effects',{start,view:'deferred'})
+  const root = await enter(start)
+  await view(root,'possible')
+  assert.equal(await root.locator('[data-proof]').count(),0)
+  await view(root,'deferred')
+  assert.match(await root.innerText(),/继续迭代或等待/)
+  const card = root.locator('[data-proof="candidate"]')
+  assert.equal(await card.getAttribute('data-binding'),hit.binding)
+  await card.locator('summary').click()
+  await card.locator('[data-step="conditional"]').waitFor()
+  assert.deepEqual(await steps(card),hit.path.map(s=>s.provenance))
+  assert.match(await card.innerText(),/转交返回值[\s\S]*假设消费/)
+  await page.setViewportSize({width:375,height:740})
+  assert(await fits(root))
+  const drop = await enter('src/lazy.js#drop')
+  assert.equal(await drop.locator('[data-effect-view="deferred"]').count(),0)
+}))

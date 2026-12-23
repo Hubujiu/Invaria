@@ -94,10 +94,10 @@ function effectIssue(id) {
 function effectPath(path) {
   return el('ol','effect-path',path.map(e=>{
     const candidate = e.provenance==='candidate'
-    const source = candidate?'候选':provenance[e.provenance]
+    const source = candidate?'候选':e.provenance==='conditional'?'假设消费':provenance[e.provenance]
     return mark(el('li','',el('div','wrap',tag(source,candidate?'amber':e.provenance==='static'?'static':'violet'),
-      el('b','',relation[e.kind]),siteLink(e,false,true),e.plugin && el('small','mono',e.plugin)),
-      e.consumption && tag(e.consumption==='await'?'等待异步结果':'消费迭代器','amber'),
+      el('b','',e.kind==='consume'?'执行延迟函数体':relation[e.kind]),siteLink(e,false,true),e.plugin && el('small','mono',e.plugin)),
+      e.consumption && tag(({await:'等待异步结果',forward:'转交返回值',async:'异步迭代'})[e.consumption] ?? '消费迭代器','amber'),
       e.dispatchRanges?.map(r=>el('div','wrap',tag('候选分支','amber'),siteLink(r,false,true),
         el('small','mono','至 '+r.end+':'+r.endColumn+' 前'))),
       e.argumentSite && el('div','wrap',tag('资源实参'),siteLink(e.argumentSite,false,true)),
@@ -163,8 +163,9 @@ function effectExplorer(id) {
     offset = index
     const result = entryEffects({start:id,view,kind,offset,limit:8})
     const {counts,items,total,nextOffset} = result
-    const access = view==='confirmed' || view==='possible'
+    const access = view==='confirmed' || view==='possible' || view==='deferred'
     const options = {confirmed:'已确认',possible:'候选路径',frontiers:'未确认位置',assumptions:'裁决依据'}
+    if (effectGraph.returned?.has(id)) options.deferred = '消费返回值后'
     controls.replaceChildren(...Object.entries(options).map(([key,label])=>{
       const b = mark(button(label,'filter'+(key===view?' on':''),()=>show(key),label,
         counts[key]!==undefined && el('span','small-number',counts[key])),'effectView',key)
@@ -175,14 +176,16 @@ function effectExplorer(id) {
     const messages = {
       confirmed:'有静态路径 '+counts.static+' 项，依赖裁决 '+(counts.confirmed-counts.static)+' 项。',
       possible:'每条路径都含有未确认的步骤。仍需核对入口能否到达这些读写位置。',
+      deferred:'仅在调用者继续迭代或等待返回值时才可能发生。此视图不确认调用者已消费返回值。',
       frontiers:'这些位置可能影响分析的完整性，包含所有读写类型。',
       assumptions:'这些裁决可能影响入口的可达范围。每条读写路径单独标明所依赖的裁决。'
     }
     let text = messages[view]
     if (view==='confirmed' && !result.complete) text+='仍有未确认位置，不能排除其他读写。'
-    if (result.truncated || result.possibleTruncated) text+='查询深度或来源数量达到上限，结果可能不完整。'
+    if (counts.unmatchedReturns) text+='有 '+counts.unmatchedReturns+' 处转交缺少匹配的调用证据。'
+    if (result.truncated || result.possibleTruncated || result.deferredTruncated) text+='查询深度或来源数量达到上限，结果可能不完整。'
     const empty = {confirmed:result.truth==='unknown'?'尚未确认匹配的读写':'当前分析范围内未发现匹配的读写',
-      possible:'尚无可展示的候选路径',frontiers:'未发现待处理位置',assumptions:'未依赖裁决'}
+      possible:'尚无可展示的候选路径',deferred:'尚未找到消费后可到达的读写路径',frontiers:'未发现待处理位置',assumptions:'未依赖裁决'}
     results.replaceChildren(el('p','summary',text),...(items.length ?
       items.map(access?effectItem:effectBoundary) : [el('p','subtle',empty[view])]))
     if (offset || nextOffset) results.append(el('div','wrap path-pages',
