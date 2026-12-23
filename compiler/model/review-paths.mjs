@@ -29,8 +29,14 @@ function openOperation(facts,u) {
   if (u.kind==='conditional-inactive' || candidateSetClosed || staticCandidates(facts,u).length) return
   // A different caller supplying a known callback does not close an
   // externally supplied parameter. Check that invocation during traversal.
-  if (flow?.targets.length && !flow.parameter && !u.subject.parameter) return
-  if (u.subject.kind==='access' && u.subject.effectBound==='may-write') return flow?.resourceKind
+  const input = flow?.parameter || flow?.unboundInputs || u.subject.parameter
+  if (flow?.targets.length && !input) return
+  const write = u.subject.kind==='access' && u.subject.effectBound==='may-write'
+  if (write && flow?.resourceKind) return flow.resourceKind
+  // Only an observed write or a modeled mutating method establishes a
+  // memory operation. The spelling of an arbitrary method is insufficient.
+  if (input && flow?.role==='receiver' &&
+      (write || u.subject.kind==='call' && flow.effects?.some(e=>e.kind==='write'))) return 'memory'
   if (u.subject.kind==='call' && ['dynamic-dispatch','dynamic-key','reflection'].includes(u.kind) &&
       ['may-call','unknown-effect'].includes(u.subject.effectBound) && flow?.role!=='receiver') return 'call'
 }
@@ -48,14 +54,16 @@ function entryVisibility(facts,{home,symbols,byBinding,databaseEntities},sites) 
     const groups = new Set([runtime.get(binding.file)])
     // Some receivers name the file directly on a state slot. The same
     // storage is visible to other runtimes even without a derived resource.
-    const shared = binding.kind==='resource' || !!locationKind(binding) || databaseEntities.has(e.id)
+    const location = locationKind(binding)
+    const shared = binding.kind==='resource' || !!location || databaseEntities.has(e.id)
+    const memory = !shared && binding.kind==='state' && !['number','boolean','null'].includes(binding.valueKind)
     for (const id of e.targets) {
       groups.add(runtime.get(symbols.get(id)?.file))
       if (!id) continue
       if (!entries.has(id)) entries.set(id,[])
       entries.get(id).push(e.id)
     }
-    visible.set(e.id,{owner:e.owner,groups,shared})
+    visible.set(e.id,{owner:e.owner,groups,shared,domain:memory ? 'memory' : location})
   }
   function observe(symbol,entity) {
     const site = sites.get(symbol)
@@ -67,9 +75,9 @@ function entryVisibility(facts,{home,symbols,byBinding,databaseEntities},sites) 
   function contact({from,to}) {
     for (const id of entries.get(to) ?? []) observe(from,id)
   }
-  function includes(file,entity) {
-    const group = runtime.get(file), {groups,shared} = visible.get(entity)
-    return shared || !group || groups.has(undefined) || groups.has(group)
+  function includes(file,entity,kind) {
+    const group = runtime.get(file), {groups,shared,domain} = visible.get(entity)
+    return (kind==='call' || domain===kind) && (shared || !group || groups.has(undefined) || groups.has(group))
   }
   return {observe,contact,includes}
 }
@@ -90,8 +98,7 @@ function openEntries(open,model,facts,sites,context,visibility) {
   function mark(u,gap,permissions) {
     const kind = open.get(gap)
     const siblings = owners.get(gap.module).filter(e=>!permissions.has(e.id) &&
-      visibility.includes(gap.site.file,e.id) &&
-      (kind==='call' || locationKind(symbols.get(e.binding))===kind)).map(e=>e.id)
+      visibility.includes(gap.site.file,e.id,kind)).map(e=>e.id)
     const extra = siblings.filter(id=>!u.entities.includes(id))
     if (extra.length) u.entryScopeOnly = unique([...(u.entryScopeOnly ?? []),...extra])
     protect(u,siblings)
