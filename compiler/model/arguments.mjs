@@ -13,7 +13,7 @@ export function branchSite(s) {
 // A global union is useful at a helper's entry. On a particular path,
 // keep static links separate from precisely identified hypothetical calls.
 // The transfer proof is emitted by the host, never an approval or a hint.
-export const parameterKey = (owner,index)=>JSON.stringify([owner,index])
+export const parameterKey = (owner,index,protocol)=>JSON.stringify(protocol ? [owner,index,protocol] : [owner,index])
 
 export function argumentIndex(p,g,selected=pending) {
   const index = new Map(), captures = new Map()
@@ -39,18 +39,18 @@ export function argumentIndex(p,g,selected=pending) {
     if (inner && owner && inner.id!==owner.id && owner.file===inner.file &&
         inner.line>=owner.line && inner.end<=owner.end) {
       if (!captures.has(inner.id)) captures.set(inner.id,new Map())
-      captures.get(inner.id).set(parameterKey(owner.id,flow.parameter.index),owner.id)
+      captures.get(inner.id).set(parameterKey(owner.id,flow.parameter.index,flow.consumption),owner.id)
     }
     for (const step of flow.steps) {
       // The return of a factory was substituted into this operand already.
       // Its call must never bind a parameter of the consuming operation.
-      if (step.viaResult) continue
+      if (step.viaResult || !['argument','default'].includes(step.kind)) continue
       const keyOfCall = callSite(step)
       const id = step.conditional && dispatch.get(keyOfCall)
       if (step.conditional && !id && !(suspended.has(keyOfCall) && !dispatch.has(keyOfCall))) continue
       const at = id ? branchSite({...step,uncertaintyId:id}) : keyOfCall
       if (!index.has(at)) index.set(at,new Map())
-      const slots = index.get(at), key = parameterKey(step.to,step.formalIndex ?? step.index)
+      const slots = index.get(at), key = parameterKey(step.to,step.formalIndex ?? step.index,flow.consumption)
       if (!slots.has(key)) slots.set(key,new Map())
       slots.get(key).set(JSON.stringify([step.source,step.sourceIndex,step.resourceKind,step.pathOnly]),step)
     }
@@ -102,7 +102,7 @@ export function argumentIndex(p,g,selected=pending) {
 // not identify. Constrain only the original, independently bound targets.
 export function matchesArgument(flow,args,symbols,id) {
   if (!flow?.parameter || !args || !flow.targets.includes(id)) return true
-  const allowed = args.get(parameterKey(flow.parameter.owner,flow.parameter.index))
+  const allowed = args.get(parameterKey(flow.parameter.owner,flow.parameter.index,flow.consumption))
   if (!allowed) return true
   const {location} = symbols.get(id) ?? {}
   for (const encoded of allowed) {

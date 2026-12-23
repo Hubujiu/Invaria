@@ -83,3 +83,31 @@ export function activationReader(facts,calls,point,resolve,uses=new Map()) {
     return {...flow,activation,digest:digest([flow.digest,stamp])}
   }
 }
+
+// A registered generator function and an iterator produced by calling it
+// can be supplied to the same formal. Only the latter can activate this
+// body. Keep this negative information local to a fully matched group of
+// direct inputs. Other protocols or incomplete groups use normal coverage.
+export function iteratorInputs(value,rows,protocol,{registries,slot,resolve,point,calls,linkedArguments}) {
+  if (!value.stable || !rows.length || protocol==='await' || rows.length>64) return
+  const argumentsAt=new Map(), bare=new Set()
+  for (const row of rows) {
+    const source=row.value
+    if (!linkedArguments.has(row) || row.kind!=='argument' || row.declared || row.guards ||
+        row.sourceGuards || source.awaited || source.declared || source.resourceKind ||
+        argumentsAt.has(point(row)) || !source.result && !source.symbol) return
+    const id=resolve(source.result ?? source.symbol,source.imported)
+    const table=registries.get(slot(id,'iterator'))
+    const bodies=protocol==='any' ? table?.all.filter(r=>r.key==='sync' || r.key==='async') : table?.keys.get(protocol)
+    if (bodies?.length!==1 || bodies[0].value.symbol===id) return
+    if (source.result) {
+      const edges=row.producerSite && calls.get(point({...row.producerSite,from:row.from}))
+      if (edges?.length!==1 || edges[0].to!==id) return
+      argumentsAt.set(point(row),bodies[0].value.symbol)
+    } else {
+      bare.add(id)
+      argumentsAt.set(point(row),id)
+    }
+  }
+  return {bare,argumentsAt}
+}

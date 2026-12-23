@@ -1,7 +1,7 @@
 import { bySite, compare, digest, ensure, group, hash, siteOf, stable, unique } from './util.mjs'
 import { resumptions } from './schema.mjs'
 import { invalidateMethods } from './methods.mjs'
-import { activationReader } from './activation.mjs'
+import { activationReader, iteratorInputs } from './activation.mjs'
 import { guardDispatch } from './dispatch.mjs'
 import { memberLineage, instanceInputs } from './lineage.mjs'
 import { projectedWrites } from './import-writes.mjs'
@@ -264,7 +264,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     // Each parameter must retain its incoming value. Conditional inputs
     // apply only on the matching hypothetical dispatch, never a static edge.
     let parameter = !!value.stable && !consumption && !alternatives
-    let supplied = false
+    let supplied = false, iterators
     // A replacement is evidence against this transfer, not an implementation
     // to invoke. Retain even an empty result so subsequent edits to the
     // replacement also invalidate a review made while it was present.
@@ -296,7 +296,13 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       if (current.symbol) {
         // Consuming gen and consuming gen() are different. A bare
         // function passed to a consumer cannot resume its own body.
-        if (consumption || waiting) continue
+        if (consumption || waiting) {
+          if (iterators?.bare.has(id)) {
+            origins.add(id)
+            check?.accept(current)
+          }
+          continue
+        }
         const s = symbols.get(id)
         // A path can name the same file as a stored handle. Passing the
         // path supplies neither the handle itself nor its parent directory.
@@ -326,6 +332,8 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       if (current.owner) {
         supplied = true
         matches = inputsFor(current,id)
+        if (current===value && consumption && !alternatives && !waiting)
+          iterators=iteratorInputs(current,matches,consumption,{registries,slot,resolve,point,calls,linkedArguments})
         check?.parameter(current,id,matches,current===value)
       } else if (current.registry) {
         const proven = supported(id,current,'read')
@@ -446,6 +454,16 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       ...(declared && {declared:true}),
       ...(truncated ? {truncated:true} :
         evidence.length>steps.length || providers.length>128 ? {truncated:true,previewOnly:true} : {})}
+    if (iterators && !result.truncated && ids.length) {
+      // The same formal can be called as a function at a different site.
+      // Only the consumption's argument key selects an iterator body.
+      for (const step of steps) if (step.kind==='argument' && step.to===value.owner) {
+        step.source=iterators.argumentsAt.get(point(step))
+        if (value.index!==step.index) step.formalIndex=value.index
+      }
+      result.digest=digest([result.digest,'consumed-inputs',steps.map(identity)])
+      parameter=true
+    }
     if (parameter && !result.truncated && steps.length && ids.length)
       result.parameter = {owner:value.owner,index:value.index,...(value.resourceKind && {resourceKind:value.resourceKind})}
     else for (const step of steps) {
