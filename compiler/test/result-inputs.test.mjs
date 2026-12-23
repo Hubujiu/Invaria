@@ -182,3 +182,30 @@ for (const [lang,pair] of Object.entries({
       assert.deepEqual(await query(),[])
     }))
 }
+
+for (const lang of ['ts','js','py','cs']) {
+  const nested=cases[lang].replace('child(left),child(right)','child(child(left)),child(child(right))')
+    .replace('child(x),child(y)','x,y')
+    .replaceAll('inner(left,right)','inner(child(left),child(right))')
+    .replaceAll('inner(right,left)','inner(child(right),child(left))')
+  test(lang+' retains the selected call through nested factories and before formal binding',scenario(lang,nested,
+    async({pick,id,view,decide})=>{
+      const dirs=['left','right'].map(n=>id(n+'::directory'))
+      const direct=pick('through'), inner=pick('inner')
+      for (const [i,u] of direct.entries()) {
+        assert.deepEqual(u.evidence.flow.targets,[dirs[i]])
+        const calls=u.evidence.flow.steps.filter(s=>s.kind==='argument' && s.viaResult)
+        assert.equal(calls.length,2)
+        assert.notEqual(calls[0].column,calls[1].column)
+      }
+      for (const mode of ['possible','confirmed']) {
+        if (mode==='confirmed') for (const [i,u] of inner.entries()) {
+          assert.equal(u.evidence.flow.parameter.index,i)
+          await assert.rejects(decide(u,[dirs[i]]),{code:'INVALID_RESOLUTION'})
+          await decide(u,dirs)
+        }
+        assert.deepEqual(await view('via',mode),['read:'+dirs[0],'write:'+dirs[1]])
+        assert.deepEqual(await view('swapped',mode),['read:'+dirs[1],'write:'+dirs[0]])
+      }
+    }))
+}

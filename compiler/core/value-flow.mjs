@@ -237,7 +237,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     }
     return id
   }
-  let invalidations
+  let invalidations,project
   const signature = id=>{
     const file = id.split('#')[0]
     const sha = language.get(file)?.ir.syntax?.scopes[id] ?? symbols.get(id)?.astDigest ??
@@ -380,10 +380,20 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       for (const row of matches ?? []) {
         if (row.requiresMethod && !supported(id,row,'write')) continue
         if (evidence.length>=4096) { truncated = true; break }
-        const {kind,from,value,index,to} = row
+        const {kind,from,index,to} = row
+        const selected=observed && domain && row.value.result && linkedArguments.has(row) && project.select(row)
+        const value=selected?.value ?? row.value
         if (bound.has(row)) for (const origin of bound.get(row)) origins.add(origin)
         if (row.declared) declared = true
         if (overridden(row.guards) || overridden(row.sourceGuards)) { origins.add(from); continue }
+        if (selected?.gap) missingResults.set(point(row),selected.gap)
+        if (selected?.value) {
+          for (const id of selected.extra) origins.add(id)
+          for (const step of selected.steps) {
+            evidence.push(['projected-result',identity(step)])
+            if (steps.length<64) steps.push({...step})
+          }
+        }
         // An unknown branch of a factory must survive a chain of wrappers.
         // It is neither a source symbol nor another use of a known sibling.
         if (value.unknown) {
@@ -394,7 +404,8 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         const source = resolve(sourceId(value),value.imported)
         if (parameter && (!linkedArguments.has(row) && !conditional.has(row) || !current.stable || !source ||
             !value.symbol && !(value.stable && value.owner===from))) parameter = false
-        evidence.push([identity(row),source,...(conditional.has(row) ? ['conditional'] : [])])
+        evidence.push([identity(row),source,...(selected?.stamp ? [selected.stamp] : []),
+          ...(conditional.has(row) ? ['conditional'] : [])])
         // Once a path is derived from a directory, forwarding it through
         // more slots cannot designate one exact file at the root.
         let next = observed && current.resourceKind ?
@@ -544,9 +555,9 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       u.evidence.inputGapDigest = flow.digest
     } else if (flow) u.evidence.flow = flow
   }
-  const project=resultInputs({calls,parameters,results,symbols,linkedArguments,signature,resolve,point,slot,pathKind,follow})
+  project=resultInputs({calls,parameters,results,symbols,linkedArguments,signature,resolve,point,slot,pathKind,follow})
   for (const {row,plugin} of operations) {
-    const selected=project(row)
+    const selected=project.operand(row)
     observe(row,plugin,selected ?? follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards))
   }
   for (const {row,plugin,flow} of invalidations?.pending ?? []) observe(row,plugin,flow)
