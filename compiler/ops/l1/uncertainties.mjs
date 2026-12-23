@@ -5,6 +5,7 @@ import { pathEdges } from '../../model/paths.mjs'
 import { defaults } from '../../core/policy.mjs'
 import { bySite, group, unique } from '../../core/util.mjs'
 import { L1Model, validate } from '../../core/schema.mjs'
+import { extendReview } from '../../model/review-paths.mjs'
 
 // A local alternative does not close a dispatch. Look for imports still
 // used in its enclosing scope, without treating unrelated imports or a
@@ -87,7 +88,10 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
     const unresolvedResource = subject.kind === 'resource' && !subject.resourceName &&
       (u.kind === 'dynamic-query' || u.kind === 'unbound-client') && byTable.size
     // A local callback in an owner module alone is not an owner boundary.
-    const touched = unique(possible.flatMap(id=>[...(protectedPaths.get(id) ?? [])]))
+    // A dispatch window describes a subset of the target function. The
+    // review relation below visits only the selected statements.
+    const unrestricted = id=>!u.evidence.dispatchWindows?.some(w=>w.target===id)
+    const touched = unique(possible.filter(unrestricted).flatMap(id=>[...(protectedPaths.get(id) ?? [])]))
     const ownerAccess = targets.some(t => t !== origin && (owners.has(t) || owners.has(origin))) || touched.length>0
     // An unrelated import elsewhere in the file does not bind a parameter.
     // Passing a protected target as an argument has its own escape evidence.
@@ -100,14 +104,14 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
     // dispatch, displace imported owners, or narrow the original entity set.
     // A withdrawn edge cannot prove reachability. Retain its former scope
     // when deciding which owners should review a newly stale dispatch.
-    const old = u.status==='stale' && u.resolution.business ? u.resolution.supplementalFacts : {}
+    const old = u.status==='stale' ? u.resolution.supplementalFacts : {}
     const names = (u.evidence.symbolHints ?? []).map(h=>h.symbolId)
     const flow = u.evidence.flow
     const staticHints = [...names,...(u.relatedResources ?? []),...(flow?.targets ?? [])]
     const businessHints = [...(u.businessTargets ?? []),...(old.calls ?? []).map(e=>e.to),...(old.accesses ?? []).map(e=>e.binding)]
     const hints = [...staticHints,...businessHints]
     const hinted = hints.map(id=>home.get(fileOf(id))).filter(Boolean)
-    const related = hints.flatMap(id=>[...(protectedPaths.get(id) ?? [])])
+    const related = hints.filter(unrestricted).flatMap(id=>[...(protectedPaths.get(id) ?? [])])
     const hintedBoundary = hinted.some(t=>t!==origin && (owners.has(t) || owners.has(origin)))
     const scopeFor = (modules,critical) => u.kind === 'conditional-inactive' ? 'INACTIVE_OR_UNMODELED' :
       critical || tables || unresolvedResource || ownerAccess || importsOwner ? 'CRITICAL_PROTECTED' :
@@ -120,7 +124,7 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
     // cross-module one. A candidate alone cannot relax that original action.
     function priorScope(ids) {
       const original = ids.map(id=>home.get(fileOf(id))).filter(Boolean)
-      const protectedHint = ids.some(id=>protectedPaths.has(id)) ||
+      const protectedHint = ids.some(id=>unrestricted(id) && protectedPaths.has(id)) ||
         original.some(t=>t!==origin && (owners.has(t) || owners.has(origin)))
       return scopeFor([...targets,...importedOwners,...original],protectedHint)
     }
@@ -138,10 +142,15 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
         if (![u.scope,before,u.scopeBeforeResources].includes(original)) u.scopeBeforeBoth = original
       }
     }
+    // Keep a known resource identity separate from its module. In
+    // particular a stale write is not evidence about every sibling.
+    const precise = u.evidence.dispatchWindows || flow?.role==='receiver' && flow.targets.length ||
+      !staticModules.length && related.length && (flow?.targets.length || businessHints.length)
     u.entities = touched.length ? touched : model.entities.filter(e => tables?.has(e.id) || unresolvedResource && databaseEntities.has(e.id) ||
-      u.targetModules.includes(e.owner) || (ownerAccess && origin === e.owner)).map(e=>e.id)
+      importedOwners.includes(e.owner) || !precise &&
+        (origin!==e.owner && u.targetModules.includes(e.owner) || ownerAccess && origin===e.owner)).map(e=>e.id)
     if (hints.length) u.entities = unique([...u.entities,...related,...model.entities
-      .filter(e=>hintedBoundary && (hinted.includes(e.owner) || origin===e.owner)).map(e=>e.id)])
+      .filter(e=>!precise && hintedBoundary && (hinted.includes(e.owner) || origin===e.owner)).map(e=>e.id)])
     // A known alternative may itself reach one protected entity. Keep
     // independent imported owners in the review set alongside that witness.
     let additional = touched.length ? importedOwners : []
@@ -166,6 +175,7 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
       u.entities = unique([...u.entities,...model.entities.map(e=>e.id)])
     }
   }
+  extendReview(model,facts,context,store)
 })
 
 export const paths = eachBuild('l1.computePaths',({model}) => {
@@ -183,7 +193,7 @@ export const paths = eachBuild('l1.computePaths',({model}) => {
         for (const hit of possible.get(id) ?? []) (hit.action==='none' ? assumed : frontiers).add(hit.id)
         for (const step of outgoing.get(id) ?? []) reached.add(step.to)
       }
-      for (const u of upstream) if (u.targetModules.includes(entity.owner) || u.scopeBeforeTruncation) frontiers.add(u.id)
+      for (const u of upstream) if (u.module!==entity.owner && u.targetModules.includes(entity.owner) || u.scopeBeforeTruncation) frontiers.add(u.id)
       const files = new Set([...reached].filter(Boolean).map(key=>key.split('#')[0]))
       for (const d of invalid) if (d.entity===entity.id || files.has(d.file)) frontiers.add(d.id)
       const segments = path ? pathEdges(model,path) : []
@@ -203,7 +213,7 @@ export const evaluate = eachBuild('l1.evalUncertaintyPolicy',({model,context}) =
     // An unseen candidate may be internal or cross a boundary even if a
     // protected entity exists. A custom policy can order these differently.
     const hidden = u.evidence.flow?.truncated && !u.evidence.flow.previewOnly ? ['INTERNAL_CONTAINED','CROSS_BOUNDARY'] : []
-    for (const scope of [u.scopeBeforeResources,u.scopeBeforeBinding,u.scopeBeforeBoth,u.scopeBeforeImports,u.scopeBeforeTruncation,...hidden]) {
+    for (const scope of [u.scopeBeforeResources,u.scopeBeforeBinding,u.scopeBeforeBoth,u.scopeBeforeImports,u.scopeBeforeTruncation,u.scopeBeforePropagation,...hidden]) {
       if (!scope) continue
       const prior = model.uncertaintyPolicy[scope]
       if (prior==='block' || prior==='review' && u.action==='warn') u.action = prior

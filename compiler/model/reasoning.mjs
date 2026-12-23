@@ -57,7 +57,9 @@ export function conclusions(model,policy) {
   }
   for (const entity of model.entities) {
     for (const rule of ['OWNER_WRITE','ENTRY_SCOPE','PRIVATE_ENTRY'])
-      check(rule,{entity:entity.id},u=>u.entities.includes(entity.id) || blind(u),
+      check(rule,{entity:entity.id},u=>
+        u.entities.includes(entity.id) && (rule==='ENTRY_SCOPE' || !u.entryScopeOnly?.includes(entity.id)) ||
+        blind(u) && !u.evidence.dispatchWindows,
         d=>rule==='PRIVATE_ENTRY' ? d.owner===entity.owner : d.entity===entity.id)
   }
   const boundary = u=>u.scope!=='INTERNAL_CONTAINED' || decision(u)
