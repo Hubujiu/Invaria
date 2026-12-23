@@ -34,6 +34,21 @@ def path_value(g, target, root, allocation):
         return dict(symbol=identity, declared=True)
 
 
+def factory_inputs(g, projected):
+    # The original result edge carried the factory's lexical dependencies,
+    # including a field used to compose the name or a formatter it calls.
+    # Preserve these immediate inputs when the operand becomes a symbol.
+    inputs = {target: set(g.data['dependencies'].get(target, ())) for target in projected}
+    for table in ('calls', 'accesses', 'references'):
+        for row in g.data[table]:
+            if row['from'] in inputs:
+                inputs[row['from']].add(row.get('to') or row.get('binding'))
+    for row in g.data.get('flow', ()):
+        if row['from'] in inputs and (source := row['value'].get('symbol')):
+            inputs[row['from']].add(source)
+    return inputs
+
+
 def project_paths(g, index):
     # Wait for the declaration's own scope to resolve its root. A caller
     # can have different imports, type parameters and same-named fields.
@@ -63,10 +78,14 @@ def project_paths(g, index):
             suppressed.add(target)  # Never let a sibling borrow the parent.
     if suppressed:
         g.data['flow'] = [r for r in rows if r['kind'] != 'result' or r['from'] not in suppressed]
+    inputs = factory_inputs(g, projected)
     for row in rows:
         if row['kind'] != 'argument' or not row.get('to') or row.get('declared'):
             continue
         value = row['value']
         if len(value) == 1 and (target := value.get('result')) in projected:
             g.depend(row['from'], target)
+            for dependency in inputs[target]:
+                if dependency in g.ids:
+                    g.depend(row['from'], dependency)
             row['value'] = projected[target]

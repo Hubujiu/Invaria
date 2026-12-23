@@ -138,3 +138,40 @@ test('Editing a distinct Java path invalidates forwarding evidence; restoring it
     assert.equal(issued(restored.facts).evidence.flow.digest,u.evidence.flow.digest)
     assert.equal((await run('projection')).projection.uncertainties.find(x=>x.id===u.id).status,'stale')
   }))
+
+test('A human decision on a helper retains the file factory inputs after projection',async()=>{
+  const initial=`import java.io.File;
+class Service {
+  final File root;
+  final String prefix="key";
+  final int current=7;
+  Service(File root){ this.root=root; }
+  static int unrelated(){ return 17; }
+  static String encode(int value){ return Integer.toString(value); }
+  private File child(int index){ return new File(root, prefix+"/"+encode(index)); }
+  static void touch(File value){ value.delete(); }
+  void enter(){ touch(child(current)); }
+}`
+  const harmless=initial.replace('return 17','return 18')
+  for(const edit of [
+    harmless.replace('"key"','"group"'),
+    harmless.replace('Integer.toString(value)','Integer.toString(-value)'),
+    harmless.replace('current=7','current=9')
+  ]) await inspect(initial,async(f,{issued,run,sync,query})=>{
+    const u=issued(f)
+    await run('uncertainty resolve',{actor:'human',id:u.id,binding:parent,kind:'write',
+      rationale:'The helper is only called with a path below this root.'})
+    const unchanged=await sync({[file]:harmless})
+    assert.deepEqual(unchanged.stale,[])
+    assert.equal(issued(unchanged.facts).evidence.flow.digest,u.evidence.flow.digest)
+    assert.equal((await query('enter',{view:'confirmed',binding:parent,kind:'write'})).total,1)
+    const changed=await sync({[file]:edit})
+    assert.deepEqual(changed.stale,[u.id])
+    assert.notEqual(issued(changed.facts).evidence.flow.digest,u.evidence.flow.digest)
+    assert.equal((await query('enter',{view:'confirmed',binding:parent,kind:'write'})).total,0)
+    assert.equal(changed.factsSha,(await sync({},true)).factsSha)
+    const restored=await sync({[file]:initial})
+    assert.equal(issued(restored.facts).evidence.flow.digest,u.evidence.flow.digest)
+    assert.equal((await query('enter',{view:'confirmed',binding:parent,kind:'write'})).total,0)
+  })
+})
