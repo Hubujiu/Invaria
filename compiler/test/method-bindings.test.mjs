@@ -99,8 +99,8 @@ test('only a guarded method value can carry the protocol and operator of its own
   const row=declarations.syntax.flow.find(r=>r.kind==='store' && r.value.symbol===method)
   const symbols=declarations.symbols
   const index=sourceIndex({[file]:code})
-  const check=r=>normalize({id:'lang-demo',manifest:{kind:'language'}},
-    {symbols,anchors:[],syntax:{scopes:{},flow:[r]}},index,new Map(symbols.map(s=>[s.id,s])),'test')
+  const check=(...flow)=>normalize({id:'lang-demo',manifest:{kind:'language'}},
+    {symbols,anchors:[],syntax:{scopes:{},flow}},index,new Map(symbols.map(s=>[s.id,s])),'test')
   assert(row.guards.some(g=>g.operator==='bind'))
   assert(row.guards.some(g=>g.protocol==='Function'))
   check(row)
@@ -110,6 +110,15 @@ test('only a guarded method value can carry the protocol and operator of its own
     {...row,guards:row.guards.map(g=>g.operator?{...g,members:['run']}:g)},
     {...row,guards:row.guards.map(g=>g.protocol?{...g,owner:first}:g)}
   ]) assert.throws(()=>check(invalid),{code:'PLUGIN_CONTRACT'})
+  const shadow=declarations.syntax.flow.find(r=>r.preservedBy==='bind')
+  assert(shadow?.shadow)
+  check(row,shadow)
+  for (const missing of [
+    [shadow],[row,{...shadow,preservedBy:'apply'}],[row,{...shadow,key:'absent'}],
+    [row,{...shadow,column:shadow.column+1}],[row,{...shadow,shadow:undefined}],
+    [row,{...shadow,value:{...shadow.value,imported:true}}],
+    [{...row,guards:row.guards.filter(g=>!g.protocol)},shadow]
+  ]) assert.throws(()=>check(...missing),{code:'PLUGIN_CONTRACT'})
 })
 
 const scenario=(files,check)=>()=>fixture(files,async(root,put)=>{
@@ -209,6 +218,32 @@ test('a captured but uncalled method is not executed by its binding',scenario({
   assert.deepEqual(await writes(first,'confirmed'),[])
   assert.deepEqual(await writes(second),[id('blue')])
 }))
+
+for (const local of [true,false]) {
+  const child=local?file:'src/derived.ts'
+  const body='export class Derived extends Box { change(){} invoke(){this.change()} }'
+  const initial=source(bind.replaceAll('key','"inspect"'))
+  const files=base=>local?{[file]:base+body}:{[file]:base,[child]:"import {Box} from './box';"+body}
+  test((local?'local':'imported')+' constructor bindings cannot vouch for an overriding declaration',
+    scenario(files(initial),async({ask,facts,factsSha,sync})=>{
+      const target=child+'#change@'+(local?2:1), call=at(facts,'this.change()')
+      assert.deepEqual(call.evidence.flow.targets,[target])
+      await ask('uncertainty resolve',{id:call.id,to:target,rationale})
+      const changed=await sync(files(source()))
+      assert.deepEqual(changed.stale,[call.id])
+      assert.deepEqual(at(changed.facts,'this.change(commit)').evidence.flow.targets,[method])
+      const flow=at(changed.facts,'this.change()').evidence.flow
+      assert(!flow?.targets.includes(target))
+      if (!local) assert.equal(flow.steps.filter(s=>s.kind==='replace').length,1)
+      assert(!changed.facts.calls.some(c=>c.to===target))
+      const overwritten=await sync({[patch]:'Function.prototype.bind=other'})
+      assert.deepEqual(at(overwritten.facts,'this.change(commit)').evidence.flow.targets,[])
+      assert(!at(overwritten.facts,'this.change()').evidence.flow?.targets.includes(target))
+      const restored=await sync({...files(initial),[patch]:null})
+      assert.equal(restored.factsSha,factsSha)
+      assert.equal(restored.model.uncertainties.find(u=>u.id===call.id).status,'stale')
+    }))
+}
 
 test('guarded names belong to the declaration even when source spelling includes quotes',()=>{
   for (const syntax of ['change','"change"','["change"]',"['change']"]) {

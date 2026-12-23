@@ -11,7 +11,7 @@ export function memberReplacements(rows,symbols,resolve,facts,inputs,members,anc
   const positions = new Set()
   function add(owner,member,row) {
     const entry = key(owner,member)
-    const at = JSON.stringify([entry,row.from,row.line,row.column,row.end,row.operator,row.shadow])
+    const at = JSON.stringify([entry,row.from,row.line,row.column,row.end,row.operator,row.shadow,row.preservedBy])
     if (positions.has(at)) return
     positions.add(at)
     if (!writes.has(entry)) writes.set(entry,[])
@@ -56,6 +56,11 @@ export function memberReplacements(rows,symbols,resolve,facts,inputs,members,anc
           // An explicit method call bypasses own properties on the
           // receiver. Conversely, replacing f.call never replaces f itself.
           if (row.shadow && guard.operator || row.operator && row.operator!==guard.operator) continue
+          // Only the guarded declaration can account for a constructor
+          // binding. An inherited lookup has no such operator witness.
+          if (row.preservedBy && !guard.imported && guards.some(g=>g.owner===owner && !g.imported &&
+              g.operator===row.preservedBy && guard.members.every(m=>g.members.includes(m))) &&
+              guards.some(g=>g.protocol && g.members.includes(row.preservedBy))) continue
           // One member replacement may invalidate both its lookup and an
           // operator on it. Distinct sites and operators carry distinct rows.
           if (guards.length>1) {

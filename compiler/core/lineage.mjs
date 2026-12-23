@@ -63,7 +63,11 @@ export function memberLineage({language,symbols,resolve,makeDependency,facts,rep
   for (const {s,basis} of seals) s.slot = {...s.slot,basis}
 
   function* guarded(guards,origins) {
-    yield* conflicts(guards)
+    const shadows = new Set()
+    for (const conflict of conflicts(guards)) {
+      if (conflict.row?.shadow) shadows.add(conflict.row)
+      yield conflict
+    }
     for (const guard of guards) {
       if (guard.operator || guard.protocol) continue
       const type = resolve(guard.owner,guard.imported)
@@ -76,7 +80,10 @@ export function memberLineage({language,symbols,resolve,makeDependency,facts,rep
         // An overriding declaration takes precedence over an ancestor's
         // prototype method. Instance shadows still affect every level.
         for (const conflict of conflicts([{owner,members:guard.members}]))
-          if (conflict.row?.shadow) yield conflict
+          if (conflict.row?.shadow && !shadows.has(conflict.row)) {
+            shadows.add(conflict.row)
+            yield conflict
+          }
       }
     }
   }

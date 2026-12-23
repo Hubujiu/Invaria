@@ -390,6 +390,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     for (const cls of lineage) {
       for (const key of methodWrites.get(cls) ?? []) own.add(key)
       const bound = bindings.get(cls), altered = overwritten.get(cls)
+      if (bound && cls!==target) for (const key of bound) own.add(key)
       if (bound && altered) for (const key of bound.has(undefined) ? altered : bound)
         if (altered.has(undefined) || altered.has(key)) own.add(key)
     }

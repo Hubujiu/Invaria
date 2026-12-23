@@ -174,17 +174,25 @@ function analyze(file,{ts,program,checker},paths,options) {
       declarations.set(d,item)
       declarationsById.set(id,item)
       ir.symbols.push(item)
-      for (const shadow of fields.shadows.get(d) ?? []) {
+      const shadows = fields.shadows.get(d), bound = fields.bindings.get(d)
+      for (const shadow of shadows ?? []) {
         const key = shadow==null ? undefined : String(shadow)
         if (key?.startsWith('private:')) continue
         dispatch.push({...location(d),from:module,kind:'replace',value:{symbol:id},shadow:true,
           ...(key?.trim() && {key})})
       }
+      // The constructor may bind a method declared by a different class.
+      // Such an implementation has no evidence for this particular bind.
+      if (bound && !shadows?.has(undefined)) for (const key of bound) if (!shadows?.has(key)) {
+        const witnessed = key===undefined ? [...methods.values()].some(m=>declarations.has(m)) :
+          declarations.has(methods.get(key))
+        dispatch.push({...location(d),from:module,kind:'replace',value:{symbol:id},shadow:true,
+          ...(witnessed && {preservedBy:'bind'}),...(key?.trim() && {key})})
+      }
       for (const [key,m] of methods) {
         const target = declarations.get(m)?.id
         if (!target) continue
         const guards = [{owner:id,members:[key]}]
-        const bound = fields.bindings.get(d)
         if (bound?.has(key) || bound?.has(undefined))
           guards.push({owner:id,members:[key],operator:'bind'},
             {owner:target,protocol:'Function',members:['bind']},

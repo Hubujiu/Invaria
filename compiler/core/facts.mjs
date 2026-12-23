@@ -209,7 +209,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
       slots.add(name)
     }
   }
-  const members = guardedMembers(data.syntax,symbols,id)
+  const {members,operators} = guardedMembers(data.syntax,symbols,id)
   for (const step of data.syntax?.flow ?? []) {
     index.check(step)
     const owner = symbols.get(step.from)
@@ -266,6 +266,13 @@ export function normalize(plugin, raw, index, symbols, variant) {
       invalid(replaces && !(step.shadow && step.operator) && step.value.symbol &&
         (step.value.imported || symbols.get(step.value.symbol)?.kind==='type'),
         id + ': expected a type-member replacement')
+    if (step.preservedBy) {
+      const type = symbols.get(step.value.symbol)
+      invalid(step.shadow && !step.value.imported && !step.value.declared && step.from===step.file+'#<module>' &&
+        type?.file===step.file && type.line===step.line && type.column===step.column && type.end===step.end &&
+        operators.has(JSON.stringify([type.id,step.preservedBy,step.key])),
+        id + ': expected an instance shadow at its lexical type')
+    }
     invalid((!step.to || indexed || step.kind==='store') &&
       (step.kind==='store' || !step.requiresMethod && (consumes || !step.channel &&
         (step.key===undefined || replaces && typeof step.key==='string' && !!step.key.trim()))),

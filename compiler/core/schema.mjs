@@ -73,7 +73,7 @@ const flowInput = object({...transferFields,value:flowValue,key:selector,channel
   baseDepth:{...integer,maximum:12},
   consumerProtocol:object({protocol:string,member:string},['protocol','member']),
   producerSite:object(point,Object.keys(point)),singleReturn:{const:true},
-  guards:guardsOfMember,sourceGuards:guardsOfMember,shadow:{const:true},operator:string,
+  guards:guardsOfMember,sourceGuards:guardsOfMember,shadow:{const:true},preservedBy:string,operator:string,
   alternatives:{...list(flowValue),minItems:1,maxItems:15,uniqueItems:true},
   expression:{type:'string',maxLength:360},scopeDigest:sha,
   imported:boolean,direct:{const:true},expressionHash:sha,operation:valueOperation},
