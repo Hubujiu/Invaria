@@ -41,7 +41,7 @@ export function guardWrites(facts,language,symbols,resolve) {
     if (symbols.get(target)?.plugin!==plugin) continue
     const key=index===undefined ? target : slot(target,index)
     if (index!==undefined) indirect=true
-    const names=write.inputs ?? ir.syntax.dependencies?.[from] ?? []
+    const names=[write,...(write.captures ?? [])].flatMap(part=>part.inputs ?? ir.syntax.dependencies?.[part.from] ?? [])
     const inputs=unique(names.map(name=>resolve(facts,file,name)))
     push(changes,key,{from,method,digest,inputs})
   }

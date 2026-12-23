@@ -7,7 +7,7 @@ import { bindingWrites } from './binding-writes.mjs'
 // regular expressions and whitespace inside literals remain significant.
 export function fingerprint(ts,source,declarations,bindings,ast,fields,deferred) {
   const {symbol,literal,fn,overloads}=ast
-  const {sites,possible}=bindingWrites(ts,ast,source,declarations,bindings), changes=[]
+  const {sites,parts,possible,evidence}=bindingWrites(ts,ast,source,declarations,bindings), changes=[]
   const scopes = {}, dependencies = {}, tokens = []
   const signatures = new WeakMap()
   const keys = new Map()
@@ -52,8 +52,12 @@ export function fingerprint(ts,source,declarations,bindings,ast,fields,deferred)
     const implementation = overloads?.starts.get(node)
     if (implementation) signatures.set(implementation,start)
     if (id) owner = id
-    const updates=sites.get(node)
-    if (updates) write={from:owner,inputs:new Set()}
+    const part=parts.get(node)
+    if (part) {
+      part.from=owner
+      part.start=start
+      write=part
+    }
     tokens.push(node.kind)
     const children = node.getChildren(source)
     if (children.length) {
@@ -84,11 +88,8 @@ export function fingerprint(ts,source,declarations,bindings,ast,fields,deferred)
       }
     }
     tokens.push(null)
-    if (updates) {
-      const digest=hash(JSON.stringify(tokens.slice(start)))
-      const inputs=write.inputs.size<=64 ? [...write.inputs].sort() : undefined
-      for (const update of updates.values()) changes.push({from:owner,...update,digest,...(inputs && {inputs})})
-    }
+    if (part) part.digest=hash(JSON.stringify(tokens.slice(start)))
+    if (sites.has(node)) changes.push(node)
     if (id) scopes[id] = hash(JSON.stringify(tokens.slice(signatures.get(node) ?? start)))
     if (phase) scopes[phase] = hash(JSON.stringify([scopes[phase],tokens.slice(start)]))
     // A declaration without an initializer may acquire its initial value in
@@ -98,7 +99,10 @@ export function fingerprint(ts,source,declarations,bindings,ast,fields,deferred)
   visit(source,module)
   const syntax = {scopes,dependencies:Object.fromEntries(Object.entries(dependencies).map(([id,refs])=>[id,[...refs].sort()]))}
   if (changes.length || Object.keys(possible).length) syntax.bindingWrites={
-    ...(changes.length && {sites:changes}),...(Object.keys(possible).length && {possible})}
+    ...(changes.length && {sites:changes.flatMap(node=>{
+      const proof=evidence(node)
+      return [...sites.get(node).values()].map(update=>({...proof,...update}))
+    })}),...(Object.keys(possible).length && {possible})}
   // Only keys read by this constructor contribute to its guarded methods.
   // A different property or another initializer remains independent.
   for (const [ctor,byMember] of fields?.bindingInputs ?? []) {

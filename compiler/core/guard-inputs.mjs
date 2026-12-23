@@ -45,7 +45,7 @@ export function guardedMembers(syntax,symbols,plugin,files) {
     ensure(symbols.get(target)?.kind==='value' && Object.hasOwn(syntax.scopes,target) &&
       Object.hasOwn(files,symbols.get(target).file),
       'PLUGIN_CONTRACT',plugin+': invalid potential binding mutation')
-  for (const {from,target,index,inputs} of syntax?.bindingWrites?.sites ?? []) {
+  for (const {from,target,index,inputs,captures} of syntax?.bindingWrites?.sites ?? []) {
     const owner=symbols.get(from), declaration=symbols.get(target)
     const file=owner?.file ?? (from.endsWith('#<module>') && from.slice(0,-'#<module>'.length))
     if (!sources.has(from)) sources.set(from,new Set(dependencies(syntax,from)))
@@ -57,6 +57,17 @@ export function guardedMembers(syntax,symbols,plugin,files) {
         declaration.file===file : target.includes('#'))) &&
       (!inputs || inputs.every(id=>sources.get(from).has(id))),
       'PLUGIN_CONTRACT',plugin+': invalid binding write')
+    const outer=new Set()
+    for (const capture of captures ?? []) {
+      const scope=symbols.get(capture.from)
+      if (!sources.has(capture.from)) sources.set(capture.from,new Set(dependencies(syntax,capture.from)))
+      ensure(scope?.kind==='function' && owner?.kind==='function' && scope.file===file &&
+        Object.hasOwn(syntax.scopes,scope.id) && !outer.has(scope.id) &&
+        (scope.line<owner.line || scope.line===owner.line && scope.column<owner.column) && scope.end>=owner.end &&
+        (!capture.inputs || capture.inputs.every(id=>sources.get(scope.id).has(id))),
+        'PLUGIN_CONTRACT',plugin+': invalid binding capture')
+      outer.add(scope.id)
+    }
   }
   for (const [to,{from,inputs}] of Object.entries(syntax?.guardInputs ?? {})) {
     const declaration = members.get(to), source = symbols.get(from)

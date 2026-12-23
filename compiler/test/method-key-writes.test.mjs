@@ -101,6 +101,37 @@ test('preserve comments and independent edits, but expire on assignment order or
     await confirm({[leaf]:"export const operation='other'"},true)
   }))
 
+for (const writer of ['names[0]=next','function inner(){names[0]=next} inner()',
+  "['x'].forEach(()=>{names.push(next)})"]) {
+  const body=imported+"export function edit(){const unused=0;const source=operation;let next='initial';"+
+    "if(source)next='change';"+writer+"}"
+  test('only local declarations and assignments feeding the writer affect approvals for '+writer,
+    scenario({[patch]:body,[leaf]:"export const operation='change'"},async confirm=>{
+      await confirm({[patch]:body.replace('unused=0','unused=1').replace('source=operation','source= /* key */ operation')},false)
+      await confirm({[patch]:body.replace('initial','alternate')},true)
+      await confirm({[patch]:body.replace("next='change'","next='run'")},true)
+      await confirm({[leaf]:"export const operation='other'"},true)
+    }))
+}
+
+test('capture records require an enclosing lexical owner and that owner’s dependencies',()=>{
+  const files={[keys]:"export const input='change';export const names=['change'];\n"+
+    "export function outer(){const alias=input;\n function inner(){names[0]=alias}inner()}\n"+
+    "export function separate(){return input}"}
+  const ir=parse({files,paths:[keys],virtualStubs:{},options:{}}).byFile[keys]
+  const index=sourceIndex(files), symbols=new Map(ir.symbols.map(s=>[s.id,s]))
+  const [site]=ir.syntax.bindingWrites.sites
+  const [capture]=site.captures
+  assert.deepEqual(capture,{from:keys+'#outer',inputs:[keys+'#input']})
+  const check=captures=>normalize({id:'lang-demo',manifest:{kind:'language'}},
+    structuredClone({...ir,syntax:{...ir.syntax,bindingWrites:{sites:[{...site,captures}]}}}),index,symbols,'test')
+  check([capture])
+  for(const invalid of [[],[capture,capture],[{...capture,from:keys+'#separate'}],
+    [{from:site.from}],[{...capture,inputs:[site.target]}],[{...capture,inputs:[]}],
+    [capture,{from:capture.from}],Array.from({length:33},(_,i)=>({from:String(i)}))])
+    assert.throws(()=>check(invalid),{code:'PLUGIN_CONTRACT'})
+})
+
 test('binding write records only name available bindings and lexical inputs',()=>{
   const files={[keys]:"export let names=['x'];names[0]='y'; export function edit(p){p.push('z')}"}
   const ir=parse({files,paths:[keys],virtualStubs:{},options:{}}).byFile[keys]
