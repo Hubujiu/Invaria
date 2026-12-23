@@ -7,7 +7,7 @@ from csharp import Member, arg_name, clean, initializer, parameters
 from csharp_branches import actuals, guards
 from csharp_io import argument, constructor, file_effect, path_result
 from csharp_types import (ARRAY_ROLES, ARRAY_SIGNATURES, BOOL, CONTAINERS, ENUMERABLES, INDEXED, INT, INTERFACES, ITERATORS,
-                          LIST_SIGNATURES, STRING, UNKNOWN, Shape, by_reference, collection_effect,
+                          LIST_SIGNATURES, STRING, TASKS, UNKNOWN, Shape, by_reference, collection_effect,
                           known_type, last_name, modifiers, positions, qualified, type_parameters)
 from declarations import ancestors
 from graph import cst_fingerprint
@@ -154,7 +154,7 @@ class Binding(NamedTuple):
     offset: int
     ref: Origin
     local_function: Member | None = None
-    factory: bool = False
+    factory: Shape | None = None
 
 
 class Scope:
@@ -527,10 +527,14 @@ class Scope:
                 self.unstable.add(last_name(name))
             shape = self.ctx.shape(field(n.parent, 'type'), self.hidden)
             ref = self.operand(init)
-            factory = False
+            factory = None
             if first(n.parent, 'implicit_type'):
                 shape = ref.shape
-                factory = ref == UNBOUND and self.unknown_factory(init)
+                if ref == UNBOUND:
+                    factory = self.factory_item(init)
+                elif shape.name in TASKS and clean(init).type == 'invocation_expression' and any(
+                        self.operand(argument(a)).category == 'dynamic' for a in arguments(clean(init))):
+                    shape = Shape('dynamic')
             # Preserve static collection identity for a lexical copy only
             # until an intervening call or store could replace its source.
             # A fixed allocation can outlive that boundary, not a rebind.
@@ -648,38 +652,83 @@ class Scope:
             self.observe(n, ref, kind, 'System.Array.' + method, argument=argument(arg))
         return True
 
-    def unknown_factory(self, n):
-        """An unresolved call may return a named item. Exclude dynamic dispatch."""
+    def awaited_item(self, n):
+        """Only a BCL task supplies a type argument. Never execute its producer here."""
+        if not n:
+            return
+        source = self.operand(n)
+        if n.type == 'invocation_expression' and source == UNBOUND:
+            fn, args = clean(field(n, 'function')), arguments(n)
+            if fn and fn.type == 'member_access_expression' and parts(fn)[1] == 'ConfigureAwait':
+                if generic_call(fn) or len(args) != 1 or by_reference(args[0]) or \
+                        positions(('continueOnCapturedContext',), args) != [0] or \
+                        self.operand(argument(args[0])).shape != BOOL:
+                    return
+                n = parts(fn)[0]
+                if not n:
+                    return
+                source = self.operand(n)
+        if n.type == 'invocation_expression' and any(
+                by_reference(a) or self.operand(argument(a)).category == 'dynamic' for a in arguments(n)):
+            return
+        shape = source.shape
+        if source == UNBOUND and n.type in ('identifier', 'invocation_expression'):
+            shape = self.factory_item(n)
+            if not shape or shape == UNKNOWN:
+                return shape
+        if shape.category == 'reference' and shape.name in TASKS and len(shape.arguments) == 1:
+            return shape.arguments[0]
+
+    def factory_item(self, n):
+        """Keep the result of an unbound factory as open evidence for a named item."""
         n = clean(n)
         if not n:
-            return False
+            return
+        if n.type == 'await_expression':
+            return self.awaited_item(clean(argument(n)))
         if n.type == 'identifier':
             row = self.lookup(last_name(n), n)
-            return bool(row and row.factory and last_name(n) not in self.unstable)
+            return row.factory if row and last_name(n) not in self.unstable else None
         if n.type != 'invocation_expression' or not (fn := clean(field(n, 'function'))) or \
-                fn.type not in ('identifier', 'member_access_expression') or generic_call(fn) or self.members(fn):
-            return False
-        root = parts(fn)[0] or fn
+                fn.type not in ('identifier', 'member_access_expression') or generic_call(fn):
+            return
+        args = arguments(n)
+        if any(by_reference(a) or self.operand(argument(a)).category == 'dynamic' for a in args):
+            return
+        obj, method = parts(fn)
+        source = self.operand(obj if obj and method == 'Invoke' else fn)
+        if source.category == 'callback':
+            if source.shape.name == 'System.Func' and source.shape.arity == len(args):
+                return source.shape.arguments[-1]
+            return
+        if self.members(fn):
+            return
+        root = obj or fn
         while root and root.type in SELECTORS:
             if self.operand(root).category == 'dynamic':
-                return False
+                return
             root = parts(root)[0]
         if not root or root.type not in ('identifier', 'this') or self.operand(root).category == 'dynamic':
-            return False
-        return all(not by_reference(a) and self.operand(argument(a)).category != 'dynamic' for a in arguments(n))
+            return
+        return UNKNOWN
 
     def possible_element(self, expected, value, arg, role):
         if not known_type(expected, lexical=True):
             return False
+        actual = value.shape
+        if role == 'item' and value == UNBOUND:
+            actual = self.factory_item(argument(arg))
+            if actual is None:
+                return False
+            if actual == UNKNOWN:
+                return expected.category in ('instance', 'reference')
         # A missing assembly can leave both the declaration and the operand
         # with the same lexical type. Never identify two anonymous unknowns.
-        if expected == value.shape:
+        if expected == actual:
             return True
         if role != 'item' or expected.category not in ('instance', 'reference'):
             return False
-        if value == UNBOUND:
-            return self.unknown_factory(argument(arg))
-        return known_type(value.shape, lexical=True) and self.index.possible_base(self.caller, value.shape, expected)
+        return known_type(actual, lexical=True) and self.index.possible_base(self.caller, actual, expected)
 
     def collection_operation(self, n, fn, receiver, method, args, values, dynamic):
         if receiver.category not in CONTAINERS or generic_call(fn):

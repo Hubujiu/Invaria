@@ -41,7 +41,8 @@ ITERATORS = {
     'System.Collections.Generic.IEnumerator': 'MoveNext',
     'System.Collections.Generic.IAsyncEnumerator': 'MoveNextAsync'
 }
-LIBRARY = set(COLLECTIONS) | HANDLES | set(DELEGATES) | set(ENUMERABLES) | set(ITERATORS) | {
+TASKS = {'System.Threading.Tasks.Task', 'System.Threading.Tasks.ValueTask'}
+LIBRARY = set(COLLECTIONS) | HANDLES | set(DELEGATES) | set(ENUMERABLES) | set(ITERATORS) | TASKS | {
     'System.String', 'System.Int32', 'System.Boolean', 'System.Array', 'System.IO.File', 'System.IO.Path', 'System.IO.Directory',
     'System.IO.FileMode', 'System.IO.FileAccess'
 }
