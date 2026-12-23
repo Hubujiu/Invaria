@@ -1,3 +1,4 @@
+import { locationKind } from '../core/approval.mjs'
 import { staticCandidates } from '../core/facts.mjs'
 import { group, unique } from '../core/util.mjs'
 import { effectKernel } from './effects.mjs'
@@ -45,7 +46,9 @@ function entryVisibility(facts,{home,symbols,byBinding,databaseEntities},sites) 
   for (const e of byBinding.values()) {
     const binding = symbols.get(e.binding)
     const groups = new Set([runtime.get(binding.file)])
-    const shared = binding.kind==='resource' || databaseEntities.has(e.id)
+    // Some receivers name the file directly on a state slot. The same
+    // storage is visible to other runtimes even without a derived resource.
+    const shared = binding.kind==='resource' || !!locationKind(binding) || databaseEntities.has(e.id)
     for (const id of e.targets) {
       groups.add(runtime.get(symbols.get(id)?.file))
       if (!id) continue
@@ -88,7 +91,7 @@ function openEntries(open,model,facts,sites,context,visibility) {
     const kind = open.get(gap)
     const siblings = owners.get(gap.module).filter(e=>!permissions.has(e.id) &&
       visibility.includes(gap.site.file,e.id) &&
-      (kind==='call' || symbols.get(e.binding)?.location?.kind===kind)).map(e=>e.id)
+      (kind==='call' || locationKind(symbols.get(e.binding))===kind)).map(e=>e.id)
     const extra = siblings.filter(id=>!u.entities.includes(id))
     if (extra.length) u.entryScopeOnly = unique([...(u.entryScopeOnly ?? []),...extra])
     protect(u,siblings)
