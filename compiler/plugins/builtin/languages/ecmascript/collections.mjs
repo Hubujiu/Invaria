@@ -43,6 +43,41 @@ export function operationsFor(ast,protocol,replaced) {
     .map(method=>({method,kind:effects.get(method) ?? array.get(method)}))
 }
 
+// The receiver of an assignment can flow in through a parameter, a result
+// or a re-export. Its identity is only available after the whole snapshot
+// has linked. The local writes index still handles lexical shadowing.
+export function replacements(ts,ast,{declarations,location,shape,flow,fields,deferred,source}) {
+  function enclosing(node) {
+    for (let n=node;n;n=n.parent) {
+      const scope = deferred.scopes.get(n) ?? declarations.get(n)?.id
+      if (scope && (deferred.scopes.has(n) || ast.fn(n))) return scope
+    }
+    return source.fileName+'#<module>'
+  }
+  const seen = new Set()
+  function record(node,value,method) {
+    if (!value) return
+    const from = enclosing(node)
+    const row = {...location(node),from,kind:'replace',value,...(method && {key:method})}
+    const id = JSON.stringify(row)
+    if (!seen.has(id)) { seen.add(id); flow.rows.push(row) }
+  }
+  const builtins = new Set([...protocols.keys(),'Array'])
+  ast.writes.each((node,key,assignment,receiver)=>{
+    if (key!==undefined && key!=='__proto__' && !effects.has(key) && !array.has(key)) return
+    const site = assignment ?? receiver
+    const ref = shape(node)
+    const chain = ref.chain.map(e=>e.name)
+    if (!ref.local && !ref.module && ref.root!=='globalThis') chain.unshift(ref.root)
+    if (!ref.local && !ref.module && chain.length===2 && chain[1]==='prototype' && builtins.has(chain[0]))
+      return record(site,{protocol:chain[0]},key==='__proto__' ? undefined : key)
+    const target = fields?.reference(node) ?? flow.value(node)
+    record(site,target,key==='__proto__' ? undefined : key)
+  })
+  for (const protocol of ast.globals) if (builtins.has(protocol))
+    record(source,{protocol})
+}
+
 // A method can be checked against a provider after parameter forwarding.
 // It is never enough to infer a protocol by itself.
 export function receiverMethod(ts,ast,call) {

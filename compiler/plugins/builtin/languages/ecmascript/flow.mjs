@@ -129,7 +129,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
     }
     if (ts.isCallExpression(n)) {
       const callee = unwrap(n.expression)
-      const called = binding(callee) ?? (fn(callee) && callee.asteriskToken && value(callee,depth+1))
+      const called = binding(callee) ?? (fn(callee) && value(callee,depth+1))
       if (called) return {result:called.symbol,...(called.imported && {imported:true})}
       const method = operationAt(n)?.method
       if (method==='get' || method==='at') {
@@ -261,6 +261,13 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       while (owner && !fn(owner)) owner = owner.parent
       if (owner && !owner.asteriskToken && !owner.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword))
         emit(n,from,'result',payload(n.expression))
+    } else if (ts.isNewExpression(n)) {
+      // A constructor receives these values. No implementation or callback
+      // invocation follows from the presence of an argument.
+      for (const [index,arg] of (n.arguments ?? []).entries()) {
+        if (ts.isSpreadElement(arg)) break
+        emit(n,from,'argument',value(arg),{index})
+      }
     } else if (ts.isCallExpression(n)) {
       const callee = unwrap(n.expression), target = value(callee)
       const operation = operationAt(n)

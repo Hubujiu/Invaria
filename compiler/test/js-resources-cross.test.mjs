@@ -308,3 +308,169 @@ test('instance initializers can use their own receiver without executing at clas
     assert.deepEqual(append.evidence.flow.effects,[{target:id('Batch.items'),kind:'write',method:'push'}])
     assert.equal((await run('effects',{start:id('make')})).total,0)
   }))
+
+test('path projections exclude stable non-path values across imports and arguments while retaining their evidence',async()=>{
+  const src='src/config.ts', ref=name=>src+'#'+name
+  const provider=`
+    import {openSync} from 'node:fs'
+    export const fd=1, alt=fd, opened=openSync('log','w'), enabled=true, empty=null
+    export const rows=[], table=new Map(), ids=new Set(), cache=new WeakMap()
+    export const text='name', bytes=Buffer.from('file'), url=new URL('file:///path')
+    export const custom=new CustomPath(), unknown=external(), mixed=choose?1:'path'
+    export let mutable=1`
+  const files={
+    [src]:provider,
+    'src/barrel.ts':"export * from './config'",
+    [file]:`import * as settings from './barrel'
+      import io from 'fs'
+      function save(arg){io.writeFileSync(arg,'body')}
+      function forward(value){save(value)}
+      function run(){
+        io.readFileSync(settings.fd)
+        forward(settings.fd); forward(settings.alt); forward(settings.opened)
+        forward(settings.enabled); forward(settings.empty); forward(settings.rows)
+        forward(settings.cache); forward(settings.table); forward(settings.ids)
+        forward(settings.text); forward(settings.bytes); forward(settings.url)
+        forward(settings.custom); forward(settings.unknown); forward(settings.mixed); forward(settings.mutable)
+      }`
+  }
+  await fixture(files,async(root,put)=>{
+    const run = (op,args={})=>bus.dispatch(op,args,{root})
+    const facts = async()=>(await run('facts')).facts
+    await run('sync')
+    const first=await facts()
+    assert.deepEqual(first.parseErrors,[])
+    const read='io.readFileSync(settings.fd)', write="io.writeFileSync(arg,'body')"
+    const filtered=['fd','alt','opened','enabled','empty','rows','table','ids','cache']
+    const actual=['text','bytes','url','custom','unknown','mixed','mutable'].map(n=>ref(n)+'::file').sort()
+    assert.deepEqual(issue(first,read).evidence.flow.targets,[])
+    assert.equal(issue(first,read).evidence.candidateSetClosed,false)
+    assert.deepEqual(issue(first,write).evidence.flow.targets,actual)
+    for (const name of filtered) assert(issue(first,write).evidence.flow.origins.includes(ref(name)),name)
+    assert.deepEqual(first.resources.map(r=>r.id).sort(),actual)
+    for (const [change,expected] of [["'log.txt'",[ref('fd')+'::file']],['2',[]]]) {
+      put({[src]:provider.replace('fd=1','fd='+change)})
+      const update=await run('sync'), next=await facts()
+      assert.deepEqual(issue(next,read).evidence.flow.targets,expected)
+      assert.notEqual(issue(next,write).evidence.flow.digest,issue(first,write).evidence.flow.digest)
+      assert.equal(update.factsSha,(await run('sync',{full:true})).factsSha)
+    }
+  })
+})
+
+test('a mutable field, a shadowed constructor and a declared type cannot rule out a real path',()=>
+  scenario(`
+    import fs from 'node:fs'
+    const annotated:number=unknown()
+    const rebound=1; rebound='new'
+    function capture(){const rows=[];return ()=>fs.readFileSync(rows)}
+    function shadow(Map){const table=new Map();return ()=>fs.readFileSync(table)}
+    class Group {
+      #fixed=[]
+      #changed=[]
+      path=[]
+      read(other,name){
+        this.path=name
+        other.#changed=name
+        fs.readFileSync(this.path)
+        fs.readFileSync(this.#changed)
+        fs.readFileSync(this.#fixed)
+      }
+    }`,facts=>{
+    const kinds = new Map(facts.symbols.map(s=>[s.name,s.valueKind]))
+    assert.equal(kinds.get('Group.private:fixed'),'collection')
+    assert.equal(kinds.get('capture.rows'),'collection')
+    for (const name of ['annotated','rebound','Group.private:changed','Group.path','shadow.table'])
+      assert.equal(kinds.get(name),undefined,name)
+    assert.deepEqual(issue(facts,'fs.readFileSync(this.#fixed)').evidence.flow.targets,[])
+    assert.deepEqual(issue(facts,'fs.readFileSync(rows)').evidence.flow.targets,[])
+    assert.deepEqual(issue(facts,'fs.readFileSync(this.path)').evidence.flow.targets,[id('Group.path::file')])
+    assert.deepEqual(issue(facts,'fs.readFileSync(this.#changed)').evidence.flow.targets,[id('Group.private:changed::file')])
+  }))
+
+test('only immediate lexical function expressions call their bodies and preserve argument and return flow',()=>
+  scenario(`
+    const events=new Map()
+    function store(){events.set('hit',1)}
+    function arrow(){return (()=>store())()}
+    function expression(){return (function(){return store()})()}
+    function pass(){return ((input)=>input)(store)()}
+    function choose(flag){return (flag?()=>store():()=>0)()}
+    function hold(){return ()=>store()}
+    function deferred(){return (function*(){store()})()}`,async(facts,run)=>{
+    for (const name of ['arrow','expression']) {
+      const start=id(name)
+      const calls=facts.calls.filter(c=>c.from===start)
+      assert.equal(calls.length,1)
+      assert.match(calls[0].to,/#[<]callback[>]@\d+$/)
+      assert(!facts.uncertainties.some(u=>u.enclosing===start))
+      const result=await run('effects',{start})
+      assert.equal(result.staticTruth,'true')
+      assert.deepEqual(result.items.map(item=>item.binding),[id('events')])
+    }
+    const outer=issue(facts,'((input)=>input)(store)()')
+    assert.deepEqual(outer.evidence.flow.targets,[id('store')])
+    assert.deepEqual(outer.evidence.flow.steps.map(s=>s.kind),['result','argument'])
+    assert(!facts.calls.some(c=>c.from===id('pass') && c.to===id('store')))
+    for (const name of ['choose','hold','deferred'])
+      assert.equal((await run('effects',{start:id(name)})).total,0)
+  }))
+
+test('constructors receive callbacks as open inputs, with no implied call even for native constructors',()=>
+  scenario(`
+    const events=new Map()
+    function store(){events.clear()}
+    function known(){return new Promise(store)}
+    function inline(){return new Factory(42,(value)=>store())}
+    function wrapped(){return new Opaque((function(){store()}) as () => void)}
+    function forwarded(fn){return new External(fn)}
+    class Job { worker(){store()} start(){return new External(this.worker)} }`,async(facts,run)=>{
+    for (const name of ['known','inline','wrapped','forwarded','start@1']) {
+      const start=id(name)
+      const escapes=facts.uncertainties.filter(u=>u.enclosing===start && u.subject.effectBound==='may-escape')
+      assert.equal(escapes.length,1,name)
+      assert(!facts.calls.some(c=>c.from===start),name)
+      const result=await run('effects',{start,kind:'write',view:'possible'})
+      assert.equal(result.truth,'unknown',name)
+      assert.equal(result.complete,false,name)
+      assert.equal(result.total,0,name)
+    }
+    const inputs=facts.functionInputs.filter(input=>input.from!==id('forwarded'))
+    assert.equal(inputs.length,4)
+    assert.deepEqual(inputs.map(input=>input.index),[0,1,0,0])
+    assert(inputs.every(input=>!input.callee))
+    assert.equal(inputs[0].target,id('store'))
+    assert.equal(inputs.at(-1).declared,true)
+  }))
+
+test('a reviewed callback expires when an inline call or a constructor input delegates to a changed helper',async()=>{
+  const consumer='src/use.ts', helper='src/leaf.ts', from=id('dispatch'), target=consumer+'#deliver'
+  const rule={id:'dispatch',from,expression:'cb()',kind:'call',target,complete:true,
+    rationale:'This fixture selects the exported delivery function.',evidence:[from]}
+  for (const body of [
+    'new Promise(resolve=>resolve(helper()))',
+    'new Receiver(function(){return helper()})',
+    '(()=>helper())()',
+    '(function(){return helper()})()'
+  ]) await fixture({
+    [file]:'export function dispatch(cb){cb()}',
+    [consumer]:"import {helper} from './leaf'; export function deliver(){return "+body+"}",
+    [helper]:'const table=new Map(); export function helper(){return 1}',
+    'invaria.bindings.json':{version:1,bindings:[rule]}
+  },async(root,put)=>{
+    const run=(op,args={})=>bus.dispatch(op,args,{root})
+    await run('sync')
+    const {generationId,reviewDigest}=await run('bindings preview')
+    const {change:{imported}}=await run('bindings import',{generationId,reviewDigest})
+    assert.equal(imported.length,1,body)
+    put({[helper]:'const table=new Map(); export function helper(){table.clear(); return 1}'})
+    const changed=await run('sync')
+    assert.deepEqual(changed.stale,imported,body)
+    const {uncertainty}=await run('uncertainty inspect',{id:imported[0]})
+    assert.equal(uncertainty.status,'stale')
+    const direct=await run('effects',{start:target,kind:'write'})
+    assert.equal(direct.staticTruth,body.startsWith('new')?'unknown':'true',body)
+    assert.equal((await run('effects',{start:from,kind:'write'})).truth,'unknown')
+    assert.equal(changed.factsSha,(await run('sync',{full:true})).factsSha)
+  })
+})

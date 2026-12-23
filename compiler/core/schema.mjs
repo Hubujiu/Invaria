@@ -42,12 +42,13 @@ const channel = choice('entry','property','iterator')
 const resourceKind = choice('file','directory')
 const flowValue = {oneOf:[
   object({literal:{const:true}},['literal']),
+  object({protocol:string},['protocol']),
   object({symbol:string,imported:boolean,declared:boolean,resourceKind},['symbol']),
   object({owner:string,index:{anyOf:[slot,string]},keyword:string,resourceKind},['owner','index']),
   object({registry:string,imported:boolean,key:selector,channel:choice('entry','property'),requiresMethod:string,resourceKind},['registry']),
   object({result:string,imported:boolean,resourceKind},['result'])
 ]}
-const transfer = choice('argument','default','store','result','invoke','receiver','decorate')
+const transfer = choice('argument','default','store','result','invoke','receiver','decorate','replace')
 const transferFields = {...point,from:string,kind:transfer,to:string,index:{anyOf:[slot,string]},declared:boolean}
 const valueOperation = object({kind:choice('read','write'),method:string,certainty:choice('direct','open'),
   expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,resourceKind},['kind','method','certainty'])

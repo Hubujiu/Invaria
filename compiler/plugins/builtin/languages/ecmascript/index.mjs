@@ -6,11 +6,12 @@ import { fingerprint } from './fingerprint.mjs'
 import { commonExports } from './commonjs.mjs'
 import { transfers } from './flow.mjs'
 import { instanceFields, privateName } from './fields.mjs'
-import { collectionType, collectionMethods } from './collections.mjs'
+import { collectionType, collectionMethods, replacements } from './collections.mjs'
 import { propertyWrites } from './writes.mjs'
 import { filesystem } from './filesystem.mjs'
 import { capturedContainers } from './captures.mjs'
 import { deferredScopes } from './deferred.mjs'
+import { classifyValues } from './value-kinds.mjs'
 
 export const manifest = {
   id:'lang-ecmascript', kind:'language', version:'3.0.0', optionsKey:'ecmascript',
@@ -203,6 +204,13 @@ function analyze(file,{ts,program,checker},paths,options) {
     const s = declarationsById.get(ref.target)
     return s ? [{ file:s.file,line:s.line,column:s.column,end:s.end,name:s.name,symbolId:s.id }] : []
   }
+  function inline(node) {
+    const expr = unwrap(node)
+    if (ts.isFunctionExpression(expr) || ts.isArrowFunction(expr)) {
+      const item = declarations.get(expr)
+      if (item) return {target:item.id,kind:'function',chain:[]}
+    }
+  }
   function inspect(n,from,observed) {
     const data = shape(n), chain = data.chain, last = chain.at(-1)
     const method = last?.name, direct = data.direct
@@ -218,11 +226,13 @@ function analyze(file,{ts,program,checker},paths,options) {
       ['Reflect','Proxy'].includes(data.root) && !data.local && !data.target ||
       ['call','apply','bind'].includes(method) && data.target && !direct && chain.length===1
     const staticCall = !data.dynamic && direct && data.target && !state && !ts.isNewExpression(n)
+    const immediate = ts.isCallExpression(n) && inline(n.expression)
     const operation = !direct && (state || data.targetFile) && operationAt(n)
     let boundary
     // A path operation or deferred execution already owns this boundary.
     // Keep its anchor and callback arguments without another unknown call.
     if (observed) boundary = undefined
+    else if (immediate) edge(n,from,immediate,'call')
     else if (reflection) flag(n,'reflection',from,'Reflective target requires review',{subject})
     else if (data.dynamic && !nested) {
       const choices = data.closed && direct ? data.possibleTargets.flatMap(target=>candidates({target})) : []
@@ -248,13 +258,28 @@ function analyze(file,{ts,program,checker},paths,options) {
     anchor(n,'call-anchor',from,{ ...data,expression,nested,awaited:ts.isAwaitExpression(parent),
       ...(boundary && {boundary}) })
     for (const arg of n.arguments ?? []) {
-      if (!ts.isIdentifier(arg) && !member(arg)) continue
-      const binding = shape(arg)
+      const node = unwrap(arg), callback = inline(node)
+      if (!callback && !ts.isIdentifier(node) && !member(node)) continue
+      const binding = callback ?? shape(node)
+      if (ts.isNewExpression(n) && !binding.target) {
+        const source = flow.value(node)
+        if (source?.owner) {
+          flag(arg,'callback-escape',from,'Constructor receives an unresolved argument',
+            {subject:{kind:'symbol',effectBound:'may-escape',parameter:true}})
+          continue
+        }
+        if (source?.declared && declarationsById.get(source.symbol)?.kind==='function') {
+          flag(arg,'callback-escape',from,'Constructor receives a method value',
+            {subject:{kind:'symbol',targetSymbol:source.symbol,effectBound:'may-escape'}})
+          continue
+        }
+      }
       if (binding.dynamic || binding.chain.length || !binding.target) continue
       if (binding.targetFile) edge(arg,from,binding,'escape')
       else if (binding.kind === 'function') {
         edge(arg,from,binding,'reference')
-        flag(arg,'callback-escape',from,'Callback is passed as a value',{ candidates:candidates(binding),
+        flag(arg,'callback-escape',from,callback ? 'Inline callback passed to another function' :
+          'Callback is passed as a value',{ candidates:candidates(binding),
           subject:{ kind:'symbol',targetSymbol:binding.target,effectBound:'may-escape' } })
       }
       else if (binding.kind === 'state')
@@ -265,6 +290,7 @@ function analyze(file,{ts,program,checker},paths,options) {
   const fields = classes.length ? instanceFields(ts,sf,ast,classes,location,reassigned,ids) : undefined
   const captures = capturedContainers(ts,sf,ast,locals,declarations,bindings,location,ids)
   const files = filesystem(ts,ast,bindings,resolve,location)
+  classifyValues(ts,ast,files,declarations,fields)
   const flow = transfers(ts,ast,{shape,declarations,location,resolve,staticOperation:operationAt,fields,files,captures})
   if (fields) for (const slot of fields.slots) ir.symbols.push(slot)
   if (captures) for (const slot of captures.slots) ir.symbols.push(slot)
@@ -278,12 +304,7 @@ function analyze(file,{ts,program,checker},paths,options) {
       const init = ts.isVariableDeclaration(n) && n.initializer
       const annotations = (ts.getDecorators(n) ?? []).map(d => d.expression.getText())
       anchor(n,'decl-anchor',from,{ name:decl.name,symbolId:decl.id,annotations,...(init && { value:shape(init) }) })
-      if (fn(n)) {
-        if ((ts.isArrowFunction(n) || ts.isFunctionExpression(n)) && ts.isCallExpression(n.parent))
-          flag(n,'callback-escape',from,'Inline callback passed to another function',
-            {subject:{ kind:'symbol',targetSymbol:decl.id,effectBound:'may-escape' }})
-        from = decl.id
-      }
+      if (fn(n)) from = decl.id
     }
     const candidate = deferred.candidate(n,flow.value)
     const construction = candidate && ts.isNewExpression(n)
@@ -295,6 +316,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     ts.forEachChild(n,child => visit(child,fn(n) && ts.isComputedPropertyName(child) ? enclosing : from))
   }
   visit(sf,module)
+  replacements(ts,ast,{declarations,location,shape,flow,fields,deferred,source:sf})
   ir.syntax = fingerprint(ts,sf,declarations,bindings,ast,fields?.scopes,deferred.scopes)
   if (fields) for (const row of fields.finish()) flow.rows.push(row)
   if (flow.rows.length) ir.syntax.flow = flow.rows

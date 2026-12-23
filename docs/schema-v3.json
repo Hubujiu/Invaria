@@ -376,7 +376,8 @@
                           "result",
                           "invoke",
                           "receiver",
-                          "decorate"
+                          "decorate",
+                          "replace"
                         ]
                       },
                       "to": {
@@ -1737,7 +1738,8 @@
                                 "result",
                                 "invoke",
                                 "receiver",
-                                "decorate"
+                                "decorate",
+                                "replace"
                               ]
                             },
                             "to": {
@@ -2883,7 +2885,8 @@
                       "result",
                       "invoke",
                       "receiver",
-                      "decorate"
+                      "decorate",
+                      "replace"
                     ]
                   },
                   "to": {
@@ -2918,6 +2921,20 @@
                         },
                         "required": [
                           "literal"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "protocol": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "protocol"
                         ],
                         "additionalProperties": false
                       },
@@ -3718,7 +3735,8 @@
                                 "result",
                                 "invoke",
                                 "receiver",
-                                "decorate"
+                                "decorate",
+                                "replace"
                               ]
                             },
                             "to": {
@@ -5066,7 +5084,8 @@
                                 "result",
                                 "invoke",
                                 "receiver",
-                                "decorate"
+                                "decorate",
+                                "replace"
                               ]
                             },
                             "to": {
@@ -6516,7 +6535,8 @@
                                 "result",
                                 "invoke",
                                 "receiver",
-                                "decorate"
+                                "decorate",
+                                "replace"
                               ]
                             },
                             "to": {
@@ -7494,7 +7514,8 @@
                                 "result",
                                 "invoke",
                                 "receiver",
-                                "decorate"
+                                "decorate",
+                                "replace"
                               ]
                             },
                             "to": {

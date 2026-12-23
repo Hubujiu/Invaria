@@ -72,7 +72,7 @@ export function propertyWrites(ts,{mutations,unwrap,literal,symbol,constant,reas
       const pending = [receiver], seen = new Set()
       for (const node of pending) {
         const n = unwrap(node)
-        visit(n,key,assignment)
+        visit(n,key,assignment,receiver)
         if (ts.isConditionalExpression(n)) pending.push(n.whenTrue,n.whenFalse)
         if (!ts.isIdentifier(n)) continue
         const ref = symbol(n)

@@ -145,8 +145,10 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid((!step.imported || step.to) && (step.kind!=='store' && step.kind!=='default' || step.to),
       id + ': missing value transfer destination')
     const consumes = step.kind==='invoke' && step.channel==='iterator'
+    const replaces = step.kind==='replace'
     invalid((!step.to || indexed || step.kind==='store') &&
-      (step.kind==='store' || !step.requiresMethod && (consumes || step.key===undefined && !step.channel)),
+      (step.kind==='store' || !step.requiresMethod && (consumes || !step.channel &&
+        (step.key===undefined || replaces && typeof step.key==='string' && !!step.key.trim()))),
     id + ': invalid value transfer destination')
     if (step.channel==='iterator') {
       invalid((step.key===undefined && consumes || ['sync','async'].includes(step.key)) && !step.requiresMethod,
@@ -170,6 +172,8 @@ export function normalize(plugin, raw, index, symbols, variant) {
     }
     invalid(!step.value.literal || step.operation?.resourceKind && step.operation.certainty==='open',
       id + ': a literal is only an observation about an unnamed resource')
+    invalid(!step.value.protocol || step.kind==='replace',id + ': protocol requires a replacement')
+    invalid(step.kind!=='replace' || !step.value.resourceKind,id + ': invalid replacement value')
     invalid(!step.method || step.kind==='receiver' && !step.operation,id + ': invalid receiver method')
     if (!step.operation) continue
     invalid(step.kind==='receiver',id + ': value operation requires a receiver')
@@ -423,6 +427,17 @@ function bindSyntax(facts,language) {
   }
   const dependency = dependencyDigests(facts,file=>syntax(file)?.dependencies)
   bindValueFlow(facts,language,dependency,(step,plugin,flow)=>{
+    if (step.replacement) {
+      const code = 'METHOD_REPLACED'
+      const subject = {kind:'call',effectBound:'may-call',receiverSymbol:step.binding}
+      const row = issue('dynamic-dispatch',step,'Replacement may change the operation of '+step.method,
+        {code,subject,expression:step.expression,origin:flow.steps[0] && siteOf(flow.steps[0])})
+      const id = 'unc_'+digest([facts.variant,plugin,row.enclosing,row.kind,code]).slice(0,16)
+      const u = {...row,id,plugin,layer:'language',codeDigest:step.scopeDigest,evidence:{...row.evidence,flow}}
+      validate(Uncertainty,u,plugin,'PLUGIN_CONTRACT')
+      facts.uncertainties.push(u)
+      return
+    }
     if (flow.consumption) {
       const code = 'ITERATOR_BODY'
       const row = issue('dynamic-dispatch',step,'Consumption can resume a deferred body',{code,expression:step.expression})

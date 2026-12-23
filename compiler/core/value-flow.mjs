@@ -1,4 +1,5 @@
 import { bySite, compare, digest, ensure, group, hash, siteOf, stable, unique } from './util.mjs'
+import { invalidateMethods } from './methods.mjs'
 
 // A value graph and a call graph answer different questions. A function
 // arriving in a parameter, a returned value or a registry slot can explain
@@ -21,15 +22,16 @@ const pathKind = (left,right)=>left==='directory' || right==='directory' ? 'dire
 // All indexes are thrown away after sealing. Changes to a caller, import or
 // third-file registration are visible even when the callee came from cache.
 export function bindValueFlow(facts,language,dependency,observe) {
-  const inputs = [], operations = [], consumers = [], uses = new Map()
+  const inputs = [], operations = [], consumers = [], replacements = [], uses = new Map()
   for (const {ir,plugin} of language.values()) for (const row of ir.syntax?.flow ?? []) {
     if (row.operation) {
       if (row.operation.certainty==='open') operations.push({row,plugin})
-    } else if (row.kind==='invoke' && row.channel==='iterator') consumers.push({row,plugin})
+    } else if (row.kind==='replace') replacements.push({row,plugin})
+    else if (row.kind==='invoke' && row.channel==='iterator') consumers.push({row,plugin})
     else if (row.kind==='invoke' || row.kind==='receiver') push(uses,point(row),row)
     else inputs.push(row)
   }
-  if (!uses.size && !inputs.length && !operations.length) return
+  if (!uses.size && !inputs.length && !operations.length && !replacements.length) return
   const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
   const supported = (id,value,kind)=>!value.requiresMethod ||
     symbols.get(id)?.operations?.some(op=>op.method===value.requiresMethod && op.kind===kind)
@@ -73,7 +75,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
   }
   if (functionInputs.length) facts.functionInputs = functionInputs.sort(bySite)
   const iterators = consumers.length && inputs.some(r=>r.channel==='iterator')
-  if (!operations.length && !iterators && (!uses.size || !facts.uncertainties.length)) return
+  if (!replacements.length && !operations.length && !iterators && (!uses.size || !facts.uncertainties.length)) return
   const files = new Map(facts.files.map(({file,hash})=>[file,hash]))
   const locations = new Map()
   function located(s,kind) {
@@ -92,12 +94,14 @@ export function bindValueFlow(facts,language,dependency,observe) {
     }
     return id
   }
+  let invalidations
   const signature = id=>{
     const file = id.split('#')[0]
     const sha = language.get(file)?.ir.syntax?.scopes[id] ?? symbols.get(id)?.astDigest ??
       locations.get(id)?.astDigest ?? files.get(file)
     const s = symbols.get(id)
-    return [id,sha,dependency(id,file),s?.slot,...(s?.valueKind ? [s.valueKind] : [])]
+    return [id,sha,dependency(id,file),s?.slot,...(s?.valueKind ? [s.valueKind] : []),
+      ...(invalidations?.changes.get(id) ?? [])]
   }
   let allFiles
   const cached = new Map()
@@ -158,6 +162,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
       }
       if (symbols.has(id)) origins.add(id)
       for (const row of matches ?? []) {
+        if (row.requiresMethod && !supported(id,row,'write')) continue
         if (evidence.length>=4096) { truncated = true; break }
         const {kind,from,value,index,to} = row
         if (row.declared) declared = true
@@ -205,7 +210,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
     // element. Only a value that actually reached the receiver can supply
     // the method contract. The registry and the element need not share it.
     const effects = []
-    for (const target of unique(receivers)) for (const op of symbols.get(target)?.operations ?? []) {
+    for (const target of unique(receivers)) for (const op of invalidations?.original.get(target) ?? symbols.get(target)?.operations ?? []) {
       if (op.method===method) effects.push({kind:op.kind,target,method})
     }
     if (effects.length) {
@@ -214,6 +219,11 @@ export function bindValueFlow(facts,language,dependency,observe) {
     }
     cached.set(cacheKey,result)
     return result
+  }
+  if (replacements.length) {
+    invalidations = invalidateMethods({rows:replacements,symbols,facts,files,language,signature,
+      resolve:value=>follow(value,'replace')})
+    cached.clear()
   }
   for (const u of facts.uncertainties) {
     if (u.evidence.candidateSetClosed || !['call','access'].includes(u.subject.kind) ||
@@ -231,6 +241,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
   for (const {row,plugin} of operations) {
     observe(row,plugin,follow(row.value,'receiver',row.operation))
   }
+  for (const {row,plugin,flow} of invalidations?.pending ?? []) observe(row,plugin,flow)
   if (iterators) {
     const existing = group(facts.uncertainties.filter(u=>u.subject.kind==='call' && !u.subject.evaluation &&
       !u.evidence.candidateSetClosed && u.subject.effectBound!=='may-escape' && u.kind!=='conditional-inactive'),
