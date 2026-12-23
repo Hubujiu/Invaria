@@ -149,7 +149,7 @@ function analyze(file,{ts,program,checker},paths,options) {
   }
   const declarationsById = new Map(ir.symbols.map(s => [s.id,s]))
   ast.writes.bind(shape)
-  const fields = classes.length ? instanceFields(ts,sf,ast,classes,location,reassigned,ids) : undefined
+  const fields = classes.length ? instanceFields(ts,sf,ast,classes,location,reassigned,ids,shape) : undefined
   const dispatch = []
   const operationAt = collectionMethods(ts,ast,shape,declarationsById)
   const fileSymbol = checker.getSymbolAtLocation(sf)
@@ -165,7 +165,8 @@ function analyze(file,{ts,program,checker},paths,options) {
         s.declarations?.length===1 && !reassigned.has(s)) {
       const name = d.name.text, id = file+'#'+name
       const methods = fields?.methods(d)
-      if (!ids.has(id) && methods?.size) {
+      // A class without methods can still provide a base constructor.
+      if (!ids.has(id) && methods) {
         const item = {...location(d),id,name,kind:'type'}
         ids.add(id)
         declarations.set(d,item)
@@ -342,7 +343,7 @@ function analyze(file,{ts,program,checker},paths,options) {
   visit(sf,module)
   flow.finish()
   replacements(ts,ast,{declarations,location,shape,flow,fields,deferred,source:sf})
-  ir.syntax = fingerprint(ts,sf,declarations,bindings,ast,fields?.scopes,deferred.scopes)
+  ir.syntax = fingerprint(ts,sf,declarations,bindings,ast,fields,deferred.scopes)
   if (fields) for (const row of fields.finish()) flow.rows.push(row)
   if (flow.rows.length) ir.syntax.flow = flow.rows
   ir.dependencies = [...dependencies]

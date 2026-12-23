@@ -319,3 +319,36 @@ test('only immutable projected arguments isolate the collection for each call',(
       assert.equal(result.counts.confirmed,0)
     }
   }))
+
+test('a reviewed method expires when a constructor returns a substitute or an ancestor installs the property',async()=>{
+  const ancestor='src/base.ts', provider='src/service.ts'
+  const base='class Base { constructor(){} }'
+  const service='class Service extends Base { #sent=0; send(){ this.#sent++ } }'
+  const client='class Client { #service=new Service(); run(){this.#service.send()} }'
+  const local=[base,service,client].join('\n')
+  const dispatch = f=>issue(f,'this.#service.send()')
+  async function replay(snapshot,changes,remote=false) {
+    return scenario(snapshot,async({current:f,run,refresh})=>{
+      const initial=dispatch(f), target=(remote?provider:file)+'#send@1'
+      const lookup=()=>run('effects',{start:id('run@1'),kind:'write',binding:(remote?provider:file)+'#Service.private:sent'})
+      assert.deepEqual(initial.evidence.flow.targets,[target])
+      await run('uncertainty resolve',{id:initial.id,to:target,rationale:'The synthetic receiver is known here.'})
+      assert.equal((await lookup()).truth,'true')
+      const {edit,current}=await refresh(changes)
+      assert.deepEqual(edit.stale,[initial.id])
+      assert.equal((await run('uncertainty inspect',{id:initial.id})).uncertainty.status,'stale')
+      assert.equal((await lookup()).truth,'unknown')
+      const changed=dispatch(current)
+      assert.notEqual(changed.evidence.flow?.digest,initial.evidence.flow.digest)
+      if (!remote) assert(!changed.evidence.flow?.targets.includes(target))
+    })
+  }
+  const replace = source=>source.replace('constructor(){}','constructor(){this.send=()=>{}}')
+  for (const mutation of [replace(local),local.replace(base,'class Base { send=()=>{} }'),
+    local.replace('extends Base {','extends Base { constructor(){return {send(){}}}'),
+    local.replace('extends Base {','extends Base { constructor(){super();return new Proxy(this,{})}')])
+    await replay(local,{[file]:mutation})
+  const files = {[file]:"import {Service} from './service';"+client,
+    [provider]:"import {Base} from './base';export "+service,[ancestor]:'export '+base}
+  await replay(files,{[ancestor]:replace(files[ancestor])},true)
+})

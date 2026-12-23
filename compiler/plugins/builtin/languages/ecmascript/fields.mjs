@@ -7,7 +7,7 @@ export const privateName = name=>'private:'+name.text.slice(1)
 // A slot describes one lexical instance declaration, never a particular
 // runtime object. Only an ECMAScript private name has a non-overridable brand.
 // TS private/readonly and a class name on a public property do not suffice.
-export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
+export function instanceFields(ts,source,ast,classes,location,reassigned,ids,shape) {
   const {unwrap,outer,fn,constant,member,symbol,write} = ast
   const K = ts.SyntaxKind
   const select = selections(ts,ast)
@@ -240,13 +240,14 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
     // field. A literal string spelling its internal ID is not a private name.
     return keys?.has(key) || !branded && keys?.has(undefined)
   }
-  function localClass(node) {
+  function localClass(node,depth=0) {
     const n = unwrap(node)
-    if (!ts.isIdentifier(n)) return
+    if (depth>12 || !ts.isIdentifier(n)) return
     const ref = symbol(n)
     if (ref?.declarations?.length!==1 || reassigned.has(ref)) return
     const [decl] = ref.declarations
     const candidate = constant(decl) && decl.initializer ? unwrap(decl.initializer) : decl
+    if (candidate!==decl && ts.isIdentifier(candidate)) return localClass(candidate,depth+1)
     if (unique.has(candidate) && !decorated(candidate) && !(candidate.flags & ts.NodeFlags.Ambient))
       return candidate
   }
@@ -262,20 +263,60 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
     if (member(n) && fieldName(n)==='prototype') replace(localClass(n.expression),name)
     replace(lookup(n),name)
   })
-  const delegates = new Map()
+  const delegates = new Map(), constructors = new Map()
+  function changesInstance(node) {
+    if (fn(node) || ts.isClassLike(node)) return false
+    if (ts.isReturnStatement(node)) return !!node.expression && unwrap(node.expression).kind!==K.ThisKeyword
+    return ts.forEachChild(node,changesInstance)
+  }
+  // new Derived() can return an unrelated object. A base constructor may
+  // also install an own property which shadows Derived.prototype's method.
+  // Retain constructor dependencies even for an inherited default constructor.
+  function construction(target) {
+    const inputs = new Set(), lineage = new Set(), own = new Set()
+    for (let cls=target;cls;) {
+      if (lineage.has(cls) || lineage.size>=32) return
+      lineage.add(cls)
+      const ctors = cls.members.filter(m=>ts.isConstructorDeclaration(m) && m.body)
+      if (ctors.length>1) return
+      const [ctor] = ctors
+      if (ctor) {
+        if (decorated(ctor) || changesInstance(ctor.body)) return
+        inputs.add(ctor)
+      }
+      for (const name of declarations.get(cls)?.keys() ?? []) own.add(name)
+      for (const m of cls.members) if (ts.isPropertyDeclaration(m) && !unavailable(m)) {
+        const name = key(m.name)
+        if (!name && ts.isComputedPropertyName(m.name)) return
+        if (name) own.add(name)
+      }
+      const base = cls.heritageClauses?.find(c=>c.token===K.ExtendsKeyword)?.types[0]?.expression
+      if (!base) break
+      cls = localClass(base)
+      if (!cls) {
+        const provider = shape(base)
+        if (!provider.targetFile || !provider.target || provider.dynamic || provider.chain.length) return
+        inputs.add(provider.target)
+      }
+    }
+    return {inputs,shadowed:name=>own.has(name) || [...lineage].some(cls=>replaced(cls,name))}
+  }
   function methods(target) {
     if (!unique.has(target) || decorated(target) || target.flags & ts.NodeFlags.Ambient) return
     if (delegates.has(target)) return delegates.get(target)
     const members = new Map()
+    delegates.set(target,members)
+    const instance = construction(target)
+    if (!instance) return members
     for (const m of target.members) {
       if (!m.name || m.modifiers?.some(t=>t.kind===K.StaticKeyword)) continue
       const name = key(m.name)
       if (!name && ts.isComputedPropertyName(m.name)) { members.clear(); break }
       if (!name || name.startsWith('private:')) continue
       members.set(name,!members.has(name) && ts.isMethodDeclaration(m) && m.body &&
-        !unavailable(m) && !replaced(target,name) ? m : undefined)
+        !unavailable(m) && !instance.shadowed(name) ? m : undefined)
     }
-    delegates.set(target,members)
+    if (instance.inputs.size) for (const m of members.values()) if (m) constructors.set(m,instance.inputs)
     return members
   }
   for (const [site,{slot,initial}] of initializers) {
@@ -400,5 +441,5 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids) {
     for (const root of roots) if (root.used || !root.receiver) read(root.node,root.from,root.slot,true)
     return roots.length ? rows.sort(position) : rows
   }
-  return {slots,scopes,visit,finish,reference,delegate,methods,collection,initializers,invoked,addresses,lookup}
+  return {slots,scopes,visit,finish,reference,delegate,methods,constructors,collection,initializers,invoked,addresses,lookup}
 }
