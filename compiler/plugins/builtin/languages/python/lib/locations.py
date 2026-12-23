@@ -5,55 +5,122 @@ implementation. These locations only produce open operations. The core links
 them to observed values and can never turn one into a static access by vote.
 """
 import ast
-from .facts_python import Scope
+from collections import defaultdict
+from typing import NamedTuple
+from .bindings import binding, member_change, origin, standard
+from . import paths
 
 
-def known_type(expr, method, parent):
+protocols = {
+    'file': ({'read','readline','readlines','readinto','readinto1','read1'},
+             {'write','writelines','truncate'}),
+    'list': ({'count','index','copy'},
+             {'append','clear','extend','insert','pop','remove','reverse','sort'}),
+    'set': ({'copy','difference','intersection','isdisjoint','issubset','issuperset','union'},
+            {'add','clear','difference_update','discard','intersection_update','pop','remove',
+             'symmetric_difference_update','update'}),
+    'dict': ({'get','items','keys','values','copy'}, {'clear','pop','popitem','setdefault','update'}),
+    'deque': ({'count','index','copy'},
+              {'append','appendleft','clear','extend','extendleft','insert','pop','popleft','remove','reverse','rotate'})
+}
+reads, writes = protocols['dict']
+protocols.update(defaultdict=protocols['dict'], OrderedDict=(reads, writes | {'move_to_end'}),
+                 Counter=(reads | {'elements','most_common','total'}, writes | {'subtract'}))
+
+# Imported receivers carry the same method contract to the source linker.
+# An unrelated declaration with a matching name does not supply the contract.
+operations = {name:[dict(method=method,kind=kind)
+                    for kind,methods in zip(('read','write'),groups) for method in sorted(methods)]
+              for name,groups in protocols.items()}
+effects = {op['method']:op['kind'] for name in ('dict','list','set') for op in operations[name]}
+factories = {**{'builtins.'+name:name for name in ('dict','list','set')},
+             **{'collections.'+name:name for name in ('defaultdict','OrderedDict','Counter','deque')}}
+
+
+class Protocol(NamedTuple):
+    name: str
+    element: 'Protocol | None' = None
+    inserts: bool = False
+    actions: tuple = ('read','write')
+
+
+def collection(scope, expr, depth=0):
+    """Container expressions give a protocol, not an inferred element type.
+
+    A defaultdict factory is a separate expression. In particular, get() does
+    not run it. A nested operation may concern a previously created element,
+    so even a known factory provides at most a candidate.
+    """
+    if depth > 8:
+        return
+    scope, expr = origin(scope, expr)
     if isinstance(expr, (ast.Dict,ast.DictComp)):
-        return 'dict'
+        return Protocol('dict')
     if isinstance(expr, (ast.List,ast.ListComp)):
-        return 'list'
+        return Protocol('list')
     if isinstance(expr, (ast.Set,ast.SetComp)):
-        return 'set'
-    if not isinstance(expr,ast.Call) or not isinstance(expr.func,ast.Name):
+        return Protocol('set')
+    if not isinstance(expr, ast.Call):
         return
-    name = expr.func.id
-    if name in method.names or method.star or not parent.builtin(expr.func,('dict','list','set','open')):
+    name = factories.get(standard(scope, expr.func))
+    if not name:
         return
-    return 'file' if name=='open' else name
+    if name != 'defaultdict' or not expr.args:
+        return Protocol(name)
+    scope, factory = origin(scope, expr.args[0])
+    if isinstance(factory, ast.Lambda):
+        args = factory.args
+        if not (args.posonlyargs or args.args or args.kwonlyargs or args.vararg or args.kwarg):
+            return Protocol(name, collection(scope, factory.body, depth+1), True)
+    else:
+        qualified = standard(scope, factory)
+        if qualified in factories:
+            return Protocol(name, Protocol(factories[qualified]), True)
+        if qualified in ('builtins.int','builtins.float','builtins.str','builtins.bytes','builtins.tuple'):
+            return Protocol(name, inserts=True)
+    return Protocol(name)
 
 
-def open_mutates(expr):
-    if any(isinstance(arg,ast.Starred) for arg in expr.args):
-        return False
-    mode = next((kw.value for kw in expr.keywords if kw.arg=='mode'),None)
-    if len(expr.args)>1:
-        mode = expr.args[1]
-    if not isinstance(mode,ast.Constant) or not isinstance(mode.value,str):
-        return False
-    flags = mode.value
-    return (len(set(flags))==len(flags) and set(flags)<=set('awx+bt') and
-            len(set(flags)&set('awx'))==1 and not ('b' in flags and 't' in flags))
+class Location(NamedTuple):
+    ident: str
+    initial: ast.AST
+    protocol: Protocol | None
+    handle: ast.Call | None = None
+    path: bool = False
+    direct: bool = False
+
+    def value(self):
+        return dict(symbol=self.ident, declared=True)
 
 
-def locations(owner, declaration, declare, outer_writes):
+def replacements(scopes):
+    """A visible instance assignment can replace a member or its protocol."""
+    stores = defaultdict(set)
+    for method,scope in scopes.items():
+        params = method.args.posonlyargs + method.args.args
+        if not params or method.decorator_list:
+            continue
+        for field in scope.scope.member_changes:
+            base, name = member_change(scope,field)
+            owner, receiver = origin(scope,base)
+            if owner is scope and isinstance(receiver,ast.Name) and receiver.id == params[0].arg:
+                stores[name].add(field)
+    return stores
+
+
+def locations(owner, declaration, init, stores, declare):
     """Only explicit constructor stores introduce a location. Do not infer a
     resource from an arbitrary same-named parameter, field use or annotation.
     """
-    if declaration.scope.star or len(declaration.scope.names.get('__init__',()))!=1:
-        return {}
-    init = next((f for f in declaration.defs if isinstance(f,ast.FunctionDef) and f.name=='__init__'),None)
-    if not init or init.decorator_list:
-        return {}
-    args = init.args.posonlyargs + init.args.args
+    node = init.flow.node
+    args = node.args.posonlyargs + node.args.args
     if not args:
         return {}
     receiver = args[0].arg
-    bindings = Scope(declaration.scope.src,init)
-    if len(bindings.names[receiver])!=1 or receiver in outer_writes:
+    if binding(init, receiver) is not init:
         return {}
     result = {}
-    for statement in init.body:
+    for statement in node.body:
         if isinstance(statement,ast.Assign) and len(statement.targets)==1:
             target = statement.targets[0]
         elif isinstance(statement,ast.AnnAssign) and statement.value is not None:
@@ -66,108 +133,152 @@ def locations(owner, declaration, declare, outer_writes):
         name = target.attr
         if name in result:
             continue
-        protocol = known_type(statement.value,bindings,declaration.parent)
-        kind = 'file' if protocol=='file' else 'collection' if protocol else 'value'
+        value = statement.value if None not in stores and len(stores[name]) == 1 else None
+        protocol = collection(init, value)
+        handle = None
+        if opened := paths.opening(init.flow,value):
+            handle = value
+            protocol = Protocol('file', actions=paths.modes(init,value,opened[1],explicit=True))
+        kind = 'file' if handle else 'collection' if protocol else 'value'
         symbol = declare(statement,owner+'.'+name,'state',False)
         symbol['slot'] = dict(owner=owner,member=name,kind=kind)
-        result[name] = (symbol['id'],target,protocol,protocol=='file' and open_mutates(statement.value))
+        if protocol:
+            symbol.update(protocol=protocol.name, operations=[
+                op for op in operations[protocol.name] if op['kind'] in protocol.actions])
+        result[name] = Location(symbol['id'],target,protocol,handle,paths.path_object(init.flow,value))
     return result
-
-
-protocols = {
-    'file': ({'read','readline','readlines','readinto','readinto1','read1'},
-             {'write','writelines','truncate'}),
-    'list': ({'count','index','copy'},
-             {'append','clear','extend','insert','pop','remove','reverse','sort'}),
-    'set': ({'copy','difference','intersection','isdisjoint','issubset','issuperset','union'},
-            {'add','clear','difference_update','discard','intersection_update','pop','remove',
-             'symmetric_difference_update','update'}),
-    'dict': ({'get','items','keys','values','copy'}, {'clear','pop','popitem','setdefault','update'})
-}
-
-# Imported receivers carry the same method contract to the source linker.
-# An unrelated declaration with a matching name does not supply the contract.
-operations = {name:[dict(method=method,kind=kind)
-                    for kind,methods in zip(('read','write'),groups) for method in sorted(methods)]
-              for name,groups in protocols.items() if name != 'file'}
-effects = {item['method']:item['kind'] for methods in operations.values() for item in methods}
 
 
 class Uses:
     def __init__(self, flow):
         self.flow = flow
         self.fields = {}
+        self.containers = {}
+        self.handles = set()
         self.consumed = set()
+        self.observed = set()
 
-    def lookup(self, n, depth=0):
-        if depth>12:
+    def receiver(self, node):
+        scope, node = origin(self.flow.scope, node)
+        if (isinstance(node, ast.Name) and binding(scope, node.id) is scope and
+                scope.flow.instance and scope.positions.get(node.id) == 0):
+            return scope.flow
+
+    def method(self, node, method):
+        ident = self.flow.scope.instance_method(node,method)
+        if ident:
+            return dict(symbol=ident, declared=True)
+
+    def field(self, node):
+        if not isinstance(node, ast.Attribute) or not isinstance(node.value, ast.Name):
             return
-        if isinstance(n,ast.Name):
-            scope = self.flow.scope
-            if n.id in scope.masked or n.id in self.flow.outer_writes or scope.scope.star:
+        owner = self.receiver(node.value)
+        if owner:
+            return owner.uses.fields.get(node.attr)
+
+    def lookup(self, node, depth=0):
+        if depth > 12:
+            return
+        scope = self.flow.scope
+        if isinstance(node, ast.Name):
+            owner = binding(scope, node.id)
+            if not owner or node.id in owner.context_bindings:
                 return
-            initial = scope.initializers.get(n.id)
-            if initial and len(scope.scope.names[n.id])==1 and initial.lineno<=n.lineno:
-                return self.lookup(initial,depth+1)
+            location = owner.flow.uses.containers.get(node.id)
+            if location:
+                return location
+            initial = owner.initializers.get(node.id)
+            if initial is not None and (owner is not scope or
+                    (initial.lineno,initial.col_offset)<(node.lineno,node.col_offset)):
+                return owner.flow.uses.lookup(initial,depth+1)
             return
-        if not self.fields or not isinstance(n,ast.Attribute) or n.attr not in self.fields:
+        if isinstance(node, ast.Attribute):
+            return self.field(node)
+        if isinstance(node, ast.Subscript):
+            item = self.lookup(node.value, depth+1)
+        elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and
+              node.func.attr in ('get','setdefault') and len(node.args) in (1,2) and
+              not node.keywords and not any(isinstance(arg, ast.Starred) for arg in node.args)):
+            item = self.lookup(node.func.value, depth+1)
+            if not item or not item.protocol or 'get' not in protocols[item.protocol.name][0]:
+                return
+            if node.func.attr == 'setdefault' and len(node.args) == 2:
+                default = collection(scope, node.args[1])
+                if default:
+                    return item._replace(protocol=default,direct=False)
+        else:
             return
-        if not isinstance(n.value,ast.Name):
-            return
-        base = self.flow.value(n.value)
-        if base and base.get('owner')==self.flow.scope.caller and base.get('index')==0:
-            return self.fields[n.attr]
+        if item and item.protocol and (item.protocol.element or item.protocol.name in
+                                      ('dict','list','defaultdict','deque','OrderedDict','Counter')):
+            return item._replace(protocol=item.protocol.element, direct=False)
 
     def reference(self, n):
         slot = self.lookup(n)
         if slot:
-            return dict(symbol=slot[0],declared=True)
+            return slot.value()
 
-    def operation(self, node, ref, kind, method):
+    def operation(self, node, ref, kind, method, **extra):
+        # The same entry may be created and then mutated by a single nested
+        # expression. Retain its outermost read and write per nominal slot.
+        if ref.get('symbol') and not extra.get('resourceKind'):
+            key = (node.lineno,node.col_offset,kind,ref['symbol'])
+            if key in self.observed:
+                return
+            self.observed.add(key)
         text = self.flow.scope.scope.src.expr(node)[:360]
-        self.flow.emit(node,'receiver',ref,operation=dict(kind=kind,method=method,certainty='open',expression=text))
+        self.flow.emit(node,'receiver',ref,operation=dict(kind=kind,method=method,certainty='open',expression=text,**extra))
 
     def attribute(self, n):
         if n in self.consumed:
             return
-        slot = self.lookup(n)
+        slot = self.field(n)
         if not slot:
             return
-        ident,initial,protocol,create = slot
-        ref = dict(symbol=ident,declared=True)
-        if n is initial:
-            if create:
-                self.operation(n,ref,'write','open')
-        elif protocol!='file':
-            self.operation(n,ref,'read' if isinstance(n.ctx,ast.Load) else 'write',
+        if n is slot.initial:
+            if slot.handle:
+                _, index = paths.opening(self.flow,slot.handle)
+                flags = paths.mode_flags(self.flow.scope,slot.handle,index)
+                if flags and flags & set('awx'):
+                    self.operation(n,slot.value(),'write','open')
+        elif not slot.handle:
+            self.operation(n,slot.value(),'read' if isinstance(n.ctx,ast.Load) else 'write',
                            'del' if isinstance(n.ctx,ast.Del) else '.' if isinstance(n.ctx,ast.Load) else '=')
 
     def subscript(self, n):
-        ref = self.reference(n.value)
-        if ref:
+        item = self.lookup(n.value)
+        if item:
             self.consumed.add(n.value)
+            if item.protocol and item.protocol.inserts and isinstance(n.ctx,ast.Load):
+                self.operation(n,item.value(),'write','__missing__')
+            if item.direct:
+                return
+            ref = item.value()
         elif isinstance(n.value,ast.Name):
             ref = self.flow.value(n.value)
             if not ref or 'owner' not in ref and not ref.get('declared'):
                 return
-        if ref:
-            read = isinstance(n.ctx,ast.Load)
-            self.operation(n,ref,'read' if read else 'write','[]' if read else 'del[]' if isinstance(n.ctx,ast.Del) else '[]=')
+        else:
+            return
+        read = isinstance(n.ctx,ast.Load)
+        self.operation(n,ref,'read' if read else 'write','[]' if read else 'del[]' if isinstance(n.ctx,ast.Del) else '[]=')
 
     def call(self, n):
+        paths.observe(self.flow, n)
         if not isinstance(n.func,ast.Attribute):
             return False
         receiver = n.func.value
         slot = self.lookup(receiver)
-        if not slot:
-            return False
-        ident,_,protocol,_ = slot
-        self.consumed.add(receiver)
         method = n.func.attr
-        reads,writes = protocols.get(protocol,((),()))
-        value = dict(symbol=ident,declared=True)
-        if method in reads or method in writes:
-            self.operation(n,value,'read' if method in reads else 'write',method)
+        if not slot or slot.direct:
+            for kind, methods in zip(('read','write'),protocols['file']):
+                if method in methods:
+                    return paths.via_handle(self.flow,n,receiver,kind,method)
+            return False
+        self.consumed.add(receiver)
+        reads,writes = protocols[slot.protocol.name] if slot.protocol else ((),())
+        action = 'read' if method in reads else 'write' if method in writes else None
+        if action and action in slot.protocol.actions:
+            self.operation(n,slot.value(),action,method)
         else:
-            self.flow.emit(n,'receiver',value)
+            self.flow.emit(n,'receiver',slot.value())
         return True

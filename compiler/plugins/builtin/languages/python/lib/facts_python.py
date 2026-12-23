@@ -84,6 +84,8 @@ class Scope(ast.NodeVisitor):
         self.src = src
         self.names = defaultdict(list)
         self.parameters = set()
+        self.member_changes = []
+        self.generator = False
         self.star = False
         self.direct = set(node.body)
         if isinstance(node, FUNCTIONS):
@@ -118,6 +120,13 @@ class Scope(ast.NodeVisitor):
     def visit_Lambda(self, node):
         self.visit(node.args)
 
+    def visit_Yield(self, node):
+        # Nested declarations visit their headers here but own their bodies.
+        self.generator = True
+        self.generic_visit(node)
+
+    visit_YieldFrom = visit_Yield
+
     # The comprehension target is local, but named expressions within the
     # items and filters bind in the containing non-comprehension scope.
     def visit_comprehension(self, node):
@@ -128,6 +137,16 @@ class Scope(ast.NodeVisitor):
     def visit_Name(self, node):
         if isinstance(node.ctx, (ast.Store, ast.Del)):
             self.bind(node.id)
+
+    def visit_Attribute(self, node):
+        if isinstance(node.ctx, (ast.Store, ast.Del)):
+            self.member_changes.append(node)
+        self.generic_visit(node)
+
+    def visit_Call(self, node):
+        if len(node.args) >= 2 and dotted(node.func).split('.')[-1] in ('setattr', 'delattr'):
+            self.member_changes.append(node)
+        self.generic_visit(node)
 
     def visit_ExceptHandler(self, node):
         if node.name:

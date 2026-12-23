@@ -2,6 +2,8 @@
 import ast
 from hashlib import sha256
 from .locations import Uses
+from . import paths
+from .bindings import binding, origin
 
 
 def key(node):
@@ -16,6 +18,7 @@ class Transfers:
         self.scope, self.node, self.at, self.rows = scope, node, at, rows
         self.outer_writes = outer_writes
         self.methods = {}
+        self.instance = False
         self.uses = Uses(self)
 
     def receiver(self, declaration):
@@ -24,9 +27,10 @@ class Transfers:
         args = self.node.args.posonlyargs + self.node.args.args
         if not args or self.node.decorator_list or declaration.scope.star:
             return
+        self.instance = True
         self.uses.fields = declaration.slots
-        self.methods = {node.name: symbol['id'] for node,symbol in declaration.defs.items()
-                        if symbol['kind']=='function' and len(declaration.scope.names[node.name])==1}
+        self.uses.handles = {item.handle for item in declaration.slots.values() if item.handle}
+        self.methods = declaration.methods
 
     def emit(self, n, kind, value, **extra):
         if value:
@@ -45,11 +49,33 @@ class Transfers:
                 result['imported'] = True
             return result
 
+    def implementation(self, node):
+        """An open callee and the positional slots bound before the call."""
+        scope, node = origin(self.scope,node)
+        if isinstance(node,ast.Attribute):
+            method = scope.instance_method(node.value,node.attr)
+            if method:
+                return method, 1
+        elif isinstance(node,ast.Name):
+            while scope:
+                if node.id in scope.masked or scope.scope.star or node.id in self.outer_writes:
+                    return
+                if node.id in scope.scope.names:
+                    impl = scope.implementations.get(node.id)
+                    if impl and len(scope.scope.names[node.id]) > 1:
+                        return scope.defs[impl]['id'], 0
+                    return
+                scope = scope.parent
+
     def value(self, node, depth=0):
         if node is None or depth > 12:
             return
         if isinstance(node,ast.Lambda):
             return dict(symbol=self.scope.anonymous_decl(node)[1]['id'],declared=True)
+        if isinstance(node,ast.Name):
+            owner = binding(self.scope,node.id)
+            if owner and node.id in owner.context_bindings:
+                return
         direct = self.symbol(node)
         if direct:
             return direct
@@ -60,45 +86,81 @@ class Transfers:
                     return
                 if name in scope.scope.names:
                     if len(scope.scope.names[name]) != 1:
+                        impl = scope.implementations.get(name)
+                        if impl:
+                            return dict(symbol=scope.defs[impl]['id'], declared=True)
                         return
                     if name in scope.scope.parameters:
                         params = scope.flow.node.args
                         if name in scope.positions:
                             index = scope.positions[name]
-                            result = dict(owner=scope.caller, index=index)
+                            result = dict(owner=scope.parameter_owner, index=index)
                             if index >= len(params.posonlyargs):
                                 result['keyword'] = name
                             return result
                         if name in {p.arg for p in params.kwonlyargs}:
                             # Keyword-only slots have no positional index.
-                            return dict(owner=scope.caller, index=name)
+                            return dict(owner=scope.parameter_owner, index=name)
                         return
-                    for decl, symbol in scope.defs.items():
-                        if decl.name==name and symbol['kind']=='function' and decl.decorator_list:
-                            return dict(symbol=symbol['id'], declared=True)
-                    return scope.flow.value(scope.initializers.get(name), depth + 1)
+                    impl = scope.implementations.get(name)
+                    if impl and impl.decorator_list:
+                        return dict(symbol=scope.defs[impl]['id'], declared=True)
+                    initial = scope.initializers.get(name)
+                    if initial is None or (scope is self.scope and
+                            (initial.lineno,initial.col_offset)>=(node.lineno,node.col_offset)):
+                        return
+                    if name in scope.flow.uses.containers:
+                        return scope.flow.uses.containers[name].value()
+                    value = scope.flow.value(initial, depth + 1)
+                    if not value and not scope.parent and (
+                            isinstance(initial,ast.Constant) and isinstance(initial.value,(str,bytes)) or
+                            paths.derived(scope.flow,initial)):
+                        # A module declaration can name a path even when the
+                        # string it holds provides no callable or state fact.
+                        owner = scope.receiver_names.get(initial,name)
+                        return dict(symbol=scope.scope.src.file+'#'+owner)
+                    return value
                 scope = scope.parent
         elif isinstance(node, ast.Attribute):
             location = self.uses.reference(node)
             if location:
                 return location
-            base = self.value(node.value, depth + 1)
-            if base and base.get('index')==0 and base.get('owner')==self.scope.caller:
-                ident = self.methods.get(node.attr)
-                if ident:
-                    return dict(symbol=ident, declared=True)
+            return self.uses.method(node.value, node.attr)
         elif isinstance(node, ast.Subscript):
-            origin = self.symbol(node.value)
-            if origin:
-                return dict(registry=origin.pop('symbol'), **origin, **key(node.slice))
+            method = self.uses.method(node.value, '__getitem__')
+            if method:
+                return dict(result=method['symbol'])
+            registry = self.registry(node.value)
+            if registry:
+                return dict(registry=registry.pop('symbol'), **registry, **key(node.slice))
+        elif (base := paths.derived(self,node)):
+            path, directory = base
+            value = self.value(path, depth+1)
+            if value:
+                return dict(value,resourceKind='directory') if directory else value
         elif isinstance(node, ast.Call):
             dest = self.symbol(node.func)
             if dest:
                 return dict(result=dest.pop('symbol'), **dest)
+            if implementation := self.implementation(node.func):
+                return dict(result=implementation[0])
             if isinstance(node.func, ast.Attribute) and node.func.attr == 'get' and node.args:
-                origin = self.symbol(node.func.value)
-                if origin:
-                    return dict(registry=origin.pop('symbol'), **origin, **key(node.args[0]))
+                registry = self.registry(node.func.value)
+                if registry:
+                    return dict(registry=registry.pop('symbol'), **registry, requiresMethod='get', **key(node.args[0]))
+
+    def registry(self, node):
+        direct = self.symbol(node)
+        if direct:
+            return direct
+        _, initial = origin(self.scope,node)
+        if isinstance(initial,ast.Subscript) or (isinstance(initial,ast.Call) and
+                isinstance(initial.func,ast.Attribute) and initial.func.attr in ('get','setdefault')):
+            # A second selector cannot be flattened into the outer table.
+            return
+        slot = self.uses.lookup(node)
+        if slot and slot.protocol and slot.protocol.name not in ('set','file'):
+            return dict(symbol=slot.ident)
 
     def declaration(self, n, ident, positional):
         for i, default in enumerate(n.args.defaults, len(positional) - len(n.args.defaults)):
@@ -116,22 +178,27 @@ class Transfers:
         if source is None:
             return
         if isinstance(target, ast.Subscript):
-            origin = self.symbol(target.value)
-            if origin:
-                self.emit(target, 'store', self.value(source), to=origin.pop('symbol'), **origin, **key(target.slice))
-        elif isinstance(target, ast.Name) and not self.scope.parent and self.scope.initializers.get(target.id) is source:
-            origin = self.symbol(target)
-            if not origin:
+            registry = self.registry(target.value)
+            if registry:
+                self.emit(target, 'store', self.value(source), to=registry.pop('symbol'), **registry, **key(target.slice))
+        elif isinstance(source,(ast.Dict,ast.List)):
+            if isinstance(target,ast.Name) and not self.scope.parent and self.scope.initializers.get(target.id) is source:
+                table = self.symbol(target)
+            elif (slot := self.uses.field(target)) and slot.initial is target and slot.protocol:
+                table = slot.value()
+            else:
+                return
+            if not table:
                 return
             if isinstance(source, ast.Dict):
                 for k, v in zip(source.keys, source.values):
                     if k:
-                        self.emit(v, 'store', self.value(v), to=origin['symbol'], **key(k))
+                        self.emit(v, 'store', self.value(v), to=table['symbol'], **key(k))
             elif isinstance(source, ast.List):
                 for index, v in enumerate(source.elts):
                     if isinstance(v, ast.Starred):
                         break
-                    self.emit(v, 'store', self.value(v), to=origin['symbol'], key=index)
+                    self.emit(v, 'store', self.value(v), to=table['symbol'], key=index)
 
     def call(self, n):
         target = self.value(n.func)
@@ -139,16 +206,24 @@ class Transfers:
             self.emit(n, 'invoke', target)
         if not self.uses.call(n) and not target and isinstance(n.func, ast.Attribute):
             base = self.value(n.func.value)
-            if base and 'owner' in base:
-                self.emit(n, 'receiver', base)
+            if base and ('owner' in base or base.get('imported') or 'result' in base):
+                self.emit(n, 'receiver', base, method=n.func.attr)
+        if target and target.get('declared') and 'symbol' in target:
+            implementation = self.implementation(n.func)
+            if implementation and implementation[0] == target['symbol']:
+                # The first parameter is bound by descriptor lookup, not
+                # passed by the caller. A local implementation can explain
+                # a parameter flow without becoming a static call.
+                self.arguments(n,target,offset=implementation[1],declared=True)
+                return
         self.arguments(n, target)
 
-    def arguments(self, n, target, **fields):
+    def arguments(self, n, target, offset=0, **fields):
         if target and 'symbol' in target:
             fields['to'] = target['symbol']
             if target.get('imported'):
                 fields['imported'] = True
-        for i, arg in enumerate(n.args):
+        for i, arg in enumerate(n.args,offset):
             if isinstance(arg, ast.Starred):
                 break
             self.emit(n, 'argument', self.value(arg), index=i, **fields)
@@ -157,5 +232,5 @@ class Transfers:
                 self.emit(n, 'argument', self.value(arg.value), index=arg.arg, **fields)
 
     def result(self, n):
-        if isinstance(self.node, ast.FunctionDef):
+        if isinstance(self.node, ast.FunctionDef) and not self.scope.scope.generator:
             self.emit(n, 'result', self.value(n.value))

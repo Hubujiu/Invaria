@@ -4,8 +4,10 @@ import builtins
 from copy import copy
 from hashlib import sha256
 from .lib.facts_python import Scope, Source, module_index, dotted, FUNCTIONS
+from .lib.bindings import implementations, member_change, origin, standard
 from .lib.value_flow import Transfers
-from .lib.locations import locations, operations, effects
+from .lib import iterators
+from .lib.locations import Location, Protocol, collection, locations, operations, effects, replacements
 
 
 def structure(node):
@@ -117,6 +119,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
     scopes = {module: structure(tree)}
     dependencies = {}
     module_aliases = {}
+    instance_methods = {}
     out['syntax'] = dict(scopes=scopes, dependencies={})
     transfers = []
 
@@ -192,11 +195,13 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
     class Inspect(ast.NodeVisitor):
         def __init__(self, node, caller, parent=None, prefix=''):
             self.flow = Transfers(self, node, at, transfers, outer_writes)
-            self.caller = caller
+            self.caller = self.parameter_owner = caller
             self.prefix, self.anonymous = prefix, {}
             self.parent = parent
             self.scope = Scope(src,node)
             self.is_class = isinstance(node,ast.ClassDef)
+            self.method_scopes = {}
+            self.context_bindings = set()
             self.class_owner = self.class_receiver = self.returned_call = None
             self.none_defaults = set()
             self.parameter_defaults = {}
@@ -283,7 +288,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                         protocol = {ast.Dict:'dict',ast.List:'list',ast.Set:'set',
                                     ast.DictComp:'dict',ast.ListComp:'list',ast.SetComp:'set'}.get(type(value))
                         if isinstance(value,ast.Call) and isinstance(value.func,ast.Name):
-                            if value.func.id in operations and not self.scope.names.get(value.func.id) and not self.scope.star and value.func.id not in outer_writes:
+                            if (value.func.id in ('dict','list','set') and not self.scope.names.get(value.func.id)
+                                    and standard(self,value.func)=='builtins.'+value.func.id):
                                 protocol = value.func.id
                         export = not name.id.startswith('_')
                         item = declare(n,name.id,'state' if protocol else 'value',export)
@@ -292,6 +298,14 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                             if export:
                                 out['providers'][-1].update(protocol=protocol,operations=operations[protocol])
                             self.bindings[name.id] = dict(target=file+'#'+owner,kind='state',protocol=protocol)
+                            self.flow.uses.containers[name.id] = Location(file+'#'+owner,name,Protocol(protocol),direct=True)
+                        elif isinstance(value,ast.Call) and (factory:=collection(self,value)):
+                            # The exported value does not promise a static
+                            # source-linker contract for an imported factory.
+                            # Open observations can use the declaration.
+                            item.update(kind='state',protocol=factory.name,operations=operations[factory.name])
+                            self.flow.uses.containers[name.id] = Location(file+'#'+owner,name,factory)
+            self.implementations = implementations(self)
 
         def resolve(self, name, depth):
             if name in self.masked:
@@ -512,12 +526,16 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                     isinstance(stmt.value,ast.Call) and isinstance(stmt.value.func,(ast.Name,ast.Attribute,ast.Call))):
                 return targets[0].attr
 
+        def function_scope(self,n):
+            decl = self.defs[n]
+            return Inspect(n,decl['id'],self.parent if self.is_class else self,decl['name']+'.')
+
         def visit_FunctionDef(self,n):
             if n not in self.defs:
                 problem(n,self.caller,'dynamic-dispatch','Conditional declaration')
                 return
             decl = self.defs[n]
-            child = Inspect(n,decl['id'],self.parent if self.is_class else self,decl['name']+'.')
+            child = self.method_scopes.pop(n,None) or self.function_scope(n)
             if self.is_class:
                 child.flow.receiver(self)
                 self.bind_class_receiver(n,child)
@@ -543,6 +561,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                         if ref.get('target') or ref.get('aliasTarget'):
                             child.parameter_defaults[arg.arg] = ref
                     self.visit(default)
+            iterators.defer(child,decl,declare,dependencies)
             for stmt in n.body:
                 child.visit(stmt)
             if child.member_writes:
@@ -563,11 +582,19 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             decl['declarationDigest'],inputs = declaration_structure(n, child, self)
             if inputs:
                 decl['declarationInputs'] = inputs
-            child.slots = locations(decl['name'],child,declare,outer_writes)
-            if child.slots:
-                constructor = next(item['id'] for node,item in child.defs.items() if node.name=='__init__')
-                for slot,*_ in child.slots.values():
-                    dependencies.setdefault(slot,set()).add(constructor)
+            child.slots = {}
+            if not child.scope.star:
+                # Resolve replacements through the same lexical scopes that
+                # will later describe the methods' operations.
+                child.method_scopes = {f:child.function_scope(f) for f in child.defs if isinstance(f,FUNCTIONS)}
+                stores = replacements(child.method_scopes)
+                child.methods = instance_methods[decl['id']] = {
+                    name:child.defs[f]['id'] for name,f in child.implementations.items()
+                    if not f.decorator_list and None not in stores and name not in stores}
+                init = child.implementations.get('__init__')
+                if (isinstance(init,ast.FunctionDef) and not init.decorator_list and
+                        not child.method_scopes[init].scope.generator):
+                    child.slots = locations(decl['name'],child,child.method_scopes[init],stores,declare)
             # Keep class-local rebindings and method overrides visible to
             # consumers of this declaration, including in other modules.
             attrs = {}
@@ -594,6 +621,10 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                     child.visit(stmt)
                 else:
                     child.class_body_writes(stmt)
+            if child.slots:
+                constructor = child.defs[init]['id']
+                for slot in child.slots.values():
+                    dependencies[slot.ident] = {constructor, *dependencies.get(constructor,())}
 
         def class_body_writes(self,n):
             # Class bodies run in their own namespace. Keep possible patches
@@ -774,6 +805,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
         visit_AugAssign = visit_Delete
 
         def visit_Assign(self,n):
+            if isinstance(n,ast.Assign) and any(isinstance(t,(ast.Tuple,ast.List)) for t in n.targets):
+                iterators.consume(self.flow,n.value)
             for target,value in assignment_pairs(n,self.initializers):
                 self.flow.store(target,value)
                 if n.value is None or not isinstance(target,(ast.Name,ast.Attribute)):
@@ -817,6 +850,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
         def visit_With(self,n):
             for item in n.items:
                 if isinstance(item.optional_vars,ast.Name):
+                    self.context_bindings.add(item.optional_vars.id)
                     self.initializers[item.optional_vars.id] = item.context_expr
             self.generic_visit(n)
 
@@ -832,6 +866,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 current = current.parent
             if not current:
                 return
+            if current is not self and current.parent and current.caller != self.caller:
+                dependencies.setdefault(self.caller,set()).add(current.caller)
             if not current.parent and n.id in current.initializers:
                 target = file+'#'+n.id
             else:
@@ -889,9 +925,23 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
         def visit_For(self,n):
             self.evaluation(n.iter,'__aiter__' if isinstance(n,ast.AsyncFor) else '__iter__')
+            iterators.consume(self.flow,n.iter,asynchronous=isinstance(n,ast.AsyncFor))
             self.generic_visit(n)
 
         visit_AsyncFor = visit_For
+
+        def visit_YieldFrom(self,n):
+            iterators.consume(self.flow,n.value,site=n)
+            self.generic_visit(n)
+
+        def visit_Starred(self,n):
+            if isinstance(n.ctx,ast.Load):
+                iterators.consume(self.flow,n.value,site=n)
+            self.generic_visit(n)
+
+        def visit_Await(self,n):
+            iterators.awaited(self.flow,n)
+            self.generic_visit(n)
 
         def truth(self,n):
             # A short-circuit expression returns its last operand unchanged
@@ -940,6 +990,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
         def visit_Call(self,n):
             self.flow.call(n)
+            iterators.call(self.flow,n)
             data = self.shape(n)
             # A conditional choice is never a resolved receiver. Retain
             # named alternatives for review without joining their methods.
@@ -1118,8 +1169,49 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 target = ast.Attribute(value=n.value,attr=self.attribute_key(n.slice),ctx=n.ctx)
                 self.mutation(n,self.attribute_writes(target))
 
+        def instance_method(self,receiver,method):
+            owner = self.flow.uses.receiver(receiver)
+            if owner:
+                return owner.methods.get(method)
+            scope, value = origin(self,receiver)
+            if isinstance(value,ast.Call):
+                ref = scope.shape(value.func)
+                if ref.get('kind')=='type' and not ref.get('chain'):
+                    ident = instance_methods.get(ref.get('target'),{}).get(method)
+                    if ident:
+                        current = self
+                        while current:
+                            for patch in current.scope.member_changes:
+                                base, member = member_change(current,patch)
+                                if member not in (method,None):
+                                    continue
+                                binding, target = origin(current,base)
+                                if target is value or (isinstance(target,ast.Name) and
+                                        binding.bindings.get(target.id,{}).get('target')==ref.get('target')):
+                                    return
+                            current = current.parent
+                        return ident
+
+        def implicit(self,site,receiver,method):
+            ident = self.instance_method(receiver,method)
+            if not ident:
+                return False
+            problem(site,self.caller,'dynamic-dispatch','Implicit dispatch through '+method)
+            self.flow.emit(site,'invoke',dict(symbol=ident,declared=True))
+            return True
+
+        def visit_Compare(self,n):
+            for op,receiver in zip(n.ops,n.comparators):
+                if isinstance(op,(ast.In,ast.NotIn)):
+                    site = n if len(n.ops)==1 else receiver
+                    if not self.implicit(site,receiver,'__contains__'):
+                        iterators.consume(self.flow,receiver,site=site)
+            self.generic_visit(n)
+
         def visit_Subscript(self,n):
-            self.flow.uses.subscript(n)
+            method = '__getitem__' if isinstance(n.ctx,ast.Load) else '__delitem__' if isinstance(n.ctx,ast.Del) else '__setitem__'
+            if not self.implicit(n,n.value,method):
+                self.flow.uses.subscript(n)
             data = self.shape(n.value)
             if not isinstance(n.ctx,ast.Load):
                 self.subscript_write(n,data)
@@ -1175,6 +1267,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
         def visit_ListComp(self,n,deferred=False):
             previous = self.masked
             for i,generator in enumerate(n.generators):
+                iterators.consume(self.flow,generator.iter,asynchronous=bool(generator.is_async))
                 if i or not deferred:
                     self.evaluation(generator.iter,'__aiter__' if generator.is_async else '__iter__')
                     self.visit(generator.iter)
