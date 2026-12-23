@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "holdout": {
+    "inputs": {
+      "predictions": "f91c610c2bf3dd4e1a3e0e63172eb7795a11337a3fae19fb6c864b4753634e03",
+      "metadata": "75b3c6a36c3b0d59bebe53311da78edbf89f3daf5ffcfa58ed92bbef18a76e43",
+      "facts": "dca4bf00647fe3823bfc2342a32cab55c84bee3240106d90eecc0657f8695914"
+    },
+    "total": 94,
+    "digest": "190df76c54d42cc78d335d8dab316b9d0f1d956aa5d25f7264731c927ed9f709",
+    "byDirection": {
+      "read": {
+        "yes": {
+          "total": 25,
+          "prior": 0,
+          "priorSkipped": 0,
+          "skipped": {},
+          "confirmed": 13,
+          "candidate": 10,
+          "open": 2,
+          "excluded": 0,
+          "added": 0,
+          "lost": 0
+        },
+        "no": {
+          "total": 20,
+          "prior": 6,
+          "priorSkipped": 0,
+          "skipped": {},
+          "confirmed": 0,
+          "candidate": 0,
+          "open": 14,
+          "excluded": 6,
+          "added": 0,
+          "lost": 0
+        },
+        "unknown": {
+          "total": 2,
+          "prior": 0,
+          "priorSkipped": 0,
+          "skipped": {},
+          "confirmed": 0,
+          "candidate": 0,
+          "open": 2,
+          "excluded": 0,
+          "added": 0,
+          "lost": 0
+        }
+      },
+      "write": {
+        "yes": {
+          "total": 18,
+          "prior": 0,
+          "priorSkipped": 0,
+          "skipped": {},
+          "confirmed": 7,
+          "candidate": 9,
+          "open": 2,
+          "excluded": 0,
+          "added": 0,
+          "lost": 0
+        },
+        "no": {
+          "total": 23,
+          "prior": 7,
+          "priorSkipped": 0,
+          "skipped": {},
+          "confirmed": 0,
+          "candidate": 0,
+          "open": 16,
+          "excluded": 7,
+          "added": 0,
+          "lost": 0
+        },
+        "initial": {
+          "total": 4,
+          "prior": 1,
+          "priorSkipped": 0,
+          "skipped": {},
+          "confirmed": 0,
+          "candidate": 1,
+          "open": 2,
+          "excluded": 1,
+          "added": 0,
+          "lost": 0
+        },
+        "unknown": {
+          "total": 2,
+          "prior": 0,
+          "priorSkipped": 0,
+          "skipped": {},
+          "confirmed": 0,
+          "candidate": 0,
+          "open": 2,
+          "excluded": 0,
+          "added": 0,
+          "lost": 0
+        }
+      }
+    },
+    "addedNegatives": {
+      "byBatch": {
+        "holdout": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "byLanguage": {
+        "go": {
+          "read": 0,
+          "write": 0
+        },
+        "java": {
+          "read": 0,
+          "write": 0
+        },
+        "js": {
+          "read": 0,
+          "write": 0
+        },
+        "py": {
+          "read": 0,
+          "write": 0
+        }
+      }
+    },
+    "conflicts": 0,
+    "changed": []
+  }
+}

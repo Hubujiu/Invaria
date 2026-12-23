@@ -1,0 +1,4488 @@
+{
+  "version": 1,
+  "predictions": "174be8d36d726d813a1f2812ba0ade4232e8ffafe8cfe8544f79b59b277c2b20",
+  "projects": [
+    {
+      "group": "events",
+      "repo": "developit/mitt",
+      "rev": "b240473b5707857ba2c6a8e6d707c28d1e39da49",
+      "cohort": "calibration",
+      "lang": "ts",
+      "inputs": "0d5c14f8dc80267f1043db8d98e88db97b28d3f807938a1e57d3eb62b045d74e",
+      "declarations": [
+        {
+          "address": [
+            "src/index.ts",
+            52,
+            2,
+            "mitt.all"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "all",
+            "owner": "mitt"
+          }
+        }
+      ],
+      "issues": {
+        "unc_cb1fe2be1add84c0": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_ce228d82be819aa1": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_cb59487079aec559": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_a3f652af702c2761": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_4f4112520ef50fd9": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_d938eb068eef270d": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_65cd9139ce55e769": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_48ed84cb5e2daeeb": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_f24012f76ddfe8b3": {
+          "kind": "mutable-alias",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_88f3ae5a52178610": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_85bbe531eac78d6b": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_ec312d2b62760ada": {
+          "kind": "mutable-alias",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_c131dbb3442771fb": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        }
+      }
+    },
+    {
+      "group": "events",
+      "repo": "pallets-eco/blinker",
+      "rev": "669f3a027828d19786e708b511277fabcd6b9532",
+      "cohort": "calibration",
+      "lang": "py",
+      "inputs": "a08f89451f75b9f98b7b16fbcbf9c63f3be06961358f72c9d91f93831feeb874",
+      "declarations": [
+        {
+          "address": [
+            "src/blinker/_utilities.py",
+            33,
+            9,
+            "Symbol.name"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "name",
+            "owner": "Symbol"
+          }
+        },
+        {
+          "address": [
+            "src/blinker/base.py",
+            77,
+            9,
+            "Signal.receivers"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "receivers",
+            "owner": "Signal"
+          }
+        },
+        {
+          "address": [
+            "src/blinker/base.py",
+            86,
+            9,
+            "Signal.is_muted"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "is_muted",
+            "owner": "Signal"
+          }
+        },
+        {
+          "address": [
+            "src/blinker/base.py",
+            87,
+            9,
+            "Signal._by_receiver"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "_by_receiver",
+            "owner": "Signal"
+          }
+        },
+        {
+          "address": [
+            "src/blinker/base.py",
+            88,
+            9,
+            "Signal._by_sender"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "_by_sender",
+            "owner": "Signal"
+          }
+        },
+        {
+          "address": [
+            "src/blinker/base.py",
+            89,
+            9,
+            "Signal._weak_senders"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "_weak_senders",
+            "owner": "Signal"
+          }
+        },
+        {
+          "address": [
+            "src/blinker/base.py",
+            476,
+            9,
+            "NamedSignal.name"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "name",
+            "owner": "NamedSignal"
+          }
+        }
+      ],
+      "issues": {
+        "unc_c9e4a6ef47871b89": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_588c23e80f1c5d8d": {
+          "kind": "ambiguous-link",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_c43b9f0d06902e31": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_96d48a38d8f31d38": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_25c8c218fb557670": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_b3031fcf715ce02f": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_9ef6bf7ce08895fa": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_7191979bd9d5d5b6": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_0b8552f0491bfeee": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_9b30c49566df16fa": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_b3c00f156c49d257": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_b31fe45db7b4fcd8": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_38924385ea12e79f": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_f1169f5d7b7cc697": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_f91b96d276a7a1a8": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_724e81512836c351": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_1b0012b12388a00f": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_712994cf7bce5cbf": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_b4a5cec07371e91c": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_637ba7cb43dabf68": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_c004df0e60248825": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_ea089286bbacdb54": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_6d043785179dae95": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_1821767673ed9a8d": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_ccd12fc26ea850d9": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_3f47a093b34c0a48": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_9e2866ee84fffdc2": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_c6ae28134fa10093": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_0b512033bbff7474": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_1cb655e34014ed81": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_ef1c1766ad5c966a": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_8996749cc5258a04": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_7fdddf160edf8410": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_60fbe62f4dda7e31": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_d598db44600c189f": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_5463c161a50fa098": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_00b922e5bb89463b": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_f5cda1adf1259c9f": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_b8984caf6ac65fe0": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_17638eeafddea769": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_d2ec3c48cea48b70": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_b5737b566ce4d2ea": {
+          "kind": "mutable-alias",
+          "bound": "may-write",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_4ae42f3300d0606f": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_96dc3217c9dff1d1": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_0add06daad74f979": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_c6697e7d5d017e57": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_a3e40edd09eeef3f": {
+          "kind": "mutable-alias",
+          "bound": "may-write",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_4025455a0643b8a0": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_40207d5b94d6bb78": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_a948a72dee7b7557": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_9779fa64fe68242d": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_7ee7239251dd885b": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_b843152e75cdc955": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_6abdc301b5f81de1": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_5fcca52a018fb160": {
+          "kind": "mutable-alias",
+          "bound": "may-write",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_03d15b39dd51c415": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_bbd191df11487417": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_f2808a45abfb0d72": {
+          "kind": "mutable-alias",
+          "bound": "may-write",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_37726b785292539d": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_51072be20f5eccef": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_943fc5b0539cd07a": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_6a7d3edd8e9d8cac": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_eb82b27b5bc70190": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_280fd779458f7617": {
+          "kind": "mutable-alias",
+          "bound": "may-write",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_c055f1bfed46c7f9": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_e13abc891cb2c44a": {
+          "kind": "mutable-alias",
+          "bound": "may-write",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_1ee84ef34c5602b6": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_c6c325abcb895af3": {
+          "kind": "mutable-alias",
+          "bound": "may-write",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_96dd6a3b236410da": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_eeb07f99341eee82": {
+          "kind": "mutable-alias",
+          "bound": "may-write",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_e1ee9244c2ee54f3": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_c3d9fb932cd003ae": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_4fb42cc4abfeaab3": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_4b1ed858c2563d58": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        }
+      }
+    },
+    {
+      "group": "events",
+      "repo": "asaskevich/EventBus",
+      "rev": "49d423059eefd67a7243331db83e16d347139b4a",
+      "cohort": "calibration",
+      "lang": "go",
+      "inputs": "cee5f718fd7094c972766ac9a3e45ebe9791c937742863156d602141bb678483",
+      "declarations": [
+        {
+          "address": [
+            "client.go",
+            19,
+            2,
+            "ClientArg.Args"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "Args",
+            "owner": "EventBus.ClientArg"
+          }
+        },
+        {
+          "address": [
+            "client.go",
+            20,
+            2,
+            "ClientArg.Topic"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Topic",
+            "owner": "EventBus.ClientArg"
+          }
+        },
+        {
+          "address": [
+            "client.go",
+            25,
+            2,
+            "Client.eventBus"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "eventBus",
+            "owner": "EventBus.Client"
+          }
+        },
+        {
+          "address": [
+            "client.go",
+            26,
+            2,
+            "Client.address"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "address",
+            "owner": "EventBus.Client"
+          }
+        },
+        {
+          "address": [
+            "client.go",
+            27,
+            2,
+            "Client.path"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "path",
+            "owner": "EventBus.Client"
+          }
+        },
+        {
+          "address": [
+            "client.go",
+            28,
+            2,
+            "Client.service"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "service",
+            "owner": "EventBus.Client"
+          }
+        },
+        {
+          "address": [
+            "client.go",
+            110,
+            2,
+            "ClientService.client"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "client",
+            "owner": "EventBus.ClientService"
+          }
+        },
+        {
+          "address": [
+            "client.go",
+            111,
+            2,
+            "ClientService.wg"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "wg",
+            "owner": "EventBus.ClientService"
+          }
+        },
+        {
+          "address": [
+            "client.go",
+            112,
+            2,
+            "ClientService.started"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "started",
+            "owner": "EventBus.ClientService"
+          }
+        },
+        {
+          "address": [
+            "event_bus.go",
+            38,
+            2,
+            "EventBus.handlers"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "handlers",
+            "owner": "EventBus.EventBus"
+          }
+        },
+        {
+          "address": [
+            "event_bus.go",
+            39,
+            2,
+            "EventBus.lock"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "lock",
+            "owner": "EventBus.EventBus"
+          }
+        },
+        {
+          "address": [
+            "event_bus.go",
+            40,
+            2,
+            "EventBus.wg"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "wg",
+            "owner": "EventBus.EventBus"
+          }
+        },
+        {
+          "address": [
+            "event_bus.go",
+            44,
+            2,
+            "eventHandler.callBack"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "callBack",
+            "owner": "EventBus.eventHandler"
+          }
+        },
+        {
+          "address": [
+            "event_bus.go",
+            45,
+            2,
+            "eventHandler.flagOnce"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "flagOnce",
+            "owner": "EventBus.eventHandler"
+          }
+        },
+        {
+          "address": [
+            "event_bus.go",
+            46,
+            2,
+            "eventHandler.async"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "async",
+            "owner": "EventBus.eventHandler"
+          }
+        },
+        {
+          "address": [
+            "event_bus.go",
+            47,
+            2,
+            "eventHandler.transactional"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "transactional",
+            "owner": "EventBus.eventHandler"
+          }
+        },
+        {
+          "address": [
+            "network_bus.go",
+            17,
+            2,
+            "NetworkBus.service"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "service",
+            "owner": "EventBus.NetworkBus"
+          }
+        },
+        {
+          "address": [
+            "network_bus.go",
+            18,
+            2,
+            "NetworkBus.sharedBus"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "sharedBus",
+            "owner": "EventBus.NetworkBus"
+          }
+        },
+        {
+          "address": [
+            "network_bus.go",
+            19,
+            2,
+            "NetworkBus.address"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "address",
+            "owner": "EventBus.NetworkBus"
+          }
+        },
+        {
+          "address": [
+            "network_bus.go",
+            20,
+            2,
+            "NetworkBus.path"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "path",
+            "owner": "EventBus.NetworkBus"
+          }
+        },
+        {
+          "address": [
+            "network_bus.go",
+            42,
+            2,
+            "NetworkBusService.wg"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "wg",
+            "owner": "EventBus.NetworkBusService"
+          }
+        },
+        {
+          "address": [
+            "network_bus.go",
+            43,
+            2,
+            "NetworkBusService.started"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "started",
+            "owner": "EventBus.NetworkBusService"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            29,
+            2,
+            "SubscribeArg.ClientAddr"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ClientAddr",
+            "owner": "EventBus.SubscribeArg"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            30,
+            2,
+            "SubscribeArg.ClientPath"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ClientPath",
+            "owner": "EventBus.SubscribeArg"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            31,
+            2,
+            "SubscribeArg.ServiceMethod"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ServiceMethod",
+            "owner": "EventBus.SubscribeArg"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            32,
+            2,
+            "SubscribeArg.SubscribeType"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "SubscribeType",
+            "owner": "EventBus.SubscribeArg"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            33,
+            2,
+            "SubscribeArg.Topic"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Topic",
+            "owner": "EventBus.SubscribeArg"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            38,
+            2,
+            "Server.eventBus"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "eventBus",
+            "owner": "EventBus.Server"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            39,
+            2,
+            "Server.address"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "address",
+            "owner": "EventBus.Server"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            40,
+            2,
+            "Server.path"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "path",
+            "owner": "EventBus.Server"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            41,
+            2,
+            "Server.subscribers"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "subscribers",
+            "owner": "EventBus.Server"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            42,
+            2,
+            "Server.service"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "service",
+            "owner": "EventBus.Server"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            124,
+            2,
+            "ServerService.server"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "server",
+            "owner": "EventBus.ServerService"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            125,
+            2,
+            "ServerService.wg"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "wg",
+            "owner": "EventBus.ServerService"
+          }
+        },
+        {
+          "address": [
+            "server.go",
+            126,
+            2,
+            "ServerService.started"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "started",
+            "owner": "EventBus.ServerService"
+          }
+        }
+      ],
+      "issues": {
+        "unc_e4ea798a314453f8": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_8b2f3e2711e24cee": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_43324da33d9637ef": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_951a74a611a23420": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_dc0f7262a84f52b0": {
+          "kind": "mutable-alias",
+          "bound": "may-write",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_c566285729eda410": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_6957004098fd8a73": {
+          "kind": "reflection",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_eff7e61fbdce29e7": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_0cb1eb2225b79662": {
+          "kind": "reflection",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_55e5203f020658ec": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_10cae64e44c14cd7": {
+          "kind": "reflection",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_5725715617f11d0b": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_258fec9d443b245d": {
+          "kind": "reflection",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_2cd7c0f5c214da0c": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_1b60e94677273517": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_8ae93d59265be69f": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_3990801dfe4636ad": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_bf58084df0790f37": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_4282eee6eace6aa3": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_abbb4f09d21cda46": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_63a86e4c2210103e": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_16c91303108a1380": {
+          "kind": "reflection",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_5ace9330ea9a5fff": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_cd82c7a96f3c0bc0": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_451d35431cf263d7": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_f377c7ec68ffe3f9": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_537fa7beae42f82d": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_f4defeeeb325e345": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_e60569bc522ff7ac": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_d75488d950a1fa37": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_da82000818f56d1c": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_3483a1817d112ca9": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_c682040953f92692": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_1a43e7f777d54aa3": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_70ecf15872352518": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_80873b9d839f6c2a": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_0296226e2fae1127": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_d916c261f1703f1f": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_c11d3dd098e70a29": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_a192abd00eaebe63": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_7849332c996928d5": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_f32e6ca2c68e37d5": {
+          "kind": "mutable-alias",
+          "bound": "may-write",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_c0c43d52bf713586": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_1d31be6861576d89": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_f7cc43de15f6adb6": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_b28d69302057028e": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_9d14bfb980ab558f": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_38b0c65320afc948": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_ae3c81508cddeb71": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_814378c601d0e7b8": {
+          "kind": "reflection",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_6b5c03ec4f22bdab": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        }
+      }
+    },
+    {
+      "group": "events",
+      "repo": "scottcorgan/tiny-emitter",
+      "rev": "a6026cc94da5d2d164104dd30586eee6bb4fb29c",
+      "cohort": "holdout",
+      "lang": "js",
+      "inputs": "1a7a7735f77ecdebdc6c9408f0c4c2717a4e840760a946e43ce520031460ae04",
+      "declarations": [],
+      "issues": {
+        "unc_12cc68f07481dc8d": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_2861bb15087350d5": {
+          "kind": "mutable-alias",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_abfdf3f9a7655ba1": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_305ebb3bdaf2772c": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_e0c2048785f206d8": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_ae124c52c466bd85": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_0576875870e1a4bc": {
+          "kind": "dynamic-key",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_e812fa58b06f17dd": {
+          "kind": "mutable-alias",
+          "bound": "may-call",
+          "subject": "call"
+        }
+      }
+    },
+    {
+      "group": "events",
+      "repo": "jfhbrook/pyee",
+      "rev": "5157de2a68591ebdd1629f1756a49f35ca3281ee",
+      "cohort": "holdout",
+      "lang": "py",
+      "inputs": "d2779aa9373aa736d5bc56a8b73222790647bc4fe6dfce4724e4baaf555159ae",
+      "declarations": [
+        {
+          "address": [
+            "pyee/base.py",
+            63,
+            9,
+            "EventEmitter._events"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_events",
+            "owner": "EventEmitter"
+          }
+        },
+        {
+          "address": [
+            "pyee/base.py",
+            67,
+            9,
+            "EventEmitter._lock"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_lock",
+            "owner": "EventEmitter"
+          }
+        }
+      ],
+      "issues": {
+        "unc_596ff79ded3643cd": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_27c0291af4b4ad93": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_30580b0ec66ba152": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_7517ad241a7ac71f": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_38650b56786ec75c": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_ed8642ccc751c249": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_63a3e06d959c5bc7": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_ca3a3df9be4d78a0": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_cfa74d7f60f56597": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_5bea511db79976d4": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_a76845a013f037e6": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_16841a8230afee75": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_e4ebe817b1d5ade7": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_e5046de9d87a986f": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_3a737dc6b83268f3": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_c3bea0631f18ef2f": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_b33056edd082e893": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_c4c5ba5561ebe4d1": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_a93f2adb2b40ece4": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_daf4c111fb5e1ad9": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_b3f70144e2543277": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_00751d2e7d2f575e": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_d09f521cb9421332": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_3128c33da48eb0e9": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_7772b26ab1096383": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_28a9e8ef97d7d4fb": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_a7eaddba16acf57f": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_a488cf116796a14b": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_434bef90497aa36c": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_a9432e15c6838f54": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        }
+      }
+    },
+    {
+      "group": "events",
+      "repo": "olebedev/emitter",
+      "rev": "349169dec2bac8be8f96cbc413f4c3813e979115",
+      "cohort": "holdout",
+      "lang": "go",
+      "inputs": "c354deb0613067b931a6d370855f62bd5fcecbf112d5fb1bfcd45ae32546c557",
+      "declarations": [
+        {
+          "address": [
+            "emitter.go",
+            72,
+            2,
+            "Emitter.Cap"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Cap",
+            "owner": "emitter.Emitter"
+          }
+        },
+        {
+          "address": [
+            "emitter.go",
+            73,
+            2,
+            "Emitter.mu"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "mu",
+            "owner": "emitter.Emitter"
+          }
+        },
+        {
+          "address": [
+            "emitter.go",
+            74,
+            2,
+            "Emitter.listeners"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "listeners",
+            "owner": "emitter.Emitter"
+          }
+        },
+        {
+          "address": [
+            "emitter.go",
+            75,
+            2,
+            "Emitter.isInit"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "isInit",
+            "owner": "emitter.Emitter"
+          }
+        },
+        {
+          "address": [
+            "emitter.go",
+            76,
+            2,
+            "Emitter.middlewares"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "middlewares",
+            "owner": "emitter.Emitter"
+          }
+        },
+        {
+          "address": [
+            "emitter.go",
+            87,
+            2,
+            "listener.ch"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ch",
+            "owner": "emitter.listener"
+          }
+        },
+        {
+          "address": [
+            "emitter.go",
+            88,
+            2,
+            "listener.middlewares"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "middlewares",
+            "owner": "emitter.listener"
+          }
+        },
+        {
+          "address": [
+            "event.go",
+            6,
+            2,
+            "Event.Topic"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Topic",
+            "owner": "emitter.Event"
+          }
+        },
+        {
+          "address": [
+            "event.go",
+            6,
+            9,
+            "Event.OriginalTopic"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "OriginalTopic",
+            "owner": "emitter.Event"
+          }
+        },
+        {
+          "address": [
+            "event.go",
+            7,
+            2,
+            "Event.Flags"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Flags",
+            "owner": "emitter.Event"
+          }
+        },
+        {
+          "address": [
+            "event.go",
+            8,
+            2,
+            "Event.Args"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "Args",
+            "owner": "emitter.Event"
+          }
+        },
+        {
+          "address": [
+            "group.go",
+            12,
+            2,
+            "Group.Cap"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Cap",
+            "owner": "emitter.Group"
+          }
+        },
+        {
+          "address": [
+            "group.go",
+            14,
+            2,
+            "Group.mu"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "mu",
+            "owner": "emitter.Group"
+          }
+        },
+        {
+          "address": [
+            "group.go",
+            15,
+            2,
+            "Group.listeners"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "listeners",
+            "owner": "emitter.Group"
+          }
+        },
+        {
+          "address": [
+            "group.go",
+            16,
+            2,
+            "Group.isInit"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "isInit",
+            "owner": "emitter.Group"
+          }
+        },
+        {
+          "address": [
+            "group.go",
+            18,
+            2,
+            "Group.stop"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "stop",
+            "owner": "emitter.Group"
+          }
+        },
+        {
+          "address": [
+            "group.go",
+            19,
+            2,
+            "Group.done"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "done",
+            "owner": "emitter.Group"
+          }
+        },
+        {
+          "address": [
+            "group.go",
+            21,
+            2,
+            "Group.cmu"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "cmu",
+            "owner": "emitter.Group"
+          }
+        },
+        {
+          "address": [
+            "group.go",
+            22,
+            2,
+            "Group.cases"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "cases",
+            "owner": "emitter.Group"
+          }
+        },
+        {
+          "address": [
+            "group.go",
+            24,
+            2,
+            "Group.lmu"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "lmu",
+            "owner": "emitter.Group"
+          }
+        },
+        {
+          "address": [
+            "group.go",
+            25,
+            2,
+            "Group.isListen"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "isListen",
+            "owner": "emitter.Group"
+          }
+        }
+      ],
+      "issues": {
+        "unc_20cb45f0b0362808": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_80e2694f896e7f83": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_fc5939d22c68a09a": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_3fc54839a12a3588": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_927e9f6bc58b5f13": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_0302e7e1eacfad1f": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_c594da34b9773ca8": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_68dbdf49e26defff": {
+          "kind": "mutable-alias",
+          "bound": "may-write",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_ee7217892b3ca099": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_384dced8884fe2a3": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_110e5c8b4b5bf360": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_bd9dca0cc8c157ee": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_a50d5db9f1dda604": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_b4cdcad72115551b": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_95924903cd1092bf": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_16b2e317ed38a7e2": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_de747c022cfbb4cd": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_f7fdbdf40e1b271f": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_9164361de0ed2ee7": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_8b428ddc48a569dd": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_1e098ac333509d44": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_48ea0b62b6a8b974": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_935abb1adcbe16ee": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_e45e73998e905282": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_d325d9b756f432fe": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_212bfb6206e7eb3a": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_c685a88acb1508e3": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_45abcdd30fb66bfe": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_4fe9fccf4a5bc143": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_888633f9df8b81b2": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_ae342b709fbfb297": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_4659110b7c312150": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_76679e1291b2e2f8": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_946d85cd29c35218": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_708f8c9170e3f14e": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_85d222366dc695e2": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_818c18ccd17619b3": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_b804e62aee0d9fce": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_bab75a09303c210c": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_183e2a30bb5275e9": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_df2d22ce8e708f5d": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_aacef253b48e91b3": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_83c311cda8d4717f": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_c6ce234af0cdc85a": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "receiver"
+        },
+        "unc_e93ae27bf1356783": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_92e2eec58f122f87": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_84d065a437e88dbd": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_76c0cd28991af1fc": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_7a9397156b24b2f1": {
+          "kind": "dynamic-key",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_908850458ba54cf4": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_24c8afeaa388bd25": {
+          "kind": "unmodeled-boundary",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_a9baa1603d6b7bf6": {
+          "kind": "mutable-alias",
+          "bound": "may-write",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_8aab8c80fd95d333": {
+          "kind": "mutable-alias",
+          "bound": "may-read",
+          "subject": "access",
+          "role": "receiver"
+        },
+        "unc_98eb7eb046174cd6": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        }
+      }
+    },
+    {
+      "group": "routes",
+      "repo": "expressjs/express",
+      "rev": "1faf228935aa0a13111f92c28ee795be64ce3f0f",
+      "cohort": "routes",
+      "lang": "js",
+      "inputs": "905a2c32ab5dae64c061319293ffb4e3772eb4d3aa529c7700b2f804eb500330",
+      "declarations": [],
+      "issues": {
+        "unc_1eaaf8789e6253c5": {
+          "kind": "mutable-alias",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_6344fc050366d5ee": {
+          "kind": "mutable-alias",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_080b8016759abf28": {
+          "kind": "mutable-alias",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_67c9d0db6ae010bb": {
+          "kind": "mutable-alias",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_72597afd19b41953": {
+          "kind": "mutable-alias",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_c9e5717ca6b17f92": {
+          "kind": "mutable-alias",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_81df52c7f979daa0": {
+          "kind": "mutable-alias",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_65ee6dd4674ea6c7": {
+          "kind": "mutable-alias",
+          "bound": "may-call",
+          "subject": "call"
+        }
+      }
+    },
+    {
+      "group": "routes",
+      "repo": "pallets/flask",
+      "rev": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+      "cohort": "routes",
+      "lang": "py",
+      "inputs": "003aa9a1d8d2e6edb747428dffe528b6297d54edcd3cd77fc6db2821670f9432",
+      "declarations": [],
+      "issues": {
+        "unc_9f1d028b6ef7f4e3": {
+          "kind": "framework-lifecycle",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_6a112916fa3f7570": {
+          "kind": "framework-lifecycle",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_76dced7c1ea4a49d": {
+          "kind": "framework-lifecycle",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_90d82fdc59f8244a": {
+          "kind": "framework-lifecycle",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_3c2ce8d724eeca3b": {
+          "kind": "framework-lifecycle",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_76749a7c8da7096b": {
+          "kind": "framework-lifecycle",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_7734f031dfe28b9d": {
+          "kind": "framework-lifecycle",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_4c87354259eb0563": {
+          "kind": "framework-lifecycle",
+          "bound": "may-call",
+          "subject": "call"
+        }
+      }
+    },
+    {
+      "group": "routes",
+      "repo": "go-chi/chi",
+      "rev": "9b9fb55def404397748a9fc7e044efe9db1d618e",
+      "cohort": "routes",
+      "lang": "go",
+      "inputs": "26f3071e2b366e9eeb3562294b0a47f45de333f3f18d3c610ea150504be42a79",
+      "declarations": [
+        {
+          "address": [
+            "_examples/rest/main.go",
+            292,
+            2,
+            "UserPayload.Role"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Role",
+            "owner": "main.UserPayload"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            322,
+            2,
+            "ArticleRequest.User"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "User",
+            "owner": "main.ArticleRequest"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            324,
+            2,
+            "ArticleRequest.ProtectedID"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ProtectedID",
+            "owner": "main.ArticleRequest"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            353,
+            2,
+            "ArticleResponse.User"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "User",
+            "owner": "main.ArticleResponse"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            357,
+            2,
+            "ArticleResponse.Elapsed"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Elapsed",
+            "owner": "main.ArticleResponse"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            402,
+            2,
+            "ErrResponse.Err"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Err",
+            "owner": "main.ErrResponse"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            403,
+            2,
+            "ErrResponse.HTTPStatusCode"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "HTTPStatusCode",
+            "owner": "main.ErrResponse"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            405,
+            2,
+            "ErrResponse.StatusText"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "StatusText",
+            "owner": "main.ErrResponse"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            406,
+            2,
+            "ErrResponse.AppCode"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "AppCode",
+            "owner": "main.ErrResponse"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            407,
+            2,
+            "ErrResponse.ErrorText"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ErrorText",
+            "owner": "main.ErrResponse"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            441,
+            2,
+            "User.ID"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ID",
+            "owner": "main.User"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            442,
+            2,
+            "User.Name"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Name",
+            "owner": "main.User"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            448,
+            2,
+            "Article.ID"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "ID",
+            "owner": "main.Article"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            449,
+            2,
+            "Article.UserID"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "UserID",
+            "owner": "main.Article"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            450,
+            2,
+            "Article.Title"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Title",
+            "owner": "main.Article"
+          }
+        },
+        {
+          "address": [
+            "_examples/rest/main.go",
+            451,
+            2,
+            "Article.Slug"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Slug",
+            "owner": "main.Article"
+          }
+        }
+      ],
+      "issues": {
+        "unc_643afc01460417af": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_2c9907436fe9784c": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_1a2cd9490f0728ac": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_9450eed157b4e8b3": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_6b738074a6c1519a": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_a226f65256efc4fa": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_b2c480455433747b": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_70625ad696377ee6": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        },
+        "unc_48924091c97dc07a": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        }
+      }
+    },
+    {
+      "group": "delegates",
+      "repo": "ramda/ramda",
+      "rev": "980b3bf7712adb8ad8b5d9b2c6aca525cb3cf143",
+      "cohort": "delegation",
+      "lang": "js",
+      "inputs": "aed9606619c7ca4b6d2bc33462d4552136f34f2d9ebfe801ee60d7e85d71e711",
+      "declarations": [],
+      "issues": {
+        "unc_4a8beff4fbc8a95c": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_26be1292829beebc": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_3f2f8c6572100613": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_eb7298fd9a52d994": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_91c6c9e8e20b3f67": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        }
+      }
+    },
+    {
+      "group": "delegates",
+      "repo": "pallets/click",
+      "rev": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+      "cohort": "delegation",
+      "lang": "py",
+      "inputs": "eb7ca5b832d01cda27c87b8113d5d7487f96ee75bbc498f595dcfc147e8858c4",
+      "declarations": [
+        {
+          "address": [
+            "src/click/_compat.py",
+            98,
+            9,
+            "_FixupStream._stream"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_stream",
+            "owner": "_FixupStream"
+          }
+        },
+        {
+          "address": [
+            "src/click/_compat.py",
+            99,
+            9,
+            "_FixupStream._force_readable"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_force_readable",
+            "owner": "_FixupStream"
+          }
+        },
+        {
+          "address": [
+            "src/click/_compat.py",
+            100,
+            9,
+            "_FixupStream._force_writable"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_force_writable",
+            "owner": "_FixupStream"
+          }
+        },
+        {
+          "address": [
+            "src/click/_compat.py",
+            454,
+            9,
+            "_AtomicFile._f"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_f",
+            "owner": "_AtomicFile"
+          }
+        },
+        {
+          "address": [
+            "src/click/_compat.py",
+            455,
+            9,
+            "_AtomicFile._tmp_filename"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_tmp_filename",
+            "owner": "_AtomicFile"
+          }
+        },
+        {
+          "address": [
+            "src/click/_compat.py",
+            456,
+            9,
+            "_AtomicFile._real_filename"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_real_filename",
+            "owner": "_AtomicFile"
+          }
+        },
+        {
+          "address": [
+            "src/click/_compat.py",
+            457,
+            9,
+            "_AtomicFile.closed"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "closed",
+            "owner": "_AtomicFile"
+          }
+        }
+      ],
+      "issues": {
+        "unc_0d677326275c18c7": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_29ba9da2c4a143bc": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_4ffee5addd00c39d": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        }
+      }
+    },
+    {
+      "group": "delegates",
+      "repo": "samber/lo",
+      "rev": "5c8d84b205a85791cf908cc836673a79f3d17175",
+      "cohort": "delegation",
+      "lang": "go",
+      "inputs": "48ccdcf0b2fc6f74391941cc87a3a619d2c9d2d9193d66b886fe5eb0f351f629",
+      "declarations": [
+        {
+          "address": [
+            "types.go",
+            5,
+            2,
+            "Entry.Key"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Key",
+            "owner": "lo.Entry"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            6,
+            2,
+            "Entry.Value"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Value",
+            "owner": "lo.Entry"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            11,
+            2,
+            "Tuple2.A"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "A",
+            "owner": "lo.Tuple2"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            12,
+            2,
+            "Tuple2.B"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "B",
+            "owner": "lo.Tuple2"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            22,
+            2,
+            "Tuple3.A"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "A",
+            "owner": "lo.Tuple3"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            23,
+            2,
+            "Tuple3.B"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "B",
+            "owner": "lo.Tuple3"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            24,
+            2,
+            "Tuple3.C"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "C",
+            "owner": "lo.Tuple3"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            34,
+            2,
+            "Tuple4.A"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "A",
+            "owner": "lo.Tuple4"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            35,
+            2,
+            "Tuple4.B"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "B",
+            "owner": "lo.Tuple4"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            36,
+            2,
+            "Tuple4.C"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "C",
+            "owner": "lo.Tuple4"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            37,
+            2,
+            "Tuple4.D"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "D",
+            "owner": "lo.Tuple4"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            47,
+            2,
+            "Tuple5.A"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "A",
+            "owner": "lo.Tuple5"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            48,
+            2,
+            "Tuple5.B"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "B",
+            "owner": "lo.Tuple5"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            49,
+            2,
+            "Tuple5.C"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "C",
+            "owner": "lo.Tuple5"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            50,
+            2,
+            "Tuple5.D"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "D",
+            "owner": "lo.Tuple5"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            51,
+            2,
+            "Tuple5.E"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "E",
+            "owner": "lo.Tuple5"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            61,
+            2,
+            "Tuple6.A"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "A",
+            "owner": "lo.Tuple6"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            62,
+            2,
+            "Tuple6.B"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "B",
+            "owner": "lo.Tuple6"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            63,
+            2,
+            "Tuple6.C"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "C",
+            "owner": "lo.Tuple6"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            64,
+            2,
+            "Tuple6.D"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "D",
+            "owner": "lo.Tuple6"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            65,
+            2,
+            "Tuple6.E"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "E",
+            "owner": "lo.Tuple6"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            66,
+            2,
+            "Tuple6.F"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "F",
+            "owner": "lo.Tuple6"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            76,
+            2,
+            "Tuple7.A"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "A",
+            "owner": "lo.Tuple7"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            77,
+            2,
+            "Tuple7.B"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "B",
+            "owner": "lo.Tuple7"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            78,
+            2,
+            "Tuple7.C"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "C",
+            "owner": "lo.Tuple7"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            79,
+            2,
+            "Tuple7.D"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "D",
+            "owner": "lo.Tuple7"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            80,
+            2,
+            "Tuple7.E"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "E",
+            "owner": "lo.Tuple7"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            81,
+            2,
+            "Tuple7.F"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "F",
+            "owner": "lo.Tuple7"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            82,
+            2,
+            "Tuple7.G"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "G",
+            "owner": "lo.Tuple7"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            92,
+            2,
+            "Tuple8.A"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "A",
+            "owner": "lo.Tuple8"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            93,
+            2,
+            "Tuple8.B"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "B",
+            "owner": "lo.Tuple8"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            94,
+            2,
+            "Tuple8.C"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "C",
+            "owner": "lo.Tuple8"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            95,
+            2,
+            "Tuple8.D"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "D",
+            "owner": "lo.Tuple8"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            96,
+            2,
+            "Tuple8.E"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "E",
+            "owner": "lo.Tuple8"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            97,
+            2,
+            "Tuple8.F"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "F",
+            "owner": "lo.Tuple8"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            98,
+            2,
+            "Tuple8.G"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "G",
+            "owner": "lo.Tuple8"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            99,
+            2,
+            "Tuple8.H"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "H",
+            "owner": "lo.Tuple8"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            109,
+            2,
+            "Tuple9.A"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "A",
+            "owner": "lo.Tuple9"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            110,
+            2,
+            "Tuple9.B"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "B",
+            "owner": "lo.Tuple9"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            111,
+            2,
+            "Tuple9.C"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "C",
+            "owner": "lo.Tuple9"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            112,
+            2,
+            "Tuple9.D"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "D",
+            "owner": "lo.Tuple9"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            113,
+            2,
+            "Tuple9.E"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "E",
+            "owner": "lo.Tuple9"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            114,
+            2,
+            "Tuple9.F"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "F",
+            "owner": "lo.Tuple9"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            115,
+            2,
+            "Tuple9.G"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "G",
+            "owner": "lo.Tuple9"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            116,
+            2,
+            "Tuple9.H"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "H",
+            "owner": "lo.Tuple9"
+          }
+        },
+        {
+          "address": [
+            "types.go",
+            117,
+            2,
+            "Tuple9.I"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "I",
+            "owner": "lo.Tuple9"
+          }
+        }
+      ],
+      "issues": {
+        "unc_7bdf6ab09b79a64d": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_5e8a78a0bde52735": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_58f2e7e65f7ed635": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_054df2f2a0958ec5": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_784ac81b473c5d93": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_e9cc0598549c7194": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_a7219301516426d3": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_597675f8744ededd": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        }
+      }
+    },
+    {
+      "group": "delegates",
+      "repo": "caolan/async",
+      "rev": "85fb18f3d319d14d893ec24648929ff0eb908768",
+      "cohort": "delegation-extra",
+      "lang": "js",
+      "inputs": "11f9a2a531298715d1830926651cf36e2e024057b2182518091b2e2d21d48608",
+      "declarations": [],
+      "issues": {
+        "unc_7da9ac01f2d0464b": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        },
+        "unc_2aea42234300b37b": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        }
+      }
+    },
+    {
+      "group": "delegates",
+      "repo": "pallets/jinja",
+      "rev": "15206881c006c79667fe5154fe80c01c65410679",
+      "cohort": "delegation-extra",
+      "lang": "py",
+      "inputs": "6ad7c1acdcff34aef8edd1206837235180fb64a055a5bbe4d0eac2c10dbd31b8",
+      "declarations": [
+        {
+          "address": [
+            "src/jinja2/async_utils.py",
+            75,
+            9,
+            "_IteratorToAsyncIterator._iterator"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_iterator",
+            "owner": "_IteratorToAsyncIterator"
+          }
+        },
+        {
+          "address": [
+            "src/jinja2/utils.py",
+            440,
+            9,
+            "LRUCache.capacity"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "capacity",
+            "owner": "LRUCache"
+          }
+        },
+        {
+          "address": [
+            "src/jinja2/utils.py",
+            441,
+            9,
+            "LRUCache._mapping"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "_mapping",
+            "owner": "LRUCache"
+          }
+        },
+        {
+          "address": [
+            "src/jinja2/utils.py",
+            442,
+            9,
+            "LRUCache._queue"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "_queue",
+            "owner": "LRUCache"
+          }
+        },
+        {
+          "address": [
+            "src/jinja2/utils.py",
+            706,
+            9,
+            "Cycler.items"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "items",
+            "owner": "Cycler"
+          }
+        },
+        {
+          "address": [
+            "src/jinja2/utils.py",
+            707,
+            9,
+            "Cycler.pos"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "pos",
+            "owner": "Cycler"
+          }
+        },
+        {
+          "address": [
+            "src/jinja2/utils.py",
+            735,
+            9,
+            "Joiner.sep"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "sep",
+            "owner": "Joiner"
+          }
+        },
+        {
+          "address": [
+            "src/jinja2/utils.py",
+            736,
+            9,
+            "Joiner.used"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "used",
+            "owner": "Joiner"
+          }
+        }
+      ],
+      "issues": {
+        "unc_4ecfe46f1c67f0a6": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call",
+          "role": "invoke"
+        }
+      }
+    },
+    {
+      "group": "delegates",
+      "repo": "python-attrs/attrs",
+      "rev": "3dca08ce5bbe673d7df25f44f3dda92505d1043d",
+      "cohort": "delegation-extra",
+      "lang": "py",
+      "inputs": "e80601d579fe25d999276bdc09bd62e5f73f77ff7c1f31bca74e566dc0d63592",
+      "declarations": [],
+      "issues": {
+        "unc_250b252217742502": {
+          "kind": "dynamic-dispatch",
+          "bound": "may-call",
+          "subject": "call"
+        }
+      }
+    },
+    {
+      "group": "resources",
+      "repo": "msiemens/tinydb",
+      "rev": "10644a0e07ad180c5b756aba272ee6b0dbd12df8",
+      "cohort": "resources",
+      "lang": "py",
+      "inputs": "c896d31f482ce5e908bfe40711a4b89c04bf0828f591791852e6dac8e18699d9",
+      "declarations": [
+        {
+          "address": [
+            "tinydb/storages.py",
+            101,
+            9,
+            "JSONStorage._mode"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_mode",
+            "owner": "JSONStorage"
+          }
+        },
+        {
+          "address": [
+            "tinydb/storages.py",
+            102,
+            9,
+            "JSONStorage.kwargs"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "kwargs",
+            "owner": "JSONStorage"
+          }
+        },
+        {
+          "address": [
+            "tinydb/storages.py",
+            116,
+            9,
+            "JSONStorage._handle"
+          ],
+          "slot": {
+            "kind": "file",
+            "member": "_handle",
+            "owner": "JSONStorage"
+          }
+        },
+        {
+          "address": [
+            "tinydb/storages.py",
+            171,
+            9,
+            "MemoryStorage.memory"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "memory",
+            "owner": "MemoryStorage"
+          }
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "typicode/lowdb",
+      "rev": "31458f3173f133d153afc5a8dfb5a76eaa1c7b66",
+      "cohort": "resources",
+      "lang": "ts",
+      "inputs": "d5cfd0219a993e35478298081c1a1bba2ce45bdf9bc1d8f9e337c8f4adffa09a",
+      "declarations": [
+        {
+          "address": [
+            "src/adapters/Memory.ts",
+            4,
+            3,
+            "Memory.private:data"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:data",
+            "owner": "Memory"
+          }
+        },
+        {
+          "address": [
+            "src/adapters/Memory.ts",
+            17,
+            3,
+            "MemorySync.private:data"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:data",
+            "owner": "MemorySync"
+          }
+        },
+        {
+          "address": [
+            "src/adapters/node/DataFile.ts",
+            7,
+            3,
+            "DataFile.private:adapter"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:adapter",
+            "owner": "DataFile"
+          }
+        },
+        {
+          "address": [
+            "src/adapters/node/DataFile.ts",
+            8,
+            3,
+            "DataFile.private:parse"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:parse",
+            "owner": "DataFile"
+          }
+        },
+        {
+          "address": [
+            "src/adapters/node/DataFile.ts",
+            9,
+            3,
+            "DataFile.private:stringify"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:stringify",
+            "owner": "DataFile"
+          }
+        },
+        {
+          "address": [
+            "src/adapters/node/DataFile.ts",
+            41,
+            3,
+            "DataFileSync.private:adapter"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:adapter",
+            "owner": "DataFileSync"
+          }
+        },
+        {
+          "address": [
+            "src/adapters/node/DataFile.ts",
+            42,
+            3,
+            "DataFileSync.private:parse"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:parse",
+            "owner": "DataFileSync"
+          }
+        },
+        {
+          "address": [
+            "src/adapters/node/DataFile.ts",
+            43,
+            3,
+            "DataFileSync.private:stringify"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:stringify",
+            "owner": "DataFileSync"
+          }
+        },
+        {
+          "address": [
+            "src/adapters/node/TextFile.ts",
+            10,
+            3,
+            "TextFile.private:filename"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:filename",
+            "owner": "TextFile"
+          }
+        },
+        {
+          "address": [
+            "src/adapters/node/TextFile.ts",
+            11,
+            3,
+            "TextFile.private:writer"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:writer",
+            "owner": "TextFile"
+          }
+        },
+        {
+          "address": [
+            "src/adapters/node/TextFile.ts",
+            39,
+            3,
+            "TextFileSync.private:tempFilename"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:tempFilename",
+            "owner": "TextFileSync"
+          }
+        },
+        {
+          "address": [
+            "src/adapters/node/TextFile.ts",
+            40,
+            3,
+            "TextFileSync.private:filename"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:filename",
+            "owner": "TextFileSync"
+          }
+        },
+        {
+          "address": [
+            "src/core/Low.ts",
+            17,
+            3,
+            "Low.adapter"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "adapter",
+            "owner": "Low"
+          }
+        },
+        {
+          "address": [
+            "src/core/Low.ts",
+            18,
+            3,
+            "Low.data"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "data",
+            "owner": "Low"
+          }
+        },
+        {
+          "address": [
+            "src/core/Low.ts",
+            42,
+            3,
+            "LowSync.adapter"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "adapter",
+            "owner": "LowSync"
+          }
+        },
+        {
+          "address": [
+            "src/core/Low.ts",
+            43,
+            3,
+            "LowSync.data"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "data",
+            "owner": "LowSync"
+          }
+        },
+        {
+          "address": [
+            "src/adapters/node/TextFile.ts",
+            10,
+            3,
+            "TextFile.private:filename::file"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:filename",
+            "owner": "TextFile"
+          },
+          "location": "file"
+        },
+        {
+          "address": [
+            "src/adapters/node/TextFile.ts",
+            39,
+            3,
+            "TextFileSync.private:tempFilename::file"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:tempFilename",
+            "owner": "TextFileSync"
+          },
+          "location": "file"
+        },
+        {
+          "address": [
+            "src/adapters/node/TextFile.ts",
+            40,
+            3,
+            "TextFileSync.private:filename::file"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:filename",
+            "owner": "TextFileSync"
+          },
+          "location": "file"
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "peterbourgon/diskv",
+      "rev": "2566386005f64f58f34e1ff32907800a64537e6a",
+      "cohort": "resources",
+      "lang": "go",
+      "inputs": "13137788b677b016885a33e1524aba317366a422c5233b3c3b81e978be0aa5d2",
+      "declarations": [
+        {
+          "address": [
+            "compression.go",
+            54,
+            2,
+            "genericCompression.wf"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "wf",
+            "owner": "diskv.genericCompression"
+          }
+        },
+        {
+          "address": [
+            "compression.go",
+            55,
+            2,
+            "genericCompression.rf"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "rf",
+            "owner": "diskv.genericCompression"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            29,
+            2,
+            "PathKey.Path"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "Path",
+            "owner": "diskv.PathKey"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            30,
+            2,
+            "PathKey.FileName"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "FileName",
+            "owner": "diskv.PathKey"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            31,
+            2,
+            "PathKey.originalKey"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "originalKey",
+            "owner": "diskv.PathKey"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            72,
+            2,
+            "Options.BasePath"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "BasePath",
+            "owner": "diskv.Options"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            73,
+            2,
+            "Options.Transform"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Transform",
+            "owner": "diskv.Options"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            74,
+            2,
+            "Options.AdvancedTransform"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "AdvancedTransform",
+            "owner": "diskv.Options"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            75,
+            2,
+            "Options.InverseTransform"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "InverseTransform",
+            "owner": "diskv.Options"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            76,
+            2,
+            "Options.CacheSizeMax"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "CacheSizeMax",
+            "owner": "diskv.Options"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            77,
+            2,
+            "Options.PathPerm"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "PathPerm",
+            "owner": "diskv.Options"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            78,
+            2,
+            "Options.FilePerm"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "FilePerm",
+            "owner": "diskv.Options"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            84,
+            2,
+            "Options.TempDir"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "TempDir",
+            "owner": "diskv.Options"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            86,
+            2,
+            "Options.Index"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Index",
+            "owner": "diskv.Options"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            87,
+            2,
+            "Options.IndexLess"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "IndexLess",
+            "owner": "diskv.Options"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            89,
+            2,
+            "Options.Compression"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Compression",
+            "owner": "diskv.Options"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            95,
+            2,
+            "Diskv.Options"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "Options",
+            "owner": "diskv.Diskv"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            96,
+            2,
+            "Diskv.mu"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "mu",
+            "owner": "diskv.Diskv"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            97,
+            2,
+            "Diskv.cache"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "cache",
+            "owner": "diskv.Diskv"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            98,
+            2,
+            "Diskv.cacheSize"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "cacheSize",
+            "owner": "diskv.Diskv"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            430,
+            2,
+            "closingReader.rc"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "rc",
+            "owner": "diskv.closingReader"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            446,
+            2,
+            "siphon.f"
+          ],
+          "slot": {
+            "kind": "file",
+            "member": "f",
+            "owner": "diskv.siphon"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            447,
+            2,
+            "siphon.d"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "d",
+            "owner": "diskv.siphon"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            448,
+            2,
+            "siphon.key"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "key",
+            "owner": "diskv.siphon"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            449,
+            2,
+            "siphon.buf"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "buf",
+            "owner": "diskv.siphon"
+          }
+        },
+        {
+          "address": [
+            "index.go",
+            24,
+            2,
+            "btreeString.s"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "s",
+            "owner": "diskv.btreeString"
+          }
+        },
+        {
+          "address": [
+            "index.go",
+            25,
+            2,
+            "btreeString.l"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "l",
+            "owner": "diskv.btreeString"
+          }
+        },
+        {
+          "address": [
+            "diskv.go",
+            72,
+            2,
+            "Options.BasePath::directory"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "BasePath",
+            "owner": "diskv.Options"
+          },
+          "location": "directory"
+        },
+        {
+          "address": [
+            "diskv.go",
+            84,
+            2,
+            "Options.TempDir::directory"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "TempDir",
+            "owner": "diskv.Options"
+          },
+          "location": "directory"
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "tkem/cachetools",
+      "rev": "ca7508fd56103a1b6d6f17c8e93e36c60b44ca25",
+      "cohort": "resources",
+      "lang": "py",
+      "inputs": "4e85fcaca8762b759433693470a0479be0fc570f0387925002c2aa2662915cc2",
+      "declarations": [
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            52,
+            9,
+            "Cache.__data"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "__data",
+            "owner": "Cache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            53,
+            9,
+            "Cache.__currsize"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "__currsize",
+            "owner": "Cache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            54,
+            9,
+            "Cache.__maxsize"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "__maxsize",
+            "owner": "Cache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            147,
+            9,
+            "FIFOCache.__order"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "__order",
+            "owner": "FIFOCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            190,
+            9,
+            "LFUCache.__links"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "__links",
+            "owner": "LFUCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            252,
+            9,
+            "LRUCache.__order"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "__order",
+            "owner": "LRUCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            290,
+            9,
+            "RRCache.__choice"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "__choice",
+            "owner": "RRCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            291,
+            9,
+            "RRCache.__index"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "__index",
+            "owner": "RRCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            292,
+            9,
+            "RRCache.__keys"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "__keys",
+            "owner": "RRCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            357,
+            9,
+            "_TimedCache.__timer"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "__timer",
+            "owner": "_TimedCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            421,
+            9,
+            "TTLCache.__links"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "__links",
+            "owner": "TTLCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            422,
+            9,
+            "TTLCache.__ttl"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "__ttl",
+            "owner": "TTLCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            550,
+            9,
+            "TLRUCache.__items"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "__items",
+            "owner": "TLRUCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            551,
+            9,
+            "TLRUCache.__order"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "__order",
+            "owner": "TLRUCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachetools/__init__.py",
+            552,
+            9,
+            "TLRUCache.__ttu"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "__ttu",
+            "owner": "TLRUCache"
+          }
+        }
+      ],
+      "issues": {}
+    }
+  ]
+}

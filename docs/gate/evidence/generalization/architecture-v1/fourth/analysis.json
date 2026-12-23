@@ -1,0 +1,484 @@
+{
+  "version": 1,
+  "protocolDigest": "1eb5e53fbb49bd3e9d7b2c48b7f1f542aa0ad44589bfcf776d815a30fd172e0f",
+  "rows": [
+    {
+      "index": 0,
+      "group": "resources",
+      "repo": "microsoft/tsyringe",
+      "rev": "78222334f49265ea2874fac2c73284345c1124d9",
+      "inputs": "f82c64e9538bd3169aacb7bf7a6a5e4df0278072c2f143174743de2fda35e921",
+      "id": "unc_b2d7460bbca92a48",
+      "sites": [
+        1
+      ],
+      "bound": "may-read",
+      "contextDigest": "fcf4d2bc029a0a944422afbf4a683bde57d767937321de51d6e71737de3b0d27",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "status": "abstained"
+    },
+    {
+      "index": 1,
+      "group": "resources",
+      "repo": "microsoft/tsyringe",
+      "rev": "78222334f49265ea2874fac2c73284345c1124d9",
+      "inputs": "f82c64e9538bd3169aacb7bf7a6a5e4df0278072c2f143174743de2fda35e921",
+      "id": "unc_3b5adada27e17e6a",
+      "sites": [
+        9
+      ],
+      "bound": "may-write",
+      "contextDigest": "21cd283256fb6210629cc94e190520522aa5a0c895e6e5fae4664c2f357606bc",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "status": "abstained"
+    },
+    {
+      "index": 2,
+      "group": "resources",
+      "repo": "jstedfast/MimeKit",
+      "rev": "2d2ae2cc1a1ea37af8b97fe552e61b29385e85ec",
+      "inputs": "b2bd0e97d8a53f05f18d90c48719fe8e329a2d2f179fdb67cb8283c693c7ab10",
+      "id": "unc_069614233de84ac1",
+      "sites": [
+        11
+      ],
+      "bound": "may-read",
+      "contextDigest": "7ee166b250cf4dcd20cf38365dc536532bc225d16a171b89633f3dcf4b241a7f",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "status": "abstained"
+    },
+    {
+      "index": 3,
+      "group": "resources",
+      "repo": "jstedfast/MimeKit",
+      "rev": "2d2ae2cc1a1ea37af8b97fe552e61b29385e85ec",
+      "inputs": "b2bd0e97d8a53f05f18d90c48719fe8e329a2d2f179fdb67cb8283c693c7ab10",
+      "id": "unc_33504dc8a28ed87b",
+      "sites": [
+        20
+      ],
+      "bound": "may-write",
+      "contextDigest": "5115e40518bfa2851d9cd9dfbc408dd11d7e712179bd31d7644b7728ca8afd0c",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "MimeKit/AttachmentCollection.cs",
+            52,
+            29,
+            "AttachmentCollection.attachments"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "MimeKit/AttachmentCollection.cs",
+            52,
+            29,
+            "AttachmentCollection.attachments"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "MimeKit/AttachmentCollection.cs",
+            52,
+            29,
+            "AttachmentCollection.attachments"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 4,
+      "group": "resources",
+      "repo": "pytransitions/transitions",
+      "rev": "bd42b38f3627e6bca7274fb4d9af2e105f75da7c",
+      "inputs": "39ea5120594237a7e83e4b44ab9e431e2d288cacdd683e1ad858d62c57996508",
+      "id": "unc_d3b2c4e6b6be3e4a",
+      "sites": [
+        2
+      ],
+      "bound": "may-read",
+      "contextDigest": "259e4daef2e4b42f7ca1c52f1896be6f55ea9e2d68a3c95fc8717a31bbbdb5d6",
+      "proposer": {
+        "effect": "read",
+        "targets": [
+          [
+            "transitions/core.py",
+            574,
+            9,
+            "Machine._transition_queue"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "read",
+        "targets": [
+          [
+            "transitions/core.py",
+            574,
+            9,
+            "Machine._transition_queue"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "read",
+        "targets": [
+          [
+            "transitions/core.py",
+            574,
+            9,
+            "Machine._transition_queue"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 5,
+      "group": "resources",
+      "repo": "pytransitions/transitions",
+      "rev": "bd42b38f3627e6bca7274fb4d9af2e105f75da7c",
+      "inputs": "39ea5120594237a7e83e4b44ab9e431e2d288cacdd683e1ad858d62c57996508",
+      "id": "unc_ae64c29bde6b043c",
+      "sites": [
+        10
+      ],
+      "bound": "may-write",
+      "contextDigest": "b95bf11776f423ce0c34c3477dc1d9fa80c83341045e714546f84c31b01742a6",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "transitions/core.py",
+            576,
+            9,
+            "Machine._after_state_change"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "transitions/core.py",
+            576,
+            9,
+            "Machine._after_state_change"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "transitions/core.py",
+            576,
+            9,
+            "Machine._after_state_change"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 6,
+      "group": "resources",
+      "repo": "yjs/yjs",
+      "rev": "6c154e68415d3c8d4bd73f70e9d559c2d3cc11b5",
+      "inputs": "67965ad2d8ff4f5c852dec40a134d70f68955a151512c007c108b3529c9978f9",
+      "id": "unc_c4596895f99d3575",
+      "sites": [
+        3
+      ],
+      "bound": "may-read",
+      "contextDigest": "f1b4cb1f808be76efeb8f26324f3eb3b99841f22af7bf258d0076fc2bff99f83",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "status": "abstained"
+    },
+    {
+      "index": 7,
+      "group": "resources",
+      "repo": "yjs/yjs",
+      "rev": "6c154e68415d3c8d4bd73f70e9d559c2d3cc11b5",
+      "inputs": "67965ad2d8ff4f5c852dec40a134d70f68955a151512c007c108b3529c9978f9",
+      "id": "unc_a2130e18cce7bf3b",
+      "sites": [
+        6
+      ],
+      "bound": "may-write",
+      "contextDigest": "ba6368f3fbb5884e33193e9c7add169e2c4899e1db77b95e27c6bddc9677fcda",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "src/utils/Doc.js",
+            217,
+            11,
+            "toJSON@1.doc"
+          ]
+        ],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "src/utils/Doc.js",
+            217,
+            11,
+            "toJSON@1.doc"
+          ]
+        ],
+        "complete": false
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "src/utils/Doc.js",
+            217,
+            11,
+            "toJSON@1.doc"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 8,
+      "group": "resources",
+      "repo": "prometheus/client_golang",
+      "rev": "07a649b587de471c21cbd692ed2a9164a445ff9f",
+      "inputs": "728bee21390f4eaee36f3699ed20f93fd106853603def4c83dcd041278b5c283",
+      "id": "unc_b5fc21f8396bad0b",
+      "sites": [
+        6
+      ],
+      "bound": "may-read",
+      "contextDigest": "330561a2859a932dede1cee70e894532d20b310dc66087d560737057af39de3a",
+      "proposer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "unknown",
+        "targets": [],
+        "complete": false
+      },
+      "status": "abstained"
+    },
+    {
+      "index": 9,
+      "group": "resources",
+      "repo": "prometheus/client_golang",
+      "rev": "07a649b587de471c21cbd692ed2a9164a445ff9f",
+      "inputs": "728bee21390f4eaee36f3699ed20f93fd106853603def4c83dcd041278b5c283",
+      "id": "unc_868052af17b447cc",
+      "sites": [
+        2
+      ],
+      "bound": "may-write",
+      "contextDigest": "3a373ee6eab0948a001f5d0ee807430d65ec22c690ce4ffa3c7146630835c586",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "prometheus/registry.go",
+            343,
+            2,
+            "Registry.uncheckedCollectors"
+          ]
+        ],
+        "complete": true
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "prometheus/registry.go",
+            343,
+            2,
+            "Registry.uncheckedCollectors"
+          ]
+        ],
+        "complete": true
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "prometheus/registry.go",
+            343,
+            2,
+            "Registry.uncheckedCollectors"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 10,
+      "group": "resources",
+      "repo": "junit-team/junit4",
+      "rev": "890f3c972647de378f25e7271d8fbbd9d3456b79",
+      "inputs": "f2cbd5d867c05ffd6405ec1e03b5052160eeda011dddbd23c16e8c6a06c0041e",
+      "id": "unc_3f9587ce16cf665b",
+      "sites": [
+        7
+      ],
+      "bound": "may-read",
+      "contextDigest": "765e2df24309a4be6cce26f5dea20088d83d32be11cea318e5dbcd30f2848fe9",
+      "proposer": {
+        "effect": "read",
+        "targets": [
+          [
+            "src/main/java/org/junit/rules/TemporaryFolder.java",
+            48,
+            18,
+            "TemporaryFolder.folder::directory"
+          ]
+        ],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "read",
+        "targets": [
+          [
+            "src/main/java/org/junit/rules/TemporaryFolder.java",
+            48,
+            18,
+            "TemporaryFolder.folder::directory"
+          ]
+        ],
+        "complete": false
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "read",
+        "targets": [
+          [
+            "src/main/java/org/junit/rules/TemporaryFolder.java",
+            48,
+            18,
+            "TemporaryFolder.folder::directory"
+          ]
+        ],
+        "complete": false
+      }
+    },
+    {
+      "index": 11,
+      "group": "resources",
+      "repo": "junit-team/junit4",
+      "rev": "890f3c972647de378f25e7271d8fbbd9d3456b79",
+      "inputs": "f2cbd5d867c05ffd6405ec1e03b5052160eeda011dddbd23c16e8c6a06c0041e",
+      "id": "unc_7cf9f38b8eb5b8db",
+      "sites": [
+        7
+      ],
+      "bound": "may-write",
+      "contextDigest": "fe0dd3a6483a6c1350f88b8decd1e93cc34395483f7777e757fc3cdc99c1a6a9",
+      "proposer": {
+        "effect": "write",
+        "targets": [
+          [
+            "src/main/java/org/junit/rules/TemporaryFolder.java",
+            48,
+            18,
+            "TemporaryFolder.folder::directory"
+          ]
+        ],
+        "complete": false
+      },
+      "reviewer": {
+        "effect": "write",
+        "targets": [
+          [
+            "src/main/java/org/junit/rules/TemporaryFolder.java",
+            48,
+            18,
+            "TemporaryFolder.folder::directory"
+          ]
+        ],
+        "complete": false
+      },
+      "status": "partial",
+      "draft": {
+        "kind": "write",
+        "targets": [
+          [
+            "src/main/java/org/junit/rules/TemporaryFolder.java",
+            48,
+            18,
+            "TemporaryFolder.folder::directory"
+          ]
+        ],
+        "complete": false
+      }
+    }
+  ],
+  "dryRun": true,
+  "audit": {
+    "dryRun": true,
+    "reviewed": 12,
+    "pending": 12,
+    "admitted": 0
+  },
+  "answersSha256": "4f069826550a89824a07e357b2f05edc140f586c1cdaa21e936d624d4087e875"
+}

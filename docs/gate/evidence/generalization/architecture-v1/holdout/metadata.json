@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "predictions": "f91c610c2bf3dd4e1a3e0e63172eb7795a11337a3fae19fb6c864b4753634e03",
+  "projects": [
+    {
+      "group": "resources",
+      "repo": "hashicorp/golang-lru",
+      "rev": "2bb29091a6c341aba625d23fea354c4fbaef5d6f",
+      "cohort": "release",
+      "lang": "go",
+      "inputs": "4a5417691872845ee79a5c7cd6ccc4320978528c99b447e0807ce9114b314916",
+      "declarations": [
+        {
+          "address": [
+            "simplelru/lru.go",
+            17,
+            2,
+            "LRU.size"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "size",
+            "owner": "simplelru.LRU"
+          }
+        },
+        {
+          "address": [
+            "simplelru/lru.go",
+            18,
+            2,
+            "LRU.evictList"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "evictList",
+            "owner": "simplelru.LRU"
+          }
+        },
+        {
+          "address": [
+            "simplelru/lru.go",
+            19,
+            2,
+            "LRU.items"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "items",
+            "owner": "simplelru.LRU"
+          }
+        },
+        {
+          "address": [
+            "simplelru/lru.go",
+            20,
+            2,
+            "LRU.onEvict"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "onEvict",
+            "owner": "simplelru.LRU"
+          }
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "apache/commons-collections",
+      "rev": "6222b1249370c1d808dd2729cd6c50732d6f0b5c",
+      "cohort": "release",
+      "lang": "java",
+      "inputs": "cef668ecb4688da3403842246ac3be213ff50940c796409cce71d8f452b7ecfc",
+      "declarations": [
+        {
+          "address": [
+            "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+            61,
+            27,
+            "CircularFifoQueue.elements"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "elements",
+            "owner": "org.apache.commons.collections4.queue.CircularFifoQueue"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+            64,
+            27,
+            "CircularFifoQueue.start"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "start",
+            "owner": "org.apache.commons.collections4.queue.CircularFifoQueue"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+            73,
+            27,
+            "CircularFifoQueue.end"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "end",
+            "owner": "org.apache.commons.collections4.queue.CircularFifoQueue"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+            76,
+            31,
+            "CircularFifoQueue.full"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "full",
+            "owner": "org.apache.commons.collections4.queue.CircularFifoQueue"
+          }
+        },
+        {
+          "address": [
+            "src/main/java/org/apache/commons/collections4/queue/CircularFifoQueue.java",
+            79,
+            23,
+            "CircularFifoQueue.maxElements"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "maxElements",
+            "owner": "org.apache.commons.collections4.queue.CircularFifoQueue"
+          }
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "sindresorhus/yocto-queue",
+      "rev": "72a8fa96a9d389765cdf2bb9c6daba8302fc375d",
+      "cohort": "release",
+      "lang": "js",
+      "inputs": "d89d4da9157d5de197152938dd4749275fb38a3f52a30a569a7c3b352bd9c0ae",
+      "declarations": [
+        {
+          "address": [
+            "index.js",
+            7,
+            2,
+            "Node.value"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "value",
+            "owner": "Node"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            8,
+            2,
+            "Node.next"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "next",
+            "owner": "Node"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            16,
+            2,
+            "Queue.private:head"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:head",
+            "owner": "Queue"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            17,
+            2,
+            "Queue.private:tail"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:tail",
+            "owner": "Queue"
+          }
+        },
+        {
+          "address": [
+            "index.js",
+            18,
+            2,
+            "Queue.private:size"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "private:size",
+            "owner": "Queue"
+          }
+        }
+      ],
+      "issues": {}
+    },
+    {
+      "group": "resources",
+      "repo": "pallets-eco/cachelib",
+      "rev": "1c4089c370cda818ac75d1d0e674b88e605b5200",
+      "cohort": "release",
+      "lang": "py",
+      "inputs": "bc2708fc841169d67d21f996cb83f92359b5bef37706b84ff71da0eeda25276e",
+      "declarations": [
+        {
+          "address": [
+            "src/cachelib/simple.py",
+            42,
+            9,
+            "SimpleCache._cache"
+          ],
+          "slot": {
+            "kind": "collection",
+            "member": "_cache",
+            "owner": "SimpleCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachelib/simple.py",
+            43,
+            9,
+            "SimpleCache._threshold"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_threshold",
+            "owner": "SimpleCache"
+          }
+        },
+        {
+          "address": [
+            "src/cachelib/simple.py",
+            44,
+            9,
+            "SimpleCache._lock"
+          ],
+          "slot": {
+            "kind": "value",
+            "member": "_lock",
+            "owner": "SimpleCache"
+          }
+        }
+      ],
+      "issues": {}
+    }
+  ]
+}
