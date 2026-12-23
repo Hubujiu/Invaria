@@ -241,6 +241,8 @@ export const LanguageIR = object({
       ['from','inputs'])),minProperties:1,maxProperties:4096},
     bindingWrites:{...object({
       sites:{...list(object({from:string,target:string,index:slot,method:string,digest:sha,
+        captures:{...list(object({from:string,inputs:{...list(string),uniqueItems:true,minItems:1,maxItems:64}},
+          ['from'])),uniqueItems:true,minItems:1,maxItems:32},
         inputs:{...list(string),uniqueItems:true,maxItems:64}},['from','target','digest'])),minItems:1,maxItems:65536},
       possible:{...dictionary({...list(string),uniqueItems:true,minItems:1,maxItems:32}),minProperties:1,maxProperties:4096}
     },[]),minProperties:1},
