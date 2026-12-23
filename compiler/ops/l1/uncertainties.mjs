@@ -6,7 +6,32 @@ import { defaults } from '../../core/policy.mjs'
 import { bySite, group, unique } from '../../core/util.mjs'
 import { L1Model, validate } from '../../core/schema.mjs'
 
-export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},work,{store}) => {
+// A local alternative does not close a dispatch. Look for imports still
+// used in its enclosing scope, without treating unrelated imports or a
+// separately linked call as evidence for the dispatch.
+function scopedImports(facts,lexical,store) {
+  const files = lexical ?? new Map(), scopes = new Map()
+  const site = a=>a.file+'\0'+a.line+':'+a.column
+  let anchors,linked
+  function select(u,imports) {
+    const {file} = u.site
+    if (!lexical && !files.has(file)) files.set(file,store.lexical(facts.variant,file))
+    const names = new Set(files.get(file)?.[u.enclosing])
+    if (!names.size) return []
+    anchors ??= group(facts.anchors.filter(a=>a.kind==='import-anchor' || a.kind==='decl-anchor'),site)
+    linked ??= group([...facts.calls,...facts.accesses,...facts.references],e=>e.from)
+    for (const e of linked.get(u.enclosing) ?? []) names.delete(e.to ?? e.binding)
+    return imports.filter(imp=>imp.names.some(name=>names.has(imp.target+'#'+name)) ||
+      (anchors.get(site(imp)) ?? []).some(a=>a.kind==='decl-anchor' ? names.has(a.symbolId) :
+        a.module && names.has('import:'+a.module+'#*')))
+  }
+  return (u,imports)=>{
+    if (!scopes.has(u.enclosing)) scopes.set(u.enclosing,select(u,imports))
+    return scopes.get(u.enclosing)
+  }
+}
+
+export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lexical},work,{store}) => {
   const { home,symbols,byBinding } = context
   const owners = new Set(model.entities.map(e => e.owner))
   const byTable = new Map(), databaseEntities = new Set()
@@ -31,7 +56,9 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
   }
   const seeds = model.accesses.filter(a=>byBinding.has(a.binding)).map(a=>[a.from,byBinding.get(a.binding).id])
   for (const {symbol,entity} of store.upstream(model.calls,seeds)) connect(symbol,entity)
-  const imports = group(facts.imports,imp => imp.file)
+  const imports = group(facts.imports.filter(imp=>!imp.typeOnly && owners.has(home.get(imp.target)) &&
+    home.get(imp.target)!==home.get(imp.file)),imp=>imp.file)
+  const inScope = scopedImports(facts,lexical,store)
   for (const u of model.uncertainties) {
     const { subject } = u
     const origin = home.get(u.site.file)
@@ -43,12 +70,19 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
       const stores = unique([...fields,...(u.storageUses ?? [])].map(f=>f.storage).filter(Boolean))
       if (stores.length) u.relatedResources = stores
     }
-    const extra = u.status==='resolved' ? u.resolution.supplementalFacts : {}
-    const possible = unique([...staticCandidates(facts,u),...(extra.calls ?? []).map(c=>c.to),
-      ...(extra.accesses ?? []).map(a=>a.binding)])
+    const possible = staticCandidates(facts,u)
     const fileOf = id=>symbols.get(id)?.file ?? id.split('#')[0]
-    const targets = unique([...possible.map(fileOf),
+    // A reviewed local target must not erase the original review boundary
+    // or make owner rules appear independent of that decision.
+    const staticModules = unique([...possible.map(fileOf),
       ...u.evidence.candidates.map(c => c.file),subject.targetFile].filter(Boolean).map(f => home.get(f)).filter(Boolean))
+    let targets = staticModules
+    if (u.status==='resolved') {
+      const extra = u.resolution.supplementalFacts
+      const added = [...(extra.calls ?? []).map(c=>c.to),...(extra.accesses ?? []).map(a=>a.binding)]
+      possible.push(...added)
+      targets = unique([...staticModules,...added.map(id=>home.get(fileOf(id))).filter(Boolean)])
+    }
     const tables = byTable.get(subject.resourceName?.toLowerCase())
     const unresolvedResource = subject.kind === 'resource' && !subject.resourceName &&
       (u.kind === 'dynamic-query' || u.kind === 'unbound-client') && byTable.size
@@ -57,9 +91,10 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
     const ownerAccess = targets.some(t => t !== origin && (owners.has(t) || owners.has(origin))) || touched.length>0
     // An unrelated import elsewhere in the file does not bind a parameter.
     // Passing a protected target as an argument has its own escape evidence.
-    const unknownDispatch = !targets.length && !subject.parameter && ['dynamic-key','dynamic-dispatch','reflection'].includes(u.kind)
-    const importedOwners = unknownDispatch ? (imports.get(u.site.file) ?? []).filter(imp => !imp.typeOnly)
-      .map(imp => home.get(imp.target)).filter(owner => owner !== origin && owners.has(owner)) : []
+    const open = !u.evidence.candidateSetClosed && !subject.parameter &&
+      ['dynamic-key','dynamic-dispatch','reflection'].includes(u.kind)
+    const runtime = open ? imports.get(u.site.file) ?? [] : []
+    const importedOwners = staticModules.length ? [] : runtime.map(imp=>home.get(imp.target))
     const importsOwner = importedOwners.length > 0
     // A definition hint can broaden the search. It cannot close an open
     // dispatch, displace imported owners, or narrow the original entity set.
@@ -107,6 +142,17 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
       u.targetModules.includes(e.owner) || (ownerAccess && origin === e.owner)).map(e=>e.id)
     if (hints.length) u.entities = unique([...u.entities,...related,...model.entities
       .filter(e=>hintedBoundary && (hinted.includes(e.owner) || origin===e.owner)).map(e=>e.id)])
+    // A known alternative may itself reach one protected entity. Keep
+    // independent imported owners in the review set alongside that witness.
+    let additional = touched.length ? importedOwners : []
+    if (runtime.length && subject.kind==='call' && !subject.targetFile && staticModules.includes(origin))
+      additional = inScope(u,runtime).map(imp=>home.get(imp.target))
+    if (additional.length) {
+      if (u.scope!=='CRITICAL_PROTECTED') u.scopeBeforeImports = u.scope
+      u.scope = 'CRITICAL_PROTECTED'
+      u.targetModules = unique([...u.targetModules,...additional])
+      u.entities = unique([...u.entities,...model.entities.filter(e=>additional.includes(e.owner)).map(e=>e.id)])
+    }
     // A bounded value search must not hide an unvisited protected target.
     if (flow?.truncated && !flow.previewOnly) {
       u.scopeBeforeTruncation = u.scope
@@ -151,7 +197,7 @@ export const evaluate = eachBuild('l1.evalUncertaintyPolicy',({model,context}) =
     // An unseen candidate may be internal or cross a boundary even if a
     // protected entity exists. A custom policy can order these differently.
     const hidden = u.evidence.flow?.truncated && !u.evidence.flow.previewOnly ? ['INTERNAL_CONTAINED','CROSS_BOUNDARY'] : []
-    for (const scope of [u.scopeBeforeResources,u.scopeBeforeBinding,u.scopeBeforeBoth,u.scopeBeforeTruncation,...hidden]) {
+    for (const scope of [u.scopeBeforeResources,u.scopeBeforeBinding,u.scopeBeforeBoth,u.scopeBeforeImports,u.scopeBeforeTruncation,...hidden]) {
       if (!scope) continue
       const prior = model.uncertaintyPolicy[scope]
       if (prior==='block' || prior==='review' && u.action==='warn') u.action = prior

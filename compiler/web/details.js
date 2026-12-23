@@ -217,6 +217,7 @@ function issueDetail(u,compact=false) {
     row('包围符号',u.enclosing),row('来源插件',u.plugin),row('影响范围',u.subject.effectBound))
   if (!compact) children.append(row('代码摘要',u.codeDigest.slice(0,16)),row('目标模块',u.targetModules.join(' · ') || '尚未确定'))
   if (u.scopeBeforeBinding) children.append(row('补充候选前的范围',scopes[u.scopeBeforeBinding]))
+  if (u.scopeBeforeImports) children.append(row('计入导入模块前的范围',scopes[u.scopeBeforeImports]))
   if (u.scopeBeforeResources) children.append(row('关联文件资源前的范围',scopes[u.scopeBeforeResources]))
   if (u.scopeBeforeBoth) children.append(row('未关联文件资源和补充候选时的范围',scopes[u.scopeBeforeBoth]))
   if (u.subject.evaluation) children.append(row('求值操作',u.subject.evaluation))
