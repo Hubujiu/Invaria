@@ -2,7 +2,7 @@ import { ensure, group, unique, bySite, position, digest, hash, compare, siteOf,
 import { lineIndex, excerpt } from './snapshot.mjs'
 import { bindValueFlow } from './value-flow.mjs'
 import { bindBranches, checkBranches } from './branches.mjs'
-import { guardedMembers, guardDependencies } from './guard-inputs.mjs'
+import { guardedMembers, guardDependencies, guardSource } from './guard-inputs.mjs'
 import { Site, Uncertainty, Resource, validate, LanguageIR, FrameworkIR, LinkedFacts, resumptions } from './schema.mjs'
 
 const types = { language:LanguageIR, framework:FrameworkIR, linker:LinkedFacts }
@@ -298,17 +298,18 @@ export function normalize(plugin, raw, index, symbols, variant) {
       }
     }
     invalid(consumes || step.expression===undefined && !step.scopeDigest,id + ': invalid consumption site')
-    // A result retains the declaration's complete guard. The receiving
+    // A saved method or result retains the full guard. The receiving
     // method can have an independent guard on the very same transfer.
-    const declarationGuards = !step.value.imported && step.kind!=='replace' && producers.get(step.value.result)
-    if (declarationGuards) invalid(step.sourceGuards && stable(step.sourceGuards)===stable(declarationGuards) &&
-      symbols.get(step.value.result)?.file===step.file,id+': incomplete producer guard')
+    const source = guardSource(step), declarationGuards = producers.get(source)
+    if (producers.has(source)) invalid(declarationGuards && step.sourceGuards &&
+      stable(step.sourceGuards)===stable(declarationGuards) &&
+      symbols.get(source)?.file===step.file,id+': incomplete producer guard')
     if (step.sourceGuards) {
       invalid((['argument','default','result','store'].includes(step.kind) && step.channel!=='iterator' ||
         declarationGuards && !step.channel && !step.operation && ['invoke','receiver'].includes(step.kind) ||
         consumes && !step.direct || step.kind==='receiver' && step.operation?.certainty==='open') &&
         !step.alternatives && !step.value.imported &&
-        symbols.get(step.value.result)?.kind==='function',id + ': invalid guarded value producer')
+        (declarationGuards || symbols.get(step.value.result)?.kind==='function'),id + ': invalid guarded value producer')
     }
     if (step.guards) {
       const producer = consumes && step.declared && !step.value.imported &&

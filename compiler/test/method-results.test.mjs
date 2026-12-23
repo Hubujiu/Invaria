@@ -246,18 +246,25 @@ export class Box {
   }
 }`
 
-test('a lost producer leaves an input gap, a replaced destination withdraws its inputs, and unused defaults stay out',
-  scenario('ts',mixedCallbacks('this.make()'),async({id,patch,sync,find,ask})=>{
+for (const [source,producer,target] of [['this.make()','make','write'],['this.method','method','method@1']])
+test(source+' leaves a gap only for a consumed source, separate from a replaced destination and unused defaults',
+  scenario('ts',mixedCallbacks(source),async({id,patch,sync,find,ask,facts})=>{
     const sites=[['call','cb()','source'],['deliver@1','cb()','source'],['nested@1','cb()','source'],
       ['chooser@1','this.choose(flag)()','result'],['run@1','actions[0]()','result']]
     const resolve=(u,actor)=>ask('uncertainty resolve',{id:u.id,rationale,
       supplementalFacts:{calls:u.evidence.flow.targets.map(to=>({from:u.enclosing,to}))}},actor)
-    const both=[id('fallback'),id('write')]
+    const both=[id('fallback'),id(target)]
+    const references=data=>data.functionInputs?.filter(r=>r.target===id(target)) ?? []
+    if (source==='this.method') {
+      assert(references(facts).length>0)
+      assert(references(facts).every(row=>row.declared))
+    }
     for (const [scope,expr] of sites) assert.deepEqual(find(scope,expr).evidence.flow.targets,both)
     const choice=find('chooser@1','this.choose(flag)()')
     await resolve(choice)
-    const changed=await sync({[patch]:mod+'Box.prototype.make=other'})
+    const changed=await sync({[patch]:mod+'Box.prototype.'+producer+'=other'})
     assert.deepEqual(changed.stale,[choice.id])
+    assert.deepEqual(references(changed.facts),[])
     for (const [scope,expr,kind] of sites) {
       const use=changed.find(scope,expr), flow=use.evidence.flow
       assert.deepEqual(flow.targets,[id('fallback')])
@@ -276,3 +283,25 @@ test('a lost producer leaves an input gap, a replaced destination withdraws its 
     assert(!flow.inputGaps)
     assert.deepEqual(overwritten.find('call','cb()').evidence.flow.targets,both)
   }))
+
+test('stored method values require the exact source guard independently of their destination',()=>{
+  const file='src/box.ts',sources={[file]:mixedCallbacks('this.method')}
+  const unit=parse({files:sources,paths:[file],virtualStubs:{},options:{}}).byFile[file]
+  const index=sourceIndex(sources), symbols=new Map(unit.symbols.map(s=>[s.id,s]))
+  const check=flow=>normalize({id:'lang-demo',manifest:{kind:'language'}},
+    structuredClone({...unit,syntax:{...unit.syntax,flow}}),index,symbols,'test')
+  const flow=unit.syntax.flow
+  check(flow)
+  const transfers=flow.filter(r=>r.value.symbol===file+'#method@1'&&r.sourceGuards)
+  assert.deepEqual([...new Set(transfers.map(r=>r.kind))].sort(),['argument','default','result','store'])
+  const input=transfers.find(r=>r.kind==='argument')
+  assert.deepEqual(input.guards[0].members,['deliver'])
+  for(const row of transfers) {
+    assert.deepEqual(row.sourceGuards[0].members,['method'])
+    for (const patch of [{sourceGuards:undefined},{sourceGuards:input.guards},
+      {value:{...row.value,declared:false}},{value:{...row.value,imported:true}}])
+      assert.throws(()=>check(flow.map(r=>r===row?{...row,...patch}:r)),{code:'PLUGIN_CONTRACT'})
+  }
+  const declaration=flow.find(r=>r.kind==='store' && !r.channel && r.value.symbol===file+'#method@1')
+  assert.throws(()=>check(flow.map(r=>r===declaration?{...r,sourceGuards:r.guards}:r)),{code:'PLUGIN_CONTRACT'})
+})

@@ -6,6 +6,16 @@ const dependencies = (syntax,id)=>syntax?.dependencies && Object.hasOwn(syntax.d
 const inside = (type,s)=>type?.kind==='type' && s?.kind==='function' && s.file===type.file &&
   type.line<=s.line && type.end>=s.end && (type.line!==s.line || type.column<=s.column)
 
+// A direct argument's ordinary guard already covers its method value.
+// A guarded destination needs its own guard, separate from the source.
+// Exclude declaration stores for type registries and iterator bodies.
+export function guardSource({value,kind,channel,declared}) {
+  if (value.imported || kind==='replace') return
+  if (value.result) return value.result
+  if (value.declared && (kind==='argument' && declared || kind==='result' || kind==='default' ||
+      kind==='store' && (channel==='property' || channel==='entry'))) return value.symbol
+}
+
 // Only a declaration-site store establishes a type/member pair. A later
 // transfer can carry its guard but cannot invent that original declaration.
 export function guardedMembers(syntax,symbols,plugin) {

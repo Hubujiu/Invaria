@@ -203,6 +203,8 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       const target = resolve(row.value.symbol,row.value.imported)
       // Handing over a function value does not imply that it will be
       // invoked. Preserve the exact input slot even at external boundaries.
+      const guard = row.value.declared && (row.sourceGuards ?? (!row.declared && row.guards))
+      if (guard && !conflicts(guard).next().done) continue
       if (symbols.get(target)?.kind==='function') functionInputs.push({...siteOf(row),from,kind,target,
         ...(index!==undefined && {index}),...(callee && {callee}),
         ...((row.value.declared || declared) && {declared:true})})
@@ -405,7 +407,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
             if (kind==='argument' || kind==='default') check.missingSource(row)
             else if (kind==='result' || kind==='store')
               missingResults.set(point(row),{...siteOf(row),kind:'result',from,
-                owner:kind==='result' ? from : row.value.result})
+                owner:kind==='result' ? from : sourceId(row.value)})
           }
           continue
         }
