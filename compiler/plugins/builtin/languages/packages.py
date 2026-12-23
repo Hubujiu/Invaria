@@ -278,6 +278,8 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
     if java:
         uses.java_scope = JavaScope(uses, scope, fields, container)
     scope.parameters(imports, uses)
+    if not java:
+        uses.go.channels.branches.register(uses, scope)
     flow = Transfers(g, scope, raw_binding, string, arities)
 
     def ref(n):

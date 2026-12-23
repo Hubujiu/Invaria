@@ -3,6 +3,7 @@ from bisect import bisect_left
 from collections import defaultdict
 
 from package_flow import unwrap
+from package_go_literals import value as literal_value
 from package_go_state import package_target
 from syntax import field, first, text, walk
 
@@ -23,6 +24,8 @@ def constant(uses, node):
     if not n:
         return
     if n.type in ('int_literal', 'interpreted_string_literal', 'raw_string_literal', 'rune_literal'):
+        return n.type, text(n)
+    if n.type in ('true', 'false') and literal_value(uses, n, uses.imports) is not None:
         return n.type, text(n)
     if n.type != 'identifier' or uses.local(text(n), n):
         return
@@ -214,9 +217,12 @@ def routes(uses, parts, received):
                 actions = statements(first(case, 'statement_list'))
                 if not actions or not linear(node for action in actions for node in walk(action)):
                     continue
-                for label in statements(field(case, 'value')):
+                labels = statements(field(case, 'value'))
+                for label in labels:
                     key = constant(uses, label)
                     if key:
+                        if len(labels) != 1:
+                            key = ('group', key)
                         choices[member, key].append(action_range(uses, actions))
     return choices or None
 
@@ -365,6 +371,7 @@ def selected(plans, tags):
         for name, value in tags.items():
             if value:
                 spans.extend(plan.get((name, value), ()))
+                spans.extend(plan.get((name, ('group', value)), ()))
     if not spans or len(spans) > 16:
         return
     spans.sort(key=lambda r: (r['line'], r['column']))

@@ -2,7 +2,8 @@
 from collections import defaultdict
 
 from package_flow import emit, unwrap
-from package_go_delivery import delivery, launch_windows, message, selected
+from package_go_branches import Branches
+from package_go_delivery import delivery, launch_windows, message
 from package_go_state import package_target
 from syntax import field, first, text
 
@@ -30,6 +31,7 @@ def destinations(scheduled):
 
 class Channels:
     def __init__(self):
+        self.branches = Branches()
         self.locals = {}
         self.receivers = []
         self.receives = set()
@@ -145,7 +147,7 @@ class Channels:
                 g.depend(uses.caller, symbol)
             target = symbol if category == 'channel' else None
             tags = message(uses, field(n, 'value')) if target else {}
-            self.sends.append((site, target, tags))
+            self.sends.append((site, target, tags, field(n, 'value')))
             uses.go.state.calls[uses.caller].append((n, None))
             return
         if n.type == 'range_clause':
@@ -176,7 +178,7 @@ class Channels:
         # outside either caller. Rely on resolved writes, not the spelling
         # of a possibly shadowed local. The channel retains the dependencies
         # so a later edit to the writer also invalidates an existing review.
-        symbols = {symbol for _, symbol, _ in self.sends if symbol}
+        symbols = {symbol for _, symbol, _, _ in self.sends if symbol}
         unstable = set(self.unallocated)
         for symbol, owner in self.replacements:
             unstable.add(symbol)
@@ -210,6 +212,7 @@ class Channels:
                     if windows:
                         proof['dispatchWindows'] = windows
             g.problem({**at, 'proof': proof}, 'Go goroutine launch does not establish completion', 'unmodeled-boundary')
+        self.branches.seal(g)
         # Resolve case labels after the entire scope has been visited, so a
         # shadow introduced between a receive and its switch is visible.
         by_symbol = defaultdict(lambda: defaultdict(list))
@@ -218,7 +221,7 @@ class Channels:
                 plan = delivery(uses, node, builtin, stops or self.waits, barriers.get(uses.caller, ()))
                 if plan is not None:
                     by_symbol[symbol][uses.caller].append(plan)
-        for site, symbol, tags in self.sends:
+        for site, symbol, tags, message_node in self.sends:
             proof = {}
             summary = 'Go channel send does not establish receipt or completion'
             if symbol in unstable:
@@ -230,19 +233,23 @@ class Channels:
                 if len(receivers) > 64:
                     summary += '. Receiver candidates omitted because the search limit was exceeded'
                 elif receivers:
-                    dest, windows = [], []
+                    sources = self.branches.forwarded(site, symbol, message_node)
+                    dest, windows, evidence = [], [], []
                     for target, plans in sorted(receivers.items()):
                         if target == site['from']:
                             continue
-                        ranges = selected(plans, tags)
+                        ranges, inputs = self.branches.dispatch(plans, tags, site, symbol, target, sources)
                         if ranges is None:
                             continue
+                        if inputs:
+                            evidence.append(inputs)
                         dest.append(target)
                         if ranges:
                             windows.append(dict(target=target, ranges=ranges))
                     if windows and len(dest) > 16:
                         summary += '. Receiver ranges omitted because the search limit was exceeded'
                     else:
+                        self.branches.publish(g, evidence)
                         proof['candidates'] = candidates(g, dest)
                         if windows:
                             proof['dispatchWindows'] = windows

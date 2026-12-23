@@ -1,0 +1,287 @@
+"""Go branch conditions and argument provenance over already bound call sites."""
+from collections import defaultdict
+from hashlib import sha256
+from posixpath import dirname
+from typing import NamedTuple
+
+from package_flow import unwrap
+from package_go_delivery import action_range, selected, statements
+from package_go_generics import actuals
+from package_go_literals import Constants, Scalar, literal, scalar
+from syntax import field, first, text, walk
+
+
+class Parameter(NamedTuple):
+    index: int
+    kind: Scalar
+
+
+def site(row):
+    return row['from'], row['line'], row['column'], row['end']
+
+
+def active(uses, name, index, node):
+    row = uses.local(name, node)
+    return row and row.offset == 0 and row.block == field(uses.fn, 'body') and \
+        row.value == dict(owner=uses.caller, index=index, stable=True)
+
+
+def guard(uses, parts, index, digest, when):
+    return {**action_range(uses, parts), 'from': uses.caller, 'index': index, 'literal': digest, 'when': when}
+
+
+class Branches:
+    def __init__(self):
+        self.constants = Constants()
+        self.scopes = {}
+        self.params = {}
+        self.reachable = set()
+        self.channels = {}
+        self.recorded = set()
+
+    def channel(self, target, typ, imports):
+        if typ and typ.type == 'channel_type':
+            self.channels[target] = field(typ, 'value'), imports
+
+    def forwarded(self, at, symbol, node):
+        """Accept only the parameter itself, or a direct field initializer
+        with a matching channel element and a unique named scalar field.
+        """
+        scope = self.scopes.get(at['from'])
+        n = unwrap(node)
+        if not scope or not n or symbol not in self.channels or dirname(symbol) != dirname(at['file']):
+            return {}
+        uses = scope.uses
+        element, imports = self.channels[symbol]
+        if n.type != 'composite_literal':
+            param = self.parameter(uses, n)
+            if param and param.kind == scalar(uses, element, imports):
+                return {'': param}
+            return {}
+        typ = field(n, 'type')
+        name = text(typ)
+        if typ.type != 'type_identifier' or name != text(element) or name in uses.imports or \
+                name in imports or name in uses.hidden or uses.local(name, n):
+            return {}
+        spec = uses.go.specs.get((*uses.package, name))
+        if not spec or field(spec[0], 'type').type != 'struct_type' or field(spec[0], 'type_parameters'):
+            return {}
+        fields = {}
+        for decl in statements(first(field(spec[0], 'type'), 'field_declaration_list')):
+            for ident in decl.children_by_field_name('name'):
+                member = text(ident)
+                fields[member] = None if member in fields else field(decl, 'type')
+        sources, seen = {}, set()
+        for item in statements(field(n, 'body')):
+            key = unwrap(field(item, 'key')) if item.type == 'keyed_element' else None
+            if not key or key.type != 'identifier' or text(key) in seen:
+                return {}
+            member = text(key)
+            seen.add(member)
+            param = self.parameter(uses, field(item, 'value'))
+            if param and param.kind == scalar(uses, fields.get(member), spec[1]):
+                sources[member] = param
+        return sources
+
+    def dispatch(self, plans, tags, at, symbol, target, sources):
+        """Keep channel evidence at the sender's arrow, scoped to a
+        particular receiver declaration, channel and discriminant.
+        """
+        sources = {name: p for name, p in sources.items() if (at['from'], p.index) in self.reachable}
+        if not sources or target not in self.scopes or len(plans) > 16 or \
+                self.scopes[target].uses.package != self.scopes[at['from']].uses.package:
+            return selected(plans, tags), None
+        uses = self.scopes[target].uses
+        guards, inputs, expanded = [], {}, []
+        for plan in plans:
+            extra = []
+            for selector, ranges in plan.items():
+                if selector is None or selector[0] not in sources:
+                    continue
+                name, (kind, value) = selector
+                if kind == 'group':
+                    continue  # A disjunction cannot be represented by a single guard.
+                param = sources[name]
+                digest = self.constants.digest(uses, value, param.kind) if kind == 'constant' else \
+                    param.kind.digest(literal(kind, value))
+                if not digest:
+                    continue
+                index = 'message:' + sha256(('\0'.join((target, symbol, name))).encode()).hexdigest()
+                inputs[index] = dict(at, to=target, index=index, sourceIndex=param.index)
+                for span in ranges:
+                    guards.append({**span, 'from': target, 'index': index, 'literal': digest, 'when': True})
+                extra.extend(ranges)
+            expanded.append({**plan, None: [*plan.get(None, ()), *extra]} if extra else plan)
+        # Do not publish overlapping ranges or truncate a long dispatch.
+        ranges = selected(expanded, tags)
+        if not guards or ranges is None:
+            return selected(plans, tags), None
+        return ranges, (guards, inputs.values())
+
+    def publish(self, g, evidence):
+        # A discarded preview cannot contribute argument or guard records.
+        for guards, inputs in evidence:
+            for row in guards:
+                stamp = tuple(sorted(row.items()))
+                if stamp not in self.recorded:
+                    self.recorded.add(stamp)
+                    g.data.setdefault('guards', []).append(row)
+            g.data.setdefault('actuals', []).extend(inputs)
+
+    def register(self, uses, scope):
+        # Closures have distinct callers. A capture is never a formal of
+        # the inner function, even when both functions share an argument name.
+        if scope.body.has_error:
+            return
+        self.scopes[uses.caller] = scope
+        params = []
+        for p in statements(field(uses.fn, 'parameters')):
+            if p.type != 'parameter_declaration':
+                return
+            names = p.children_by_field_name('name')
+            kind = scalar(uses, field(p, 'type'), uses.imports, uses.hidden)
+            if not names:
+                params.append(None)
+            for node in names:
+                name = text(node)
+                params.append((name, kind) if kind and name != '_' and active(uses, name, len(params), scope.body) else None)
+        if any(params):
+            self.params[uses.caller] = params
+
+    def parameter(self, uses, node):
+        n = unwrap(node)
+        if not n or n.type != 'identifier':
+            return
+        name = text(n)
+        for i, item in enumerate(self.params.get(uses.caller, ())):
+            if item and item[0] == name and active(uses, name, i, n):
+                return Parameter(i, item[1])
+
+    def condition(self, uses, node):
+        n, positive = unwrap(node), True
+        while n and n.type == 'unary_expression' and text(field(n, 'operator')) == '!':
+            n, positive = unwrap(field(n, 'operand')), not positive
+        if not n:
+            return
+        p = self.parameter(uses, n)
+        if p and p.kind.base == 'bool':
+            return p.index, p.kind.digest(True), positive
+        if n.type != 'binary_expression':
+            return
+        op = text(field(n, 'operator'))
+        if op not in ('==', '!='):
+            return
+        left, right = field(n, 'left'), field(n, 'right')
+        for name, value in ((left, right), (right, left)):
+            p = self.parameter(uses, name)
+            if p and (digest := self.constants.source(uses, value, p.kind)):
+                return p.index, digest, positive == (op == '==')
+
+    def conditional(self, uses, n):
+        if field(n, 'initializer') or not (condition := self.condition(uses, field(n, 'condition'))):
+            return
+        index, digest, when = condition
+        body, other = field(n, 'consequence'), field(n, 'alternative')
+        yield guard(uses, [body], index, digest, when)
+        if other:
+            yield guard(uses, [other], index, digest, not when)
+        elif n.parent.type == 'statement_list':
+            parts = statements(first(body, 'statement_list'))
+            if parts and parts[-1].type == 'return_statement':
+                tail = statements(n.parent)
+                if tail[-1] != n:
+                    yield guard(uses, [n.next_named_sibling, tail[-1]], index, digest, not when)
+
+    def switch(self, uses, n):
+        p = self.parameter(uses, field(n, 'value'))
+        if not p or field(n, 'initializer') or any(c.type == 'fallthrough_statement' for c in walk(n)):
+            return
+        literals, other = set(), None
+        for arm in statements(n):
+            if arm.type == 'default_case':
+                other = first(arm, 'statement_list')
+            if arm.type != 'expression_case':
+                continue
+            labels = statements(field(arm, 'value'))
+            # A conjunction cannot encode a disjunction of case labels.
+            if len(labels) != 1:
+                continue
+            digest = self.constants.source(uses, labels[0], p.kind)
+            if digest:
+                literals.add(digest)
+                if body := first(arm, 'statement_list'):
+                    yield guard(uses, [body], p.index, digest, True)
+        if other and len(literals) <= 16:
+            for digest in sorted(literals):
+                yield guard(uses, [other], p.index, digest, False)
+
+    def inputs(self, uses, n, target, at):
+        params = self.params.get(target)
+        callee = unwrap(field(n, 'function'))
+        if not params or '.' in uses.imports or callee and callee.type == 'identifier' and \
+                (text(callee) in uses.hidden or (*uses.package, text(callee)) in uses.go.specs):
+            return
+        args = actuals(n)
+        if len(args) != len(params):
+            return
+        for i, (arg, dest) in enumerate(zip(args, params)):
+            if not dest:
+                continue
+            row = {**at, 'from': uses.caller, 'to': target, 'index': i}
+            p = self.parameter(uses, arg)
+            if p and p.kind == dest[1]:
+                yield dict(row, sourceIndex=p.index)
+            elif digest := self.constants.source(uses, arg, dest[1]):
+                yield dict(row, literal=digest)
+
+    def seal(self, g):
+        if not self.params:
+            return
+        # A call and the outer consumer of its result may share all recorded
+        # coordinates. Do not attach inputs if syntax cannot isolate one.
+        targets = defaultdict(list)
+        for row in g.data['calls']:
+            targets[site(row)].append(row['to'])
+        for row in g.data.get('flow', ()):
+            if row['kind'] == 'invoke' and row['value'].get('declared') and not row.get('alternatives'):
+                targets[site(row)].append(row['value'].get('symbol'))
+        inputs, conditions = [], []
+        for owner, scope in self.scopes.items():
+            uses, calls, guards = scope.uses, {}, []
+            jumps = False
+            for n in scope.nodes():
+                if n.type in ('call_expression', 'type_conversion_expression'):
+                    at = g.loc(uses.file, n.start_byte, n.end_byte)
+                    key = owner, at['line'], at['column'], at['end']
+                    if len(targets.get(key, ())) == 1:
+                        calls[key] = None if key in calls else (n, at)
+                elif owner in self.params:
+                    if n.type == 'if_statement':
+                        guards.extend(self.conditional(uses, n))
+                    elif n.type == 'expression_switch_statement':
+                        guards.extend(self.switch(uses, n))
+                    elif n.type == 'goto_statement':
+                        jumps = True
+            if not jumps:
+                conditions.extend(guards)
+            for key, pair in calls.items():
+                if pair:
+                    node, at = pair
+                    inputs.extend(self.inputs(uses, node, targets[key][0], at))
+        # Only a concrete input can justify adding a channel continuation.
+        # Compute existence, never a union of values to apply to every sender.
+        edges, queue = defaultdict(list), []
+        for row in inputs:
+            dest = row['to'], row['index']
+            if 'literal' in row:
+                queue.append(dest)
+            else:
+                edges[row['from'], row['sourceIndex']].append(dest)
+        for key in queue:
+            if key not in self.reachable:
+                self.reachable.add(key)
+                queue.extend(edges[key])
+        if conditions:
+            g.data['guards'] = conditions
+        if inputs:
+            g.data['actuals'] = inputs
