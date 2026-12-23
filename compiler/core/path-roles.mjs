@@ -5,27 +5,15 @@ import {bySite,digest,group,siteOf,stable,unique} from './util.mjs'
 // Compare declarations inside the same lexical owner, never path strings.
 // A child or a parent of a directory says nothing about the type of the
 // entry passed to a move. Nor does a stream held by the same variable.
-export function pathRoles(operations,resolve,point,signature,accesses,language) {
+export function pathRoles(operations,resolve,point,signature,facts,language) {
   if (!operations.some(({row})=>row.operation.operand?.object==='path')) return (row,read)=>read(row)
   const typed = new Map(), pairs = new Map()
-  // A write to the value carrying a path breaks identity between uses in
-  // this scope. Some references have no writable value slot: their
-  // declaration instead depends on the scope that can replace them.
-  // Neither signal is a write to the file or directory itself.
-  const writers = new Map()
-  function writersOf(id) {
-    if (!writers.has(id)) {
-      const syntax = language.get(id.split('#')[0])?.ir.syntax
-      writers.set(id,new Set(syntax?.dependencies?.[id]))
-    }
-    return writers.get(id)
-  }
-  for (const {kind,binding,from} of accesses) if (kind==='write') writersOf(binding).add(from)
+  const replaced = replacedPaths(operations,resolve,facts,language)
   function key({value,from,sourceGuards}) {
     if (value.resourceKind || value.pathRelation || value.pathOnly || sourceGuards) return
     if (value.symbol) {
       const id = resolve(value.symbol,value.imported)
-      if (id && !writersOf(id).has(from)) return stable([from,id])
+      if (id) return stable([from,id])
     } else if (value.owner && value.stable) return stable([from,value.owner,value.index])
   }
   const moved = []
@@ -54,7 +42,7 @@ export function pathRoles(operations,resolve,point,signature,accesses,language) 
   // at every metadata operation. Digest even the uses beyond the preview.
   const previews = new Map()
   function evidence(row) {
-    const id = row && key(row)
+    const id = row && !replaced.has(row) && key(row)
     if (!typed.has(id)) return
     if (!previews.has(id)) {
       const sites = typed.get(id).map(use=>({...siteOf(use.operation.argumentSite ?? use),from:use.from,
@@ -68,13 +56,20 @@ export function pathRoles(operations,resolve,point,signature,accesses,language) 
     const {operation} = row
     if (operation.operand?.object!=='path' || !operation.resourceKind || row.value.resourceKind)
       return read(row)
+    const flow = infer(row,read)
+    if (!replaced.has(row)) return flow
+    // Losing the other endpoint's witness merely loses its type. Replacing
+    // this endpoint's own value also leaves its new source unaccounted for.
+    return {...flow,unboundInputs:true,digest:digest([flow.digest,'replaced-path'])}
+  }
+  function infer(row,read) {
     const peer = pairs.get(row)
     const own = evidence(row), other = evidence(peer)
     const uses = [...new Set([own,other].filter(Boolean))]
     if (!uses.length) return read(row)
     const sites = uses.flatMap(use=>use.sites).sort(bySite)
     const kinds = unique(uses.flatMap(use=>use.kinds))
-    const [first,second] = kinds.map(resourceKind=>read({...row,operation:{...operation,resourceKind}}))
+    const [first,second] = kinds.map(resourceKind=>read({...row,operation:{...row.operation,resourceKind}}))
     const origin = other && peer.value.symbol && resolve(peer.value.symbol,peer.value.imported)
     const flow = {...first,pathUses:sites.slice(0,16),pathUseCount:uses.reduce((n,use)=>n+use.count,0),
       digest:digest([first.digest,second?.digest,'path-uses',other && peer.value,origin && signature(origin),
@@ -99,4 +94,41 @@ export function pathRoles(operations,resolve,point,signature,accesses,language) 
     }
     return flow
   }
+}
+
+// A write to the carrier can replace its path. Some references have no
+// writable value slot: the declaration instead depends on the scope that
+// can replace them. Neither signal is a write to the file or directory.
+// Use linked static calls to find owners that can reach such a replacement.
+// Keep only affected uses, not a transitive call graph for each carrier.
+function replacedPaths(operations,resolve,{accesses,calls},language) {
+  const paths = new Map(), replaced = new WeakSet()
+  for (const {row} of operations) {
+    const {value,operation} = row
+    if (operation.operand?.object!=='path' || value.resourceKind || !value.symbol) continue
+    const id = resolve(value.symbol,value.imported)
+    if (!id) continue
+    if (!paths.has(id)) {
+      const syntax = language.get(id.split('#')[0])?.ir.syntax
+      paths.set(id,{uses:[],writers:new Set(syntax?.dependencies?.[id])})
+    }
+    paths.get(id).uses.push(row)
+  }
+  if (!paths.size) return replaced
+  for (const {kind,binding,from} of accesses) if (kind==='write') paths.get(binding)?.writers.add(from)
+  let callers
+  for (const {uses,writers} of paths.values()) {
+    if (!writers.size) continue
+    const pending = group(uses,row=>row.from)
+    // A set worklist terminates even in a recursive component.
+    for (const owner of writers) {
+      for (const row of pending.get(owner) ?? []) replaced.add(row)
+      pending.delete(owner)
+      if (!pending.size) break
+      callers ??= group(calls,call=>call.to)
+      for (const call of callers.get(owner) ?? []) writers.add(call.from)
+    }
+    writers.clear()
+  }
+  return replaced
 }

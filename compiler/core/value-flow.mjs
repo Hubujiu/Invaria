@@ -602,7 +602,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     } else if (flow) u.evidence.flow = flow
   }
   project=resultInputs({calls,parameters,results,symbols,linkedArguments,signature,resolve,point,slot,pathKind,follow})
-  const withRoles = pathRoles(operations,resolve,point,signature,facts.accesses,language)
+  const withRoles = pathRoles(operations,resolve,point,signature,facts,language)
   const operationFlow = row=>project.operand(row) ??
     follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards)
   for (const {row,plugin} of operations) {
