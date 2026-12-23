@@ -6,7 +6,7 @@ import { digest, hash, stable, strictJSON } from '../core/util.mjs'
 import { answersSha256, inheritedSample, inheritedVotes, scoreInherited, sitesSha256 } from './saleor-indirect.mjs'
 import { saleorReference, scoreSaleorResources } from './saleor-reference.mjs'
 import { frozenSaleorVotes, promptVotes, validateSaleorAI, verifyReplay } from './validate-saleor-ai.mjs'
-import { stockAnswers } from './validate-saleor-stock.mjs'
+import { currentStockAnswers, stockAnswers } from './validate-saleor-stock.mjs'
 import { forecast, predictions, recordedItems, summarize } from './write-evaluation.mjs'
 
 const evidence = file=>fs.readFileSync(new URL('../../docs/gate/evidence/saleor-'+file+'.json',import.meta.url),'utf8')
@@ -142,11 +142,11 @@ test('Additional inherited calls have their own frozen positions and dry-run jud
   assert.throws(()=>scoreInherited(result))
 })
 
-test('Every old stock access has a distinct, pending site after the manager changes',()=>{
-  const before = strictJSON(evidence('stock-drift')), after = strictJSON(evidence('stock-reviewed'))
+function verifyStock(after,original,votes) {
+  const before = strictJSON(evidence('stock-drift'))
   const key = r=>stable([r.site,r.from,r.before,r.method,r.expression])
   assert.equal(after.saleor,before.saleor)
-  assert.equal(after.originalFactsSha,report.factsSha)
+  assert.equal(after.originalFactsSha,original.factsSha)
   assert.notEqual(after.editedFactsSha,after.originalFactsSha)
   assert(after.incrementalMatchesFull && after.restored)
   assert.equal(after.files,1145)
@@ -160,10 +160,38 @@ test('Every old stock access has a distinct, pending site after the manager chan
   const lost = before.rows.filter(r=>r.after==='missing').map(r=>now.get(key(r)))
   assert.deepEqual(lost.map(r=>r.method).sort(),['__bool__',...Array(5).fill('__iter__'),'list'])
   assert(lost.every(r=>r.before==='read' && r.reason==='unverified-queryset-return'))
-  const {answers,answersSha256} = stockAnswers(), review = after.evaluationReview
+  const {answers,answersSha256} = votes, review = after.evaluationReview
   assert.deepEqual([...review.ids].sort(),lost.map(r=>r.id).sort())
   assert.deepEqual(answers.map(a=>a.id).sort(),[...review.ids].sort())
   assert(answers.every(a=>[a.proposer,a.reviewer].every(v=>v.effect==='unknown' && !v.complete && !v.targets.length)))
   assert.deepEqual(review,{ids:review.ids,answersSha256,verifiedContexts:7,dryRun:true,results:{abstained:7},
     votesDigest:digest(answers.map(a=>[a.id,a.proposer,a.reviewer]))})
+}
+
+test('Every old stock access has a distinct, pending site after the manager changes',()=>{
+  verifyStock(strictJSON(evidence('stock-reviewed')),report,stockAnswers())
+})
+
+test('current operation evidence keeps both frozen denominators and also expires the dependent opinion',()=>{
+  const load = name=>fs.readFileSync(new URL('../../docs/gate/evidence/current/saleor-'+name+'.json',import.meta.url),'utf8')
+  const current = strictJSON(load('resources')), repeated = strictJSON(load('prompt'))
+  const {partial}=verifyRound(current,frozenSaleorVotes(),load('resource-bindings'))
+  verifyRound(repeated,promptVotes(),load('prompt-bindings'))
+  assert.equal(current.factsSha,repeated.factsSha)
+  assert.equal(current.pluginsSha,repeated.pluginsSha)
+  assert.equal(repeated.analysis.protocolDigest,promptVotes().protocolDigest)
+  assert.deepEqual(current.inventory,repeated.inventory)
+  for (const run of [current,repeated]) assert.deepEqual(run.scores,report.scores)
+  for (const field of ['counterfactual','addedWrite','inherited']) assert.deepEqual(current[field],report[field])
+  const {storageDrift:change}=current
+  assert.deepEqual(change.ids,partial.sort())
+  assert.equal(change.stale,5)
+  assert.deepEqual(change.reanalysis,{failed:6})
+  const previous=frozenSaleorVotes().answers.find(a=>a.id===change.pendingOpinion.id)
+  assert.equal(previous.proposer.effect,'no-write')
+  assert.deepEqual(change.pendingOpinion,{id:previous.id,unchangedInput:previous.contextDigest,status:'pending'})
+  assert.deepEqual(change.afterRestore,{stale:5,writeEdges:0})
+  const votes=currentStockAnswers(), original=stockAnswers().answers
+  assert.equal(votes.answers.filter((a,i)=>a.contextDigest!==original[i].contextDigest).length,1)
+  verifyStock(strictJSON(load('stock-reviewed')),current,votes)
 })

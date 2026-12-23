@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { parseArgs } from 'node:util'
 import { bus } from '../commands/index.mjs'
+import { analysisProtocol } from '../ai/analysts.mjs'
 import { gitFiles } from '../core/snapshot.mjs'
 import { digest, group, hash, json, siteOf, stable, strictJSON } from '../core/util.mjs'
 import { fixture } from './helpers.mjs'
 import { sources } from './validate-saleor-ai.mjs'
-import { decisionsFor, replay } from './write-evaluation.mjs'
+import { decisionsFor, replay, updateVotes } from './write-evaluation.mjs'
 
 const {ref:saleor} = JSON.parse(fs.readFileSync(new URL('./saleor/sources.json',import.meta.url)))
 const models = 'saleor/warehouse/models.py', stock = models+'#Stock'
@@ -46,11 +47,24 @@ export function stockAnswers() {
   return {answers:strictJSON(text),answersSha256}
 }
 
+// Preserve the historical round. Additional caller evidence changed one
+// input, so only that pair needs new independent judgments.
+export function currentStockAnswers() {
+  const prior = stockAnswers()
+  const text = fs.readFileSync(new URL('./saleor/stock-context-answers.json',import.meta.url),'utf8')
+  const current = hash(text)
+  assert.equal(current,'c7569915f2470533f14798b12fb814f5e89bda94a4df7b16c48d6bda32b9d54d')
+  const {answers,protocolDigest} = strictJSON(text)
+  assert.equal(protocolDigest,digest(['proposer','reviewer'].map(analysisProtocol)))
+  assert.equal(answers.length,1)
+  return {answers:updateVotes(prior.answers,answers),answersSha256:{prior:prior.answersSha256,current}}
+}
+
 // These evaluations now have their own review inputs. An abstention
 // cannot restore the original read, nor decide the preceding method call.
 async function reviewEvaluations(root,rows,generationId) {
   const ids = rows.filter(r=>r.reason==='unverified-queryset-return').map(r=>r.id)
-  const {answers,answersSha256} = stockAnswers()
+  const {answers,answersSha256} = currentStockAnswers()
   const playback = replay(answers,ids,'stock')
   const {items,counts,written} = await bus.dispatch('bindings generate',{ids,dryRun:true,generationId},
     {root,analysts:playback.analysts})

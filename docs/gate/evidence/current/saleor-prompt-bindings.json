@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "bindings": [
+    {
+      "id": "ai.unc_5c7ed59bf46936ef",
+      "variant": "default",
+      "from": "saleor/core/development/random_data.py#prepare_checkout_info",
+      "uncertaintyId": "unc_5c7ed59bf46936ef",
+      "kind": "write",
+      "targets": [
+        "saleor/checkout/models.py#Checkout"
+      ],
+      "evidence": [
+        "saleor/checkout/models.py#Checkout",
+        "saleor/checkout/models.py#Checkout.set_country",
+        "saleor/core/development/random_data.py#prepare_checkout_info"
+      ],
+      "complete": true,
+      "rationale": "接收者是刚创建的 Checkout 实例。调用沿用允许替换国家的默认值并显式要求提交，因此会跳过提前返回分支，调用模型保存方法，仅更新该结账记录的国家字段。",
+      "analysis": {
+        "proposer": "saleor-replay-proposer",
+        "reviewer": "saleor-replay-reviewer",
+        "reviewRationale": "接收者是刚创建的 Checkout 实例。默认允许替换已有国家，调用方又明确要求提交，因此方法会保存该实例的国家字段。模型沿用 Django 的保存方法，更新范围仅含该字段。",
+        "answersDigest": "637cac7c61c4915e2b1a10f03f673e9d6aa1b2f397260e0b1037e5b63d6c7a03",
+        "basisDigest": "4e57beb6bc3fc67733cff4c32952c8dd4e78f965064d14a408171741647c59e0",
+        "declarationDigest": "55f472fd0e94967b189f8409ff2098a506bd0d4cc9bb2942dbe2b6dd45cf1fa2"
+      }
+    },
+    {
+      "id": "ai.unc_d2cbf8b3582f21fc",
+      "variant": "default",
+      "from": "saleor/webhook/transport/asynchronous/transport.py#create_deliveries_for_multiple_subscription_objects.process_webhook_payloads",
+      "uncertaintyId": "unc_d2cbf8b3582f21fc",
+      "kind": "write",
+      "targets": [
+        "saleor/core/__init__.py#private_storage",
+        "saleor/core/models.py#EventPayload"
+      ],
+      "evidence": [
+        "saleor/asgi/__init__.py",
+        "saleor/celeryconf.py",
+        "saleor/core/__init__.py#PrivateStorage",
+        "saleor/core/__init__.py#PrivateStorage._setup",
+        "saleor/core/__init__.py#_get_private_storage_class",
+        "saleor/core/__init__.py#private_storage",
+        "saleor/core/models.py#EventPayload",
+        "saleor/core/models.py#EventPayload.save_payload_file",
+        "saleor/core/models.py#EventPayloadManager",
+        "saleor/core/models.py#EventPayloadManager.bulk_create_with_payload_files",
+        "saleor/core/storages.py#AzureMediaPrivateStorage",
+        "saleor/core/storages.py#GCSMediaPrivateStorage",
+        "saleor/core/storages.py#S3MediaPrivateStorage",
+        "saleor/settings.py",
+        "saleor/webhook/transport/asynchronous/transport.py",
+        "saleor/webhook/transport/asynchronous/transport.py#create_deliveries_for_multiple_subscription_objects.process_webhook_payloads"
+      ],
+      "complete": false,
+      "rationale": "管理器批量插入事件载荷记录，逐项将配对的载荷文件写入私有存储，再批量更新文件字段。关闭单个实例的保存仍会写入文件。存储后端由运行时配置动态加载，无法穷尽其写入效果。随后创建投递记录是另一次调用。",
+      "analysis": {
+        "proposer": "saleor-replay-proposer",
+        "reviewer": "saleor-replay-reviewer",
+        "reviewRationale": "管理器批量插入 EventPayload，逐对将载荷文件写入私有存储，再批量更新文件字段。关闭逐个实例保存仍会写文件。存储后端按配置动态加载，无法穷尽其副作用。后续创建投递记录属于另一调用。",
+        "answersDigest": "989ebe42682bf895bfb13c6b5f29e104f0437508cd830e7cece675ba1746b223",
+        "basisDigest": "c8799df38995fbdbca852f937c7fc9404bc583828b37b8423bf2b76709699326",
+        "declarationDigest": "728989dbdc23f6f575e47ad4daa7744491748ce6121b41e5b19f4d7d54900e7c"
+      }
+    },
+    {
+      "id": "ai.unc_e84bc449a4e04078",
+      "variant": "default",
+      "from": "saleor/webhook/transport/asynchronous/transport.py#create_deliveries_for_multiple_subscription_objects.process_webhook_payloads",
+      "uncertaintyId": "unc_e84bc449a4e04078",
+      "kind": "write",
+      "targets": [
+        "saleor/core/__init__.py#private_storage",
+        "saleor/core/models.py#EventPayload"
+      ],
+      "evidence": [
+        "saleor/asgi/__init__.py",
+        "saleor/celeryconf.py",
+        "saleor/core/__init__.py#PrivateStorage",
+        "saleor/core/__init__.py#PrivateStorage._setup",
+        "saleor/core/__init__.py#_get_private_storage_class",
+        "saleor/core/__init__.py#private_storage",
+        "saleor/core/models.py#EventPayload",
+        "saleor/core/models.py#EventPayload.save_payload_file",
+        "saleor/core/models.py#EventPayloadManager",
+        "saleor/core/models.py#EventPayloadManager.bulk_create_with_payload_files",
+        "saleor/core/storages.py#AzureMediaPrivateStorage",
+        "saleor/core/storages.py#GCSMediaPrivateStorage",
+        "saleor/core/storages.py#S3MediaPrivateStorage",
+        "saleor/settings.py",
+        "saleor/webhook/transport/asynchronous/transport.py#create_deliveries_for_multiple_subscription_objects.process_webhook_payloads"
+      ],
+      "complete": false,
+      "rationale": "剩余批次有数据时，管理器批量插入 EventPayload，将配对的载荷写入私有文件存储，再批量更新文件字段。关闭单个实例的保存仍会写文件。存储后端由配置动态加载，无法穷尽后端的写入效果。后续创建投递记录是独立操作。",
+      "analysis": {
+        "proposer": "saleor-replay-proposer",
+        "reviewer": "saleor-replay-reviewer",
+        "reviewRationale": "尾批有数据时，管理器批量插入 EventPayload，将配对的载荷写入私有存储，再批量更新文件路径。关闭逐个实例保存仍会写文件。存储后端按配置动态加载，现有证据无法穷尽其副作用。后续创建投递记录属于另一次调用。",
+        "answersDigest": "3918a3d2e6eb60d4086042e00f449d84c4cc0b52593a035a4b6cb8065c44e153",
+        "basisDigest": "1dccd323be779e2bb94ec9b4ba6d4597ce8f3662c9ffeb3214b76bb446643c6e",
+        "declarationDigest": "68f6afc5f8ca6b2d8c592a1b3554ad9b7cd6b176fbaf5b21a027289f90eae9b6"
+      }
+    },
+    {
+      "id": "ai.unc_a3d482d18bce69d2",
+      "variant": "default",
+      "from": "saleor/webhook/transport/asynchronous/transport.py#trigger_webhooks_async_for_multiple_objects",
+      "uncertaintyId": "unc_a3d482d18bce69d2",
+      "kind": "write",
+      "targets": [
+        "saleor/core/__init__.py#private_storage",
+        "saleor/core/models.py#EventPayload"
+      ],
+      "evidence": [
+        "saleor/asgi/__init__.py",
+        "saleor/celeryconf.py",
+        "saleor/core/__init__.py#PrivateStorage",
+        "saleor/core/__init__.py#PrivateStorage._setup",
+        "saleor/core/__init__.py#_get_private_storage_class",
+        "saleor/core/__init__.py#private_storage",
+        "saleor/core/models.py#EventPayload",
+        "saleor/core/models.py#EventPayload.save_payload_file",
+        "saleor/core/models.py#EventPayloadManager",
+        "saleor/core/models.py#EventPayloadManager.create_with_payload_file",
+        "saleor/core/storages.py#AzureMediaPrivateStorage",
+        "saleor/core/storages.py#GCSMediaPrivateStorage",
+        "saleor/core/storages.py#S3MediaPrivateStorage",
+        "saleor/settings.py",
+        "saleor/webhook/transport/asynchronous/transport.py#trigger_webhooks_async_for_multiple_objects"
+      ],
+      "complete": false,
+      "rationale": "管理器先创建事件载荷记录，再通过文件字段将内容写入私有存储，并按默认参数把文件路径保存到该记录。存储后端由运行时配置动态加载，无法穷尽其内部写入。后续创建投递记录属于另一次调用。",
+      "analysis": {
+        "proposer": "saleor-replay-proposer",
+        "reviewer": "saleor-replay-reviewer",
+        "reviewRationale": "管理器先插入事件载荷记录，再通过文件字段将内容写入私有存储，默认还会保存实例以回写文件路径。私有存储按运行时配置动态加载，现有证据无法排除后端的额外写入。后续创建投递记录属于另一次调用。",
+        "answersDigest": "3891fe878753ed9be160066bb6513a4dbe61da934c3213565532975648058b0f",
+        "basisDigest": "c52b4763e71f52edeaa5c718505a48ee919284e57a72c8c5cdf32c2ab098087a",
+        "declarationDigest": "4e795aba8c0b2ce00e4208094169f0ab04e191ecd13b12acc1d3c3df3cfc24c2"
+      }
+    },
+    {
+      "id": "ai.unc_6993f42b74fd99a6",
+      "variant": "default",
+      "from": "saleor/webhook/transport/asynchronous/transport.py#_generate_deferred_payloads.with_subscription_payload",
+      "uncertaintyId": "unc_6993f42b74fd99a6",
+      "kind": "write",
+      "targets": [
+        "saleor/core/__init__.py#private_storage",
+        "saleor/core/models.py#EventPayload"
+      ],
+      "evidence": [
+        "saleor/asgi/__init__.py",
+        "saleor/celeryconf.py",
+        "saleor/core/__init__.py#PrivateStorage",
+        "saleor/core/__init__.py#PrivateStorage._setup",
+        "saleor/core/__init__.py#_get_private_storage_class",
+        "saleor/core/__init__.py#private_storage",
+        "saleor/core/models.py#EventPayload",
+        "saleor/core/models.py#EventPayload.save_payload_file",
+        "saleor/core/models.py#EventPayloadManager",
+        "saleor/core/models.py#EventPayloadManager.bulk_create_with_payload_files",
+        "saleor/core/storages.py#AzureMediaPrivateStorage",
+        "saleor/core/storages.py#GCSMediaPrivateStorage",
+        "saleor/core/storages.py#S3MediaPrivateStorage",
+        "saleor/settings.py",
+        "saleor/webhook/transport/asynchronous/transport.py#_generate_deferred_payloads.with_subscription_payload"
+      ],
+      "complete": false,
+      "rationale": "管理器批量创建载荷记录，将配对的内容写入私有存储，再批量更新文件引用。跳过逐条保存实例仍会写入文件。存储后端由配置动态加载，现有证据无法穷尽其写入效果。",
+      "analysis": {
+        "proposer": "saleor-replay-proposer",
+        "reviewer": "saleor-replay-reviewer",
+        "reviewRationale": "管理器批量插入事件载荷，向私有存储写入配对的文件，再批量更新文件路径。关闭逐个实例保存仍会写文件。存储后端按运行时配置动态加载，无法穷尽其写入副作用。投递记录由下一条调用更新。",
+        "answersDigest": "5dce1c2f06ac7d6dd4b313c9a8e1c773cee67e1956db8e0cb34cd35bbf9f4596",
+        "basisDigest": "c3261387eaebd469d5149051a2a636447a8b856902d6e85db211cf85692da19e",
+        "declarationDigest": "9cceb569c4a5c37ea5697b4de75a8db6fa7230d56e6d0c7671d34628891c1937"
+      }
+    },
+    {
+      "id": "ai.unc_12dfbfba32845871",
+      "variant": "default",
+      "from": "saleor/webhook/transport/synchronous/transport.py#trigger_transaction_request",
+      "uncertaintyId": "unc_12dfbfba32845871",
+      "kind": "write",
+      "targets": [
+        "saleor/core/__init__.py#private_storage",
+        "saleor/core/models.py#EventPayload"
+      ],
+      "evidence": [
+        "saleor/asgi/__init__.py",
+        "saleor/celeryconf.py",
+        "saleor/core/__init__.py#PrivateStorage",
+        "saleor/core/__init__.py#PrivateStorage._setup",
+        "saleor/core/__init__.py#_get_private_storage_class",
+        "saleor/core/__init__.py#private_storage",
+        "saleor/core/models.py#EventPayload",
+        "saleor/core/models.py#EventPayload.save_payload_file",
+        "saleor/core/models.py#EventPayloadManager",
+        "saleor/core/models.py#EventPayloadManager.create_with_payload_file",
+        "saleor/core/storages.py#AzureMediaPrivateStorage",
+        "saleor/core/storages.py#GCSMediaPrivateStorage",
+        "saleor/core/storages.py#S3MediaPrivateStorage",
+        "saleor/settings.py",
+        "saleor/webhook/transport/synchronous/transport.py#trigger_transaction_request"
+      ],
+      "complete": false,
+      "rationale": "管理器先创建事件载荷记录，再通过文件字段将内容写入私有存储，默认还会将文件路径保存到该记录。存储后端按运行时配置动态加载，现有证据无法穷尽后端写入。投递记录由下一次调用创建。",
+      "analysis": {
+        "proposer": "saleor-replay-proposer",
+        "reviewer": "saleor-replay-reviewer",
+        "reviewRationale": "管理器先插入事件载荷记录，再通过文件字段将内容写入私有存储，并默认将文件路径保存回该记录。存储后端按运行时配置动态加载，现有证据无法穷尽后端的写入效果。投递记录由下一次调用创建。",
+        "answersDigest": "dcccba5ae0e973b822dffcb7ae45c0a89e08d8ad1283360976a029b34974a869",
+        "basisDigest": "a1c245641c7a51b65c151b9fe22a4be46c826ef1f57c24584e54962ef97facf7",
+        "declarationDigest": "3713944031d3ae2f2b6437b716f95be9203e8fac5dd610f1bf7384240518f51b"
+      }
+    }
+  ]
+}

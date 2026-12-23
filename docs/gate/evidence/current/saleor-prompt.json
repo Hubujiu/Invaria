@@ -1,0 +1,1742 @@
+{
+  "saleor": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+  "command": "node --max-old-space-size=8192 compiler/test/validate-saleor-ai.mjs --saleor <checkout> --prompt-replay",
+  "snapshotSha": "ec8fbe02995c08771bf8025fe3afb661269eda3025433992db42e728fa14bede",
+  "pluginsSha": "e798f81710918a37ba98949a89d47464f2f05366bb85368a2671b461052c1e5b",
+  "factsSha": "5ce909692961896cbea6ca6dc43b2b8de44a1be60d6a0d65feb3bc69e1bc1dd5",
+  "sourceSha256": "df36488adc0706916c09c15ac627bc3d7d9aea3dcdf0ae6d53c220c6dd9dd1cc",
+  "sitesSha256": "aa262359c069d477d1d5939fc379fb080cbd18200379567689eb9498aa92ed3c",
+  "inventory": {
+    "files": 1145,
+    "parseErrors": 0,
+    "accesses": {
+      "write": 297,
+      "read": 318
+    },
+    "django": {
+      "write": 284,
+      "lazy": 837,
+      "read": 214,
+      "uncertain": 101,
+      "local": 15
+    },
+    "verifiedAccesses": 498,
+    "crossBoundaryMayWrite": 51,
+    "outsideCohort": [
+      {
+        "id": "unc_74007afe0f1c5fc0",
+        "site": {
+          "column": 5,
+          "end": 841,
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 841
+        }
+      },
+      {
+        "id": "unc_425c498154c4a27f",
+        "site": {
+          "column": 5,
+          "end": 1284,
+          "file": "saleor/checkout/complete_checkout.py",
+          "line": 1284
+        }
+      },
+      {
+        "id": "unc_3a78c142c19bf326",
+        "site": {
+          "column": 9,
+          "end": 835,
+          "file": "saleor/checkout/utils.py",
+          "line": 832
+        }
+      },
+      {
+        "id": "unc_b2d4b6483b95564e",
+        "site": {
+          "column": 9,
+          "end": 835,
+          "file": "saleor/checkout/utils.py",
+          "line": 832
+        }
+      },
+      {
+        "id": "unc_b519dda9a7ec12cc",
+        "site": {
+          "column": 30,
+          "end": 90,
+          "file": "saleor/core/management/commands/clearorders.py",
+          "line": 90
+        }
+      },
+      {
+        "id": "unc_a7c41ea731a729ad",
+        "site": {
+          "column": 9,
+          "end": 91,
+          "file": "saleor/core/management/commands/clearorders.py",
+          "line": 91
+        }
+      },
+      {
+        "id": "unc_100d9c81f80be7d9",
+        "site": {
+          "column": 35,
+          "end": 93,
+          "file": "saleor/core/management/commands/clearorders.py",
+          "line": 93
+        }
+      },
+      {
+        "id": "unc_64e986edfbc10ba6",
+        "site": {
+          "column": 9,
+          "end": 94,
+          "file": "saleor/core/management/commands/clearorders.py",
+          "line": 94
+        }
+      },
+      {
+        "id": "unc_86b180bf7688ca95",
+        "site": {
+          "column": 26,
+          "end": 161,
+          "file": "saleor/core/management/commands/clearorders.py",
+          "line": 161
+        }
+      },
+      {
+        "id": "unc_fe51821fef3ab0e7",
+        "site": {
+          "column": 9,
+          "end": 162,
+          "file": "saleor/core/management/commands/clearorders.py",
+          "line": 162
+        }
+      },
+      {
+        "id": "unc_7ebaa51d51035b66",
+        "site": {
+          "column": 21,
+          "end": 164,
+          "file": "saleor/core/management/commands/clearorders.py",
+          "line": 164
+        }
+      },
+      {
+        "id": "unc_54a071480f7168e8",
+        "site": {
+          "column": 9,
+          "end": 165,
+          "file": "saleor/core/management/commands/clearorders.py",
+          "line": 165
+        }
+      },
+      {
+        "id": "unc_87c6a0b94e964456",
+        "site": {
+          "column": 9,
+          "end": 613,
+          "file": "saleor/graphql/checkout/mutations/utils.py",
+          "line": 613
+        }
+      },
+      {
+        "id": "unc_15e25dc7aff9bf18",
+        "site": {
+          "column": 21,
+          "end": 236,
+          "file": "saleor/graphql/discount/dataloaders.py",
+          "line": 236
+        }
+      },
+      {
+        "id": "unc_77286864033623da",
+        "site": {
+          "column": 21,
+          "end": 238,
+          "file": "saleor/graphql/discount/dataloaders.py",
+          "line": 236
+        }
+      },
+      {
+        "id": "unc_4516b6fc6dc2ca5c",
+        "site": {
+          "column": 21,
+          "end": 251,
+          "file": "saleor/graphql/discount/dataloaders.py",
+          "line": 249
+        }
+      },
+      {
+        "id": "unc_66421d3cc67bfcf8",
+        "site": {
+          "column": 21,
+          "end": 251,
+          "file": "saleor/graphql/discount/dataloaders.py",
+          "line": 249
+        }
+      },
+      {
+        "id": "unc_4c6c126c2c58a019",
+        "site": {
+          "column": 21,
+          "end": 266,
+          "file": "saleor/graphql/discount/dataloaders.py",
+          "line": 264
+        }
+      },
+      {
+        "id": "unc_07ca470c4f369a04",
+        "site": {
+          "column": 21,
+          "end": 266,
+          "file": "saleor/graphql/discount/dataloaders.py",
+          "line": 264
+        }
+      },
+      {
+        "id": "unc_e722a0313cc20596",
+        "site": {
+          "column": 35,
+          "end": 279,
+          "file": "saleor/graphql/discount/dataloaders.py",
+          "line": 277
+        }
+      },
+      {
+        "id": "unc_27a1614484f0fd6d",
+        "site": {
+          "column": 35,
+          "end": 279,
+          "file": "saleor/graphql/discount/dataloaders.py",
+          "line": 277
+        }
+      },
+      {
+        "id": "unc_d44a50e431ac9a66",
+        "site": {
+          "column": 9,
+          "end": 2381,
+          "file": "saleor/graphql/order/bulk_mutations/order_bulk_create.py",
+          "line": 2381
+        }
+      },
+      {
+        "id": "unc_eb18c76104b1d5fa",
+        "site": {
+          "column": 9,
+          "end": 2447,
+          "file": "saleor/graphql/order/bulk_mutations/order_bulk_create.py",
+          "line": 2447
+        }
+      },
+      {
+        "id": "unc_7ae7d4d42d345ca8",
+        "site": {
+          "column": 9,
+          "end": 164,
+          "file": "saleor/order/base_calculations.py",
+          "line": 164
+        }
+      },
+      {
+        "id": "unc_3b05232ee1b104b5",
+        "site": {
+          "column": 26,
+          "end": 782,
+          "file": "saleor/order/utils.py",
+          "line": 774
+        }
+      },
+      {
+        "id": "unc_e7a2934685a47b49",
+        "site": {
+          "column": 32,
+          "end": 818,
+          "file": "saleor/order/utils.py",
+          "line": 813
+        }
+      },
+      {
+        "id": "unc_8f724524ce434717",
+        "site": {
+          "column": 9,
+          "end": 873,
+          "file": "saleor/order/utils.py",
+          "line": 871
+        }
+      },
+      {
+        "id": "unc_09d9732ecbe210c4",
+        "site": {
+          "column": 9,
+          "end": 873,
+          "file": "saleor/order/utils.py",
+          "line": 871
+        }
+      }
+    ],
+    "storage": {
+      "fields": [
+        {
+          "model": "saleor/core/models.py#EventPayload",
+          "name": "payload_file",
+          "storage": "saleor/core/__init__.py#private_storage"
+        }
+      ],
+      "stores": [
+        {
+          "astDigest": "486eb8ffda5ce4aa5b7b3eebe476b964db34f04ce83e616fe0594452beda79ea",
+          "column": 1,
+          "end": 51,
+          "file": "saleor/core/__init__.py",
+          "id": "saleor/core/__init__.py#private_storage",
+          "kind": "resource",
+          "line": 51,
+          "name": "private_storage",
+          "plugin": "fw-django-orm",
+          "storage": "django-file",
+          "storageBasis": "71e1191887595c3cb64e65ed49995d33c00b379736100ebcbd4b6c384b792bb7",
+          "storageClass": "saleor/core/__init__.py#PrivateStorage",
+          "storageConfig": {
+            "assignments": [
+              {
+                "column": 1,
+                "end": 593,
+                "file": "saleor/settings.py",
+                "line": 593,
+                "path": "django.core.files.storage.FileSystemStorage"
+              },
+              {
+                "column": 5,
+                "end": 595,
+                "file": "saleor/settings.py",
+                "line": 595,
+                "path": "saleor.core.storages.S3MediaPrivateStorage",
+                "symbol": "saleor/core/storages.py#S3MediaPrivateStorage"
+              },
+              {
+                "column": 5,
+                "end": 597,
+                "file": "saleor/settings.py",
+                "line": 597,
+                "path": "saleor.core.storages.GCSMediaPrivateStorage",
+                "symbol": "saleor/core/storages.py#GCSMediaPrivateStorage"
+              },
+              {
+                "column": 5,
+                "end": 599,
+                "file": "saleor/settings.py",
+                "line": 599,
+                "path": "saleor.core.storages.AzureMediaPrivateStorage",
+                "symbol": "saleor/core/storages.py#AzureMediaPrivateStorage"
+              }
+            ],
+            "defaults": [
+              {
+                "column": 1,
+                "end": 37,
+                "file": "saleor/asgi/__init__.py",
+                "line": 37,
+                "module": "saleor.settings"
+              },
+              {
+                "column": 1,
+                "end": 30,
+                "file": "saleor/celeryconf.py",
+                "line": 30,
+                "module": "saleor.settings"
+              }
+            ],
+            "incomplete": false,
+            "key": "PRIVATE_FILE_STORAGE",
+            "selectors": [
+              "saleor/core/__init__.py#PrivateStorage._setup",
+              "saleor/core/__init__.py#_get_private_storage_class"
+            ],
+            "settingsFiles": [
+              "saleor/settings.py"
+            ]
+          },
+          "storageInputsIncomplete": true,
+          "storageProviders": [
+            {
+              "bases": [
+                "django.utils.functional.LazyObject"
+              ],
+              "id": "saleor/core/__init__.py#PrivateStorage",
+              "methods": [
+                "saleor/core/__init__.py#PrivateStorage._setup"
+              ]
+            },
+            {
+              "bases": [
+                "storages.backends.s3boto3.S3Boto3Storage"
+              ],
+              "id": "saleor/core/storages.py#S3MediaPrivateStorage",
+              "methods": [
+                "saleor/core/storages.py#S3MediaPrivateStorage.__init__"
+              ]
+            },
+            {
+              "bases": [
+                "storages.backends.gcloud.GoogleCloudStorage"
+              ],
+              "id": "saleor/core/storages.py#GCSMediaPrivateStorage",
+              "methods": [
+                "saleor/core/storages.py#GCSMediaPrivateStorage.__init__"
+              ]
+            },
+            {
+              "bases": [
+                "storages.backends.azure_storage.AzureStorage"
+              ],
+              "id": "saleor/core/storages.py#AzureMediaPrivateStorage",
+              "methods": [
+                "saleor/core/storages.py#AzureMediaPrivateStorage.__init__"
+              ]
+            }
+          ],
+          "storageType": "django.utils.functional.LazyObject"
+        }
+      ],
+      "sites": [
+        "unc_d2cbf8b3582f21fc",
+        "unc_e84bc449a4e04078",
+        "unc_a3d482d18bce69d2",
+        "unc_6993f42b74fd99a6",
+        "unc_12dfbfba32845871"
+      ]
+    },
+    "originalSites": 223,
+    "originalFiles": 84,
+    "matched": {
+      "query": 161,
+      "write": 18,
+      "unknown": 23,
+      "lock": 10,
+      "read": 11
+    },
+    "remapped": [
+      {
+        "id": "unc_32b1344f90c0cb0d",
+        "issueId": "unc_2f1a37246f8d9ee9"
+      },
+      {
+        "id": "unc_aa80fd1c400a236d",
+        "issueId": "unc_4b55c8eb16a01843"
+      },
+      {
+        "id": "unc_79a994ce3bc71eaf",
+        "issueId": "unc_c83de42196d18b2f"
+      },
+      {
+        "id": "unc_c4befce7961cb6cb",
+        "issueId": "unc_4a47e885925b77bc"
+      }
+    ],
+    "bytes": 7281277,
+    "verdict": "review",
+    "staticTruth": "unknown",
+    "calls": 6081,
+    "uncertainties": 28606,
+    "diagnostics": 28606
+  },
+  "analysis": {
+    "mode": "replay",
+    "answersSha256": {
+      "prompt-answers": "7992fbe93931cc9d1fe51ebf8f3fc72d99f78d3047a2e22e5a5c99497e35109e"
+    },
+    "verifiedContexts": 23,
+    "protocolDigest": "1eb5e53fbb49bd3e9d7b2c48b7f1f542aa0ad44589bfcf776d815a30fd172e0f",
+    "results": {
+      "no-write": 17,
+      "proposed": 1,
+      "partial": 5
+    },
+    "generated": 6,
+    "originalIdsByStatus": {
+      "no-write": [
+        "unc_3d0b296a586133b4",
+        "unc_b4e85621c052d681",
+        "unc_d3e1b122614ed1bc",
+        "unc_b0d5716e9bb4a9c3",
+        "unc_821fb2baf0306580",
+        "unc_273e1d05b2593b71",
+        "unc_14ca4155feb3c573",
+        "unc_43824ead60108b67",
+        "unc_d74f8226dc82084a",
+        "unc_205c08b612325ae0",
+        "unc_4f9898750fce65ca",
+        "unc_cf8babdce4c0a9fb",
+        "unc_a4bc8b816d76185b",
+        "unc_32b1344f90c0cb0d",
+        "unc_aa80fd1c400a236d",
+        "unc_79a994ce3bc71eaf",
+        "unc_c4befce7961cb6cb"
+      ],
+      "proposed": [
+        "unc_5c7ed59bf46936ef"
+      ],
+      "partial": [
+        "unc_d2cbf8b3582f21fc",
+        "unc_e84bc449a4e04078",
+        "unc_a3d482d18bce69d2",
+        "unc_6993f42b74fd99a6",
+        "unc_12dfbfba32845871"
+      ]
+    },
+    "votesDigest": "0afbcefa90bff14b42c9a6f100ce2c63d765c5552910bc9f1be5fc50cc91fc17",
+    "bindingsSha256": "c09c59ea44fd12bc73a1a2e98af4c3af553acbd71b084a9cd6769eef2f73ec53"
+  },
+  "approval": {
+    "simulated": true,
+    "generationBefore": 1,
+    "generationAfter": 2,
+    "reviewDigest": "08331f9553c5c1f68b40d0c80aeb38737fdb43492a928b079b2899e035e0ae50",
+    "humanRequired": 1,
+    "resolved": 1,
+    "partial": 5,
+    "writeSites": 1,
+    "checkedInProjection": 23,
+    "factsShaUnchanged": true,
+    "verdict": "review",
+    "staticTruth": "unknown",
+    "accesses": 616,
+    "diagnostics": 28605
+  },
+  "predictionsDigest": "42da8a2092ac29c6f875f7e1ff821ba2ed4e7a7bb4a0664633061b7c479a9814",
+  "baseline": [
+    {
+      "id": "unc_5f84c8a6781de9cf",
+      "effect": "query"
+    },
+    {
+      "id": "unc_ef2b85dc5dc4acc4",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/core/models.py#EventDeliveryAttempt"
+      ]
+    },
+    {
+      "id": "unc_b0aa2f821c3c7c50",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/core/models.py#EventDelivery"
+      ]
+    },
+    {
+      "id": "unc_9c74f99302949509",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/core/models.py#EventPayload"
+      ]
+    },
+    {
+      "id": "unc_3d0b296a586133b4",
+      "effect": "unknown",
+      "issueId": "unc_3d0b296a586133b4"
+    },
+    {
+      "id": "unc_23a3915a231b457d",
+      "effect": "query"
+    },
+    {
+      "id": "unc_b196adda12ab6e29",
+      "effect": "query"
+    },
+    {
+      "id": "unc_684904f1abfcddfc",
+      "effect": "lock"
+    },
+    {
+      "id": "unc_be28c50be2dd5cea",
+      "effect": "query"
+    },
+    {
+      "id": "unc_7e18d38834e7f707",
+      "effect": "query"
+    },
+    {
+      "id": "unc_5c7ed59bf46936ef",
+      "effect": "unknown",
+      "issueId": "unc_5c7ed59bf46936ef"
+    },
+    {
+      "id": "unc_e640f18b9ceb1e49",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/warehouse/models.py#Allocation"
+      ]
+    },
+    {
+      "id": "unc_d469acf9fb7212cf",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/warehouse/models.py#PreorderAllocation"
+      ]
+    },
+    {
+      "id": "unc_94fc7e8157bbb0dc",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/warehouse/models.py#Reservation"
+      ]
+    },
+    {
+      "id": "unc_01e094907b45752c",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/warehouse/models.py#PreorderReservation"
+      ]
+    },
+    {
+      "id": "unc_4ef2bd08e6845f5d",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/order/models.py#OrderGrantedRefundLine"
+      ]
+    },
+    {
+      "id": "unc_24d760a73f4af3f1",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/payment/models.py#TransactionEvent"
+      ]
+    },
+    {
+      "id": "unc_12f5933d59b933a0",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/order/models.py#OrderGrantedRefund"
+      ]
+    },
+    {
+      "id": "unc_3773a8071950c0f6",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/payment/models.py#Transaction"
+      ]
+    },
+    {
+      "id": "unc_2ab92ee9a91a2268",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/invoice/models.py#InvoiceEvent"
+      ]
+    },
+    {
+      "id": "unc_fbc74ca77587e42e",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/giftcard/models.py#GiftCardEvent"
+      ]
+    },
+    {
+      "id": "unc_650234088fa50fe0",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/order/models.py#FulfillmentLine"
+      ]
+    },
+    {
+      "id": "unc_c9114a9e0b3e9724",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/order/models.py#OrderEvent"
+      ]
+    },
+    {
+      "id": "unc_36f78d0859f5d8c6",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/account/models.py#CustomerEvent"
+      ]
+    },
+    {
+      "id": "unc_6ba7b0f7698a5d77",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/account/models.py#CustomerEvent"
+      ]
+    },
+    {
+      "id": "unc_3acf8d2bb316ab89",
+      "effect": "write",
+      "writeTargets": [
+        "saleor/account/models.py#CustomerNote"
+      ]
+    },
+    {
+      "id": "unc_bd9c9120197ae981",
+      "effect": "query"
+    },
+    {
+      "id": "unc_47cb82c3eb92dc56",
+      "effect": "query"
+    },
+    {
+      "id": "unc_25ab483c3922f08f",
+      "effect": "lock"
+    },
+    {
+      "id": "unc_b4e85621c052d681",
+      "effect": "unknown",
+      "issueId": "unc_b4e85621c052d681"
+    },
+    {
+      "id": "unc_67c2d8c1fd6c0656",
+      "effect": "query"
+    },
+    {
+      "id": "unc_23e1586c0e5e310b",
+      "effect": "query"
+    },
+    {
+      "id": "unc_5ca73b7e48d9332f",
+      "effect": "query"
+    },
+    {
+      "id": "unc_8a8e0f5a14429f5a",
+      "effect": "query"
+    },
+    {
+      "id": "unc_7729c5d5da4e106a",
+      "effect": "query"
+    },
+    {
+      "id": "unc_916337906b8c2763",
+      "effect": "query"
+    },
+    {
+      "id": "unc_a7b991ab57e3b7ef",
+      "effect": "query"
+    },
+    {
+      "id": "unc_ed24cb51c9353566",
+      "effect": "query"
+    },
+    {
+      "id": "unc_029b45b112be0661",
+      "effect": "query"
+    },
+    {
+      "id": "unc_1b1210299601010b",
+      "effect": "query"
+    },
+    {
+      "id": "unc_2face173050ada69",
+      "effect": "query"
+    },
+    {
+      "id": "unc_bff14b42e13d0ec2",
+      "effect": "query"
+    },
+    {
+      "id": "unc_3ce88b8ffebc2cf7",
+      "effect": "query"
+    },
+    {
+      "id": "unc_d15b709e0944721c",
+      "effect": "query"
+    },
+    {
+      "id": "unc_6c79c859947ca4c8",
+      "effect": "read"
+    },
+    {
+      "id": "unc_695f2f45ff5391c9",
+      "effect": "query"
+    },
+    {
+      "id": "unc_2954fc27d0f64fca",
+      "effect": "query"
+    },
+    {
+      "id": "unc_c89b188cdc2625f4",
+      "effect": "query"
+    },
+    {
+      "id": "unc_7aa80fd2da8ebc55",
+      "effect": "read"
+    },
+    {
+      "id": "unc_e94d6e36d2849e2b",
+      "effect": "query"
+    },
+    {
+      "id": "unc_62dfdb79075ee401",
+      "effect": "query"
+    },
+    {
+      "id": "unc_818ea2263d212264",
+      "effect": "query"
+    },
+    {
+      "id": "unc_888fc62584d5a430",
+      "effect": "query"
+    },
+    {
+      "id": "unc_8f7317d7175d0b8d",
+      "effect": "lock"
+    },
+    {
+      "id": "unc_37b3cc2a1c46a05c",
+      "effect": "query"
+    },
+    {
+      "id": "unc_db732cbb22853812",
+      "effect": "query"
+    },
+    {
+      "id": "unc_6437caf9cc5b9295",
+      "effect": "query"
+    },
+    {
+      "id": "unc_ef87cd50cf3930a7",
+      "effect": "query"
+    },
+    {
+      "id": "unc_00dfe97c2608e82e",
+      "effect": "query"
+    },
+    {
+      "id": "unc_1ec2cd292a5959c6",
+      "effect": "query"
+    },
+    {
+      "id": "unc_ef28e6e5bf65c9e3",
+      "effect": "query"
+    },
+    {
+      "id": "unc_53e0297c73751f97",
+      "effect": "query"
+    },
+    {
+      "id": "unc_ed11b5ef0932b10a",
+      "effect": "query"
+    },
+    {
+      "id": "unc_d3e1b122614ed1bc",
+      "effect": "unknown",
+      "issueId": "unc_d3e1b122614ed1bc"
+    },
+    {
+      "id": "unc_0a1dd6ad392af858",
+      "effect": "query"
+    },
+    {
+      "id": "unc_1989fa5a5c0f33b1",
+      "effect": "query"
+    },
+    {
+      "id": "unc_db7f3fdd2b338c08",
+      "effect": "query"
+    },
+    {
+      "id": "unc_f7ead7e78c798616",
+      "effect": "query"
+    },
+    {
+      "id": "unc_236bf09b60d2f0ca",
+      "effect": "query"
+    },
+    {
+      "id": "unc_4581c962db3de598",
+      "effect": "query"
+    },
+    {
+      "id": "unc_0c952e506c79d6ba",
+      "effect": "query"
+    },
+    {
+      "id": "unc_90e82503408901fd",
+      "effect": "query"
+    },
+    {
+      "id": "unc_8c21d72694dbeaf2",
+      "effect": "query"
+    },
+    {
+      "id": "unc_8fb8029d294d8819",
+      "effect": "query"
+    },
+    {
+      "id": "unc_404d8d7fdf9cb198",
+      "effect": "query"
+    },
+    {
+      "id": "unc_47563db5ad538cc3",
+      "effect": "query"
+    },
+    {
+      "id": "unc_49a548d75e16b00f",
+      "effect": "query"
+    },
+    {
+      "id": "unc_e171e9160a50d72e",
+      "effect": "query"
+    },
+    {
+      "id": "unc_6e2c1afb023f7bde",
+      "effect": "query"
+    },
+    {
+      "id": "unc_0268fa4cdae74059",
+      "effect": "query"
+    },
+    {
+      "id": "unc_66392acd0dd17602",
+      "effect": "query"
+    },
+    {
+      "id": "unc_eb558cca1ad367dd",
+      "effect": "lock"
+    },
+    {
+      "id": "unc_34bc4fca1fefb833",
+      "effect": "query"
+    },
+    {
+      "id": "unc_90c5c1a29c0f92f9",
+      "effect": "query"
+    },
+    {
+      "id": "unc_d7e1d64fa5f585cb",
+      "effect": "read"
+    },
+    {
+      "id": "unc_94460243e4089010",
+      "effect": "query"
+    },
+    {
+      "id": "unc_2a1de5b339c509f7",
+      "effect": "read"
+    },
+    {
+      "id": "unc_3c27c0fba251605c",
+      "effect": "query"
+    },
+    {
+      "id": "unc_48e4f0cc876d84c8",
+      "effect": "query"
+    },
+    {
+      "id": "unc_2ef973f58fac5401",
+      "effect": "query"
+    },
+    {
+      "id": "unc_26c3fca0fb519670",
+      "effect": "query"
+    },
+    {
+      "id": "unc_e21c588bb0d0dbf7",
+      "effect": "query"
+    },
+    {
+      "id": "unc_fc3387487a8368f7",
+      "effect": "read"
+    },
+    {
+      "id": "unc_8dda3341dee48701",
+      "effect": "query"
+    },
+    {
+      "id": "unc_fb2f5f339454cd87",
+      "effect": "query"
+    },
+    {
+      "id": "unc_fdc01e1bc37dc206",
+      "effect": "query"
+    },
+    {
+      "id": "unc_2a76cfc1c4ad8e93",
+      "effect": "read"
+    },
+    {
+      "id": "unc_da84f293bdcfabf6",
+      "effect": "query"
+    },
+    {
+      "id": "unc_c46d7be1a7c0f5e0",
+      "effect": "read"
+    },
+    {
+      "id": "unc_663b96069c5f0812",
+      "effect": "query"
+    },
+    {
+      "id": "unc_cde91884bf1cd73b",
+      "effect": "query"
+    },
+    {
+      "id": "unc_40b2e765b02538cd",
+      "effect": "query"
+    },
+    {
+      "id": "unc_a12116120a659f63",
+      "effect": "query"
+    },
+    {
+      "id": "unc_af2a23a69a839092",
+      "effect": "query"
+    },
+    {
+      "id": "unc_30143a62c0c23d17",
+      "effect": "query"
+    },
+    {
+      "id": "unc_ffe7536f5cf0fb70",
+      "effect": "query"
+    },
+    {
+      "id": "unc_c481bf0b60753fc9",
+      "effect": "query"
+    },
+    {
+      "id": "unc_5792721ceb7a82d6",
+      "effect": "query"
+    },
+    {
+      "id": "unc_f96452f568db356d",
+      "effect": "query"
+    },
+    {
+      "id": "unc_02b8fa7d33d62778",
+      "effect": "query"
+    },
+    {
+      "id": "unc_056aab3cea8c9ae6",
+      "effect": "query"
+    },
+    {
+      "id": "unc_ae2c42efea25d986",
+      "effect": "query"
+    },
+    {
+      "id": "unc_57fe8fc8bf387246",
+      "effect": "query"
+    },
+    {
+      "id": "unc_d691cf715ad0ee58",
+      "effect": "query"
+    },
+    {
+      "id": "unc_a8cc813ef2d61482",
+      "effect": "query"
+    },
+    {
+      "id": "unc_0c6761f0c2a3a101",
+      "effect": "query"
+    },
+    {
+      "id": "unc_55792ed4a039cf60",
+      "effect": "query"
+    },
+    {
+      "id": "unc_60827373d7bcffad",
+      "effect": "query"
+    },
+    {
+      "id": "unc_3f860f4ca7e77343",
+      "effect": "lock"
+    },
+    {
+      "id": "unc_747cd40c4aa13d79",
+      "effect": "query"
+    },
+    {
+      "id": "unc_f4ca8af22756b5ce",
+      "effect": "query"
+    },
+    {
+      "id": "unc_aa2560d33610f938",
+      "effect": "query"
+    },
+    {
+      "id": "unc_2ba50ad7268f1b31",
+      "effect": "query"
+    },
+    {
+      "id": "unc_f52bb2d1637370f9",
+      "effect": "lock"
+    },
+    {
+      "id": "unc_b0d5716e9bb4a9c3",
+      "effect": "unknown",
+      "issueId": "unc_b0d5716e9bb4a9c3"
+    },
+    {
+      "id": "unc_7b98c1116dde4886",
+      "effect": "query"
+    },
+    {
+      "id": "unc_821fb2baf0306580",
+      "effect": "unknown",
+      "issueId": "unc_821fb2baf0306580"
+    },
+    {
+      "id": "unc_50017f18c037f3e5",
+      "effect": "query"
+    },
+    {
+      "id": "unc_310dd5a70c0854b3",
+      "effect": "read"
+    },
+    {
+      "id": "unc_273e1d05b2593b71",
+      "effect": "unknown",
+      "issueId": "unc_273e1d05b2593b71"
+    },
+    {
+      "id": "unc_cf3d694110286ac0",
+      "effect": "query"
+    },
+    {
+      "id": "unc_1f263160ce686800",
+      "effect": "read"
+    },
+    {
+      "id": "unc_14ca4155feb3c573",
+      "effect": "unknown",
+      "issueId": "unc_14ca4155feb3c573"
+    },
+    {
+      "id": "unc_2d418e8a3b8838b4",
+      "effect": "query"
+    },
+    {
+      "id": "unc_43824ead60108b67",
+      "effect": "unknown",
+      "issueId": "unc_43824ead60108b67"
+    },
+    {
+      "id": "unc_ee526a07d8925c76",
+      "effect": "query"
+    },
+    {
+      "id": "unc_786b18a2e85e0789",
+      "effect": "query"
+    },
+    {
+      "id": "unc_82bbd998142c5cf2",
+      "effect": "read"
+    },
+    {
+      "id": "unc_95b71b96d782768f",
+      "effect": "query"
+    },
+    {
+      "id": "unc_9d8fa967303e0270",
+      "effect": "read"
+    },
+    {
+      "id": "unc_1214792ab6fc3277",
+      "effect": "query"
+    },
+    {
+      "id": "unc_3e2db63c60659238",
+      "effect": "query"
+    },
+    {
+      "id": "unc_86cd13c25e8b4592",
+      "effect": "query"
+    },
+    {
+      "id": "unc_d6965aa84aa4b6a3",
+      "effect": "query"
+    },
+    {
+      "id": "unc_995a7c8d8677a0f9",
+      "effect": "query"
+    },
+    {
+      "id": "unc_500bd137fa672ce0",
+      "effect": "query"
+    },
+    {
+      "id": "unc_d74f8226dc82084a",
+      "effect": "unknown",
+      "issueId": "unc_d74f8226dc82084a"
+    },
+    {
+      "id": "unc_10524cd88c6c4de7",
+      "effect": "query"
+    },
+    {
+      "id": "unc_8350912fbfd740c6",
+      "effect": "query"
+    },
+    {
+      "id": "unc_f3c40e7f04aad5e9",
+      "effect": "query"
+    },
+    {
+      "id": "unc_57886adbff652fe6",
+      "effect": "query"
+    },
+    {
+      "id": "unc_6ff99ef1989d02e5",
+      "effect": "query"
+    },
+    {
+      "id": "unc_b7016cdd08d9975d",
+      "effect": "query"
+    },
+    {
+      "id": "unc_00a764d055bbf365",
+      "effect": "query"
+    },
+    {
+      "id": "unc_8d3665764cfb8469",
+      "effect": "query"
+    },
+    {
+      "id": "unc_43855d247f67be9c",
+      "effect": "query"
+    },
+    {
+      "id": "unc_cfc8e02555d3814d",
+      "effect": "query"
+    },
+    {
+      "id": "unc_6f3e4c694e1759e0",
+      "effect": "query"
+    },
+    {
+      "id": "unc_f0addd5963dd91c1",
+      "effect": "query"
+    },
+    {
+      "id": "unc_a142115535ca9f64",
+      "effect": "query"
+    },
+    {
+      "id": "unc_de6f3b638a2cc180",
+      "effect": "query"
+    },
+    {
+      "id": "unc_5fe31a1670c3758d",
+      "effect": "query"
+    },
+    {
+      "id": "unc_f2be572fb4d02c0a",
+      "effect": "query"
+    },
+    {
+      "id": "unc_8050e3b7675a9141",
+      "effect": "query"
+    },
+    {
+      "id": "unc_6a0030130edce498",
+      "effect": "query"
+    },
+    {
+      "id": "unc_5f041e385cc86061",
+      "effect": "query"
+    },
+    {
+      "id": "unc_2814fbe0eae816e1",
+      "effect": "query"
+    },
+    {
+      "id": "unc_1027a987ce3f986e",
+      "effect": "query"
+    },
+    {
+      "id": "unc_205c08b612325ae0",
+      "effect": "unknown",
+      "issueId": "unc_205c08b612325ae0"
+    },
+    {
+      "id": "unc_97499d4b0db31de9",
+      "effect": "query"
+    },
+    {
+      "id": "unc_9bc85bb1f8f2b58c",
+      "effect": "query"
+    },
+    {
+      "id": "unc_4f9898750fce65ca",
+      "effect": "unknown",
+      "issueId": "unc_4f9898750fce65ca"
+    },
+    {
+      "id": "unc_e073f641d7bb0d3b",
+      "effect": "query"
+    },
+    {
+      "id": "unc_cf8babdce4c0a9fb",
+      "effect": "unknown",
+      "issueId": "unc_cf8babdce4c0a9fb"
+    },
+    {
+      "id": "unc_efcf284e4115f26c",
+      "effect": "query"
+    },
+    {
+      "id": "unc_a4bc8b816d76185b",
+      "effect": "unknown",
+      "issueId": "unc_a4bc8b816d76185b"
+    },
+    {
+      "id": "unc_2f1a37246f8d9ee9",
+      "effect": "query"
+    },
+    {
+      "id": "unc_32b1344f90c0cb0d",
+      "effect": "unknown",
+      "issueId": "unc_2f1a37246f8d9ee9"
+    },
+    {
+      "id": "unc_14db1ff6b3d29619",
+      "effect": "query"
+    },
+    {
+      "id": "unc_a24d9116cab108a9",
+      "effect": "query"
+    },
+    {
+      "id": "unc_2c4ef67eb4458215",
+      "effect": "query"
+    },
+    {
+      "id": "unc_95a8d67b083fdd0c",
+      "effect": "query"
+    },
+    {
+      "id": "unc_01841bfa43531a56",
+      "effect": "query"
+    },
+    {
+      "id": "unc_6be9150d7679b4ca",
+      "effect": "query"
+    },
+    {
+      "id": "unc_00cc340fbcf799f0",
+      "effect": "query"
+    },
+    {
+      "id": "unc_fcd34bb6f34a40eb",
+      "effect": "query"
+    },
+    {
+      "id": "unc_0f9c9379cc6dffd6",
+      "effect": "query"
+    },
+    {
+      "id": "unc_d99751b1988a3105",
+      "effect": "query"
+    },
+    {
+      "id": "unc_604346e06c705983",
+      "effect": "query"
+    },
+    {
+      "id": "unc_8be36d0e77a185cc",
+      "effect": "query"
+    },
+    {
+      "id": "unc_eff2e378c67c84bc",
+      "effect": "query"
+    },
+    {
+      "id": "unc_7e952c55321c07d7",
+      "effect": "query"
+    },
+    {
+      "id": "unc_9c789df5d9ab6861",
+      "effect": "query"
+    },
+    {
+      "id": "unc_4b55c8eb16a01843",
+      "effect": "query"
+    },
+    {
+      "id": "unc_aa80fd1c400a236d",
+      "effect": "unknown",
+      "issueId": "unc_4b55c8eb16a01843"
+    },
+    {
+      "id": "unc_0f07a4990d53e512",
+      "effect": "query"
+    },
+    {
+      "id": "unc_14f451c90980ddbd",
+      "effect": "lock"
+    },
+    {
+      "id": "unc_a39a0a2297fe650b",
+      "effect": "query"
+    },
+    {
+      "id": "unc_7d39dfe999a2f3cf",
+      "effect": "query"
+    },
+    {
+      "id": "unc_11e07426770dbdd5",
+      "effect": "query"
+    },
+    {
+      "id": "unc_ba74aed5ff4c9e0f",
+      "effect": "query"
+    },
+    {
+      "id": "unc_422dba6e2e745297",
+      "effect": "query"
+    },
+    {
+      "id": "unc_676087f4d3db611d",
+      "effect": "query"
+    },
+    {
+      "id": "unc_a2c6d631f9aae2f0",
+      "effect": "lock"
+    },
+    {
+      "id": "unc_cea9566420b15c48",
+      "effect": "lock"
+    },
+    {
+      "id": "unc_c83de42196d18b2f",
+      "effect": "query"
+    },
+    {
+      "id": "unc_79a994ce3bc71eaf",
+      "effect": "unknown",
+      "issueId": "unc_c83de42196d18b2f"
+    },
+    {
+      "id": "unc_05c04c5217945068",
+      "effect": "query"
+    },
+    {
+      "id": "unc_98ac194b83d822e1",
+      "effect": "query"
+    },
+    {
+      "id": "unc_f5c80204f44124e4",
+      "effect": "lock"
+    },
+    {
+      "id": "unc_4a47e885925b77bc",
+      "effect": "query"
+    },
+    {
+      "id": "unc_c4befce7961cb6cb",
+      "effect": "unknown",
+      "issueId": "unc_4a47e885925b77bc"
+    },
+    {
+      "id": "unc_eddb24665cf9d244",
+      "effect": "query"
+    },
+    {
+      "id": "unc_eb0135f0ed3c0cc1",
+      "effect": "query"
+    },
+    {
+      "id": "unc_d2cbf8b3582f21fc",
+      "effect": "unknown",
+      "issueId": "unc_d2cbf8b3582f21fc"
+    },
+    {
+      "id": "unc_e84bc449a4e04078",
+      "effect": "unknown",
+      "issueId": "unc_e84bc449a4e04078"
+    },
+    {
+      "id": "unc_a3d482d18bce69d2",
+      "effect": "unknown",
+      "issueId": "unc_a3d482d18bce69d2"
+    },
+    {
+      "id": "unc_0418d1e33860a6db",
+      "effect": "query"
+    },
+    {
+      "id": "unc_6993f42b74fd99a6",
+      "effect": "unknown",
+      "issueId": "unc_6993f42b74fd99a6"
+    },
+    {
+      "id": "unc_12dfbfba32845871",
+      "effect": "unknown",
+      "issueId": "unc_12dfbfba32845871"
+    },
+    {
+      "id": "unc_be90af7ec7556a97",
+      "effect": "query"
+    },
+    {
+      "id": "unc_e18044065c1910da",
+      "effect": "query"
+    },
+    {
+      "id": "unc_f9643e960db09979",
+      "effect": "query"
+    }
+  ],
+  "reviewSha256": "c2d210038d80bd9dc57cdf7e9da2bfca3d0c55d63853b19b9a1d843ce43a9b54",
+  "originalWarnings": {
+    "write": 24,
+    "nonWrite": 199,
+    "unknown": 0
+  },
+  "siteResourcePairs": 29,
+  "scores": {
+    "l2": {
+      "effects": {
+        "query": 161,
+        "write": 18,
+        "unknown": 23,
+        "lock": 10,
+        "read": 11
+      },
+      "decisions": {
+        "tp": 18,
+        "fp": 0,
+        "tn": 182,
+        "fn": 0,
+        "abstained": 23,
+        "abstainedWrites": 6,
+        "abstainedNonWrites": 17,
+        "coverage": 0.8968609865470852,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.75
+      },
+      "targets": {
+        "tp": 18,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 11,
+        "exact": 18,
+        "wrong": 0,
+        "incomplete": 0,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.6206896551724138
+      },
+      "negativeDecisions": 182,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "unc_5c7ed59bf46936ef",
+        "unc_d2cbf8b3582f21fc",
+        "unc_e84bc449a4e04078",
+        "unc_a3d482d18bce69d2",
+        "unc_6993f42b74fd99a6",
+        "unc_12dfbfba32845871"
+      ],
+      "targetErrors": []
+    },
+    "proposer": {
+      "effects": {
+        "query": 161,
+        "write": 24,
+        "no-write": 17,
+        "lock": 10,
+        "read": 11
+      },
+      "decisions": {
+        "tp": 24,
+        "fp": 0,
+        "tn": 199,
+        "fn": 0,
+        "abstained": 0,
+        "abstainedWrites": 0,
+        "abstainedNonWrites": 0,
+        "coverage": 1,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 1
+      },
+      "targets": {
+        "tp": 29,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 0,
+        "exact": 19,
+        "wrong": 0,
+        "incomplete": 5,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 1
+      },
+      "negativeDecisions": 199,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [],
+      "targetErrors": []
+    },
+    "reviewer": {
+      "effects": {
+        "query": 161,
+        "write": 24,
+        "no-write": 17,
+        "lock": 10,
+        "read": 11
+      },
+      "decisions": {
+        "tp": 24,
+        "fp": 0,
+        "tn": 199,
+        "fn": 0,
+        "abstained": 0,
+        "abstainedWrites": 0,
+        "abstainedNonWrites": 0,
+        "coverage": 1,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 1
+      },
+      "targets": {
+        "tp": 29,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 0,
+        "exact": 19,
+        "wrong": 0,
+        "incomplete": 5,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 1
+      },
+      "negativeDecisions": 199,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [],
+      "targetErrors": []
+    },
+    "consensusTriage": {
+      "effects": {
+        "query": 161,
+        "write": 24,
+        "no-write": 17,
+        "lock": 10,
+        "read": 11
+      },
+      "decisions": {
+        "tp": 24,
+        "fp": 0,
+        "tn": 199,
+        "fn": 0,
+        "abstained": 0,
+        "abstainedWrites": 0,
+        "abstainedNonWrites": 0,
+        "coverage": 1,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 1
+      },
+      "targets": {
+        "tp": 29,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 0,
+        "exact": 19,
+        "wrong": 0,
+        "incomplete": 5,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 1
+      },
+      "negativeDecisions": 199,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [],
+      "targetErrors": []
+    },
+    "writeCandidates": {
+      "effects": {
+        "query": 161,
+        "write": 24,
+        "unknown": 17,
+        "lock": 10,
+        "read": 11
+      },
+      "decisions": {
+        "tp": 24,
+        "fp": 0,
+        "tn": 182,
+        "fn": 0,
+        "abstained": 17,
+        "abstainedWrites": 0,
+        "abstainedNonWrites": 17,
+        "coverage": 0.9237668161434978,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 1
+      },
+      "targets": {
+        "tp": 29,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 0,
+        "exact": 19,
+        "wrong": 0,
+        "incomplete": 5,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 1
+      },
+      "negativeDecisions": 182,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [],
+      "targetErrors": []
+    },
+    "accepted": {
+      "effects": {
+        "query": 161,
+        "write": 19,
+        "unknown": 22,
+        "lock": 10,
+        "read": 11
+      },
+      "decisions": {
+        "tp": 19,
+        "fp": 0,
+        "tn": 182,
+        "fn": 0,
+        "abstained": 22,
+        "abstainedWrites": 5,
+        "abstainedNonWrites": 17,
+        "coverage": 0.9013452914798207,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.7916666666666666
+      },
+      "targets": {
+        "tp": 19,
+        "fp": 0,
+        "fn": 0,
+        "abstained": 10,
+        "exact": 19,
+        "wrong": 0,
+        "incomplete": 0,
+        "unverified": 0,
+        "precision": 1,
+        "recall": 1,
+        "overallRecall": 0.6551724137931034
+      },
+      "negativeDecisions": 182,
+      "falsePositives": [],
+      "falseNegatives": [],
+      "abstainedWrites": [
+        "unc_d2cbf8b3582f21fc",
+        "unc_e84bc449a4e04078",
+        "unc_a3d482d18bce69d2",
+        "unc_6993f42b74fd99a6",
+        "unc_12dfbfba32845871"
+      ],
+      "targetErrors": []
+    }
+  }
+}
