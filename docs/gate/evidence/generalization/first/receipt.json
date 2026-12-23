@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "base": "4ea95daf268de7d84b7437c35f5e31c3f1052841",
+  "revision": "4d02ff3fa18a34be7f907f32045338674f79621e",
+  "schema": "compiler/test/generalization/SCORING.md",
+  "mode": "independent-agent-replay",
+  "contexts": {
+    "unchanged": 29,
+    "new": [
+      0,
+      8,
+      15,
+      27
+    ]
+  },
+  "artifacts": {
+    "baseline.json": "df1d5541969e008f424c8c55649b56d46e5baf834f871e7356c2a1611ecb339b",
+    "first/predictions.json": "2d523e367b15d6e00d853e12659784b9a17efdb6b0f899d8c3d133c5d1e0f039",
+    "first/requests.json": "71cd5a0e780d09ee1eb35859ff643d3d0030006b5c7fc956cea35561cb4271e1",
+    "first/answers.json": "da38acb785e15bf0e6fcf24461d1cb96eda3a64130cf06f639c9f9ec82476cb7",
+    "first/analysis.json": "9386987f4b7ed9a372fac7d0aa4e1eae1ce421424b287c4309da6572bf3c7e2c"
+  }
+}
