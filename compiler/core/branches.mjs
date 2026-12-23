@@ -92,6 +92,13 @@ export function bindBranches(facts,language,symbols) {
       !['may-call','unknown-effect'].includes(u.subject.effectBound)) continue
     if (flow?.consumption) {
       for (const step of flow.activation ?? []) if (step.conditional) producers.set(call(step),step)
+      // A handle can be created before the branch that resumes it. Keep
+      // that branch in downstream review evidence. Only the creation
+      // supplies arguments, and neither site establishes a static call.
+      if (flow.role==='invoke') for (const to of flow.targets) {
+        const edge = {...u.site,from:u.enclosing,to,uncertaintyId:u.id}
+        if (symbols.get(to)?.kind==='function' && !producers.has(call(edge))) dispatch.push(edge)
+      }
       continue
     }
     // A boundary can be reported by a different layer. Retain only the
