@@ -170,7 +170,7 @@ function setup() {
     picker('filter','结果状态',[['','全部状态'],['priority','待检查'],...Object.entries(kinds)],filter,v=>{filter=v;refresh()}),
     el('label','','搜索记录',inputs))
   const heading = el('div','top',el('div','',el('h2','',description),note(title+' · '+projects.length+' 个项目 · '+
-    projects.reduce((n,p)=>n+p.sites.length,0)+' 个源码位置')),selector)
+    projects.reduce((n,p)=>n+p.sites.length,0)+' 条抽样记录')),selector)
   const summary = el('div'), listing = el('div')
   const main = el('main','frame',heading,summary,filters,listing,el('footer','foot',
     note('每个项目均按固定提交读取 Git 对象。源码链接仅在点击时打开。双路分析使用隔离会话，不能替代人工审批。'),
