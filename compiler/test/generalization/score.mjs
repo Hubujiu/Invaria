@@ -89,19 +89,34 @@ export function frozen(folder=evidence) {
 }
 
 export function frozenSecond(folder=join(evidence,'unseen'),data=join(here,'unseen')) {
+  return frozenResources(folder,data,false)
+}
+
+export function frozenThird(folder=join(evidence,'third'),data=join(here,'third')) {
+  return frozenResources(folder,data,true)
+}
+
+function frozenResources(folder,data,third) {
   const load = file=>read(join(folder,file))
   verifySums(folder,['freeze.json','answers.json','analysis.json'])
   const receipt = load('freeze.json')
   const {artifacts,comparison} = receipt
-  const labels = verifySums(data,resourceLabels)
+  const labels = verifySums(data,third ? ['projects.json','sites.json','scope.json','plan.json','origins.json',
+    'resources-reference.json'] : resourceLabels)
   verifySums(join(data,'independent'),['resources.json','locations.json'])
   // Only the project and location inventories had been published at freeze.
   assert.equal(hash(labels.slice(0,2).join('')),receipt.inputSha256)
   assert.equal(hash(readFileSync(join(data,'scope.json'))),receipt.scopeSha256)
-  assert.equal(comparison.changedFile,'compiler/core/snapshot.mjs')
-  assert.equal(comparison.source,receipt.revision)
-  assert.notEqual(comparison.original,comparison.replacement)
-  assert.equal(comparison.unchangedProjectsByteIdentical,comparison.originalProjectsRead)
+  if (third) {
+    assert.equal(hash(labels.slice(0,5).join('')),receipt.inventorySha256)
+    assert.equal(receipt.base,read(join(evidence,'unseen','freeze.json')).revision)
+    assert.equal(comparison,undefined)
+  } else {
+    assert.equal(comparison.changedFile,'compiler/core/snapshot.mjs')
+    assert.equal(comparison.source,receipt.revision)
+    assert.notEqual(comparison.original,comparison.replacement)
+    assert.equal(comparison.unchangedProjectsByteIdentical,comparison.originalProjectsRead)
+  }
   assert.deepEqual(Object.keys(artifacts).sort(),['predictions.json','metadata.json','baseline.json',
     'baseline-metadata.json','requests.json'].sort())
   for (const [file,sha] of Object.entries(artifacts)) assert.equal(hash(readFileSync(join(folder,file))),sha,file)

@@ -15,6 +15,7 @@
     "test:gate": "node --test --test-concurrency=2 compiler/test/*.test.mjs",
     "test:consumer": "python3 -I compiler/test/consumer-workflow.py",
     "test:business": "node compiler/test/validate-business.mjs",
+    "test:generalization": "node compiler/test/generalization/run.mjs",
     "test:saleor-ai": "node --max-old-space-size=8192 compiler/test/validate-saleor-ai.mjs",
     "test:saleor-stock": "node --max-old-space-size=8192 compiler/test/validate-saleor-stock.mjs",
     "test:django-holdout": "node compiler/test/validate-django-holdout.mjs",

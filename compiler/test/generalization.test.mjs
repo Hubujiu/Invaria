@@ -8,7 +8,23 @@ import {compareAnalysis,evaluationRows} from './generalization/review-score.mjs'
 import {population} from './generalization/population.mjs'
 import {effects} from '../model/navigation.mjs'
 import {counts,outcome} from './generalization/outcomes.mjs'
-import {evidence,frozen,frozenSecond,read,score} from './generalization/score.mjs'
+import {align} from './generalization/records.mjs'
+import {evidence,frozen,frozenSecond,frozenThird,read,score} from './generalization/score.mjs'
+
+test('third unseen pass keeps the two source readings and counts every erroneous complete exclusion',()=>{
+  const {base,first} = frozenThird()
+  const {byGroup:{resources:{sites,errors,metrics:m}},review} = first.summary
+  assert.equal(base.references,first.references)
+  assert.deepEqual([sites,errors,first.projects.length,m.entry.confirmed],[85,0,6,85])
+  const count = ({total,yes,confirmed,candidate,missed,falseNegative,no,falsePositive,extra,disputed,initial})=>
+    [total,yes,confirmed,candidate,missed,falseNegative,no,falsePositive,extra,disputed,initial]
+  assert.deepEqual(count(m.read),[124,81,2,33,46,4,42,0,0,1,0])
+  assert.deepEqual(count(m.write),[124,60,2,28,30,0,56,0,0,1,7])
+  assert.equal(m.write.unscoredPredictions,1)
+  assert.equal(base.summary.byGroup.resources.metrics.read.falseNegative,5)
+  assert.deepEqual(review.statuses,{partial:6,abstained:2})
+  assert.deepEqual([review.contexts,review.matching,review.differing,review.bothUnknown,review.admitted],[8,5,1,2,0])
+})
 
 test('second blind pass preserves false negatives, abstentions and unmatched baseline entries',()=>{
   const {base,first} = frozenSecond()
@@ -137,6 +153,8 @@ test('review scoring needs unchanged requests, paired answers and the original a
     a=>a.protocolDigest='0'.repeat(64), a=>a.answersSha256='0'.repeat(64),
     a=>a.rows.find(r=>r.group==='resources').id='unc_0000000000000000',
     a=>a.rows.find(r=>r.group==='resources').sites=[900], a=>a.rows.at(-1).status='failed',
+    a=>a.rows.find(r=>r.draft).draft.targets[0][1]++,
+    a=>a.rows.find(r=>r.draft).reviewer.targets[0][1]++,
     a=>a.audit={dryRun:true,reviewed:a.rows.length,pending:a.rows.length,admitted:1}
   ]) {
     const copy = structuredClone(analysis)
@@ -146,6 +164,24 @@ test('review scoring needs unchanged requests, paired answers and the original a
   const changed = structuredClone(pair)
   changed.answers.rows[0].proposer.rationale += ' changed'
   assert.throws(()=>evaluationRows(analysis,data,changed),assert.AssertionError)
+})
+
+test('replay selects only identical independent inputs, even when requests move between pages',()=>{
+  const readBatch = name=>read(join(evidence,'third',name+'.json'))
+  const requests = readBatch('requests'), answers = readBatch('answers')
+  assert.deepEqual(align(requests,answers),{missing:[],answers})
+  const changed = structuredClone(requests)
+  changed.rows.reverse()
+  changed.rows.forEach((row,i)=>row.index=i)
+  changed.rows[1].bound = 'unknown-effect'
+  changed.rows[2].contextDigest = '0'.repeat(64)
+  changed.rows[3].inputs = '1'.repeat(64)
+  changed.rows[4].sites = [888]
+  const result = align(changed,answers)
+  assert.deepEqual(result.missing,[1,2,3,4])
+  assert.deepEqual(result.answers.rows[0],{...answers.rows.at(-1),index:0})
+  assert.equal(align({...requests,protocolDigest:'other'},answers).answers.rows.length,0)
+  assert.throws(()=>align(requests,{...answers,rows:[...answers.rows,answers.rows[0]]}),assert.AssertionError)
 })
 
 test('a failed independent reading has no predictions and stays in the comparison denominator',()=>{

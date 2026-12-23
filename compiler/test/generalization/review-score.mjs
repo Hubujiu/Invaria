@@ -57,7 +57,19 @@ export function evaluationRows(analysis,inputs,receipts) {
     if (row.status==='failed') assert(analysis.live && !row.proposer && !row.reviewer && !row.draft)
     else assert(row.proposer && row.reviewer)
     assert.equal(['partial','proposed'].includes(row.status),!!row.draft)
-    if (row.draft) assert.equal(row.draft.complete,row.status==='proposed')
+    if (row.draft) {
+      assert.equal(row.draft.complete,row.status==='proposed')
+      assert(row.draft.targets.length>0)
+      for (const role of roles.slice(0,2)) {
+        assert.equal(row.draft.kind,row[role].effect)
+        assert(!row.draft.complete || row[role].complete)
+        assert.deepEqual(row.draft.targets.map(stable).sort(),row[role].targets.map(stable).sort())
+      }
+    }
+    if (row.status==='no-write') {
+      assert.equal(row.bound,'may-write')
+      for (const role of roles.slice(0,2)) assert.equal(row[role].effect,'no-write')
+    }
   }
   return group(analysis.rows,r=>r.repo)
 }

@@ -7,7 +7,7 @@ import {singleFile} from '../../web/embed.mjs'
 import {digest} from '../../core/util.mjs'
 import {references} from './independent/verify.mjs'
 import {here} from './predict.mjs'
-import {evidence,frozen,frozenSecond,read} from './score.mjs'
+import {evidence,frozen,frozenSecond,frozenThird,read} from './score.mjs'
 
 const asset = name=>readFileSync(join(here,name),'utf8')
 export function batch(rounds,data=here,resourcesOnly=false) {
@@ -43,9 +43,17 @@ export function second() {
     {name:'第二批盲测',score:first,predictions:get('predictions'),analysis:get('analysis')}]
 }
 
-export function comparison(main=[],unseen=[]) {
+export function third() {
+  const {base,first} = frozenThird()
+  const get = name=>read(join(evidence,'third',name+'.json'))
+  return [{name:'第二批引擎',score:base,predictions:get('baseline')},
+    {name:'第三批盲测',score:first,predictions:get('predictions'),analysis:get('analysis')}]
+}
+
+export function comparison(main=[],unseen=[],additional=[]) {
   return {main:batch([...original(),...main]),
-    unseen:batch([...second(),...unseen],join(here,'unseen'),true)}
+    unseen:batch([...second(),...unseen],join(here,'unseen'),true),
+    third:batch([...third(),...additional],join(here,'third'),true)}
 }
 
 export function page(data) {
