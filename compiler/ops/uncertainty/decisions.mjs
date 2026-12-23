@@ -53,7 +53,7 @@ export const decisions = Object.entries(statusOf).map(([action,status]) => defin
     ensure(action === 'reopen' ? before !== 'pending' : ['pending','partial','stale','escalated'].includes(before) && before !== status,
       'INVALID_TRANSITION',before + ' → ' + status + ' is not allowed')
     const symbols = targets(facts)
-    const extra = action === 'resolve' ? supplied(input,u,symbols) : {}
+    const extra = action === 'resolve' ? supplied(input,u,symbols,facts) : {}
     store.resolution(makeDecision(u,symbols,extra,{status,rationale,actor,actorId,confidence}))
     return { change:{ id,before,after:status,actor } }
   }

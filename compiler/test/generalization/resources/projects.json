@@ -1,0 +1,93 @@
+[
+  {
+    "repo": "msiemens/tinydb",
+    "rev": "10644a0e07ad180c5b756aba272ee6b0dbd12df8",
+    "cohort": "resources",
+    "lang": "py",
+    "focus": [
+      "tinydb/storages.py"
+    ],
+    "subjects": {
+      "tinydb/storages.py": [
+        "JSONStorage",
+        "MemoryStorage"
+      ]
+    },
+    "files": {
+      "tinydb/storages.py": "edcd3d20cc0c684be1a1d48cfb528867777867a6e7db05bf92beee7da44d9d44"
+    }
+  },
+  {
+    "repo": "typicode/lowdb",
+    "rev": "31458f3173f133d153afc5a8dfb5a76eaa1c7b66",
+    "cohort": "resources",
+    "lang": "ts",
+    "focus": [
+      "src/adapters/Memory.ts",
+      "src/adapters/node/DataFile.ts",
+      "src/adapters/node/JSONFile.ts",
+      "src/adapters/node/TextFile.ts"
+    ],
+    "subjects": {
+      "src/adapters/Memory.ts": [
+        "Memory",
+        "MemorySync"
+      ],
+      "src/adapters/node/DataFile.ts": [
+        "DataFile",
+        "DataFileSync"
+      ],
+      "src/adapters/node/JSONFile.ts": [
+        "JSONFile",
+        "JSONFileSync"
+      ],
+      "src/adapters/node/TextFile.ts": [
+        "TextFile",
+        "TextFileSync"
+      ]
+    },
+    "files": {
+      "src/adapters/Memory.ts": "1153576b8a81d387c96a06972df2d0ea5f941ce17d5647e79ecfd19a3b75cc1d",
+      "src/adapters/node/DataFile.ts": "876f5d3e269137479ea06a562cf454971af01e16358967461e03db7d5b96a571",
+      "src/adapters/node/JSONFile.ts": "d122ea5d3f9e60886f2055184762e0890b90f2f623e0527f2ed2254e79ff0660",
+      "src/adapters/node/TextFile.ts": "3f7862a1a8c98ac4789408e19c7198d107babf0ee0e9c6116432a7fd0f2aa99e",
+      "src/core/Low.ts": "aa6fb5c1cc7d9290981669f3f838682308b27154d5d8f064df50a9c53a16de81"
+    }
+  },
+  {
+    "repo": "peterbourgon/diskv",
+    "rev": "2566386005f64f58f34e1ff32907800a64537e6a",
+    "cohort": "resources",
+    "lang": "go",
+    "focus": [
+      "diskv.go"
+    ],
+    "subjects": {
+      "diskv.go": [
+        "Diskv"
+      ]
+    },
+    "files": {
+      "compression.go": "b5b45b299d23a688220ef392aa9efeda9b6f19ca148dce2a183fc339ebb33c5a",
+      "diskv.go": "99b38ce4f237eec59135cc8828a7d194a93fdc019a3d116c72f0e75e6c311ca7",
+      "index.go": "c41a1010d0f2a8e35b38424d012a988f1630b4171a267d5be24fde15bf9417a7"
+    }
+  },
+  {
+    "repo": "tkem/cachetools",
+    "rev": "ca7508fd56103a1b6d6f17c8e93e36c60b44ca25",
+    "cohort": "resources",
+    "lang": "py",
+    "focus": [
+      "src/cachetools/__init__.py"
+    ],
+    "subjects": {
+      "src/cachetools/__init__.py": [
+        "Cache"
+      ]
+    },
+    "files": {
+      "src/cachetools/__init__.py": "6d9542d16181ce482197b78d1aa33db8b190ad5e7a16d056a17d23944629e643"
+    }
+  }
+]

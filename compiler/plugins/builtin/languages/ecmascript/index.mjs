@@ -4,6 +4,10 @@ import { locations, program, importResolver, syntax } from './ast.mjs'
 import { shapes } from './anchors.mjs'
 import { fingerprint } from './fingerprint.mjs'
 import { commonExports } from './commonjs.mjs'
+import { transfers } from './flow.mjs'
+import { instanceFields, privateName } from './fields.mjs'
+import { collectionType, collectionMethods } from './collections.mjs'
+import { propertyWrites } from './writes.mjs'
 
 export const manifest = {
   id:'lang-ecmascript', kind:'language', version:'3.0.0', optionsKey:'ecmascript',
@@ -24,8 +28,6 @@ export function parse({ files, options, paths, virtualStubs }) {
 function analyze(file,{ts,program,checker},paths,options) {
   const sf = program.getSourceFile(file)
   const {location,position} = locations(ts,sf)
-  const ast = syntax(ts,checker)
-  const { symbol,member,fn,walk,constant,unwrap } = ast
   const ir = { engine:'typescript@' + ts.version, symbols:[],imports:[],exports:{},reexports:[],calls:[],accesses:[],
     references:[],anchors:[],providers:[],consumers:[],parseErrors:[],uncertainties:[] }
   for (const d of program.getSyntacticDiagnostics(sf)) {
@@ -34,6 +36,9 @@ function analyze(file,{ts,program,checker},paths,options) {
       message:'TS' + d.code + ' ' + ts.flattenDiagnosticMessageText(d.messageText,'\n') })
   }
   if (ir.parseErrors.length) return ir
+  const ast = syntax(ts,checker,sf)
+  ast.writes = propertyWrites(ts,ast)
+  const { symbol,member,fn,walk,constant,unwrap,reassigned } = ast
   const bindings = new Map(), declarations = new Map(), dependencies = new Set()
   const resolve = importResolver(file,paths,options,manifest.extensions,dependencies)
   const module = file + '#<module>'
@@ -45,12 +50,6 @@ function analyze(file,{ts,program,checker},paths,options) {
   const flag = (n,kind,from,message,extra = {}) =>
     ir.uncertainties.push(issue(kind,location(n),message,{ enclosing:from, expression:n.getText().slice(0,360), ...extra }))
 
-  const reassigned = new Set()
-  walk(sf,n=>{
-    if (ts.isBinaryExpression(n) && n.operatorToken.kind>=ts.SyntaxKind.FirstAssignment &&
-        n.operatorToken.kind<=ts.SyntaxKind.LastAssignment && ts.isIdentifier(n.left))
-      reassigned.add(symbol(n.left))
-  })
   function forward(n,target,imported,name) {
     ir.reexports.push({...location(n),target,imported,name,...(imported==='*' && {exclude:['default']})})
   }
@@ -88,21 +87,23 @@ function analyze(file,{ts,program,checker},paths,options) {
     if (ts.isVariableStatement(n)) for (const d of n.declarationList.declarations) {
       const init = d.initializer
       if (!init || !constant(d) || !ts.isCallExpression(init) || init.expression.getText() !== 'require' ||
-          symbol(init.expression)?.valueDeclaration || !ts.isStringLiteral(init.arguments[0] ?? {})) continue
+          symbol(init.expression)?.declarations?.length || !ts.isStringLiteral(init.arguments[0] ?? {})) continue
       const names = ts.isObjectBindingPattern(d.name) ? d.name.elements.map(e => [(e.propertyName ?? e.name).text,e.name]) : [['*',d.name]]
       importAt(d,init.arguments[0].text,names)
     }
   }
 
-  const ids = new Set(), nested = new Map()
+  const ids = new Set(), nested = new Map(), classes = []
   walk(sf,n => {
+    if (ts.isClassLike(n)) classes.push(n)
     const variable = ts.isVariableDeclaration(n)
     const top = variable && ts.isSourceFile(n.parent.parent.parent)
     if (!fn(n) && !(top && n.initializer && !fn(n.initializer) && ts.isIdentifier(n.name))) return
     const assigned = ts.isBinaryExpression(n.parent) && ts.isPropertyAccessExpression(n.parent.left) &&
       ['exports','module.exports'].includes(n.parent.left.expression.getText()) ? n.parent.left.name : undefined
     const nameNode = n.name ?? (ts.isVariableDeclaration(n.parent) ? n.parent.name : assigned)
-    const name = nameNode?.getText() ?? (n.modifiers?.some(t => t.kind === ts.SyntaxKind.DefaultKeyword) ? 'default' : '<callback>')
+    const name = nameNode && ts.isPrivateIdentifier(nameNode) ? privateName(nameNode) :
+      nameNode?.getText() ?? (n.modifiers?.some(t => t.kind === ts.SyntaxKind.DefaultKeyword) ? 'default' : '<callback>')
     const ref = nameNode && symbol(nameNode)
     const site = location(n)
     const outer = top || ts.isSourceFile(n.parent) ||
@@ -116,11 +117,10 @@ function analyze(file,{ts,program,checker},paths,options) {
     }
     ids.add(id)
     const init = variable && unwrap(n.initializer)
-    const state = variable && constant(n) && ts.isNewExpression(init) && ts.isIdentifier(init.expression) &&
-      ['Map','Set','WeakMap','WeakSet'].includes(init.expression.text) && !symbol(init.expression)?.valueDeclaration
-    const kind = variable ? state ? 'state' : 'value' : 'function'
+    const protocol = variable && constant(n) && collectionType(ts,ast,init)
+    const kind = variable ? protocol ? 'state' : 'value' : 'function'
     const doc = ref ? ts.displayPartsToString(ref.getDocumentationComment(checker)) : ''
-    const item = { ...site,id,name,kind,doc }
+    const item = { ...site,id,name,kind,doc,...(protocol && {protocol}) }
     if (fn(n)) {
       const signature = checker.getSignatureFromDeclaration(n)
       if (signature) item.signature = checker.signatureToString(signature,n,ts.TypeFormatFlags.NoTruncation)
@@ -143,6 +143,8 @@ function analyze(file,{ts,program,checker},paths,options) {
     if (decl) ir.providers.push({ ...decl,key:'source:' + key })
   }
   const declarationsById = new Map(ir.symbols.map(s => [s.id,s]))
+  ast.writes.bind(shape)
+  const operationAt = collectionMethods(ts,ast,shape,declarationsById)
   const fileSymbol = checker.getSymbolAtLocation(sf)
   if (fileSymbol) for (const exp of checker.getExportsOfModule(fileSymbol)) {
     if (sf.commonJsModuleIndicator && exp.declarations?.some(d=>ts.isPropertyAccessExpression(d) ||
@@ -150,7 +152,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     const s = exp.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exp) : exp
     const d = s?.valueDeclaration
     const decl = declarations.get(d) ?? declarations.get(d?.initializer)
-    if (d && ts.isVariableDeclaration(d) && constant(d) && d.initializer && !fn(d.initializer)) {
+    if (d && ts.isVariableDeclaration(d) && constant(d) && !reassigned.has(s) && d.initializer && !fn(d.initializer)) {
       const ref = shape(d.initializer)
       if (ref.target && !ref.dynamic && !ref.chain.length) {
         if (ref.targetFile) forward(d,ref.targetFile,ref.imported,exp.name)
@@ -187,7 +189,8 @@ function analyze(file,{ts,program,checker},paths,options) {
   function edge(n,from,ref,kind,method) {
     const site = { ...location(n),from }
     if (ref.targetFile) {
-      ir.consumers.push({ ...site,key:'source:' + ref.target,targetFile:ref.targetFile,kind,...(method && {method}) })
+      ir.consumers.push({ ...site,key:'source:' + ref.target,targetFile:ref.targetFile,kind,
+        ...(method && {method,requiresOperation:true,expression:n.getText().slice(0,360)}) })
     } else if (kind === 'call') ir.calls.push({ ...site,to:ref.target })
     else if (kind === 'reference') ir.references.push({ ...site,to:ref.target,context:'callback' })
     else ir.accesses.push({ ...site,kind,binding:ref.target,method })
@@ -206,27 +209,24 @@ function analyze(file,{ts,program,checker},paths,options) {
       ...(data.parameter && {parameter:true}),
       ...(data.targetFile && {targetFile:data.targetFile}),...(data.possibleTargets && { possibleTargets:data.possibleTargets }) }
     const state = data.kind === 'state'
-    const access = { ...subject,kind:'access',effectBound:'may-write' }
+    const indirect = {kind:'call',effectBound:'may-call',...(data.targetFile && {targetFile:data.targetFile})}
     const reflection = ['eval','Function'].includes(data.root) && !data.target ||
       ['Reflect','Proxy'].includes(data.root) && !data.local && !data.target ||
       ['call','apply','bind'].includes(method) && data.target && !direct && chain.length===1
     const staticCall = !data.dynamic && direct && data.target && !state && !ts.isNewExpression(n)
-    const knownMethod = ['set','delete','clear','add','get','has'].includes(method)
-    const storage = data.target && !direct && (state || data.targetFile) && chain.length === 1
+    const operation = !direct && (state || data.targetFile) && operationAt(n)
     let boundary
     if (reflection) flag(n,'reflection',from,'Reflective target requires review',{subject})
     else if (data.dynamic && !nested) {
       const choices = data.closed && direct ? data.possibleTargets.flatMap(target=>candidates({target})) : []
       const closed = choices.length>0 && choices.length===data.possibleTargets?.length
       flag(n,chain.some(k => k.name === null) ? 'dynamic-key':'dynamic-dispatch',
-        from,'Target is selected at runtime',{subject:storage ? access:subject,candidates:choices,candidateSetClosed:closed})
+        from,'Target is selected at runtime',{subject:state ? indirect:subject,candidates:choices,candidateSetClosed:closed})
     }
     else if (staticCall) edge(n,from,data,'call')
-    else if (storage && knownMethod) edge(n,from,data,['get','has'].includes(method) ? 'read' : 'write',method)
-    else if (!nested && (data.kind==='function' && data.target || data.targetFile && method==='()'))
-      flag(n,'dynamic-dispatch',from,'Method or returned callable is not the function itself',
-        {subject:{kind:'call',effectBound:'may-call',...(data.targetFile && {targetFile:data.targetFile})}})
-    else if (state && !nested) flag(n,'mutable-alias',from,'Unproven collection operation',{subject:access})
+    else if (operation) edge(n,from,data,operation.kind,operation.method)
+    else if (!nested && (state || data.kind==='function' && data.target || method==='()'))
+      flag(n,'dynamic-dispatch',from,'Unconfirmed method or returned callable',{subject:indirect})
     else if (!nested && (data.parameter || data.mutable || (!data.module && data.local))) {
       boundary = { kind:data.mutable ? 'mutable-alias':'dynamic-dispatch',subject,
         summary:'Open receiver or function parameter' }
@@ -255,6 +255,9 @@ function analyze(file,{ts,program,checker},paths,options) {
           {subject:{kind:'access',targetSymbol:binding.target,effectBound:'may-escape'}})
     }
   }
+  const fields = classes.length ? instanceFields(ts,sf,ast,classes,location,reassigned,ids) : undefined
+  const flow = transfers(ts,ast,shape,declarations,location,resolve,operationAt,fields)
+  if (fields) for (const slot of fields.slots) ir.symbols.push(slot)
   function visit(n,from) {
     const decl = declarations.get(n)
     if (decl) {
@@ -268,11 +271,15 @@ function analyze(file,{ts,program,checker},paths,options) {
         from = decl.id
       }
     }
+    flow.visit(n,from)
+    if (fields?.slots.length) fields.visit(n,from)
     if (ts.isCallExpression(n) || ts.isNewExpression(n)) inspect(n,from)
     ts.forEachChild(n,child => visit(child,from))
   }
   visit(sf,module)
-  ir.syntax = fingerprint(ts,sf,declarations,bindings,ast)
+  ir.syntax = fingerprint(ts,sf,declarations,bindings,ast,fields?.scopes)
+  if (fields) for (const row of fields.finish()) flow.rows.push(row)
+  if (flow.rows.length) ir.syntax.flow = flow.rows
   ir.dependencies = [...dependencies]
   return ir
 }

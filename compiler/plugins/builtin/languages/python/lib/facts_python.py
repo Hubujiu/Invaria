@@ -101,14 +101,29 @@ class Scope(ast.NodeVisitor):
         self.bind(node.name, "local", node.name)
         if node not in self.direct:
             self.bind(node.name)
+        # A walrus in a default, decorator or base is evaluated in this
+        # scope. Bindings in the nested body belong to its own visitor.
+        for deco in node.decorator_list:
+            self.visit(deco)
+        if isinstance(node, ast.ClassDef):
+            for expr in (*node.bases, *node.keywords):
+                self.visit(expr)
+        else:
+            self.visit(node.args)
+            if node.returns:
+                self.visit(node.returns)
 
     visit_ClassDef = visit_AsyncFunctionDef = visit_FunctionDef
 
     def visit_Lambda(self, node):
-        pass
+        self.visit(node.args)
 
-    # Iteration variables are local to a comprehension, never to this function.
-    visit_ListComp = visit_DictComp = visit_SetComp = visit_GeneratorExp = visit_Lambda
+    # The comprehension target is local, but named expressions within the
+    # items and filters bind in the containing non-comprehension scope.
+    def visit_comprehension(self, node):
+        self.visit(node.iter)
+        for guard in node.ifs:
+            self.visit(guard)
 
     def visit_Name(self, node):
         if isinstance(node.ctx, (ast.Store, ast.Del)):

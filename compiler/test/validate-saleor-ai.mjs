@@ -332,30 +332,46 @@ async function storageChange(root,put,files,batch) {
   assert.equal(files[file].split(option).length,2)
   const ids = batch.items.filter(i=>i.status==='partial').map(i=>i.id).sort()
   assert.equal(ids.length,5)
+  // The function supplying this pending opinion also calls a stock update,
+  // which can enqueue a webhook payload through the same storage. Its
+  // excerpts stay unchanged. A deeper evidence change still needs review.
+  const indirect = 'unc_4b55c8eb16a01843'
+  assert.equal(batch.items.find(i=>i.id===indirect)?.status,'no-write')
+  const previous = frozenSaleorVotes().answers.find(i=>i.id===indirect)
   const calls = []
   const analysts = Object.fromEntries(['proposer','reviewer'].map(role=>[role,{id:role,async analyze(context) {
+    if (context.issue.id===indirect) assert.equal(digest(context),previous.contextDigest)
     calls.push([context.issue.id,role,context.issue.storageHints?.some(h=>h.incomplete)])
     throw Error('offline negative control')
   }}]))
   put({[file]:files[file].replace(option,'choose_backend()')})
   const changed = await bus.dispatch('sync',{reanalyze:true},{root,analysts})
   assert.deepEqual([...changed.stale].sort(),ids)
-  assert.deepEqual(changed.reanalysis.counts,{failed:5})
+  assert.deepEqual(changed.reanalysis.counts,{failed:6})
+  const direct = changed.reanalysis.items.filter(i=>ids.includes(i.id))
+  assert.deepEqual(counts(direct,i=>i.status),{failed:5})
+  assert.deepEqual(changed.reanalysis.items.map(i=>i.id).sort(),[...ids,indirect].sort())
   assert.equal(changed.reanalysis.written,false)
-  assert.deepEqual(calls.sort(),ids.flatMap(id=>['proposer','reviewer'].map(role=>[id,role,true])))
+  assert.deepEqual(calls.filter(([id])=>ids.includes(id)).sort(),ids.flatMap(id=>['proposer','reviewer'].map(role=>[id,role,true])))
+  assert.deepEqual(calls.filter(([id])=>id===indirect).sort(),['proposer','reviewer'].map(role=>[indirect,role,undefined]))
+  assert.equal(calls.length,12)
   const inspect = async()=>{
     const {model} = await bus.dispatch('model',{},{root})
     const stale = model.uncertainties.filter(u=>ids.includes(u.id))
     assert.equal(stale.length,5)
     assert(stale.every(u=>u.status==='stale' && u.resolution.previousStatus==='partial'))
     assert(!model.accesses.some(a=>ids.includes(a.uncertaintyId)))
+    assert.equal(model.uncertainties.find(u=>u.id===indirect)?.status,'pending')
+    assert(!model.accesses.some(a=>a.uncertaintyId===indirect))
   }
   await inspect()
   put({[file]:files[file]})
   await bus.dispatch('sync',{},{root})
   await inspect()
   return {file,mutation:'One literal backend replaced by an unresolved call',ids,
-    forcedProviderFailure:true,reanalysis:changed.reanalysis.counts,stale:ids.length,afterRestore:{stale:ids.length,writeEdges:0}}
+    forcedProviderFailure:true,reanalysis:changed.reanalysis.counts,stale:ids.length,
+    pendingOpinion:{id:indirect,unchangedInput:previous.contextDigest,status:'pending'},
+    afterRestore:{stale:ids.length,writeEdges:0}}
 }
 
 export async function validateSaleorAI(checkout,live=false,bindingsOut,repeatPrompt=false) {

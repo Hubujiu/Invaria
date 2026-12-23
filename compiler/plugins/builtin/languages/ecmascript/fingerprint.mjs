@@ -4,16 +4,22 @@ import { hash } from '../../../../core/util.mjs'
 // "return\nx" and "return x" have the same tokens and different ASTs.
 // Token text is length-delimited by JSON, so operators, template raw text,
 // regular expressions and whitespace inside literals remain significant.
-export function fingerprint(ts,source,declarations,bindings,{symbol,literal}) {
+export function fingerprint(ts,source,declarations,bindings,{symbol,literal},fields) {
   const scopes = {}, dependencies = {}, tokens = []
   const module = source.fileName+'#<module>'
-  function visit(node,owner) {
+  function visit(node,owner,slot) {
     if (ts.isJSDoc(node)) return
     // Formatting can add statement terminators. Keep the separators in a
     // for-header: moving an expression across one changes when it executes.
     // Empty statements and omitted array elements have their own AST nodes.
     if (node.kind===ts.SyntaxKind.SemicolonToken && !ts.isForStatement(node.parent)) return
     const id = declarations.get(node)?.id ?? (node===source ? module : undefined)
+    const field = fields?.get(node)
+    if (field) {
+      slot = field.id
+      const constructor = declarations.get(field.ctor)
+      if (constructor) (dependencies[slot] ??= new Set()).add(constructor.id)
+    }
     const start = tokens.length
     if (id) owner = id
     tokens.push(node.kind)
@@ -21,7 +27,7 @@ export function fingerprint(ts,source,declarations,bindings,{symbol,literal}) {
     if (children.length) {
       for (const child of children) {
         if (node.kind===ts.SyntaxKind.SyntaxList && child===children.at(-1) && child.kind===ts.SyntaxKind.CommaToken) continue
-        visit(child,owner)
+        visit(child,owner,slot)
       }
     } else if (node.kind!==ts.SyntaxKind.EndOfFileToken && node.kind!==ts.SyntaxKind.SyntaxList) {
       const raw = ts.isJsxText(node) ? node.getFullText(source) : node.getText(source)
@@ -40,10 +46,14 @@ export function fingerprint(ts,source,declarations,bindings,{symbol,literal}) {
         // Track the import identity even for unresolved external packages.
         if (!target && binding?.module) target = 'import:'+binding.module+'#'+binding.imported
         if (target && target!==owner) (dependencies[owner] ??= new Set()).add(target)
+        if (slot && target && target!==slot) (dependencies[slot] ??= new Set()).add(target)
       }
     }
     tokens.push(null)
     if (id) scopes[id] = hash(JSON.stringify(tokens.slice(start)))
+    // A declaration without an initializer may acquire its initial value in
+    // the constructor. Preserve both pieces and the original owner's inputs.
+    if (field) scopes[slot] = hash(JSON.stringify([scopes[slot],field.kind,tokens.slice(start)]))
   }
   visit(source,module)
   return {scopes,dependencies:Object.fromEntries(Object.entries(dependencies).map(([id,refs])=>[id,[...refs].sort()]))}

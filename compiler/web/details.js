@@ -38,6 +38,27 @@ function entryLink(id) {
   return mark(button(c.name,'list-row',()=>openEntry(id),icon('route'),el('span','clip',c.name),
     el('span','spring'),c.uncertainFrontiers.length ? tag('? '+c.uncertainFrontiers.length,'amber'):null,icon('chevron-right',14)),'entry',id)
 }
+function witnessPaths(direct,shorter) {
+  const list = el('details','origins',el('summary','',
+    '静态路径 '+(direct.calls.length+1)+' 步 · 裁决路径 '+(shorter.calls.length+1)+' 步'))
+  list.ontoggle = ()=>{
+    if (!list.open || list.childElementCount>1) return
+    for (const [name,path] of [['静态证据',direct],['更短的裁决路径',shorter]]) {
+      const write = p.accesses[path.write]
+      const steps = path.calls.map(i=>({...p.calls[i],kind:'call'}))
+      list.append(el('h3','',name),effectPath([...steps,{...write,to:write.binding}]))
+    }
+  }
+  return list
+}
+function entityEntry(e,i) {
+  const path = e.paths[i], proof = e.proofs[i]
+  const primary = path?.staticPath ?? path
+  const entry = el('div','entity-entry',el('span','clip',e.entries[i]),icon('arrow-right',13),
+    proof?.assumptions?.length ? tag('依赖假设','violet') : null,
+    primary ? siteLink(p.accesses[primary.write]) : tag(proof?.truth==='false'?'未发现路径':'路径未闭合','amber'))
+  return path?.staticPath ? el('div','',entry,witnessPaths(primary,path)) : entry
+}
 function moduleDetail(m) {
   const [,cls,label] = role(m)
   const entities = p.entities.filter(e=>e.owner===m.id || e.storage===m.id)
@@ -50,9 +71,7 @@ function moduleDetail(m) {
   const card = el('div','detail',summary)
   if (entities.length) card.append(section('受保护实体',entities.map(e=>el('div','entity',
     el('div','inline',icon('database'),el('b','mono',e.id),el('span','spring'),tag(e.owner===m.id?'负责写入':'存储绑定','owner')),
-    el('p','mono clip',e.binding),e.targets.map((id,i)=>el('div','entity-entry',el('span','clip',e.entries[i]),icon('arrow-right',13),
-      e.proofs[i]?.assumptions?.length ? tag('依赖假设','violet') : null,
-      e.paths[i]?siteLink(p.accesses[e.paths[i].write]):tag(e.proofs[i]?.truth==='false'?'未发现路径':'路径未闭合','amber')))))))
+    el('p','mono clip',e.binding),e.targets.map((id,i)=>entityEntry(e,i))))))
   if (ordered.size) card.append(section('功能入口 · '+ordered.size,[...ordered].map(entryLink)))
   if (m.pending) card.append(section('待复核 · '+m.pending,p.uncertainties.filter(u=>u.module===m.id && unresolved(u)).map(issueLink)))
   if (links.length) card.append(section('相邻模块',links.map(d=>{
@@ -203,7 +222,8 @@ function issueDetail(u,compact=false) {
   if (u.subject.evaluation) children.append(row('求值操作',u.subject.evaluation))
   if (u.subject.receiverSymbol) children.append(linkedRow('求值接收者',u.subject.receiverSymbol))
   for (const id of u.evaluationProviders ?? []) children.append(linkedRow('求值相关方法',id))
-  children.append(...[storageEvidence(u),resolutionInfo(u)].filter(Boolean))
+  children.append(...[flowEvidence(u,compact),inputEvidence(u.enclosing,u.site),storageEvidence(u),resolutionInfo(u),
+    !compact && scopeEffects(u)].filter(Boolean))
   if (!compact && u.astDigest) children.append(row('语法结构',u.astDigest.slice(0,16)))
   if (!compact && u.dependencyDigest) children.append(row('直接依赖',u.dependencyDigest.slice(0,16)))
   if (u.evidence.symbolHints?.length) children.append(section('符号服务候选 · 需复核',
@@ -213,7 +233,7 @@ function issueDetail(u,compact=false) {
   const ids = p.candidateSets?.[u.evidence.setDigest]
   const candidate = c => el('div','kv',el('span','mono clip',c.name),siteLink(c))
   const list = el('div','',candidates.map(candidate))
-  children.append(el('h3','','候选集 · '+(ids?.length ?? candidates.length)+' · '+(u.evidence.candidateSetClosed?'闭合':'开放')),
+  if (candidates.length || !u.evidence.flow) children.append(el('h3','','候选集 · '+(ids?.length ?? candidates.length)+' · '+(u.evidence.candidateSetClosed?'闭合':'开放')),
     candidates.length ? list :
       el('p','subtle','尚无可定位的候选目标。'))
   if (ids?.length>candidates.length) {

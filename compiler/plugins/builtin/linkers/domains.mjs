@@ -1,4 +1,4 @@
-import { linkIssue } from '../../../core/facts.mjs'
+import { linkIssue, supportsOperation } from '../../../core/facts.mjs'
 import { siteOf, unique } from '../../../core/util.mjs'
 
 function linker(id,domain,resolve) {
@@ -40,6 +40,8 @@ function linker(id,domain,resolve) {
 export const source = linker('linker-source','source',(c,p) => {
   const expected = ['call','reference'].includes(c.kind) ? 'function' : 'state'
   if (p.kind !== expected) return 'Unconfirmed ' + expected + ' binding ' + p.name
+  if (c.requiresOperation && !supportsOperation(p,c))
+    return 'Unconfirmed operation ' + c.method + ' on ' + p.name
 })
 export const abi = linker('linker-c-abi','abi',(c,p) => {
   if (!c.signature || c.signature !== p.signature ||

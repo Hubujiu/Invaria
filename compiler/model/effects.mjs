@@ -1,0 +1,230 @@
+import { candidateIds, missingSource } from '../core/facts.mjs'
+import { ensure, group, siteOf, unique } from '../core/util.mjs'
+import { pending } from './projection.mjs'
+import { pathConclusion } from './reasoning.mjs'
+
+const resource = s => s?.kind==='state' || s?.kind==='resource'
+const keyOf = (kind,id) => kind+'\0'+id
+const fileOf = id => id.split('#')[0]
+
+// A symbol hint, escaped callback or ordinary reference is not an invocation.
+// A speculative step is only available at an operation with a compatible
+// effect, or as an explicit *partial* proposal at that operation.
+function* alternatives(p,g,u) {
+  const {kind,effectBound} = u.subject
+  if (!pending(u) || u.kind==='conditional-inactive' || effectBound==='may-escape' ||
+      !['call','access','resource'].includes(kind)) return
+  const partial = u.status==='partial' && u.resolution
+  const meta = {...siteOf(u.site),from:u.enclosing,uncertaintyId:u.id,provenance:'candidate',status:u.status,plugin:u.plugin}
+  if (partial) {
+    const source = {...meta,bindingId:partial.business.id,actor:partial.provenance.actor}
+    for (const e of partial.supplementalFacts.calls ?? []) yield {...source,kind:'call',to:e.to}
+    for (const e of partial.supplementalFacts.accesses ?? []) yield {...source,kind:e.kind,to:e.binding}
+  }
+  // A partial read must not become a possible write by borrowing the upper
+  // bound from the original operation. Revisit only independent candidates.
+  const flow = u.evidence.flow
+  // A collection lookup can yield a callable. Keep the original access
+  // bound for review and expose an independent hypothetical invocation.
+  // A registered value alone never enters this branch.
+  if (kind==='access' && flow?.role==='invoke') for (const to of flow.targets) {
+    if (g.symbols.get(to)?.kind==='function') yield {...meta,kind:'call',to}
+  }
+  let evidence = flow && flow.role!==(kind==='call'?'invoke':'receiver') ?
+    {...u.evidence,flow:undefined} : u.evidence
+  if (missingSource(u)) evidence = {...evidence,candidates:[],setDigest:undefined}
+  for (const to of candidateIds(p,{...u,evidence,businessTargets:undefined})) {
+    const target = g.symbols.get(to)
+    if (kind==='call' && ['may-call','unknown-effect'].includes(effectBound) && target?.kind==='function')
+      yield {...meta,kind:'call',to}
+    if (kind!=='call' && ['may-read','may-write'].includes(effectBound) && resource(target))
+      yield {...meta,kind:effectBound.slice(4),to}
+  }
+}
+
+// Keep only a predecessor per reached function and a first witness per
+// (operation, resource) pair. A speculative search has a second visited set:
+// arriving via a confirmed path must not consume a candidate path, or vice versa.
+function walk(p,g,roots,depth,mode) {
+  const reached = new Map(), tentative = new Set(), hits = new Map(), limits = new Map()
+  let clipped = false
+  const queue = roots.map(id=>({id,distance:0,possible:false}))
+  for (const root of queue) reached.set(root.id,root)
+  for (const node of queue) {
+    function visit(edge,possible) {
+      if (edge.kind==='reference' || mode==='static' && edge.uncertaintyId) return
+      const call = edge.kind==='call'
+      if (call && (possible ? tentative : reached).has(edge.to)) return
+      if (node.distance>=depth) {
+        // A confirmed call can still lead to an unseen candidate downstream.
+        if (call || possible || mode!=='possible') limits.set(node.id,node)
+        return
+      }
+      if (call) {
+        const next = {id:edge.to,prior:node,via:edge,distance:node.distance+1,possible}
+        if (possible) tentative.add(edge.to)
+        else reached.set(edge.to,next)
+        queue.push(next)
+      } else if (possible===(mode==='possible')) {
+        const key = keyOf(edge.kind,edge.to)
+        if (!hits.has(key)) hits.set(key,{node,edge,key})
+      }
+    }
+    for (const e of g.outgoing.get(node.id) ?? []) visit(e,node.possible)
+    if (mode==='possible') for (const u of g.byCaller.get(node.id) ?? []) {
+      if (pending(u) && u.evidence.flow?.truncated && !u.evidence.flow.previewOnly) clipped = true
+      for (const e of alternatives(p,g,u)) visit(e,true)
+    }
+  }
+  return {reached,hits,limits,clipped}
+}
+
+// Relate findings to their exact reachable write, including violations that
+// did not happen to be on the shortest path. Multiple resources can share a
+// call site. The entity and reviewed edge must agree as well as the location.
+function ownership(p,reached,depth) {
+  const byId = new Map(p.entities.map(e=>[e.id,e]))
+  const invalid = new Set(p.diagnostics.filter(d=>d.rule==='BINDING').map(d=>d.entity))
+  const entities = new Map()
+  for (const [binding,list] of group(p.entities,e=>e.binding)) {
+    if (list.length===1 && !invalid.has(list[0].id)) entities.set(binding,list[0])
+  }
+  const diagnostics = new Map()
+  const at = (site,binding)=>JSON.stringify([site.file,site.line,site.column,binding,site.uncertaintyId])
+  let writes
+  for (const d of p.diagnostics) {
+    const binding = byId.get(d.entity)?.binding
+    if (!binding) continue
+    if (d.rule==='OWNER_WRITE') {
+      writes ??= new Set(p.accesses.filter(a=>a.kind==='write' && reached.get(a.from)?.distance<depth)
+        .map(a=>at(a,a.binding)))
+      if (!writes.has(at(d,binding))) continue
+    } else if (d.rule==='ENTRY_SCOPE') {
+      const {calls,write} = d.shorterPath ?? d.path
+      const first = p.calls[calls[0]] ?? p.accesses[write]
+      const source = reached.get(first.from)
+      if (!source || source.distance+calls.length>=depth) continue
+    } else continue
+    if (!diagnostics.has(binding)) diagnostics.set(binding,[])
+    diagnostics.get(binding).push(d)
+  }
+  return {entities,diagnostics}
+}
+
+function collect(p,g,start,depth) {
+  const roots = [start]
+  if (!start.includes('#')) {
+    roots[0] = start+'#<module>'
+    for (const s of p.symbols) if (s.file===start && s.kind==='function') roots.push(s.id)
+  }
+  const confirmed = walk(p,g,roots,depth,'confirmed')
+  const {reached,limits} = confirmed
+  const frontiers = [], assumptions = []
+  for (const u of p.uncertainties) {
+    const node = reached.get(u.enclosing)
+    if (node) (pending(u)?frontiers:assumptions).push({node,u})
+  }
+  const errors = group(p.diagnostics.filter(d=>d.rule==='PARSE_ERROR'),d=>d.file)
+  for (const node of reached.values()) {
+    if (!errors.size) break
+    const file = fileOf(node.id)
+    for (const d of errors.get(file) ?? []) frontiers.push({node,gap:{id:d.id,kind:'parse-error',...siteOf(d)}})
+    errors.delete(file)
+  }
+  for (const node of limits.values()) frontiers.push({node,gap:{kind:'depth-limit',from:node.id}})
+  // The shortest effective path may use a reviewed shortcut. A second BFS
+  // preserves a longer, purely static proof inside the same depth budget.
+  const direct = assumptions.some(({u})=>u.status==='resolved') ? walk(p,g,roots,depth,'static') : confirmed
+  return {start,roots,depth,confirmed,direct,frontiers,assumptions,...ownership(p,reached,depth)}
+}
+
+function pathTo(node,step) {
+  const path = []
+  for (;node?.via;node=node.prior) path.push(step(node.via))
+  return path.reverse()
+}
+
+function boundary(p,{node,gap,u},step) {
+  const path = pathTo(node,step)
+  if (gap) return {...gap,path}
+  const {id,status,action,scope,kind,subject,resolution} = u
+  const candidates = pending(u) && candidateIds(p,u)
+  return {id,status,action,scope,kind,...siteOf(u.site),from:u.enclosing,effectBound:subject.effectBound,path,
+    ...(candidates && {candidateCount:candidates.length,candidates:candidates.slice(0,4),
+      candidateSetClosed:u.evidence.candidateSetClosed}),
+    ...(u.evidence.flow && {flowRole:u.evidence.flow.role,flowTruncated:!!u.evidence.flow.truncated,
+      ...(u.evidence.flow.previewOnly && {previewOnly:true})}),
+    ...(resolution?.business && {bindingId:resolution.business.id}),
+    ...(resolution?.business?.analysis && {proposedBy:'ai'}),
+    ...(resolution?.provenance && {actor:resolution.provenance.actor}),
+    ...(resolution?.staleReason && {staleReason:resolution.staleReason})}
+}
+
+function effect(index,hit,possible,step) {
+  const {edge:{to:binding,kind},key} = hit
+  const entity = index.entities.get(binding)
+  const {node,edge} = possible ? hit : index.direct.hits.get(key) ?? hit
+  const path = [...pathTo(node,step),step(edge)]
+  const body = {binding,kind,...(entity && {entity:entity.id,owner:entity.owner}),path}
+  if (possible) return {...body,truth:'unknown',staticTruth:'unknown',
+    hypotheses:unique(path.filter(e=>e.provenance==='candidate').map(e=>e.uncertaintyId)),
+    assumptions:unique(path.filter(e=>e.provenance!=='candidate' && e.uncertaintyId).map(e=>e.uncertaintyId))}
+  const diagnostics = kind==='write' && index.diagnostics.get(binding)
+  if (diagnostics) {
+    body.diagnosticCount = diagnostics.length
+    body.diagnostics = diagnostics.slice(0,4).map(({id,rule,action})=>({id,rule,action}))
+  }
+  if (hit.node.distance<node.distance) body.shorterPath = [...pathTo(hit.node,step),step(hit.edge)]
+  return {...body,...pathConclusion(path,[])}
+}
+
+export function effectQuery(p,g,args,page,brief) {
+  const {depth=64,view='confirmed',kind} = args
+  g.files ??= new Set(p.files.map(f=>f.file))
+  const file = g.files.has(args.start) || args.start.endsWith('#<module>') && g.files.has(fileOf(args.start))
+  const start = file ? args.start : g.target(args.start)
+  ensure(file || g.symbols.get(start)?.kind==='function',
+    'UNKNOWN_TARGET','Expected a function, file or module initializer: '+args.start)
+  const binding = args.binding && g.target(args.binding)
+  ensure(!args.binding || resource(g.symbols.get(binding)) &&
+    !p.diagnostics.some(d=>d.rule==='BINDING' && d.entity===args.binding),
+    'UNKNOWN_TARGET','Expected a resource or unambiguous entity: '+args.binding)
+  // Like refs, keep only one query in the hot projection, materializing full
+  // witness chains for the current page. Never persist hypothetical edges.
+  if (g.effects?.start!==start || g.effects.depth!==depth) g.effects = collect(p,g,start,depth)
+  const index = g.effects
+  const {confirmed,direct,frontiers,assumptions} = index
+  function matching(results) {
+    return [...results.hits.values()].filter(({edge})=>(!kind || edge.kind===kind) && (!binding || edge.to===binding))
+  }
+  if (!index.selection || kind!==index.selection.kind || binding!==index.selection.binding) {
+    const found = matching(confirmed)
+    index.selection = {kind,binding,found,staticCount:found.filter(hit=>direct.hits.has(hit.key)).length}
+  }
+  const selection = index.selection
+  const counts = {confirmed:selection.found.length,static:selection.staticCount,
+    frontiers:frontiers.length,assumptions:assumptions.length}
+  let rows = selection.found
+  if (view==='possible') {
+    g.byCaller ??= group(p.uncertainties,u=>u.enclosing)
+    index.possible ??= walk(p,g,index.roots,depth,'possible')
+    rows = selection.possible ??= matching(index.possible)
+    counts.possible = rows.length
+  } else if (view!=='confirmed') rows = index[view]
+  const result = page(rows,args)
+  const step = e=>({...brief(e),...(e.plugin && {plugin:e.plugin}),
+    ...(e.provenance==='candidate' && {status:e.status,...(e.actor && {actor:e.actor})})})
+  result.items = result.items.map(row=>row.edge ? effect(index,row,view==='possible',step) : boundary(p,row,step))
+  // Existence of a matching confirmed access and completeness of the set are
+  // independent propositions, both invariant under pagination or view changes.
+  const complete = !frontiers.length
+  const staticComplete = complete && !assumptions.length
+  return {start,view,...(binding && {binding}),...(kind && {kind}),counts,complete,staticComplete,
+    truncated:!!confirmed.limits.size,...(view==='possible' && {possibleTruncated:index.possible.clipped || !!index.possible.limits.size}),
+    truth:counts.confirmed ? 'true' : complete ? 'false':'unknown',
+    staticTruth:counts.static ? 'true' : staticComplete ? 'false':'unknown',...result}
+}
+
+// The offline map embeds these same functions, without serializing a graph
+// or a list of paths per entry into each projection.
+export const effectKernel = {resource,keyOf,fileOf,missingSource,alternatives,walk,ownership,collect,pathTo,boundary,effect,effectQuery}

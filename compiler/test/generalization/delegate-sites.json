@@ -1,0 +1,1761 @@
+[
+  {
+    "repo": "ramda/ramda",
+    "rev": "980b3bf7712adb8ad8b5d9b2c6aca525cb3cf143",
+    "cohort": "delegation",
+    "lang": "js",
+    "sites": [
+      {
+        "file": "source/internal/_createReduce.js",
+        "line": 9,
+        "column": 14,
+        "end": 9,
+        "endColumn": 40,
+        "callee": "arrayReduce",
+        "parameter": "arrayReduce",
+        "slot": 0,
+        "carrier": {
+          "file": "source/internal/_createReduce.js",
+          "line": 6,
+          "end": 29,
+          "name": "_createReduce"
+        },
+        "via": {
+          "file": "source/internal/_reduce.js",
+          "line": 18,
+          "column": 15,
+          "end": 18,
+          "endColumn": 74,
+          "callee": "_createReduce"
+        },
+        "candidate": {
+          "file": "source/internal/_arrayReduce.js",
+          "line": 1,
+          "name": "_arrayReduce"
+        }
+      },
+      {
+        "file": "source/internal/_createReduce.js",
+        "line": 9,
+        "column": 14,
+        "end": 9,
+        "endColumn": 40,
+        "callee": "arrayReduce",
+        "parameter": "arrayReduce",
+        "slot": 0,
+        "carrier": {
+          "file": "source/internal/_createReduce.js",
+          "line": 6,
+          "end": 29,
+          "name": "_createReduce"
+        },
+        "via": {
+          "file": "source/internal/_xReduce.js",
+          "line": 23,
+          "column": 16,
+          "end": 23,
+          "endColumn": 78,
+          "callee": "_createReduce"
+        },
+        "candidate": {
+          "file": "source/internal/_xArrayReduce.js",
+          "line": 1,
+          "name": "_xArrayReduce"
+        }
+      },
+      {
+        "file": "source/internal/_createReduce.js",
+        "line": 15,
+        "column": 14,
+        "end": 15,
+        "endColumn": 64,
+        "callee": "methodReduce",
+        "parameter": "methodReduce",
+        "slot": 1,
+        "carrier": {
+          "file": "source/internal/_createReduce.js",
+          "line": 6,
+          "end": 29,
+          "name": "_createReduce"
+        },
+        "via": {
+          "file": "source/internal/_reduce.js",
+          "line": 18,
+          "column": 15,
+          "end": 18,
+          "endColumn": 74,
+          "callee": "_createReduce"
+        },
+        "candidate": {
+          "file": "source/internal/_reduce.js",
+          "line": 14,
+          "name": "_methodReduce"
+        }
+      },
+      {
+        "file": "source/internal/_createReduce.js",
+        "line": 15,
+        "column": 14,
+        "end": 15,
+        "endColumn": 64,
+        "callee": "methodReduce",
+        "parameter": "methodReduce",
+        "slot": 1,
+        "carrier": {
+          "file": "source/internal/_createReduce.js",
+          "line": 6,
+          "end": 29,
+          "name": "_createReduce"
+        },
+        "via": {
+          "file": "source/internal/_xReduce.js",
+          "line": 23,
+          "column": 16,
+          "end": 23,
+          "endColumn": 78,
+          "callee": "_createReduce"
+        },
+        "candidate": {
+          "file": "source/internal/_xReduce.js",
+          "line": 19,
+          "name": "_xMethodReduce"
+        }
+      },
+      {
+        "file": "source/internal/_createReduce.js",
+        "line": 18,
+        "column": 14,
+        "end": 18,
+        "endColumn": 58,
+        "callee": "iterableReduce",
+        "parameter": "iterableReduce",
+        "slot": 2,
+        "carrier": {
+          "file": "source/internal/_createReduce.js",
+          "line": 6,
+          "end": 29,
+          "name": "_createReduce"
+        },
+        "via": {
+          "file": "source/internal/_reduce.js",
+          "line": 18,
+          "column": 15,
+          "end": 18,
+          "endColumn": 74,
+          "callee": "_createReduce"
+        },
+        "candidate": {
+          "file": "source/internal/_reduce.js",
+          "line": 5,
+          "name": "_iterableReduce"
+        }
+      },
+      {
+        "file": "source/internal/_createReduce.js",
+        "line": 18,
+        "column": 14,
+        "end": 18,
+        "endColumn": 58,
+        "callee": "iterableReduce",
+        "parameter": "iterableReduce",
+        "slot": 2,
+        "carrier": {
+          "file": "source/internal/_createReduce.js",
+          "line": 6,
+          "end": 29,
+          "name": "_createReduce"
+        },
+        "via": {
+          "file": "source/internal/_xReduce.js",
+          "line": 23,
+          "column": 16,
+          "end": 23,
+          "endColumn": 78,
+          "callee": "_createReduce"
+        },
+        "candidate": {
+          "file": "source/internal/_xReduce.js",
+          "line": 6,
+          "name": "_xIterableReduce"
+        }
+      },
+      {
+        "file": "source/internal/_createReduce.js",
+        "line": 21,
+        "column": 14,
+        "end": 21,
+        "endColumn": 43,
+        "callee": "iterableReduce",
+        "parameter": "iterableReduce",
+        "slot": 2,
+        "carrier": {
+          "file": "source/internal/_createReduce.js",
+          "line": 6,
+          "end": 29,
+          "name": "_createReduce"
+        },
+        "via": {
+          "file": "source/internal/_reduce.js",
+          "line": 18,
+          "column": 15,
+          "end": 18,
+          "endColumn": 74,
+          "callee": "_createReduce"
+        },
+        "candidate": {
+          "file": "source/internal/_reduce.js",
+          "line": 5,
+          "name": "_iterableReduce"
+        }
+      },
+      {
+        "file": "source/internal/_createReduce.js",
+        "line": 21,
+        "column": 14,
+        "end": 21,
+        "endColumn": 43,
+        "callee": "iterableReduce",
+        "parameter": "iterableReduce",
+        "slot": 2,
+        "carrier": {
+          "file": "source/internal/_createReduce.js",
+          "line": 6,
+          "end": 29,
+          "name": "_createReduce"
+        },
+        "via": {
+          "file": "source/internal/_xReduce.js",
+          "line": 23,
+          "column": 16,
+          "end": 23,
+          "endColumn": 78,
+          "callee": "_createReduce"
+        },
+        "candidate": {
+          "file": "source/internal/_xReduce.js",
+          "line": 6,
+          "name": "_xIterableReduce"
+        }
+      },
+      {
+        "file": "source/internal/_createReduce.js",
+        "line": 24,
+        "column": 14,
+        "end": 24,
+        "endColumn": 51,
+        "callee": "methodReduce",
+        "parameter": "methodReduce",
+        "slot": 1,
+        "carrier": {
+          "file": "source/internal/_createReduce.js",
+          "line": 6,
+          "end": 29,
+          "name": "_createReduce"
+        },
+        "via": {
+          "file": "source/internal/_reduce.js",
+          "line": 18,
+          "column": 15,
+          "end": 18,
+          "endColumn": 74,
+          "callee": "_createReduce"
+        },
+        "candidate": {
+          "file": "source/internal/_reduce.js",
+          "line": 14,
+          "name": "_methodReduce"
+        }
+      },
+      {
+        "file": "source/internal/_createReduce.js",
+        "line": 24,
+        "column": 14,
+        "end": 24,
+        "endColumn": 51,
+        "callee": "methodReduce",
+        "parameter": "methodReduce",
+        "slot": 1,
+        "carrier": {
+          "file": "source/internal/_createReduce.js",
+          "line": 6,
+          "end": 29,
+          "name": "_createReduce"
+        },
+        "via": {
+          "file": "source/internal/_xReduce.js",
+          "line": 23,
+          "column": 16,
+          "end": 23,
+          "endColumn": 78,
+          "callee": "_createReduce"
+        },
+        "candidate": {
+          "file": "source/internal/_xReduce.js",
+          "line": 19,
+          "name": "_xMethodReduce"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "pallets/click",
+    "rev": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+    "cohort": "delegation",
+    "lang": "py",
+    "sites": [
+      {
+        "file": "src/click/_compat.py",
+        "line": 247,
+        "column": 8,
+        "end": 247,
+        "endColumn": 37,
+        "callee": "is_binary",
+        "parameter": "is_binary",
+        "slot": 3,
+        "carrier": {
+          "file": "src/click/_compat.py",
+          "line": 238,
+          "end": 281,
+          "name": "_force_correct_text_stream"
+        },
+        "via": {
+          "file": "src/click/_compat.py",
+          "line": 290,
+          "column": 12,
+          "end": 297,
+          "endColumn": 6,
+          "callee": "_force_correct_text_stream"
+        },
+        "candidate": {
+          "file": "src/click/_compat.py",
+          "line": 151,
+          "name": "_is_binary_reader"
+        }
+      },
+      {
+        "file": "src/click/_compat.py",
+        "line": 247,
+        "column": 8,
+        "end": 247,
+        "endColumn": 37,
+        "callee": "is_binary",
+        "parameter": "is_binary",
+        "slot": 3,
+        "carrier": {
+          "file": "src/click/_compat.py",
+          "line": 238,
+          "end": 281,
+          "name": "_force_correct_text_stream"
+        },
+        "via": {
+          "file": "src/click/_compat.py",
+          "line": 306,
+          "column": 12,
+          "end": 313,
+          "endColumn": 6,
+          "callee": "_force_correct_text_stream"
+        },
+        "candidate": {
+          "file": "src/click/_compat.py",
+          "line": 160,
+          "name": "_is_binary_writer"
+        }
+      },
+      {
+        "file": "src/click/_compat.py",
+        "line": 259,
+        "column": 34,
+        "end": 259,
+        "endColumn": 58,
+        "callee": "find_binary",
+        "parameter": "find_binary",
+        "slot": 4,
+        "carrier": {
+          "file": "src/click/_compat.py",
+          "line": 238,
+          "end": 281,
+          "name": "_force_correct_text_stream"
+        },
+        "via": {
+          "file": "src/click/_compat.py",
+          "line": 290,
+          "column": 12,
+          "end": 297,
+          "endColumn": 6,
+          "callee": "_force_correct_text_stream"
+        },
+        "candidate": {
+          "file": "src/click/_compat.py",
+          "line": 173,
+          "name": "_find_binary_reader"
+        }
+      },
+      {
+        "file": "src/click/_compat.py",
+        "line": 259,
+        "column": 34,
+        "end": 259,
+        "endColumn": 58,
+        "callee": "find_binary",
+        "parameter": "find_binary",
+        "slot": 4,
+        "carrier": {
+          "file": "src/click/_compat.py",
+          "line": 238,
+          "end": 281,
+          "name": "_force_correct_text_stream"
+        },
+        "via": {
+          "file": "src/click/_compat.py",
+          "line": 306,
+          "column": 12,
+          "end": 313,
+          "endColumn": 6,
+          "callee": "_force_correct_text_stream"
+        },
+        "candidate": {
+          "file": "src/click/_compat.py",
+          "line": 191,
+          "name": "_find_binary_writer"
+        }
+      },
+      {
+        "file": "src/click/_compat.py",
+        "line": 597,
+        "column": 14,
+        "end": 597,
+        "endColumn": 28,
+        "callee": "wrapper_func",
+        "parameter": "wrapper_func",
+        "slot": 1,
+        "carrier": {
+          "file": "src/click/_compat.py",
+          "line": 579,
+          "end": 604,
+          "name": "_make_cached_stream_func"
+        },
+        "via": {
+          "file": "src/click/_compat.py",
+          "line": 607,
+          "column": 23,
+          "end": 607,
+          "endColumn": 82,
+          "callee": "_make_cached_stream_func"
+        },
+        "candidate": {
+          "file": "src/click/_compat.py",
+          "line": 337,
+          "name": "get_text_stdin"
+        }
+      },
+      {
+        "file": "src/click/_compat.py",
+        "line": 597,
+        "column": 14,
+        "end": 597,
+        "endColumn": 28,
+        "callee": "wrapper_func",
+        "parameter": "wrapper_func",
+        "slot": 1,
+        "carrier": {
+          "file": "src/click/_compat.py",
+          "line": 579,
+          "end": 604,
+          "name": "_make_cached_stream_func"
+        },
+        "via": {
+          "file": "src/click/_compat.py",
+          "line": 608,
+          "column": 24,
+          "end": 608,
+          "endColumn": 85,
+          "callee": "_make_cached_stream_func"
+        },
+        "candidate": {
+          "file": "src/click/_compat.py",
+          "line": 344,
+          "name": "get_text_stdout"
+        }
+      },
+      {
+        "file": "src/click/_compat.py",
+        "line": 597,
+        "column": 14,
+        "end": 597,
+        "endColumn": 28,
+        "callee": "wrapper_func",
+        "parameter": "wrapper_func",
+        "slot": 1,
+        "carrier": {
+          "file": "src/click/_compat.py",
+          "line": 579,
+          "end": 604,
+          "name": "_make_cached_stream_func"
+        },
+        "via": {
+          "file": "src/click/_compat.py",
+          "line": 609,
+          "column": 24,
+          "end": 609,
+          "endColumn": 85,
+          "callee": "_make_cached_stream_func"
+        },
+        "candidate": {
+          "file": "src/click/_compat.py",
+          "line": 351,
+          "name": "get_text_stderr"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "samber/lo",
+    "rev": "5c8d84b205a85791cf908cc836673a79f3d17175",
+    "cohort": "delegation",
+    "lang": "go",
+    "sites": [
+      {
+        "file": "tuples.go",
+        "line": 941,
+        "column": 28,
+        "end": 941,
+        "endColumn": 41,
+        "callee": "project",
+        "parameter": "project",
+        "slot": 2,
+        "carrier": {
+          "file": "tuples.go",
+          "line": 931,
+          "end": 946,
+          "name": "CrossJoinBy2"
+        },
+        "via": {
+          "file": "tuples.go",
+          "line": 875,
+          "column": 9,
+          "end": 875,
+          "endColumn": 45,
+          "callee": "CrossJoinBy2"
+        },
+        "candidate": {
+          "file": "tuples.go",
+          "line": 5,
+          "name": "T2"
+        }
+      },
+      {
+        "file": "tuples.go",
+        "line": 963,
+        "column": 29,
+        "end": 963,
+        "endColumn": 45,
+        "callee": "project",
+        "parameter": "project",
+        "slot": 3,
+        "carrier": {
+          "file": "tuples.go",
+          "line": 952,
+          "end": 969,
+          "name": "CrossJoinBy3"
+        },
+        "via": {
+          "file": "tuples.go",
+          "line": 882,
+          "column": 9,
+          "end": 882,
+          "endColumn": 55,
+          "callee": "CrossJoinBy3"
+        },
+        "candidate": {
+          "file": "tuples.go",
+          "line": 11,
+          "name": "T3"
+        }
+      },
+      {
+        "file": "tuples.go",
+        "line": 987,
+        "column": 30,
+        "end": 987,
+        "endColumn": 49,
+        "callee": "project",
+        "parameter": "project",
+        "slot": 4,
+        "carrier": {
+          "file": "tuples.go",
+          "line": 975,
+          "end": 994,
+          "name": "CrossJoinBy4"
+        },
+        "via": {
+          "file": "tuples.go",
+          "line": 889,
+          "column": 9,
+          "end": 889,
+          "endColumn": 65,
+          "callee": "CrossJoinBy4"
+        },
+        "candidate": {
+          "file": "tuples.go",
+          "line": 17,
+          "name": "T4"
+        }
+      },
+      {
+        "file": "tuples.go",
+        "line": 1013,
+        "column": 31,
+        "end": 1013,
+        "endColumn": 53,
+        "callee": "project",
+        "parameter": "project",
+        "slot": 5,
+        "carrier": {
+          "file": "tuples.go",
+          "line": 1000,
+          "end": 1021,
+          "name": "CrossJoinBy5"
+        },
+        "via": {
+          "file": "tuples.go",
+          "line": 896,
+          "column": 9,
+          "end": 896,
+          "endColumn": 75,
+          "callee": "CrossJoinBy5"
+        },
+        "candidate": {
+          "file": "tuples.go",
+          "line": 23,
+          "name": "T5"
+        }
+      },
+      {
+        "file": "tuples.go",
+        "line": 1041,
+        "column": 32,
+        "end": 1041,
+        "endColumn": 57,
+        "callee": "project",
+        "parameter": "project",
+        "slot": 6,
+        "carrier": {
+          "file": "tuples.go",
+          "line": 1027,
+          "end": 1050,
+          "name": "CrossJoinBy6"
+        },
+        "via": {
+          "file": "tuples.go",
+          "line": 903,
+          "column": 9,
+          "end": 903,
+          "endColumn": 85,
+          "callee": "CrossJoinBy6"
+        },
+        "candidate": {
+          "file": "tuples.go",
+          "line": 29,
+          "name": "T6"
+        }
+      },
+      {
+        "file": "tuples.go",
+        "line": 1071,
+        "column": 33,
+        "end": 1071,
+        "endColumn": 61,
+        "callee": "project",
+        "parameter": "project",
+        "slot": 7,
+        "carrier": {
+          "file": "tuples.go",
+          "line": 1056,
+          "end": 1081,
+          "name": "CrossJoinBy7"
+        },
+        "via": {
+          "file": "tuples.go",
+          "line": 910,
+          "column": 9,
+          "end": 910,
+          "endColumn": 95,
+          "callee": "CrossJoinBy7"
+        },
+        "candidate": {
+          "file": "tuples.go",
+          "line": 35,
+          "name": "T7"
+        }
+      },
+      {
+        "file": "tuples.go",
+        "line": 1103,
+        "column": 34,
+        "end": 1103,
+        "endColumn": 65,
+        "callee": "project",
+        "parameter": "project",
+        "slot": 8,
+        "carrier": {
+          "file": "tuples.go",
+          "line": 1087,
+          "end": 1114,
+          "name": "CrossJoinBy8"
+        },
+        "via": {
+          "file": "tuples.go",
+          "line": 917,
+          "column": 9,
+          "end": 917,
+          "endColumn": 105,
+          "callee": "CrossJoinBy8"
+        },
+        "candidate": {
+          "file": "tuples.go",
+          "line": 41,
+          "name": "T8"
+        }
+      },
+      {
+        "file": "tuples.go",
+        "line": 1137,
+        "column": 35,
+        "end": 1137,
+        "endColumn": 69,
+        "callee": "project",
+        "parameter": "project",
+        "slot": 9,
+        "carrier": {
+          "file": "tuples.go",
+          "line": 1120,
+          "end": 1149,
+          "name": "CrossJoinBy9"
+        },
+        "via": {
+          "file": "tuples.go",
+          "line": 924,
+          "column": 9,
+          "end": 924,
+          "endColumn": 115,
+          "callee": "CrossJoinBy9"
+        },
+        "candidate": {
+          "file": "tuples.go",
+          "line": 47,
+          "name": "T9"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "caolan/async",
+    "rev": "85fb18f3d319d14d893ec24648929ff0eb908768",
+    "cohort": "delegation-extra",
+    "lang": "js",
+    "sites": [
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 8,
+        "column": 20,
+        "end": 8,
+        "endColumn": 45,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/each.js",
+          "line": 109,
+          "column": 16,
+          "end": 109,
+          "endColumn": 38,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/each.js",
+          "line": 105,
+          "name": "eachLimit"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 8,
+        "column": 20,
+        "end": 8,
+        "endColumn": 45,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/each.js",
+          "line": 109,
+          "column": 16,
+          "end": 109,
+          "endColumn": 38,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/eachLimit.js",
+          "line": 27,
+          "name": "eachLimit"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 8,
+        "column": 20,
+        "end": 8,
+        "endColumn": 45,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/eachLimit.js",
+          "line": 30,
+          "column": 16,
+          "end": 30,
+          "endColumn": 38,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/each.js",
+          "line": 105,
+          "name": "eachLimit"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 8,
+        "column": 20,
+        "end": 8,
+        "endColumn": 45,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/eachLimit.js",
+          "line": 30,
+          "column": 16,
+          "end": 30,
+          "endColumn": 38,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/eachLimit.js",
+          "line": 27,
+          "name": "eachLimit"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 8,
+        "column": 20,
+        "end": 8,
+        "endColumn": 45,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/eachOf.js",
+          "line": 156,
+          "column": 16,
+          "end": 156,
+          "endColumn": 35,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/eachOf.js",
+          "line": 151,
+          "name": "eachOf"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 8,
+        "column": 20,
+        "end": 8,
+        "endColumn": 45,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/eachOfLimit.js",
+          "line": 30,
+          "column": 16,
+          "end": 30,
+          "endColumn": 40,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/eachOfLimit.js",
+          "line": 26,
+          "name": "eachOfLimit"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 8,
+        "column": 20,
+        "end": 8,
+        "endColumn": 45,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/eachOfSeries.js",
+          "line": 25,
+          "column": 16,
+          "end": 25,
+          "endColumn": 41,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/eachOfSeries.js",
+          "line": 22,
+          "name": "eachOfSeries"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 8,
+        "column": 20,
+        "end": 8,
+        "endColumn": 45,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/eachSeries.js",
+          "line": 30,
+          "column": 16,
+          "end": 30,
+          "endColumn": 39,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/eachSeries.js",
+          "line": 27,
+          "name": "eachSeries"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 16,
+        "column": 13,
+        "end": 16,
+        "endColumn": 38,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/each.js",
+          "line": 109,
+          "column": 16,
+          "end": 109,
+          "endColumn": 38,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/each.js",
+          "line": 105,
+          "name": "eachLimit"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 16,
+        "column": 13,
+        "end": 16,
+        "endColumn": 38,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/each.js",
+          "line": 109,
+          "column": 16,
+          "end": 109,
+          "endColumn": 38,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/eachLimit.js",
+          "line": 27,
+          "name": "eachLimit"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 16,
+        "column": 13,
+        "end": 16,
+        "endColumn": 38,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/eachLimit.js",
+          "line": 30,
+          "column": 16,
+          "end": 30,
+          "endColumn": 38,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/each.js",
+          "line": 105,
+          "name": "eachLimit"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 16,
+        "column": 13,
+        "end": 16,
+        "endColumn": 38,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/eachLimit.js",
+          "line": 30,
+          "column": 16,
+          "end": 30,
+          "endColumn": 38,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/eachLimit.js",
+          "line": 27,
+          "name": "eachLimit"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 16,
+        "column": 13,
+        "end": 16,
+        "endColumn": 38,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/eachOf.js",
+          "line": 156,
+          "column": 16,
+          "end": 156,
+          "endColumn": 35,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/eachOf.js",
+          "line": 151,
+          "name": "eachOf"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 16,
+        "column": 13,
+        "end": 16,
+        "endColumn": 38,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/eachOfLimit.js",
+          "line": 30,
+          "column": 16,
+          "end": 30,
+          "endColumn": 40,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/eachOfLimit.js",
+          "line": 26,
+          "name": "eachOfLimit"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 16,
+        "column": 13,
+        "end": 16,
+        "endColumn": 38,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/eachOfSeries.js",
+          "line": 25,
+          "column": 16,
+          "end": 25,
+          "endColumn": 41,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/eachOfSeries.js",
+          "line": 22,
+          "name": "eachOfSeries"
+        }
+      },
+      {
+        "file": "lib/internal/awaitify.js",
+        "line": 16,
+        "column": 13,
+        "end": 16,
+        "endColumn": 38,
+        "callee": "asyncFn.apply",
+        "parameter": "asyncFn",
+        "slot": 0,
+        "carrier": {
+          "file": "lib/internal/awaitify.js",
+          "line": 3,
+          "end": 21,
+          "name": "awaitify"
+        },
+        "via": {
+          "file": "lib/eachSeries.js",
+          "line": 30,
+          "column": 16,
+          "end": 30,
+          "endColumn": 39,
+          "callee": "awaitify"
+        },
+        "candidate": {
+          "file": "lib/eachSeries.js",
+          "line": 27,
+          "name": "eachSeries"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "pallets/jinja",
+    "rev": "15206881c006c79667fe5154fe80c01c65410679",
+    "cohort": "delegation-extra",
+    "lang": "py",
+    "sites": [
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 474,
+          "column": 2,
+          "end": 474,
+          "endColumn": 31,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 442,
+          "name": "sync_do_unique"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 637,
+          "column": 2,
+          "end": 637,
+          "endColumn": 29,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 580,
+          "name": "sync_do_join"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 663,
+          "column": 2,
+          "end": 663,
+          "endColumn": 30,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 653,
+          "name": "sync_do_first"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 1102,
+          "column": 2,
+          "end": 1102,
+          "endColumn": 30,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 1059,
+          "name": "sync_do_slice"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 1285,
+          "column": 2,
+          "end": 1285,
+          "endColumn": 32,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 1202,
+          "name": "sync_do_groupby"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 1339,
+          "column": 2,
+          "end": 1339,
+          "endColumn": 28,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 1313,
+          "name": "sync_do_sum"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 1368,
+          "column": 2,
+          "end": 1368,
+          "endColumn": 29,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 1361,
+          "name": "sync_do_list"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 1526,
+          "column": 2,
+          "end": 1526,
+          "endColumn": 28,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 1437,
+          "name": "sync_do_map"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 1526,
+          "column": 2,
+          "end": 1526,
+          "endColumn": 28,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 1447,
+          "name": "sync_do_map"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 1526,
+          "column": 2,
+          "end": 1526,
+          "endColumn": 28,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 1457,
+          "name": "sync_do_map"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 1571,
+          "column": 2,
+          "end": 1571,
+          "endColumn": 31,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 1541,
+          "name": "sync_do_select"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 1607,
+          "column": 2,
+          "end": 1607,
+          "endColumn": 31,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 1582,
+          "name": "sync_do_reject"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 1647,
+          "column": 2,
+          "end": 1647,
+          "endColumn": 35,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 1618,
+          "name": "sync_do_selectattr"
+        }
+      },
+      {
+        "file": "src/jinja2/async_utils.py",
+        "line": 48,
+        "column": 20,
+        "end": 48,
+        "endColumn": 48,
+        "callee": "normal_func",
+        "parameter": "normal_func",
+        "slot": 0,
+        "carrier": {
+          "file": "src/jinja2/async_utils.py",
+          "line": 15,
+          "end": 56,
+          "name": "async_variant"
+        },
+        "via": {
+          "file": "src/jinja2/filters.py",
+          "line": 1685,
+          "column": 2,
+          "end": 1685,
+          "endColumn": 35,
+          "callee": "async_variant"
+        },
+        "candidate": {
+          "file": "src/jinja2/filters.py",
+          "line": 1658,
+          "name": "sync_do_rejectattr"
+        }
+      }
+    ]
+  },
+  {
+    "repo": "python-attrs/attrs",
+    "rev": "3dca08ce5bbe673d7df25f44f3dda92505d1043d",
+    "cohort": "delegation-extra",
+    "lang": "py",
+    "sites": [
+      {
+        "file": "src/attr/_cmp.py",
+        "line": 135,
+        "column": 18,
+        "end": 135,
+        "endColumn": 47,
+        "callee": "func",
+        "parameter": "func",
+        "slot": 1,
+        "carrier": {
+          "file": "src/attr/_cmp.py",
+          "line": 126,
+          "end": 146,
+          "name": "_make_operator"
+        },
+        "via": {
+          "file": "src/attr/_cmp.py",
+          "line": 78,
+          "column": 26,
+          "end": 78,
+          "endColumn": 50,
+          "callee": "_make_operator"
+        },
+        "candidate": {
+          "file": "src/attr/validators.py",
+          "line": 438,
+          "name": "lt"
+        }
+      },
+      {
+        "file": "src/attr/_cmp.py",
+        "line": 135,
+        "column": 18,
+        "end": 135,
+        "endColumn": 47,
+        "callee": "func",
+        "parameter": "func",
+        "slot": 1,
+        "carrier": {
+          "file": "src/attr/_cmp.py",
+          "line": 126,
+          "end": 146,
+          "name": "_make_operator"
+        },
+        "via": {
+          "file": "src/attr/_cmp.py",
+          "line": 82,
+          "column": 26,
+          "end": 82,
+          "endColumn": 50,
+          "callee": "_make_operator"
+        },
+        "candidate": {
+          "file": "src/attr/validators.py",
+          "line": 453,
+          "name": "le"
+        }
+      },
+      {
+        "file": "src/attr/_cmp.py",
+        "line": 135,
+        "column": 18,
+        "end": 135,
+        "endColumn": 47,
+        "callee": "func",
+        "parameter": "func",
+        "slot": 1,
+        "carrier": {
+          "file": "src/attr/_cmp.py",
+          "line": 126,
+          "end": 146,
+          "name": "_make_operator"
+        },
+        "via": {
+          "file": "src/attr/_cmp.py",
+          "line": 86,
+          "column": 26,
+          "end": 86,
+          "endColumn": 50,
+          "callee": "_make_operator"
+        },
+        "candidate": {
+          "file": "src/attr/validators.py",
+          "line": 483,
+          "name": "gt"
+        }
+      },
+      {
+        "file": "src/attr/_cmp.py",
+        "line": 135,
+        "column": 18,
+        "end": 135,
+        "endColumn": 47,
+        "callee": "func",
+        "parameter": "func",
+        "slot": 1,
+        "carrier": {
+          "file": "src/attr/_cmp.py",
+          "line": 126,
+          "end": 146,
+          "name": "_make_operator"
+        },
+        "via": {
+          "file": "src/attr/_cmp.py",
+          "line": 90,
+          "column": 26,
+          "end": 90,
+          "endColumn": 50,
+          "callee": "_make_operator"
+        },
+        "candidate": {
+          "file": "src/attr/validators.py",
+          "line": 468,
+          "name": "ge"
+        }
+      }
+    ]
+  }
+]

@@ -254,6 +254,155 @@
               "uniqueItems": true,
               "maxItems": 16
             },
+            "flow": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "invoke",
+                    "receiver"
+                  ]
+                },
+                "open": {
+                  "const": true
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "truncated": {
+                  "type": "boolean"
+                },
+                "previewOnly": {
+                  "const": true
+                },
+                "declared": {
+                  "type": "boolean"
+                },
+                "targets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "uniqueItems": true,
+                  "maxItems": 64
+                },
+                "origins": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "uniqueItems": true,
+                  "maxItems": 128
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "column": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "end": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "from": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "argument",
+                          "default",
+                          "store",
+                          "result",
+                          "invoke",
+                          "receiver",
+                          "decorate"
+                        ]
+                      },
+                      "to": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "index": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          }
+                        ]
+                      },
+                      "declared": {
+                        "type": "boolean"
+                      },
+                      "source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "selected": {
+                        "type": "boolean"
+                      },
+                      "channel": {
+                        "type": "string",
+                        "enum": [
+                          "entry",
+                          "property"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "file",
+                      "line",
+                      "column",
+                      "from",
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 64
+                }
+              },
+              "required": [
+                "role",
+                "open",
+                "digest",
+                "targets",
+                "origins",
+                "steps"
+              ],
+              "additionalProperties": false
+            },
+            "missingLinkKey": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
             "symbolHints": {
               "type": "array",
               "items": {
@@ -1369,6 +1518,155 @@
                     "uniqueItems": true,
                     "maxItems": 16
                   },
+                  "flow": {
+                    "type": "object",
+                    "properties": {
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "invoke",
+                          "receiver"
+                        ]
+                      },
+                      "open": {
+                        "const": true
+                      },
+                      "digest": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "truncated": {
+                        "type": "boolean"
+                      },
+                      "previewOnly": {
+                        "const": true
+                      },
+                      "declared": {
+                        "type": "boolean"
+                      },
+                      "targets": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 64
+                      },
+                      "origins": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 128
+                      },
+                      "steps": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "argument",
+                                "default",
+                                "store",
+                                "result",
+                                "invoke",
+                                "receiver",
+                                "decorate"
+                              ]
+                            },
+                            "to": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "index": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                }
+                              ]
+                            },
+                            "declared": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "selected": {
+                              "type": "boolean"
+                            },
+                            "channel": {
+                              "type": "string",
+                              "enum": [
+                                "entry",
+                                "property"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "from",
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 64
+                      }
+                    },
+                    "required": [
+                      "role",
+                      "open",
+                      "digest",
+                      "targets",
+                      "origins",
+                      "steps"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "missingLinkKey": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
                   "symbolHints": {
                     "type": "array",
                     "items": {
@@ -1665,6 +1963,32 @@
                 "type": "string",
                 "minLength": 1,
                 "pattern": "\\S"
+              },
+              "operations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "read",
+                        "write"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "uniqueItems": true
               }
             },
             "required": [
@@ -1708,6 +2032,9 @@
                 "type": "string",
                 "minLength": 1,
                 "pattern": "\\S"
+              },
+              "requiresOperation": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -1762,6 +2089,71 @@
                   "resource"
                 ]
               },
+              "protocol": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "operations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "read",
+                        "write"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "uniqueItems": true
+              },
+              "inlineIn": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "slot": {
+                "type": "object",
+                "properties": {
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "member": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "value",
+                      "collection",
+                      "file"
+                    ]
+                  }
+                },
+                "required": [
+                  "owner",
+                  "member",
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
               "doc": {
                 "type": "string"
               },
@@ -1773,6 +2165,19 @@
               "astDigest": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{64}$"
+              },
+              "declarationDigest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "declarationInputs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "uniqueItems": true
               },
               "fileFields": {
                 "type": "array",
@@ -2244,6 +2649,258 @@
                   "pattern": "\\S"
                 }
               }
+            },
+            "flow": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "argument",
+                      "default",
+                      "store",
+                      "result",
+                      "invoke",
+                      "receiver",
+                      "decorate"
+                    ]
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "index": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      }
+                    ]
+                  },
+                  "declared": {
+                    "type": "boolean"
+                  },
+                  "value": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "symbol": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          },
+                          "imported": {
+                            "type": "boolean"
+                          },
+                          "declared": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "symbol"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "owner": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          },
+                          "index": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "\\S"
+                              }
+                            ]
+                          },
+                          "keyword": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "owner",
+                          "index"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "registry": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          },
+                          "imported": {
+                            "type": "boolean"
+                          },
+                          "key": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "entry",
+                              "property"
+                            ]
+                          },
+                          "requiresMethod": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "registry"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "result": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          },
+                          "imported": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "result"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "entry",
+                      "property"
+                    ]
+                  },
+                  "requiresMethod": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "imported": {
+                    "type": "boolean"
+                  },
+                  "expressionHash": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "operation": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "read",
+                          "write"
+                        ]
+                      },
+                      "method": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "certainty": {
+                        "type": "string",
+                        "enum": [
+                          "direct",
+                          "open"
+                        ]
+                      },
+                      "expression": {
+                        "type": "string",
+                        "maxLength": 360
+                      },
+                      "scopeDigest": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "method",
+                      "certainty"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "file",
+                  "line",
+                  "column",
+                  "from",
+                  "kind",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
@@ -2625,6 +3282,155 @@
                     "uniqueItems": true,
                     "maxItems": 16
                   },
+                  "flow": {
+                    "type": "object",
+                    "properties": {
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "invoke",
+                          "receiver"
+                        ]
+                      },
+                      "open": {
+                        "const": true
+                      },
+                      "digest": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "truncated": {
+                        "type": "boolean"
+                      },
+                      "previewOnly": {
+                        "const": true
+                      },
+                      "declared": {
+                        "type": "boolean"
+                      },
+                      "targets": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 64
+                      },
+                      "origins": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 128
+                      },
+                      "steps": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "argument",
+                                "default",
+                                "store",
+                                "result",
+                                "invoke",
+                                "receiver",
+                                "decorate"
+                              ]
+                            },
+                            "to": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "index": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                }
+                              ]
+                            },
+                            "declared": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "selected": {
+                              "type": "boolean"
+                            },
+                            "channel": {
+                              "type": "string",
+                              "enum": [
+                                "entry",
+                                "property"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "from",
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 64
+                      }
+                    },
+                    "required": [
+                      "role",
+                      "open",
+                      "digest",
+                      "targets",
+                      "origins",
+                      "steps"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "missingLinkKey": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
                   "symbolHints": {
                     "type": "array",
                     "items": {
@@ -2921,6 +3727,32 @@
                 "type": "string",
                 "minLength": 1,
                 "pattern": "\\S"
+              },
+              "operations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "read",
+                        "write"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "uniqueItems": true
               }
             },
             "required": [
@@ -2964,6 +3796,9 @@
                 "type": "string",
                 "minLength": 1,
                 "pattern": "\\S"
+              },
+              "requiresOperation": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -3675,6 +4510,155 @@
                     },
                     "uniqueItems": true,
                     "maxItems": 16
+                  },
+                  "flow": {
+                    "type": "object",
+                    "properties": {
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "invoke",
+                          "receiver"
+                        ]
+                      },
+                      "open": {
+                        "const": true
+                      },
+                      "digest": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "truncated": {
+                        "type": "boolean"
+                      },
+                      "previewOnly": {
+                        "const": true
+                      },
+                      "declared": {
+                        "type": "boolean"
+                      },
+                      "targets": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 64
+                      },
+                      "origins": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 128
+                      },
+                      "steps": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "argument",
+                                "default",
+                                "store",
+                                "result",
+                                "invoke",
+                                "receiver",
+                                "decorate"
+                              ]
+                            },
+                            "to": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "index": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                }
+                              ]
+                            },
+                            "declared": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "selected": {
+                              "type": "boolean"
+                            },
+                            "channel": {
+                              "type": "string",
+                              "enum": [
+                                "entry",
+                                "property"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "from",
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 64
+                      }
+                    },
+                    "required": [
+                      "role",
+                      "open",
+                      "digest",
+                      "targets",
+                      "origins",
+                      "steps"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "missingLinkKey": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
                   },
                   "symbolHints": {
                     "type": "array",
@@ -4908,6 +5892,155 @@
                     "uniqueItems": true,
                     "maxItems": 16
                   },
+                  "flow": {
+                    "type": "object",
+                    "properties": {
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "invoke",
+                          "receiver"
+                        ]
+                      },
+                      "open": {
+                        "const": true
+                      },
+                      "digest": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "truncated": {
+                        "type": "boolean"
+                      },
+                      "previewOnly": {
+                        "const": true
+                      },
+                      "declared": {
+                        "type": "boolean"
+                      },
+                      "targets": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 64
+                      },
+                      "origins": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 128
+                      },
+                      "steps": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "argument",
+                                "default",
+                                "store",
+                                "result",
+                                "invoke",
+                                "receiver",
+                                "decorate"
+                              ]
+                            },
+                            "to": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "index": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                }
+                              ]
+                            },
+                            "declared": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "selected": {
+                              "type": "boolean"
+                            },
+                            "channel": {
+                              "type": "string",
+                              "enum": [
+                                "entry",
+                                "property"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "from",
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 64
+                      }
+                    },
+                    "required": [
+                      "role",
+                      "open",
+                      "digest",
+                      "targets",
+                      "origins",
+                      "steps"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "missingLinkKey": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
                   "symbolHints": {
                     "type": "array",
                     "items": {
@@ -5640,6 +6773,155 @@
                     "uniqueItems": true,
                     "maxItems": 16
                   },
+                  "flow": {
+                    "type": "object",
+                    "properties": {
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "invoke",
+                          "receiver"
+                        ]
+                      },
+                      "open": {
+                        "const": true
+                      },
+                      "digest": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "truncated": {
+                        "type": "boolean"
+                      },
+                      "previewOnly": {
+                        "const": true
+                      },
+                      "declared": {
+                        "type": "boolean"
+                      },
+                      "targets": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 64
+                      },
+                      "origins": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "pattern": "\\S"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 128
+                      },
+                      "steps": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "column": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "end": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "from": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "argument",
+                                "default",
+                                "store",
+                                "result",
+                                "invoke",
+                                "receiver",
+                                "decorate"
+                              ]
+                            },
+                            "to": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "index": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "\\S"
+                                }
+                              ]
+                            },
+                            "declared": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "selected": {
+                              "type": "boolean"
+                            },
+                            "channel": {
+                              "type": "string",
+                              "enum": [
+                                "entry",
+                                "property"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "file",
+                            "line",
+                            "column",
+                            "from",
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 64
+                      }
+                    },
+                    "required": [
+                      "role",
+                      "open",
+                      "digest",
+                      "targets",
+                      "origins",
+                      "steps"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "missingLinkKey": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
                   "symbolHints": {
                     "type": "array",
                     "items": {
@@ -5851,6 +7133,79 @@
           "type": "array",
           "items": {
             "type": "object"
+          }
+        },
+        "functionInputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "column": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "end": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "from": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "argument",
+                  "decorate"
+                ]
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "index": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  }
+                ]
+              },
+              "callee": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "declared": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "file",
+              "line",
+              "column",
+              "end",
+              "from",
+              "kind",
+              "target"
+            ],
+            "additionalProperties": false
           }
         }
       },

@@ -1,8 +1,9 @@
 import { posix } from 'node:path'
 import { eachBuild } from '../../core/stage.mjs'
-import { group, unique } from '../../core/util.mjs'
+import { group } from '../../core/util.mjs'
 import { policySite } from '../../core/policy.mjs'
-import { writeIndex } from '../../model/paths.mjs'
+import { pathEdges, writeIndex } from '../../model/paths.mjs'
+import { ids } from '../../model/reasoning.mjs'
 import { cycles, dependencyLimits, moduleLinks, describeLink } from '../../model/dependencies.mjs'
 
 export const ownership = eachBuild('l1.evalOwnership',({facts,model,context}) => {
@@ -22,11 +23,16 @@ export const ownership = eachBuild('l1.evalOwnership',({facts,model,context}) =>
       e.paths = e.targets.map(trace)
       for (const entry of allowed) {
         if (e.targets.includes(entry)) continue
-        const path = trace(entry)
-        if (path) report('ENTRY_SCOPE',model.calls[path.calls[0]] ?? model.accesses[path.write],
+        const shortest = trace(entry)
+        if (!shortest) continue
+        // Keep a static finding anchored at its original site even when an
+        // approval adds a shorter route to the very same violation.
+        const {staticPath,...effective} = shortest
+        const path = staticPath ?? effective
+        report('ENTRY_SCOPE',model.calls[path.calls[0]] ?? model.accesses[path.write],
           '公开入口 ' + entry + ' 未获授权写入 ' + e.id,{ entity:e.id,path,
-            assumptions:unique([...path.calls.map(i=>model.calls[i]),model.accesses[path.write]]
-              .map(row=>row.uncertaintyId).filter(Boolean)) })
+            assumptions:ids(pathEdges(model,path)),
+            ...(staticPath && {shorterPath:effective,shorterPathAssumptions:ids(pathEdges(model,effective))}) })
       }
     }
     const rejected = new Set()

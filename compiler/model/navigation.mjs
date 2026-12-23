@@ -3,6 +3,8 @@ import { lineIndex } from '../core/snapshot.mjs'
 import { candidateIds } from '../core/facts.mjs'
 import { pathConclusion } from './reasoning.mjs'
 import { pending } from './projection.mjs'
+import { effectQuery } from './effects.mjs'
+import { pathEdges } from './paths.mjs'
 
 export function page(rows,{offset=0,limit=12}) {
   const items = rows.slice(offset,offset+limit)
@@ -125,7 +127,7 @@ export function impact(p,args) {
 
 // Only a confirmed call can advance the frontier. A reference is a use, never
 // proof of invocation. A read cannot close a requested write path.
-function shortest(g,start,end,maximum,writeOnly) {
+function shortest(g,start,end,maximum,writeOnly,staticOnly=false) {
   const parents = new Map()
   if (start.includes('#')) parents.set(start,null)
   else for (const id of g.outgoing.keys()) if (fileOf(id) === start) parents.set(id,null)
@@ -139,7 +141,7 @@ function shortest(g,start,end,maximum,writeOnly) {
       continue
     }
     for (const edge of g.outgoing.get(id) ?? []) {
-      if (edge.kind==='reference') continue
+      if (edge.kind==='reference' || staticOnly && edge.uncertaintyId) continue
       if (matches(edge.to,end) && (!writeOnly || edge.kind==='write')) {
         const path = [edge]
         for (let step=via;step;step=parents.get(step.from)) path.unshift(step)
@@ -149,6 +151,24 @@ function shortest(g,start,end,maximum,writeOnly) {
     }
   }
   return {path:null,parents,truncated}
+}
+
+const reviewed = edge=>!!edge.uncertaintyId
+function witnesses(g,start,end,maximum,writeOnly) {
+  const hit = shortest(g,start,end,maximum,writeOnly)
+  if (!hit.path?.some(reviewed)) return hit
+  // A reviewed shortcut may have visited a node before the static route
+  // reaches it. Reuse the original depth budget with a fresh predecessor map.
+  const direct = shortest(g,start,end,maximum,writeOnly,true)
+  if (!direct.path) return hit
+  if (direct.path.length===hit.path.length) return direct
+  return {...hit,staticPath:direct.path}
+}
+
+function pathPage(edges,args,show=brief) {
+  const result = page(edges,args)
+  result.items = result.items.map(show)
+  return result
 }
 
 // A file with only an unresolved call (or only a parse error) has no
@@ -167,10 +187,40 @@ function boundaries(p,start,parents) {
 
 export function trace(p,args) {
   const g = graph(p), start = g.target(args.start), end = g.target(args.end)
-  const {path,parents,truncated} = shortest(g,start,end,args.depth ?? 64,p.entities.some(e=>e.id===args.end))
+  const {path,parents,truncated,staticPath} = witnesses(g,start,end,args.depth ?? 64,p.entities.some(e=>e.id===args.end))
   const {uncertain,assumed} = boundaries(p,start,parents)
-  return {start,end,connected:!!path,...pathConclusion(path,uncertain,assumed,truncated),
-    ...(truncated && {truncated}),...page((path??[]).map(brief),args),uncertainFrontiers:uncertain}
+  return {start,end,connected:!!path,...pathConclusion(path,uncertain,assumed,truncated,!!staticPath),
+    ...(staticPath && {staticPath:pathPage(staticPath,args)}),
+    ...(truncated && {truncated}),...pathPage(path??[],args),uncertainFrontiers:uncertain}
+}
+
+export function effects(p,args) {
+  return effectQuery(p,graph(p),args,page,brief)
+}
+
+// Supplying a callable, reaching an open invocation and executing an
+// approved call are different observations. Only show the first two here.
+export function callbacks(p,args) {
+  const g = graph(p)
+  const target = args.target && g.target(args.target)
+  const start = args.start && g.target(args.start)
+  const view = args.view ?? 'inputs'
+  const rows = []
+  if (view==='inputs') {
+    for (const input of p.functionInputs ?? []) {
+      if (start && !matches(input.from,start) || target && !matches(input.target,target)) continue
+      rows.push({...input,provenance:input.declared?'candidate':'static',invocation:'unknown'})
+    }
+  } else {
+    for (const u of p.uncertainties) {
+      const flow = u.evidence.flow
+      if (flow?.role!=='invoke' || start && !matches(u.enclosing,start) ||
+          target && !flow.targets.some(id=>matches(id,target))) continue
+      rows.push({...siteOf(u.site),from:u.enclosing,uncertaintyId:u.id,status:u.status,
+        scope:u.scope,action:u.action,provenance:'candidate',...flow})
+    }
+  }
+  return {view,...(start && {start}),...(target && {target}),...page(rows,args)}
 }
 
 export function route(p,store,args) {
@@ -185,6 +235,8 @@ export function route(p,store,args) {
   const show = edge => ({...brief(edge),...(args.includeSource!==false && {source:read(edge).source.trim()})})
   const {truth,staticTruth,assumptions,uncertainFrontiers} = e.proofs[i]
   const result = { ...base,entry,connected:!!proof,truth,staticTruth,assumptions,uncertainFrontiers }
+  const rows = proof && pathEdges(p,proof)
+  let incoming = [], staticIncoming
   if (entry) {
     const g = graph(p)
     // Keep the caller separate from the owner-only proof. Show a single
@@ -198,9 +250,10 @@ export function route(p,store,args) {
     result.externalSites = count
     if (args.caller) {
       const start = g.target(args.caller)
-      const {path,parents,truncated} = matches(entry,start) ? {path:[],parents:new Map()} : shortest(g,start,entry,64,false)
-      if (path && proof) Object.assign(result,pathConclusion([...path,...proof.calls.map(j=>p.calls[j]),p.accesses[proof.write]],[]))
-      else {
+      const {path,parents,truncated,staticPath} = matches(entry,start) ? {path:[],parents:new Map()} : witnesses(g,start,entry,64,false)
+      incoming = path
+      staticIncoming = staticPath
+      if (!path || !proof) {
         const {uncertain,assumed} = boundaries(p,start,parents)
         result.uncertainFrontiers = [...new Set([...uncertainFrontiers,...uncertain])]
         Object.assign(result,pathConclusion(null,result.uncertainFrontiers,[...(assumptions ?? []),...assumed],truncated))
@@ -211,9 +264,32 @@ export function route(p,store,args) {
       result.connected &&= !!path
     } else if (first) result.incoming = [show(first)]
   }
-  if (proof) {
-    const rows = [...proof.calls.map(key=>p.calls[key]),p.accesses[proof.write]]
-    Object.assign(result,page(rows.map(show),args))
+  if (rows) Object.assign(result,pathPage(rows,args,show))
+  if (incoming && rows) {
+    // A full caller-to-write proof requires static evidence on both legs.
+    // The default external example is not part of the requested path.
+    const direct = staticIncoming ?? incoming
+    const independent = !!(proof.staticPath || staticIncoming) &&
+      !direct.some(reviewed) && (!!proof.staticPath || !rows.some(reviewed))
+    Object.assign(result,pathConclusion([...incoming,...rows],[],[],false,independent))
+    if (independent) result.staticPath = {
+      ...pathPage(proof.staticPath ? pathEdges(p,proof.staticPath) : rows,args,show),
+      ...(args.caller && {incoming:direct.map(show)})
+    }
+  }
+  return result
+}
+
+export function explain(p,store,args) {
+  const diagnostic = p.diagnostics.find(d=>d.id===args.id)
+  ensure(diagnostic,'NO_FINDING','Unknown diagnostic '+args.id)
+  const result = {diagnostic}
+  if (store.source(diagnostic.file)!==undefined) result.code = sourceReader(store)(diagnostic)
+  // ENTRY_SCOPE stores projection-relative edge indexes. A cycle, for
+  // example, uses a different path representation.
+  if (diagnostic.rule==='ENTRY_SCOPE') {
+    result.path = pathPage(pathEdges(p,diagnostic.path),args)
+    if (diagnostic.shorterPath) result.shorterPath = pathPage(pathEdges(p,diagnostic.shorterPath),args)
   }
   return result
 }

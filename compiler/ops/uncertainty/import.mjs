@@ -79,7 +79,7 @@ export const importResolutions = defineOp({
         if (!row) continue
         symbols ??= targets(facts)
         const addsEdges = row.status==='resolved' || row.status==='partial'
-        if (addsEdges) supplied({supplementalFacts:row.supplementalFacts},u,symbols)
+        if (addsEdges) supplied({supplementalFacts:row.supplementalFacts},u,symbols,facts)
         else check(!Object.keys(row.supplementalFacts).length,'Unexpected supplemental facts for ' + u.id)
         check(row.status!=='partial' || row.business,'Missing business declaration for ' + u.id)
         if (row.business) {

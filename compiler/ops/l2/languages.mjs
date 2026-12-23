@@ -94,6 +94,7 @@ export const parse = eachBuild('l2.parseLang', async (build,work,{store}) => {
           const declarations = new Map(raw.symbols.map(s => [s.id,s]))
           const ir = normalize(plugin,raw,index,declarations,variant)
           for (const s of ir.symbols) invalid(s.file === file,'Foreign declaration in ' + file)
+          for (const t of ir.syntax?.flow ?? []) invalid(t.file===file,'Foreign value transfer in '+file)
           ir.dependencies = unique([...(ir.dependencies ?? []),...(ir.imports ?? []).map(d=>d.target),
             ...(ir.reexports ?? []).map(d=>d.target)])
           const surface = exportSurface(ir)

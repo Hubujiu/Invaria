@@ -1,0 +1,163 @@
+import { bySite, compare, digest, group, hash, siteOf, stable, unique } from './util.mjs'
+
+// A value graph and a call graph answer different questions. A function
+// arriving in a parameter, a returned value or a registry slot can explain
+// an observed dispatch. It does not prove the function ran, in which order,
+// or whether a registration is still active.
+const location = (from,site) => [from,site.line,site.column,site.end ?? site.line].join('\0')
+const slot = (owner,index)=>JSON.stringify([owner,index])
+const point = row=>location(row.from,row)
+const push = (index,key,value)=>{
+  if (!index.has(key)) index.set(key,[])
+  index.get(key).push(value)
+}
+const identity = ({file,line,column,end,expressionHash,...record})=>record
+const sourceId = value=>value.symbol ?? value.registry ?? value.result ?? value.owner
+
+// Run only on per-variant language inputs and already linked *static* calls.
+// All indexes are thrown away after sealing. Changes to a caller, import or
+// third-file registration are visible even when the callee came from cache.
+export function bindValueFlow(facts,language,dependency,observe) {
+  const inputs = [], operations = [], uses = new Map()
+  for (const {ir,plugin} of language.values()) for (const row of ir.syntax?.flow ?? []) {
+    if (row.operation) {
+      if (row.operation.certainty==='open') operations.push({row,plugin})
+    } else if (row.kind==='invoke' || row.kind==='receiver') push(uses,point(row),row)
+    else inputs.push(row)
+  }
+  if (!uses.size && !inputs.length && !operations.length) return
+  const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
+  const supported = (id,value,kind)=>!value.requiresMethod ||
+    symbols.get(id)?.operations?.some(op=>op.method===value.requiresMethod && op.kind===kind)
+  const calls = group(facts.calls,point)
+  const parameters = new Map(), registries = new Map(), results = new Map()
+  const resolve = (id,imported)=>imported ? Object.hasOwn(facts.exports,id) && facts.exports[id] : id
+  const functionInputs = []
+  for (const row of inputs) {
+    const {kind,from,index} = row
+    if (kind==='argument' || kind==='decorate') {
+      // f(a)(b) may share a start and end line with f(a). Link the
+      // parameter only if the front end independently bound the callee.
+      const linked = calls.get(point(row))
+      const ref = row.to && resolve(row.to,row.imported)
+      const callee = kind==='argument' && linked?.length===1 && ref===linked[0].to && ref
+      // A decorator factory can be bound by its lexical declaration even
+      // though evaluation of the decorator is an open operation. Keep the
+      // weaker origin visible and never add that missing call.
+      const declared = kind==='argument' && !linked && row.declared && symbols.get(ref)?.kind==='function' && ref
+      const destination = callee || declared
+      if (destination && index!==undefined) push(parameters,slot(destination,index),{...row,to:destination})
+      const target = resolve(row.value.symbol,row.value.imported)
+      // Handing over a function value does not imply that it will be
+      // invoked. Preserve the exact input slot even at external boundaries.
+      if (symbols.get(target)?.kind==='function') functionInputs.push({...siteOf(row),from,kind,target,
+        ...(index!==undefined && {index}),...(callee && {callee}),
+        ...((row.value.declared || declared) && {declared:true})})
+    } else if (kind==='default' && row.to && index!==undefined) {
+      push(parameters,slot(row.to,index),row)
+    } else if (kind==='store') {
+      const id = resolve(row.to,row.imported)
+      if (!symbols.has(id) || !supported(id,row,'write')) continue
+      // A container's entries need not share its object-property namespace.
+      const registry = slot(id,row.channel)
+      if (!registries.has(registry)) registries.set(registry,{all:[],keys:new Map()})
+      const table = registries.get(registry)
+      const item = {...row,to:id}
+      table.all.push(item)
+      push(table.keys,row.key,item)
+    } else if (kind==='result') push(results,from,row)
+  }
+  if (functionInputs.length) facts.functionInputs = functionInputs.sort(bySite)
+  if (!operations.length && (!uses.size || !facts.uncertainties.length)) return
+  const files = new Map(facts.files.map(({file,hash})=>[file,hash]))
+  const signature = id=>{
+    const file = id.split('#')[0]
+    const sha = language.get(file)?.ir.syntax?.scopes[id] ?? symbols.get(id)?.astDigest ?? files.get(file)
+    return [id,sha,dependency(id,file),symbols.get(id)?.slot]
+  }
+  let allFiles
+  const cached = new Map()
+  function follow(value,role,observed=false) {
+    // A backwards worklist terminates on cycles and does not enumerate paths.
+    // A bounded preview can never confer completeness. If traversal itself
+    // overflows, any source change must invalidate a decision about the site.
+    const cacheKey = stable([value,role,observed])
+    if (cached.has(cacheKey)) return cached.get(cacheKey)
+    const visited = new Set([stable(value)]), targets = new Set(), origins = new Set(), steps = [], evidence = []
+    const queue = [value]
+    let truncated = false, declared = false
+    for (const current of queue) {
+      const id = resolve(sourceId(current),current.imported)
+      if (!id) continue
+      if (current.symbol) {
+        const s = symbols.get(id)
+        if (role==='invoke' ? s?.kind==='function' : ['state','resource'].includes(s?.kind)) {
+          if (current.declared) declared = true
+          if (targets.size>=64 && !targets.has(id)) { truncated = true; break }
+          targets.add(id)
+        }
+        continue
+      }
+      let matches
+      if (current.owner) {
+        matches = parameters.get(slot(id,current.index)) ?? []
+        if (current.keyword) matches = matches.concat(parameters.get(slot(id,current.keyword)) ?? [])
+      } else if (current.registry) {
+        const table = supported(id,current,'read') && registries.get(slot(id,current.channel))
+        if (table) matches = current.key===undefined ? table.all :
+          (table.keys.get(current.key) ?? []).concat(table.keys.get(undefined) ?? [])
+      } else matches = results.get(id)
+      if (symbols.has(id)) origins.add(id)
+      for (const row of matches ?? []) {
+        if (evidence.length>=4096) { truncated = true; break }
+        const {kind,from,value,index,to} = row
+        if (row.declared) declared = true
+        const source = resolve(sourceId(value),value.imported)
+        evidence.push([identity(row),source])
+        const key = stable(value)
+        if (!visited.has(key)) {
+          // Drain previously discovered values even after hitting the bound.
+          // Repeated registrations share a value, not a source location.
+          if (queue.length>=256) truncated = true
+          else { visited.add(key); queue.push(value) }
+        }
+        origins.add(from)
+        if (steps.length<64) steps.push({...siteOf(row),kind,from,...(to && {to}),
+          ...(source && {source}),...(index!==undefined && {index}),...(row.declared && {declared:true}),
+          ...(kind==='store' && {selected:current.key!==undefined && row.key!==undefined,
+            ...(row.channel && {channel:row.channel})})})
+      }
+    }
+    // The operation is a syntax observation even if no caller supplies an
+    // identifiable resource. Keep that frontier distinct from an optional
+    // hint for a call which already has its own uncertainty.
+    if (!targets.size && !truncated && !observed) { cached.set(cacheKey,null); return }
+    const ids = unique(targets), providers = unique(origins)
+    // The dependency graph can only visit providers included in the stored
+    // evidence. An omitted provider may itself import a changed helper.
+    const proof = digest([value,role,evidence,providers.map(signature),ids.map(signature),
+      truncated || providers.length>128 ? (allFiles ??= digest([...files].sort(([a],[b])=>compare(a,b)))) : null])
+    const result = {role,open:true,targets:ids,origins:providers.slice(0,128),digest:proof,steps,
+      ...(declared && {declared:true}),
+      ...(truncated ? {truncated:true} :
+        evidence.length>steps.length || providers.length>128 ? {truncated:true,previewOnly:true} : {})}
+    cached.set(cacheKey,result)
+    return result
+  }
+  for (const u of facts.uncertainties) {
+    if (u.evidence.candidateSetClosed || !['call','access'].includes(u.subject.kind) ||
+        u.subject.effectBound==='may-escape' || u.subject.evaluation) continue
+    let matches = uses.get(location(u.enclosing,u.site))
+    if (matches && u.reason.expression) {
+      const sha = hash(u.reason.expression)
+      matches = matches.filter(m=>!m.expressionHash || m.expressionHash===sha)
+    }
+    if (matches?.length!==1) continue
+    const [{kind,value}] = matches
+    const flow = follow(value,kind)
+    if (flow) u.evidence.flow = flow
+  }
+  for (const {row,plugin} of operations) {
+    observe(row,plugin,follow(row.value,'receiver',true))
+  }
+}

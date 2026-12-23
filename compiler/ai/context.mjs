@@ -1,4 +1,4 @@
-import { staticCandidates } from '../core/facts.mjs'
+import { lexicalTarget, staticCandidates } from '../core/facts.mjs'
 import { targets } from '../core/overlay.mjs'
 import { excerpt, lineIndex } from '../core/snapshot.mjs'
 import { ensure, group, unique } from '../core/util.mjs'
@@ -29,9 +29,20 @@ export function contextReader(facts,store) {
     return files.get(name)
   }
   function related(id,name) {
-    const deps = file(name).deps?.[id] ?? []
-    return unique([...deps,...(outgoing.get(id) ?? []).map(e=>e.to ?? e.binding)])
-      .map(key=>facts.exports[key] ?? key).filter(key=>symbols.has(key) && key!==id)
+    // An anonymous expression already appears in its lexical parent's
+    // excerpt. Collect its dependencies without spending the review budget
+    // on duplicate text. The execution graph keeps these scopes separate.
+    const queue = new Set([id]), dependencies = new Set()
+    for (const scope of queue) {
+      const collect = key=>{
+        if (symbols.get(key)?.inlineIn===scope) queue.add(key)
+        else dependencies.add(key)
+      }
+      const refs = file(name).deps?.[scope] ?? []
+      for (const key of refs) collect(lexicalTarget(facts,name,key))
+      for (const e of outgoing.get(scope) ?? []) collect(e.to ?? e.binding)
+    }
+    return unique([...dependencies].filter(key=>symbols.has(key) && !queue.has(key)))
   }
   return (u,{scope,action})=>{
     const {id,site,enclosing,kind,subject,reason,evidence,plugin} = u
@@ -39,7 +50,7 @@ export function contextReader(facts,store) {
     if (u.providerWrites?.length) issue.providerWrites = u.providerWrites
     if (u.providerModules?.length) issue.providerModules = u.providerModules
     const context = {version:1,variant:facts.variant,issue,symbols:[],sources:[],truncated:false}
-    const collected = new Set()
+    const collected = new Set(), evidenceIds = new Set()
     let budget = 92*1024
     // A bounded window centered on the operation for very large functions.
     // A clipped body cannot establish completeness.
@@ -47,6 +58,10 @@ export function contextReader(facts,store) {
       // Every retrieval route, including name expansion, observes the same
       // boundary. Only checked, standalone settings may cross it.
       if (settingsFiles.has(s.file) && !['storage-setting','settings-default'].includes(role)) return false
+      // Every supplied excerpt must fit the declaration even if neither
+      // reader cites it. A whole-file citation can also cover its symbols.
+      const evidenceId = s.id ?? s.file
+      if (evidenceIds.size>=64 && !evidenceIds.has(evidenceId)) return false
       const {text,index} = file(s.file)
       const first = Math.min(s.line,center), last = Math.max(center,s.end ?? s.line)
       const span = ['type','resource'].includes(s.kind) ? 399 : 159
@@ -65,6 +80,7 @@ export function contextReader(facts,store) {
       const cost = Buffer.byteLength(JSON.stringify(body))
       if (cost>max) return false
       const clipped = start!==first || end!==last
+      evidenceIds.add(evidenceId)
       context.sources.push({file:s.file,start,end,role,...(s.id && {symbol:s.id}),text:body})
       budget -= cost
       if (clipped) context.truncated = true
@@ -80,6 +96,7 @@ export function contextReader(facts,store) {
         return
       }
       context.symbols.push({id,kind,file,line,end,name,
+        ...(s.slot && {slot:s.slot}),
         ...(s.inherited && {inherited:true}),
         ...(s.storage==='django-file' && {storage:s.storage,...(s.storageClass && {storageClass:s.storageClass}),
           ...(!s.storageConfig && s.storageType && {storageType:s.storageType})})})
@@ -95,6 +112,21 @@ export function contextReader(facts,store) {
     ensure(context.sources.length,'AI_INVALID_CONTEXT','The enclosing source exceeds the context budget')
     const candidates = staticCandidates(facts,u)
     for (const key of candidates) add(key,'candidate')
+    if (evidence.flow) {
+      // An argument or registration can be several calls away. Include its
+      // origin, without reading a previous vote or inferring an execution.
+      const {targets,origins,steps,truncated} = evidence.flow
+      if (truncated) context.truncated = true
+      for (const key of targets) add(key,'flow-target')
+      for (const key of origins) add(key,'flow-origin')
+      const seen = new Set()
+      for (const step of steps) if (step.from===step.file+'#<module>') {
+        const key = JSON.stringify([step.file,step.line,step.end])
+        if (seen.has(key)) continue
+        seen.add(key)
+        if (seen.size>16 || !source(step,'flow-origin')) context.truncated = true
+      }
+    }
     if (subject.viaModule) {
       const imports = facts.anchors.filter(a=>a.kind==='import-anchor' && a.local==='*' &&
         a.from===subject.viaModule+'#<module>' && a.file===subject.viaModule)

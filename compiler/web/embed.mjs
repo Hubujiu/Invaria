@@ -1,4 +1,10 @@
 import {lineIndex} from '../core/snapshot.mjs'
+import { candidateIds, staticCandidates } from '../core/facts.mjs'
+import { compare, ensure, group, InvariaError, siteOf, unique } from '../core/util.mjs'
+import { pending } from '../model/projection.mjs'
+import { ids, pathConclusion } from '../model/reasoning.mjs'
+import { page } from '../model/navigation.mjs'
+import { effectKernel } from '../model/effects.mjs'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 
@@ -21,7 +27,15 @@ export function singleFile(title,body,css,js) {
     '<div id="app"></div><script type="application/json" id="data">'+escape(body)+'</script>'+
     '<script>'+js+'</script><!-- '+asset('assets/LUCIDE-LICENSE').replaceAll('--','—')+' --></body></html>\n'
 }
+// Only trusted compiler functions enter the hashed script. Snapshot data
+// stays in the separate JSON block, including all target names and sources.
+const shared = {compare,unique,group,siteOf,InvariaError,ensure,staticCandidates,candidateIds,pending,ids,pathConclusion,page,...effectKernel}
+const query = 'const offlineEffects = (()=>{\n'+
+  Object.entries(shared).map(([key,fn])=>'const '+key+' = '+fn.toString()).join('\n')+
+  '\nreturn (p,g,args)=>effectQuery(p,g,args,page,e=>e)\n})()'
+
 export function html(data) {
-  const script = ['dom.js','map.js','graph.js','details.js','panels.js'].map(asset).join('\n')
-  return singleFile('Invaria · 架构地图',data,asset('map.css'),"(()=>{\n'use strict'\n"+lineIndex.toString()+'\n'+script+'\nrender()\n})()')
+  const script = ['dom.js','map.js','graph.js','details.js','effects.js','panels.js'].map(asset).join('\n')
+  const css = asset('map.css')+'\n'+asset('effects.css')
+  return singleFile('Invaria · 架构地图',data,css,"(()=>{\n'use strict'\n"+lineIndex.toString()+'\n'+query+'\n'+script+'\nrender()\n})()')
 }

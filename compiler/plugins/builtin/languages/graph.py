@@ -69,9 +69,11 @@ class Graph:
         self.add("anchors", site, **data, kind=kind+"-anchor",
                  **{"from":caller or site["file"]+"#<module>"})
 
-    def symbol(self, site, name, kind, export=True, doc="", ident=None, storage=None, signature=None, typed=False, node=None):
+    def symbol(self, site, name, kind, export=True, doc="", ident=None, storage=None, signature=None, typed=False, node=None, slot=None):
         key = site["file"] + '#' + (ident or name)
         row = dict(**site, id=key, name=name, kind=kind, doc=doc or "")
+        if slot:
+            row['slot'] = slot
         if storage:
             row['storage']=storage
         if signature and kind == 'function':

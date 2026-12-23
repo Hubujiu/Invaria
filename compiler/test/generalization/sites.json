@@ -1,0 +1,2711 @@
+[
+  {
+    "repo": "developit/mitt",
+    "rev": "b240473b5707857ba2c6a8e6d707c28d1e39da49",
+    "cohort": "calibration",
+    "lang": "ts",
+    "sites": [
+      {
+        "file": "src/index.ts",
+        "line": 52,
+        "column": 15,
+        "end": 52,
+        "endColumn": 24,
+        "calleeLine": 52,
+        "calleeColumn": 19,
+        "callee": "Map",
+        "construct": true
+      },
+      {
+        "file": "src/index.ts",
+        "line": 67,
+        "column": 61,
+        "end": 67,
+        "endColumn": 75,
+        "calleeLine": 67,
+        "calleeColumn": 66,
+        "callee": "all!.get"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 69,
+        "column": 5,
+        "end": 69,
+        "endColumn": 27,
+        "calleeLine": 69,
+        "calleeColumn": 14,
+        "callee": "handlers.push"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 71,
+        "column": 5,
+        "end": 71,
+        "endColumn": 72,
+        "calleeLine": 71,
+        "calleeColumn": 10,
+        "callee": "all!.set"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 83,
+        "column": 61,
+        "end": 83,
+        "endColumn": 75,
+        "calleeLine": 83,
+        "calleeColumn": 66,
+        "callee": "all!.get"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 86,
+        "column": 6,
+        "end": 86,
+        "endColumn": 57,
+        "calleeLine": 86,
+        "calleeColumn": 15,
+        "callee": "handlers.splice"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 86,
+        "column": 22,
+        "end": 86,
+        "endColumn": 47,
+        "calleeLine": 86,
+        "calleeColumn": 31,
+        "callee": "handlers.indexOf"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 88,
+        "column": 6,
+        "end": 88,
+        "endColumn": 24,
+        "calleeLine": 88,
+        "calleeColumn": 11,
+        "callee": "all!.set"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 104,
+        "column": 19,
+        "end": 104,
+        "endColumn": 33,
+        "calleeLine": 104,
+        "calleeColumn": 24,
+        "callee": "all!.get"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 106,
+        "column": 5,
+        "end": 107,
+        "endColumn": 14,
+        "calleeLine": 107,
+        "calleeColumn": 7,
+        "callee": "(handlers as EventHandlerList<Events[keyof Events]>)\n\t\t\t\t\t.slice"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 106,
+        "column": 5,
+        "end": 110,
+        "endColumn": 8,
+        "calleeLine": 108,
+        "calleeColumn": 7,
+        "callee": "(handlers as EventHandlerList<Events[keyof Events]>)\n\t\t\t\t\t.slice()\n\t\t\t\t\t.map"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 109,
+        "column": 7,
+        "end": 109,
+        "endColumn": 20,
+        "calleeLine": 109,
+        "calleeColumn": 7,
+        "callee": "handler"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 113,
+        "column": 15,
+        "end": 113,
+        "endColumn": 28,
+        "calleeLine": 113,
+        "calleeColumn": 20,
+        "callee": "all!.get"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 115,
+        "column": 5,
+        "end": 116,
+        "endColumn": 14,
+        "calleeLine": 116,
+        "calleeColumn": 7,
+        "callee": "(handlers as WildCardEventHandlerList<Events>)\n\t\t\t\t\t.slice"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 115,
+        "column": 5,
+        "end": 119,
+        "endColumn": 8,
+        "calleeLine": 117,
+        "calleeColumn": 7,
+        "callee": "(handlers as WildCardEventHandlerList<Events>)\n\t\t\t\t\t.slice()\n\t\t\t\t\t.map"
+      },
+      {
+        "file": "src/index.ts",
+        "line": 118,
+        "column": 7,
+        "end": 118,
+        "endColumn": 26,
+        "calleeLine": 118,
+        "calleeColumn": 7,
+        "callee": "handler"
+      }
+    ]
+  },
+  {
+    "repo": "pallets-eco/blinker",
+    "rev": "669f3a027828d19786e708b511277fabcd6b9532",
+    "cohort": "calibration",
+    "lang": "py",
+    "sites": [
+      {
+        "file": "src/blinker/base.py",
+        "line": 16,
+        "column": 5,
+        "end": 16,
+        "endColumn": 49,
+        "calleeLine": 16,
+        "calleeColumn": 7,
+        "callee": "t.TypeVar"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 18,
+        "column": 7,
+        "end": 18,
+        "endColumn": 20,
+        "calleeLine": 18,
+        "calleeColumn": 7,
+        "callee": "Symbol"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 50,
+        "column": 16,
+        "end": 50,
+        "endColumn": 64,
+        "calleeLine": 50,
+        "calleeColumn": 16,
+        "callee": "Signal"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 71,
+        "column": 16,
+        "end": 71,
+        "endColumn": 67,
+        "calleeLine": 71,
+        "calleeColumn": 16,
+        "callee": "Signal"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 87,
+        "column": 54,
+        "end": 87,
+        "endColumn": 81,
+        "calleeLine": 87,
+        "calleeColumn": 54,
+        "callee": "defaultdict"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 88,
+        "column": 52,
+        "end": 88,
+        "endColumn": 79,
+        "calleeLine": 88,
+        "calleeColumn": 52,
+        "callee": "defaultdict"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 107,
+        "column": 23,
+        "end": 107,
+        "endColumn": 40,
+        "calleeLine": 107,
+        "calleeColumn": 23,
+        "callee": "make_id"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 108,
+        "column": 50,
+        "end": 108,
+        "endColumn": 65,
+        "calleeLine": 108,
+        "calleeColumn": 50,
+        "callee": "make_id"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 111,
+        "column": 43,
+        "end": 113,
+        "endColumn": 14,
+        "calleeLine": 111,
+        "calleeColumn": 43,
+        "callee": "make_ref"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 112,
+        "column": 27,
+        "end": 112,
+        "endColumn": 67,
+        "calleeLine": 112,
+        "calleeColumn": 32,
+        "callee": "self._make_cleanup_receiver"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 117,
+        "column": 9,
+        "end": 117,
+        "endColumn": 52,
+        "calleeLine": 117,
+        "calleeColumn": 36,
+        "callee": "self._by_sender[sender_id].add"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 118,
+        "column": 9,
+        "end": 118,
+        "endColumn": 54,
+        "calleeLine": 118,
+        "calleeColumn": 40,
+        "callee": "self._by_receiver[receiver_id].add"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 123,
+        "column": 49,
+        "end": 125,
+        "endColumn": 18,
+        "calleeLine": 123,
+        "calleeColumn": 49,
+        "callee": "make_ref"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 124,
+        "column": 29,
+        "end": 124,
+        "endColumn": 65,
+        "calleeLine": 124,
+        "calleeColumn": 34,
+        "callee": "self._make_cleanup_sender"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 131,
+        "column": 17,
+        "end": 133,
+        "endColumn": 18,
+        "calleeLine": 131,
+        "calleeColumn": 41,
+        "callee": "self.receiver_connected.send"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 136,
+        "column": 17,
+        "end": 136,
+        "endColumn": 50,
+        "calleeLine": 136,
+        "calleeColumn": 22,
+        "callee": "self.disconnect"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 162,
+        "column": 13,
+        "end": 162,
+        "endColumn": 43,
+        "calleeLine": 162,
+        "calleeColumn": 18,
+        "callee": "self.connect"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 184,
+        "column": 9,
+        "end": 184,
+        "endColumn": 58,
+        "calleeLine": 184,
+        "calleeColumn": 14,
+        "callee": "self.connect"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 189,
+        "column": 13,
+        "end": 189,
+        "endColumn": 38,
+        "calleeLine": 189,
+        "calleeColumn": 18,
+        "callee": "self.disconnect"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 242,
+        "column": 25,
+        "end": 242,
+        "endColumn": 51,
+        "calleeLine": 242,
+        "calleeColumn": 30,
+        "callee": "self.receivers_for"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 243,
+        "column": 16,
+        "end": 243,
+        "endColumn": 45,
+        "calleeLine": 243,
+        "calleeColumn": 16,
+        "callee": "iscoroutinefunction"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 245,
+        "column": 27,
+        "end": 245,
+        "endColumn": 79,
+        "calleeLine": 245,
+        "calleeColumn": 27,
+        "callee": "RuntimeError"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 247,
+        "column": 26,
+        "end": 247,
+        "endColumn": 50,
+        "calleeLine": 247,
+        "calleeColumn": 26,
+        "callee": "_async_wrapper"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 247,
+        "column": 26,
+        "end": 247,
+        "endColumn": 68,
+        "calleeLine": 247,
+        "calleeColumn": 26,
+        "callee": "_async_wrapper(receiver)"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 249,
+        "column": 26,
+        "end": 249,
+        "endColumn": 52,
+        "calleeLine": 249,
+        "calleeColumn": 26,
+        "callee": "receiver"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 251,
+        "column": 13,
+        "end": 251,
+        "endColumn": 47,
+        "calleeLine": 251,
+        "calleeColumn": 21,
+        "callee": "results.append"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 292,
+        "column": 25,
+        "end": 292,
+        "endColumn": 51,
+        "calleeLine": 292,
+        "calleeColumn": 30,
+        "callee": "self.receivers_for"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 293,
+        "column": 20,
+        "end": 293,
+        "endColumn": 49,
+        "calleeLine": 293,
+        "calleeColumn": 20,
+        "callee": "iscoroutinefunction"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 295,
+        "column": 27,
+        "end": 295,
+        "endColumn": 83,
+        "calleeLine": 295,
+        "calleeColumn": 27,
+        "callee": "RuntimeError"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 297,
+        "column": 32,
+        "end": 297,
+        "endColumn": 55,
+        "calleeLine": 297,
+        "calleeColumn": 32,
+        "callee": "_sync_wrapper"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 297,
+        "column": 32,
+        "end": 297,
+        "endColumn": 73,
+        "calleeLine": 297,
+        "calleeColumn": 32,
+        "callee": "_sync_wrapper(receiver)"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 299,
+        "column": 32,
+        "end": 299,
+        "endColumn": 58,
+        "calleeLine": 299,
+        "calleeColumn": 32,
+        "callee": "receiver"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 301,
+        "column": 13,
+        "end": 301,
+        "endColumn": 47,
+        "calleeLine": 301,
+        "calleeColumn": 21,
+        "callee": "results.append"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 324,
+        "column": 16,
+        "end": 324,
+        "endColumn": 31,
+        "calleeLine": 324,
+        "calleeColumn": 16,
+        "callee": "make_id"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 340,
+        "column": 21,
+        "end": 340,
+        "endColumn": 36,
+        "calleeLine": 340,
+        "calleeColumn": 21,
+        "callee": "make_id"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 345,
+        "column": 19,
+        "end": 345,
+        "endColumn": 49,
+        "calleeLine": 345,
+        "calleeColumn": 43,
+        "callee": "self._by_sender[ANY_ID].copy"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 348,
+        "column": 24,
+        "end": 348,
+        "endColumn": 55,
+        "calleeLine": 348,
+        "calleeColumn": 39,
+        "callee": "self.receivers.get"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 353,
+        "column": 16,
+        "end": 353,
+        "endColumn": 49,
+        "calleeLine": 353,
+        "calleeColumn": 16,
+        "callee": "isinstance"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 354,
+        "column": 26,
+        "end": 354,
+        "endColumn": 36,
+        "calleeLine": 354,
+        "calleeColumn": 26,
+        "callee": "receiver"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 357,
+        "column": 21,
+        "end": 357,
+        "endColumn": 58,
+        "calleeLine": 357,
+        "calleeColumn": 26,
+        "callee": "self._disconnect"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 377,
+        "column": 25,
+        "end": 377,
+        "endColumn": 40,
+        "calleeLine": 377,
+        "calleeColumn": 25,
+        "callee": "make_id"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 379,
+        "column": 23,
+        "end": 379,
+        "endColumn": 40,
+        "calleeLine": 379,
+        "calleeColumn": 23,
+        "callee": "make_id"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 380,
+        "column": 9,
+        "end": 380,
+        "endColumn": 49,
+        "calleeLine": 380,
+        "calleeColumn": 14,
+        "callee": "self._disconnect"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 386,
+        "column": 13,
+        "end": 386,
+        "endColumn": 84,
+        "calleeLine": 386,
+        "calleeColumn": 40,
+        "callee": "self.receiver_disconnected.send"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 390,
+        "column": 16,
+        "end": 390,
+        "endColumn": 56,
+        "calleeLine": 390,
+        "calleeColumn": 34,
+        "callee": "self._by_receiver.pop"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 391,
+        "column": 31,
+        "end": 391,
+        "endColumn": 55,
+        "calleeLine": 391,
+        "calleeColumn": 47,
+        "callee": "self._by_sender.values"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 392,
+        "column": 21,
+        "end": 392,
+        "endColumn": 48,
+        "calleeLine": 392,
+        "calleeColumn": 28,
+        "callee": "bucket.discard"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 394,
+        "column": 13,
+        "end": 394,
+        "endColumn": 50,
+        "calleeLine": 394,
+        "calleeColumn": 28,
+        "callee": "self.receivers.pop"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 396,
+        "column": 13,
+        "end": 396,
+        "endColumn": 60,
+        "calleeLine": 396,
+        "calleeColumn": 40,
+        "callee": "self._by_sender[sender_id].discard"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 397,
+        "column": 13,
+        "end": 397,
+        "endColumn": 62,
+        "calleeLine": 397,
+        "calleeColumn": 44,
+        "callee": "self._by_receiver[receiver_id].discard"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 409,
+        "column": 20,
+        "end": 409,
+        "endColumn": 39,
+        "calleeLine": 409,
+        "calleeColumn": 24,
+        "callee": "sys.is_finalizing"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 410,
+        "column": 17,
+        "end": 410,
+        "endColumn": 54,
+        "calleeLine": 410,
+        "calleeColumn": 22,
+        "callee": "self._disconnect"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 423,
+        "column": 13,
+        "end": 423,
+        "endColumn": 52,
+        "calleeLine": 423,
+        "calleeColumn": 32,
+        "callee": "self._weak_senders.pop"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 425,
+        "column": 32,
+        "end": 425,
+        "endColumn": 66,
+        "calleeLine": 425,
+        "calleeColumn": 48,
+        "callee": "self._by_sender.pop"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 426,
+        "column": 17,
+        "end": 426,
+        "endColumn": 66,
+        "calleeLine": 426,
+        "calleeColumn": 48,
+        "callee": "self._by_receiver[receiver_id].discard"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 452,
+        "column": 34,
+        "end": 452,
+        "endColumn": 55,
+        "calleeLine": 452,
+        "calleeColumn": 34,
+        "callee": "list"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 452,
+        "column": 39,
+        "end": 452,
+        "endColumn": 54,
+        "calleeLine": 452,
+        "calleeColumn": 47,
+        "callee": "mapping.items"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 454,
+        "column": 21,
+        "end": 454,
+        "endColumn": 45,
+        "calleeLine": 454,
+        "calleeColumn": 29,
+        "callee": "mapping.pop"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 458,
+        "column": 9,
+        "end": 458,
+        "endColumn": 35,
+        "calleeLine": 458,
+        "calleeColumn": 28,
+        "callee": "self._weak_senders.clear"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 459,
+        "column": 9,
+        "end": 459,
+        "endColumn": 31,
+        "calleeLine": 459,
+        "calleeColumn": 24,
+        "callee": "self.receivers.clear"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 460,
+        "column": 9,
+        "end": 460,
+        "endColumn": 32,
+        "calleeLine": 460,
+        "calleeColumn": 25,
+        "callee": "self._by_sender.clear"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 461,
+        "column": 9,
+        "end": 461,
+        "endColumn": 34,
+        "calleeLine": 461,
+        "calleeColumn": 27,
+        "callee": "self._by_receiver.clear"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 473,
+        "column": 9,
+        "end": 473,
+        "endColumn": 16,
+        "calleeLine": 473,
+        "calleeColumn": 9,
+        "callee": "super"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 473,
+        "column": 9,
+        "end": 473,
+        "endColumn": 30,
+        "calleeLine": 473,
+        "calleeColumn": 17,
+        "callee": "super().__init__"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 479,
+        "column": 16,
+        "end": 479,
+        "endColumn": 23,
+        "calleeLine": 479,
+        "calleeColumn": 16,
+        "callee": "super"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 479,
+        "column": 16,
+        "end": 479,
+        "endColumn": 34,
+        "calleeLine": 479,
+        "calleeColumn": 24,
+        "callee": "super().__repr__"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 494,
+        "column": 26,
+        "end": 494,
+        "endColumn": 48,
+        "calleeLine": 494,
+        "calleeColumn": 26,
+        "callee": "NamedSignal"
+      },
+      {
+        "file": "src/blinker/base.py",
+        "line": 503,
+        "column": 32,
+        "end": 503,
+        "endColumn": 43,
+        "calleeLine": 503,
+        "calleeColumn": 32,
+        "callee": "Namespace"
+      }
+    ]
+  },
+  {
+    "repo": "asaskevich/EventBus",
+    "rev": "49d423059eefd67a7243331db83e16d347139b4a",
+    "cohort": "calibration",
+    "lang": "go",
+    "sites": [
+      {
+        "file": "event_bus.go",
+        "line": 54,
+        "column": 3,
+        "end": 54,
+        "endColumn": 35,
+        "calleeLine": 54,
+        "calleeColumn": 3,
+        "callee": "make"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 58,
+        "column": 9,
+        "end": 58,
+        "endColumn": 15,
+        "calleeLine": 58,
+        "calleeColumn": 9,
+        "callee": "Bus"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 63,
+        "column": 2,
+        "end": 63,
+        "endColumn": 17,
+        "calleeLine": 63,
+        "calleeColumn": 11,
+        "callee": "bus.lock.Lock"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 64,
+        "column": 8,
+        "end": 64,
+        "endColumn": 25,
+        "calleeLine": 64,
+        "calleeColumn": 17,
+        "callee": "bus.lock.Unlock"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 65,
+        "column": 7,
+        "end": 65,
+        "endColumn": 25,
+        "calleeLine": 65,
+        "calleeColumn": 15,
+        "callee": "reflect.TypeOf"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 65,
+        "column": 7,
+        "end": 65,
+        "endColumn": 32,
+        "calleeLine": 65,
+        "calleeColumn": 26,
+        "callee": "reflect.TypeOf(fn).Kind"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 66,
+        "column": 10,
+        "end": 66,
+        "endColumn": 81,
+        "calleeLine": 66,
+        "calleeColumn": 14,
+        "callee": "fmt.Errorf"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 66,
+        "column": 55,
+        "end": 66,
+        "endColumn": 73,
+        "calleeLine": 66,
+        "calleeColumn": 63,
+        "callee": "reflect.TypeOf"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 66,
+        "column": 55,
+        "end": 66,
+        "endColumn": 80,
+        "calleeLine": 66,
+        "calleeColumn": 74,
+        "callee": "reflect.TypeOf(fn).Kind"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 68,
+        "column": 24,
+        "end": 68,
+        "endColumn": 60,
+        "calleeLine": 68,
+        "calleeColumn": 24,
+        "callee": "append"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 75,
+        "column": 9,
+        "end": 77,
+        "endColumn": 4,
+        "calleeLine": 75,
+        "calleeColumn": 13,
+        "callee": "bus.doSubscribe"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 76,
+        "column": 3,
+        "end": 76,
+        "endColumn": 22,
+        "calleeLine": 76,
+        "calleeColumn": 11,
+        "callee": "reflect.ValueOf"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 85,
+        "column": 9,
+        "end": 87,
+        "endColumn": 4,
+        "calleeLine": 85,
+        "calleeColumn": 13,
+        "callee": "bus.doSubscribe"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 86,
+        "column": 3,
+        "end": 86,
+        "endColumn": 22,
+        "calleeLine": 86,
+        "calleeColumn": 11,
+        "callee": "reflect.ValueOf"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 93,
+        "column": 9,
+        "end": 95,
+        "endColumn": 4,
+        "calleeLine": 93,
+        "calleeColumn": 13,
+        "callee": "bus.doSubscribe"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 94,
+        "column": 3,
+        "end": 94,
+        "endColumn": 22,
+        "calleeLine": 94,
+        "calleeColumn": 11,
+        "callee": "reflect.ValueOf"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 102,
+        "column": 9,
+        "end": 104,
+        "endColumn": 4,
+        "calleeLine": 102,
+        "calleeColumn": 13,
+        "callee": "bus.doSubscribe"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 103,
+        "column": 3,
+        "end": 103,
+        "endColumn": 22,
+        "calleeLine": 103,
+        "calleeColumn": 11,
+        "callee": "reflect.ValueOf"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 109,
+        "column": 2,
+        "end": 109,
+        "endColumn": 17,
+        "calleeLine": 109,
+        "calleeColumn": 11,
+        "callee": "bus.lock.Lock"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 110,
+        "column": 8,
+        "end": 110,
+        "endColumn": 25,
+        "calleeLine": 110,
+        "calleeColumn": 17,
+        "callee": "bus.lock.Unlock"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 113,
+        "column": 10,
+        "end": 113,
+        "endColumn": 34,
+        "calleeLine": 113,
+        "calleeColumn": 10,
+        "callee": "len"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 121,
+        "column": 2,
+        "end": 121,
+        "endColumn": 17,
+        "calleeLine": 121,
+        "calleeColumn": 11,
+        "callee": "bus.lock.Lock"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 122,
+        "column": 8,
+        "end": 122,
+        "endColumn": 25,
+        "calleeLine": 122,
+        "calleeColumn": 17,
+        "callee": "bus.lock.Unlock"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 123,
+        "column": 41,
+        "end": 123,
+        "endColumn": 65,
+        "calleeLine": 123,
+        "calleeColumn": 41,
+        "callee": "len"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 124,
+        "column": 3,
+        "end": 124,
+        "endColumn": 80,
+        "calleeLine": 124,
+        "calleeColumn": 7,
+        "callee": "bus.removeHandler"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 124,
+        "column": 28,
+        "end": 124,
+        "endColumn": 79,
+        "calleeLine": 124,
+        "calleeColumn": 32,
+        "callee": "bus.findHandlerIdx"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 124,
+        "column": 54,
+        "end": 124,
+        "endColumn": 78,
+        "calleeLine": 124,
+        "calleeColumn": 62,
+        "callee": "reflect.ValueOf"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 127,
+        "column": 9,
+        "end": 127,
+        "endColumn": 52,
+        "calleeLine": 127,
+        "calleeColumn": 13,
+        "callee": "fmt.Errorf"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 132,
+        "column": 2,
+        "end": 132,
+        "endColumn": 17,
+        "calleeLine": 132,
+        "calleeColumn": 11,
+        "callee": "bus.lock.Lock"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 133,
+        "column": 8,
+        "end": 133,
+        "endColumn": 25,
+        "calleeLine": 133,
+        "calleeColumn": 17,
+        "callee": "bus.lock.Unlock"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 134,
+        "column": 52,
+        "end": 134,
+        "endColumn": 65,
+        "calleeLine": 134,
+        "calleeColumn": 52,
+        "callee": "len"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 137,
+        "column": 19,
+        "end": 137,
+        "endColumn": 55,
+        "calleeLine": 137,
+        "calleeColumn": 19,
+        "callee": "make"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 137,
+        "column": 41,
+        "end": 137,
+        "endColumn": 54,
+        "calleeLine": 137,
+        "calleeColumn": 41,
+        "callee": "len"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 138,
+        "column": 3,
+        "end": 138,
+        "endColumn": 31,
+        "calleeLine": 138,
+        "calleeColumn": 3,
+        "callee": "copy"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 141,
+        "column": 5,
+        "end": 141,
+        "endColumn": 32,
+        "calleeLine": 141,
+        "calleeColumn": 9,
+        "callee": "bus.removeHandler"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 144,
+        "column": 5,
+        "end": 144,
+        "endColumn": 43,
+        "calleeLine": 144,
+        "calleeColumn": 9,
+        "callee": "bus.doPublish"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 146,
+        "column": 5,
+        "end": 146,
+        "endColumn": 18,
+        "calleeLine": 146,
+        "calleeColumn": 12,
+        "callee": "bus.wg.Add"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 148,
+        "column": 6,
+        "end": 148,
+        "endColumn": 23,
+        "calleeLine": 148,
+        "calleeColumn": 15,
+        "callee": "bus.lock.Unlock"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 149,
+        "column": 6,
+        "end": 149,
+        "endColumn": 20,
+        "calleeLine": 149,
+        "calleeColumn": 14,
+        "callee": "handler.Lock"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 150,
+        "column": 6,
+        "end": 150,
+        "endColumn": 21,
+        "calleeLine": 150,
+        "calleeColumn": 15,
+        "callee": "bus.lock.Lock"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 152,
+        "column": 8,
+        "end": 152,
+        "endColumn": 51,
+        "calleeLine": 152,
+        "calleeColumn": 12,
+        "callee": "bus.doPublishAsync"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 159,
+        "column": 21,
+        "end": 159,
+        "endColumn": 55,
+        "calleeLine": 159,
+        "calleeColumn": 25,
+        "callee": "bus.setUpPublish"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 160,
+        "column": 2,
+        "end": 160,
+        "endColumn": 40,
+        "calleeLine": 160,
+        "calleeColumn": 19,
+        "callee": "handler.callBack.Call"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 164,
+        "column": 8,
+        "end": 164,
+        "endColumn": 21,
+        "calleeLine": 164,
+        "calleeColumn": 15,
+        "callee": "bus.wg.Done"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 166,
+        "column": 9,
+        "end": 166,
+        "endColumn": 25,
+        "calleeLine": 166,
+        "calleeColumn": 17,
+        "callee": "handler.Unlock"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 168,
+        "column": 2,
+        "end": 168,
+        "endColumn": 40,
+        "calleeLine": 168,
+        "calleeColumn": 6,
+        "callee": "bus.doPublish"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 175,
+        "column": 7,
+        "end": 175,
+        "endColumn": 31,
+        "calleeLine": 175,
+        "calleeColumn": 7,
+        "callee": "len"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 181,
+        "column": 2,
+        "end": 181,
+        "endColumn": 62,
+        "calleeLine": 181,
+        "calleeColumn": 2,
+        "callee": "copy"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 189,
+        "column": 7,
+        "end": 189,
+        "endColumn": 30,
+        "calleeLine": 189,
+        "calleeColumn": 24,
+        "callee": "handler.callBack.Type"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 189,
+        "column": 34,
+        "end": 189,
+        "endColumn": 49,
+        "calleeLine": 189,
+        "calleeColumn": 43,
+        "callee": "callback.Type"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 190,
+        "column": 5,
+        "end": 190,
+        "endColumn": 31,
+        "calleeLine": 190,
+        "calleeColumn": 22,
+        "callee": "handler.callBack.Pointer"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 190,
+        "column": 35,
+        "end": 190,
+        "endColumn": 53,
+        "calleeLine": 190,
+        "calleeColumn": 44,
+        "callee": "callback.Pointer"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 199,
+        "column": 14,
+        "end": 199,
+        "endColumn": 38,
+        "calleeLine": 199,
+        "calleeColumn": 32,
+        "callee": "callback.callBack.Type"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 200,
+        "column": 21,
+        "end": 200,
+        "endColumn": 53,
+        "calleeLine": 200,
+        "calleeColumn": 21,
+        "callee": "make"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 200,
+        "column": 43,
+        "end": 200,
+        "endColumn": 52,
+        "calleeLine": 200,
+        "calleeColumn": 43,
+        "callee": "len"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 203,
+        "column": 25,
+        "end": 203,
+        "endColumn": 52,
+        "calleeLine": 203,
+        "calleeColumn": 33,
+        "callee": "reflect.New"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 203,
+        "column": 25,
+        "end": 203,
+        "endColumn": 59,
+        "calleeLine": 203,
+        "calleeColumn": 53,
+        "callee": "reflect.New(funcType.In(i)).Elem"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 203,
+        "column": 37,
+        "end": 203,
+        "endColumn": 51,
+        "calleeLine": 203,
+        "calleeColumn": 46,
+        "callee": "funcType.In"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 205,
+        "column": 25,
+        "end": 205,
+        "endColumn": 43,
+        "calleeLine": 205,
+        "calleeColumn": 33,
+        "callee": "reflect.ValueOf"
+      },
+      {
+        "file": "event_bus.go",
+        "line": 214,
+        "column": 2,
+        "end": 214,
+        "endColumn": 15,
+        "calleeLine": 214,
+        "calleeColumn": 9,
+        "callee": "bus.wg.Wait"
+      }
+    ]
+  },
+  {
+    "repo": "scottcorgan/tiny-emitter",
+    "rev": "a6026cc94da5d2d164104dd30586eee6bb4fb29c",
+    "cohort": "holdout",
+    "lang": "js",
+    "sites": [
+      {
+        "file": "index.js",
+        "line": 10,
+        "column": 5,
+        "end": 13,
+        "endColumn": 7,
+        "calleeLine": 10,
+        "calleeColumn": 33,
+        "callee": "(e[name] || (e[name] = [])).push"
+      },
+      {
+        "file": "index.js",
+        "line": 21,
+        "column": 7,
+        "end": 21,
+        "endColumn": 31,
+        "calleeLine": 21,
+        "calleeColumn": 12,
+        "callee": "self.off"
+      },
+      {
+        "file": "index.js",
+        "line": 22,
+        "column": 7,
+        "end": 22,
+        "endColumn": 37,
+        "calleeLine": 22,
+        "calleeColumn": 16,
+        "callee": "callback.apply"
+      },
+      {
+        "file": "index.js",
+        "line": 26,
+        "column": 12,
+        "end": 26,
+        "endColumn": 40,
+        "calleeLine": 26,
+        "calleeColumn": 17,
+        "callee": "this.on"
+      },
+      {
+        "file": "index.js",
+        "line": 30,
+        "column": 16,
+        "end": 30,
+        "endColumn": 43,
+        "calleeLine": 30,
+        "calleeColumn": 25,
+        "callee": "[].slice.call"
+      },
+      {
+        "file": "index.js",
+        "line": 31,
+        "column": 18,
+        "end": 31,
+        "endColumn": 65,
+        "calleeLine": 31,
+        "calleeColumn": 58,
+        "callee": "((this.e || (this.e = {}))[name] || []).slice"
+      },
+      {
+        "file": "index.js",
+        "line": 36,
+        "column": 7,
+        "end": 36,
+        "endColumn": 46,
+        "calleeLine": 36,
+        "calleeColumn": 20,
+        "callee": "evtArr[i].fn.apply"
+      },
+      {
+        "file": "index.js",
+        "line": 50,
+        "column": 11,
+        "end": 50,
+        "endColumn": 35,
+        "calleeLine": 50,
+        "calleeColumn": 22,
+        "callee": "liveEvents.push"
+      }
+    ]
+  },
+  {
+    "repo": "jfhbrook/pyee",
+    "rev": "5157de2a68591ebdd1629f1756a49f35ca3281ee",
+    "cohort": "holdout",
+    "lang": "py",
+    "sites": [
+      {
+        "file": "pyee/base.py",
+        "line": 30,
+        "column": 11,
+        "end": 30,
+        "endColumn": 45,
+        "calleeLine": 30,
+        "calleeColumn": 11,
+        "callee": "TypeVar"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 66,
+        "column": 13,
+        "end": 66,
+        "endColumn": 19,
+        "calleeLine": 66,
+        "calleeColumn": 13,
+        "callee": "dict"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 67,
+        "column": 28,
+        "end": 67,
+        "endColumn": 34,
+        "calleeLine": 67,
+        "calleeColumn": 28,
+        "callee": "Lock"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 70,
+        "column": 17,
+        "end": 70,
+        "endColumn": 37,
+        "calleeLine": 70,
+        "calleeColumn": 31,
+        "callee": "self.__dict__.copy"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 75,
+        "column": 9,
+        "end": 75,
+        "endColumn": 36,
+        "calleeLine": 75,
+        "calleeColumn": 23,
+        "callee": "self.__dict__.update"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 76,
+        "column": 22,
+        "end": 76,
+        "endColumn": 28,
+        "calleeLine": 76,
+        "calleeColumn": 22,
+        "callee": "Lock"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 113,
+        "column": 20,
+        "end": 113,
+        "endColumn": 42,
+        "calleeLine": 113,
+        "calleeColumn": 25,
+        "callee": "self.listens_to"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 115,
+        "column": 20,
+        "end": 115,
+        "endColumn": 47,
+        "calleeLine": 115,
+        "calleeColumn": 25,
+        "callee": "self.add_listener"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 132,
+        "column": 13,
+        "end": 132,
+        "endColumn": 49,
+        "calleeLine": 132,
+        "calleeColumn": 18,
+        "callee": "self._add_event_handler"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 150,
+        "column": 9,
+        "end": 150,
+        "endColumn": 45,
+        "calleeLine": 150,
+        "calleeColumn": 14,
+        "callee": "self._add_event_handler"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 155,
+        "column": 9,
+        "end": 155,
+        "endColumn": 44,
+        "calleeLine": 155,
+        "calleeColumn": 14,
+        "callee": "self.emit"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 163,
+        "column": 39,
+        "end": 163,
+        "endColumn": 52,
+        "calleeLine": 163,
+        "calleeColumn": 39,
+        "callee": "OrderedDict"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 172,
+        "column": 9,
+        "end": 172,
+        "endColumn": 27,
+        "calleeLine": 172,
+        "calleeColumn": 9,
+        "callee": "f"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 176,
+        "column": 16,
+        "end": 176,
+        "endColumn": 40,
+        "calleeLine": 176,
+        "calleeColumn": 16,
+        "callee": "set"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 176,
+        "column": 20,
+        "end": 176,
+        "endColumn": 39,
+        "calleeLine": 176,
+        "calleeColumn": 33,
+        "callee": "self._events.keys"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 180,
+        "column": 16,
+        "end": 180,
+        "endColumn": 44,
+        "calleeLine": 180,
+        "calleeColumn": 16,
+        "callee": "isinstance"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 183,
+        "column": 23,
+        "end": 183,
+        "endColumn": 81,
+        "calleeLine": 183,
+        "calleeColumn": 23,
+        "callee": "PyeeError"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 194,
+        "column": 21,
+        "end": 194,
+        "endColumn": 74,
+        "calleeLine": 194,
+        "calleeColumn": 21,
+        "callee": "list"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 194,
+        "column": 26,
+        "end": 194,
+        "endColumn": 64,
+        "calleeLine": 194,
+        "calleeColumn": 39,
+        "callee": "self._events.get"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 194,
+        "column": 26,
+        "end": 194,
+        "endColumn": 73,
+        "calleeLine": 194,
+        "calleeColumn": 65,
+        "callee": "self._events.get(event, OrderedDict()).values"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 194,
+        "column": 50,
+        "end": 194,
+        "endColumn": 63,
+        "calleeLine": 194,
+        "calleeColumn": 50,
+        "callee": "OrderedDict"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 196,
+        "column": 13,
+        "end": 196,
+        "endColumn": 44,
+        "calleeLine": 196,
+        "calleeColumn": 18,
+        "callee": "self._emit_run"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 220,
+        "column": 19,
+        "end": 220,
+        "endColumn": 59,
+        "calleeLine": 220,
+        "calleeColumn": 24,
+        "callee": "self._call_handlers"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 223,
+        "column": 13,
+        "end": 223,
+        "endColumn": 80,
+        "calleeLine": 223,
+        "calleeColumn": 18,
+        "callee": "self._emit_handle_potential_error"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 245,
+        "column": 25,
+        "end": 245,
+        "endColumn": 56,
+        "calleeLine": 245,
+        "calleeColumn": 30,
+        "callee": "self._remove_listener"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 250,
+        "column": 24,
+        "end": 250,
+        "endColumn": 42,
+        "calleeLine": 250,
+        "calleeColumn": 24,
+        "callee": "f"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 252,
+        "column": 13,
+        "end": 252,
+        "endColumn": 49,
+        "calleeLine": 252,
+        "calleeColumn": 18,
+        "callee": "self._add_event_handler"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 258,
+        "column": 20,
+        "end": 258,
+        "endColumn": 31,
+        "calleeLine": 258,
+        "calleeColumn": 20,
+        "callee": "_wrapper"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 263,
+        "column": 13,
+        "end": 263,
+        "endColumn": 39,
+        "calleeLine": 263,
+        "calleeColumn": 33,
+        "callee": "self._events[event].pop"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 270,
+        "column": 13,
+        "end": 270,
+        "endColumn": 44,
+        "calleeLine": 270,
+        "calleeColumn": 18,
+        "callee": "self._remove_listener"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 278,
+        "column": 39,
+        "end": 278,
+        "endColumn": 52,
+        "calleeLine": 278,
+        "calleeColumn": 39,
+        "callee": "OrderedDict"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 280,
+        "column": 32,
+        "end": 280,
+        "endColumn": 38,
+        "calleeLine": 280,
+        "calleeColumn": 32,
+        "callee": "dict"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 284,
+        "column": 16,
+        "end": 284,
+        "endColumn": 67,
+        "calleeLine": 284,
+        "calleeColumn": 16,
+        "callee": "list"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 284,
+        "column": 21,
+        "end": 284,
+        "endColumn": 59,
+        "calleeLine": 284,
+        "calleeColumn": 34,
+        "callee": "self._events.get"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 284,
+        "column": 21,
+        "end": 284,
+        "endColumn": 66,
+        "calleeLine": 284,
+        "calleeColumn": 60,
+        "callee": "self._events.get(event, OrderedDict()).keys"
+      },
+      {
+        "file": "pyee/base.py",
+        "line": 284,
+        "column": 45,
+        "end": 284,
+        "endColumn": 58,
+        "calleeLine": 284,
+        "calleeColumn": 45,
+        "callee": "OrderedDict"
+      }
+    ]
+  },
+  {
+    "repo": "olebedev/emitter",
+    "rev": "349169dec2bac8be8f96cbc413f4c3813e979115",
+    "cohort": "holdout",
+    "lang": "go",
+    "sites": [
+      {
+        "file": "emitter.go",
+        "line": 62,
+        "column": 16,
+        "end": 62,
+        "endColumn": 43,
+        "calleeLine": 62,
+        "calleeColumn": 16,
+        "callee": "make"
+      },
+      {
+        "file": "emitter.go",
+        "line": 63,
+        "column": 16,
+        "end": 63,
+        "endColumn": 47,
+        "calleeLine": 63,
+        "calleeColumn": 16,
+        "callee": "make"
+      },
+      {
+        "file": "emitter.go",
+        "line": 81,
+        "column": 16,
+        "end": 81,
+        "endColumn": 42,
+        "calleeLine": 81,
+        "calleeColumn": 16,
+        "callee": "make"
+      },
+      {
+        "file": "emitter.go",
+        "line": 93,
+        "column": 17,
+        "end": 93,
+        "endColumn": 44,
+        "calleeLine": 93,
+        "calleeColumn": 17,
+        "callee": "make"
+      },
+      {
+        "file": "emitter.go",
+        "line": 94,
+        "column": 19,
+        "end": 94,
+        "endColumn": 50,
+        "calleeLine": 94,
+        "calleeColumn": 19,
+        "callee": "make"
+      },
+      {
+        "file": "emitter.go",
+        "line": 101,
+        "column": 2,
+        "end": 101,
+        "endColumn": 13,
+        "calleeLine": 101,
+        "calleeColumn": 7,
+        "callee": "e.mu.Lock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 102,
+        "column": 2,
+        "end": 102,
+        "endColumn": 10,
+        "calleeLine": 102,
+        "calleeColumn": 4,
+        "callee": "e.init"
+      },
+      {
+        "file": "emitter.go",
+        "line": 103,
+        "column": 8,
+        "end": 103,
+        "endColumn": 21,
+        "calleeLine": 103,
+        "calleeColumn": 13,
+        "callee": "e.mu.Unlock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 106,
+        "column": 5,
+        "end": 106,
+        "endColumn": 32,
+        "calleeLine": 106,
+        "calleeColumn": 5,
+        "callee": "len"
+      },
+      {
+        "file": "emitter.go",
+        "line": 107,
+        "column": 3,
+        "end": 107,
+        "endColumn": 33,
+        "calleeLine": 107,
+        "calleeColumn": 3,
+        "callee": "delete"
+      },
+      {
+        "file": "emitter.go",
+        "line": 114,
+        "column": 9,
+        "end": 114,
+        "endColumn": 50,
+        "calleeLine": 114,
+        "calleeColumn": 11,
+        "callee": "e.OnWithCap"
+      },
+      {
+        "file": "emitter.go",
+        "line": 120,
+        "column": 2,
+        "end": 120,
+        "endColumn": 13,
+        "calleeLine": 120,
+        "calleeColumn": 7,
+        "callee": "e.mu.Lock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 121,
+        "column": 2,
+        "end": 121,
+        "endColumn": 10,
+        "calleeLine": 121,
+        "calleeColumn": 4,
+        "callee": "e.init"
+      },
+      {
+        "file": "emitter.go",
+        "line": 122,
+        "column": 7,
+        "end": 122,
+        "endColumn": 44,
+        "calleeLine": 122,
+        "calleeColumn": 7,
+        "callee": "newListener"
+      },
+      {
+        "file": "emitter.go",
+        "line": 124,
+        "column": 24,
+        "end": 124,
+        "endColumn": 44,
+        "calleeLine": 124,
+        "calleeColumn": 24,
+        "callee": "append"
+      },
+      {
+        "file": "emitter.go",
+        "line": 128,
+        "column": 2,
+        "end": 128,
+        "endColumn": 15,
+        "calleeLine": 128,
+        "calleeColumn": 7,
+        "callee": "e.mu.Unlock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 134,
+        "column": 9,
+        "end": 134,
+        "endColumn": 50,
+        "calleeLine": 134,
+        "calleeColumn": 11,
+        "callee": "e.On"
+      },
+      {
+        "file": "emitter.go",
+        "line": 134,
+        "column": 21,
+        "end": 134,
+        "endColumn": 46,
+        "calleeLine": 134,
+        "calleeColumn": 21,
+        "callee": "append"
+      },
+      {
+        "file": "emitter.go",
+        "line": 140,
+        "column": 2,
+        "end": 140,
+        "endColumn": 13,
+        "calleeLine": 140,
+        "calleeColumn": 7,
+        "callee": "e.mu.Lock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 141,
+        "column": 8,
+        "end": 141,
+        "endColumn": 21,
+        "calleeLine": 141,
+        "calleeColumn": 13,
+        "callee": "e.mu.Unlock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 142,
+        "column": 2,
+        "end": 142,
+        "endColumn": 10,
+        "calleeLine": 142,
+        "calleeColumn": 4,
+        "callee": "e.init"
+      },
+      {
+        "file": "emitter.go",
+        "line": 143,
+        "column": 14,
+        "end": 143,
+        "endColumn": 30,
+        "calleeLine": 143,
+        "calleeColumn": 16,
+        "callee": "e.matched"
+      },
+      {
+        "file": "emitter.go",
+        "line": 148,
+        "column": 7,
+        "end": 148,
+        "endColumn": 20,
+        "calleeLine": 148,
+        "calleeColumn": 7,
+        "callee": "len"
+      },
+      {
+        "file": "emitter.go",
+        "line": 149,
+        "column": 14,
+        "end": 149,
+        "endColumn": 28,
+        "calleeLine": 149,
+        "calleeColumn": 14,
+        "callee": "len"
+      },
+      {
+        "file": "emitter.go",
+        "line": 150,
+        "column": 6,
+        "end": 150,
+        "endColumn": 28,
+        "calleeLine": 150,
+        "calleeColumn": 6,
+        "callee": "close"
+      },
+      {
+        "file": "emitter.go",
+        "line": 151,
+        "column": 18,
+        "end": 151,
+        "endColumn": 36,
+        "calleeLine": 151,
+        "calleeColumn": 18,
+        "callee": "drop"
+      },
+      {
+        "file": "emitter.go",
+        "line": 157,
+        "column": 15,
+        "end": 157,
+        "endColumn": 29,
+        "calleeLine": 157,
+        "calleeColumn": 15,
+        "callee": "len"
+      },
+      {
+        "file": "emitter.go",
+        "line": 159,
+        "column": 8,
+        "end": 159,
+        "endColumn": 30,
+        "calleeLine": 159,
+        "calleeColumn": 8,
+        "callee": "close"
+      },
+      {
+        "file": "emitter.go",
+        "line": 160,
+        "column": 20,
+        "end": 160,
+        "endColumn": 38,
+        "calleeLine": 160,
+        "calleeColumn": 20,
+        "callee": "drop"
+      },
+      {
+        "file": "emitter.go",
+        "line": 167,
+        "column": 6,
+        "end": 167,
+        "endColumn": 30,
+        "calleeLine": 167,
+        "calleeColumn": 6,
+        "callee": "len"
+      },
+      {
+        "file": "emitter.go",
+        "line": 168,
+        "column": 4,
+        "end": 168,
+        "endColumn": 31,
+        "calleeLine": 168,
+        "calleeColumn": 4,
+        "callee": "delete"
+      },
+      {
+        "file": "emitter.go",
+        "line": 176,
+        "column": 2,
+        "end": 176,
+        "endColumn": 13,
+        "calleeLine": 176,
+        "calleeColumn": 7,
+        "callee": "e.mu.Lock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 177,
+        "column": 2,
+        "end": 177,
+        "endColumn": 10,
+        "calleeLine": 177,
+        "calleeColumn": 4,
+        "callee": "e.init"
+      },
+      {
+        "file": "emitter.go",
+        "line": 178,
+        "column": 8,
+        "end": 178,
+        "endColumn": 21,
+        "calleeLine": 178,
+        "calleeColumn": 13,
+        "callee": "e.mu.Unlock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 180,
+        "column": 14,
+        "end": 180,
+        "endColumn": 30,
+        "calleeLine": 180,
+        "calleeColumn": 16,
+        "callee": "e.matched"
+      },
+      {
+        "file": "emitter.go",
+        "line": 185,
+        "column": 10,
+        "end": 185,
+        "endColumn": 33,
+        "calleeLine": 185,
+        "calleeColumn": 10,
+        "callee": "append"
+      },
+      {
+        "file": "emitter.go",
+        "line": 194,
+        "column": 2,
+        "end": 194,
+        "endColumn": 13,
+        "calleeLine": 194,
+        "calleeColumn": 7,
+        "callee": "e.mu.Lock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 195,
+        "column": 2,
+        "end": 195,
+        "endColumn": 10,
+        "calleeLine": 195,
+        "calleeColumn": 4,
+        "callee": "e.init"
+      },
+      {
+        "file": "emitter.go",
+        "line": 196,
+        "column": 8,
+        "end": 196,
+        "endColumn": 21,
+        "calleeLine": 196,
+        "calleeColumn": 13,
+        "callee": "e.mu.Unlock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 197,
+        "column": 9,
+        "end": 197,
+        "endColumn": 41,
+        "calleeLine": 197,
+        "calleeColumn": 9,
+        "callee": "make"
+      },
+      {
+        "file": "emitter.go",
+        "line": 197,
+        "column": 24,
+        "end": 197,
+        "endColumn": 40,
+        "calleeLine": 197,
+        "calleeColumn": 24,
+        "callee": "len"
+      },
+      {
+        "file": "emitter.go",
+        "line": 209,
+        "column": 2,
+        "end": 209,
+        "endColumn": 13,
+        "calleeLine": 209,
+        "calleeColumn": 7,
+        "callee": "e.mu.Lock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 210,
+        "column": 2,
+        "end": 210,
+        "endColumn": 10,
+        "calleeLine": 210,
+        "calleeColumn": 4,
+        "callee": "e.init"
+      },
+      {
+        "file": "emitter.go",
+        "line": 211,
+        "column": 10,
+        "end": 211,
+        "endColumn": 32,
+        "calleeLine": 211,
+        "calleeColumn": 10,
+        "callee": "make"
+      },
+      {
+        "file": "emitter.go",
+        "line": 213,
+        "column": 14,
+        "end": 213,
+        "endColumn": 30,
+        "calleeLine": 213,
+        "calleeColumn": 16,
+        "callee": "e.matched"
+      },
+      {
+        "file": "emitter.go",
+        "line": 225,
+        "column": 3,
+        "end": 225,
+        "endColumn": 53,
+        "calleeLine": 225,
+        "calleeColumn": 3,
+        "callee": "applyMiddlewares"
+      },
+      {
+        "file": "emitter.go",
+        "line": 225,
+        "column": 28,
+        "end": 225,
+        "endColumn": 52,
+        "calleeLine": 225,
+        "calleeColumn": 30,
+        "callee": "e.getMiddlewares"
+      },
+      {
+        "file": "emitter.go",
+        "line": 233,
+        "column": 12,
+        "end": 233,
+        "endColumn": 26,
+        "calleeLine": 233,
+        "calleeColumn": 12,
+        "callee": "len"
+      },
+      {
+        "file": "emitter.go",
+        "line": 236,
+        "column": 4,
+        "end": 236,
+        "endColumn": 45,
+        "calleeLine": 236,
+        "calleeColumn": 4,
+        "callee": "applyMiddlewares"
+      },
+      {
+        "file": "emitter.go",
+        "line": 243,
+        "column": 21,
+        "end": 243,
+        "endColumn": 52,
+        "calleeLine": 243,
+        "calleeColumn": 21,
+        "callee": "pushEvent"
+      },
+      {
+        "file": "emitter.go",
+        "line": 245,
+        "column": 12,
+        "end": 245,
+        "endColumn": 40,
+        "calleeLine": 245,
+        "calleeColumn": 14,
+        "callee": "e.Off"
+      },
+      {
+        "file": "emitter.go",
+        "line": 248,
+        "column": 5,
+        "end": 248,
+        "endColumn": 14,
+        "calleeLine": 248,
+        "calleeColumn": 8,
+        "callee": "wg.Add"
+      },
+      {
+        "file": "emitter.go",
+        "line": 250,
+        "column": 8,
+        "end": 258,
+        "endColumn": 19,
+        "calleeLine": 250,
+        "calleeColumn": 8,
+        "callee": "func(lstnr listener, event *Event) {\n\t\t\t\t\te.mu.Lock()\n\t\t\t\t\t_, remove, _ := pushEvent(done, lstnr.ch, event)\n\t\t\t\t\tif remove {\n\t\t\t\t\t\tdefer e.Off(event.Topic, lstnr.ch)\n\t\t\t\t\t}\n\t\t\t\t\twg.Done()\n\t\t\t\t\te.mu.Unlock()\n\t\t\t\t}"
+      },
+      {
+        "file": "emitter.go",
+        "line": 251,
+        "column": 6,
+        "end": 251,
+        "endColumn": 17,
+        "calleeLine": 251,
+        "calleeColumn": 11,
+        "callee": "e.mu.Lock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 252,
+        "column": 22,
+        "end": 252,
+        "endColumn": 54,
+        "calleeLine": 252,
+        "calleeColumn": 22,
+        "callee": "pushEvent"
+      },
+      {
+        "file": "emitter.go",
+        "line": 254,
+        "column": 13,
+        "end": 254,
+        "endColumn": 41,
+        "calleeLine": 254,
+        "calleeColumn": 15,
+        "callee": "e.Off"
+      },
+      {
+        "file": "emitter.go",
+        "line": 256,
+        "column": 6,
+        "end": 256,
+        "endColumn": 15,
+        "calleeLine": 256,
+        "calleeColumn": 9,
+        "callee": "wg.Done"
+      },
+      {
+        "file": "emitter.go",
+        "line": 257,
+        "column": 6,
+        "end": 257,
+        "endColumn": 19,
+        "calleeLine": 257,
+        "calleeColumn": 11,
+        "callee": "e.mu.Unlock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 264,
+        "column": 6,
+        "end": 268,
+        "endColumn": 10,
+        "calleeLine": 264,
+        "calleeColumn": 6,
+        "callee": "func(done chan struct{}) {\n\t\t\tdefer func() { recover() }()\n\t\t\twg.Wait()\n\t\t\tclose(done)\n\t\t}"
+      },
+      {
+        "file": "emitter.go",
+        "line": 265,
+        "column": 10,
+        "end": 265,
+        "endColumn": 32,
+        "calleeLine": 265,
+        "calleeColumn": 10,
+        "callee": "func() { recover() }"
+      },
+      {
+        "file": "emitter.go",
+        "line": 265,
+        "column": 19,
+        "end": 265,
+        "endColumn": 28,
+        "calleeLine": 265,
+        "calleeColumn": 19,
+        "callee": "recover"
+      },
+      {
+        "file": "emitter.go",
+        "line": 266,
+        "column": 4,
+        "end": 266,
+        "endColumn": 13,
+        "calleeLine": 266,
+        "calleeColumn": 7,
+        "callee": "wg.Wait"
+      },
+      {
+        "file": "emitter.go",
+        "line": 267,
+        "column": 4,
+        "end": 267,
+        "endColumn": 15,
+        "calleeLine": 267,
+        "calleeColumn": 4,
+        "callee": "close"
+      },
+      {
+        "file": "emitter.go",
+        "line": 270,
+        "column": 3,
+        "end": 270,
+        "endColumn": 14,
+        "calleeLine": 270,
+        "calleeColumn": 3,
+        "callee": "close"
+      },
+      {
+        "file": "emitter.go",
+        "line": 273,
+        "column": 2,
+        "end": 273,
+        "endColumn": 15,
+        "calleeLine": 273,
+        "calleeColumn": 7,
+        "callee": "e.mu.Unlock"
+      },
+      {
+        "file": "emitter.go",
+        "line": 287,
+        "column": 20,
+        "end": 292,
+        "endColumn": 3,
+        "calleeLine": 287,
+        "calleeColumn": 20,
+        "callee": "send"
+      },
+      {
+        "file": "emitter.go",
+        "line": 308,
+        "column": 18,
+        "end": 308,
+        "endColumn": 44,
+        "calleeLine": 308,
+        "calleeColumn": 23,
+        "callee": "path.Match"
+      },
+      {
+        "file": "emitter.go",
+        "line": 309,
+        "column": 10,
+        "end": 309,
+        "endColumn": 27,
+        "calleeLine": 309,
+        "calleeColumn": 10,
+        "callee": "append"
+      },
+      {
+        "file": "emitter.go",
+        "line": 310,
+        "column": 25,
+        "end": 310,
+        "endColumn": 51,
+        "calleeLine": 310,
+        "calleeColumn": 30,
+        "callee": "path.Match"
+      },
+      {
+        "file": "emitter.go",
+        "line": 311,
+        "column": 10,
+        "end": 311,
+        "endColumn": 27,
+        "calleeLine": 311,
+        "calleeColumn": 10,
+        "callee": "append"
+      },
+      {
+        "file": "emitter.go",
+        "line": 319,
+        "column": 3,
+        "end": 319,
+        "endColumn": 12,
+        "calleeLine": 319,
+        "calleeColumn": 3,
+        "callee": "fns[i]"
+      },
+      {
+        "file": "emitter.go",
+        "line": 327,
+        "column": 22,
+        "end": 327,
+        "endColumn": 42,
+        "calleeLine": 327,
+        "calleeColumn": 27,
+        "callee": "path.Match"
+      },
+      {
+        "file": "emitter.go",
+        "line": 330,
+        "column": 10,
+        "end": 330,
+        "endColumn": 24,
+        "calleeLine": 330,
+        "calleeColumn": 10,
+        "callee": "append"
+      },
+      {
+        "file": "emitter.go",
+        "line": 332,
+        "column": 21,
+        "end": 332,
+        "endColumn": 41,
+        "calleeLine": 332,
+        "calleeColumn": 26,
+        "callee": "path.Match"
+      },
+      {
+        "file": "emitter.go",
+        "line": 333,
+        "column": 11,
+        "end": 333,
+        "endColumn": 25,
+        "calleeLine": 333,
+        "calleeColumn": 11,
+        "callee": "append"
+      },
+      {
+        "file": "emitter.go",
+        "line": 341,
+        "column": 9,
+        "end": 341,
+        "endColumn": 34,
+        "calleeLine": 341,
+        "calleeColumn": 9,
+        "callee": "append"
+      },
+      {
+        "file": "emitter.go",
+        "line": 350,
+        "column": 8,
+        "end": 355,
+        "endColumn": 5,
+        "calleeLine": 350,
+        "calleeColumn": 8,
+        "callee": "func() {\n\t\tif r := recover(); r != nil {\n\t\t\tcanceled = false\n\t\t\tsent = false\n\t\t}\n\t}"
+      },
+      {
+        "file": "emitter.go",
+        "line": 351,
+        "column": 11,
+        "end": 351,
+        "endColumn": 20,
+        "calleeLine": 351,
+        "calleeColumn": 11,
+        "callee": "recover"
+      }
+    ]
+  }
+]

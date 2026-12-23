@@ -17,10 +17,12 @@
       "bindings import",
       "bindings preview",
       "bindings reviews",
+      "callbacks",
       "capabilities",
       "check",
       "coverage",
       "deps",
+      "effects",
       "explain",
       "export",
       "facts",
@@ -99,9 +101,11 @@
       "l3.publishAtomic",
       "l3.publishOptional",
       "l3.query.assumptions",
+      "l3.query.callbacks",
       "l3.query.capabilities",
       "l3.query.coverage",
       "l3.query.deps",
+      "l3.query.effects",
       "l3.query.explain",
       "l3.query.facts",
       "l3.query.find",
@@ -513,6 +517,17 @@
         "concurrent-read",
         "review-history",
         "mcp-worker"
+      ]
+    },
+    {
+      "phase": 5,
+      "name": "semantic-flow",
+      "cases": [
+        "owner-frontier",
+        "review-reanalysis",
+        "lexical-execution",
+        "operation-contract",
+        "invalid-transfer"
       ]
     },
     {

@@ -54,7 +54,14 @@ export function reconcile(context,votes,u,facts,symbols,business) {
   const matchesEffect = compatible && (effect==='unknown-effect' || effect==='may-'+a.effect)
   // Include the supplied definitions even if both readers missed one in
   // their citations. A changed guard or implementation must expire the rule.
-  const evidence = unique([...a.evidence,...b.evidence,...context.sources.map(s=>s.symbol ?? s.file)])
+  let evidence = unique([...a.evidence,...b.evidence,...context.sources.map(s=>s.symbol ?? s.file)])
+  if (evidence.length>64) {
+    // Both readers may cite a whole file as well as individual symbols.
+    // A file already cited binds every byte plus its declarations' static
+    // dependencies. Never drop a citation not covered by such a file.
+    const cited = new Set(evidence)
+    evidence = evidence.filter(id=>!cited.has(symbols.get(id)?.file))
+  }
   const known = staticCandidates(facts,u)
   // Require both readers to claim completeness, and refuse to drop any
   // machine-known alternative, even when a set was marked open.
@@ -71,7 +78,7 @@ export function reconcile(context,votes,u,facts,symbols,business) {
     })
   // A star import or class-relative manager can dispatch elsewhere. A
   // subclass may also replace an inherited file field or its descriptor.
-  const open = u.subject.viaModule || u.classReceiver || u.providerWrites?.length || u.providerModules?.length ||
+  const open = u.evidence.flow || u.subject.viaModule || u.classReceiver || u.providerWrites?.length || u.providerModules?.length ||
     resource?.inherited && fields?.length
   const complete = matchesEffect && a.complete && b.complete && !context.truncated && !open && storageCovered &&
     known.every(id=>targets.includes(id))
@@ -85,7 +92,7 @@ export function reconcile(context,votes,u,facts,symbols,business) {
   const check = businessContext(JSON.stringify({version:1,bindings:[rule]}))
   check.indexes = business.indexes
   for (const {rule:verified} of selectedBindings(check,[{variant:facts.variant,facts}])) {
-    supplied({supplementalFacts:ruleFacts(verified,u,facts)},u,symbols)
+    supplied({supplementalFacts:ruleFacts(verified,u,facts)},u,symbols,facts)
     bindEvidence(verified,u,facts,symbols,business)
   }
   return {...votes,status:complete?'proposed':'partial',rule}

@@ -6,12 +6,16 @@ export const all = values => values.includes('false') ? 'false' : values.include
 export const any = values => values.includes('true') ? 'true' : values.includes('unknown') ? 'unknown' : 'false'
 const decision = u => ['resolved','dismissed','confirmed-risk'].includes(u.status)
 const blind = u => ['conditional-inactive','unmodeled-boundary','unbound-client'].includes(u.kind)
-const ids = rows => unique(rows.map(r=>r.uncertaintyId).filter(Boolean))
+export const ids = rows => unique(rows.map(r=>r.uncertaintyId).filter(Boolean))
 
-export function pathConclusion(path,frontiers,assumed=[],incomplete=false) {
+export function pathConclusion(path,frontiers,assumed=[],incomplete=false,staticWitness=false) {
   // A positive witness only depends on its own edges. A negative answer
   // needs every examined alternative to be closed.
   const assumptions = path ? ids(path) : unique([...frontiers,...assumed])
+  // The shortest route can depend on a decision even though the existence
+  // of a route has an independent static proof.
+  if (path && staticWitness && assumptions.length)
+    return {truth:'true',staticTruth:'true',assumptions:[],pathAssumptions:assumptions}
   const truth = path ? 'true' : incomplete || frontiers.length ? 'unknown' : 'false'
   return {truth,staticTruth:assumptions.length ? 'unknown' : truth,assumptions}
 }

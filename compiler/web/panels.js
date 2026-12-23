@@ -11,9 +11,12 @@ function entryPanel() {
     const c=current
     detail.append(el('div','micro-title','入口声明',tag(c.module??'未归属')),el('h1','mono',c.name),el('p','',c.summary),
       ...(c.signature && c.signature!==c.summary ? [el('pre','code',c.signature)]:[]),siteLink(c.site,false,true))
+    detail.append(effectExplorer(c.id))
+    const inputs = inputEvidence(c.id)
+    if (inputs) detail.append(inputs)
     const calls = c.calls.map(i=>segment(p.calls[i])), effects = c.effects.map(i=>segment(p.accesses[i]))
     detail.append(section('已确认调用 · '+calls.length,calls.length?el('div','chain',calls):blank('这里没有已确认的下游调用')),
-      section('资源读写 · '+effects.length,effects.length?el('div','chain',effects):blank('这里没有静态可确认的资源读写')),
+      section('资源读写 · '+effects.length,effects.length?el('div','chain',effects):blank('尚未确认资源读写')),
       section('未确认位置 · '+c.uncertainFrontiers.length,c.uncertainFrontiers.length ?
         c.uncertainFrontiers.map(id=>issueLink(uncertainties.get(id))):blank('未发现待处理位置')))
   } else detail.append(blank('没有匹配的入口'))
@@ -90,7 +93,8 @@ function rulesPanel() {
   function more() {
     body.querySelector('.more')?.remove()
     for (const d of issues.slice(n,n+100)) body.append(mark(el('div','finding',tag(actionLabels[d.action],d.action),
-      el('div','finding-info',el('b','mono',d.rule),el('p','',d.message),siteLink(d,false,true)),tag(provenance[d.provenance]),
+      el('div','finding-info',el('b','mono',d.rule),el('p','',d.message),siteLink(d,false,true),
+        d.shorterPath && witnessPaths(d.path,d.shorterPath)),tag(provenance[d.provenance]),
       d.uncertaintyId ? button('复核','text-link',()=>openIssue(d.uncertaintyId),'详情',icon('chevron-right')):null),'finding',d.id))
     n+=100
     if (n<issues.length) body.append(button('加载更多','more list-row',more,'加载更多'))

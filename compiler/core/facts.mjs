@@ -1,5 +1,6 @@
 import { ensure, group, unique, bySite, position, digest, hash, compare, siteOf, canonical, isObject } from './util.mjs'
 import { lineIndex, excerpt } from './snapshot.mjs'
+import { bindValueFlow } from './value-flow.mjs'
 import { Site, Uncertainty, Resource, validate, LanguageIR, FrameworkIR, LinkedFacts } from './schema.mjs'
 
 const types = { language:LanguageIR, framework:FrameworkIR, linker:LinkedFacts }
@@ -16,9 +17,16 @@ export function issue(kind, site, summary, options = {}) {
     evidence:{ candidates, candidateSetClosed, ...(origin && {origin}), ...(spelling && {spelling}) } }
 }
 
+export const supportsOperation = (p,c)=>p.kind==='state' &&
+  p.operations?.some(op=>op.kind===c.kind && op.method===c.method)
+
 // A failed or disabled link must preserve the original boundary, even when
 // there is no safe edge to add. A provider is only a hint for the reviewer.
 export function linkIssue(c, providers, message, kind='ambiguous-link', declarations) {
+  // A method name does not establish the receiver protocol. If a required
+  // provider capability is missing, preserve a call boundary. A disabled
+  // linker with a matching state can still report the potential effect.
+  if (c.requiresOperation && !providers.some(p=>supportsOperation(p,c))) c = {...c,kind:'call'}
   const escape = c.kind==='escape' || c.kind==='reference'
   const target = providers.length===1 && providers[0]
   const effect = {call:'may-call',read:'may-read',write:'may-write'}
@@ -39,6 +47,9 @@ export function linkIssue(c, providers, message, kind='ambiguous-link', declarat
     if (candidates.length===16) break
   }
   const row = issue(kind,c,message,{subject,candidates,expression:c.expression})
+  // An unbound named import can have the same file-wide search hints as a
+  // namespace lookup. Retain the requested key to tell the two apart.
+  if (!providers.length && c.targetFile && c.key) row.evidence.missingLinkKey = c.key
   if (providers.length>candidates.length) {
     row.subject.possibleTargets = [...new Set(providers.map(p=>p.id))]
     row.evidence.setDigest = digest(providers.map(p=>[p.id,p.kind,p.signature,p.database,p.library]))
@@ -96,9 +107,10 @@ export function normalize(plugin, raw, index, symbols, variant) {
       // Never trust a cached framework's copy of an enclosing fingerprint.
       delete row.astDigest
       delete row.dependencyDigest
-      if (row.evidence.symbolHints) {
+      if (row.evidence.symbolHints || row.evidence.flow) {
         row.evidence = {...row.evidence}
         delete row.evidence.symbolHints
+        delete row.evidence.flow
       }
       validate(Uncertainty,row,id,'PLUGIN_CONTRACT')
       for (const loc of [...row.evidence.candidates,row.evidence.origin,row.evidence.spelling]) if (loc) index.check(loc)
@@ -107,6 +119,36 @@ export function normalize(plugin, raw, index, symbols, variant) {
   }
   if (Array.isArray(data.parseErrors)) data.parseErrors = data.parseErrors.map(e => ({...e,plugin:id}))
   validate(types[layer],data,id,'PLUGIN_CONTRACT')
+  for (const step of data.syntax?.flow ?? []) {
+    index.check(step)
+    const owner = symbols.get(step.from)
+    invalid(step.from===step.file+'#<module>' || owner?.file===step.file && owner.kind==='function' &&
+      owner.line<=step.line && owner.end>=(step.end ?? step.line),
+      id + ': invalid value transfer scope')
+    const indexed = step.kind==='argument' || step.kind==='default'
+    invalid(indexed===(step.index!==undefined),id + ': invalid value transfer index')
+    invalid((!step.imported || step.to) && (step.kind!=='store' && step.kind!=='default' || step.to),
+      id + ': missing value transfer destination')
+    invalid((!step.to || indexed || step.kind==='store') &&
+      (step.kind==='store' || step.key===undefined && !step.channel && !step.requiresMethod),
+    id + ': invalid value transfer destination')
+    if (step.value.owner) {
+      const source = symbols.get(step.value.owner)
+      invalid(source?.kind==='function' && source.file===step.file,id + ': unknown parameter owner')
+    }
+    if (!step.operation) continue
+    invalid(step.kind==='receiver',id + ': value operation requires a receiver')
+    const {kind,method,certainty} = step.operation
+    if (certainty==='direct') {
+      invalid(step.value.symbol && !step.value.imported,id + ': direct access needs a bound symbol')
+      data.accesses ??= []
+      data.accesses.push({...siteOf(step),from:step.from,binding:step.value.symbol,kind,method})
+    } else {
+      // An indirect operation may only acquire a concrete receiver after
+      // linking. Save the local scope hash, never a cached target or verdict.
+      step.operation.scopeDigest = owner ? index.scopeHash(owner) : index.fileHash(step.file)
+    }
+  }
   for (const key of irKeys) for (const row of data[key] ?? []) {
     index.check(row.site ?? row)
     if (row.proof) for (const name of ['origin','spelling']) if (row.proof[name]) index.check(row.proof[name])
@@ -143,6 +185,12 @@ export function validateFacts(facts) {
     invalid(!symbols.has(r.id) || symbols.get(r.id).file === r.file,'Resource identity conflict ' + r.id)
     if (!symbols.has(r.id)) symbols.set(r.id,r)
   }
+  for (const s of facts.symbols) if (s.inlineIn) {
+    const parent = symbols.get(s.inlineIn)
+    invalid(s.kind==='function' && s.inlineIn!==s.id && (s.inlineIn===s.file+'#<module>' ||
+      parent?.file===s.file && parent.kind==='function' && parent.line<=s.line && parent.end>=s.end),
+    'Invalid inline scope ' + s.id)
+  }
   for (const [name,target] of Object.entries(facts.exports))
     invalid(files.has(name.split('#')[0]) && symbols.has(target),'Unknown export ' + name + ' → ' + target)
   for (const imp of [...facts.imports,...facts.reexports]) invalid(files.has(imp.target),'Unknown import ' + imp.target)
@@ -173,6 +221,8 @@ export function validateFacts(facts) {
 // resolved identity and its provider separate from the source AST hash.
 // Do not invalidate unrelated decisions that predate these optional facts.
 export function resourceEvidence(s,symbols) {
+  if (s?.operations) return ['operations',s.protocol,s.operations,s.slot]
+  if (s?.slot) return ['slot',s.slot]
   if (!s?.fileFields && !s?.storageClass && !s?.storageType && !s?.storageConfig) return []
   const definition = id=>[id,symbols.get(id)?.astDigest]
   const describe = id => {
@@ -204,11 +254,13 @@ export function evidenceDigest(u, supplemental, symbols, structural=!!u.astDiges
   const location = site => structural && u.evidence.expansionDigest ? [site?.file,u.evidence.expansionDigest] : site
   return digest([u.subject,structural ? reason : u.reason,location(u.evidence.origin),location(u.evidence.spelling),
     u.evidence.setDigest,u.evidence.candidateSetClosed,
+    ...(u.evidence.missingLinkKey ? ['missing-link',u.evidence.missingLinkKey] : []),
     u.evidence.candidates.map(c => c.symbolId ? describe(c.symbolId) : [c.file,c.name,c.line,c.column]),
     ...(u.subject.receiverSymbol ? [describe(u.subject.receiverSymbol)] : []),
     ...(u.classReceiver ? ['class-receiver'] : []),
     ...(u.providerSymbols ?? []).map(describe),
     ...(u.storageUses ?? []).map(h=>[describe(h.from),h.method,describe(h.storage),h.incomplete]),
+    ...(u.evidence.flow ? ['flow',u.evidence.flow.digest] : []),
     ...(u.evidence.symbolHints ?? []).map(h=>[h.provider,describe(h.symbolId)]),
     ...(supplemental.calls ?? []).map(c => describe(c.to)),
     ...(supplemental.accesses ?? []).map(c => describe(c.binding))])
@@ -219,9 +271,26 @@ export function staticCandidates(view,u) {
   return [...new Set([u.subject.targetSymbol,...ids].filter(Boolean))]
 }
 
+// Search can show neighboring exports for a missing name. Only the exact
+// key can supply the missing binding. A true namespace lookup stays open.
+export function missingSource(u) {
+  const key = u.evidence.missingLinkKey
+  const {targetFile,targetSymbol,possibleTargets} = u.subject
+  if (!key || !targetFile || targetSymbol || possibleTargets || u.evidence.candidateSetClosed) return
+  const prefix = 'source:'+targetFile+'#'
+  if (key.startsWith(prefix) && /^[^#*?\[\]\s]+$/.test(key.slice(prefix.length)))
+    return key.slice('source:'.length)
+}
+
+export function withinCandidates(view,u,ids) {
+  if (!u.evidence.candidateSetClosed) return true
+  const known = new Set(staticCandidates(view,u))
+  return ids.every(id=>known.has(id))
+}
+
 export function candidateIds(view,u) {
   return [...new Set([...staticCandidates(view,u),...(u.evidence.symbolHints ?? []).map(h=>h.symbolId),
-    ...(u.relatedResources ?? []),...(u.businessTargets ?? [])])]
+    ...(u.evidence.flow?.targets ?? []),...(u.relatedResources ?? []),...(u.businessTargets ?? [])])]
 }
 
 // Distinguish two sites with the same reason in one unchanged scope, even
@@ -233,6 +302,9 @@ function syntaxLocations(ir) {
   // must not renumber the locations of unrelated existing decisions.
   const locations = [...ir.anchors.filter(a=>!a.mutationOnly),...(ir.consumers ?? []),...(ir.uncertainties ?? [])]
   locations.sort((a,b)=>position(a.site ?? a,b.site ?? b))
+  // Add new deferred operations after the existing ordinals. They cannot
+  // renumber unrelated decisions in old snapshots.
+  locations.push(...(ir.syntax?.flow ?? []).filter(row=>row.operation).sort(position))
   for (const row of locations) {
     const site = row.site ?? row
     const owner = row.enclosing ?? row.from ?? site.file+'#<module>'
@@ -246,6 +318,12 @@ function syntaxLocations(ir) {
   return scopes
 }
 
+// The same text can identify both a private declaration and an external
+// export alias. Only lexical inputs from a different file need export lookup.
+export function lexicalTarget(facts,file,id) {
+  return !id.startsWith(file+'#') && Object.hasOwn(facts.exports,id) ? facts.exports[id] : id
+}
+
 // Resolve one hop only, after linking. Body-sensitive review dependencies
 // are deliberately separate from the export surface used to schedule parsing.
 export function dependencyDigests(facts,lexical) {
@@ -254,12 +332,16 @@ export function dependencyDigests(facts,lexical) {
   const signatures = new Map()
   return (key,file) => {
     if (!signatures.has(key)) {
-      const targets = unique([...(lexical(file)?.[key] ?? []),
-        ...(edges.get(key) ?? []).map(e=>e.to ?? e.binding)].filter(id=>id!==key))
-      signatures.set(key,targets.length ? digest(targets.map(id=>{
-        const target = facts.exports[id] ?? id
+      const names = new Set(lexical(file)?.[key] ?? [])
+      const linked = new Set((edges.get(key) ?? []).map(e=>e.to ?? e.binding))
+      const targets = unique([...names,...linked].filter(id=>id!==key))
+      const describe = (id,target)=>{
         const s = symbols.get(target)
         return [id,target,s?.kind,s?.signature,s?.astDigest,s?.table,s?.database,...resourceEvidence(s,symbols)]
+      }
+      signatures.set(key,targets.length ? digest(targets.flatMap(id=>{
+        const target = names.has(id) ? lexicalTarget(facts,file,id) : id
+        return linked.has(id) && target!==id ? [describe(id,id),describe(id,target)] : [describe(id,target)]
       })) : undefined)
     }
     return signatures.get(key)
@@ -294,8 +376,19 @@ function bindSyntax(facts,language) {
     })
     for (const [i,s] of stores.entries()) s.storageBasis = bases[i]
   }
-  if (!facts.uncertainties.length) return
   const dependency = dependencyDigests(facts,file=>syntax(file)?.dependencies)
+  bindValueFlow(facts,language,dependency,(step,plugin,flow)=>{
+    const {kind,method,scopeDigest,expression} = step.operation
+    const subject = {kind:'access',effectBound:'may-'+kind,
+      ...(step.value.owner && {parameter:true}),
+      ...(step.value.symbol && !step.value.imported && {targetSymbol:step.value.symbol})}
+    const code = 'VALUE_'+kind.toUpperCase()
+    const row = issue('mutable-alias',step,'Unconfirmed '+kind+' through '+method,{subject,code,expression})
+    const id = 'unc_'+digest([facts.variant,plugin,row.enclosing,row.kind,code]).slice(0,16)
+    const u = {...row,id,plugin,layer:'language',codeDigest:scopeDigest,evidence:{...row.evidence,flow}}
+    validate(Uncertainty,u,plugin,'PLUGIN_CONTRACT')
+    facts.uncertainties.push(u)
+  })
   const locations = new Map()
   for (const u of facts.uncertainties) {
     const key = u.enclosing, tree = syntax(u.site.file)
@@ -351,11 +444,11 @@ export function sealFacts(facts,language) {
     if (!set) {
       const ids = [], candidates = [], seen = new Set()
       for (const target of alternatives) {
-        const s = symbols.get(facts.exports[target] ?? target)
+        const lexical = u.layer==='language' && (possibleTargets || targetSymbol)
+        const s = symbols.get(lexical ? lexicalTarget(facts,u.site.file,target) : target)
         if (!s || !['function','state','resource'].includes(s.kind)) continue
-        const key = [s.file,s.line,s.column].join(':')
-        if (seen.has(key)) continue
-        seen.add(key)
+        if (seen.has(s.id)) continue
+        seen.add(s.id)
         ids.push(s.id)
         if (candidates.length<16) candidates.push({ ...siteOf(s),symbolId:s.id,name:s.name })
       }

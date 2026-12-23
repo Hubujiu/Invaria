@@ -8,7 +8,8 @@ test('Saleor stock dispatch follows the reviewed manager, including partial ORM 
   assert(archiveBytes>0 && archiveBytes<1024*1024)
   assert.deepEqual(report,{
     saleor:'b53cd6818e1bfa31037f27285a248bd89aa1dd06',files:3,rules:5,
-    callsBefore:17,callsAfter:25,uncertainties:435,resolved:8,partial:2,verdict:'review',
+    callsBefore:17,callsAfter:25,uncertainties:441,dispatchUncertainties:435,valueOperations:6,
+    resolved:8,partial:2,verdict:'review',
     unaffectedEditStale:0,managerEditStale:10,callsAfterManagerEdit:17,autoReactivated:0,withoutEvidence:'resolved'
   })
 })

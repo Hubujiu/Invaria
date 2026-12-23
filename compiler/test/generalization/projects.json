@@ -1,0 +1,84 @@
+[
+  {
+    "cohort": "calibration",
+    "repo": "developit/mitt",
+    "rev": "b240473b5707857ba2c6a8e6d707c28d1e39da49",
+    "lang": "ts",
+    "focus": [
+      "src/index.ts"
+    ],
+    "files": {
+      "src/index.ts": "1536a2dd71d64785d811076beee6d970583ca555dd34ce839face641a200054b"
+    }
+  },
+  {
+    "cohort": "calibration",
+    "repo": "pallets-eco/blinker",
+    "rev": "669f3a027828d19786e708b511277fabcd6b9532",
+    "lang": "py",
+    "focus": [
+      "src/blinker/base.py"
+    ],
+    "files": {
+      "src/blinker/__init__.py": "23611d66aa72e0bca35f5ec79f5cb32465828de2da55a3f3b0c80790b7e3fdc4",
+      "src/blinker/_utilities.py": "d09ede7975d3531d08bdff1ab1fa71d32715929d04a9faa78f5d7bc769985fd1",
+      "src/blinker/base.py": "4290eebd75dcc09178f65501707e418924f8e91cfdc121bb556fe9ecdff4dbb3"
+    }
+  },
+  {
+    "cohort": "calibration",
+    "repo": "asaskevich/EventBus",
+    "rev": "49d423059eefd67a7243331db83e16d347139b4a",
+    "lang": "go",
+    "focus": [
+      "event_bus.go"
+    ],
+    "files": {
+      "client.go": "47194bb475feffb87414a24cd9c5d44049fec18af61d9a522218e84294d3f4d3",
+      "event_bus.go": "514be9ba94ec1bfa1d70dc93aa992f7410d81ba5e06803713c0a7de92a157732",
+      "network_bus.go": "ae9fbe77f66bfa816a9b51cda75598f7421c57a82fef74c47faa7faad118dcfe",
+      "server.go": "a3c2cae94287580814845db042c7fe2ecb546a33841d79506399bb8e8cd3367e"
+    }
+  },
+  {
+    "cohort": "holdout",
+    "repo": "scottcorgan/tiny-emitter",
+    "rev": "a6026cc94da5d2d164104dd30586eee6bb4fb29c",
+    "lang": "js",
+    "focus": [
+      "index.js"
+    ],
+    "files": {
+      "index.js": "3e3679233f20177d63d253e7c2645024fef51731d05df15621c62a48ba98e0d3",
+      "instance.js": "f2a82269c2b45696db0fd325229893b08fc6482fedfc1f06fb35a3c219ce0885"
+    }
+  },
+  {
+    "cohort": "holdout",
+    "repo": "jfhbrook/pyee",
+    "rev": "5157de2a68591ebdd1629f1756a49f35ca3281ee",
+    "lang": "py",
+    "focus": [
+      "pyee/base.py"
+    ],
+    "files": {
+      "pyee/__init__.py": "aa4f9a8ede4618ab005b60bf8751769ed424bbdc65ae0a65ed025aebebad9b81",
+      "pyee/base.py": "4b39e4d616ba26df139d4c6f43c35e650a7b3b01a91c5cbc65dd1deafb892b6f"
+    }
+  },
+  {
+    "cohort": "holdout",
+    "repo": "olebedev/emitter",
+    "rev": "349169dec2bac8be8f96cbc413f4c3813e979115",
+    "lang": "go",
+    "focus": [
+      "emitter.go"
+    ],
+    "files": {
+      "emitter.go": "9a58d53dc540ac544efdce1d8e9ba3161df876715e16625f55a3fe2425063261",
+      "event.go": "de535c3fd01ff3604695da32faffcae4c751abd77574c97bd5c2f3fcf7dd62b0",
+      "group.go": "95d342cf6dcd1e01a793fab517b7360dcd1eee55d7d87022a0ce6279e90fc566",
+      "pattern.go": "12cd23e471c201b0e56580325be4fd132cb95bd23abddee070be6947335691b5"
+    }
+  }
+]

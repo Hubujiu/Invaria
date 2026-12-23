@@ -1,0 +1,145 @@
+"""Lexical type resolution and standard-library operation contracts for Java and Go."""
+from syntax import field, first, text, walk
+
+
+def java_owner(cls):
+    """Named top-level and member classes only. Local classes need a scope id."""
+    names = []
+    while cls and cls.type == 'class_declaration':
+        names.append(text(field(cls, 'name')))
+        if cls.parent.type == 'program':
+            return '.'.join(reversed(names))
+        if cls.parent.type != 'class_body':
+            return
+        cls = cls.parent.parent
+
+
+def qualified(package, name):
+    return package + '.' + name if package else name
+
+
+def modifiers(decl):
+    group = first(decl, 'modifiers')
+    return {c.type for c in group.children} if group else set()
+
+
+def type_parameters(decl):
+    params = field(decl, 'type_parameters')
+    names = set()
+    for param in params.named_children if params else ():
+        if param.type == 'type_parameter':
+            names.add(text(first(param, 'type_identifier')))
+        else:
+            names.update(map(text, param.children_by_field_name('name')))
+    receiver = field(decl, 'receiver')
+    if receiver:
+        names.update(text(arg) for arg in walk(receiver) if arg.type == 'type_elem')
+    return names
+
+
+def go_name(typ):
+    if typ.type == 'generic_type':
+        typ = field(typ, 'type')
+    return text(typ) if typ.type == 'type_identifier' else ''
+
+
+def java_name(typ, imports, hidden):
+    raw = text(typ.named_children[0] if typ.type == 'generic_type' else typ)
+    if raw.partition('.')[0] not in hidden:
+        return imports.get(raw, raw)
+
+
+def family(decl, name, java, imports, hidden, named):
+    typ = field(decl, 'type')
+    if not typ:
+        return 'reference'
+    if not java:
+        raw = go_name(typ)
+        if raw in named and raw not in hidden:
+            return named[raw][0]
+        base = typ.named_children[-1] if typ.type == 'pointer_type' else typ
+        if base.type == 'qualified_type' and text(field(base, 'name')) == 'File' and \
+                imports.get(text(field(base, 'package'))) == 'os':
+            return 'file'
+        if typ.type == 'pointer_type' and base.type == 'array_type':
+            return 'pointer_array'
+        if typ.type in ('pointer_type', 'interface_type', 'function_type'):
+            return 'reference'
+        return GO_COLLECTIONS.get(typ.type, 'value')
+    if typ.type == 'array_type' or field(name.parent, 'dimensions'):
+        return 'array'
+    if typ.type in ('integral_type', 'floating_point_type', 'boolean_type'):
+        return 'value'
+    java_type = java_name(typ, imports, hidden)
+    if java_type == 'java.nio.file.Path':
+        return 'file'
+    if java_type in ('String', 'java.lang.String'):
+        return 'value'
+    return JAVA_COLLECTIONS.get(java_type, 'reference')
+
+
+# The declared type and the invoked operation both matter. A user-defined
+# method named get, clear or put is not a collection contract.
+JAVA_COLLECTIONS = {
+    'java.util.' + name: kind
+    for kind, names in (
+        ('map', ('Map', 'HashMap', 'TreeMap', 'LinkedHashMap', 'SortedMap', 'NavigableMap',
+                 'concurrent.ConcurrentMap', 'concurrent.ConcurrentHashMap')),
+        ('list', ('List', 'ArrayList', 'LinkedList')),
+        ('collection', ('Collection', 'Set', 'HashSet', 'TreeSet', 'LinkedHashSet', 'SortedSet'))
+    ) for name in names
+}
+
+
+def collection_imports(imports, wildcards, package_types):
+    # Only resolve wildcard namespaces whose contracts are enumerated here.
+    # A same-package class takes precedence over any on-demand import.
+    if not wildcards or set(wildcards) - {'java.util', 'java.util.concurrent'}:
+        return
+    for qualified_name in JAVA_COLLECTIONS:
+        namespace, _, name = qualified_name.rpartition('.')
+        if namespace in wildcards and name not in package_types:
+            imports.setdefault(name, qualified_name)
+
+
+GO_COLLECTIONS = {'slice_type': 'slice', 'array_type': 'array', 'map_type': 'map'}
+COLLECTIONS = {'map', 'array', 'pointer_array', 'slice', 'list', 'collection'}
+SHARED = COLLECTIONS | {'file'}
+METHODS = {
+    'map': ({'get', 'getOrDefault', 'containsKey', 'containsValue', 'size', 'isEmpty'},
+            {'put', 'putAll', 'putIfAbsent', 'remove', 'clear', 'replace', 'replaceAll',
+             'compute', 'computeIfAbsent', 'computeIfPresent', 'merge'}),
+    'collection': ({'contains', 'containsAll', 'size', 'isEmpty'},
+                   {'add', 'addAll', 'remove', 'removeAll', 'removeIf', 'retainAll', 'clear'})
+}
+METHODS['list'] = (METHODS['collection'][0] | {'get', 'indexOf', 'lastIndexOf'},
+                   METHODS['collection'][1] | {'set', 'replaceAll', 'sort'})
+GO_FILE = {'Read': ('read', 1), 'ReadAt': ('read', 2), 'WriteTo': ('read', 1),
+           'Write': ('write', 1), 'WriteAt': ('write', 2), 'WriteString': ('write', 1),
+           'ReadFrom': ('write', 1), 'Truncate': ('write', 1)}
+# Path comes first. Vararg options on writes have no fixed upper bound.
+JAVA_FILES = {'readAllBytes': ('read', 1, 1), 'readString': ('read', 1, 2), 'readAllLines': ('read', 1, 2),
+              'write': ('write', 2, None), 'writeString': ('write', 2, None),
+              'delete': ('write', 1, 1), 'deleteIfExists': ('write', 1, 1)}
+
+
+def collection_effect(category, method, call):
+    if category not in METHODS:
+        return
+    reads, writes = METHODS[category]
+    if method not in reads | writes:
+        return
+    if method in ('clear', 'size', 'isEmpty'):
+        arities = (0,)
+    elif method in ('getOrDefault', 'put', 'putIfAbsent', 'compute', 'computeIfAbsent', 'computeIfPresent', 'set'):
+        arities = (2,)
+    elif method == 'merge':
+        arities = (3,)
+    elif method == 'replace':
+        arities = (2, 3)
+    elif category == 'map' and method == 'remove' or category == 'list' and method in ('add', 'addAll'):
+        arities = (1, 2)
+    else:
+        arities = (1,)
+    if sum('comment' not in a.type for a in field(call, 'arguments').named_children) in arities:
+        return 'read' if method in reads else 'write'

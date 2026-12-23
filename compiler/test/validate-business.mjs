@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { bindingsFile, gitFiles, limits, resolutionsFile } from '../core/snapshot.mjs'
-import { hash } from '../core/util.mjs'
+import { digest, hash } from '../core/util.mjs'
 import { fixture, repo } from './helpers.mjs'
 
 const read = file => fs.readFileSync(path.join(repo,file))
@@ -156,6 +156,17 @@ export async function validateSaleor(checkout,invoke=cli) {
     assert.equal(model.calls.length,baseline.calls+calls.length)
     assert.equal(model.accesses.length,baseline.accesses)
     assert.equal(model.uncertainties.length,baseline.uncertainties)
+    const operations = model.uncertainties.filter(u=>u.reason.code.startsWith('VALUE_'))
+    const dispatch = model.uncertainties.filter(u=>!u.reason.code.startsWith('VALUE_'))
+    if (!checkout) {
+      // Pin every pre-existing operation in the original three-file gate
+      // independently of the new, still-unbound parameter observations.
+      const positions = dispatch.map(u=>JSON.stringify([u.site,u.subject.effectBound,u.kind,u.reason.expression]))
+      assert.equal(digest(positions),'294e4d138603b0beba29cd54e29e048010b5a089cb23e1c448190353078f363c')
+      assert.deepEqual(operations.map(u=>u.site.line),[286,287,554,937,938,951])
+      assert(operations.every(u=>u.status==='pending' && u.subject.effectBound==='may-read' &&
+        u.subject.parameter && u.evidence.flow.open && !u.evidence.flow.targets.length))
+    }
     for (const binding of config.bindings) {
       const sites = bound.filter(u=>u.resolution.business.id===binding.id)
       assert.deepEqual(sites.map(u=>u.enclosing).sort(),[binding.from].flat().sort())
@@ -221,6 +232,7 @@ export async function validateSaleor(checkout,invoke=cli) {
 
     return {saleor:pin.ref,files:Object.keys(files).length,rules:config.bindings.length,
       callsBefore:baseline.calls,callsAfter:model.calls.length,uncertainties:baseline.uncertainties,
+      dispatchUncertainties:dispatch.length,valueOperations:operations.length,
       resolved:complete.length,partial:partial.length,verdict:model.verdict,archiveBytes,
       unaffectedEditStale:kept.stale.length,managerEditStale:changed.stale.length,
       callsAfterManagerEdit:after.calls.length,autoReactivated:affected.length-remaining,

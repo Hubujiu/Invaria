@@ -21,7 +21,7 @@ function plan(work,{store,args,actor:caller}) {
     const symbols = indexes.get(facts)
     const prior = revalidated(existing.get(u.id),u,symbols,context,facts)
     const before = prior?.status ?? 'pending'
-    const extra = supplied({supplementalFacts:ruleFacts(rule,u,facts)},u,symbols)
+    const extra = supplied({supplementalFacts:ruleFacts(rule,u,facts)},u,symbols,facts)
     const business = bindEvidence(rule,u,facts,symbols,context)
     checkLatestReview(rule,context)
     const status = business.complete ? 'resolved' : 'partial'

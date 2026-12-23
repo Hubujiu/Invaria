@@ -1,6 +1,7 @@
 import { BusinessBindings, validate } from './schema.mjs'
 import { digest, ensure, group, stable, strictJSON } from './util.mjs'
-import { dependencyDigests, evidenceDigest, resourceEvidence, staticCandidates } from './facts.mjs'
+import { dependencyDigests, evidenceDigest, resourceEvidence, staticCandidates, withinCandidates } from './facts.mjs'
+import { downstreamEvidence } from './transitive-evidence.mjs'
 
 const check = (ok, message) => ensure(ok,'INVALID_BINDINGS',message)
 const origins = rule => [rule.from].flat()
@@ -25,7 +26,7 @@ export function businessContext(text,hashes) {
     }
   }
   const selectors = group([...rules.values()].flatMap(rule=>origins(rule).map(from=>({rule,from}))),r=>r.from)
-  return {rules,selectors,indexes:new WeakMap(),direct:new Map(),
+  return {rules,selectors,indexes:new WeakMap(),direct:new Map(),downstream:new Map(),
     hashes:hashes instanceof Map ? hashes : new Map(Object.entries(hashes ?? {}))}
 }
 
@@ -42,10 +43,13 @@ export function businessInputs(work,store,prepare=false) {
     // original graph, even when comparing projections containing extra edges.
     if (work.business.rules.size || prepare) for (const {facts,lexical} of work.builds) {
       const cache = lexical ?? new Map()
-      work.business.direct.set(facts.variant,dependencyDigests(facts,file=>{
+      const lookup = file=>{
         if (!lexical && !cache.has(file)) cache.set(file,store.lexical(facts.variant,file))
         return cache.get(file)
-      }))
+      }
+      const direct = dependencyDigests(facts,lookup)
+      work.business.direct.set(facts.variant,direct)
+      work.business.downstream.set(facts.variant,downstreamEvidence(facts,lookup,direct,work.business.hashes))
     }
   }
   return work.business
@@ -64,6 +68,7 @@ function index(context,facts) {
 
 function evidenceHash(rule,u,facts,symbols,context) {
   const observed = []
+  const roots = new Set([u.enclosing]), files = new Set()
   function record(ref,allowFile,caller) {
     const s = symbols.get(ref)
     const file = s?.file ?? (allowFile ? ref : undefined)
@@ -72,6 +77,8 @@ function evidenceHash(rule,u,facts,symbols,context) {
     // Module-level callers have syntax and imports but no symbol row. A
     // fallback to the file hash alone would miss a changed imported value.
     const scope = caller ?? (s ? ref : file+'#<module>')
+    roots.add(scope)
+    if (!s && !caller) files.add(file)
     const dependencies = context.direct.get(facts.variant)?.(scope,file)
     // Imported provider bindings inside a cited helper can change even
     // when its body and the previously selected implementation survive.
@@ -92,6 +99,8 @@ function evidenceHash(rule,u,facts,symbols,context) {
       if (!record(from,false) && !record(from.split('#')[0],true,from)) return
     }
   }
+  const downstream = context.downstream.get(facts.variant)?.(roots,files)
+  if (downstream?.length) observed.push(['downstream',downstream])
   return digest(observed)
 }
 
@@ -199,10 +208,7 @@ export function* selectedBindings(context,builds,bindingIds,orphaned) {
 
 export function ruleFacts(rule,u,facts) {
   const from = u.enclosing, ids = destinations(rule)
-  if (u.evidence.candidateSetClosed) {
-    const known = new Set(staticCandidates(facts,u))
-    check(ids.every(id=>known.has(id)),rule.id+': target outside the closed candidate set')
-  }
+  check(withinCandidates(facts,u,ids),rule.id+': target outside the closed candidate set')
   return rule.kind==='call' ? {calls:ids.map(to=>({from,to}))} :
     {accesses:ids.map(binding=>({from,binding,kind:rule.kind}))}
 }

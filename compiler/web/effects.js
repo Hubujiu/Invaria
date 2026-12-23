@@ -1,0 +1,192 @@
+// Exact source locations keep a passed argument separate from a nested call
+// on the same line. The indexes belong only to the active build variant.
+let inputIndex, effectGraph
+const inputKey = (id,site)=>JSON.stringify([id,site.file,site.line,site.column,site.end ?? site.line])
+function functionInputs(id,site) {
+  if (!p.functionInputs?.length) return []
+  if (inputIndex?.projection!==p) {
+    const rows = new Map()
+    for (const input of p.functionInputs) {
+      for (const key of new Set([input.from,input.target,inputKey(input.from,input)])) {
+        if (!rows.has(key)) rows.set(key,[])
+        rows.get(key).push(input)
+      }
+    }
+    inputIndex = {projection:p,rows}
+  }
+  return inputIndex.rows.get(site ? inputKey(id,site) : id) ?? []
+}
+
+function evidenceList(rows,show) {
+  const list = el('div','evidence-list')
+  let offset = 0
+  function more() {
+    list.querySelector('.more')?.remove()
+    for (const row of rows.slice(offset,offset+6)) list.append(show(row))
+    offset += 6
+    if (rows.length>offset) list.append(button('查看更多来源','text-link more',more,
+      '查看更多 · 还有 '+(rows.length-offset)+' 项',icon('chevron-down')))
+  }
+  more()
+  return list
+}
+function transferSite(step) {
+  const labels = {argument:'传入实参',decorate:'装饰函数',default:'默认参数',store:'写入登记表',result:'返回值'}
+  const slot = Number.isInteger(step.index) ? '第 '+(step.index+1)+' 个参数' : step.index
+  const selected = typeof step.selected==='boolean' ? (step.selected?'键已匹配':'键未确定') : null
+  return el('div','wrap',tag(labels[step.kind] ?? step.kind),slot && el('small','mono',slot),
+    selected && el('small','',selected),siteLink(step,false,true))
+}
+function inputEvidence(id,site) {
+  const inputs = functionInputs(id,site)
+  if (!inputs.length) return null
+  return section('函数值传递 · '+inputs.length,
+    el('p','subtle','静态证据仅说明函数被传入或装饰，不能据此判定函数已执行。'),
+    evidenceList(inputs,s=>mark(el('div','transfer',transferSite(s),
+      linkedRow(s.kind==='decorate'?'被装饰函数':s.declared?'声明候选':'传入的函数',s.target),
+      s.callee && linkedRow('接收函数',s.callee),s.from!==id && row('传递位置',s.from)),'inputKind',s.kind)))
+}
+function flowEvidence(u,compact) {
+  const flow = u.evidence.flow
+  if (!['invoke','receiver'].includes(flow?.role)) return null
+  const receiver = flow.role==='receiver'
+  const body = mark(section((receiver?'接收者来源':'函数值来源')+' · 开放候选',
+    el('p','subtle',receiver?'接收者的身份不能单独证明读取或写入。':'值传递可提供调用目标线索，实际调用仍需独立证据。'),
+    evidenceList(flow.targets,id=>mark(linkedRow(receiver?'接收者候选':'调用候选',id),'flowTarget',id))),'flowRole',flow.role)
+  if (flow.truncated) body.append(tag('只展示部分来源，候选集仍开放','amber'))
+  if (compact) {
+    body.append(button('查看传递依据','text-link',()=>openIssue(u.id),'查看传递依据',icon('arrow-right',13)))
+    return body
+  }
+  if (flow.steps.length) body.append(evidenceList(flow.steps,s=>mark(el('div','transfer',transferSite(s),
+    row('所在位置',s.from),s.source && linkedRow('值来源',s.source),s.to && linkedRow('传递至',s.to)),'flowStep',s.kind)))
+  if (flow.origins.length) body.append(el('details','origins',el('summary','','涉及的声明 · '+flow.origins.length),
+    evidenceList(flow.origins,id=>linkedRow('来源',id,symbols.get(id) ?? flow.steps.find(s=>s.from===id)))))
+  body.append(row('值传递摘要',flow.digest.slice(0,16)))
+  return body
+}
+
+// The explorer needs only outgoing calls and accesses. Names already come
+// from the selected entry. Do not copy references or build an incoming index.
+function entryEffects(args) {
+  if (effectGraph?.symbols!==symbols) {
+    const outgoing = new Map()
+    for (const rows of [p.calls,p.accesses]) for (const e of rows) {
+      if (!outgoing.has(e.from)) outgoing.set(e.from,[])
+      outgoing.get(e.from).push(e.binding ? {...e,to:e.binding} : {...e,kind:'call'})
+    }
+    effectGraph = {symbols,outgoing,target:key=>key}
+  }
+  return offlineEffects(p,effectGraph,args)
+}
+function effectIssue(id) {
+  const issue = uncertainties.get(id)
+  if (!issue) return null
+  return mark(button('查看复核详情 '+id,'text-link',()=>openIssue(id),
+    statusLabels[issue.status],el('span','mono',id),icon('arrow-right',13)),'effectIssue',id)
+}
+function effectPath(path) {
+  return el('ol','effect-path',path.map(e=>{
+    const candidate = e.provenance==='candidate'
+    const source = candidate?'候选':provenance[e.provenance]
+    return mark(el('li','',el('div','wrap',tag(source,candidate?'amber':e.provenance==='static'?'static':'violet'),
+      el('b','',relation[e.kind]),siteLink(e,false,true),e.plugin && el('small','mono',e.plugin)),
+      el('div','wrap mono',el('span','',e.from),icon('arrow-right',13),el('span','',e.to)),
+      e.bindingId && row('业务绑定',e.bindingId),effectIssue(e.uncertaintyId)),'step',e.provenance)
+  }))
+}
+function effectItem(item) {
+  const source = item.truth==='unknown'?'candidate':item.staticTruth==='true'?'static':'reviewed'
+  const labels = {candidate:'仅候选',static:'静态',reviewed:'依赖裁决'}
+  const status = {candidate:'amber',static:'static',reviewed:'violet'}
+  const summary = el('summary','',tag(relation[item.kind],source==='candidate'?'amber':item.kind==='write'?'owner':''),
+    el('strong','mono',item.binding),tag(labels[source],status[source]),el('small','',item.path.length+' 步'),
+    item.diagnosticCount && tag('规则命中 '+item.diagnosticCount,'red'))
+  const card = mark(mark(el('details','effect-card',summary),'binding',item.binding),'proof',source)
+  // Long witness chains and secondary evidence are expanded on demand.
+  card.ontoggle = ()=>{
+    if (!card.open || card.childElementCount>1) return
+    if (item.owner) card.append(row('受保护实体',item.entity),row('负责模块',item.owner))
+    for (const d of item.diagnostics ?? []) {
+      const finding = edgeDiagnostic({diagnostic:d.id})
+      if (finding) card.append(mark(el('div','alert',finding.rule+' · '+finding.message,
+        siteLink(finding)),'effectFinding',finding.id))
+    }
+    if (item.diagnosticCount>item.diagnostics?.length)
+      card.append(button('查看规则结果','text-link',()=>openTab('rules'),'查看全部规则结果',icon('arrow-right',13)))
+    card.append(effectPath(item.path))
+    if (item.shorterPath) card.append(el('h3','','更短的裁决路径 · '+item.shorterPath.length+' 步'),effectPath(item.shorterPath))
+  }
+  return card
+}
+function effectBoundary(item) {
+  const gap = {'parse-error':'解析失败','depth-limit':'已到查询深度上限'}
+  const title = gap[item.kind] ?? item.kind
+  const body = el('div','effect-boundary',el('div','wrap',el('strong','',title),siteLink(item,false,true),
+    item.actor && tag(provenance[item.actor],'violet'),effectIssue(item.id)),
+    item.from && el('span','mono',item.from),item.bindingId && row('业务绑定',item.bindingId))
+  if (item.path.length) {
+    const path = el('details','origins',el('summary','','到达路径 · '+item.path.length+' 步'))
+    path.ontoggle = ()=>{if (path.open && path.childElementCount===1) path.append(effectPath(item.path))}
+    body.append(path)
+  }
+  return body
+}
+function effectExplorer(id) {
+  const controls = el('div','wrap')
+  const results = el('div','')
+  const panel = mark(section('可达读写',controls,results),'effects',id)
+  let view = 'confirmed', kind, offset = 0
+  const filter = select('读写类型',[['','全部读写'],['write','写入'],['read','读取']],'',v=>{
+    kind = v || undefined
+    show(view)
+  })
+  function show(next,index=0) {
+    view = next
+    offset = index
+    const result = entryEffects({start:id,view,kind,offset,limit:8})
+    const {counts,items,total,nextOffset} = result
+    const access = view==='confirmed' || view==='possible'
+    const options = {confirmed:'已确认',possible:'候选路径',frontiers:'未确认位置',assumptions:'裁决依据'}
+    controls.replaceChildren(...Object.entries(options).map(([key,label])=>{
+      const b = mark(button(label,'filter'+(key===view?' on':''),()=>show(key),label,
+        counts[key]!==undefined && el('span','small-number',counts[key])),'effectView',key)
+      b.setAttribute('aria-pressed',key===view)
+      return b
+    }))
+    if (access) controls.append(filter)
+    const messages = {
+      confirmed:'有静态路径 '+counts.static+' 项，依赖裁决 '+(counts.confirmed-counts.static)+' 项。',
+      possible:'每条路径都含有未确认的步骤。仍需核对入口能否到达这些读写位置。',
+      frontiers:'这些位置可能影响分析的完整性，包含所有读写类型。',
+      assumptions:'这些裁决可能影响入口的可达范围。每条读写路径单独标明所依赖的裁决。'
+    }
+    let text = messages[view]
+    if (view==='confirmed' && !result.complete) text+='仍有未确认位置，不能排除其他读写。'
+    if (result.truncated || result.possibleTruncated) text+='查询深度或来源数量达到上限，结果可能不完整。'
+    const empty = {confirmed:result.truth==='unknown'?'尚未确认匹配的读写':'当前分析范围内未发现匹配的读写',
+      possible:'尚无可展示的候选路径',frontiers:'未发现待处理位置',assumptions:'未依赖裁决'}
+    results.replaceChildren(el('p','summary',text),...(items.length ?
+      items.map(access?effectItem:effectBoundary) : [el('p','subtle',empty[view])]))
+    if (offset || nextOffset) results.append(el('div','wrap path-pages',
+      offset>0 && button('上一页','text-link',()=>show(view,offset-8),icon('arrow-left',13),'上一页'),
+      el('small','',(offset+1)+'–'+(offset+items.length)+' / '+total),
+      nextOffset && button('下一页','text-link',()=>show(view,nextOffset),'下一页',icon('arrow-right',13))))
+  }
+  show(view)
+  return panel
+}
+
+// A review may refer to a private helper or module initializer that does not
+// have an entry card. Only query its paths when the reviewer opens this panel.
+function scopeEffects(u) {
+  const id = u.enclosing
+  const init = id===u.site.file+'#<module>'
+  if (!init && symbols.get(id)?.kind!=='function') return null
+  const detail = mark(el('details','scope-effects',el('summary','',
+    init ? '查看模块初始化时的读写' : '查看所在函数的读写')),'scopeEffects',id)
+  detail.ontoggle = ()=>{
+    if (detail.open && detail.childElementCount===1) detail.append(effectExplorer(id))
+  }
+  return detail
+}

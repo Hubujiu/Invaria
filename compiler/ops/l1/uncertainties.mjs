@@ -1,6 +1,7 @@
 import { eachBuild } from '../../core/stage.mjs'
 import { staticCandidates } from '../../core/facts.mjs'
 import { conclusions, pathConclusion } from '../../model/reasoning.mjs'
+import { pathEdges } from '../../model/paths.mjs'
 import { defaults } from '../../core/policy.mjs'
 import { bySite, group, unique } from '../../core/util.mjs'
 import { L1Model, validate } from '../../core/schema.mjs'
@@ -67,7 +68,8 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
     // when deciding which owners should review a newly stale dispatch.
     const old = u.status==='stale' && u.resolution.business ? u.resolution.supplementalFacts : {}
     const names = (u.evidence.symbolHints ?? []).map(h=>h.symbolId)
-    const staticHints = [...names,...(u.relatedResources ?? [])]
+    const flow = u.evidence.flow
+    const staticHints = [...names,...(u.relatedResources ?? []),...(flow?.targets ?? [])]
     const businessHints = [...(u.businessTargets ?? []),...(old.calls ?? []).map(e=>e.to),...(old.accesses ?? []).map(e=>e.binding)]
     const hints = [...staticHints,...businessHints]
     const hinted = hints.map(id=>home.get(fileOf(id))).filter(Boolean)
@@ -88,7 +90,7 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
         original.some(t=>t!==origin && (owners.has(t) || owners.has(origin)))
       return scopeFor([...targets,...importedOwners,...original],protectedHint)
     }
-    if (u.relatedResources) {
+    if (u.relatedResources || flow) {
       const before = priorScope([...names,...businessHints])
       if (before!==u.scope) u.scopeBeforeResources = before
     }
@@ -97,7 +99,7 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
       if (before!==u.scope) u.scopeBeforeBinding = before
       // Either kind of hint may be the first to cross a boundary. Check
       // the unaugmented dispatch too, regardless of their order of arrival.
-      if (u.relatedResources) {
+      if (u.relatedResources || flow) {
         const original = priorScope(names)
         if (![u.scope,before,u.scopeBeforeResources].includes(original)) u.scopeBeforeBoth = original
       }
@@ -106,6 +108,12 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts},wo
       u.targetModules.includes(e.owner) || (ownerAccess && origin === e.owner)).map(e=>e.id)
     if (hints.length) u.entities = unique([...u.entities,...related,...model.entities
       .filter(e=>hintedBoundary && (hinted.includes(e.owner) || origin===e.owner)).map(e=>e.id)])
+    // A bounded value search must not hide an unvisited protected target.
+    if (flow?.truncated && !flow.previewOnly) {
+      u.scopeBeforeTruncation = u.scope
+      u.scope = owners.size ? 'CRITICAL_PROTECTED' : 'CROSS_BOUNDARY'
+      u.entities = unique([...u.entities,...model.entities.map(e=>e.id)])
+    }
   }
 })
 
@@ -124,12 +132,12 @@ export const paths = eachBuild('l1.computePaths',({model}) => {
         for (const hit of possible.get(id) ?? []) (hit.action==='none' ? assumed : frontiers).add(hit.id)
         for (const step of outgoing.get(id) ?? []) reached.add(step.to)
       }
-      for (const u of upstream) if (u.targetModules.includes(entity.owner)) frontiers.add(u.id)
+      for (const u of upstream) if (u.targetModules.includes(entity.owner) || u.scopeBeforeTruncation) frontiers.add(u.id)
       const files = new Set([...reached].filter(Boolean).map(key=>key.split('#')[0]))
       for (const d of invalid) if (d.entity===entity.id || files.has(d.file)) frontiers.add(d.id)
-      const segments = path ? [...path.calls.map(i => model.calls[i]),model.accesses[path.write]] : []
+      const segments = path ? pathEdges(model,path) : []
       return { entry,provenance:segments.map(edge => edge.provenance),
-        ...pathConclusion(path && segments,[...frontiers],assumed,!entry),
+        ...pathConclusion(path && segments,[...frontiers],assumed,!entry,!!path?.staticPath),
         uncertainFrontier:frontiers.size > 0,uncertainFrontiers:[...frontiers] }
     })
   }
@@ -141,7 +149,10 @@ export const evaluate = eachBuild('l1.evalUncertaintyPolicy',({model,context}) =
   for (const u of model.uncertainties) {
     if (['resolved','dismissed'].includes(u.status)) { u.action = 'none'; continue }
     u.action = u.status === 'confirmed-risk' ? 'block' : model.uncertaintyPolicy[u.scope]
-    for (const scope of [u.scopeBeforeResources,u.scopeBeforeBinding,u.scopeBeforeBoth]) {
+    // An unseen candidate may be internal or cross a boundary even if a
+    // protected entity exists. A custom policy can order these differently.
+    const hidden = u.evidence.flow?.truncated && !u.evidence.flow.previewOnly ? ['INTERNAL_CONTAINED','CROSS_BOUNDARY'] : []
+    for (const scope of [u.scopeBeforeResources,u.scopeBeforeBinding,u.scopeBeforeBoth,u.scopeBeforeTruncation,...hidden]) {
       if (!scope) continue
       const prior = model.uncertaintyPolicy[scope]
       if (prior==='block' || prior==='review' && u.action==='warn') u.action = prior

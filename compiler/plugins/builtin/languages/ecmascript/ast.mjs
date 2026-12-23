@@ -63,17 +63,61 @@ export function locations(ts,sf) {
   }
   return {location,position}
 }
-export function syntax(ts,checker) {
+export function syntax(ts,checker,source) {
   const unwrap = node => {
     while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node) ||
       ts.isNonNullExpression(node) || ts.isTypeAssertionExpression(node)) node = node.expression
     return node
   }
-  const symbol = n => ts.isShorthandPropertyAssignment(n.parent) ?
+  const outer = node => {
+    while (ts.isOuterExpression(node.parent) && node.parent.expression===node) node = node.parent
+    return node
+  }
+  const symbol = n => ts.isShorthandPropertyAssignment(n.parent) && n.parent.name===n ?
     checker.getShorthandAssignmentValueSymbol(n.parent) : checker.getSymbolAtLocation(n)
   const member = n => ts.isPropertyAccessExpression(n) || ts.isElementAccessExpression(n)
   const constant = n => ts.isVariableDeclaration(n) && !!(n.parent.flags & ts.NodeFlags.Const)
   const fn = n => ts.isFunctionLike(n) && !!n.body
+  // The assignment target is the binding, not an identifier used to
+  // compute its receiver, key or default. TypeScript follows patterns,
+  // updates and loop headers. Also peel erased outer type assertions.
+  const reassigned = new Set(), mutations = [], globals = new Set()
+  function redeclare(name) {
+    if (ts.isIdentifier(name)) {
+      const ref = checker.resolveName(name.text,name,ts.SymbolFlags.Value,false)
+      if (ref && (ref!==symbol(name) || ref.declarations?.length>1)) reassigned.add(ref)
+    } else for (const part of name.elements) if (ts.isBindingElement(part)) redeclare(part.name)
+  }
+  walk(source,n=>{
+    if (ts.isIdentifier(n) && ts.isAssignmentTarget(outer(n))) {
+      const ref = symbol(n)
+      if (ref) reassigned.add(ref)
+      else globals.add(n.text)
+    } else if (member(n) && (ts.isAssignmentTarget(outer(n)) || ts.isDeleteExpression(outer(n).parent))) {
+      mutations.push(n)
+    } else if (ts.isCallExpression(n) && n.arguments.length && member(unwrap(n.expression))) {
+      const base = unwrap(unwrap(n.expression).expression)
+      if (ts.isIdentifier(base) && ['Object','Reflect'].includes(base.text)) mutations.push(n)
+    } else if (ts.isFunctionDeclaration(n) && n.name && n.body) {
+      const ref = symbol(n.name)
+      if (ref?.declarations?.filter(fn).length>1) reassigned.add(ref)
+    } else if (ts.isVariableDeclaration(n) && ts.isVariableDeclarationList(n.parent) &&
+        !(n.parent.flags & ts.NodeFlags.BlockScoped) &&
+        (n.initializer || ts.isForOfStatement(n.parent.parent) || ts.isForInStatement(n.parent.parent))) {
+      // A var initializer can write an existing parameter or function.
+      redeclare(n.name)
+    }
+  })
+  function write(node) {
+    const p = node.parent, K = ts.SyntaxKind
+    if (ts.isBinaryExpression(p) && p.left===node && ts.isAssignmentOperator(p.operatorToken.kind))
+      return {site:p,method:p.operatorToken.getText()}
+    if ((ts.isPrefixUnaryExpression(p) || ts.isPostfixUnaryExpression(p)) &&
+        [K.PlusPlusToken,K.MinusMinusToken].includes(p.operator)) return {site:p,method:ts.tokenToString(p.operator)}
+    if (ts.isDeleteExpression(p)) return {site:p,method:'delete'}
+    if (ts.isAssignmentTarget(node))
+      return {site:node,method:ts.isForOfStatement(p) ? 'of' : ts.isForInStatement(p) ? 'in' : '='}
+  }
   function literal(node,seen = new Set()) {
     if (!node || seen.has(node) || seen.size > 12) return
     seen.add(node)
@@ -81,8 +125,8 @@ export function syntax(ts,checker) {
     if (ts.isStringLiteralLike(n)) return n.text
     if (ts.isNumericLiteral(n)) return Number(n.text)
     if (ts.isIdentifier(n)) {
-      const d = symbol(n)?.valueDeclaration
-      if (d && constant(d)) return literal(d.initializer,seen)
+      const ref = symbol(n), d = ref?.valueDeclaration
+      if (d && constant(d) && !reassigned.has(ref)) return literal(d.initializer,seen)
     }
     if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken) {
       const left = literal(n.left,seen), right = literal(n.right,seen)
@@ -93,5 +137,5 @@ export function syntax(ts,checker) {
     fn(n)
     ts.forEachChild(n,child => { walk(child,fn) })
   }
-  return { unwrap,symbol,member,constant,fn,literal,walk }
+  return { unwrap,outer,symbol,member,constant,fn,literal,walk,reassigned,globals,mutations,write }
 }

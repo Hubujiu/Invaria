@@ -33,11 +33,36 @@ const subject = fields({
 }, ['targetSymbol','resourceName','targetFile','possibleTargets','parameter','evaluation','receiverSymbol','viaModule'])
 const reason = fields({ code: string, summary: string, expression: { type: 'string' } }, ['expression'])
 const candidate = fields({ ...point, name: string, symbolId: string }, ['symbolId','end'])
+// Value transfers are syntax, not calls. A parameter belongs to the declaring
+// function even when a nested closure uses it. Import keys are rebound after
+// linking. A missing selector means the key is not statically known.
+const slot = {type:'integer',minimum:0}
+const selector = {anyOf:[{type:'string'},{type:'number'}]}
+const channel = choice('entry','property')
+const flowValue = {oneOf:[
+  object({symbol:string,imported:boolean,declared:boolean},['symbol']),
+  object({owner:string,index:{anyOf:[slot,string]},keyword:string},['owner','index']),
+  object({registry:string,imported:boolean,key:selector,channel,requiresMethod:string},['registry']),
+  object({result:string,imported:boolean},['result'])
+]}
+const transfer = choice('argument','default','store','result','invoke','receiver','decorate')
+const transferFields = {...point,from:string,kind:transfer,to:string,index:{anyOf:[slot,string]},declared:boolean}
+const valueOperation = object({kind:choice('read','write'),method:string,certainty:choice('direct','open'),
+  expression:{type:'string',maxLength:360},scopeDigest:sha},['kind','method','certainty'])
+const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,imported:boolean,expressionHash:sha,operation:valueOperation},
+  ['file','line','column','from','kind','value'])
+const flowStep = object({...transferFields,source:string,selected:boolean,channel},['file','line','column','from','kind'])
+const flow = object({
+  role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
+  targets:{...list(string),uniqueItems:true,maxItems:64},
+  origins:{...list(string),uniqueItems:true,maxItems:128},steps:{...list(flowStep),maxItems:64}
+},['role','open','digest','targets','origins','steps'])
 const evidence = fields({
   candidates: { ...list(candidate), uniqueItems: true, maxItems: 16 },
+  flow,missingLinkKey:string,
   symbolHints:list(object({provider:string,symbolId:string},['provider','symbolId'])),
   candidateSetClosed: boolean, origin: Site, spelling: Site, expansionDigest:sha, setDigest: sha, candidateCount:{type:'integer',minimum:0}
-}, ['origin','spelling','expansionDigest','setDigest','candidateCount','symbolHints'])
+}, ['origin','spelling','expansionDigest','setDigest','candidateCount','symbolHints','flow','missingLinkKey'])
 export const Uncertainty = fields({
   id: { type:'string', pattern:'^unc_[0-9a-f]{16,64}$' }, layer, plugin: string, kind: choice(...kinds),
   site: Site, enclosing: string, codeDigest: sha, astDigest:sha, dependencyDigest:sha, subject, reason, evidence,
@@ -88,6 +113,7 @@ const located = (extra, required = Object.keys(extra)) =>
 // A field whose storage cannot be bound remains visible with a null target.
 // These optional descriptors are evidence, never additional accesses.
 const nullableName = {anyOf:[string,{type:'null'}]}
+const operations = {...list(object({method:string,kind:choice('read','write')},['method','kind'])),uniqueItems:true}
 const resourceDetails = {
   fileFields:list(object({name:string,storage:nullableName,incomplete:boolean},['name','storage'])),
   inherited:boolean,storageClass:string,storageType:string,storageBasis:sha,
@@ -101,7 +127,10 @@ const resourceDetails = {
 }
 export const SymbolFact = located({
   id: string, name: string, kind: choice('function','value','state','type','resource'),
-  doc: { type:'string' }, signature: string, astDigest:sha, ...resourceDetails
+  protocol:string, operations, inlineIn:string,
+  slot:object({owner:string,member:string,kind:choice('value','collection','file')},['owner','member','kind']),
+  doc: { type:'string' }, signature: string, astDigest:sha, declarationDigest:sha,
+  declarationInputs:{...list(string),uniqueItems:true}, ...resourceDetails
 }, ['id','name','kind','end'])
 export const Resource = located({id:string,name:string,kind:string,...resourceDetails},['id','name','kind'])
 export const Call = located({ from: string, to: string })
@@ -113,7 +142,8 @@ export const Anchor = located({
 const common = {
   calls: list(Call), accesses: list(Access), references: list(located({ from:string, to:string })),
   uncertainties: list(Uncertainty), parseErrors: list(ParseError),
-  providers: list(located({ key:string, id:string })), consumers: list(located({ key:string, from:string }))
+  providers: list(located({ key:string, id:string, operations },['key','id'])),
+  consumers: list(located({ key:string, from:string, requiresOperation:boolean },['key','from']))
 }
 export const LanguageIR = object({
   ...common, symbols: list(SymbolFact), imports: list(located({ target:string, names:list(string) })),
@@ -121,7 +151,7 @@ export const LanguageIR = object({
   reexports: list(located({target:string,name:string,imported:string,exclude:list(string)},['target','name','imported'])),
   anchors: list(Anchor), dependencies: list(string),
   skipped: list(Site), surface: {}, engine: string,
-  syntax: object({scopes:dictionary(sha),dependencies:dictionary(list(string))},['scopes'])
+  syntax: object({scopes:dictionary(sha),dependencies:dictionary(list(string)),flow:list(flowInput)},['scopes'])
 }, ['symbols','anchors'])
 export const FrameworkIR = object({
   ...common, resources: list(Resource),
@@ -165,10 +195,13 @@ export const L1Model = fields({
   schema:{ const:3 }, variant:string, reasoning:Reasoning, modules:list(record), entities:list(record), diagnostics:list(record),
   verdict:choice('blocked','review','pass'), uncertainties:list(Uncertainty), calls:list(Call), accesses:list(Access)
 })
+const functionInput = object({...point,from:string,kind:choice('argument','decorate'),
+  target:string,index:{anyOf:[slot,string]},callee:string,declared:boolean},['file','line','column','end','from','kind','target'])
 export const L3Projection = fields({
   schema:{const:3}, variant:string, reasoning:Reasoning, verdict:choice('blocked','review','pass'), topology:record,
-  capabilities:list(record), uncertainties:list(Uncertainty), coverage:record, diagnostics:list(record)
-})
+  capabilities:list(record), uncertainties:list(Uncertainty), coverage:record, diagnostics:list(record),
+  functionInputs:list(functionInput)
+},['functionInputs'])
 export const schemas = { Site, Uncertainty, ParseError, Resolution, BusinessBindings, LanguageIR, FrameworkIR, LinkedFacts,
   Manifest, SymbolHints, Reasoning, L1Model, L3Projection }
 

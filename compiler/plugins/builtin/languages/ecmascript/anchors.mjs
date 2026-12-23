@@ -1,7 +1,7 @@
 // Expression shapes keep literal arguments and lexical origins. Only const
 // identifiers are followed. Branches, computed names and parameters stay open.
 export function shapes(ts, ast, bindings) {
-  const { unwrap,symbol,member,constant,literal } = ast
+  const { unwrap,symbol,member,constant,literal,reassigned,writes } = ast
   const dynamic = n => ({ kind:'dynamic',expr:n.getText().slice(0,240) })
   let remaining
   function argument(n, depth) {
@@ -29,6 +29,7 @@ export function shapes(ts, ast, bindings) {
     if (depth > 32 || --remaining < 0) return { root:'?',chain:[],dynamic:true }
     if (ts.isIdentifier(n)) {
       const ref = symbol(n), binding = bindings.get(ref)
+      if (reassigned.has(ref) || !ref && ast.globals.has(n.text)) return {root:n.text,chain:[],local:true,mutable:true}
       if (binding) return { root:n.text, chain:[], ...binding }
       const decl = ref?.valueDeclaration
       if (decl && constant(decl) && decl.initializer && ts.isIdentifier(decl.name)) {
@@ -51,6 +52,8 @@ export function shapes(ts, ast, bindings) {
       if (typeof name !== 'string') return { ...base,dynamic:true,chain:[...base.chain,{name:null}] }
       if (base.namespace && !base.chain.length) {
         const { namespace, ...rest } = base
+        if (writes.replaced(writes.namespace(base),name))
+          return {...rest,dynamic:true,mutable:true,chain:[{name}]}
         return { ...rest,imported:name, ...(base.targetFile && {target:base.targetFile + '#' + name}) }
       }
       return { ...base,chain:[...base.chain,{name}] }

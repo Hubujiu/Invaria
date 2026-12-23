@@ -1,7 +1,7 @@
 import { defineOp } from '../../core/op.mjs'
 import { boolean, choice, integer, kinds, object, record, list as array, scopes, statuses, string } from '../../core/schema.mjs'
 import { ensure,siteOf } from '../../core/util.mjs'
-import { page, route, trace, refs, find, search, impact, sourceReader } from '../../model/navigation.mjs'
+import { page, route, trace, refs, find, search, impact, effects, callbacks, sourceReader, explain } from '../../model/navigation.mjs'
 
 const paging = { offset:{type:'integer',minimum:0,maximum:67108864},limit:{...integer,maximum:50} }
 const text = {...string,maxLength:512}
@@ -95,6 +95,12 @@ export const navigation = [
     {query:text,module:string,includeSource:boolean,...paging},['query'],['query'],(p,args,store)=>search(p,store,args)),
   query('trace','查询两个目标间的最短已确认调用路径',
     {start:string,end:string,depth:{...integer,maximum:64},...paging},['start','end'],['start','end'],trace,{...paged,start:string,end:string,connected:boolean}),
+  query('callbacks','查看传入的函数值或动态调用位置的开放候选，不据此断言执行',
+    {target:string,start:string,view:choice('inputs','invocations'),...paging},['target'],[],callbacks,{...paged,view:string}),
+  query('effects','从函数或文件查询可达读写及证据路径，分开查看待确认位置、候选作用和裁决依据',
+    {start:string,binding:string,kind:choice('read','write'),view:choice('confirmed','frontiers','possible','assumptions'),
+      depth:{...integer,maximum:64},...paging},['start'],['start'],effects,
+    {...paged,start:string,view:string,truth:string,staticTruth:string,complete:boolean,staticComplete:boolean,truncated:boolean,counts:record}),
   query('impact','沿调用链查询上游影响。possible 单列待确认的候选影响',
     {target:string,depth:{...integer,maximum:12},possible:boolean,...paging},['target'],['target'],impact),
   query('refs','按方向、种类和所属模块查看引用',
@@ -130,9 +136,6 @@ export const navigation = [
   query('findings','查看规则命中与复核提示',{entity:string,rule:string,action:choice('block','review','warn'),...paging},
     ['entity'],[],(p,args)=>page(p.diagnostics.filter(d=>(!args.entity || d.entity===args.entity) &&
       (!args.rule || d.rule===args.rule) && (!args.action || d.action===args.action)),args)),
-  query('explain','根据标识查看规则详情和证据',{id:string},['id'],['id'],(p,{id},store)=>{
-    const diagnostic = p.diagnostics.find(d=>d.id===id)
-    ensure(diagnostic,'NO_FINDING','Unknown diagnostic '+id)
-    return {diagnostic,...(store.source(diagnostic.file)!==undefined && {code:sourceReader(store)(diagnostic)})}
-  },{diagnostic:record})
+  query('explain','根据标识查看规则详情和证据',{id:string,...paging},['id'],['id'],
+    (p,args,store)=>explain(p,store,args),{diagnostic:record})
 ]

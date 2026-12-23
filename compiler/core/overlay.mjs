@@ -1,4 +1,4 @@
-import { evidenceDigest } from './facts.mjs'
+import { evidenceDigest, withinCandidates } from './facts.mjs'
 export { evidenceDigest } from './facts.mjs'
 import { digest, ensure, siteOf, stable } from './util.mjs'
 import { Resolution, supplementalFacts, validate } from './schema.mjs'
@@ -8,7 +8,9 @@ export function targets(facts) {
   return new Map([...facts.symbols,...facts.resources].map(s => [s.id,s]))
 }
 
-export function supplied(input,u,symbols) {
+const destinations = extra=>[...(extra.calls ?? []),...(extra.accesses ?? [])].map(e=>e.to ?? e.binding)
+
+export function supplied(input,u,symbols,view) {
   ensure([input.to,input.binding,input.supplementalFacts].filter(Boolean).length === 1,
     'INVALID_RESOLUTION','Supply one target, binding or supplementalFacts object')
   const from = u.enclosing
@@ -17,6 +19,7 @@ export function supplied(input,u,symbols) {
   validate(supplementalFacts,facts,'supplementalFacts','INVALID_RESOLUTION')
   const edges = [...(facts.calls ?? []),...(facts.accesses ?? [])]
   ensure(edges.length > 0 && new Set(edges.map(stable)).size === edges.length,'INVALID_RESOLUTION','Empty or duplicate supplemental facts')
+  ensure(withinCandidates(view,u,destinations(facts)),'INVALID_RESOLUTION','Target outside the closed candidate set')
   for (const e of edges) {
     ensure(e.from === from,'INVALID_RESOLUTION','Edge must start at ' + from)
     const target = symbols.get(e.to ?? e.binding)
@@ -58,6 +61,7 @@ export function driftReason(resolution,uncertainty,symbols,context,facts) {
   const structural = !!resolution.boundAstDigest
   if (structural ? resolution.boundAstDigest!==uncertainty.astDigest :
       resolution.boundCodeDigest!==uncertainty.codeDigest) return 'code-changed'
+  if (!withinCandidates(facts,uncertainty,destinations(resolution.supplementalFacts))) return 'evidence-changed'
   if (resolution.boundEvidenceDigest !== boundEvidence(uncertainty,resolution.supplementalFacts,symbols,structural,resolution.business)) {
     // A provider can also be explicit evidence in a business declaration.
     // Report the more specific reason when that evidence changed too.
