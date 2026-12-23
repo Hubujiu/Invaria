@@ -1,6 +1,7 @@
 import { hash } from '../../../../core/util.mjs'
 import { containerOperation, receiverMethod } from './collections.mjs'
 import { projectedArguments } from './projections.mjs'
+import { returning } from './return-guards.mjs'
 
 // Emit value origins using the same lexical bindings as calls. Looking up
 // a member is distinct from invoking its receiver. Only the linker knows
@@ -303,10 +304,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       if (ts.isArrowFunction(n) && !ts.isBlock(n.body) && !n.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword))
         returned(n.body,from,n.body)
     } else if (ts.isReturnStatement(n) && n.expression) {
-      let owner = n.parent
-      while (owner && !fn(owner)) owner = owner.parent
-      if (owner && !owner.asteriskToken && !owner.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword))
-        returned(n,from,n.expression)
+      if (returning(ts,ast,n)) returned(n,from,n.expression)
     } else if (ts.isNewExpression(n)) {
       // A constructor receives these values. No implementation or callback
       // invocation follows from the presence of an argument.

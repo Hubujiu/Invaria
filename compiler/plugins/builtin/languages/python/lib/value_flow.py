@@ -2,6 +2,7 @@
 import ast
 from hashlib import sha256
 from .locations import Uses
+from .return_guards import returning
 from . import paths
 from .bindings import binding, origin
 
@@ -263,7 +264,8 @@ class Transfers:
                 self.emit(n, 'argument', self.value(arg.value), index=arg.arg, **fields)
 
     def result(self, n):
-        if not isinstance(self.node,(ast.FunctionDef,ast.AsyncFunctionDef)) or self.scope.scope.generator:
+        if (not isinstance(self.node,(ast.FunctionDef,ast.AsyncFunctionDef)) or self.scope.scope.generator
+                or not returning(self.node,n)):
             return
         pending = [n.value]
         while pending:
