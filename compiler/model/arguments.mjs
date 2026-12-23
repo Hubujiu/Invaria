@@ -48,7 +48,47 @@ export function argumentIndex(p,g,selected=pending) {
       slots.get(key).set(JSON.stringify([step.source,step.sourceIndex,step.resourceKind,step.pathOnly]),step)
     }
   }
-  return {index,captures}
+  // A closure may be reached through another local function. Work back
+  // from the proven capture, retaining only exact, static calls inside its
+  // owner. Crossing that owner again starts a different invocation.
+  const relays = new Map()
+  if (captures.size) {
+    const callers = new Map(), last = new Map()
+    for (const edge of p.calls ?? []) {
+      if (edge.provenance!=='static' || edge.uncertaintyId || edge.activation) continue
+      if (!callers.has(edge.to)) callers.set(edge.to,[])
+      callers.get(edge.to).push(edge)
+      if (edge.line===g.symbols.get(edge.from)?.end)
+        last.set(edge.from,Math.max(last.get(edge.from) ?? 0,edge.column))
+    }
+    for (const [target,keys] of captures) for (const [key,id] of keys) {
+      const owner = g.symbols.get(id), inner = g.symbols.get(target)
+      // Symbols have no end column. On the final line require a known
+      // point of the owner at or after the local declaration.
+      const column = Math.max(last.get(id) ?? 0,inner.line===owner.end ? inner.column : 0)
+      const work = new Set([target]), sites = []
+      let budget = 64, linked = false
+      search: for (const callee of work) for (const edge of callers.get(callee) ?? []) {
+        if (--budget<0) break search
+        const s = g.symbols.get(edge.from)
+        if (edge.file!==owner.file || !s || s.file!==owner.file || s.kind!=='function') continue
+        if (s.id===id) linked = true
+        else {
+          if (s.execution || s.end>owner.end || s.line<owner.line ||
+              s.line===owner.line && s.column<=owner.column ||
+              s.line===owner.end && s.column>column) continue
+          work.add(s.id)
+        }
+        sites.push(callSite(edge))
+      }
+      if (!linked || budget<0) continue
+      for (const site of sites) {
+        if (!relays.has(site)) relays.set(site,new Set())
+        relays.get(site).add(key)
+      }
+    }
+  }
+  return {index,captures,relays}
 }
 
 // A partial suggestion may also refer to a target that the language did
@@ -73,7 +113,7 @@ export function matchesArgument(flow,args,symbols,id) {
 }
 
 export function transfer(inputs,edge,caller) {
-  const {index,captures} = inputs
+  const {index,captures,relays} = inputs
   if (!index.size) return
   // Only the host-matched dispatch (same uncertainty, target and site)
   // can retain a conditional binding on a reviewed method call.
@@ -86,12 +126,14 @@ export function transfer(inputs,edge,caller) {
     if (producer===edge.to) return caller
     edge = {from:producer,to:edge.to}
   }
-  const slots = index.get(branchSite(edge))
+  const site = branchSite(edge), slots = index.get(site)
   const lexical = !edge.uncertaintyId && caller && captures.get(edge.to)
-  if (!slots && !lexical) return
+  const relay = !edge.uncertaintyId && caller && edge.provenance==='static' && relays.get(site)
+  if (!slots && !lexical && !relay) return
   const args = new Map()
   if (lexical) for (const [key,owner] of lexical)
     if (owner===edge.from && caller.has(key)) args.set(key,caller.get(key))
+  if (relay) for (const key of relay) if (caller.has(key)) args.set(key,caller.get(key))
   for (const [slot,values] of slots ?? []) {
     const ids = new Set()
     for (const step of values.values()) {
