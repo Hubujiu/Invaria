@@ -114,6 +114,7 @@ export function deriveL3(model,facts) {
   return { schema:3,variant:model.variant,verdict:model.verdict,reasoning:model.reasoning,
     ...(facts.candidateSets && {candidateSets:facts.candidateSets}),
     ...(facts.functionInputs && {functionInputs:facts.functionInputs}),
+    ...(facts.deferredResults && {deferredResults:facts.deferredResults}),
     topology:{ modules,edges:edgeList(model,facts,home,symbolMap),dependencies:model.dependencies },
     entities:model.entities,contracts:model.contracts,symbols:[...symbolMap.values()],files:facts.files,
     capabilities,uncertainties:model.uncertainties,coverage,diagnostics:model.diagnostics,

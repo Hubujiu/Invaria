@@ -200,6 +200,13 @@ function collect(p,g,start,depth) {
   const confirmed = walk(p,g,roots,depth,'confirmed')
   const {reached,limits} = confirmed
   const frontiers = [], assumptions = []
+  // A caller may discard a lazy value. Only a returned value at a query
+  // root exposes its consumption boundary. No path to the body is presumed.
+  if (p.deferredResults) {
+    g.returned ??= group(p.deferredResults,e=>e.from)
+    for (const root of roots) for (const edge of g.returned.get(root) ?? [])
+      frontiers.push({node:reached.get(root),gap:{kind:'deferred-result',...edge}})
+  }
   for (const u of p.uncertainties) {
     const node = reached.get(u.enclosing)
     if (node) (pending(u)?frontiers:assumptions).push({node,u})

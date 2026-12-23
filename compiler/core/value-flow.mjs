@@ -34,6 +34,33 @@ export function deferredBodies(language) {
   }
 }
 
+// A producer's own effects do not account for later use of its return
+// value. Record the producer/body relation without manufacturing a call.
+// Retain forwarding edges once per site, even through recursive wrappers.
+function returnedBodies(inputs,symbols,resolve) {
+  const entries = [], forwarded = new Map(), seen = new Set(), queue = []
+  function remember(edge) {
+    entries.push(edge)
+    if (seen.has(edge.from)) return
+    seen.add(edge.from)
+    queue.push(edge.from)
+  }
+  for (const row of inputs) {
+    const {kind,from,value} = row
+    if (kind==='store' && row.channel==='iterator') {
+      remember({...siteOf(row),from,to:value.symbol,consumption:row.key})
+    } else if (kind==='result' && value.result && !value.awaited && !value.resourceKind) {
+      const to = resolve(value.result,value.imported)
+      if (symbols.get(to)?.kind!=='function') continue
+      const edge = {...siteOf(row),from,to}
+      if (symbols.get(to).execution==='await') remember({...edge,consumption:'await'})
+      else push(forwarded,to,{...edge,consumption:'forward'})
+    }
+  }
+  for (const producer of queue) for (const edge of forwarded.get(producer) ?? []) remember(edge)
+  return entries.sort(bySite)
+}
+
 // Run only on per-variant language inputs and already linked *static* calls.
 // All indexes are thrown away after sealing. Changes to a caller, import or
 // third-file registration are visible even when the callee came from cache.
@@ -55,6 +82,10 @@ export function bindValueFlow(facts,language,dependency,observe) {
   const calls = group(facts.calls,point)
   const parameters = new Map(), registries = new Map(), results = new Map()
   const resolve = (id,imported)=>imported ? Object.hasOwn(facts.exports,id) && facts.exports[id] : id
+  if (deferred || inputs.some(row=>row.channel==='iterator')) {
+    const returned = returnedBodies(inputs,symbols,resolve)
+    if (returned.length) facts.deferredResults = returned
+  }
   // Calling an async producer binds arguments immediately but does not
   // execute its body. Keep the pre-demotion index for those transfers.
   // Only an immediate await of this very call can keep a static call edge.

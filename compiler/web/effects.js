@@ -130,11 +130,16 @@ function effectItem(item) {
   return card
 }
 function effectBoundary(item) {
-  const gap = {'parse-error':'解析失败','depth-limit':'已到查询深度上限'}
+  const gap = {'parse-error':'解析失败','depth-limit':'已到查询深度上限','deferred-result':'返回值可能延迟执行'}
   const title = gap[item.kind] ?? item.kind
   const body = el('div','effect-boundary',el('div','wrap',el('strong','',title),siteLink(item,false,true),
     item.actor && tag(provenance[item.actor],'violet'),effectIssue(item.id)),
     item.from && el('span','mono',item.from),item.bindingId && row('业务绑定',item.bindingId))
+  if (item.kind==='deferred-result') {
+    const why = {forward:'转交的返回值',sync:'迭代时执行',async:'异步迭代时执行',await:'等待时执行'}
+    body.append(linkedRow(why[item.consumption],item.to),
+      el('p','subtle','当前路径仅返回该值。后续消费可能触发的读写需要另行查看。'))
+  }
   if (item.path.length) {
     const path = el('details','origins',el('summary','','到达路径 · '+item.path.length+' 步'))
     path.ontoggle = ()=>{if (path.open && path.childElementCount===1) path.append(effectPath(item.path))}

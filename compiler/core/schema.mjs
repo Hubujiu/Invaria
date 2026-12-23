@@ -212,8 +212,10 @@ const functionInput = object({...point,from:string,kind:choice('argument','decor
 export const L3Projection = fields({
   schema:{const:3}, variant:string, reasoning:Reasoning, verdict:choice('blocked','review','pass'), topology:record,
   capabilities:list(record), uncertainties:list(Uncertainty), coverage:record, diagnostics:list(record),
-  functionInputs:list(functionInput)
-},['functionInputs'])
+  functionInputs:list(functionInput),
+  deferredResults:list(object({...point,from:string,to:string,consumption:choice('sync','async','await','forward')},
+    ['file','line','column','end','from','to','consumption']))
+},['functionInputs','deferredResults'])
 export const schemas = { Site, Uncertainty, ParseError, Resolution, BusinessBindings, LanguageIR, FrameworkIR, LinkedFacts,
   Manifest, SymbolHints, Reasoning, L1Model, L3Projection }
 
