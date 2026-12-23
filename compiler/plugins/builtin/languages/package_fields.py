@@ -303,6 +303,8 @@ class FieldUses:
                 mode = self.receiver(field(n, 'object'))
                 if target and mode:
                     return target, mode == 'direct', False
+                if passed := self.java_scope.parameter_field(n):
+                    return passed[0], False, False
             if n.type in ('identifier', 'field_access') and len(self.java_scope.frames) > 1:
                 target = self.java_scope.outer_field(n)
                 if target and path_field(self.shapes[target]):
@@ -529,7 +531,7 @@ class FieldUses:
                 return
             # A nested constructor can assign its enclosing instance's
             # field. Only initialization of its own member is exempt.
-            if not indexed and self.fn.type == 'constructor_declaration' and \
+            if direct and not indexed and self.fn.type == 'constructor_declaration' and \
                     value['symbol'] in self.members.values() and value['symbol'] not in self.initialized:
                 self.initialized.add(value['symbol'])
                 if operator == '=' and parent.parent.type == 'expression_statement' and \

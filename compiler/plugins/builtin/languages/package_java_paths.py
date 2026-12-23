@@ -22,6 +22,8 @@ def read_reference(uses, n, ref, expression):
         # Project a non-exported value at that declaration only when read.
         # File fields already have a value slot and need no projection.
         _, var = uses.java_scope.member(n)
+        if not var and (passed := uses.java_scope.parameter_field(n)):
+            _, var = passed
         if not var:
             return
         site = uses.g.loc(symbol['file'], var.start_byte, var.parent.end_byte)

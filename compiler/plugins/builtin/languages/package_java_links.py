@@ -160,6 +160,46 @@ class JavaScope:
         if owner and owner != self.frames[0].key and self.known(owner):
             return self.index.members.get(owner, {}).get(text(field(var, 'name')))
 
+    def parameter_type(self, n, depth=0):
+        """A parameter or an unchanged local copy of the same declared type."""
+        n = unwrap(n)
+        if not n or n.type != 'identifier' or depth > 8:
+            return
+        name = text(n)
+        row = self.uses.local(name, n)
+        if not row or not row.value or not row.value.get('owner') or row.alternatives:
+            return
+        decl = self.locals.get((None if row.offset else row.block, row.offset, name))
+        if not decl or field(decl, 'dimensions'):
+            return
+        if decl.type == 'formal_parameter':
+            return self.declared_type(field(decl, 'type'))
+        if decl.type == 'variable_declarator':
+            source = self.parameter_type(field(decl, 'value'), depth+1)
+            typ = field(decl.parent, 'type')
+            if source and (text(typ) == 'var' or self.declared_type(typ) == source):
+                return source
+
+    def parameter_field(self, n):
+        # Field selection uses the declared class. A receiver's runtime
+        # implementation cannot select a hidden field on a subclass.
+        if n.type != 'field_access' or not (owner := self.parameter_type(field(n, 'object'))):
+            return
+        member = text(field(n, 'field'))
+        target = self.index.members.get(owner, {}).get(member)
+        if not target:
+            return
+        _, package, name, body, _ = self.index.types[owner][0]
+        var = self.members(Frame(owner, body.parent, True, True)).get(member)
+        if not var:
+            return
+        flags = modifiers(var.parent)
+        if 'private' in flags and (not self.frames or self.frames[-1].key != qualified(package, name.partition('.')[0])):
+            return
+        if package != self.package and ('public' not in flags or 'public' not in modifiers(body.parent)):
+            return
+        return target, var
+
     def receiver(self, n, depth=0):
         n = unwrap(n)
         if not n or depth > 8:
