@@ -16,7 +16,7 @@ const read=`import {rows,events,byName,save,drop} from './collections'
 const callbacks = facts=>facts.uncertainties.filter(u=>u.evidence.flow?.callback)
 function example(code,check,extra={}) {
   return ()=>fixture({[provider]:source,[file]:read+code,...extra},async(root,put)=>{
-    const ask=(cmd,args={})=>pool.run(()=>bus.dispatch(cmd,args,{root}))
+    const ask=(cmd,args={},actor='human')=>pool.run(()=>bus.dispatch(cmd,args,{root,actor}))
     const sync=async edit=>{
       if (edit) put(edit)
       const result=await ask('sync')
@@ -57,6 +57,9 @@ export function generator(){rows.map(function* later(x){save(x)})}
     assert(facts.uncertainties.some(x=>x.evidence.flow?.effects?.some(e=>e.target===flow.callback.receiver)))
     const {context}= (await ask('bindings context',{ids:[u.id]})).items[0]
     assert(context.sources.some(s=>s.symbol===flow.callback.receiver))
+    const review={id:u.id,rationale:'Reviewed the operation and its callback.'}
+    await assert.rejects(ask('uncertainty resolve',{...review,to:provider+'#save'},'ai'),{code:'HUMAN_REQUIRED'})
+    await assert.rejects(ask('uncertainty dismiss',review,'ai'),{code:'HUMAN_REQUIRED'})
   }
   assert(!facts.calls.some(c=>c.from===id('invoke') && c.to===provider+'#save'))
   assert(facts.functionInputs.some(s=>s.from===id('invoke') && s.index===1 && s.target===provider+'#drop'))
