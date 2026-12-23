@@ -247,7 +247,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     }
     return id
   }
-  let invalidations,project
+  let invalidations,project,roles
   const signature = id=>{
     const file = id.split('#')[0]
     const sha = language.get(file)?.ir.syntax?.scopes[id] ?? symbols.get(id)?.astDigest ??
@@ -269,6 +269,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     const check = role!=='replace' ? coverage() : undefined
     const missingResults = new Map()
     const paths = (domain || operand) && pathOrigins()
+    const pathInputs = roles?.inputs?.(value,operation)
     const queue = [value,...(alternatives ?? [])], receivers = new Set()
     const visited = new Set(queue.map(v=>stable(v))), targets = new Set(), origins = new Set(), steps = [], evidence = []
     let truncated = false, declared = false, delayed = false, awaited = false
@@ -303,7 +304,8 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
       // not the wrapper itself. Carry the demand through parameters and
       // registry entries. Only an asynchronous producer consumes a layer.
       let waiting = (current.waiting ?? 0) + Number(!!current.awaited)
-      const kind = observed && pathKind(domain,current.resourceKind)
+      const kind = pathInputs?.witnessed.has(current) ? current.resourceKind :
+        observed && pathKind(domain,current.resourceKind)
       if (current.symbol) {
         // Consuming gen and consuming gen() are different. A bare
         // function passed to a consumer cannot resume its own body.
@@ -392,12 +394,14 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         if (domain && !table && matches?.length>1) multipleReturns=true
       }
       if (symbols.has(id)) origins.add(id)
-      for (const row of matches ?? []) {
+      for (const input of pathInputs?.actuals(matches,current) ?? matches ?? []) {
+        const row = pathInputs ? input.row : input
         if (row.requiresMethod && !supported(id,row,'write')) continue
         if (evidence.length>=4096) { truncated = true; break }
         const {kind,from,index,to} = row
         const selected=observed && domain && row.value.result && linkedArguments.has(row) && project.select(row)
-        const value=selected?.value ?? row.value
+        const suppliedValue=selected?.value ?? row.value
+        const value=pathInputs && input.domain ? {...suppliedValue,resourceKind:input.domain} : suppliedValue
         if (bound.has(row)) for (const origin of bound.get(row)) origins.add(origin)
         if (row.declared) declared = true
         const replaced = overridden(row.guards)
@@ -430,21 +434,23 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
         // A witnessed call with a missing factory input transfers no named
         // source at this exact slot. Keep that negative transfer separate
         // from other calls, including through ordinary forwarding helpers.
-        const unnamed = selected?.gap && selected.value?.literal
+        const unnamed = selected?.gap && selected.value?.literal || pathInputs && value.literal && linkedArguments.has(row)
         if (unnamed) projectedGap = pathKind(projectedGap,value.resourceKind)
         if (parameter && (!linkedArguments.has(row) && !conditional.has(row) || !current.stable ||
             !unnamed && (!source || !value.symbol && !(value.stable && value.owner===from)))) parameter = false
         evidence.push([identity(row),source,...(selected?.stamp ? [selected.stamp] : []),
+          ...(pathInputs && input.domain ? ['path-input',input.domain] : []),
           ...(conditional.has(row) ? ['conditional'] : [])])
         // Once a path is derived from a directory, forwarding it through
         // more slots cannot designate one exact file at the root.
-        let next = observed && current.resourceKind ?
+        let next = observed && current.resourceKind && !(pathInputs && input.domain) ?
           {...value,resourceKind:pathKind(current.resourceKind,value.resourceKind)} : value
         if (paths && current.pathRelation)
           next={...next,pathRelation:composePath(current.pathRelation,value.pathRelation)}
         if (paths && losesRoot(value.pathRelation))
           missingResults.set(point(row),{...siteOf(row),kind:'path',from,owner:to ?? from})
         if (waiting) next = {...next,waiting}
+        if (pathInputs && (input.domain || pathInputs.witnessed.has(current))) pathInputs.witnessed.add(next)
         const key = stable(next)
         if (consumption && row.channel==='iterator' && !waiting) {
           if (targets.size>=64 && !targets.has(source)) { truncated = true; break }
@@ -541,6 +547,7 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     if (projectedGap || gaps.some(g=>g.kind==='path') || gaps.length && ids.length ||
         (supplied || multipleReturns) && !result.parameter && (ids.length>1 || result.truncated))
       result.unboundInputs = true
+    pathInputs?.finish(result,locations)
     // A registry contributes its own identity to an update through an
     // element. Only a value that actually reached the receiver can supply
     // the method contract. The registry and the element need not share it.
@@ -608,11 +615,11 @@ export function bindValueFlow(facts,language,dependency,observe,makeDependency) 
     } else if (flow) u.evidence.flow = flow
   }
   project=resultInputs({calls,parameters,results,symbols,linkedArguments,signature,resolve,point,slot,pathKind,follow})
-  const withRoles = pathRoles(operations,resolve,point,signature,facts,language)
+  roles = pathRoles(operations,resolve,point,signature,facts,language,{parameters,slot,linkedArguments})
   const operationFlow = row=>project.operand(row) ??
     follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards)
   for (const {row,plugin} of operations) {
-    let flow=withRoles(row,operationFlow)
+    let flow=roles.evaluate(row,operationFlow)
     if (losesRoot(flow.pathRelation)) {
       const gap={...siteOf(row.operation.argumentSite ?? row),from:row.from,owner:row.from,kind:'path'}
       flow={...flow,inputGaps:[gap,...(flow.inputGaps ?? [])].slice(0,16),

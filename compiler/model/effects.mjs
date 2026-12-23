@@ -4,7 +4,7 @@ import { activationEvidence } from '../core/activation.mjs'
 import { literalMatch } from '../core/branches.mjs'
 import { ensure, group, siteOf, unique } from '../core/util.mjs'
 import { pending } from './projection.mjs'
-import { parameterKey, argumentIndex, transfer, argumentValues, argumentOrigins, matchesArgument } from './arguments.mjs'
+import { parameterKey, pathParameter, argumentIndex, transfer, argumentValues, argumentOrigins, matchesArgument } from './arguments.mjs'
 import { composePath, losesRoot, operandEvidence } from '../core/path-origin.mjs'
 import { pathConclusion } from './reasoning.mjs'
 import { callSite, branchSite, branchIndex, insideRange, coversGuard, admits, argumentsFor, selectors, branchProof, valueKey } from './branches.mjs'
@@ -409,5 +409,5 @@ export function effectQuery(p,g,args,page,brief) {
 // or a list of paths per entry into each projection.
 export const effectKernel = {resource,keyOf,fileOf,operationKey,missingSource,callSite,branchSite,branchIndex,insideRange,coversGuard,admits,argumentsFor,branchProof,valueKey,
   selectors,literalMatch,composePath,losesRoot,operandEvidence,argumentOrigins,matchesArgument,activationEvidence,operationCandidates,
-  parameterKey,argumentIndex,transfer,argumentValues,executionMatches,alternatives,inDispatch,returnedSteps,walk,
+  parameterKey,pathParameter,argumentIndex,transfer,argumentValues,executionMatches,alternatives,inDispatch,returnedSteps,walk,
   ownership,collect,pathTo,boundary,effect,effectQuery}

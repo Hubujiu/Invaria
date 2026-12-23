@@ -3,7 +3,7 @@ import { staticCandidates } from '../core/facts.mjs'
 import { group, unique } from '../core/util.mjs'
 import { effectKernel } from './effects.mjs'
 import { pending } from './projection.mjs'
-import { parameterKey, argumentIndex, transfer, argumentValues } from './arguments.mjs'
+import { parameterKey, pathParameter, argumentIndex, transfer, argumentValues } from './arguments.mjs'
 import { admits, argumentsFor, branchSite, valueKey, visitArguments } from './branches.mjs'
 
 const { alternatives, inDispatch, walk } = effectKernel
@@ -127,7 +127,7 @@ function openEntries(open,model,facts,sites,context,visibility) {
       for (const u of operations.get(id) ?? []) {
         if (!accepts(u.site)) continue
         const flow = u.evidence.flow, slot = flow?.parameter
-        const supplied = slot && args?.has(parameterKey(slot.owner,slot.index))
+        const supplied = slot && args?.has(parameterKey(slot.owner,slot.index,pathParameter(flow)))
         let gap = open.has(u)
         // A withdrawn alternative can explain a static assumption on the
         // choice that closed this route. It cannot reopen the actual gap.

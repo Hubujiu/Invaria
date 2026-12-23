@@ -16,6 +16,10 @@ export function branchSite(s) {
 // The transfer proof is emitted by the host, never an approval or a hint.
 export const parameterKey = (owner,index,protocol)=>JSON.stringify(protocol ? [owner,index,protocol] : [owner,index])
 
+// A witnessed kind selects a generic entry operation, never another
+// use of the same parameter by a typed file or directory API.
+export const pathParameter = flow=>flow.operand?.object==='path' && flow.pathUseCount ? 'path' : undefined
+
 export function argumentIndex(p,g,selected=pending) {
   const index = new Map(), captures = new Map()
   const dispatch = new Map(), suspended = new Set()
@@ -35,14 +39,19 @@ export function argumentIndex(p,g,selected=pending) {
     const flow = u.evidence.flow
     if (!flow?.parameter || flow.truncated || !selected(u)) continue
     const owner = g.symbols.get(flow.parameter.owner), inner = g.symbols.get(u.enclosing)
+    const path = pathParameter(flow), protocol = path ?? flow.consumption
     // A directly called nested function can use a lexical parameter from
     // this invocation of its parent. Escaping the closure loses that link.
     if (inner && owner && inner.id!==owner.id && owner.file===inner.file &&
         inner.line>=owner.line && inner.end<=owner.end) {
       if (!captures.has(inner.id)) captures.set(inner.id,new Map())
-      captures.get(inner.id).set(parameterKey(owner.id,flow.parameter.index,flow.consumption),owner.id)
+      captures.get(inner.id).set(parameterKey(owner.id,flow.parameter.index,protocol),owner.id)
     }
-    for (const step of flow.steps) {
+    const gaps = path ? (flow.inputGaps ?? []).filter(g=>g.kind==='argument' || g.kind==='source') : []
+    // Missing transfers still belong to a specific invocation. Keep an
+    // explicit empty slot there instead of borrowing a sibling's evidence.
+    const steps = gaps.length ? [...flow.steps,...gaps.filter(g=>g.kind==='argument').map(g=>({...g,to:g.owner}))] : flow.steps
+    for (const step of steps) {
       // The return of a factory was substituted into this operand already.
       // Its call must never bind a parameter of the consuming operation.
       if (step.viaResult || step.index===undefined || !step.to) continue
@@ -51,9 +60,11 @@ export function argumentIndex(p,g,selected=pending) {
       if (step.conditional && !id && !(suspended.has(keyOfCall) && !dispatch.has(keyOfCall))) continue
       const at = id ? branchSite({...step,uncertaintyId:id}) : keyOfCall
       if (!index.has(at)) index.set(at,new Map())
-      const slots = index.get(at), key = parameterKey(step.to,step.formalIndex ?? step.index,flow.consumption)
+      const slots = index.get(at), key = parameterKey(step.to,step.formalIndex ?? step.index,protocol)
       if (!slots.has(key)) slots.set(key,new Map())
-      slots.get(key).set(JSON.stringify([step.source,step.sourceIndex,step.resourceKind,step.pathOnly,step.pathRelation]),step)
+      const missing = path && gaps.some(g=>g.index===step.index && callSite({...g,to:g.owner})===keyOfCall)
+      slots.get(key).set(JSON.stringify([step.source,step.sourceIndex,step.resourceKind,step.pathOnly,step.pathRelation]),
+        path ? {...step,pathInput:true,missing} : step)
     }
   }
   // A closure may be reached through another local function. Work back
@@ -103,14 +114,15 @@ export function argumentIndex(p,g,selected=pending) {
 // not identify. Constrain only the original, independently bound targets.
 export function argumentOrigins(flow,args,symbols,id) {
   if (!flow?.parameter || !args || !flow.targets.includes(id)) return
-  const allowed = args.get(parameterKey(flow.parameter.owner,flow.parameter.index,flow.consumption))
+  const path = pathParameter(flow)
+  const allowed = args.get(parameterKey(flow.parameter.owner,flow.parameter.index,path ?? flow.consumption))
   if (!allowed) return
   const {location} = symbols.get(id) ?? {}
   const relations = new Set()
   for (const encoded of allowed) {
     const [source,kind,pathOnly,inner] = JSON.parse(encoded)
     if (source!==(location?.via ?? id)) continue
-    if (!flow.resourceKind) {
+    if (!flow.resourceKind && !path) {
       if (!pathOnly) relations.add('self')
       continue
     }
@@ -153,20 +165,26 @@ export function transfer(inputs,edge,caller) {
   if (relay) for (const key of relay) if (caller.has(key)) args.set(key,caller.get(key))
   for (const [slot,values] of slots ?? []) {
     const ids = new Set()
+    let knownEmpty = false
     for (const step of values.values()) {
-      const key = parameterKey(step.source,step.sourceIndex)
+      const key = parameterKey(step.source,step.sourceIndex,step.pathInput ? 'path' : undefined)
+      if (step.missing && step.sourceIndex===undefined && !step.source) { knownEmpty = true; continue }
       if (step.sourceIndex===undefined)
         ids.add(JSON.stringify([step.source,step.resourceKind,step.pathOnly,step.pathRelation]))
-      else if (caller?.has(key)) for (const stored of caller.get(key)) {
-        const [id,domain,pathOnly,inner] = JSON.parse(stored)
-        const kind = domain==='directory' ? domain : step.resourceKind ?? domain
-        ids.add(JSON.stringify([id,kind,pathOnly || step.pathOnly || null,composePath(step.pathRelation,inner)]))
-      }
+      else if (caller?.has(key)) {
+        if (step.pathInput && !caller.get(key).size) knownEmpty = true
+        for (const stored of caller.get(key)) {
+          const [id,domain,pathOnly,inner] = JSON.parse(stored)
+          const kind = domain==='directory' || step.pathInput && domain && !inner && !step.pathRelation ?
+            domain : step.resourceKind ?? domain
+          ids.add(JSON.stringify([id,kind,pathOnly || step.pathOnly || null,composePath(step.pathRelation,inner)]))
+        }
+      } else if (step.missing) knownEmpty = true
       // A forwarded argument of unknown origin cannot exclude another
       // alternative on this invocation.
-      else { ids.clear(); break }
+      else { ids.clear(); knownEmpty = false; break }
     }
-    if (ids.size) args.set(slot,ids)
+    if (ids.size || knownEmpty) args.set(slot,ids)
   }
   if (args.size) return args
 }

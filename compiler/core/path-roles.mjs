@@ -5,10 +5,21 @@ import {bySite,digest,group,siteOf,stable,unique} from './util.mjs'
 // Compare declarations inside the same lexical owner, never path strings.
 // A child or a parent of a directory says nothing about the type of the
 // entry passed to a move. Nor does a stream held by the same variable.
-export function pathRoles(operations,resolve,point,signature,facts,language) {
-  if (!operations.some(({row})=>row.operation.operand?.object==='path')) return (row,read)=>read(row)
+export function pathRoles(operations,resolve,point,signature,facts,language,{parameters,slot,linkedArguments}) {
+  const pathRows = new Set(operations.filter(({row})=>row.operation.operand?.object==='path').map(x=>x.row))
+  if (!pathRows.size) return {evaluate:(row,read)=>read(row)}
+  // A stable argument retains the declaration and lexical owner of this
+  // invocation. Do not annotate the shared transfer used by other APIs.
+  const seen = new Set()
+  for (const {value} of pathRows) {
+    if (!value.owner || !value.stable || value.resourceKind || value.pathRelation) continue
+    const key = slot(value.owner,value.index)
+    if (seen.has(key)) continue
+    seen.add(key)
+    for (const input of parameters.get(key) ?? []) if (linkedArguments.has(input)) pathRows.add(input)
+  }
   const typed = new Map(), pairs = new Map()
-  const replaced = replacedPaths(operations,resolve,facts,language)
+  const replaced = replacedPaths(pathRows,resolve,facts,language)
   function key({value,from,sourceGuards}) {
     if (value.resourceKind || value.pathRelation || value.pathOnly || sourceGuards) return
     if (value.symbol) {
@@ -52,7 +63,50 @@ export function pathRoles(operations,resolve,point,signature,facts,language) {
     }
     return previews.get(id)
   }
-  return function evaluate(row,read) {
+  const supplied = new WeakMap()
+  function inputs(value,operation) {
+    if (!value.owner || !value.stable || value.resourceKind || value.pathRelation ||
+        operation?.operand?.object!=='path') return
+    const uses = new Set(), witnessed = new WeakSet()
+    const local = evidence({value,from:value.owner})
+    let changed = false, conflict = false, weak = false
+    function* actuals(matches,current) {
+      for (const row of matches ?? []) {
+        const input = pathRows.has(row) && linkedArguments.has(row) && !row.guards
+        const proof = input && evidence(row)
+        if (!proof) {
+          if (input && replaced.has(row)) changed = true
+          if (!input || !current.resourceKind && !row.value.owner) weak = true
+          yield {row}
+          continue
+        }
+        uses.add(proof)
+        // Keep competing evidence at this input. A conflict on one
+        // invocation must not change the kind of any other invocation.
+        const prior = witnessed.has(current) ? [current.resourceKind] : local?.kinds ?? []
+        const kinds = unique([...proof.kinds,...prior])
+        if (kinds.length>1) conflict = true
+        for (const domain of kinds) yield {row,domain}
+      }
+    }
+    function finish(flow,locations) {
+      if (!uses.size && !changed) return
+      if (changed || conflict || weak) flow.unboundInputs = true
+      flow.digest = digest([flow.digest,'argument-paths',changed,[...uses].map(use=>use.digest)])
+      if (!uses.size) return
+      flow.pathUseCount = [...uses].reduce((n,use)=>n+use.count,0)
+      flow.pathUses = [...uses].flatMap(use=>use.sites).sort(bySite).slice(0,16)
+      const kinds = unique(flow.targets.map(id=>locations.get(id)?.location.kind ?? 'file'))
+      if (kinds.length===1) flow.resourceKind = kinds[0]
+      else delete flow.resourceKind
+      const ambiguous = weak || flow.unboundInputs || flow.truncated || !flow.parameter || kinds.length!==1
+      supplied.set(flow,{sites:flow.pathUses,count:flow.pathUseCount,digest:flow.digest,
+        kinds:ambiguous ? ['directory','file'] : kinds})
+    }
+    return {actuals,finish,witnessed}
+  }
+  return {evaluate,inputs}
+  function evaluate(row,read) {
     const {operation} = row
     if (operation.operand?.object!=='path' || !operation.resourceKind || row.value.resourceKind)
       return read(row)
@@ -65,15 +119,24 @@ export function pathRoles(operations,resolve,point,signature,facts,language) {
   function infer(row,read) {
     const peer = pairs.get(row)
     const own = evidence(row), other = evidence(peer)
-    const uses = [...new Set([own,other].filter(Boolean))]
+    // A fixed peer can inherit one proven kind from the moving argument.
+    // Mixed or incomplete invocations keep both hypotheses open.
+    const actual = !other && peer?.value.stable && !peer.value.resourceKind &&
+      !peer.value.pathRelation && supplied.get(read(peer))
+    const uses = [...new Set([own,other,actual].filter(Boolean))]
     if (!uses.length) return read(row)
-    const sites = uses.flatMap(use=>use.sites).sort(bySite)
     const kinds = unique(uses.flatMap(use=>use.kinds))
     const [first,second] = kinds.map(resourceKind=>read({...row,operation:{...row.operation,resourceKind}}))
-    const origin = other && peer.value.symbol && resolve(peer.value.symbol,peer.value.imported)
+    const incoming = supplied.get(first)
+    if (incoming && !uses.includes(incoming)) uses.push(incoming)
+    const sites = uses.flatMap(use=>use.sites).sort(bySite)
+    const origin = actual ? peer.value.owner : other && peer.value.symbol && resolve(peer.value.symbol,peer.value.imported)
     const flow = {...first,pathUses:sites.slice(0,16),pathUseCount:uses.reduce((n,use)=>n+use.count,0),
-      digest:digest([first.digest,second?.digest,'path-uses',other && peer.value,origin && signature(origin),
+      digest:digest([first.digest,second?.digest,'path-uses',(other || actual) && peer.value,origin && signature(origin),
         uses.map(use=>use.digest)])}
+    // Independent typed inputs can disagree across a move. A concrete
+    // candidate on one side does not close the disputed entry type.
+    if (incoming && incoming.kinds.some(kind=>!kinds.includes(kind))) flow.unboundInputs = true
     if (origin && !flow.origins.includes(origin)) {
       if (flow.origins.length<128) flow.origins=unique([...flow.origins,origin])
       else flow.truncated=true
@@ -101,11 +164,11 @@ export function pathRoles(operations,resolve,point,signature,facts,language) {
 // can replace them. Neither signal is a write to the file or directory.
 // Use linked static calls to find owners that can reach such a replacement.
 // Keep only affected uses, not a transitive call graph for each carrier.
-function replacedPaths(operations,resolve,{accesses,calls},language) {
+function replacedPaths(rows,resolve,{accesses,calls},language) {
   const paths = new Map(), replaced = new WeakSet()
-  for (const {row} of operations) {
-    const {value,operation} = row
-    if (operation.operand?.object!=='path' || value.resourceKind || !value.symbol) continue
+  for (const row of rows) {
+    const {value} = row
+    if (value.resourceKind || !value.symbol) continue
     const id = resolve(value.symbol,value.imported)
     if (!id) continue
     if (!paths.has(id)) {
