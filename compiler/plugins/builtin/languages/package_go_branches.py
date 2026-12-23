@@ -5,7 +5,8 @@ from posixpath import dirname
 from typing import NamedTuple
 
 from package_flow import unwrap
-from package_go_delivery import action_range, selected, statements
+from package_go_control import action_range, applicable, nil_value, statements
+from package_go_delivery import selected
 from package_go_generics import actuals, formals, local_type, receiver_slots
 from package_go_literals import ALIASES, INTEGERS, Constants, Scalar, literal, scalar
 from syntax import field, first, text, walk
@@ -18,6 +19,12 @@ PREDECLARED = frozenset((*INTEGERS, *ALIASES, 'string', 'bool', 'float32', 'floa
 class Parameter(NamedTuple):
     index: int
     kind: Scalar
+
+
+class Payload(NamedTuple):
+    sources: dict
+    proven: frozenset = frozenset()
+    nils: frozenset = frozenset()
 
 
 def site(row):
@@ -103,48 +110,71 @@ class Branches:
     def forwarded(self, at, symbol, node):
         """Accept only the parameter itself, or a direct field initializer
         with a matching channel element and a unique named scalar field.
+        Separately identify nil fields of a keyed, by-value construction.
         """
         scope = self.scopes.get(at['from'])
         n = unwrap(node)
         if not scope or not n or symbol not in self.channels or dirname(symbol) != dirname(at['file']):
-            return {}
+            return Payload({})
         uses = scope.uses
         element, imports, owner = self.channels[symbol]
         slots = receiver_slots(uses, owner)
         if slots is None:
-            return {}
+            return Payload({})
+        sources, proven = {}, set()
+
+        def observe(name, value, kind):
+            if not kind:
+                return
+            param = self.parameter(uses, value)
+            if param and param.kind == kind:
+                sources[name] = param
+            elif not self.constants.source(uses, value, kind):
+                return
+            proven.add(name)
+
         if n.type != 'composite_literal':
-            param = self.parameter(uses, n)
-            if param and param.kind == scalar(uses, element, imports, slots):
-                return {'': param}
-            return {}
+            observe('', n, scalar(uses, element, imports, slots))
+            return Payload(sources, frozenset(proven))
         result = self.message_spec(uses, n, element, imports, slots)
         if not result:
-            return {}
+            return Payload({})
         spec, params = result
         fields = {}
         for decl in statements(first(field(spec[0], 'type'), 'field_declaration_list')):
             for ident in decl.children_by_field_name('name'):
                 member = text(ident)
                 fields[member] = None if member in fields else field(decl, 'type')
-        sources, seen = {}, set()
+        seen = {}
         for item in statements(field(n, 'body')):
             key = unwrap(field(item, 'key')) if item.type == 'keyed_element' else None
             if not key or key.type != 'identifier' or text(key) in seen:
-                return {}
+                return Payload({})
             member = text(key)
-            seen.add(member)
-            param = self.parameter(uses, field(item, 'value'))
-            if param and param.kind == scalar(uses, fields.get(member), spec[1], params):
-                sources[member] = param
-        return sources
+            seen[member] = field(item, 'value')
+            observe(member, seen[member], scalar(uses, fields.get(member), spec[1], params))
+        # A nil slice and a non-nil zero-length slice are distinct. Do not
+        # infer either from the length or the absence of variadic arguments.
+        nils = set()
+        if all(fields.get(member) for member in seen):
+            for member, typ in fields.items():
+                if typ and typ.type in ('slice_type', 'map_type', 'pointer_type', 'channel_type',
+                                         'function_type', 'interface_type') and \
+                        (member not in seen or nil_value(uses, seen[member])):
+                    nils.add(member)
+        else:
+            proven.clear()
+        return Payload(sources, frozenset(proven), frozenset(nils))
 
-    def dispatch(self, plans, tags, at, symbol, target, sources):
+    def dispatch(self, plans, tags, at, symbol, target, payload):
         """Keep channel evidence at the sender's arrow, scoped to a
         particular receiver declaration, channel and discriminant.
         """
-        sources = {name: p for name, p in sources.items() if (at['from'], p.index) in self.reachable}
-        if not sources or target not in self.scopes or len(plans) > 16 or \
+        if len(plans) > 16:
+            return None, None
+        plans = list(applicable(plans, payload))
+        sources = {name: p for name, p in payload.sources.items() if (at['from'], p.index) in self.reachable}
+        if not sources or target not in self.scopes or \
                 self.scopes[target].uses.package != self.scopes[at['from']].uses.package:
             return selected(plans, tags), None
         uses = self.scopes[target].uses

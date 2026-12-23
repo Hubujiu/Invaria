@@ -1,22 +1,11 @@
 """Bounded, source-local evidence for one possible Go channel delivery."""
-from bisect import bisect_left
 from collections import defaultdict
 
 from package_flow import unwrap
+from package_go_control import ExitArm, action_range, intersects, linear, loop_exit, statements
 from package_go_literals import value as literal_value
 from package_go_state import package_target
 from syntax import field, first, text, walk
-
-
-def statements(node):
-    return [c for c in node.named_children if 'comment' not in c.type and c.type != 'empty_statement'] if node else []
-
-
-def action_range(uses, parts):
-    """One contiguous range with an exclusive UTF-16 end column."""
-    start = uses.g.loc(uses.file, parts[0].start_byte)
-    stop = uses.g.loc(uses.file, parts[-1].end_byte)
-    return {**start, 'end': stop['line'], 'endColumn': stop['column']}
 
 
 def constant(uses, node):
@@ -161,15 +150,7 @@ def safe_uses(name, n):
                 use.type == 'call_expression' and field(use, 'function') == target)
 
 
-def linear(nodes):
-    return all(n.type not in ('expression_switch_statement', 'if_statement', 'for_statement',
-                              'select_statement', 'type_switch_statement', 'goto_statement',
-                              'fallthrough_statement', 'func_literal', 'defer_statement', 'break_statement',
-                              'continue_statement', 'return_statement') and
-               not (n.type == 'unary_expression' and text(field(n, 'operator')) == '<-') for n in nodes)
-
-
-def routes(uses, parts, received):
+def routes(uses, parts, received, after=None):
     """Only an exact switch discriminator can select an individual dispatch arm."""
     name = text(received)
     if not name or name == '_':
@@ -212,19 +193,34 @@ def routes(uses, parts, received):
                           and text(field(c, 'operand')) == name}
                 if not fields or member in fields:
                     return
+            known = True
             for case in n.named_children:
                 if case.type != 'expression_case':
                     continue
+                labels = [constant(uses, label) for label in statements(field(case, 'value'))]
+                known = known and all(labels)
                 actions = statements(first(case, 'statement_list'))
-                if not actions or not linear(node for action in actions for node in walk(action)):
+                if not actions:
                     continue
-                labels = statements(field(case, 'value'))
-                for label in labels:
-                    key = constant(uses, label)
+                requires = None
+                if not linear(node for action in actions for node in walk(action)):
+                    if not known or not after or not after.leaves(actions):
+                        continue
+                    requires = after.requires(uses, parts, n, name)
+                    if requires is None:
+                        continue
+                    actions = actions[:-1]
+                for key in labels:
                     if key:
                         if len(labels) != 1:
                             key = ('group', key)
-                        choices[member, key].append(action_range(uses, actions))
+                        selector = member, key
+                        if requires is not None:
+                            selector = ExitArm(selector, requires)
+                        if actions:
+                            choices[selector].append(action_range(uses, actions))
+                        if requires is not None:
+                            choices[selector].append(after.span)
     return choices or None
 
 
@@ -250,7 +246,8 @@ def repeated_select(uses, stmt, arm, assignment, builtin, waits, barriers):
             return
     elif body[-1] != stmt:
         return
-    if not initial(uses, loop, builtin, waits):
+    context = initial(uses, loop, builtin, waits)
+    if not context:
         return
 
     def segment(node):
@@ -284,11 +281,14 @@ def repeated_select(uses, stmt, arm, assignment, builtin, waits, barriers):
         actions = successful(actions, names[1])
     if not actions:
         return
+    after = loop_exit(uses, loop, context[0], barriers) if body[-1] == stmt else None
     spans = []
     for action in actions:
         if action.type in ('break_statement', 'continue_statement', 'return_statement', 'goto_statement',
                            'defer_statement', 'go_statement', 'send_statement'):
             restart = False
+            if after and action == actions[-1] and after.leaves(actions):
+                spans.append(after.span)
             if action.type == 'send_statement':
                 for node in send_inputs(action):
                     if not linear(walk(node)) or not (span := segment(node)):
@@ -299,7 +299,7 @@ def repeated_select(uses, stmt, arm, assignment, builtin, waits, barriers):
             if any(not segment(part) or any(n.type in ('go_statement', 'send_statement') for n in walk(part))
                    for part in actions):
                 return
-            return routes(uses, actions, names[0] if names else None)
+            return routes(uses, actions, names[0] if names else None, after)
         if not (span := segment(action)):
             restart = False
             break
@@ -314,7 +314,8 @@ def delivery(uses, n, builtin, waits, barriers):
     """None means no safe hint, {} is the simple whole-function case.
 
     A keyed map contains only ranges applicable to one delivered value.
-    A range ends before the next communication, sibling arm or cleanup.
+    A range ends before the next communication or sibling arm. Only a
+    proved loop exit can also reach its immediate successor.
     """
     assignment, stmt, arm = None, n.parent, None
     if n.type == 'range_clause':
@@ -355,7 +356,11 @@ def delivery(uses, n, builtin, waits, barriers):
         return None if limited else {}
     if linear(node for part in parts for node in walk(part)):
         return {None: [action_range(uses, parts)]} if limited else {}
-    return routes(uses, parts, names[0] if names else None)
+    after = loop_exit(uses, stmt, tail, barriers) if n.type == 'range_clause' else None
+    if after and after.leaves(parts):
+        prefix = [action_range(uses, parts[:-1])] if len(parts) > 1 else []
+        return {None: [*prefix, after.span]}
+    return routes(uses, parts, names[0] if names else None, after)
 
 
 def selected(plans, tags):
@@ -438,11 +443,6 @@ def startup_prefix(uses, body, depth):
         else:
             # A branch, loop or jump requires path evidence we do not have.
             return
-
-
-def intersects(points, start, stop):
-    i = bisect_left(points, start)
-    return i < len(points) and points[i] < stop
 
 
 def launch_windows(g, waits, targets):
