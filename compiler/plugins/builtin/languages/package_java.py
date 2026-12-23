@@ -370,8 +370,14 @@ def java_effects(uses, n, obj, method, ref):
     role = STREAMS.get(name, name)
 
     def report(value, arg, effect, domain='file'):
-        if value.value:
-            uses.send(n, value, effect, name+'.'+method, False, argument=arg, resource=domain)
+        # A handle over a child path designates its parent directory. A
+        # branch can merge that handle with a direct file handle, and the
+        # designation still matters when no caller supplies a known root.
+        for source in value.values:
+            if source:
+                kind = 'directory' if source.get('resourceKind') == 'directory' else domain
+                ref = value._replace(value=source, alternatives=())
+                uses.send(n, ref, effect, name+'.'+method, False, argument=arg, resource=kind)
 
     if name == FILE and len(args) in DIRECTORIES.get(method, ()):
         report(ref, obj, 'write' if method in ('mkdir', 'mkdirs') else 'read', 'directory')
