@@ -1,3 +1,6 @@
+import { issue } from '../../../../core/facts.mjs'
+import { iterableConsumers } from './iterable-consumers.mjs'
+
 // Generator setup evaluates the parameters. Iteration evaluates the body.
 // Instance fields run at construction, while static fields and computed keys
 // run when the class is defined. Keep these phases in distinct lexical scopes.
@@ -54,18 +57,32 @@ export function deferredScopes(ts,ast,{classes,declarations,ids,ir,location,sour
     }
     return prefix+'<module>'
   }
+  const builtin = iterableConsumers(ts,ast,{source,location,enclosing,registrations})
   function candidate(n,value,from) {
     if (ts.isNewExpression(n) && constructors.size) {
       const cls = origin(n.expression)
       if (constructors.has(cls) && !ts.getDecorators(cls)?.length)
         return {value:{symbol:constructors.get(cls),declared:true}}
     }
-    let iterator, syncOnly
-    if (ts.isCallExpression(n)) {
+    let iterator, syncOnly, consumerProtocol
+    if (ts.isCallExpression(n) || ts.isNewExpression(n)) {
       const method = unwrap(n.expression)
-      if (!member(method)) return
-      const key = ts.isPropertyAccessExpression(method) ? method.name.text : literal(method.argumentExpression)
-      if (key==='next') iterator = method.expression
+      const key = member(method) && (ts.isPropertyAccessExpression(method) ? method.name.text : literal(method.argumentExpression))
+      if (key==='next' && ts.isCallExpression(n)) iterator = method.expression
+      else {
+        const target = builtin(n)
+        if (!target) return
+        iterator = target.iterator
+        syncOnly = target.syncOnly
+        consumerProtocol = target.consumerProtocol
+      }
+    } else if (ts.isVariableDeclaration(n) && ts.isArrayBindingPattern(n.name) && n.name.elements.length) {
+      iterator = n.initializer
+      syncOnly = true
+    } else if (ts.isBinaryExpression(n) && n.operatorToken.kind===ts.SyntaxKind.EqualsToken &&
+        ts.isArrayLiteralExpression(unwrap(n.left)) && unwrap(n.left).elements.length) {
+      iterator = n.right
+      syncOnly = true
     } else if (ts.isForOfStatement(n)) {
       iterator = n.expression
       syncOnly = !n.awaitModifier
@@ -78,13 +95,28 @@ export function deferredScopes(ts,ast,{classes,declarations,ids,ir,location,sour
       while (owner && !fn(owner)) owner = owner.parent
       syncOnly = !owner?.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)
     }
-    if (!iterator || writes.replaced(writes.lexical(iterator),'next')) return
+    if (!iterator) return
+    const ref = writes.lexical(iterator), input = unwrap(iterator)
+    const collects = consumerProtocol || ts.isVariableDeclaration(n) || ts.isBinaryExpression(n)
+    function unresolved() {
+      ir.uncertainties.push(issue('dynamic-dispatch',location(n),
+        'Iteration may use a different input or advance method',{enclosing:from,expression:n.getText().slice(0,360)}))
+    }
+    if (writes.replaced(ref,'next') || ref && reassigned.has(ref) || ts.isSpreadElement(input))
+      return collects ? unresolved() : undefined
     // The linker decides whether a parameter was supplied an iterator.
     // Merely passing a generator function must not execute its body.
     const receiver = value(iterator)
-    if (!receiver?.result && !receiver?.owner && !receiver?.registry) return
+    if (!receiver?.result && !receiver?.owner && !receiver?.registry) {
+      if (collects) {
+        const decl = ref?.valueDeclaration, initial = origin(input) ?? input
+        if (ts.isConditionalExpression(initial) || ts.isCallExpression(initial) || ts.isAwaitExpression(initial) ||
+            decl && ts.isVariableDeclaration(decl) && !constant(decl)) unresolved()
+      }
+      return
+    }
     const source = receiver.result && origin(iterator)
-    return {value:receiver,channel:'iterator',...(syncOnly && {key:'sync'}),
+    return {value:receiver,channel:'iterator',...(syncOnly && {key:'sync'}),...(consumerProtocol && {consumerProtocol}),
       ...(source && ts.isCallExpression(source) && enclosing(source)===from && {producerSite:location(source)}),
       expression:n.getText().slice(0,360)}
   }
