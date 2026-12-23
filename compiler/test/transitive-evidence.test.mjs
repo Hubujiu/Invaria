@@ -179,6 +179,35 @@ export function Drop(){return null}
   })
 }
 
+test('a relay on another branch keeps its input gap while isolating its guard from the selected caller',async()=>{
+  const id=name=>api+'#'+name
+  const source=`import {tag} from './helper'
+export function Deliver(){ Relay(Save) }
+export function Relay(cb){ cb() }
+export function Save(){}
+export function Drop(){}
+function Forward(cb){ if(tag()) Relay(cb) }
+export function Sibling(input){ Forward(Drop); Forward(input) }`
+  const relay={...declaration,id:'relay',from:id('Relay'),complete:false,target:id('Save'),evidence:[id('Relay')]}
+  await workspace({...route,[api]:source,...declared(declaration,relay)},async({run,put,inspect})=>{
+    const {items}=await run('bindings preview')
+    const [caller,helper]=items.map(i=>i.uncertaintyId)
+    await run('bindings import')
+    const {flow}=(await inspect(helper)).evidence
+    assert.deepEqual(flow.argumentOrigins,[id('Deliver'),id('Forward'),id('Sibling')])
+    assert.deepEqual(flow.targets,[id('Drop'),id('Save')])
+    assert(flow.unboundInputs)
+    put({[leaf]:change})
+    const edit=await run('sync')
+    assert.deepEqual(edit.stale,[helper])
+    assert.equal((await inspect(helper)).resolution.staleReason,'business-evidence-changed')
+    assert.equal(edit.factsSha,(await run('sync',{full:true})).factsSha)
+    assert.equal((await inspect(caller)).status,'resolved')
+    put({[api]:source.replace('Drop(){}','Drop(){ return 1 }')})
+    assert.deepEqual((await run('sync')).stale,[caller])
+  })
+})
+
 test('a different reviewed edge never enters the static dependency closure',()=>
   workspace({...route,[api]:'export function Deliver(next:any){return next()}',
     ...declared(declaration,{...declaration,id:'second',from:deliver,expression:'next()',target:'src/helper.ts#tag',
