@@ -42,7 +42,7 @@ class Transfers:
 
     def emit(self, n, kind, value, **extra):
         if value:
-            if kind in ('invoke','receiver'):
+            if kind in ('invoke','receiver') or kind=='argument' and extra.get('declared'):
                 expr = self.scope.scope.src.expr(n)[:360]
                 extra['expressionHash'] = sha256(expr.encode()).hexdigest()
             self.rows.append({**self.at(n), 'from': self.scope.caller, 'kind': kind, 'value': value, **extra})

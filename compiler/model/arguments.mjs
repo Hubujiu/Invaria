@@ -11,7 +11,8 @@ export function argumentIndex(p,g) {
   const dispatch = new Map()
   for (const u of p.uncertainties) {
     const flow = u.evidence.flow
-    if (u.layer!=='language' || u.kind==='conditional-inactive' || u.subject.kind!=='call' ||
+    if (!['language','framework'].includes(u.layer) || u.kind==='conditional-inactive' || u.subject.kind!=='call' ||
+        !['may-call','unknown-effect'].includes(u.subject.effectBound) ||
         !flow?.declared || flow.role!=='invoke' || flow.consumption || flow.truncated || flow.targets.length!==1) continue
     const at = callSite({...u.site,from:u.enclosing,to:flow.targets[0]})
     dispatch.set(at,dispatch.has(at) ? null : u.id)

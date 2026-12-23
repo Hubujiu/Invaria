@@ -69,10 +69,17 @@ export function bindBranches(facts,language,symbols) {
   const selected = row=>call({...row,to:row.target})
   for (const row of selections) wanted.add(selected(row))
   for (const u of facts.uncertainties) {
-    if (u.layer!=='language' || u.kind==='conditional-inactive' || u.subject.kind!=='call' ||
+    if (u.kind==='conditional-inactive' || u.subject.kind!=='call' ||
       !['may-call','unknown-effect'].includes(u.subject.effectBound) || u.evidence.flow?.consumption) continue
-    const targets = new Set(u.evidence.candidates.map(c=>c.symbolId))
-    if (u.evidence.flow?.role==='invoke') for (const id of u.evidence.flow.targets) targets.add(id)
+    const {flow} = u.evidence
+    // A boundary can be reported by a different layer. Retain only the
+    // unique declaration proven by the host from the language's value flow,
+    // never a name suggested by a framework, index, model or resolution.
+    const local = u.layer==='language'
+    if (!local && !(u.layer==='framework' && flow?.role==='invoke' && flow.declared &&
+        !flow.truncated && flow.targets.length===1)) continue
+    const targets = new Set(local ? u.evidence.candidates.map(c=>c.symbolId) : [])
+    if (flow?.role==='invoke') for (const id of flow.targets) targets.add(id)
     for (const to of targets) {
       const key = call({...u.site,from:u.enclosing,to})
       if (wanted.has(key)) record(key,u.id)

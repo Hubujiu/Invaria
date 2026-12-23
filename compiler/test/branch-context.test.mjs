@@ -307,3 +307,53 @@ def read(): writer('other')
     assert.equal(mixed.items[0].diagnostics,undefined)
     assert.equal((await writes('store',{binding:'data'})).items[0].diagnostics[0].rule,'ENTRY_SCOPE')
   }))
+
+const routed = `red={}
+blue={}
+yellow={}
+def warn(): yellow[0]=True
+def save(): red[0]=True
+class Store:
+    def submit(self, option, callback):
+        if option=='write': callback()
+        else: blue[0]=True
+    def left(self): self.submit('write', save)
+    def right(self): self.submit('write', warn)
+    def skip(self): self.submit('hold', save)
+    def maybe(self,opt): self.submit(opt, warn)
+`
+test('a declared method at a framework boundary binds only its own literal and callback',
+  run(routed,async({ask,scan,put,writes})=>{
+    const actions = async name=>(await writes('Store.'+name,{view:'possible'})).items.map(r=>r.binding).sort()
+    const original = await scan()
+    const inputs = original.facts.branches.actuals.filter(a=>a.to===id('Store.submit'))
+    assert.equal(inputs.length,4)
+    assert.equal(inputs.filter(a=>a.literal).length,3)
+    assert.equal(inputs.find(a=>a.from===id('Store.maybe')).sourceIndex,1)
+    for (const edge of inputs) {
+      const u = original.facts.uncertainties.find(u=>u.id===edge.uncertaintyId)
+      assert.equal(u.layer,'framework')
+      assert.deepEqual(u.evidence.flow.targets,[edge.to])
+      assert(!original.facts.calls.some(c=>c.to===edge.to))
+    }
+    for (const [name,want] of Object.entries({left:['red'],right:['yellow'],skip:['blue'],maybe:['blue','yellow']})) {
+      assert.deepEqual(await actions(name),want.map(id),name)
+      assert.equal((await writes('Store.'+name,{view:'confirmed'})).total,0)
+    }
+    assert.deepEqual(await actions('submit'),[id('red'),id('yellow')])
+    assert.deepEqual((await writes('Store.submit')).items.map(r=>r.binding),[id('blue')])
+    const edge = inputs.find(a=>a.from===id('Store.skip'))
+    await ask('uncertainty resolve',{id:edge.uncertaintyId,to:edge.to,rationale:'Check invalidation only'})
+    assert.deepEqual((await writes('Store.skip')).items.map(r=>r.binding),[id('blue')])
+    assert.deepEqual(await actions('skip'),[])
+    put({'src/other.py':'from demo import Store\nStore.submit = other\n'})
+    const changed = await scan()
+    assert(changed.stale.includes(edge.uncertaintyId))
+    assert(!changed.facts.branches?.actuals.some(a=>a.to===edge.to))
+    assert.deepEqual(await actions('skip'),[])
+    assert.equal(changed.factsSha,(await scan(true)).factsSha)
+    put({'src/other.py':''})
+    assert.equal((await scan()).factsSha,original.factsSha)
+    assert.deepEqual(await actions('skip'),[id('blue')])
+    assert.equal((await writes('Store.skip',{view:'confirmed'})).total,0)
+  },{'src/other.py':''}))
