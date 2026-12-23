@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {normalize,sourceIndex,emptyFacts,validateFacts,evidenceDigest} from '../core/facts.mjs'
+import {normalize,sourceIndex,emptyFacts,validateFacts,evidenceDigest,sealFacts} from '../core/facts.mjs'
 import {needsHuman,checkCompletion} from '../core/approval.mjs'
 import {effects} from '../model/navigation.mjs'
 import {predictions} from './generalization/predict.mjs'
@@ -70,4 +70,70 @@ test('windows reject unknown, duplicate or closed targets, overlaps and ranges o
     [window(block(2,24))],[window({...a,end:3,endColumn:1})],[window({...a,file:'absent'})],
     [{target:id('apply'),ranges:[{...site(3),endColumn:2}]}],[window(...Array(17).fill(a))]]
   for (const u of [closed,...invalid.map(w=>raw(w))]) assert.throws(()=>sample(u),{code:'PLUGIN_CONTRACT'})
+})
+
+const template = raw([window(block(4,6))])
+const name = 'import:events#Mailbox.send'
+const guards = {imports:[name],members:[{owner:id('Service'),members:['process']}]}
+function protectedDispatch({imports=[],members=[],watch=guards}={}) {
+  const row = {...template,evidence:{...template.evidence,dispatchGuards:watch}}
+  const p = structuredClone(sample(row))
+  p.symbols.push({...site(4),id:id('Service'),name:'Service',kind:'type'})
+  const patch = 'extension.test', from = patch+'#<module>'
+  const loc = {file:patch,from,line:1,column:1,end:1}
+  p.files.push({file:patch})
+  p.anchors = imports.map((data,i)=>({...loc,kind:'decl-anchor',id:'change'+i,plugin:plugin.id,...data}))
+  const flow = members.map(key=>({...loc,key,kind:'replace',value:{symbol:id('Service')}}))
+  const entry = rows=>({plugin:plugin.id,ir:{anchors:[],syntax:{scopes:{},flow:rows}}})
+  return sealFacts(p,new Map([[file,entry([])],[patch,entry(flow)]]))
+}
+test('a changed import, forwarded member write or class replacement withdraws only the guarded dispatch',()=>{
+  const before = protectedDispatch()
+  const fingerprint = p=>evidenceDigest(p.uncertainties[0],{},source,true)
+  assert.deepEqual(paths(before).items.map(i=>i.binding),[id('left')])
+  const other = protectedDispatch({imports:[{mutates:[name+'Later']}],members:['other']})
+  assert.equal(fingerprint(other),fingerprint(before))
+  assert.notEqual(fingerprint(protectedDispatch({watch:{imports:[name]}})),fingerprint(before))
+  const fn = 'extension.test#patch'
+  for (const change of [
+    {imports:[{mutates:[name]}]}, {imports:[{mutates:['import:events#Mailbox.*']}]},
+    {imports:[{mutates:['import:events#*']}]}, {imports:[{mutates:['import:events#Mailbox']}]},
+    {members:['process']}, {members:[undefined]},
+    {imports:[{memberMutations:[['import:events#Mailbox',['send']]]}]},
+    {imports:[{symbolId:fn,parameterWrites:[{index:0,name:'box',path:['send']}]},
+      {forwardedImports:{target:fn,origins:[[0,'import:events#Mailbox']]}}]},
+    {watch:{members:[{owner:id('missing'),members:['process']}]}}
+  ]) {
+    const current = protectedDispatch(change)
+    const [u] = current.uncertainties
+    assert.deepEqual(u.evidence.candidates,[])
+    assert.deepEqual(u.evidence.dispatchInvalidated,[id('receive')])
+    assert(!u.evidence.dispatchWindows)
+    if (!change.watch) assert.deepEqual(u.providerWrites,['extension.test'])
+    assert.deepEqual(paths(current).items,[])
+    assert.equal(paths(current).truth,'unknown')
+    assert.notEqual(fingerprint(current),fingerprint(before))
+    assert(needsHuman(u,'dismissed',null,null,{}))
+    const extra = {calls:[{from:id('start'),to:id('receive')}]}
+    for (const status of ['partial','resolved']) {
+      assert.throws(()=>checkCompletion(u,status,extra,source),{code:'INVALID_RESOLUTION'})
+    }
+    u.status='partial'
+    u.resolution = {business:{id:'stale'},provenance:{actor:'human'},supplementalFacts:extra}
+    assert.deepEqual(paths(current).items,[])
+  }
+  assert.equal(fingerprint(protectedDispatch()),fingerprint(before))
+})
+test('the input contract rejects a manufactured withdrawal or ambiguous guarded targets',()=>{
+  for (const dispatchGuards of [{},{imports:[]},{imports:[name,name]},{members:[{}]},
+    {imports:Array.from({length:65},(_,i)=>name+i)}]) {
+    assert.throws(()=>protectedDispatch({watch:dispatchGuards}),{code:'PLUGIN_CONTRACT'})
+  }
+  for (const data of [{dispatchInvalidated:[id('receive')]},{dispatchWindows:undefined},
+    {candidates:[]},{setDigest:'0'.repeat(64)},{candidateCount:17}]) {
+    assert.throws(()=>sample({...template,evidence:{...template.evidence,dispatchGuards:guards,...data}}),
+      {code:'PLUGIN_CONTRACT'})
+  }
+  assert.throws(()=>sample({...template,subject:{...template.subject,possibleTargets:[id('receive')]},
+    evidence:{...template.evidence,dispatchGuards:guards}}),{code:'PLUGIN_CONTRACT'})
 })

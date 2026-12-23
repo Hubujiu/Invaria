@@ -79,6 +79,9 @@ const flow = object({
 },['role','open','digest','targets','origins','steps'])
 const dispatchRange = object({...point,endColumn:integer},[...Object.keys(point),'endColumn'])
 const dispatchWindow = object({target:string,ranges:{...list(dispatchRange),minItems:1,maxItems:16}},['target','ranges'])
+const dispatchGuards = {...object({
+  imports:{...list(string),minItems:1,maxItems:64,uniqueItems:true},members:guardsOfMember
+}),minProperties:1}
 // Only probes inside the same lexical function may reference its formal
 // slots. A message selector is a different namespace from a parameter.
 const argument = {...point,from:string,index:{anyOf:[slot,{type:'string',pattern:'^message:[0-9a-f]{64}$'}]}}
@@ -91,10 +94,12 @@ const actuals = metadata=>list({ ...object({...argument,to:string,literal:sha,so
 const evidence = fields({
   candidates: { ...list(candidate), uniqueItems: true, maxItems: 16 },
   dispatchWindows:{...list(dispatchWindow),minItems:1,maxItems:16},
+  dispatchGuards,dispatchInvalidated:{...list(string),minItems:1,maxItems:16,uniqueItems:true},
   flow,missingLinkKey:string,argumentSite:Site,
   symbolHints:list(object({provider:string,symbolId:string},['provider','symbolId'])),
   candidateSetClosed: boolean, origin: Site, spelling: Site, expansionDigest:sha, setDigest: sha, candidateCount:{type:'integer',minimum:0}
-}, ['origin','spelling','expansionDigest','setDigest','candidateCount','symbolHints','flow','missingLinkKey','argumentSite','dispatchWindows'])
+}, ['origin','spelling','expansionDigest','setDigest','candidateCount','symbolHints','flow','missingLinkKey','argumentSite',
+  'dispatchWindows','dispatchGuards','dispatchInvalidated'])
 export const Uncertainty = fields({
   id: { type:'string', pattern:'^unc_[0-9a-f]{16,64}$' }, layer, plugin: string, kind: choice(...kinds),
   site: Site, enclosing: string, codeDigest: sha, astDigest:sha, dependencyDigest:sha, subject, reason, evidence,

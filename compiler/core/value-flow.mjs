@@ -2,6 +2,7 @@ import { bySite, compare, digest, ensure, group, hash, siteOf, stable, unique } 
 import { resumptions } from './schema.mjs'
 import { invalidateMethods, memberReplacements } from './methods.mjs'
 import { activationReader } from './activation.mjs'
+import { guardDispatch } from './dispatch.mjs'
 
 // A value graph and a call graph answer different questions. A function
 // arriving in a parameter, a returned value or a registry slot can explain
@@ -101,7 +102,8 @@ export function bindValueFlow(facts,language,dependency,observe) {
     else inputs.push(row)
   }
   const deferred = facts.symbols.some(s=>s.execution==='await')
-  if (!uses.size && !inputs.length && !operations.length && !replacements.length && !deferred) return
+  const guarded = facts.uncertainties.filter(u=>u.evidence.dispatchGuards)
+  if (!uses.size && !inputs.length && !operations.length && !replacements.length && !deferred && !guarded.length) return
   const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
   const supported = (id,value,kind)=>!value.requiresMethod ||
     symbols.get(id)?.operations?.some(op=>op.method===value.requiresMethod && op.kind===kind)
@@ -109,6 +111,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
   const parameters = new Map(), registries = new Map(), results = new Map()
   const resolve = (id,imported)=>imported ? Object.hasOwn(facts.exports,id) && facts.exports[id] : id
   const conflicts = memberReplacements(replacements,symbols,resolve)
+  if (guarded.length) guardDispatch(facts,guarded,symbols,conflicts)
   if (deferred || inputs.some(row=>row.channel==='iterator')) {
     const returned = returnedBodies(inputs,symbols,resolve,facts,invocations,conflicts)
     if (returned.length) facts.deferredResults = returned
@@ -416,7 +419,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
     cached.clear()
   }
   for (const u of facts.uncertainties) {
-    if (u.evidence.candidateSetClosed || !['call','access','resource'].includes(u.subject.kind) ||
+    if (u.evidence.dispatchGuards || u.evidence.candidateSetClosed || !['call','access','resource'].includes(u.subject.kind) ||
         u.subject.effectBound==='may-escape' || u.subject.evaluation) continue
     let matches = uses.get(location(u.enclosing,u.site))
     if (matches) {

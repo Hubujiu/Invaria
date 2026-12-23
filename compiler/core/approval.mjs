@@ -14,7 +14,7 @@ export function executionMatches(symbol,flow) {
 export function needsHuman(u,status,business,receipt,extra) {
   if (!['resolved','dismissed'].includes(status)) return false
   const {flow,candidateSetClosed} = u.evidence
-  if (u.evidence.dispatchWindows || u.subject.propertyOperation || flow?.consumption) return true
+  if (u.evidence.dispatchWindows || u.evidence.dispatchInvalidated || u.subject.propertyOperation || flow?.consumption) return true
   if (u.subject.effectBound==='may-write' || flow?.effects?.some(e=>e.kind==='write') ||
       extra.accesses?.some(a=>a.kind==='write')) return true
   if (u.subject.kind==='access' && flow?.role==='receiver') return true
@@ -30,6 +30,7 @@ function locationKind(s) {
 // For an observed operation the kind is known, even when its receiver is
 // open. Other upper bounds (e.g. a dynamic call) can admit other outcomes.
 export function accountsForOperation(u,status,extra,symbols) {
+  if (extra.calls?.some(c=>u.evidence.dispatchInvalidated?.includes(c.to))) return false
   if (extra.calls?.some(c=>!executionMatches(symbols.get(c.to),u.evidence.flow))) return false
   // A whole-function edge would confirm *all* of the branches, including
   // independent shutdown operations. The active graph has no guarded calls.
@@ -46,7 +47,8 @@ export function accountsForOperation(u,status,extra,symbols) {
 
 export function checkCompletion(u,status,extra,symbols) {
   ensure(accountsForOperation(u,status,extra,symbols),'INVALID_RESOLUTION',
-    u.id+(u.evidence.dispatchWindows ? ': a conditional dispatch cannot confirm the entire target, leave it partial' :
+    u.id+(u.evidence.dispatchInvalidated ? ': the original dispatch evidence no longer applies' :
+      u.evidence.dispatchWindows ? ': a conditional dispatch cannot confirm the entire target, leave it partial' :
       ': complete the observed operation on a compatible resource or leave the binding partial'))
 }
 

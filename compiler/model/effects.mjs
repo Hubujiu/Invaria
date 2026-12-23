@@ -20,7 +20,7 @@ function operationKey(e) {
 function* alternatives(p,g,u,args,values) {
   const flow = u.evidence.flow
   for (const edge of operationCandidates(p,g,u,args)) {
-    if (!admits(g.branches,values,u.enclosing,edge)) continue
+    if (u.evidence.dispatchInvalidated?.includes(edge.to) || !admits(g.branches,values,u.enclosing,edge)) continue
     yield flow?.activation && edge.kind==='call' && edge.to===flow.targets[0] ?
       {...edge,activation:flow.activation} : edge
   }

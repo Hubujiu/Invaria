@@ -1,5 +1,5 @@
 import {calls, declarations} from './lift.mjs'
-import {importedWrites} from './python-import-writes.mjs'
+import {importedWrites} from '../../../core/import-writes.mjs'
 
 // A connection can use a caller-supplied factory. A known database string
 // alone cannot establish what that object's execute() does.
