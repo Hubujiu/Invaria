@@ -245,8 +245,9 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     const n = unwrap(node)
     if (depth>12 || !ts.isIdentifier(n)) return
     const ref = symbol(n)
-    if (ref?.declarations?.length!==1 || reassigned.has(ref)) return
-    const [decl] = ref.declarations
+    if (reassigned.has(ref)) return
+    const decl = ref?.declarations?.length===1 ? ref.declarations[0] : ast.singleClass(ref)
+    if (!decl) return
     const candidate = constant(decl) && decl.initializer ? unwrap(decl.initializer) : decl
     if (candidate!==decl && ts.isIdentifier(candidate)) return localClass(candidate,depth+1)
     if (unique.has(candidate) && !decorated(candidate) && !(candidate.flags & ts.NodeFlags.Ambient))

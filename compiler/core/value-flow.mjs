@@ -140,7 +140,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
       return false
     })
   }
-  const functionInputs = [], linkedArguments = new WeakSet()
+  const functionInputs = [], linkedArguments = new WeakSet(), conditional = new WeakSet()
   for (const row of inputs) {
     const {kind,from,index} = row
     if (kind==='argument' || kind==='decorate') {
@@ -158,6 +158,16 @@ export function bindValueFlow(facts,language,dependency,observe) {
         const input = {...row,to:destination}
         push(parameters,slot(destination,index),input)
         if (callee) linkedArguments.add(input)
+        else if (row.expressionHash) {
+          // Keep a conditional input only when an independent, unique
+          // invocation identifies this exact declaration and expression.
+          // A default, registration, hint or approval cannot supply it.
+          const matches = uses.get(point(row))
+          const use = matches?.length===1 && matches[0]
+          if (use && use.kind==='invoke' && use.value.declared && !use.alternatives &&
+              use.expressionHash===row.expressionHash && resolve(use.value.symbol,use.value.imported)===declared &&
+              stable(use.guards ?? [])===stable(row.guards ?? [])) conditional.add(input)
+        }
       }
       const target = resolve(row.value.symbol,row.value.imported)
       // Handing over a function value does not imply that it will be
@@ -222,10 +232,8 @@ export function bindValueFlow(facts,language,dependency,observe) {
     const queue = [value,...(alternatives ?? [])], receivers = new Set()
     const visited = new Set(queue.map(v=>stable(v))), targets = new Set(), origins = new Set(), steps = [], evidence = []
     let truncated = false, declared = false, delayed = false, awaited = false
-    // Only an unbroken chain of actual argument transfers can refine a
-    // particular invocation. Each parameter must retain its incoming value.
-    // An input can be a declared receiver candidate, but the call passing it
-    // must be independently linked. Never promote a candidate to a fact.
+    // Each parameter must retain its incoming value. Conditional inputs
+    // apply only on the matching hypothetical dispatch, never a static edge.
     let parameter = !!value.stable && !consumption && !alternatives
     // A replacement is evidence against this transfer, not an implementation
     // to invoke. Retain even an empty result so subsequent edits to the
@@ -329,9 +337,9 @@ export function bindValueFlow(facts,language,dependency,observe) {
         if (row.declared) declared = true
         if (overridden(row.guards) || overridden(row.sourceGuards)) { origins.add(from); continue }
         const source = resolve(sourceId(value),value.imported)
-        if (parameter && (!linkedArguments.has(row) || !current.stable || !source ||
+        if (parameter && (!linkedArguments.has(row) && !conditional.has(row) || !current.stable || !source ||
             !value.symbol && !(value.stable && value.owner===from))) parameter = false
-        evidence.push([identity(row),source])
+        evidence.push([identity(row),source,...(conditional.has(row) ? ['conditional'] : [])])
         // Once a path is derived from a directory, forwarding it through
         // more slots cannot designate one exact file at the root.
         let next = observed && current.resourceKind ?
@@ -350,6 +358,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
         }
         origins.add(from)
         if (steps.length<64) steps.push({...siteOf(row),kind,from,...(to && {to}),
+          ...(parameter && conditional.has(row) && {conditional:true}),
           ...(parameter && value.owner && {sourceIndex:value.index}),
           ...(parameter && current.index!==index && {formalIndex:current.index}),
           ...(parameter && value.resourceKind && {resourceKind:value.resourceKind}),
@@ -380,6 +389,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
     if (parameter && !result.truncated && steps.length && ids.length)
       result.parameter = {owner:value.owner,index:value.index,...(value.resourceKind && {resourceKind:value.resourceKind})}
     else for (const step of steps) {
+      delete step.conditional
       delete step.sourceIndex
       delete step.formalIndex
       delete step.resourceKind

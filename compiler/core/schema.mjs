@@ -56,16 +56,16 @@ const transfer = choice('argument','default','store','result','invoke','receiver
 const transferFields = {...point,from:string,kind:transfer,to:string,index:{anyOf:[slot,string]},declared:boolean}
 const valueOperation = object({kind:choice('read','write'),method:string,certainty:choice('direct','open'),
   expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,resourceKind},['kind','method','certainty'])
-const memberGuard = object({owner:string,imported:{const:true},
+const memberGuard = object({owner:string,imported:{const:true},operator:string,protocol:string,
   members:{...list(string),minItems:1,maxItems:16,uniqueItems:true}},['owner','members'])
 const guardsOfMember = {...list(memberGuard),minItems:1,maxItems:16,uniqueItems:true}
 const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,method:string,
-  guards:guardsOfMember,sourceGuards:guardsOfMember,
+  guards:guardsOfMember,sourceGuards:guardsOfMember,shadow:{const:true},operator:string,
   alternatives:{...list(flowValue),minItems:1,maxItems:15,uniqueItems:true},
   expression:{type:'string',maxLength:360},scopeDigest:sha,
   imported:boolean,direct:{const:true},expressionHash:sha,operation:valueOperation},
   ['file','line','column','from','kind','value'])
-const flowStep = object({...transferFields,source:string,sourceIndex:transferFields.index,formalIndex:transferFields.index,
+const flowStep = object({...transferFields,source:string,sourceIndex:transferFields.index,formalIndex:transferFields.index,conditional:{const:true},
   resourceKind,pathOnly:{const:true},selected:boolean,channel},['file','line','column','from','kind'])
 const flow = object({
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,

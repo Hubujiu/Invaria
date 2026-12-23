@@ -58,10 +58,10 @@ export function replacements(ts,ast,{declarations,location,shape,flow,fields,def
     return source.fileName+'#<module>'
   }
   const seen = new Set()
-  function record(node,value,method) {
+  function record(node,value,method,operator) {
     if (!value) return
     const from = enclosing(node)
-    const row = {...location(node),from,kind:'replace',value,...(method && {key:method})}
+    const row = {...location(node),from,kind:'replace',value,...(method && {key:method}),...(operator && {operator})}
     const id = JSON.stringify(row)
     if (!seen.has(id)) { seen.add(id); flow.rows.push(row) }
   }
@@ -72,9 +72,18 @@ export function replacements(ts,ast,{declarations,location,shape,flow,fields,def
     if (ref.targetFile && ref.target && !ref.dynamic && ref.chain.length===1 && ref.chain[0].name==='prototype')
       return record(site,{symbol:ref.target,imported:true},
         typeof key==='string' && key.trim() && key!=='__proto__' ? key : undefined)
-    if (key!==undefined && key!=='__proto__' && !effects.has(key) && !array.has(key)) return
+    if (ref.targetFile && ref.target && !ref.dynamic && ref.chain.length===2 &&
+        ref.chain[0].name==='prototype' && !('args' in ref.chain[1])) {
+      const method = ref.chain[1].name
+      for (const operator of ['call','apply']) if (key===operator || key===undefined || key==='__proto__')
+        record(site,{symbol:ref.target,imported:true},typeof method==='string' && method.trim() ? method : undefined,operator)
+    }
     const chain = ref.chain.map(e=>e.name)
     if (!ref.local && !ref.module && ref.root!=='globalThis') chain.unshift(ref.root)
+    if (!ref.local && !ref.module && chain.length===2 && chain[0]==='Function' && chain[1]==='prototype' &&
+        (key===undefined || ['__proto__','call','apply'].includes(key)))
+      return record(site,{protocol:'Function'},key==='__proto__' ? undefined : key)
+    if (key!==undefined && key!=='__proto__' && !effects.has(key) && !array.has(key)) return
     if (!ref.local && !ref.module && chain.length===2 && chain[1]==='prototype' && builtins.has(chain[0]))
       return record(site,{protocol:chain[0]},key==='__proto__' ? undefined : key)
     const target = fields?.reference(node) ?? flow.value(node)

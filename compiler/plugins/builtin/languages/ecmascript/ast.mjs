@@ -137,5 +137,26 @@ export function syntax(ts,checker,source) {
     fn(n)
     ts.forEachChild(n,child => { walk(child,fn) })
   }
-  return { unwrap,outer,symbol,member,constant,fn,literal,walk,reassigned,globals,mutations,write }
+  // The JS checker counts static property assignments as additional
+  // declarations of a class. They do not rebind the constructor. Recognize
+  // only named writes with a demonstrably distinct prototype surface.
+  function singleClass(ref) {
+    const decl = ref?.valueDeclaration
+    if (!decl || !ts.isClassDeclaration(decl) || reassigned.has(ref) || !ref.declarations?.includes(decl)) return
+    for (const site of ref.declarations) {
+      if (site===decl) continue
+      if (!ts.isIdentifier(site)) return
+      const p = site.parent
+      let name
+      if (member(p) && p.expression===site && ts.isAssignmentTarget(outer(p)))
+        name = ts.isPropertyAccessExpression(p) ? p.name.text : literal(p.argumentExpression)
+      else if (ts.isCallExpression(p) && p.arguments[0]===site && ts.isPropertyAccessExpression(p.expression) &&
+          p.expression.name.text==='defineProperty' && ts.isIdentifier(p.expression.expression) &&
+          p.expression.expression.text==='Object' && !symbol(p.expression.expression)?.declarations?.length &&
+          !globals.has('Object')) name = literal(p.arguments[1])
+      if (typeof name!=='string' || name==='prototype' || name==='__proto__') return
+    }
+    return decl
+  }
+  return { unwrap,outer,symbol,member,constant,fn,literal,walk,reassigned,globals,mutations,write,singleClass }
 }

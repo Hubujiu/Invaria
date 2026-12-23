@@ -1,13 +1,21 @@
-import { callSite } from './branches.mjs'
+import { callSite, branchSite } from './branches.mjs'
 import { pending } from './projection.mjs'
 
 // A global union is useful at a helper's entry. On a particular path,
-// carry actual arguments only across a uniquely linked call.
+// keep static links separate from precisely identified hypothetical calls.
 // The transfer proof is emitted by the host, never an approval or a hint.
 export const parameterKey = (owner,index)=>JSON.stringify([owner,index])
 
 export function argumentIndex(p,g) {
   const index = new Map(), captures = new Map()
+  const dispatch = new Map()
+  for (const u of p.uncertainties) {
+    const flow = u.evidence.flow
+    if (u.layer!=='language' || u.kind==='conditional-inactive' || u.subject.kind!=='call' ||
+        !flow?.declared || flow.role!=='invoke' || flow.consumption || flow.truncated || flow.targets.length!==1) continue
+    const at = callSite({...u.site,from:u.enclosing,to:flow.targets[0]})
+    dispatch.set(at,dispatch.has(at) ? null : u.id)
+  }
   for (const u of p.uncertainties) {
     const flow = u.evidence.flow
     if (!flow?.parameter || flow.truncated || !pending(u)) continue
@@ -20,7 +28,10 @@ export function argumentIndex(p,g) {
       captures.get(inner.id).set(parameterKey(owner.id,flow.parameter.index),owner.id)
     }
     for (const step of flow.steps) {
-      const at = callSite(step)
+      const keyOfCall = callSite(step)
+      const id = step.conditional && dispatch.get(keyOfCall)
+      if (step.conditional && !id) continue
+      const at = id ? branchSite({...step,uncertaintyId:id}) : keyOfCall
       if (!index.has(at)) index.set(at,new Map())
       const slots = index.get(at), key = parameterKey(step.to,step.formalIndex ?? step.index)
       if (!slots.has(key)) slots.set(key,new Map())
@@ -31,9 +42,9 @@ export function argumentIndex(p,g) {
 }
 
 export function transfer({index,captures},edge,caller) {
-  if (edge.uncertaintyId || !index.size) return
-  const slots = index.get(callSite(edge))
-  const lexical = caller && captures.get(edge.to)
+  if (!index.size || edge.uncertaintyId && edge.provenance!=='candidate') return
+  const slots = index.get(branchSite(edge))
+  const lexical = !edge.uncertaintyId && caller && captures.get(edge.to)
   if (!slots && !lexical) return
   const args = new Map()
   if (lexical) for (const [key,owner] of lexical)

@@ -191,6 +191,10 @@ export function normalize(plugin, raw, index, symbols, variant) {
     const consumes = step.kind==='invoke' && (step.channel==='iterator' || step.channel==='await')
     invalid(!step.direct || step.kind==='invoke' && step.channel!=='iterator',id + ': invalid immediate await')
     const replaces = step.kind==='replace'
+    if (step.shadow || step.operator)
+      invalid(replaces && !(step.shadow && step.operator) && step.value.symbol &&
+        (step.value.imported || symbols.get(step.value.symbol)?.kind==='type'),
+        id + ': expected a type-member replacement')
     invalid((!step.to || indexed || step.kind==='store') &&
       (step.kind==='store' || !step.requiresMethod && (consumes || !step.channel &&
         (step.key===undefined || replaces && typeof step.key==='string' && !!step.key.trim()))),
@@ -231,6 +235,14 @@ export function normalize(plugin, raw, index, symbols, variant) {
     for (const list of [step.guards,step.sourceGuards]) if (list) {
       for (const guard of list) {
         const type = symbols.get(guard.owner)
+        if (guard.protocol) {
+          invalid(!guard.operator && !guard.imported && type?.file===step.file && type.kind==='function' &&
+            (step.kind==='invoke' && step.value.symbol===guard.owner ||
+              step.kind==='argument' && step.to===guard.owner),id + ': expected the callable protocol owner')
+          continue
+        }
+        if (guard.operator) invalid(step.kind==='invoke' || step.kind==='argument',
+          id + ': expected an explicit method invocation')
         invalid(guard.imported ? guard.owner.includes('#') && !guard.owner.startsWith(step.file+'#') :
           type?.file===step.file && type.kind==='type',id + ': invalid guard owner '+guard.owner)
       }

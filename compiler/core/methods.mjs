@@ -6,9 +6,14 @@ const key = (name,method)=>JSON.stringify([name,method])
 // them. Index explicit type-member writes only after export resolution.
 // This is separate from instance operations on a particular collection.
 export function memberReplacements(rows,symbols,resolve) {
-  const writes = new Map()
-  for (const {row} of [...rows].sort((a,b)=>bySite(a.row,b.row))) {
+  const writes = new Map(), protocols = new Map()
+  for (const {row,plugin} of [...rows].sort((a,b)=>bySite(a.row,b.row))) {
     const {symbol,imported} = row.value
+    if (row.value.protocol) {
+      const entry = key(plugin,row.value.protocol)
+      if (!protocols.has(entry)) protocols.set(entry,[])
+      protocols.get(entry).push(row)
+    }
     if (!symbol) continue
     const owner = resolve(symbol,imported)
     if (symbols.get(owner)?.kind!=='type') continue
@@ -19,9 +24,19 @@ export function memberReplacements(rows,symbols,resolve) {
   return function* conflicts(guards) {
     for (const guard of guards) {
       const owner = resolve(guard.owner,guard.imported)
+      if (guard.protocol) {
+        for (const row of protocols.get(key(symbols.get(owner)?.plugin,guard.protocol)) ?? [])
+          if (!row.key || guard.members.includes(row.key)) yield {owner,row}
+        continue
+      }
       if (symbols.get(owner)?.kind!=='type') { yield {owner:guard.owner}; continue }
       for (const name of [undefined,...guard.members])
-        for (const row of writes.get(key(owner,name)) ?? []) yield {owner,row}
+        for (const row of writes.get(key(owner,name)) ?? []) {
+          // An explicit method call bypasses own properties on the
+          // receiver. Conversely, replacing f.call never replaces f itself.
+          if (row.shadow && guard.operator || row.operator && row.operator!==guard.operator) continue
+          yield {owner,row}
+        }
     }
   }
 }

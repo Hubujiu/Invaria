@@ -164,7 +164,7 @@ function analyze(file,{ts,program,checker},paths,options) {
     // actual export. Keep this dispatch table separate from ordinary
     // properties (including same-named static methods) and Map entries.
     if (d && ts.isClassDeclaration(d) && d.parent===sf && d.name && !declarations.has(d) &&
-        s.declarations?.length===1 && !reassigned.has(s)) {
+        ast.singleClass(s)===d) {
       const name = d.name.text, id = file+'#'+name
       const methods = fields?.methods(d)
       // A class without methods can still provide a base constructor.
@@ -177,7 +177,7 @@ function analyze(file,{ts,program,checker},paths,options) {
         for (const shadow of fields.shadows.get(d) ?? []) {
           const key = shadow==null ? undefined : String(shadow)
           if (key?.startsWith('private:')) continue
-          dispatch.push({...location(d),from:module,kind:'replace',value:{symbol:id},
+          dispatch.push({...location(d),from:module,kind:'replace',value:{symbol:id},shadow:true,
             ...(key?.trim() && {key})})
         }
         for (const [key,m] of methods) {
@@ -270,6 +270,8 @@ function analyze(file,{ts,program,checker},paths,options) {
     // A path operation or deferred execution already owns this boundary.
     // Keep its anchor and callback arguments without another unknown call.
     if (observed) boundary = undefined
+    else if (flow.explicitCalls.has(n))
+      flag(n,'dynamic-dispatch',from,'Explicit receiver may invoke a declared method',{subject:indirect})
     else if (immediate) edge(n,from,immediate,'call')
     else if (reflection) flag(n,'reflection',from,'Reflective target requires review',{subject})
     else if (data.dynamic && !nested) {

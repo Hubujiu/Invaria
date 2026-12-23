@@ -2,13 +2,14 @@ import { hash } from '../../../../core/util.mjs'
 import { containerOperation, receiverMethod } from './collections.mjs'
 import { projectedArguments } from './projections.mjs'
 import { returning } from './return-guards.mjs'
+import { prototypeCalls } from './prototype-calls.mjs'
 
 // Emit value origins using the same lexical bindings as calls. Looking up
 // a member is distinct from invoking its receiver. Only the linker knows
 // whether an imported name and its actual provider coincide.
 export function transfers(ts,ast,{shape,declarations,location,resolve,staticOperation,fields,files,captures,branches}) {
   const {unwrap,outer,member,symbol,constant,literal,fn,write,reassigned} = ast
-  const rows = [], boundaries = new WeakSet()
+  const rows = [], boundaries = new WeakSet(), explicitCalls = new WeakSet()
   const states = new Set([...declarations.values()].filter(d=>d.kind==='state').map(d=>d.id))
   const collection = node=>fields?.collection(node) ?? captures?.collection(node)
   function operationAt(call) {
@@ -17,6 +18,7 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
   // TypeScript's leading this parameter has no runtime argument slot.
   const parameters = owner=>ts.getThisParameter(owner) ? owner.parameters.slice(1) : owner.parameters
   const projections = projectedArguments(ts,ast,{declarations,fields,parameters,emit})
+  const prototypeCall = prototypeCalls(ts,ast,{fields,declarations})
   function emit(node,from,kind,value,extra={}) {
     if (value) rows.push({...location(node),from,kind,value,...extra,
       ...(!extra.operation && ['invoke','receiver'].includes(kind) && {expressionHash:hash(node.getText().slice(0,360))})})
@@ -313,15 +315,20 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
         emit(n,from,'argument',value(arg),{index})
       }
     } else if (ts.isCallExpression(n)) {
-      const callee = unwrap(n.expression), target = value(callee)
+      const callee = unwrap(n.expression), explicit = !candidate && prototypeCall(n)
+      const target = explicit ? {symbol:explicit.to,declared:true} : value(callee)
       const operation = operationAt(n)
       const invocation = !candidate && target && (!target.symbol || target.declared) && (!operation || target.imported)
       if (invocation) {
-        emit(n,from,'invoke',target)
+        emit(n,from,'invoke',target,explicit?.guards && {guards:explicit.guards})
         fields?.invoked.add(n)
         if (target.declared) {
           boundaries.add(n)
-          branches.invocation(n,from,target.symbol)
+          if (explicit) {
+            explicitCalls.add(n)
+            branches.call(n,from,target.symbol,false,explicit.args)
+          }
+          else branches.invocation(n,from,target.symbol)
         }
       }
       // A chained lookup and the operation on its result have separate
@@ -348,10 +355,11 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
           for (const arg of n.arguments) store(n,from,destination,{},arg,'property',operation.method)
         }
       }
-      for (const [index,arg] of n.arguments.entries()) {
+      for (const [index,arg] of (explicit?.args ?? n.arguments).entries()) {
         if (ts.isSpreadElement(arg)) break
         const destination = target?.symbol ? {to:target.symbol,...(target.imported && {imported:true}),
-          ...(target.declared && {declared:true})} : {}
+          ...(target.declared && {declared:true}),...(explicit?.guards && {guards:explicit.guards}),
+          ...(explicit && {expressionHash:hash(n.getText().slice(0,360))})} : {}
         if (!projections.argument(n,arg,from,index,destination))
           emit(n,from,'argument',payload(arg),{index,...destination})
       }
@@ -363,5 +371,5 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
       })
     }
   }
-  return {visit,rows,value,boundaries,finish:projections.finish}
+  return {visit,rows,value,boundaries,explicitCalls,finish:projections.finish}
 }
