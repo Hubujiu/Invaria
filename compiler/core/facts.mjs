@@ -107,10 +107,11 @@ export function normalize(plugin, raw, index, symbols, variant) {
       // Never trust a cached framework's copy of an enclosing fingerprint.
       delete row.astDigest
       delete row.dependencyDigest
-      if (row.evidence.symbolHints || row.evidence.flow) {
+      if (row.evidence.symbolHints || row.evidence.flow || row.evidence.argumentSite) {
         row.evidence = {...row.evidence}
         delete row.evidence.symbolHints
         delete row.evidence.flow
+        delete row.evidence.argumentSite
       }
       validate(Uncertainty,row,id,'PLUGIN_CONTRACT')
       for (const loc of [...row.evidence.candidates,row.evidence.origin,row.evidence.spelling]) if (loc) index.check(loc)
@@ -119,6 +120,18 @@ export function normalize(plugin, raw, index, symbols, variant) {
   }
   if (Array.isArray(data.parseErrors)) data.parseErrors = data.parseErrors.map(e => ({...e,plugin:id}))
   validate(types[layer],data,id,'PLUGIN_CONTRACT')
+  for (const symbol of [...(data.symbols ?? []),...(data.resources ?? [])]) {
+    invalid(!Object.hasOwn(symbol,'location'),id + ': only the host can derive a resource location')
+    invalid(!symbol.slot || symbol.kind==='state',id + ': a member slot must be a state')
+  }
+  const checkArgument = (step,argumentSite)=>{
+    if (!argumentSite) return
+    index.check(argumentSite)
+    invalid(argumentSite.file===step.file && argumentSite.line>=step.line &&
+      (argumentSite.end ?? argumentSite.line)<=(step.end ?? step.line) &&
+      (argumentSite.line>step.line || argumentSite.column>=step.column),id + ': argument outside operation')
+  }
+  for (const access of data.accesses ?? []) checkArgument(access,access.argumentSite)
   for (const step of data.syntax?.flow ?? []) {
     index.check(step)
     const owner = symbols.get(step.from)
@@ -136,13 +149,19 @@ export function normalize(plugin, raw, index, symbols, variant) {
       const source = symbols.get(step.value.owner)
       invalid(source?.kind==='function' && source.file===step.file,id + ': unknown parameter owner')
     }
+    invalid(!step.value.literal || step.operation?.resourceKind && step.operation.certainty==='open',
+      id + ': a literal is only an observation about an unnamed resource')
+    invalid(!step.method || step.kind==='receiver' && !step.operation,id + ': invalid receiver method')
     if (!step.operation) continue
     invalid(step.kind==='receiver',id + ': value operation requires a receiver')
-    const {kind,method,certainty} = step.operation
+    const {kind,method,certainty,argumentSite,resourceKind} = step.operation
+    checkArgument(step,argumentSite)
     if (certainty==='direct') {
-      invalid(step.value.symbol && !step.value.imported,id + ': direct access needs a bound symbol')
+      invalid(step.value.symbol && !step.value.imported && !resourceKind && !step.value.resourceKind,
+        id + ': direct access needs a bound symbol')
       data.accesses ??= []
-      data.accesses.push({...siteOf(step),from:step.from,binding:step.value.symbol,kind,method})
+      data.accesses.push({...siteOf(step),from:step.from,binding:step.value.symbol,kind,method,
+        ...(argumentSite && {argumentSite})})
     } else {
       // An indirect operation may only acquire a concrete receiver after
       // linking. Save the local scope hash, never a cached target or verdict.
@@ -221,6 +240,10 @@ export function validateFacts(facts) {
 // resolved identity and its provider separate from the source AST hash.
 // Do not invalidate unrelated decisions that predate these optional facts.
 export function resourceEvidence(s,symbols) {
+  if (s?.location) {
+    const via = symbols.get(s.location.via)
+    return ['location',s.location,via?.astDigest,via?.slot]
+  }
   if (s?.operations) return ['operations',s.protocol,s.operations,s.slot]
   if (s?.slot) return ['slot',s.slot]
   if (!s?.fileFields && !s?.storageClass && !s?.storageType && !s?.storageConfig) return []
@@ -253,6 +276,7 @@ export function evidenceDigest(u, supplemental, symbols, structural=!!u.astDiges
   // include the macro tokens and expanded cursor tree independently of line.
   const location = site => structural && u.evidence.expansionDigest ? [site?.file,u.evidence.expansionDigest] : site
   return digest([u.subject,structural ? reason : u.reason,location(u.evidence.origin),location(u.evidence.spelling),
+    ...(!structural && u.evidence.argumentSite ? ['argument',u.evidence.argumentSite] : []),
     u.evidence.setDigest,u.evidence.candidateSetClosed,
     ...(u.evidence.missingLinkKey ? ['missing-link',u.evidence.missingLinkKey] : []),
     u.evidence.candidates.map(c => c.symbolId ? describe(c.symbolId) : [c.file,c.name,c.line,c.column]),
@@ -310,7 +334,7 @@ function syntaxLocations(ir) {
     const owner = row.enclosing ?? row.from ?? site.file+'#<module>'
     if (!scopes.has(owner)) scopes.set(owner,new Map())
     const sites = scopes.get(owner)
-    for (const point of [site,row.memberSite]) if (point) {
+    for (const point of [site,row.memberSite,row.operation?.argumentSite]) if (point) {
       const key = point.line+':'+point.column
       if (!sites.has(key)) sites.set(key,sites.size)
     }
@@ -378,14 +402,15 @@ function bindSyntax(facts,language) {
   }
   const dependency = dependencyDigests(facts,file=>syntax(file)?.dependencies)
   bindValueFlow(facts,language,dependency,(step,plugin,flow)=>{
-    const {kind,method,scopeDigest,expression} = step.operation
+    const {kind,method,scopeDigest,expression,argumentSite} = step.operation
     const subject = {kind:'access',effectBound:'may-'+kind,
       ...(step.value.owner && {parameter:true}),
-      ...(step.value.symbol && !step.value.imported && {targetSymbol:step.value.symbol})}
+      ...(step.value.symbol && !step.value.imported && flow.targets.length===1 && {targetSymbol:flow.targets[0]})}
     const code = 'VALUE_'+kind.toUpperCase()
     const row = issue('mutable-alias',step,'Unconfirmed '+kind+' through '+method,{subject,code,expression})
     const id = 'unc_'+digest([facts.variant,plugin,row.enclosing,row.kind,code]).slice(0,16)
-    const u = {...row,id,plugin,layer:'language',codeDigest:scopeDigest,evidence:{...row.evidence,flow}}
+    const u = {...row,id,plugin,layer:'language',codeDigest:scopeDigest,evidence:{...row.evidence,flow,
+      ...(argumentSite && {argumentSite})}}
     validate(Uncertainty,u,plugin,'PLUGIN_CONTRACT')
     facts.uncertainties.push(u)
   })
@@ -398,7 +423,9 @@ function bindSyntax(facts,language) {
       const ordinal = locations.get(file).get(key)?.get(line+':'+column)
       // External plugins can report arbitrary physical sites. If the parser
       // supplied no matching anchor, retain exact text and position checks.
-      u.astDigest = digest([tree.scopes[key],ordinal ?? [u.codeDigest,line,column]])
+      const argument = u.evidence.argumentSite
+      const arg = argument && locations.get(file).get(key)?.get(argument.line+':'+argument.column)
+      u.astDigest = digest([tree.scopes[key],ordinal ?? [u.codeDigest,line,column],...(argument?[arg ?? argument]:[])])
     }
     const via = u.subject.viaModule, extra = []
     const caller = dependency(key,u.site.file)
@@ -422,8 +449,8 @@ function bindSyntax(facts,language) {
 export function sealFacts(facts,language) {
   // The snapshot-wide binding pass enriches resource rows after the
   // per-file framework contract. Check its output before hashing it.
-  for (const row of facts.resources) validate(Resource,row,'resource','PLUGIN_CONTRACT')
   bindSyntax(facts,language)
+  for (const row of facts.resources) validate(Resource,row,'resource','PLUGIN_CONTRACT')
   // Resolve syntactic alternatives against the complete snapshot. These are
   // review hints only and never become edges through candidate selection.
   const exported = new Map()

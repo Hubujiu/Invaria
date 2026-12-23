@@ -280,6 +280,38 @@
                 "declared": {
                   "type": "boolean"
                 },
+                "effects": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "read",
+                          "write"
+                        ]
+                      },
+                      "target": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "method": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "target",
+                      "method"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 128
+                },
                 "targets": {
                   "type": "array",
                   "items": {
@@ -372,7 +404,8 @@
                         "type": "string",
                         "enum": [
                           "entry",
-                          "property"
+                          "property",
+                          "iterator"
                         ]
                       }
                     },
@@ -402,6 +435,34 @@
               "type": "string",
               "minLength": 1,
               "pattern": "\\S"
+            },
+            "argumentSite": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "column": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "file",
+                "line",
+                "column"
+              ],
+              "additionalProperties": true
             },
             "symbolHints": {
               "type": "array",
@@ -1235,6 +1296,34 @@
                   "read",
                   "write"
                 ]
+              },
+              "argumentSite": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "file",
+                  "line",
+                  "column"
+                ],
+                "additionalProperties": true
               }
             },
             "required": [
@@ -1544,6 +1633,38 @@
                       "declared": {
                         "type": "boolean"
                       },
+                      "effects": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "read",
+                                "write"
+                              ]
+                            },
+                            "target": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "method": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "target",
+                            "method"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 128
+                      },
                       "targets": {
                         "type": "array",
                         "items": {
@@ -1636,7 +1757,8 @@
                               "type": "string",
                               "enum": [
                                 "entry",
-                                "property"
+                                "property",
+                                "iterator"
                               ]
                             }
                           },
@@ -1666,6 +1788,34 @@
                     "type": "string",
                     "minLength": 1,
                     "pattern": "\\S"
+                  },
+                  "argumentSite": {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "column": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "end": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "file",
+                      "line",
+                      "column"
+                    ],
+                    "additionalProperties": true
                   },
                   "symbolHints": {
                     "type": "array",
@@ -2178,6 +2328,28 @@
                   "pattern": "\\S"
                 },
                 "uniqueItems": true
+              },
+              "location": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "file",
+                      "directory"
+                    ]
+                  },
+                  "via": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "via"
+                ],
+                "additionalProperties": false
               },
               "fileFields": {
                 "type": "array",
@@ -2715,6 +2887,18 @@
                       {
                         "type": "object",
                         "properties": {
+                          "literal": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "literal"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
                           "symbol": {
                             "type": "string",
                             "minLength": 1,
@@ -2725,6 +2909,13 @@
                           },
                           "declared": {
                             "type": "boolean"
+                          },
+                          "resourceKind": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "directory"
+                            ]
                           }
                         },
                         "required": [
@@ -2757,6 +2948,13 @@
                             "type": "string",
                             "minLength": 1,
                             "pattern": "\\S"
+                          },
+                          "resourceKind": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "directory"
+                            ]
                           }
                         },
                         "required": [
@@ -2790,13 +2988,21 @@
                             "type": "string",
                             "enum": [
                               "entry",
-                              "property"
+                              "property",
+                              "iterator"
                             ]
                           },
                           "requiresMethod": {
                             "type": "string",
                             "minLength": 1,
                             "pattern": "\\S"
+                          },
+                          "resourceKind": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "directory"
+                            ]
                           }
                         },
                         "required": [
@@ -2814,6 +3020,13 @@
                           },
                           "imported": {
                             "type": "boolean"
+                          },
+                          "resourceKind": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "directory"
+                            ]
                           }
                         },
                         "required": [
@@ -2837,10 +3050,16 @@
                     "type": "string",
                     "enum": [
                       "entry",
-                      "property"
+                      "property",
+                      "iterator"
                     ]
                   },
                   "requiresMethod": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "method": {
                     "type": "string",
                     "minLength": 1,
                     "pattern": "\\S"
@@ -2881,6 +3100,41 @@
                       "scopeDigest": {
                         "type": "string",
                         "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "argumentSite": {
+                        "type": "object",
+                        "properties": {
+                          "file": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "\\S"
+                          },
+                          "line": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "column": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "end": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        },
+                        "required": [
+                          "file",
+                          "line",
+                          "column"
+                        ],
+                        "additionalProperties": true
+                      },
+                      "resourceKind": {
+                        "type": "string",
+                        "enum": [
+                          "file",
+                          "directory"
+                        ]
                       }
                     },
                     "required": [
@@ -2999,6 +3253,34 @@
                   "read",
                   "write"
                 ]
+              },
+              "argumentSite": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "file",
+                  "line",
+                  "column"
+                ],
+                "additionalProperties": true
               }
             },
             "required": [
@@ -3308,6 +3590,38 @@
                       "declared": {
                         "type": "boolean"
                       },
+                      "effects": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "read",
+                                "write"
+                              ]
+                            },
+                            "target": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "method": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "target",
+                            "method"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 128
+                      },
                       "targets": {
                         "type": "array",
                         "items": {
@@ -3400,7 +3714,8 @@
                               "type": "string",
                               "enum": [
                                 "entry",
-                                "property"
+                                "property",
+                                "iterator"
                               ]
                             }
                           },
@@ -3430,6 +3745,34 @@
                     "type": "string",
                     "minLength": 1,
                     "pattern": "\\S"
+                  },
+                  "argumentSite": {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "column": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "end": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "file",
+                      "line",
+                      "column"
+                    ],
+                    "additionalProperties": true
                   },
                   "symbolHints": {
                     "type": "array",
@@ -3848,6 +4191,28 @@
                 "minLength": 1,
                 "pattern": "\\S"
               },
+              "location": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "file",
+                      "directory"
+                    ]
+                  },
+                  "via": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "via"
+                ],
+                "additionalProperties": false
+              },
               "fileFields": {
                 "type": "array",
                 "items": {
@@ -4228,6 +4593,34 @@
                   "read",
                   "write"
                 ]
+              },
+              "argumentSite": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "file",
+                  "line",
+                  "column"
+                ],
+                "additionalProperties": true
               }
             },
             "required": [
@@ -4537,6 +4930,38 @@
                       "declared": {
                         "type": "boolean"
                       },
+                      "effects": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "read",
+                                "write"
+                              ]
+                            },
+                            "target": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "method": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "target",
+                            "method"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 128
+                      },
                       "targets": {
                         "type": "array",
                         "items": {
@@ -4629,7 +5054,8 @@
                               "type": "string",
                               "enum": [
                                 "entry",
-                                "property"
+                                "property",
+                                "iterator"
                               ]
                             }
                           },
@@ -4659,6 +5085,34 @@
                     "type": "string",
                     "minLength": 1,
                     "pattern": "\\S"
+                  },
+                  "argumentSite": {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "column": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "end": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "file",
+                      "line",
+                      "column"
+                    ],
+                    "additionalProperties": true
                   },
                   "symbolHints": {
                     "type": "array",
@@ -5918,6 +6372,38 @@
                       "declared": {
                         "type": "boolean"
                       },
+                      "effects": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "read",
+                                "write"
+                              ]
+                            },
+                            "target": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "method": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "target",
+                            "method"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 128
+                      },
                       "targets": {
                         "type": "array",
                         "items": {
@@ -6010,7 +6496,8 @@
                               "type": "string",
                               "enum": [
                                 "entry",
-                                "property"
+                                "property",
+                                "iterator"
                               ]
                             }
                           },
@@ -6040,6 +6527,34 @@
                     "type": "string",
                     "minLength": 1,
                     "pattern": "\\S"
+                  },
+                  "argumentSite": {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "column": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "end": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "file",
+                      "line",
+                      "column"
+                    ],
+                    "additionalProperties": true
                   },
                   "symbolHints": {
                     "type": "array",
@@ -6326,6 +6841,34 @@
                   "read",
                   "write"
                 ]
+              },
+              "argumentSite": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "file",
+                  "line",
+                  "column"
+                ],
+                "additionalProperties": true
               }
             },
             "required": [
@@ -6799,6 +7342,38 @@
                       "declared": {
                         "type": "boolean"
                       },
+                      "effects": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "read",
+                                "write"
+                              ]
+                            },
+                            "target": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "method": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "target",
+                            "method"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 128
+                      },
                       "targets": {
                         "type": "array",
                         "items": {
@@ -6891,7 +7466,8 @@
                               "type": "string",
                               "enum": [
                                 "entry",
-                                "property"
+                                "property",
+                                "iterator"
                               ]
                             }
                           },
@@ -6921,6 +7497,34 @@
                     "type": "string",
                     "minLength": 1,
                     "pattern": "\\S"
+                  },
+                  "argumentSite": {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "column": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "end": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "file",
+                      "line",
+                      "column"
+                    ],
+                    "additionalProperties": true
                   },
                   "symbolHints": {
                     "type": "array",

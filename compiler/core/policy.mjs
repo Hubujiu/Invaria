@@ -36,7 +36,8 @@ export function validatePolicy(input) {
   const known = ref => typeof ref === 'string' && Object.hasOwn(modules,ref)
   const bindings = new Set()
   for (const [name, e] of Object.entries(entities)) {
-    check(id.test(name) && keys(e,['owner','binding','public']) && known(e.owner) && text(e.binding) &&
+    check(id.test(name) && keys(e,['owner','binding','public','bindingMode']) && known(e.owner) && text(e.binding) &&
+      (e.bindingMode===undefined || e.bindingMode==='location' || e.bindingMode==='export') &&
       /^[^#]+#[^#]+$/.test(e.binding) && !bindings.has(e.binding) && distinct(e.public) && e.public.length &&
       e.public.every(text),'Invalid entity ' + name)
     bindings.add(e.binding)

@@ -1,4 +1,4 @@
-import { bySite, compare, digest, group, hash, siteOf, stable, unique } from './util.mjs'
+import { bySite, compare, digest, ensure, group, hash, siteOf, stable, unique } from './util.mjs'
 
 // A value graph and a call graph answer different questions. A function
 // arriving in a parameter, a returned value or a registry slot can explain
@@ -13,6 +13,9 @@ const push = (index,key,value)=>{
 }
 const identity = ({file,line,column,end,expressionHash,...record})=>record
 const sourceId = value=>value.symbol ?? value.registry ?? value.result ?? value.owner
+// A path constructed relative to a directory does not identify a single
+// file in that directory. Preserve the weaker identity through all hops.
+const pathKind = (left,right)=>left==='directory' || right==='directory' ? 'directory' : left ?? right
 
 // Run only on per-variant language inputs and already linked *static* calls.
 // All indexes are thrown away after sealing. Changes to a caller, import or
@@ -70,6 +73,22 @@ export function bindValueFlow(facts,language,dependency,observe) {
   if (functionInputs.length) facts.functionInputs = functionInputs.sort(bySite)
   if (!operations.length && (!uses.size || !facts.uncertainties.length)) return
   const files = new Map(facts.files.map(({file,hash})=>[file,hash]))
+  const locations = new Map()
+  function located(s,kind) {
+    // The slot may contain a path. Reading the slot is not the same as
+    // reading a file at that path. Keep their identities distinct without
+    // interpreting strings, touching the filesystem or claiming uniqueness.
+    const id = s.id+'::'+kind
+    if (!locations.has(id)) {
+      ensure(!symbols.has(id) && !Object.hasOwn(facts.exports,id),'PLUGIN_CONTRACT','Conflicting resource location '+id)
+      const item = {...siteOf(s),id,name:s.name+'::'+kind,kind:'resource',plugin:s.plugin,
+        location:{kind,via:s.id},...(s.astDigest && {astDigest:s.astDigest})}
+      locations.set(id,item)
+      facts.resources.push(item)
+      symbols.set(id,item)
+    }
+    return id
+  }
   const signature = id=>{
     const file = id.split('#')[0]
     const sha = language.get(file)?.ir.syntax?.scopes[id] ?? symbols.get(id)?.astDigest ?? files.get(file)
@@ -77,24 +96,29 @@ export function bindValueFlow(facts,language,dependency,observe) {
   }
   let allFiles
   const cached = new Map()
-  function follow(value,role,observed=false) {
+  function follow(value,role,operation,method) {
+    const observed = !!operation, domain = operation?.resourceKind
     // A backwards worklist terminates on cycles and does not enumerate paths.
     // A bounded preview can never confer completeness. If traversal itself
     // overflows, any source change must invalidate a decision about the site.
-    const cacheKey = stable([value,role,observed])
+    const cacheKey = stable([value,role,observed,domain,method])
     if (cached.has(cacheKey)) return cached.get(cacheKey)
     const visited = new Set([stable(value)]), targets = new Set(), origins = new Set(), steps = [], evidence = []
-    const queue = [value]
+    const queue = [value], receivers = new Set()
     let truncated = false, declared = false
     for (const current of queue) {
       const id = resolve(sourceId(current),current.imported)
       if (!id) continue
+      const kind = observed && pathKind(domain,current.resourceKind)
       if (current.symbol) {
         const s = symbols.get(id)
-        if (role==='invoke' ? s?.kind==='function' : ['state','resource'].includes(s?.kind)) {
+        if (role==='invoke' ? s?.kind==='function' : ['state','resource'].includes(s?.kind) || kind && s?.kind==='value') {
           if (current.declared) declared = true
-          if (targets.size>=64 && !targets.has(id)) { truncated = true; break }
-          targets.add(id)
+          const target = kind && s.slot?.kind!=='file' ? located(s,kind) : id
+          if (target!==id) origins.add(id)
+          if (targets.size>=64 && !targets.has(target)) { truncated = true; break }
+          targets.add(target)
+          if (role==='receiver' && method && target===id) receivers.add(target)
         }
         continue
       }
@@ -103,7 +127,14 @@ export function bindValueFlow(facts,language,dependency,observe) {
         matches = parameters.get(slot(id,current.index)) ?? []
         if (current.keyword) matches = matches.concat(parameters.get(slot(id,current.keyword)) ?? [])
       } else if (current.registry) {
-        const table = supported(id,current,'read') && registries.get(slot(id,current.channel))
+        const proven = supported(id,current,'read')
+        const s = symbols.get(id)
+        if (role==='receiver' && !kind && proven && s?.kind==='state' &&
+            (s.slot?.kind==='collection' || s.operations?.length)) {
+          if (targets.size>=64 && !targets.has(id)) { truncated = true; break }
+          targets.add(id)
+        }
+        const table = proven && registries.get(slot(id,current.channel))
         if (table) matches = current.key===undefined ? table.all :
           (table.keys.get(current.key) ?? []).concat(table.keys.get(undefined) ?? [])
       } else matches = results.get(id)
@@ -114,12 +145,16 @@ export function bindValueFlow(facts,language,dependency,observe) {
         if (row.declared) declared = true
         const source = resolve(sourceId(value),value.imported)
         evidence.push([identity(row),source])
-        const key = stable(value)
+        // Once a path is derived from a directory, forwarding it through
+        // more slots cannot designate one exact file at the root.
+        const next = observed && current.resourceKind ?
+          {...value,resourceKind:pathKind(current.resourceKind,value.resourceKind)} : value
+        const key = stable(next)
         if (!visited.has(key)) {
           // Drain previously discovered values even after hitting the bound.
           // Repeated registrations share a value, not a source location.
           if (queue.length>=256) truncated = true
-          else { visited.add(key); queue.push(value) }
+          else { visited.add(key); queue.push(next) }
         }
         origins.add(from)
         if (steps.length<64) steps.push({...siteOf(row),kind,from,...(to && {to}),
@@ -135,12 +170,23 @@ export function bindValueFlow(facts,language,dependency,observe) {
     const ids = unique(targets), providers = unique(origins)
     // The dependency graph can only visit providers included in the stored
     // evidence. An omitted provider may itself import a changed helper.
-    const proof = digest([value,role,evidence,providers.map(signature),ids.map(signature),
+    const proof = digest([value,role,...(domain?[domain]:[]),evidence,providers.map(signature),ids.map(signature),
       truncated || providers.length>128 ? (allFiles ??= digest([...files].sort(([a],[b])=>compare(a,b)))) : null])
     const result = {role,open:true,targets:ids,origins:providers.slice(0,128),digest:proof,steps,
       ...(declared && {declared:true}),
       ...(truncated ? {truncated:true} :
         evidence.length>steps.length || providers.length>128 ? {truncated:true,previewOnly:true} : {})}
+    // A registry contributes its own identity to an update through an
+    // element. Only a value that actually reached the receiver can supply
+    // the method contract. The registry and the element need not share it.
+    const effects = []
+    for (const target of unique(receivers)) for (const op of symbols.get(target)?.operations ?? []) {
+      if (op.method===method) effects.push({kind:op.kind,target,method})
+    }
+    if (effects.length) {
+      result.effects = effects
+      result.digest = digest([proof,effects])
+    }
     cached.set(cacheKey,result)
     return result
   }
@@ -153,11 +199,11 @@ export function bindValueFlow(facts,language,dependency,observe) {
       matches = matches.filter(m=>!m.expressionHash || m.expressionHash===sha)
     }
     if (matches?.length!==1) continue
-    const [{kind,value}] = matches
-    const flow = follow(value,kind)
+    const [{kind,value,method}] = matches
+    const flow = follow(value,kind,undefined,method)
     if (flow) u.evidence.flow = flow
   }
   for (const {row,plugin} of operations) {
-    observe(row,plugin,follow(row.value,'receiver',true))
+    observe(row,plugin,follow(row.value,'receiver',row.operation))
   }
 }

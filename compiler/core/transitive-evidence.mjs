@@ -78,6 +78,7 @@ function issueInputs(u,facts) {
 function resourceInputs(s) {
   const config = s.storageConfig
   return [
+    s.location?.via,
     ...(s.fileFields ?? []).map(f=>f.storage),s.storageClass,...(s.storageInputs ?? []),
     ...(s.storageProviders ?? []).flatMap(p=>[p.id,...p.bases,...p.methods]),
     ...(config?.selectors ?? []),...(config?.settingsFiles ?? []).map(moduleId),

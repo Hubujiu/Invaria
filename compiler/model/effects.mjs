@@ -24,6 +24,9 @@ function* alternatives(p,g,u) {
   // A partial read must not become a possible write by borrowing the upper
   // bound from the original operation. Revisit only independent candidates.
   const flow = u.evidence.flow
+  if (kind==='call' && flow?.role==='receiver') for (const {kind,target,method} of flow.effects ?? []) {
+    if (resource(g.symbols.get(target))) yield {...meta,kind,to:target,method}
+  }
   // A collection lookup can yield a callable. Keep the original access
   // bound for review and expose an independent hypothetical invocation.
   // A registered value alone never enters this branch.

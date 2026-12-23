@@ -97,6 +97,7 @@ export function contextReader(facts,store) {
       }
       context.symbols.push({id,kind,file,line,end,name,
         ...(s.slot && {slot:s.slot}),
+        ...(s.location && {location:s.location}),
         ...(s.inherited && {inherited:true}),
         ...(s.storage==='django-file' && {storage:s.storage,...(s.storageClass && {storageClass:s.storageClass}),
           ...(!s.storageConfig && s.storageType && {storageType:s.storageType})})})

@@ -38,31 +38,35 @@ const candidate = fields({ ...point, name: string, symbolId: string }, ['symbolI
 // linking. A missing selector means the key is not statically known.
 const slot = {type:'integer',minimum:0}
 const selector = {anyOf:[{type:'string'},{type:'number'}]}
-const channel = choice('entry','property')
+const channel = choice('entry','property','iterator')
+const resourceKind = choice('file','directory')
 const flowValue = {oneOf:[
-  object({symbol:string,imported:boolean,declared:boolean},['symbol']),
-  object({owner:string,index:{anyOf:[slot,string]},keyword:string},['owner','index']),
-  object({registry:string,imported:boolean,key:selector,channel,requiresMethod:string},['registry']),
-  object({result:string,imported:boolean},['result'])
+  object({literal:{const:true}},['literal']),
+  object({symbol:string,imported:boolean,declared:boolean,resourceKind},['symbol']),
+  object({owner:string,index:{anyOf:[slot,string]},keyword:string,resourceKind},['owner','index']),
+  object({registry:string,imported:boolean,key:selector,channel,requiresMethod:string,resourceKind},['registry']),
+  object({result:string,imported:boolean,resourceKind},['result'])
 ]}
 const transfer = choice('argument','default','store','result','invoke','receiver','decorate')
 const transferFields = {...point,from:string,kind:transfer,to:string,index:{anyOf:[slot,string]},declared:boolean}
 const valueOperation = object({kind:choice('read','write'),method:string,certainty:choice('direct','open'),
-  expression:{type:'string',maxLength:360},scopeDigest:sha},['kind','method','certainty'])
-const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,imported:boolean,expressionHash:sha,operation:valueOperation},
+  expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,resourceKind},['kind','method','certainty'])
+const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,method:string,
+  imported:boolean,expressionHash:sha,operation:valueOperation},
   ['file','line','column','from','kind','value'])
 const flowStep = object({...transferFields,source:string,selected:boolean,channel},['file','line','column','from','kind'])
 const flow = object({
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
+  effects:{...list(object({kind:choice('read','write'),target:string,method:string},['kind','target','method'])),maxItems:128},
   targets:{...list(string),uniqueItems:true,maxItems:64},
   origins:{...list(string),uniqueItems:true,maxItems:128},steps:{...list(flowStep),maxItems:64}
 },['role','open','digest','targets','origins','steps'])
 const evidence = fields({
   candidates: { ...list(candidate), uniqueItems: true, maxItems: 16 },
-  flow,missingLinkKey:string,
+  flow,missingLinkKey:string,argumentSite:Site,
   symbolHints:list(object({provider:string,symbolId:string},['provider','symbolId'])),
   candidateSetClosed: boolean, origin: Site, spelling: Site, expansionDigest:sha, setDigest: sha, candidateCount:{type:'integer',minimum:0}
-}, ['origin','spelling','expansionDigest','setDigest','candidateCount','symbolHints','flow','missingLinkKey'])
+}, ['origin','spelling','expansionDigest','setDigest','candidateCount','symbolHints','flow','missingLinkKey','argumentSite'])
 export const Uncertainty = fields({
   id: { type:'string', pattern:'^unc_[0-9a-f]{16,64}$' }, layer, plugin: string, kind: choice(...kinds),
   site: Site, enclosing: string, codeDigest: sha, astDigest:sha, dependencyDigest:sha, subject, reason, evidence,
@@ -115,6 +119,7 @@ const located = (extra, required = Object.keys(extra)) =>
 const nullableName = {anyOf:[string,{type:'null'}]}
 const operations = {...list(object({method:string,kind:choice('read','write')},['method','kind'])),uniqueItems:true}
 const resourceDetails = {
+  location:object({kind:resourceKind,via:string},['kind','via']),
   fileFields:list(object({name:string,storage:nullableName,incomplete:boolean},['name','storage'])),
   inherited:boolean,storageClass:string,storageType:string,storageBasis:sha,
   storageInputs:list(string),storageInputsIncomplete:boolean,
@@ -134,7 +139,7 @@ export const SymbolFact = located({
 }, ['id','name','kind','end'])
 export const Resource = located({id:string,name:string,kind:string,...resourceDetails},['id','name','kind'])
 export const Call = located({ from: string, to: string })
-export const Access = located({ from: string, binding: string, kind: choice('read','write') })
+export const Access = located({ from: string, binding: string, kind: choice('read','write'), argumentSite:Site },['from','binding','kind'])
 export const Anchor = located({
   id: string, kind: choice('import-anchor','call-anchor','decl-anchor','foreign-anchor','access-anchor'),
   from: string

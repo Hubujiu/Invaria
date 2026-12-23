@@ -42,16 +42,26 @@ export const bind = eachBuild('l1.bindEntities',({facts,model,context}) => {
     return home.get(file) + '#' + name
   })
   const logical = key => unique((exported.get(key) ?? []).map(([,id]) => id))
+  // A private member or a path carrier has no public spelling. The policy
+  // must opt in and name its exact declaration, never a short name, export
+  // alias or a different state that happens to use the same spelling.
+  const locations = new Set([...facts.symbols.filter(s=>s.kind==='state' && s.slot),
+    ...facts.resources.filter(s=>s.kind==='resource' && s.location)]
+    .filter(s=>s.id.startsWith(s.file+'#') && (!Object.hasOwn(facts.exports,s.id) || facts.exports[s.id]===s.id))
+    .map(s=>s.id))
   const assigned = new Set()
   for (const [id,e] of Object.entries(policy.entities)) {
     const { owner } = e
     const base = model.modules.find(m => m.id === owner).roots[0].replace(/\/\*$/,'')
-    const choices = facts.exports[e.binding] ? [facts.exports[e.binding]] : logical(e.binding)
+    const exact = e.bindingMode==='location'
+    const choices = exact ? (locations.has(e.binding) ? [e.binding] : []) :
+      facts.exports[e.binding] ? [facts.exports[e.binding]] : logical(e.binding)
     const binding = choices.length === 1 ? choices[0] : e.binding
     const symbol = symbols.get(binding)
     const storage = home.get(symbol?.file)
     if (choices.length !== 1 || !storage || !['resource','state'].includes(symbol?.kind) || assigned.has(binding))
-      report('BINDING',policySite,'受保护状态需要唯一的导出声明 ' + e.binding,{entity:id})
+      report('BINDING',policySite,(exact ? '受保护位置需要唯一的成员或资源声明 ' : '受保护状态需要唯一的导出声明 ') +
+        e.binding,{entity:id})
     assigned.add(binding)
     const targets = e.public.map(name => {
       const options = name.includes('#') ? unique([base + '/' + name,name].map(k => facts.exports[k]).filter(Boolean)) :
@@ -61,6 +71,6 @@ export const bind = eachBuild('l1.bindEntities',({facts,model,context}) => {
       report('ENTRY',policySite,'无法唯一绑定公开入口 ' + owner + '#' + name,{entity:id})
       return null
     })
-    model.entities.push({id,owner,storage,binding,entries:e.public,targets})
+    model.entities.push({id,owner,storage,binding,entries:e.public,targets,...(e.bindingMode && {bindingMode:e.bindingMode})})
   }
 })

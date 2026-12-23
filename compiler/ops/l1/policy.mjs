@@ -36,7 +36,8 @@ export const setModule = mutation('setModule',object({ id:string, path:string, p
     ensure(!!path !== !!paths,'INVALID_INPUT','Specify a path or paths')
     return { ...p,modules:{ ...p.modules,[id]:paths ?? path } }
   })
-export const setEntity = mutation('setEntity',object({ id:string,binding:string,owner:string,public:list(string) },
+export const setEntity = mutation('setEntity',object({ id:string,binding:string,bindingMode:choice('export','location'),
+  owner:string,public:list(string) },
   ['id','binding','owner','public']),(p,{ id,...entity }) => ({ ...p,entities:{...p.entities,[id]:entity} }))
 export const setRule = mutation('setRule',object({
   type:choice('dependencies','contracts','layers','acyclic','uncertainty','forbidImports'),id:string,value:{}
