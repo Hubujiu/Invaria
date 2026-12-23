@@ -142,6 +142,9 @@ test('A directory and its child keep their lexical relationship under each owner
         assert.deepEqual(flow.paths,[{target:root,relation}])
         assert.deepEqual(flow.operand,name==='Self' ?
           {object:'directory',action:'ancestors'} : {object:'file',action:'contents'})
+        const swapped=root===tree?other:tree
+        await assert.rejects(bind(u,swapped),invalid)
+        await assert.rejects(bindAll(u,root,swapped),invalid)
         await assert.rejects(bind(u,file),invalid)
         await assert.rejects(bindAll(u,root,file),invalid)
         await bind(u,root)

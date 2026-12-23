@@ -36,7 +36,11 @@ export function locationKind(s) {
 function coversInputs(u,extra) {
   const {flow} = u.evidence
   if (flow?.unboundInputs) return false
-  if (!flow?.parameter && !(flow?.targets?.length && flow.steps?.some(step=>step.viaResult))) return true
+  // A witnessed path operand cannot be exchanged for a different owner's
+  // location just because both locations have the same kind. An anonymous
+  // path still admits a reviewed binding in its compatible domain.
+  const rooted = flow?.resourceKind && flow.operand && flow.paths?.length
+  if (!rooted && !flow?.parameter && !(flow?.targets?.length && flow.steps?.some(step=>step.viaResult))) return true
   if (flow.truncated) return false
   // An additional target has no argument at any of these call sites. A
   // complete review would otherwise make it active on every path. A partial
