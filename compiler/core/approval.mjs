@@ -47,7 +47,9 @@ function coversInputs(u,extra) {
   // location just because both locations have the same kind. An anonymous
   // path still admits a reviewed binding in its compatible domain.
   const rooted = flow?.resourceKind && flow.operand && flow.paths?.length
-  if (!rooted && !flow?.parameter && !(flow?.targets?.length && flow.steps?.some(step=>step.viaResult))) return true
+  if (flow?.callback && (!flow.targets.length || flow.inputGaps)) return false
+  if (!rooted && !flow?.callback && !flow?.parameter &&
+      !(flow?.targets?.length && flow.steps?.some(step=>step.viaResult))) return true
   if (flow.truncated) return false
   // An additional target has no argument at any of these call sites. A
   // complete review would otherwise make it active on every path. A partial
@@ -67,6 +69,7 @@ function coversInputs(u,extra) {
 // A partial method suggestion can help explain a receiver. A separate
 // update operand and its write-back already own distinct questions.
 export function acceptsRelation(u,kind) {
+  if (u.evidence.flow?.callback) return kind==='call'
   const {effectBound} = u.subject
   const update = u.evidence.update || u.evidence.implicit==='previous-value'
   if (kind==='call') return !update
@@ -119,6 +122,7 @@ export function checkCompletion(u,status,extra,symbols) {
       u.evidence.dispatchInvalidated ? ': the original dispatch evidence no longer applies' :
       u.evidence.dispatchWindows ? ': a conditional dispatch cannot confirm the entire target, leave it partial' :
       u.evidence.flow?.pathReview ? ': another operation uses the same path with a different or unverified type, leave it partial' :
+      u.evidence.flow?.callback ? ': include only the callable inputs of this argument, or leave the binding partial' :
       u.evidence.flow?.unboundInputs ? ': the supplied inputs cannot be separated, leave the binding partial' :
       status==='resolved' && !coversInputs(u,extra) ? ': include the observed effects of every supplied input or leave the binding partial' :
       u.evidence.update ? ': review each part of the update separately on compatible resources' :

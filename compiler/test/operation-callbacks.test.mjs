@@ -86,6 +86,25 @@ export function right(){ onEach(drop) }
   }
 }))
 
+test('a callback cannot be exchanged for another argument, a sibling invocation or its downstream writes',example(`
+export function pair(){ rows.map(save,drop); events.forEach(drop) }
+`,async({ask,facts,writes})=>{
+  const [left,right]=callbacks(facts)
+  assert.deepEqual(left.evidence.flow.targets,[provider+'#save'])
+  assert.deepEqual(right.evidence.flow.targets,[provider+'#drop'])
+  const rationale='Checked the argument positions on each receiver.'
+  const review=extra=>ask('uncertainty resolve',{id:left.id,rationale,...extra})
+  const from=left.enclosing
+  for(const extra of [{to:provider+'#drop'},{kind:'write',binding:first},{kind:'write',binding:second},
+    {supplementalFacts:{calls:['save','drop'].map(name=>({from,to:provider+'#'+name}))}}])
+    await assert.rejects(review(extra),{code:'INVALID_RESOLUTION'})
+  assert.deepEqual(await writes('pair','confirmed'),[])
+  assert.deepEqual(await writes('pair'),[first,second])
+  await review({to:provider+'#save'})
+  assert.deepEqual(await writes('pair','confirmed'),[first])
+  assert.deepEqual(await writes('pair'),[second])
+}))
+
 test('only a compatible unmodified operation supports an invocation and changes withdraw prior review',example(`
 export function run(){rows.forEach(save)}
 export function standalone(){[1].forEach(drop)}
