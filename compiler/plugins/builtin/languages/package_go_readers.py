@@ -11,7 +11,7 @@ from package_flow import unwrap
 from package_go import arguments, builtin
 from package_go_branches import site
 from package_go_channels import candidates
-from package_go_delivery import statements
+from package_go_delivery import action_range, statements
 from package_go_generics import actuals
 from package_go_literals import literal
 from package_paths import go_call
@@ -117,6 +117,10 @@ class Frame(NamedTuple):
     caller: object = None
     args: tuple = ()
     values: dict | None = None
+    # The keys refer to this function's formals. Values are unmodified
+    # scalar argument positions in the function containing the consumer.
+    origins: dict | None = None
+    required: frozenset = EMPTY
 
 
 class Limit(Exception):
@@ -210,12 +214,47 @@ class Readers:
             if index in known and known[index] != value:
                 return
             known[index] = value
-        return Frame(scope, values=known)
+        origins = {i: i for i, p in enumerate(self.branches.params.get(scope.caller, ())) if p and i not in known}
+        return Frame(scope, values=known, origins=origins)
 
     def admits(self, frame, n):
         return not frame.values or all(guard['index'] not in frame.values or
             (frame.values[guard['index']] == guard['literal']) == guard['when']
             for guard in self.conditions(frame.scope, n))
+
+    def constrain(self, frame, index, digest, when):
+        if index not in frame.origins:
+            return frame
+        kind = self.branches.params[frame.scope.caller][index][1]
+        # A boolean can be tested against either spelling of its value.
+        if kind.base == 'bool' and digest == kind.digest(False):
+            digest, when = kind.digest(True), not when
+        test = (frame.origins[index], digest, when)
+        return frame._replace(required=frame.required | {test})
+
+    def guarded(self, frame, n):
+        for guard in self.conditions(frame.scope, n):
+            frame = self.constrain(frame, guard['index'], guard['literal'], guard['when'])
+        return frame
+
+    def unknown(self):
+        # An unidentified reader could be another source of an already seen
+        # method. Keep the observed targets but do not condition them.
+        self.exhaustive = False
+        return EMPTY
+
+    def leaf(self, frame, methods):
+        if not methods:
+            return self.unknown()
+        return frozenset((target, frame.required) for target in methods)
+
+    def narrow(self, paths, declared):
+        if declared is None:
+            return paths
+        matching = frozenset(path for path in paths if path[0] in declared)
+        if matching != paths:
+            self.unknown()
+        return matching
 
     def declared(self, uses, typ, address=False):
         """None denotes an interface. Only a concrete method can seed a hint."""
@@ -250,12 +289,15 @@ class Readers:
         if depth > 24 or self.budget < 0:
             raise Limit
 
-    def position(self, frame, values, index, size, depth):
+    def position(self, frame, values, index, size, depth, interface=False):
         if len(values) == size:
+            value = unwrap(values[index])
+            if interface and value and value.type == 'nil' and builtin(frame.scope.uses, 'nil', value):
+                return EMPTY  # A nil interface cannot supply a method.
             return self.source(frame, values[index], depth+1)
         if len(values) == 1 and size > 1:
             return self.source(frame, values[0], depth+1, index, size)
-        return EMPTY
+        return self.unknown()
 
     def local(self, frame, name, n, depth):
         self.take(depth)
@@ -263,26 +305,27 @@ class Readers:
         uses = scope.uses
         info = self.info(frame)
         if info.opaque or name in info.unsafe:
-            return EMPTY
+            return self.unknown()
         row = scope.lookup(name, n)
         if not row or row.block.start_byte < scope.body.start_byte:
-            return EMPTY
+            return self.unknown()
         if row.offset == 0:
             if row is scope.instance and uses.owner:
                 receiver = parts(field(uses.fn, 'receiver'))
-                return self.declared(uses, receiver[0][1]) or EMPTY
+                return self.leaf(frame, self.declared(uses, receiver[0][1]))
             for i, (param, typ) in enumerate(info.params):
                 if name != param:
                     continue
                 declared = self.declared(uses, typ)
                 if declared is not None:
-                    return declared
+                    return self.leaf(frame, declared)
                 if frame.caller and i < len(frame.args):
-                    return self.source(frame.caller, frame.args[i], depth+1)
-            return EMPTY
+                    caller = frame.caller._replace(required=frame.required)
+                    return self.source(caller, frame.args[i], depth+1)
+            return self.unknown()
         node = info.definitions.get(row.offset)
         if not node:
-            return EMPTY
+            return self.unknown()
         if node.type == 'if_statement':
             return self.join(frame, node, row, name, depth)
         if node.type == 'var_spec':
@@ -295,16 +338,16 @@ class Readers:
             if text(unwrap(key)) == name:
                 dest = self.declared(uses, field(node, 'type')) if field(node, 'type') else None
                 if not values:
-                    return dest or EMPTY
-                result = self.position(frame, statements(values), i, len(keys), depth)
-                return result if dest is None else result & dest
-        return EMPTY
+                    return EMPTY if dest is None else self.leaf(frame, dest)
+                result = self.position(frame, statements(values), i, len(keys), depth, dest is None)
+                return self.narrow(result, dest)
+        return self.unknown()
 
     def join(self, frame, node, row, name, depth):
         # Each arm gets its own lookup at the closing brace. A shadow created
         # there must not replace the binding visible after the conditional.
         if field(node, 'initializer'):
-            return EMPTY
+            return self.unknown()
         result = EMPTY
         for part in ('consequence', 'alternative'):
             arm = field(node, part)
@@ -313,9 +356,13 @@ class Readers:
                 if condition and frame.values and (value := frame.values.get(condition[0])) and \
                         (value == condition[1]) == condition[2]:
                     continue
-                result |= self.local(frame, name, node, depth+1)
+                previous = self.constrain(frame, condition[0], condition[1], not condition[2]) if condition else frame
+                result |= self.local(previous, name, node, depth+1)
                 continue
-            if arm.type != 'block' or not self.admits(frame, arm):
+            if arm.type != 'block':
+                self.unknown()
+                continue
+            if not self.admits(frame, arm):
                 continue
             body = statements(first(arm, 'statement_list'))
             if body and body[-1].type == 'return_statement':
@@ -323,7 +370,9 @@ class Readers:
             end = arm.children[-1]
             bound = frame.scope.lookup(name, end)
             if bound and (bound.declaration or bound.block) == (row.declaration or row.block):
-                result |= self.local(frame, name, end, depth+1)
+                result |= self.local(self.guarded(frame, arm), name, end, depth+1)
+            else:
+                self.unknown()
         return result
 
     def addressed(self, frame, name, n):
@@ -357,36 +406,40 @@ class Readers:
         target = self.branches.calls.get(n)
         scope = self.branches.scopes.get(target)
         if not scope or n.parent.type in ('defer_statement', 'go_statement'):
-            return EMPTY
+            return self.unknown()
         # Preserve the caller and the result index, including a direct
         # return of a multi-result call and a named bare return.
         at = self.g.loc(frame.scope.uses.file, n.start_byte, n.end_byte)
         key = frame.scope.caller, at['line'], at['column'], at['end']
-        values = {}
+        values, origins = {}, {}
         for row in self.actuals.get((key, target), ()):
             value = row.get('literal') or (frame.values or {}).get(row.get('sourceIndex'))
             if value:
                 values[row['index']] = value
-        inner = Frame(scope, frame, tuple(args), values)
+            elif row.get('sourceIndex') in frame.origins:
+                origins[row['index']] = frame.origins[row['sourceIndex']]
+        inner = Frame(scope, frame, tuple(args), values, origins, frame.required)
         info = self.info(inner)
         if len(info.result) != size or len(info.params) != len(args) or info.opaque:
-            return EMPTY
+            return self.unknown()
         name, typ = info.result[index]
         dest = self.declared(scope.uses, typ)
         if dest == EMPTY:
-            return EMPTY
+            return self.unknown()
         result = EMPTY
         for stmt in info.returns:
             if not self.admits(inner, stmt):
                 continue
+            current = self.guarded(inner, stmt)
             expressions = statements(first(stmt, 'expression_list'))
             if expressions:
-                found = self.position(inner, expressions, index, size, depth)
+                found = self.position(current, expressions, index, size, depth, dest is None)
             elif name and name != '_':
-                found = self.local(inner, name, stmt, depth+1)
+                found = self.local(current, name, stmt, depth+1)
             else:
+                self.unknown()
                 continue
-            result |= found if dest is None else found & dest
+            result |= self.narrow(found, dest)
         if result:
             self.dependencies.add(target)
         return result
@@ -396,7 +449,7 @@ class Readers:
         uses = frame.scope.uses
         n = unwrap(n)
         if not n or self.info(frame).opaque:
-            return EMPTY
+            return self.unknown()
         if n.type in ('call_expression', 'type_conversion_expression'):
             args = actuals(n)
             if size == 1 and n.type == 'call_expression':
@@ -406,17 +459,17 @@ class Readers:
                         (name == 'io.TeeReader' or name == 'io.LimitReader' and positive(args[1])):
                     return self.source(frame, args[0], depth+1)
                 if len(args) == 1 and text(callee) == 'new' and builtin(uses, 'new', n):
-                    return self.declared(uses, args[0], True) or EMPTY
+                    return self.leaf(frame, self.declared(uses, args[0], True))
             return self.returned(frame, n, args, index, size, depth)
         if size != 1:
-            return EMPTY
+            return self.unknown()
         if n.type == 'identifier':
             return self.local(frame, text(n), n, depth+1)
         address = n.type == 'unary_expression' and text(field(n, 'operator')) == '&'
         if address:
             n = unwrap(field(n, 'operand'))
             if n and n.type == 'identifier':
-                return self.addressed(frame, text(n), n)
+                return self.leaf(frame, self.addressed(frame, text(n), n))
         if n and n.type == 'selector_expression' and uses.receiver(field(n, 'operand')) == 'direct':
             spec = uses.go.specs.get(uses.owner)
             field_info = uses.go.resolve(uses.owner, text(field(n, 'field')))
@@ -424,12 +477,12 @@ class Readers:
                     field_info.nested in self.methods and not (field_info.pointer and address):
                 target, pointer = self.methods[field_info.nested]
                 if address or field_info.pointer or not pointer:
-                    return frozenset({target})
+                    return self.leaf(frame, (target,))
         if n and n.type == 'composite_literal':
             typ = field(n, 'type')
             if not uses.local(text(typ), typ):
-                return self.declared(uses, typ, address) or EMPTY
-        return EMPTY
+                return self.leaf(frame, self.declared(uses, typ, address))
+        return self.unknown()
 
     def observe(self, scope, n, api_name):
         args = arguments(n)
@@ -439,14 +492,20 @@ class Readers:
             minimum = positive(args[2]) if len(args) == 3 else 1
             if not minimum or minimum > buffer_size(scope.uses, args[1]):
                 return
-        self.budget, self.dependencies = 256, set()
+        self.budget, self.dependencies, self.exhaustive = 256, set(), True
         context = self.context(scope, n)
         if not context:
             return
         try:
-            methods = self.source(context, args[0])
+            paths = self.source(context, args[0])
         except Limit:
             return
+        # Alternative sources are a disjunction. Only requirements common
+        # to every path to the same method can restrict that candidate.
+        common = {}
+        for target, required in paths:
+            common[target] = common.get(target, required) & required
+        methods = set(common)
         if not methods or len(methods) > 16:
             return
         for dependency in self.dependencies | methods:
@@ -457,6 +516,12 @@ class Readers:
         proof = dict(candidates=candidates(self.g, sorted(methods)))
         self.g.problem({**at, 'from': scope.caller, 'expressionHash': cst_fingerprint(n), 'proof': proof},
                        api_name + ' may invoke a local Read implementation', 'dynamic-dispatch')
+        if self.exhaustive and all(len(tests) <= 16 for tests in common.values()):
+            span = action_range(scope.uses, [n])
+            for target, tests in sorted(common.items()):
+                for index, digest, when in sorted(tests):
+                    self.g.data.setdefault('guards', []).append({**span, 'from': scope.caller,
+                        'target': target, 'index': index, 'literal': digest, 'when': when})
 
 
 def reader_consumers(g, branches):
