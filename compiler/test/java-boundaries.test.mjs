@@ -415,3 +415,58 @@ class Peer {
     assert.equal(change.factsSha,(await sync({},true)).factsSha)
   },{[target]:body})
 })
+
+test('Java member types are resolved at their declarations and captures do not impersonate fields',()=>{
+  const source=`import java.io.*;
+import java.util.concurrent.*;
+class Service {
+  File root;
+  Link link = new Link();
+  class Link { File intended; void erase(){ intended.delete(); } }
+  class Method {
+    class Link { File wrong; void erase(){ wrong.delete(); } }
+    void implicit(){ link.erase(); }
+    void explicit(){ Service.this.link.erase(); }
+  }
+  void nested(File root) {
+    Callable<Void> task=new Callable<Void>(){
+      public Void call(){
+        new File(root,"child").exists();
+        return null;
+      }
+    };
+    task.call();
+  }
+}`
+  return scan(source,async(f,{query,sync})=>{
+    const hits=async name=>(await query(name)).items.filter(i=>i.location).map(i=>i.binding)
+    for(const name of ['implicit','explicit']) assert.deepEqual(await hits(name),[id('Service.Link.intended::file')])
+    assert.deepEqual(await hits('nested'),[])
+    assert(!(await query('nested')).complete)
+    const changed=await sync({[file]:source.replace('new File(root,','new File(Service.this.root,')})
+    assert.deepEqual(await hits('nested'),[id('Service.root::directory')])
+    assert.equal(changed.factsSha,(await sync({},true)).factsSha)
+  })
+})
+
+test('A receiver allocation or replacement cannot invoke an overridden Java base implementation',()=>scan(`
+import java.io.File;
+class Service {
+  final Local first = new Patch();
+  Local second = new Local();
+  final Local third = new Local() { @Override void edit(){ } };
+  void fixed(){ first.edit(); }
+  void changed(){ second=new Patch(); second.edit(); }
+  void alias(){ var peer=this; peer.second=new Patch(); second.edit(); }
+  void anonymous(){ third.edit(); }
+  class Local { File original; void edit(){ original.delete(); } }
+  class Patch extends Local { File replacement; @Override void edit(){ replacement.delete(); } }
+}
+`,async(f,{query})=>{
+  const hits=async name=>(await query(name)).items.filter(i=>i.location).map(i=>i.binding)
+  assert.deepEqual(await hits('fixed'),[id('Service.Patch.replacement::file')])
+  for(const name of ['changed','alias','anonymous']) {
+    assert.deepEqual(await hits(name),[])
+    assert(!(await query(name)).complete)
+  }
+}))

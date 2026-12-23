@@ -441,7 +441,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             g.problem({**at, 'proof': proof}, 'Conditional method dispatch ' + method, 'dynamic-dispatch')
         elif items:
             g.problem(at,'Overloaded or virtual call '+canonical(name),'dynamic-dispatch')
-        elif receiver_info.get('module'):
+        elif receiver_info.get('module') and not (java and declared):
             g.anchor(at,'call',caller,**shape(n),boundary=dict(summary='External method '+method))
         elif obj or not java and field(n,'function').type != 'identifier':
             g.problem(at,'Runtime method receiver '+method,'dynamic-dispatch')

@@ -49,10 +49,12 @@ class JavaScope:
         self.type_parameters.update(type_parameters(uses.fn))
         self.locals = {}
         self.field_maps = {}
+        self.writes = {}
         if scope.parent:
             outer = scope.parent.uses.java_scope
             self.type_parameters.update(outer.type_parameters)
             self.locals.update(outer.locals)
+            self.writes.update({name: list(nodes) for name, nodes in outer.writes.items()})
         for frame in self.frames:
             self.type_parameters.update(type_parameters(frame.node))
         params = field(uses.fn, 'parameters')
@@ -64,27 +66,38 @@ class JavaScope:
             if n.type in ('variable_declarator', 'resource') and (name := field(n, 'name')):
                 self.locals[None, n.end_byte, text(name)] = n
             elif n.type == 'assignment_expression' and text(field(n, 'operator')) == '=':
-                self.locals[None, n.end_byte, text(field(n, 'left'))] = n
+                left = field(n, 'left')
+                self.locals[None, n.end_byte, text(left)] = n
+                if left and left.type in ('field_access', 'identifier'):
+                    name = text(field(left, 'field') or left)
+                    self.writes.setdefault(name, []).append(left)
 
     def known(self, key):
         if len(self.index.types.get(key, ())) == 1:
             return key
 
-    def declared_type(self, typ):
+    def declared_type(self, typ, owner=None):
         if not typ:
             return
         raw = text(typ.named_children[0] if typ.type == 'generic_type' else typ)
         head, sep, tail = raw.partition('.')
-        if head in self.type_parameters or self.uses.local(head, typ):
+        frames, hidden, parameters = self.frames, self.uses.hidden, self.type_parameters
+        if owner:
+            # A member's type belongs to its declaration. An inner class
+            # can introduce a new type with exactly the same spelling.
+            frames = frames[next(i for i, frame in enumerate(frames) if frame.key == owner):]
+            hidden = self.index.hidden.get(owner, set())
+            parameters = {name for frame in frames for name in type_parameters(frame.node)}
+        if head in parameters or self.uses.local(head, typ):
             return
-        for frame in self.frames:
+        for frame in frames:
             if not frame.implicit:
                 return
             if frame.key+'.'+head in self.index.types:
                 return self.known(frame.key+'.'+raw)
             if frame.key.rpartition('.')[2] == head:
                 return self.known(frame.key+sep+tail)
-        if head in self.uses.hidden:
+        if head in hidden:
             return
         if head in self.uses.imports:
             return self.known(self.uses.imports[head]+sep+tail)
@@ -115,7 +128,7 @@ class JavaScope:
             name, owner = text(n), None
         elif n.type == 'field_access':
             obj = unwrap(field(n, 'object'))
-            owner = self.frames[0].key if self.frames and obj and obj.type == 'this' else self.enclosing_this(obj)
+            owner = self.frames[0].key if self.frames and self.uses.receiver(obj) else self.enclosing_this(obj)
             if not owner:
                 return None, None
             name = text(field(n, 'field'))
@@ -129,6 +142,12 @@ class JavaScope:
                 if 'static' in modifiers(var.parent):
                     break
                 return frame.key, var
+            if not owner and frame.node.type == 'object_creation_expression':
+                # A method-local anonymous class can capture parameters
+                # and locals that precede enclosing instance fields.
+                decl = frame.node.parent
+                if decl.type != 'variable_declarator' or decl.parent.type != 'field_declaration':
+                    break
         return None, None
 
     def outer_field(self, n):
@@ -161,7 +180,15 @@ class JavaScope:
             return self.declared_type(typ)
         owner, var = self.member(n)
         if owner:
-            return self.declared_type(field(var.parent, 'type'))
+            writes = self.writes.get(text(field(var, 'name')), ())
+            if any(self.member(left) == (owner, var) for left in writes):
+                return  # A replacement can dispatch to a different override.
+            initial = unwrap(field(var, 'value'))
+            if initial and initial.type == 'object_creation_expression':
+                if not first(initial, 'class_body'):
+                    return self.declared_type(field(initial, 'type'), owner)
+                return
+            return self.declared_type(field(var.parent, 'type'), owner)
 
     def candidate(self, n, obj, method, definitions, arities):
         """Only a unique declaration by exact owner and fixed arity is usable."""
