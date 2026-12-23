@@ -70,7 +70,7 @@ class Transfers:
                     return
                 if node.id in scope.scope.names:
                     impl = scope.implementations.get(node.id)
-                    if impl and len(scope.scope.names[node.id]) > 1:
+                    if impl and (len(scope.scope.names[node.id]) > 1 or node.id in scope.contexts):
                         return scope.defs[impl]['id'], 0
                     return
                 scope = scope.parent

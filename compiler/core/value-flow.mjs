@@ -421,7 +421,7 @@ export function bindValueFlow(facts,language,dependency,observe) {
     if (flow) u.evidence.flow = flow
   }
   for (const {row,plugin} of operations) {
-    observe(row,plugin,follow(row.value,'receiver',row.operation))
+    observe(row,plugin,follow(row.value,'receiver',row.operation,undefined,undefined,undefined,undefined,row.sourceGuards))
   }
   for (const {row,plugin,flow} of invalidations?.pending ?? []) observe(row,plugin,flow)
   if (resumes) {

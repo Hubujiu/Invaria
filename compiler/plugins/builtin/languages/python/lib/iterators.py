@@ -1,9 +1,53 @@
 """Generator creation and advancement are separate Python operations."""
 import ast
 from .bindings import origin, standard
+from .facts_python import Scope
 
 
-def defer(scope, declaration, declare, dependencies):
+def imported_before(scope, node):
+    """An import in a class body runs only when that statement is reached.
+
+    A decorator above it can still see a different global of the same name.
+    Inside a nested function, module imports may run before the first call
+    even if they appear after that function's definition.
+    """
+    source, root = origin(scope,node)
+    while isinstance(root,ast.Attribute):
+        source, root = origin(source,root.value)
+    if not isinstance(root,ast.Name):
+        return False
+    while scope is not source:
+        if not scope.is_class:
+            return True
+        scope = scope.parent
+    return any(isinstance(stmt,(ast.Import,ast.ImportFrom)) and
+               (stmt.lineno,stmt.col_offset) < (root.lineno,root.col_offset) and
+               any((alias.asname or alias.name.partition('.')[0])==root.id for alias in stmt.names)
+               for stmt in source.scope.direct)
+
+
+def contexts(scope):
+    """Resolve decorators where they execute, including the class namespace.
+
+    Register only a single, matching contextlib decorator on a generator.
+    An arbitrary wrapper need not preserve either the protocol or receiver.
+    """
+    result = {}
+    if scope.scope.star:
+        return result
+    for name, node in scope.implementations.items():
+        if len(node.decorator_list)!=1 or len(scope.scope.names[name])!=1 or name in scope.flow.outer_writes:
+            continue
+        asynchronous = isinstance(node,ast.AsyncFunctionDef)
+        api = 'contextlib.asynccontextmanager' if asynchronous else 'contextlib.contextmanager'
+        decorator = node.decorator_list[0]
+        if (standard(scope,decorator)==api and imported_before(scope,decorator)
+                and Scope(scope.scope.src,node).generator):
+            result[name] = 'async-enter' if asynchronous else 'enter'
+    return result
+
+
+def defer(scope, declaration, declare, dependencies, context=None):
     """Keep arguments on the producer. Only a consumer can enter the suite."""
     node = scope.flow.node
     if not scope.scope.generator:
@@ -20,9 +64,18 @@ def defer(scope, declaration, declare, dependencies):
     producer = body['inlineIn'] = declaration['id']
     dependencies.setdefault(producer,set()).add(body['id'])
     dependencies.setdefault(body['id'],set()).add(producer)
+    protocol = context or ('async' if isinstance(node,ast.AsyncFunctionDef) else 'sync')
     scope.flow.emit(node,'store',dict(symbol=body['id'],declared=True),to=producer,
-                    channel='iterator',key='async' if isinstance(node,ast.AsyncFunctionDef) else 'sync')
+                    channel='iterator',key=protocol)
     scope.caller = body['id']
+
+
+def enter(flow, expr, asynchronous):
+    """Entering one context consumes that value, never its 'as' binding."""
+    value = flow.deferred_source(expr)
+    if value:
+        flow.emit(expr,'invoke',value,channel='iterator',key='async-enter' if asynchronous else 'enter',
+                  expression=flow.scope.scope.src.expr(expr)[:360])
 
 
 def consume(flow, expr, *, site=None, asynchronous=False, acquire=True, source_scope=None):
@@ -67,6 +120,8 @@ def call(flow, node):
     name = standard(flow.scope,node.func)
     if name == 'builtins.next' and len(node.args)<=2 and not node.keywords:
         consume(flow,node.args[0],site=node,acquire=False)
+    elif name=='collections.OrderedDict' and len(node.args)==1 and imported_before(flow.scope,node.func):
+        consume(flow,node.args[0],site=node)
     elif (name in COLLECT and len(node.args)==1) or (name == 'builtins.sum' and len(node.args)<=2):
         consume(flow,node.args[0],site=node)
 

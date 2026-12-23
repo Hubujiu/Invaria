@@ -1,4 +1,5 @@
-import {bySite,ensure,group} from './util.mjs'
+import {bySite,digest,ensure,group,unique} from './util.mjs'
+import {componentDigests} from './component-digests.mjs'
 
 // The parser owns ranges and immutable inputs. Never accept either from a
 // model response, a framework hint or an imported review.
@@ -77,5 +78,52 @@ export function bindBranches(facts,language,symbols) {
     actuals.push(row)
     if (row.sourceIndex!==undefined) needed.add(slot(row.from,row.sourceIndex))
   }
-  if (actuals.length) facts.branches = {guards:guards.sort(bySite),actuals:actuals.sort(bySite)}
+  if (actuals.length) {
+    facts.branches = {guards:guards.sort(bySite),actuals:actuals.sort(bySite)}
+    bindBranchEvidence(facts,symbols)
+  }
+}
+
+// A constant can change through an alias while the syntax at the call and
+// the guarded declaration remains identical. Seal semantic inputs in source
+// order, independently of their physical positions. Only the retained slots
+// participate. A new decision must never enter this graph.
+function bindBranchEvidence(facts,symbols) {
+  const {guards,actuals} = facts.branches
+  const tests = group(guards,g=>g.from), out = group(actuals,a=>a.from), into = group(actuals,a=>a.to)
+  // A helper can supply all of the downstream inputs itself. Even a call
+  // with no arguments must retain the semantics reached through that helper.
+  const callers = group(facts.calls,e=>e.to), active = new Set([...out.keys(),...into.keys()])
+  const edges = new Map()
+  for (const id of active) for (const {from} of callers.get(id) ?? []) {
+    active.add(from)
+    if (!edges.has(from)) edges.set(from,new Set())
+    edges.get(from).add(id)
+  }
+  const downstream = componentDigests(id=>{
+    const calls = out.get(id) ?? []
+    return {local:[
+      (tests.get(id) ?? []).map(g=>[g.index,g.literal,g.when]),
+      calls.map(a=>[a.to,a.index,a.literal,a.sourceIndex])
+    ],targets:unique([...calls.map(a=>a.to),...(edges.get(id) ?? [])])}
+  })
+  const upstream = componentDigests(id=>{
+    const inputs = into.get(id) ?? []
+    return {local:inputs.map(a=>[a.from,a.index,a.literal,a.sourceIndex]),
+      targets:unique(inputs.filter(a=>a.sourceIndex!==undefined).map(a=>a.from))}
+  })
+  const basis = new Map()
+  for (const owner of active) {
+    const sha = downstream(owner)
+    basis.set(owner,sha)
+    const s = symbols.get(owner)
+    if (s) s.branchDigest = sha
+  }
+  for (const u of facts.uncertainties) {
+    const {flow} = u.evidence
+    const providers = unique([u.enclosing,...(flow?.targets ?? []),...(flow?.origins ?? [])]).filter(id=>basis.has(id))
+    if (!providers.length) continue
+    u.dependencyDigest = digest([u.dependencyDigest,providers.map(id=>[id,basis.get(id)]),
+      into.has(u.enclosing) ? upstream(u.enclosing) : null])
+  }
 }

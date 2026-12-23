@@ -316,6 +316,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                             if kind:
                                 item['valueKind'] = kind
             self.implementations = implementations(self)
+            self.contexts = iterators.contexts(self)
 
         def resolve(self, name, depth):
             if name in self.masked:
@@ -575,7 +576,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                         if ref.get('target') or ref.get('aliasTarget'):
                             child.parameter_defaults[arg.arg] = ref
                     self.visit(default)
-            iterators.defer(child,decl,declare,dependencies)
+            iterators.defer(child,decl,declare,dependencies,self.contexts.get(n.name))
             for stmt in n.body:
                 child.visit(stmt)
             if child.member_writes:
@@ -606,7 +607,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 child.static_methods = {k:v for k,v in child.static_methods.items() if k not in stores and None not in stores}
                 child.methods = instance_methods[decl['id']] = {
                     name:child.defs[f]['id'] for name,f in child.implementations.items()
-                    if not f.decorator_list and None not in stores and name not in stores}
+                    if (not f.decorator_list or name in child.contexts and child.method_scopes[f].flow.bound_decorator)
+                    and None not in stores and name not in stores}
                 init = child.implementations.get('__init__')
                 if (isinstance(init,ast.FunctionDef) and not init.decorator_list and
                         not child.method_scopes[init].scope.generator):
@@ -870,6 +872,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
         def visit_With(self,n):
             for item in n.items:
+                iterators.enter(self.flow,item.context_expr,isinstance(n,ast.AsyncWith))
                 if isinstance(item.optional_vars,ast.Name):
                     self.context_bindings.add(item.optional_vars.id)
                     self.initializers[item.optional_vars.id] = item.context_expr

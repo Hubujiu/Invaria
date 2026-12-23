@@ -170,17 +170,44 @@ class Providers:
             return
         # Receiver uses are emitted before the end of their module. Revoke
         # even an earlier hint if a later declaration can replace its method.
+        def producer(row):
+            value = row['value']
+            result = value.get('result')
+            if result in self.methods and not value.get('imported'):
+                return result
+
         def allowed(row):
+            if row['kind']=='store' and row.get('channel')=='iterator':
+                # A patch can sever references to the producer, but its
+                # original body must remain a deferred declaration.
+                return True
             for guard in row.get('guards', ()):
                 if any(not self.available(guard['owner'], name) for name in guard['members']):
                     return False
-            for ident in (row['value'].get('symbol'), row.get('to')):
+            for ident in (row['value'].get('symbol'), row.get('to'), producer(row)):
                 if ident in self.methods and not self.available(self.owners[ident],self.methods[ident].flow.node.name):
+                    operation = row.get('operation',{})
+                    if operation.get('certainty')=='open' and operation.get('resourceKind'):
+                        # The path provider changed, but open(...) is still
+                        # an operation on a now unidentified resource.
+                        row['value'] = dict(literal=True)
+                        return True
                     return False
             return True
         if self.intercepted or self.patches:
             transfers[:] = [row for row in transfers if allowed(row)]
         for row in transfers:
+            result = producer(row)
+            if result and (row['kind'] in ('argument','store','result','default') or
+                           row.get('operation',{}).get('certainty')=='open'):
+                # Both ends of self.consume(self.make()) can be replaced.
+                # A known source says nothing about the receiving callee.
+                row['sourceGuards'] = self.guards(result)
+            if result and row.get('channel')=='iterator' and row['kind']=='invoke':
+                # The original factory call and later consumption are
+                # separate review sites. Guard both against replacement.
+                row.update(guards=self.guards(result),declared=True)
+                continue
             if row.get('channel') or row['kind'] not in ('argument','invoke','store'):
                 continue
             target = row.get('to') if row.get('declared') else None

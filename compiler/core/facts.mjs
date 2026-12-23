@@ -146,6 +146,7 @@ export function normalize(plugin, raw, index, symbols, variant) {
   if (Array.isArray(data.parseErrors)) data.parseErrors = data.parseErrors.map(e => ({...e,plugin:id}))
   validate(types[layer],data,id,'PLUGIN_CONTRACT')
   for (const symbol of [...(data.symbols ?? []),...(data.resources ?? [])]) {
+    invalid(!Object.hasOwn(symbol,'branchDigest'),id + ': only the host can seal branch evidence')
     invalid(!Object.hasOwn(symbol,'location'),id + ': only the host can derive a resource location')
     invalid(!symbol.slot || symbol.kind==='state',id + ': a member slot must be a state')
     invalid(!symbol.valueKind || ['state','value'].includes(symbol.kind) && symbol.slot?.kind!=='file',
@@ -217,7 +218,8 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid(consumes || step.expression===undefined && !step.scopeDigest,id + ': invalid consumption site')
     if (step.sourceGuards) {
       invalid((['argument','default','result','store'].includes(step.kind) && step.channel!=='iterator' ||
-        consumes && !step.direct) && !step.alternatives && !step.value.imported &&
+        consumes && !step.direct || step.kind==='receiver' && step.operation?.certainty==='open') &&
+        !step.alternatives && !step.value.imported &&
         symbols.get(step.value.result)?.kind==='function',id + ': invalid guarded value producer')
     }
     if (step.guards) {
@@ -350,6 +352,7 @@ export function validateFacts(facts) {
 // resolved identity and its provider separate from the source AST hash.
 // Do not invalidate unrelated decisions that predate these optional facts.
 export function resourceEvidence(s,symbols) {
+  if (s?.branchDigest) return ['branches',s.branchDigest,...(s.execution ? ['execution',s.execution] : [])]
   if (s?.location) {
     const via = symbols.get(s.location.via)
     return ['location',s.location,via?.astDigest,via?.slot]

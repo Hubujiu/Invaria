@@ -72,7 +72,9 @@ def prepare(scope, node):
                 scope.method_scopes[fn].flow.bound_decorator = True
         if len(methods)==1 and len(methods[0].decorator_list)==1:
             fn = methods[0]
-            if standard(scope, fn.decorator_list[0])=='builtins.staticmethod':
+            if name in scope.contexts:
+                scope.method_scopes[fn].flow.bound_decorator = True
+            elif standard(scope, fn.decorator_list[0])=='builtins.staticmethod':
                 scope.static_methods[name] = scope.defs[fn]['id']
     for name, expr in scope.initializers.items():
         prop = property_call(scope, expr)
