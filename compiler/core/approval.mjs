@@ -3,6 +3,10 @@ import { ensure } from './util.mjs'
 
 export const pending = u => !['resolved','dismissed'].includes(u.status)
 
+// A method has the same obligations when the receiver was returned,
+// re-exported or passed in. Derive them before inspecting the proposed edges.
+const hasReceiverEffects = flow=>flow?.role==='receiver' && !!flow.effects?.length
+
 // These checks apply equally to the single-issue API, the binding planner,
 // imported decisions and replay after undo. A partial suggestion adds no
 // active edge. A dismissal, like a resolution, removes the open frontier.
@@ -18,7 +22,7 @@ export function needsHuman(u,status,business,receipt,extra) {
   if (['may-write','may-escape'].includes(u.subject.effectBound) || flow?.effects?.some(e=>e.kind==='write') ||
       u.subject.kind==='call' && extra.accesses?.length ||
       extra.accesses?.some(a=>a.kind==='write')) return true
-  if (flow?.role==='receiver' && (u.subject.kind==='access' || flow.parameter && flow.effects?.length)) return true
+  if (hasReceiverEffects(flow) || flow?.role==='receiver' && u.subject.kind==='access') return true
   // An existing independent opinion cannot be converted to a direct AI
   // approval by removing the generated declaration or its analysis field.
   return business?.analysis ? !candidateSetClosed : !!receipt
@@ -45,10 +49,7 @@ function coversInputs(u,extra) {
   // path still admits a reviewed binding in its compatible domain.
   const rooted = flow?.resourceKind && flow.operand && flow.paths?.length
   if (flow?.callback && (!flow.targets.length || flow.inputGaps)) return false
-  // A directly observed method has the same receiver obligations as a
-  // method on a parameter. A re-export's spelling can differ from its owner.
-  const receiverAccess = flow?.role==='receiver' && flow.effects?.length && extra.accesses?.length
-  if (!rooted && !receiverAccess && !flow?.callback && !flow?.parameter &&
+  if (!rooted && !hasReceiverEffects(flow) && !flow?.callback && !flow?.parameter &&
       !(flow?.targets?.length && flow.steps?.some(step=>step.viaResult))) return true
   if (flow.truncated) return false
   // An additional target has no argument at any of these call sites. A
