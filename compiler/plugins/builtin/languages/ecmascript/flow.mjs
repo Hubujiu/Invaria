@@ -286,12 +286,16 @@ export function transfers(ts,ast,{shape,declarations,location,resolve,staticOper
         else if (p.initializer) emit(p,from,'default',payload(p.initializer),{to:from,index})
       }
       if (ts.isArrowFunction(n) && !ts.isBlock(n.body) && !n.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword))
-        emit(n.body,from,'result',payload(n.body))
+        emit(unwrap(n.body),from,'result',payload(n.body))
     } else if (ts.isReturnStatement(n) && n.expression) {
       let owner = n.parent
       while (owner && !fn(owner)) owner = owner.parent
-      if (owner && !owner.asteriskToken && !owner.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword))
-        emit(n,from,'result',payload(n.expression))
+      if (owner && !owner.asteriskToken && !owner.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)) {
+        const expr = unwrap(n.expression)
+        // An actual forwarding call can be joined to its dispatch evidence
+        // by position. A returned alias has no such witness at this site.
+        emit(ts.isCallExpression(expr) ? expr : n,from,'result',payload(n.expression))
+      }
     } else if (ts.isNewExpression(n)) {
       // A constructor receives these values. No implementation or callback
       // invocation follows from the presence of an argument.

@@ -811,7 +811,8 @@ class Scope:
                 self.construct(n)
             elif n.type == 'return_statement':
                 expr = next((c for c in n.named_children if 'comment' not in c.type), None)
-                self.transfer(n, 'result', self.operand(expr))
+                call = clean(expr)
+                self.transfer(call if call and call.type == 'invocation_expression' else n, 'result', self.operand(expr))
             elif n.type == 'argument' and by_reference(n):
                 arg = clean(argument(n))
                 if arg and arg.type == 'identifier' and (old := self.lookup(last_name(arg), arg)):

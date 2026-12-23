@@ -264,4 +264,4 @@ class Transfers:
 
     def result(self, n):
         if isinstance(self.node,(ast.FunctionDef,ast.AsyncFunctionDef)) and not self.scope.scope.generator:
-            self.emit(n, 'result', self.value(n.value))
+            self.emit(n.value if isinstance(n.value, ast.Call) else n, 'result', self.value(n.value))
