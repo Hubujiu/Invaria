@@ -54,6 +54,27 @@ def actuals(node):
     return {**dict(enumerate(values)),**{kw.arg:kw.value for kw in node.keywords if kw.arg}}
 
 
+def conditional_calls(scope):
+    """Only a preceding import in the same possible arm can supply a helper."""
+    for stmt in scope.flow.node.body:
+        if isinstance(stmt,(ast.Return,ast.Raise)):
+            break
+        if not isinstance(stmt,ast.If):
+            continue
+        for truth,arm in ((True,stmt.body),(False,stmt.orelse)):
+            if isinstance(stmt.test,ast.Constant) and bool(stmt.test.value)!=truth:
+                continue
+            names = set()
+            for part in arm:
+                if isinstance(part,ast.ImportFrom) and part.level<=len(scope.scope.src.package):
+                    names.update(a.asname or a.name for a in part.names)
+                elif (isinstance(part,ast.Expr) and isinstance(part.value,ast.Call) and
+                      isinstance(part.value.func,ast.Name) and part.value.func.id in names):
+                    yield part.value
+                elif isinstance(part,(ast.Return,ast.Raise)):
+                    break
+
+
 class ImportWrites:
     def __init__(self, file, imported):
         self.file = file
@@ -61,6 +82,7 @@ class ImportWrites:
         self.parameters = defaultdict(set)
         self.inputs = {}
         self.calls = defaultdict(list)
+        self.conditional = {}
         self.returns = defaultdict(list)
         self.results = []
 
@@ -102,16 +124,36 @@ class ImportWrites:
         defaults.update((p.arg,v) for p,v in zip(args.kwonlyargs,args.kw_defaults) if v)
         self.inputs[child.caller] = (scope,names,defaults,row)
 
+    def conditional_target(self, scope, node):
+        # Scope adds a dynamic marker for a non-top-level import. Preserve
+        # that uncertainty everywhere, even for a constant true condition.
+        name = node.func.id
+        bindings = scope.scope.names.get(name,())
+        if (scope.masked or scope.scope.star or name in scope.flow.outer_writes or len(bindings)!=2 or
+                bindings[0][0]!='import' or bindings[1]!=('dynamic','') or name in scope.import_sites):
+            return
+        if scope not in self.conditional:
+            self.conditional[scope] = set(conditional_calls(scope))
+        if node in self.conditional[scope]:
+            path = bindings[0][1]
+            ref = self.imported(path)
+            if ref.get('target') and path==ref['module']+'.'+ref['imported']:
+                return ref['target']
+
     def call(self, scope, node, ref):
+        helper = None
         if ref.get('target') and len(ref['chain'])==1 and ref['chain'][0].get('rootCall'):
-            values = actuals(node)
             if ref.get('targetFile'):
-                origins = [(slot,key) for slot,value in values.items()
-                           if (key:=imported_member(scope.shape(value),()))]
-                if origins:
-                    scope.mutation(node,[],forwardedImports=dict(target=ref['target'],origins=origins))
+                helper = ref['target']
             else:
-                self.calls[ref['target']].append((scope,node,values))
+                self.calls[ref['target']].append((scope,node,actuals(node)))
+        elif ref.get('dynamic') and isinstance(node.func,ast.Name):
+            helper = self.conditional_target(scope,node)
+        if helper:
+            origins = [(slot,key) for slot,value in actuals(node).items()
+                       if (key:=imported_member(scope.shape(value),()))]
+            if origins:
+                scope.mutation(node,[],forwardedImports=dict(target=helper,origins=origins))
         if isinstance(node.func,ast.Attribute) and node.func.attr=='start':
             self.patch(scope,node.func.value)
 

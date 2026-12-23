@@ -105,3 +105,46 @@ for(const [name,code,field] of [
       assert.deepEqual((await ask('effects',{start,kind:'write',view})).items,[])
     assert.equal(next.factsSha,(await scan({},true)).factsSha)
   }))
+
+const mutate='def swap(cls, value): cls.submit=value\n'
+for (const guard of ['True','enabled']) test('an import in the same if '+guard+' arm can only withdraw a review',run({
+  [file]:service,[helper]:mutate
+},async({facts,factsSha},{ask,scan})=>{
+  const {id}=facts.uncertainties.find(u=>u.enclosing===start && u.subject.kind==='call')
+  await ask('uncertainty resolve',{id,to:target,rationale:'Original method verified.'})
+  const body=imported+'if '+guard+':\n    from replacements import swap as alter\n    alter(Store, other)\n'
+  const changed=await scan({[patch]:body})
+  assert(changed.stale.includes(id))
+  assert.deepEqual(changed.facts.calls,facts.calls)
+  assert.deepEqual(changed.facts.exports,facts.exports)
+  assert(changed.facts.anchors.some(a=>a.file===patch && a.forwardedImports?.target===helper+'#swap'))
+  assert.deepEqual((await ask('effects',{start,kind:'write',view:'confirmed'})).items,[])
+  assert.equal(changed.factsSha,(await scan({},true)).factsSha)
+  assert.equal((await scan({[patch]:null})).factsSha,factsSha)
+  assert.equal((await ask('uncertainty inspect',{id})).uncertainty.status,'stale')
+}))
+
+test('an absent, ambiguous, reordered or rebound conditional import cannot supply a mutation helper',run({
+  [file]:service,[helper]:mutate
+},async(_,{scan})=>{
+  const imp='from replacements import swap', invoke='swap(Store, other)'
+  const arm='if enabled:\n    '+imp+'\n    '+invoke+'\n'
+  for (const code of [
+    arm.replace('enabled','False'), arm.replace(invoke,'pass')+invoke+'\n',
+    arm.replace(invoke,'pass')+'else:\n    '+invoke+'\n',
+    'if enabled:\n    '+invoke+'\n    '+imp+'\n',
+    arm.replace(invoke,'swap=another\n    '+invoke),
+    arm+'else:\n    from different import swap\n',
+    arm.replace(imp,'from unknown import swap')
+  ]) {
+    const result=await scan({[patch]:imported+code})
+    assert(!result.facts.anchors.some(a=>a.file===patch && a.forwardedImports),code)
+  }
+  const shadow='src/replacements/__init__.py'
+  const ambiguous=await scan({[patch]:imported+arm,[shadow]:mutate})
+  assert(!ambiguous.facts.anchors.some(a=>a.file===patch && a.forwardedImports))
+  assert.equal(ambiguous.factsSha,(await scan({},true)).factsSha)
+  const concrete=await scan({[shadow]:null})
+  assert(concrete.facts.anchors.some(a=>a.file===patch && a.forwardedImports?.target===helper+'#swap'))
+  assert.equal(concrete.factsSha,(await scan({},true)).factsSha)
+}))
