@@ -1,17 +1,22 @@
 import {hash} from '../../../../core/util.mjs'
 
+const absent = hash('u:undefined')
+
 // A branch restricts operations inside its own lexical function. The host
 // links the input to the exact call site before using this restriction.
 export function branchArguments(ts,ast,{declarations,location,position,module}) {
-  const {fn,unwrap,symbol,constant,reassigned} = ast
+  const {fn,unwrap,symbol,constant,reassigned,member} = ast
   const K = ts.SyntaxKind, guards = [], actuals = [], unsafe = new Set()
   const functions = new Map()
   for (const [node,decl] of declarations) if (fn(node)) functions.set(decl.id,node)
   const decorated = n=>!!ts.getDecorators(n)?.length
+  const offset = owner=>ts.getThisParameter(owner) ? 1 : 0
 
   function value(node,from,depth=0) {
     if (!node || depth>12) return
     const n = unwrap(node)
+    if (n.kind===K.NullKeyword) return {literal:hash('n:null')}
+    if (ts.isVoidExpression(n)) return {literal:absent}
     if (ts.isStringLiteralLike(n)) {
       // UTF-8 hashing would collapse distinct unpaired surrogates.
       if (n.text.isWellFormed()) return {literal:hash('s:'+n.text)}
@@ -22,11 +27,13 @@ export function branchArguments(ts,ast,{declarations,location,position,module}) 
     const number = signed ? unwrap(n.operand) : n
     if (ts.isNumericLiteral(number)) {
       const x = Number(number.text) * (signed && n.operator===K.MinusToken ? -1 : 1)
-      if (Number.isSafeInteger(x)) return {literal:hash('i:'+x)}
+      if (Number.isFinite(x)) return {literal:hash((Number.isSafeInteger(x) ? 'i:' : 'f:')+x)}
       return
     }
     if (!ts.isIdentifier(n)) return
     const ref = symbol(n), d = ref?.valueDeclaration
+    // A local or imported binding can shadow the global undefined value.
+    if (n.text==='undefined' && ref?.declarations?.length===0 && !reassigned.has(ref)) return {literal:absent}
     if (!d || ref.declarations?.length!==1 || reassigned.has(ref)) return
     if (constant(d) && ts.isIdentifier(d.name) && d.end<=n.pos) return value(d.initializer,from,depth+1)
     if (!ts.isParameter(d) || d.initializer || d.dotDotDotToken || !ts.isIdentifier(d.name)) return
@@ -37,7 +44,7 @@ export function branchArguments(ts,ast,{declarations,location,position,module}) 
     // parameter even when the checker reports only the first declaration.
     if (owner.parameters.some(p=>p!==d && ts.isIdentifier(p.name) && p.name.text===d.name.text)) return
     // TypeScript erases the explicit 'this' parameter.
-    const index = owner.parameters.indexOf(d) - (ts.getThisParameter(owner) ? 1 : 0)
+    const index = owner.parameters.indexOf(d) - offset(owner)
     if (index>=0) return {sourceIndex:index}
   }
 
@@ -97,8 +104,23 @@ export function branchArguments(ts,ast,{declarations,location,position,module}) 
     }
   }
 
+  function observable(n) {
+    if (fn(n)) return n.name && ts.isComputedPropertyName(n.name) && observable(n.name)
+    return ts.isCallExpression(n) || ts.isNewExpression(n) || member(n) || ts.forEachChild(n,observable)
+  }
+  function fallback(p,from) {
+    const owner = functions.get(from)
+    if (!p.initializer || p.dotDotDotToken || owner!==p.parent || decorated(p) || decorated(owner) ||
+        ts.isClassLike(owner.parent) && decorated(owner.parent) || !observable(p.initializer)) return
+    const index = owner.parameters.indexOf(p) - offset(owner)
+    // The default tests the original argument even if the body reassigns
+    // the parameter. A destructured element can have a separate default.
+    if (index>=0) span({from,index,literal:absent,when:true},p.initializer)
+  }
+
   function visit(n,from) {
-    if (ts.isIfStatement(n)) branch(n,from)
+    if (ts.isParameter(n)) fallback(n,from)
+    else if (ts.isIfStatement(n)) branch(n,from)
     else if (ts.isSwitchStatement(n)) selection(n,from)
     else if (ts.isConditionalExpression(n)) {
       const test = condition(n.condition,from)
@@ -117,9 +139,18 @@ export function branchArguments(ts,ast,{declarations,location,position,module}) 
     const site = location(n)
     if (imported && to.startsWith(site.file+'#')) return
     for (const [index,arg] of args.entries()) {
-      if (ts.isSpreadElement(arg)) break
+      if (ts.isSpreadElement(arg)) return
       const input = value(arg,from)
       if (input) actuals.push({...site,from,to,index,...input,...(imported && {imported:true})})
+    }
+    // Omission is known only past a fixed argument list. An unrecognized
+    // expression still occupies its slot. A rest parameter receives an array.
+    const target = functions.get(to)
+    if (!target) return
+    const skip = offset(target)
+    for (let i=args.length+skip;i<target.parameters.length;i++) {
+      if (target.parameters[i].dotDotDotToken) break
+      actuals.push({...site,from,to,index:i-skip,literal:absent})
     }
   }
   function invocation(n,from,to) {
