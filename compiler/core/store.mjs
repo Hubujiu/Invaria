@@ -339,7 +339,7 @@ function handles(db, root) {
   // intermediate IR, source text, executable hooks or entire old generations.
   function audit(command,actor,input) {
     const state = () => ({head:latest(),policy:read.policy(),plugins:read.plugins(),resolutions:read.resolutions()})
-    const before = state(), steps = []
+    const before = state(), steps = [], expired = new Set()
     let decisionsBeforeImport
     // Records are selected in key order. Preserve order inside them too:
     // swapping two path patterns can change which declaration gets bound.
@@ -352,6 +352,11 @@ function handles(db, root) {
         // its approvals, but must never undo automatic expiry or archival.
         if (command==='bindings import' && id==='uncertainty.revalidateStale')
           decisionsBeforeImport = current.resolutions
+        // A policy or another reviewed edge can invalidate an older AI
+        // decision. Keep the expiry in history, never in the inverse of
+        // the unrelated command that exposed the protected path.
+        if (id==='generation.commit')
+          for (const row of work.expiredApprovals ?? []) expired.add(row.uncertaintyId)
         // L2 can already have replaced files in this transaction before
         // generation.commit publishes the corresponding generation.
         if (id==='l2.commitFacts' || id==='uncertainty.revalidateStale') {
@@ -374,6 +379,7 @@ function handles(db, root) {
           }
           if (command.startsWith('uncertainty ') || command==='bindings import' || command==='resolutions import' || inverse.plugin) {
             const decisions = changes(decisionsBeforeImport ?? before.resolutions,after.resolutions,'uncertaintyId')
+              .filter(({id})=>!expired.has(id))
             if (decisions.length) inverse.resolutions = decisions
           }
         }
