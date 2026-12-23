@@ -79,6 +79,7 @@ export function checkBatch(batch,identity,sites) {
     if (identity.group==='delegates') fields.push('passed')
     for (const key of fields) assert(Array.isArray(row[key]),where+' '+key)
     if (identity.group==='routes') {
+      assert(!('entries' in row),where+' unverified effective entries')
       for (const key of ['calls','candidates','writes','inputs','referencesInside']) {
         assert(row[key].every(address),where+' invalid '+key)
       }

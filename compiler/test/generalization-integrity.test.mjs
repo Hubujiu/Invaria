@@ -83,6 +83,7 @@ test('route effects belong to the supplied handlers and invocation follows actua
   check(r=>{r.calls = [entry]; r.invoked = true})
   check(r=>{r.candidates = [entry]})
   for (const corrupt of [
+    r=>{r.entries = [entry]},
     r=>{r.effects = []},
     r=>{r.effects[0].input = ['api.ts',2,4,'Api.save']},
     r=>{r.inputs.push(entry); r.effects.push(r.effects[0])},

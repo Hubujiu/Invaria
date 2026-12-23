@@ -44,7 +44,7 @@ function routeCalls(a,b,row,items,flags) {
   items.push(outcome('handler',site,truth,handler,false,{target:target(a.handler)}))
   items.push(outcome('referenceInside',site,truth,includes(row.referencesInside,a.handler),false))
   items.push(outcome(a.entry?'wrappedEntry':'plainEntry',site,same(entry,b.entry ?? b.handler)?'yes':'disputed',
-    includes(row.entries ?? row.inputs,entry),false,{target:target(entry)}))
+    includes(row.inputs,entry),false,{target:target(entry)}))
   items.push(outcome('registrationAsExecution',site,truth==='yes'?'no':'disputed',
     includes(row.calls,a.handler) || includes(row.calls,a.entry),includes(row.candidates,a.handler) ||
     includes(row.candidates,a.entry)))
