@@ -148,6 +148,16 @@ export function filesystem(ts,ast,bindings,resolve,location) {
     }
     return false
   }
+  function unnamedPath(n,multiple) {
+    if (typeof literal(ts.isCallExpression(n) ? derived(n)?.base : n)==='string') return true
+    // Recording either endpoint suppresses the generic call boundary.
+    // Keep the other endpoint open even if its value was reassigned or
+    // selected at runtime. It cannot borrow the first endpoint's identity.
+    if (!multiple || descriptor(n) || ts.isVoidExpression(n) || ts.isBigIntLiteral(n) ||
+        ts.isArrayLiteralExpression(n) || ts.isFunctionLike(n) ||
+        [ts.SyntaxKind.NullKeyword,ts.SyntaxKind.TrueKeyword,ts.SyntaxKind.FalseKeyword].includes(n.kind)) return false
+    return !ts.isIdentifier(n) || n.text!=='undefined' || !!symbol(n)?.declarations?.length
+  }
   function observe(call,pathValue,emit) {
     const ref = binding(call.expression)
     if (!ref?.method) return
@@ -157,11 +167,10 @@ export function filesystem(ts,ast,bindings,resolve,location) {
     let found = false
     for (const [index,effect] of spec.effects.entries()) {
       const arg = call.arguments[index], n = unwrap(arg)
-      const value = pathValue(arg) ??
-        (typeof literal(ts.isCallExpression(n) ? derived(n)?.base : n)==='string' ? {literal:true} : undefined)
-      if (!value) continue
+      const value = pathValue(arg)
+      if (!value && !unnamedPath(n,spec.effects.length>1)) continue
       const [kind,domain] = effect.split('-')
-      emit(value,{kind,method:ref.method,certainty:'open',expression:call.getText().slice(0,360),
+      emit(value ?? {literal:true},{kind,method:ref.method,certainty:'open',expression:call.getText().slice(0,360),
         resourceKind:domain ?? 'file',argumentSite:location(arg)},n)
       found = true
     }
