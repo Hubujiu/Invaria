@@ -10,7 +10,11 @@ import {json} from '../../core/util.mjs'
 import {here} from './predict.mjs'
 import {comparison,page} from './report.mjs'
 import {evidence,read} from './score.mjs'
-import {align,archive,batches,compareArtifacts,fingerprint,names,regression,round} from './records.mjs'
+import {align,batches,compareArtifacts,fingerprint,names,regression,round} from './records.mjs'
+
+// Keep the earlier regression receipts independently verifiable. A new
+// release never rewrites the measurements a previous gate depended on.
+const archive=join(evidence,'architecture-v1')
 
 const string = {type:'string'}, flag = {type:'boolean'}
 const rootKey = id=>id==='main'?'root':id+'-root'
@@ -82,14 +86,14 @@ function opinions({folder,cli,batch,requests}) {
 
 let rounds
 if (options.archive) {
-  rounds = regression()
+  rounds = regression(archive)
 } else {
   const staged = batches.map(stage)
   if (options.prepare) {
     console.log('No labels or judgments opened. Contexts are in each batch directory.')
     process.exit(0)
   }
-  if (existsSync(archive)) regression()
+  if (existsSync(archive)) regression(archive)
   const paired = staged.map(opinions)
   rounds = staged.map(({folder,batch,root},i)=>{
     checkSources(batch,root,false)
@@ -110,6 +114,9 @@ save(report,page(data))
 console.log('Offline report',report)
 if (options.check) {
   assert(existsSync(archive),'Missing regression archive')
-  assert.deepEqual(compareArtifacts(dir),[],'Regression artifacts changed. Inspect the fresh report and review changed contexts.')
+  assert.deepEqual(compareArtifacts(dir,archive),[],'Regression artifacts changed. Inspect the fresh report and review changed contexts.')
+  run('exclusions','--root',dir,'--out',join(dir,'exclusions.json'))
+  assert.deepEqual(read(join(dir,'exclusions.json')),read(join(archive,'exclusions.json')),
+    'Scoped query evidence changed. Inspect read and write exclusions separately from the unfiltered predictions.')
   console.log('Verified all prediction, metadata and paired review artifacts')
 }
