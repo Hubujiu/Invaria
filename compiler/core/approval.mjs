@@ -26,7 +26,7 @@ export function needsHuman(u,status,business,receipt,extra) {
   return business?.analysis ? !candidateSetClosed : !!receipt
 }
 
-function locationKind(s) {
+export function locationKind(s) {
   return s?.location?.kind ?? (s?.slot?.kind==='file' ? 'file' : undefined)
 }
 
