@@ -81,9 +81,9 @@ def initial(uses, stmt, builtin, waits):
     """Allow a linear setup prefix only if the delivery excludes it."""
     parent = uses.fn
     while parent:
-        if parent.type == 'func_literal' and (parent.parent.type != 'call_expression' or
-                                               field(parent.parent, 'function') != parent):
-            return
+        if parent.type == 'func_literal' and parent not in uses.go.once.consumed:
+            if parent.parent.type != 'call_expression' or field(parent.parent, 'function') != parent:
+                return
         parent = parent.parent
     if stmt.parent.type == 'labeled_statement':
         stmt = stmt.parent
@@ -518,7 +518,7 @@ def flow_slots(row):
             yield 'unknown-key', row['to']
 
 
-def launch_windows(g, waits, targets):
+def launch_windows(g, waits, targets, callbacks):
     """Restrict direct launches and avoid walking through a waiting helper."""
     if not waits:
         return {}, {}
@@ -546,6 +546,10 @@ def launch_windows(g, waits, targets):
                 for source in flow_sources(value):
                     incoming[source].append((row['from'], point))
     blocked = defaultdict(set)
+    # Entering a synchronous gate can itself block or re-enter the
+    # same gate. Its callback is reviewed on a separate conditional edge.
+    for site, _ in callbacks:
+        blocked[site['from']].add((site['line'], site['column']))
     pending = list(waits)
     seen = set(pending)
     for target in pending:

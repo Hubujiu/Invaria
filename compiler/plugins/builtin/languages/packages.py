@@ -112,6 +112,8 @@ def analyze(g,roots,profile,options):
                 if java and first(n,'asterisk'):
                     wildcards.append(module)
                 else:
+                    if not java and name in imports:
+                        fields.go.once.ambiguous.add((id(imports), name))
                     imports[name] = module
                 preamble = text(n.parent.prev_named_sibling) if not java and n.parent.prev_named_sibling and \
                     n.parent.prev_named_sibling.type == 'comment' else ''
@@ -250,7 +252,7 @@ def analyze(g,roots,profile,options):
         fields.iteration.seal(g)
         project_paths(g, fields)
     else:
-        fields.go.channels.seal(g)
+        fields.go.channels.seal(g, fields.go.once)
         reader_consumers(g, fields.go.branches)
         fields.go.files.seal(g)
         fields.go.state.seal()
@@ -423,6 +425,9 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
         launch = not java and n.parent.type == 'go_statement'
         if launch and not declared:
             declared = flow.static_target(n, obj, method)
+        if not java and method == 'Do' and not declared and uses.go.once.observe(uses, scope, flow, n, obj, at):
+            uses.go.channels.waits[caller] = uses
+            return
         operation, fingerprint, scheduled = flow.invoke(n, at, obj, method, declared)
         if java and not declared and not fingerprint and submitted(uses, scope, n, obj, method, arities, at):
             return

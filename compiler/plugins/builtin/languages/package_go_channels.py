@@ -21,6 +21,15 @@ def candidates(g, targets):
     return [{k: g.ids[key][k] for k in ('file', 'line', 'column', 'end', 'name')} for key in targets]
 
 
+def before_wait(g, targets, stops):
+    active = sorted(t for t in targets if t not in stops or stops[t])
+    windows = [dict(target=t, ranges=stops[t]) for t in active if t in stops]
+    proof = dict(candidates=candidates(g, active))
+    if windows:
+        proof['dispatchWindows'] = windows
+    return proof
+
+
 def destinations(scheduled):
     if not scheduled:
         return set()
@@ -171,7 +180,7 @@ class Channels:
         uses.go.state.calls[uses.caller].append((n, None))
         g.problem(site, 'Go channel receive may block or observe a closed channel', 'unmodeled-boundary')
 
-    def seal(self, g):
+    def seal(self, g, once):
         # A declaration shared by two sites no longer identifies a common
         # channel once the slot can be replaced, even by an init function
         # outside either caller. Rely on resolved writes, not the spelling
@@ -193,7 +202,11 @@ class Channels:
                 unstable.add(symbol)
                 g.depend(symbol, row['from'])
         launched = {target for _, scheduled in self.launches for target in destinations(scheduled) if target}
-        stops, barriers = launch_windows(g, self.waits, launched)
+        callbacks = list(once.pending(g, self.branches.scopes))
+        stops, barriers = launch_windows(g, self.waits, launched | {t for _, t in callbacks if t}, callbacks)
+        for site, target in callbacks:
+            proof = before_wait(g, [target], stops) if target else {}
+            g.problem({**site, 'proof': proof}, 'sync.Once.Do may invoke its callback synchronously', 'dynamic-dispatch')
         for at, scheduled in self.launches:
             # Scheduling is not delivery. Following an entire waiting worker
             # would attribute later messages and shutdown to the launch site.
@@ -205,11 +218,7 @@ class Channels:
                 else:
                     for target in targets:
                         g.depend(at['from'], target)
-                    active = sorted(t for t in targets if t not in stops or stops[t])
-                    windows = [dict(target=t, ranges=stops[t]) for t in active if t in stops]
-                    proof['candidates'] = candidates(g, active)
-                    if windows:
-                        proof['dispatchWindows'] = windows
+                    proof = before_wait(g, targets, stops)
             g.problem({**at, 'proof': proof}, 'Go goroutine launch does not establish completion', 'unmodeled-boundary')
         self.branches.seal(g)
         # Resolve case labels after the entire scope has been visited, so a

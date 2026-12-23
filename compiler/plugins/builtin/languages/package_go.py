@@ -8,6 +8,7 @@ from package_go_branches import Branches
 from package_go_channels import Channels, direction
 from package_go_generics import declaration, target as instantiated
 from package_go_sort import Sorting
+from package_go_once import Once
 from package_go_state import PackageState
 from package_types import GO_COLLECTIONS, go_name, type_parameters
 from syntax import field, text
@@ -42,6 +43,7 @@ class GoTypes:
         self.branches = Branches()
         self.channels = Channels(self.branches)
         self.sorting = Sorting()
+        self.once = Once()
         self.instances = {}
         self.specs = {}
         self.members = defaultdict(lambda: defaultdict(list))
@@ -95,6 +97,7 @@ class GoTypes:
         if not typ and value and value.type == 'call_expression' and text(field(value, 'function')) == 'make':
             typ = next(iter(arguments(value)), None)
         self.branches.channel(target, typ, imports)
+        self.once.global_slot(target, field(decl, 'type'), value, imports)
         # Exported variables can be replaced through a qualified selector.
         if name[:1].isupper():
             return
@@ -209,8 +212,11 @@ class GoTypes:
 
     def add_field(self, key, decl, member=None, target=None):
         typ = field(decl, 'type')
-        if target and typ.type == 'channel_type' and (spec := self.specs.get(key)):
-            self.branches.channel(target, typ, spec[1], key)
+        if target and (spec := self.specs.get(key)):
+            if typ.type == 'channel_type':
+                self.branches.channel(target, typ, spec[1], key)
+            if typ.type in ('pointer_type', 'qualified_type'):
+                self.once.remember(target, typ, spec[1], type_parameters(spec[0]))
         pointer = typ.type == 'pointer_type' or any(c.type == '*' for c in decl.children)
         base = typ.named_children[-1] if typ.type == 'pointer_type' else typ
         if base.type == 'generic_type':
@@ -257,6 +263,8 @@ class GoTypes:
             if spec and ident not in uses.hidden and not uses.local(ident, n) and \
                     ident not in uses.imports and field(spec[0], 'type').type == 'struct_type':
                 self.instances[block, name] = key
+        if typ and typ.type in ('pointer_type', 'qualified_type'):
+            self.once.local_slot((block, name), typ, n, value, uses)
         self.channels.local(uses, block, name, typ, value)
 
     def local_member(self, uses, obj, name):
