@@ -30,6 +30,20 @@ function evidenceList(rows,show) {
   more()
   return list
 }
+function pathLabel(key) {
+  const names = {self:'原路径',child:'拼接子路径',parent:'上级路径',derived:'派生路径未定',
+    outside:'路径越出原目录',reset:'路径已重置'}
+  return mark(tag(names[key] ?? key),'pathRelation',key)
+}
+function operandLine(operand,relations) {
+  const objects = {file:'文件',directory:'目录',path:'路径'}
+  const scopes = {node:'条目本身',contents:'内容',entries:'列举条目',ancestors:'含上级目录',
+    subtree:'含子树',unknown:'范围未定'}
+  const roles = {source:'源',destination:'目标',backup:'备份'}
+  return mark(el('div','wrap',operand.role && tag(roles[operand.role]),
+    tag(objects[operand.object]+' · '+scopes[operand.action]),relations?.map(pathLabel)),
+    'operand',operand.action)
+}
 function transferSite(step) {
   const labels = {argument:'传入实参',decorate:'装饰函数',default:'默认参数',store:'写入登记表',result:'返回值',
     replace:'方法替换'}
@@ -38,6 +52,7 @@ function transferSite(step) {
   const selected = typeof step.selected==='boolean' ? (step.selected?'键已匹配':'键未确定') : null
   return el('div','wrap',tag(labels[step.kind] ?? step.kind),slot && el('small','mono',slot),
     step.viaResult && el('small','','同一调用的返回来源'),
+    step.pathRelation && pathLabel(step.pathRelation),
     selected && el('small','',selected),siteLink(step,false,true))
 }
 function inputEvidence(id,site) {
@@ -62,6 +77,12 @@ function flowEvidence(u,compact) {
     evidenceList(flow.targets,id=>mark(linkedRow(receiver?'接收者候选':'调用候选',id),'flowTarget',id))),'flowRole',flow.role)
   if (flow.truncated) body.append(tag('只展示部分来源，候选集仍开放','amber'))
   if (gaps) body.append(gaps)
+  if (flow.operand) {
+    body.append(operandLine(flow.operand,flow.pathRelation && [flow.pathRelation]))
+    if (!compact && flow.paths?.length) body.append(
+      el('p','subtle','路径关系只说明代码中的构造方式。实际位置还取决于运行时参数和文件系统。'),
+      evidenceList(flow.paths,p=>el('div','wrap',pathLabel(p.relation),el('small','mono',p.target))))
+  }
   if (u.evidence.argumentSite) body.append(el('div','wrap',tag('资源实参'),siteLink(u.evidence.argumentSite,false,true)))
   if (u.evidence.implicit==='previous-value') body.append(tag('更新前读取旧值'))
   if (flow.effects?.length) body.append(evidenceList(flow.effects,e=>linkedRow('可能'+relation[e.kind]+' · '+e.method,e.target)))
@@ -79,14 +100,15 @@ function flowEvidence(u,compact) {
 function missingInputs(evidence,compact) {
   if (!evidence.inputGaps) return null
   const {inputGapCount:count,inputGaps:sites}=evidence
-  const labels={argument:'调用缺少实参依据',external:'外部形参来源未明',source:'实参来源未确认',result:'返回值来源未确认'}
+  const labels={argument:'调用缺少实参依据',external:'外部形参来源未明',source:'实参来源未确认',
+    result:'返回值来源未确认',path:'原路径已失去依据'}
   const title=tag('输入证据缺口 · '+count,'amber')
   if (compact) return title
   return mark(el('div','',title,el('p','subtle',evidence.unboundInputs ?
     '已知候选不能覆盖全部输入，只能保留部分声明。':'输入来源未确定，关闭此处需要人工复核。'),
     count>sites.length && el('small','','仅展示前 '+sites.length+' 处'),
     evidenceList(sites,s=>el('div','transfer',el('div','wrap',tag(labels[s.kind]),siteLink(s,false,true)),
-      linkedRow(s.kind==='result'?'返回函数':Number.isInteger(s.index)?'第 '+(s.index+1)+' 个参数':s.index,s.owner),
+      linkedRow(s.kind==='path'?'路径使用处':s.kind==='result'?'返回函数':Number.isInteger(s.index)?'第 '+(s.index+1)+' 个参数':s.index,s.owner),
       s.from!==s.owner && row('传入位置',s.from)))),'inputGaps',count)
 }
 
@@ -126,6 +148,7 @@ function effectPath(path) {
       e.dispatchRanges?.map(r=>el('div','wrap',tag('候选分支','amber'),siteLink(r,false,true),
         el('small','mono','至 '+r.end+':'+r.endColumn+' 前'))),
       e.argumentSite && el('div','wrap',tag('资源实参'),siteLink(e.argumentSite,false,true)),
+      e.operand && operandLine(e.operand,e.pathRelations),
       e.implicit==='previous-value' && tag('更新前读取旧值'),
       el('div','wrap mono',el('span','',e.from),icon('arrow-right',13),el('span','',e.to)),
       e.bindingId && row('业务绑定',e.bindingId),effectIssue(e.uncertaintyId)),'step',e.provenance)
@@ -146,6 +169,8 @@ function effectItem(item,bySite) {
     if (!card.open || card.childElementCount>1) return
     if (item.owner) card.append(row('受保护实体',item.entity),row('负责模块',item.owner))
     if (item.location) card.append(linkedRow(item.location.kind==='file'?'文件路径来源':'目录路径来源',item.location.via))
+    if (item.operands?.length>1) card.append(section('操作范围 · '+item.operands.length,
+      item.operands.map(op=>operandLine(op,op.pathRelation && [op.pathRelation]))))
     if (item.slot) card.append(row('成员声明',item.slot.owner+'.'+item.slot.member))
     for (const d of item.diagnostics ?? []) {
       const finding = edgeDiagnostic({diagnostic:d.id})
@@ -166,6 +191,7 @@ function effectBoundary(item) {
     item.actor && tag(provenance[item.actor],'violet'),effectIssue(item.id)),
     item.from && el('span','mono',item.from),item.bindingId && row('业务绑定',item.bindingId))
   if (item.inputGapCount) body.append(missingInputs(item,true))
+  if (item.operand) body.append(operandLine(item.operand,item.pathRelation && [item.pathRelation]))
   if (item.kind==='deferred-result') {
     const why = {forward:'转交的返回值',sync:'迭代时执行',async:'异步迭代时执行',await:'等待时执行',
       enter:'进入上下文时执行','async-enter':'异步进入上下文时执行'}

@@ -263,3 +263,39 @@ export function mixed(flag){select(flag?'a':'c')}`
     assert(await fits(panel))
   }
 }))
+
+test('the offline map preserves path scope, operand evidence and withdrawn roots',()=>map({
+  'src/paths.js':`import {mkdirSync,writeFileSync} from 'node:fs'
+import {join,resolve} from 'node:path'
+const directory='box'
+function ensure(p){mkdirSync(p)}
+export function run(){ensure(directory);ensure(join(directory,'inner'))}
+export function replace(){writeFileSync(resolve(directory,'/elsewhere'),'item')}`
+},async({render,enter,inspect,run})=>{
+  const start = 'src/paths.js#run'
+  const p = await render()
+  const find = f=>p.uncertainties.find(u=>u.enclosing==='src/paths.js#'+f && u.evidence.flow?.operand)
+  const missing = await inspect(find('replace').id)
+  assert.match(await missing.innerText(),/原路径已失去依据/)
+  assert.equal(await missing.locator('[data-path-relation="reset"]').count(),1)
+  const issue = find('ensure')
+  for (const mode of ['possible','confirmed']) {
+    if (mode==='confirmed') {
+      await run('uncertainty resolve',{id:issue.id,kind:'write',binding:issue.evidence.flow.targets[0],
+        rationale:'Review both call sites.'})
+      await render()
+    }
+    const {items:[hit]} = await run('effects',{start,view:mode})
+    const panel = await enter(start)
+    if (mode==='possible') await view(panel,mode)
+    const card = panel.locator('[data-proof="'+(mode==='confirmed'?'reviewed':'candidate')+'"]')
+    await card.locator('summary').click()
+    const summary = card.locator('[data-operand="node"] [data-path-relation]')
+    await summary.first().waitFor()
+    assert.deepEqual(await summary.evaluateAll(nodes=>nodes.map(n=>n.dataset.pathRelation)),
+      [...hit.operands.map(o=>o.pathRelation),...hit.path.at(-1).pathRelations])
+    assert.deepEqual(hit.operands.map(o=>o.pathRelation),['child','self'])
+    assert.match(await card.innerText(),/资源实参/)
+    assert(await fits(card))
+  }
+}))
