@@ -9,7 +9,24 @@ import {population} from './generalization/population.mjs'
 import {effects} from '../model/navigation.mjs'
 import {counts,outcome} from './generalization/outcomes.mjs'
 import {align} from './generalization/records.mjs'
-import {evidence,frozen,frozenSecond,frozenThird,read,score} from './generalization/score.mjs'
+import {evidence,frozen,frozenSecond,frozenThird,frozenFourth,read,score} from './generalization/score.mjs'
+
+test('fourth blind pass retains every entry, original parser failures and independently disputed labels',()=>{
+  const {base,first}=frozenFourth()
+  const {byGroup:{resources:{sites,errors,metrics:m}},review}=first.summary
+  assert.equal(base.references,first.references)
+  assert.deepEqual([sites,errors,first.projects.length,m.entry.confirmed],[132,5,8,132])
+  const count=({total,yes,confirmed,candidate,missed,falseNegative,no,falsePositive,extra,disputed,initial,unknown})=>
+    [total,yes,confirmed,candidate,missed,falseNegative,no,falsePositive,extra,disputed,initial,unknown]
+  assert.deepEqual(count(m.read),[240,99,14,40,45,2,126,0,0,3,0,12])
+  assert.deepEqual(count(m.write),[240,86,10,43,33,0,127,0,0,6,12,9])
+  const prior=base.summary.byGroup.resources
+  assert.equal(prior.errors,5)
+  assert.deepEqual(count(prior.metrics.read),[240,99,14,38,47,2,126,0,0,3,0,12])
+  assert.deepEqual(count(prior.metrics.write),[240,86,10,41,35,0,127,0,0,6,12,9])
+  assert.deepEqual(review.statuses,{partial:7,abstained:5})
+  assert.deepEqual([review.contexts,review.matching,review.differing,review.bothUnknown,review.admitted],[12,7,0,5,0])
+})
 
 test('third unseen pass keeps the two source readings and counts every erroneous complete exclusion',()=>{
   const {base,first} = frozenThird()

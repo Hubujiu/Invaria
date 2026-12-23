@@ -13,7 +13,9 @@ import {evidence,read} from './score.mjs'
 import {align,archive,batches,compareArtifacts,fingerprint,names,regression,round} from './records.mjs'
 
 const string = {type:'string'}, flag = {type:'boolean'}
-const {values:options} = parseArgs({options:{root:string,'unseen-root':string,'third-root':string,
+const rootKey = id=>id==='main'?'root':id+'-root'
+const roots = Object.fromEntries(batches.map(({id})=>[rootKey(id),string]))
+const {values:options} = parseArgs({options:{...roots,
   out:string,fetch:flag,check:flag,archive:flag,prepare:flag,pairs:string}})
 assert(!options.archive || Object.keys(options).every(k=>['archive','out'].includes(k)),
   '--archive only reads the sealed artifacts. Pass only --out with it.')
@@ -36,7 +38,7 @@ function checkSources(batch,root,inventory) {
     run('verify',...args)
     run('resources/verify',...args)
   } else {
-    if (batch.id==='third') run('third/verify',...args)
+    if (batch.inventory) run(batch.id+'/verify',...args)
     run('resources/verify','--out',batch.data,'--'+batch.id,...args)
   }
   if (!inventory) run('independent/verify','--out',batch.data,...args,
@@ -44,7 +46,7 @@ function checkSources(batch,root,inventory) {
 }
 function stage(batch) {
   const {id,data,resourcesOnly} = batch
-  const name = id==='main'?'root':id+'-root'
+  const name = rootKey(id)
   const root = resolve(options[name] ?? join('output/unified',batch.root))
   checkSources(batch,root,true)
   const folder = join(dir,id)

@@ -3,15 +3,16 @@ import assert from 'node:assert/strict'
 import {fetchMissing, inputOptions, manifestReader, sources} from '../sources.mjs'
 import {census} from './enumerate.mjs'
 
-const options = inputOptions({fetch: {type: 'boolean'}, 'sites-only': {type: 'boolean'},
-  unseen: {type:'boolean'}, third: {type:'boolean'}}, import.meta.url)
-assert(!(options.third && options.unseen))
+const groups = ['unseen','third','fourth']
+const flags = Object.fromEntries([...groups,'fetch','sites-only'].map(key=>[key,{type:'boolean'}]))
+const options = inputOptions(flags,import.meta.url)
+const selected = groups.filter(id=>options[id])
+assert(selected.length<=1)
 const {root, out} = options
 const read = manifestReader(out)
 const projects = read('projects.json')
 if (options.fetch) fetchMissing(projects, root)
-const enumerate = options.third ? (await import('../third/enumerate.mjs')).census :
-  options.unseen ? (await import('../unseen/enumerate.mjs')).census : census
+const enumerate = selected.length ? (await import('../'+selected[0]+'/enumerate.mjs')).census : census
 const batches = enumerate(projects, root)
 assert.deepEqual(batches, read('sites.json'))
 const count = batches.reduce((n, batch) => n + batch.sites.length, 0)

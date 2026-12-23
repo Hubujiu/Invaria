@@ -97,27 +97,34 @@ export function frozen(folder=evidence) {
 }
 
 export function frozenSecond(folder=join(evidence,'unseen'),data=join(here,'unseen')) {
-  return frozenResources(folder,data,false)
+  return frozenResources(folder,data,resourceLabels)
 }
 
 export function frozenThird(folder=join(evidence,'third'),data=join(here,'third')) {
-  return frozenResources(folder,data,true)
+  return frozenResources(folder,data,['projects.json','sites.json','scope.json','plan.json','origins.json',
+    'resources-reference.json'],'unseen')
 }
 
-function frozenResources(folder,data,third) {
+export function frozenFourth(folder=join(evidence,'fourth'),data=join(here,'fourth')) {
+  return frozenResources(folder,data,['plan.json','projects.json','origins.json','sites.json','scope.json',
+    'resources-reference.json'],'third')
+}
+
+function frozenResources(folder,data,files,previous) {
   const load = file=>read(join(folder,file))
   verifySums(folder,['freeze.json','answers.json','analysis.json'])
   const receipt = load('freeze.json')
   const {artifacts,comparison} = receipt
-  const labels = verifySums(data,third ? ['projects.json','sites.json','scope.json','plan.json','origins.json',
-    'resources-reference.json'] : resourceLabels)
+  const labels = verifySums(data,files)
   verifySums(join(data,'independent'),['resources.json','locations.json'])
-  // Only the project and location inventories had been published at freeze.
-  assert.equal(hash(labels.slice(0,2).join('')),receipt.inputSha256)
+  // Every blind engine received exactly these two manifests, independently
+  // of the original order of the broader source inventory.
+  const inputs = ['projects.json','sites.json'].map(name=>labels[files.indexOf(name)])
+  assert.equal(hash(inputs.join('')),receipt.inputSha256)
   assert.equal(hash(readFileSync(join(data,'scope.json'))),receipt.scopeSha256)
-  if (third) {
-    assert.equal(hash(labels.slice(0,5).join('')),receipt.inventorySha256)
-    assert.equal(receipt.base,read(join(evidence,'unseen','freeze.json')).revision)
+  if (previous) {
+    assert.equal(hash(labels.slice(0,-1).join('')),receipt.inventorySha256)
+    assert.equal(receipt.base,read(join(evidence,previous,'freeze.json')).revision)
     assert.equal(comparison,undefined)
   } else {
     assert.equal(comparison.changedFile,'compiler/core/snapshot.mjs')

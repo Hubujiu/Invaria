@@ -3,6 +3,7 @@
 const data = JSON.parse(document.querySelector('#data').textContent)
 const app = document.querySelector('#app')
 const tabs = {
+  fourth:['第四批资源','read','多类业务资源与持久存储'],
   third:['第三批资源','read','新项目的资源读写'],
   unseen:['第二批资源','read','独立项目的资源读写'],resources:['第一批资源','read','存储入口的资源读写'],
   events:['事件分派','local','事件处理与调用'],routes:['路由注册','handler','注册入口和实际执行'],
@@ -26,7 +27,7 @@ const words = {yes:'有',no:'无',unknown:'未知',initial:'初始化',disputed:
 const answers = {partial:'部分草案',complete:'完整草案',agreed:'意见一致',disputed:'意见分歧',
   abstained:'未作判断',failed:'请求失败',negative:'否定意见',pending:'待审'}
 const langs = {py:'Python',ts:'TypeScript',js:'JavaScript',go:'Go',java:'Java',cs:'C#',rs:'Rust'}
-const cohorts = {calibration:'校准组',holdout:'留出组',unseen:'独立项目',third:'第三批项目'}
+const cohorts = {calibration:'校准组',holdout:'留出组',unseen:'独立项目',third:'第三批项目',fourth:'第四批项目'}
 const kinds = {candidate:'开放候选',confirmed:'确认命中',missed:'未覆盖',extra:'多余候选',correct:'未报负例',
   falsePositive:'错误确认',falseNegative:'错误完整排除',unknown:'未知',disputed:'标注分歧',initial:'初始化'}
 const bad = new Set(['falsePositive','falseNegative'])

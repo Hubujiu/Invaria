@@ -10,7 +10,7 @@ import {evidence,read,score,verifySums} from './score.mjs'
 export const batches = [
   {id:'main',data:here,root:'sources',history:'first'},
   {id:'unseen',data:join(here,'unseen'),root:'unseen-sources',history:'unseen',resourcesOnly:true},
-  {id:'third',data:join(here,'third'),root:'third-sources',history:'third',resourcesOnly:true}
+  ...['third','fourth'].map(id=>({id,data:join(here,id),root:id+'-sources',history:id,resourcesOnly:true,inventory:true}))
 ]
 export const artifacts = ['predictions.json','metadata.json','requests.json','answers.json','analysis.json']
 export const archive = join(evidence,'regression')
