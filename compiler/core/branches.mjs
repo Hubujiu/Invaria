@@ -20,7 +20,8 @@ export function checkBranches(syntax,symbols,index,plugin) {
   }
   for (const row of syntax.actuals ?? []) {
     scope(row,row.sourceIndex===undefined)
-    ensure(!row.imported || row.to.includes('#') && !row.to.startsWith(row.file+'#'),
+    // A package initializer can import a member from its own export table.
+    ensure(!row.imported || row.to.indexOf('#')>0 && !row.to.endsWith('#'),
       'PLUGIN_CONTRACT',plugin+': invalid imported argument target')
   }
 }
