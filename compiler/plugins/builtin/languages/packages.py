@@ -228,7 +228,7 @@ def analyze(g,roots,profile,options):
 
 def inspect(g, file, scope, container, imports, wildcards, definitions, arities, fields, imported):
     java, body, caller = scope.java, scope.body, scope.caller
-    locals, binding_at = scope.locals, scope.lookup
+    binding_at = scope.lookup
 
     def local(name,node):
         row = binding_at(name,node)
@@ -330,7 +330,7 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
             if not java:
                 uses.go.state.declare(uses, block, text(key), n, val)
                 uses.go.local_declaration(uses, block, text(key), n, val)
-            locals[text(key)].append(Binding(block, n.end_byte, value, source, method, receiver_alias, origin, anonymous))
+            scope.bind(text(key), Binding(block, n.end_byte, value, source, method, receiver_alias, origin, anonymous))
 
     def declared_method(n, obj, method):
         # A receiver declaration is a candidate, not a static invocation.

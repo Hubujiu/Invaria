@@ -4,13 +4,58 @@ from typing import NamedTuple
 
 from package_flow import emit, interface_method, method_owner, unwrap
 from package_types import Origin, SHARED
-from syntax import field, first, text
+from syntax import field, first, text, walk
 
 
 LITERALS = ('lambda_expression', 'func_literal')
 LOCAL_TYPES = ('class_declaration', 'record_declaration', 'enum_declaration')
 SHADOWS = ('range_clause', 'receive_statement', 'type_switch_statement', 'enhanced_for_statement',
            'catch_formal_parameter', 'instanceof_expression', 'type_pattern', 'record_pattern_component')
+
+
+def possible_rebindings(body, java):
+    """Names whose incoming values cannot exclude another candidate.
+
+    Inspect the full lexical tree, including writes through captured names.
+    A same-named shadow can suppress precision but cannot establish stability.
+    Writing a map entry or array element does not rebind the container.
+    """
+    if body.has_error:
+        return None
+    changed = set()
+    for n in walk(body):
+        if n.type in ('assignment_expression', 'assignment_statement', 'range_clause',
+                      'receive_statement', 'short_var_declaration'):
+            left = field(n, 'left')
+            if not left:
+                continue
+            # A single-name := introduces a new binding. A multi-name :=
+            # may reuse one or more existing locals, including parameters.
+            if n.type == 'short_var_declaration' and left.named_child_count == 1:
+                continue
+            stack = [left]
+        elif n.type in ('inc_statement', 'dec_statement', 'update_expression'):
+            stack = list(n.named_children)
+        elif not java and (n.type == 'selector_expression' or
+                           n.type == 'unary_expression' and text(field(n, 'operator')) == '&'):
+            # A method on a named Go type can take its receiver's address
+            # implicitly. Its body may replace the value through that pointer.
+            stack = [field(n, 'operand')]
+        else:
+            continue
+        while stack:
+            target = stack.pop()
+            if target.type == 'identifier':
+                changed.add(text(target))
+            elif target.type in ('parenthesized_expression', 'expression_list'):
+                stack.extend(target.named_children)
+    return changed
+
+
+def unstable(value):
+    if value and value.get('stable'):
+        return {k: v for k, v in value.items() if k != 'stable'}
+    return value
 
 
 class Binding(NamedTuple):
@@ -51,6 +96,7 @@ class Scope:
         self.fn, self.caller, self.parent, self.java = fn, caller, parent, java
         self.body = field(fn, 'body')
         self.locals, self.closures, self.results = defaultdict(list), {}, []
+        self.changed = parent.changed if parent else possible_rebindings(self.body, java)
         if parent:
             self.instance, self.owner = parent.instance, parent.owner
         else:
@@ -58,6 +104,17 @@ class Scope:
             self.instance = Binding(self.body, 0)
             if receiver:
                 self.locals[receiver].append(self.instance)
+
+    def bind(self, name, row):
+        # An alias can be rebound independently of its source parameter.
+        # Do not mutate the source shared by other aliases or earlier uses.
+        if self.changed is None or name in self.changed:
+            origin = row.origin
+            if origin:
+                origin = origin._replace(value=unstable(origin.value),
+                                         alternatives=tuple(map(unstable, origin.alternatives)))
+            row = row._replace(value=unstable(row.value), origin=origin)
+        self.locals[name].append(row)
 
     def lookup(self, name, node):
         scope = self
@@ -87,7 +144,7 @@ class Scope:
                     block = n.parent
                     while block != branch and block.type != 'block':
                         block = block.parent
-                    self.locals[name].append(new._replace(block=block))
+                    self.bind(name, new._replace(block=block))
                     # Beyond the arm the old source may survive. A receiver
                     # binding loses the right to claim a direct operation.
                     previous = old if old.value or old.origin or old.receiver_alias or old is self.instance else new
@@ -99,7 +156,7 @@ class Scope:
                                             receiver_alias=previous is self.instance or previous.receiver_alias)
                     break
                 branch = branch.parent
-        self.locals[name].append(new)
+        self.bind(name, new)
 
     def nodes(self):
         # The literal is evaluated here. Its body belongs to another function.
@@ -136,9 +193,9 @@ class Scope:
                 continue
             names = (p,) if p.type == 'identifier' else p.children_by_field_name('name')
             for name in names:
-                value = None if 'variadic' in p.type else dict(owner=self.caller, index=index)
+                value = None if 'variadic' in p.type else dict(owner=self.caller, index=index, stable=True)
                 method = interface_method(p, imports) if self.java else None
-                self.locals[text(name)].append(Binding(self.body, 0, value=value, method=method))
+                self.bind(text(name), Binding(self.body, 0, value=value, method=method))
                 uses.param(p, name, index)
                 index += 1
         # Go result names are local variables, with no corresponding argument
@@ -178,7 +235,7 @@ class Scope:
                         # A range may be empty and select can take another arm.
                         self.replace(name, n, row, updated)
                     else:
-                        self.locals[name].append(updated)
+                        self.bind(name, updated)
         else:
             pattern = n.type in ('type_pattern', 'record_pattern_component')
             name = first(n, 'identifier') if pattern else field(n, 'name')
