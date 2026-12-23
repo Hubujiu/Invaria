@@ -1,16 +1,18 @@
 """Lexical C# bodies. Preserve the boundary between declarations and dispatch."""
 from collections import defaultdict
+from copy import copy
 from typing import NamedTuple
 
 from csharp import Member, arg_name, initializer, parameters
 from csharp_io import argument, file_effect, path_result
-from csharp_types import (CONTAINERS, INDEXED, STRING, UNKNOWN, Shape, collection_effect,
-                          last_name, modifiers, qualified, type_parameters)
+from csharp_types import (ARRAY_ROLES, ARRAY_SIGNATURES, CONTAINERS, ENUMERABLES, INDEXED, STRING, UNKNOWN,
+                          Shape, collection_effect, last_name, modifiers, qualified, type_parameters)
 from declarations import ancestors
+from graph import cst_fingerprint
 from package_flow import emit
 from package_scopes import literal_symbol
 from package_types import Origin
-from syntax import field, first, header, text
+from syntax import field, first, header, text, walk
 
 
 CLOSURES = ('lambda_expression', 'anonymous_method_expression', 'local_function_statement')
@@ -61,26 +63,88 @@ def by_reference(n):
     return any(c.type in ('ref', 'out', 'in') for c in n.children)
 
 
+def possibly_rebound(body):
+    """Look through captures, tuple assignments and aliases obtained by ref.
+
+    A namesake in a nested function can only prevent context refinement.
+    Receiver mutations like data[i] = v keep the array binding itself.
+    """
+    for n in walk(body):
+        if n.type == 'assignment_expression':
+            target = clean(field(n, 'left'))
+        elif n.type == 'ref_expression' or n.type == 'argument' and by_reference(n):
+            target = clean(argument(n))
+        elif n.type in ('prefix_unary_expression', 'postfix_unary_expression') and \
+                any(c.type in ('++', '--', '&') for c in n.children):
+            target = clean(next((c for c in n.named_children if 'comment' not in c.type), None))
+        else:
+            continue
+        if target and target.type == 'identifier':
+            yield last_name(target)
+        elif target and target.type == 'tuple_expression':
+            yield from (last_name(c) for c in walk(target) if c.type == 'identifier')
+
+
+def arms(directive):
+    # Preserve the macro boundary. A literal false or a preceding literal
+    # true is enough to exclude an arm without guessing build settings.
+    while directive:
+        condition = field(directive, 'condition')
+        other = field(directive, 'alternative')
+        if text(condition) != 'false':
+            yield [c for c in directive.named_children if c not in (condition, other) and 'comment' not in c.type]
+        if text(condition) == 'true':
+            break
+        directive = other
+
+
+def iterator_body(body):
+    """A nested local iterator does not defer the enclosing function."""
+    stack = [body]
+    while stack:
+        node = stack.pop()
+        if node.type == 'yield_statement':
+            return True
+        if node.type == 'preproc_if':
+            for roots in arms(node):
+                stack.extend(roots)
+        elif node.type not in CLOSURES:
+            stack.extend(node.named_children)
+    return False
+
+
 def indices(target, args):
     params = parameters(target.node)
     group = field(target.node, 'parameters')
     if not group or len(params) != len(args) or any(c.type == 'params' for c in group.children):
         return
-    names = [arg_name(p) for p in params]
+    return positions([arg_name(p) for p in params], args)
+
+
+def positions(names, args):
     result = []
+    reordered = False
     for i, arg in enumerate(args):
         name = last_name(field(arg, 'name'))
-        if name and name not in names:
+        if name and name not in names or not name and reordered:
             return
         pos = names.index(name) if name else i
         if pos in result:
             return
+        reordered |= pos != i
         result.append(pos)
     return result
 
 
 def callback(symbol, arity, declared=False):
     return Origin(dict(symbol=symbol, **({'declared': True} if declared else {})), Shape('callback', arity=arity))
+
+
+def callbacks(base, shape, **key):
+    sources = [dict(registry=v['symbol'], **key) for v in base.values if v.get('symbol')]
+    if sources:
+        return Origin(sources[0], shape, alternatives=tuple(sources[1:]))
+    return Origin({}, shape)
 
 
 class Binding(NamedTuple):
@@ -99,6 +163,8 @@ class Scope:
         self.instance = (parent.instance if parent else not member.static and not self.initializer) and \
             'static' not in modifiers(fn)
         self.locals, self.children, self.closures = defaultdict(list), [], {}
+        self.array_args = set()
+        self.guarded = False
         self.barrier = 0
         self.hidden = type_parameters(fn) | (parent.hidden if parent else set())
         self.initialized = set(self.index.initialized[self.owner])
@@ -123,14 +189,22 @@ class Scope:
         return self.unit.site(n)
 
     def problem(self, n, message, kind='dynamic-dispatch'):
-        self.g.problem({**self.call_site(n), 'from': self.caller}, message, kind)
+        at = {**self.call_site(n), 'from': self.caller}
+        if n.type in ('invocation_expression', 'object_creation_expression'):
+            at['expressionHash'] = cst_fingerprint(n)
+        self.g.problem(at, message, kind)
 
-    def nodes(self):
-        stack = [c for c in reversed(self.body.named_children) if c.type == 'global_statement'] \
-            if self.body.type == 'compilation_unit' else [self.body]
+    def nodes(self, roots=None):
+        if roots is None:
+            roots = [c for c in self.body.named_children if c.type == 'global_statement'] \
+                if self.body.type == 'compilation_unit' else [self.body]
+        stack = list(reversed(roots))
         while stack:
             n = stack.pop()
-            if n.type in ('preproc_if', 'attribute_list', 'typeof_expression', 'sizeof_expression',
+            if n.type == 'preproc_if':
+                yield n
+                continue
+            if n.type in ('attribute_list', 'typeof_expression', 'sizeof_expression',
                           'type_argument_list', 'type_parameter_list', 'qualified_name', 'alias_qualified_name'):
                 continue
             if n.type == 'query_expression':
@@ -161,10 +235,15 @@ class Scope:
             scope = scope.parent
 
     def add_parameters(self):
-        for i, p in enumerate(parameters(self.fn)):
+        params = parameters(self.fn)
+        changed = set(possibly_rebound(self.body)) if params else set()
+        for i, p in enumerate(params):
             shape = self.ctx.shape(field(p, 'type'), self.hidden)
-            value = {} if modifiers(p) & {'ref', 'out'} else dict(owner=self.caller, index=i)
-            self.locals[arg_name(p)].append(Binding(self.body, 0, Origin(value, shape)))
+            name, flags = arg_name(p), modifiers(p)
+            value = {} if 'out' in flags else dict(owner=self.caller, index=i)
+            if value and name not in changed and not flags & {'ref', 'in'} and not initializer(p):
+                value['stable'] = True
+            self.locals[name].append(Binding(self.body, 0, Origin(value, shape)))
         group = field(self.fn, 'parameters')
         if group and field(group, 'name'):
             self.locals[last_name(field(group, 'name'))].append(Binding(self.body, 0, UNBOUND))
@@ -275,6 +354,12 @@ class Scope:
             return Origin(dict(literal=True), STRING)
         if n.type == 'this' and self.instance:
             return Origin({}, Shape('instance', self.owner))
+        if n.type == 'conditional_expression':
+            yes = self.operand(field(n, 'consequence'), depth+1)
+            no = self.operand(field(n, 'alternative'), depth+1)
+            if yes.shape == no.shape and yes.category in CONTAINERS | {'callback'} and yes.value and no.value:
+                return yes.merge(no)
+            return UNBOUND
         if n.type in NAMES:
             if n.type == 'identifier' and (row := self.lookup(last_name(n), n)):
                 ref = row.ref
@@ -294,11 +379,15 @@ class Scope:
             base = self.operand(field(n, 'expression'), depth+1)
             item = base.shape.element
             if item and base.category in INDEXED and len(arguments(n)) == 1:
-                if item.category == 'callback' and base.value.get('symbol'):
-                    return Origin(dict(registry=base.value['symbol'], **selector(arguments(n)[0])), item)
+                if item.category == 'callback':
+                    return callbacks(base, item, **selector(arguments(n)[0]))
                 if item.category in CONTAINERS:
                     return base.project(item)
                 return Origin({}, item)
+        if n.type == 'array_creation_expression':
+            return Origin({}, self.ctx.shape(field(n, 'type'), self.hidden))
+        if n.type == 'implicit_array_creation_expression':
+            return Origin({}, Shape('array'))
         if n.type in ('object_creation_expression', 'cast_expression'):
             shape = self.ctx.shape(field(n, 'type'), self.hidden)
             args = arguments(n)
@@ -319,6 +408,11 @@ class Scope:
                 m, _ = self.destination(fn, args, depth+1)
                 if m and m.symbol:
                     return Origin(dict(result=m.symbol), m.shape)
+                # Obtaining an enumerator does not yet run the iterator.
+                if obj and method in ('GetEnumerator', 'GetAsyncEnumerator') and not args:
+                    source = self.operand(obj, depth+1)
+                    if source.category == 'enumerable' and ENUMERABLES.get(source.shape.name) == method:
+                        return source.project(Shape('iterator'))
         return UNBOUND
 
     def bind(self, n):
@@ -343,10 +437,24 @@ class Scope:
                 shape = self.ctx.shape(field(n, 'type'), self.hidden)
                 self.locals[last_name(name)].append(Binding(block, n.end_byte, Origin({}, shape)))
         elif n.type == 'foreach_statement':
+            source = clean(field(n, 'right'))
+            items = self.operand(source)
+            if items.category in CONTAINERS and source.type != 'element_access_expression':
+                direct = items.direct and (items.category == 'array' or not items.value.get('declared'))
+                self.observe(source, items, 'read', '.', direct)
+            elif items.category not in CONTAINERS:
+                self.consume(n, items, any(c.type == 'await' for c in n.children))
             name = field(n, 'left')
             if name and name.type == 'identifier':
                 shape = self.ctx.shape(field(n, 'type'), self.hidden)
-                self.locals[last_name(name)].append(Binding(field(n, 'body'), name.end_byte, Origin({}, shape)))
+                ref = Origin({}, shape)
+                if items.shape.element and items.shape.element.category == 'callback' and \
+                        items.category in ('array', 'list', 'readonly_list'):
+                    if first(n, 'implicit_type'):
+                        shape = items.shape.element
+                    if shape.category == 'callback' and compatible(shape, items.shape.element):
+                        ref = callbacks(items, shape)
+                self.locals[last_name(name)].append(Binding(field(n, 'body'), name.end_byte, ref))
         elif n.type == 'tuple_pattern':
             for name in n.children_by_field_name('name'):
                 block = field(n.parent, 'body') if n.parent.type == 'foreach_statement' else self.block(n)
@@ -369,16 +477,26 @@ class Scope:
             self.locals[name].append(Binding(old.block, n.end_byte, new))
 
     def transfer(self, n, kind, ref, **extra):
-        for value in ref.values:
-            if not value or value.get('literal'):
-                continue
-            at = self.call_site(n) if kind in ('invoke', 'receiver', 'argument') else self.unit.site(n)
-            emit(self.g, at, self.caller, kind, value, **extra)
+        values = [v for v in ref.values if v and not v.get('literal')]
+        for value in values:
             if target := value.get('symbol') or value.get('registry') or value.get('result'):
                 self.g.depend(self.caller, target)
+        at = self.call_site(n) if kind in ('invoke', 'receiver', 'argument') else self.unit.site(n)
+        if kind in ('invoke', 'receiver'):
+            # All alternatives explain a single expression. The wire format
+            # bounds that union; leave a wider dispatch unresolved.
+            if len(values) > 16:
+                return
+            if len(values) > 1:
+                extra['alternatives'] = values[1:]
+            extra['expressionHash'] = cst_fingerprint(n)
+            values = values[:1]
+        for value in values:
+            emit(self.g, at, self.caller, kind, value, **extra)
 
     def observe(self, n, ref, kind, method, direct=False, argument=None, domain=None):
-        operation = dict(kind=kind, method=method, expression=text(n)[:360], certainty='direct' if direct else 'open')
+        operation = dict(kind=kind, method=method, expression=text(n)[:360],
+                         certainty='direct' if direct and not self.guarded else 'open')
         if argument:
             operation['argumentSite'] = self.unit.site(argument)
         if domain:
@@ -388,6 +506,31 @@ class Scope:
                 emit(self.g, self.unit.site(n), self.caller, 'receiver', value, operation=operation)
                 if value.get('symbol'):
                     self.g.depend(self.caller, value['symbol'])
+
+    def consume(self, n, ref, asynchronous):
+        for value in ref.values:
+            if value.get('resourceKind') or not (value.keys() & {'result', 'owner', 'registry'}):
+                continue
+            emit(self.g, self.call_site(n), self.caller, 'invoke', value, channel='iterator',
+                 key='async' if asynchronous else 'sync', expression=text(n)[:360])
+
+    def array_operation(self, n, method, args, values):
+        names = ARRAY_SIGNATURES.get((method, len(args)))
+        if not names or any(by_reference(arg) for arg in args):
+            return
+        order = positions(names, args)
+        if not order:
+            return
+        roles = [(arg, value, ARRAY_ROLES[names[i]]) for arg, value, i in zip(args, values, order)
+                 if names[i] in ARRAY_ROLES]
+        if any(ref.category != 'array' for _, ref, _ in roles):
+            return
+        for arg, ref, kind in roles:
+            # The assembly is not resolved. A source-level match supplies
+            # open evidence at each array argument, including named ones.
+            self.array_args.add(arg)
+            self.observe(n, ref, kind, 'System.Array.' + method, argument=argument(arg))
+        return True
 
     def invoke(self, n):
         fn, args = clean(field(n, 'function')), arguments(n)
@@ -400,21 +543,23 @@ class Scope:
         values = [self.operand(argument(a)) for a in args]
         dynamic = any(v.category == 'dynamic' for v in values)
         dest = {}
-        if target and target.external and not dynamic:
+        if target and target.external and not dynamic and not self.guarded:
             self.g.anchor(self.unit.site(n), 'foreign', self.caller, declaration=target.external,
                           arguments=[text(a) for a in args], boundary={})
         elif target and target.symbol:
             dest = dict(to=target.symbol)
-            if target.static and not dynamic:
+            if target.static and not dynamic and not self.guarded:
                 self.g.ref(self.call_site(n), self.caller, target.symbol, 'call')
             else:
                 # A declaration supplies a candidate and formal parameters,
                 # never proof that this implementation was dispatched.
-                self.problem(n, 'Runtime C# method receiver ' + method)
+                self.problem(n, ('Conditional C# method ' if self.guarded else 'Runtime C# method receiver ') + method)
                 self.transfer(n, 'invoke', callback(target.symbol, len(args), True))
                 dest['declared'] = True
         elif method in self.index.reflection:
             self.problem(n, 'Dynamic dispatch ' + method, 'reflection')
+        elif api == 'System.Array' and not dynamic and self.array_operation(n, method, args, values):
+            pass
         elif file_effect(self, n, api, method, args, receiver, obj) or path_result(self, api, method, args, 0):
             pass
         elif effect := collection_effect(receiver.shape, method, len(args)):
@@ -431,6 +576,8 @@ class Scope:
             self.problem(n, 'Unresolved C# invocation ' + (method or text(fn)[:120]))
             if callable_.category == 'callback' and callable_.shape.arity in (None, len(args)):
                 self.transfer(n, 'invoke', callable_)
+            elif not args and method in ('MoveNext', 'MoveNextAsync'):
+                self.consume(n, receiver, method == 'MoveNextAsync')
             elif receiver.value and receiver.category != 'callback':
                 self.transfer(n, 'receiver', receiver)
         self.arguments(n, target, args, values, order, dest)
@@ -438,9 +585,11 @@ class Scope:
     def arguments(self, n, target, args, values, order, dest):
         params = parameters(target.node) if dest else ()
         for i, (arg, value) in enumerate(zip(args, values)):
-            if by_reference(arg):
-                continue
             pos = order[i] if dest else i
+            if by_reference(arg):
+                passing = next(c.type for c in arg.children if c.type in ('ref', 'out', 'in'))
+                if not dest or passing == 'out' or passing not in modifiers(params[pos]):
+                    continue
             if dest:
                 shape = target.ctx.shape(field(params[pos], 'type'), type_parameters(target.node))
                 if not compatible(shape, value.shape):
@@ -508,10 +657,13 @@ class Scope:
             direct = ref.direct and (ref.category == 'array' or not ref.value.get('declared'))
         else:
             obj, name = parts(n)
+            if p in self.array_args:
+                return
             if p.type == 'argument' and not by_reference(p):
                 passed = self.operand(n)
                 if passed.category in CONTAINERS and passed.value.get('symbol') and not passed.value.get('declared'):
-                    self.g.ref(self.unit.site(n), self.caller, passed.value['symbol'], 'unknown', 'argument')
+                    if not self.guarded:
+                        self.g.ref(self.unit.site(n), self.caller, passed.value['symbol'], 'unknown', 'argument')
                     return
             if obj:
                 receiver = self.operand(obj)
@@ -542,7 +694,7 @@ class Scope:
             op = next((c.type for c in p.children if c.type in ('++', '--')), None)
         if p.type == 'ref_expression' or p.type == 'argument' and by_reference(p) or \
                 p.type == 'prefix_unary_expression' and p.children[0].type == '&':
-            if ref.value.get('symbol'):
+            if ref.value.get('symbol') and not self.guarded:
                 self.g.ref(self.unit.site(n), self.caller, ref.value['symbol'], 'unknown', 'by reference')
             return
         if op:
@@ -554,12 +706,56 @@ class Scope:
             self.observe(p, ref, 'write', ('[]' if indexed else '') + op, direct)
         elif indexed:
             self.observe(n, ref, 'read', '[]', direct)
-        elif ref.category == 'value' or ref.category == 'string' and p.type not in ('argument', 'variable_declarator') \
-                or ref.category in CONTAINERS and p.type == 'foreach_statement':
-            self.observe(n, ref, 'read', '.', direct and (ref.category not in CONTAINERS or ref.category == 'array'))
+        elif ref.category == 'value' or ref.category == 'string' and p.type not in ('argument', 'variable_declarator'):
+            self.observe(n, ref, 'read', '.', direct)
+
+    def alternatives(self, directive):
+        # A branch can contribute possible operations, never an unconditional
+        # binding for an adjacent arm. Merge only aliases that can outlive it.
+        changed = {}
+        for roots in arms(directive):
+            arm = copy(self)
+            arm.guarded = True
+            arm.initialized = self.initialized.copy()
+            arm.locals = defaultdict(list, {name: list(rows) for name, rows in self.locals.items()})
+            nodes = list(arm.nodes(roots))
+            # Mutually exclusive builds can implement a producer by
+            # returning an existing iterator or by yielding elements. An
+            # explicit return value belongs to the immediate implementation.
+            if self.immediate and any(n.type == 'return_statement' and n.named_children for n in nodes):
+                arm.caller = self.immediate
+            for n in nodes:
+                if n.type == 'local_function_statement':
+                    arm.locals[last_name(field(n, 'name'))].append(Binding(arm.block(n), 0, UNBOUND))
+            arm.visit(nodes)
+            for name, rows in arm.locals.items():
+                for row in rows[len(self.locals.get(name, ())):]:
+                    if row.block.end_byte <= directive.end_byte:
+                        continue
+                    old = changed.get(name) or self.lookup(name, directive)
+                    merged = old.ref.merge(row.ref) if old else UNBOUND
+                    changed[name] = Binding(row.block, directive.end_byte, merged.project(merged.shape))
+        for name, row in changed.items():
+            self.locals[name].append(row)
+        self.barrier = directive.end_byte
 
     def inspect(self):
         self.add_parameters()
+        self.immediate = None
+        # An iterator method returns a handle. Its body is entered only by
+        # the corresponding iteration protocol, even inside a conditional.
+        if self.body.type == 'block' and iterator_body(self.body):
+            name = self.caller.partition('#')[2] + '.<body>'
+            site = self.unit.site(self.body)
+            symbol = self.g.symbol(site, name, 'function', False, node=self.body)
+            if not symbol:
+                return
+            self.ctx.bind(symbol)
+            emit(self.g, site, self.caller, 'store', dict(symbol=symbol, declared=True), to=self.caller,
+                 channel='iterator', key='async' if 'async' in modifiers(self.fn) else 'sync')
+            self.g.depend(symbol, self.caller)
+            self.immediate = self.caller
+            self.caller = symbol
         nodes = list(self.nodes())
         for n in nodes:
             if n.type in CLOSURES:
@@ -570,13 +766,20 @@ class Scope:
         elif self.body.type != 'block':
             expr = self.body if self.body.type != 'arrow_expression_clause' else argument(self.body)
             self.transfer(expr, 'result', self.operand(expr))
+        self.visit(nodes)
+        for scope in self.children:
+            scope.inspect()
+
+    def visit(self, nodes):
         ends = []
         for n in nodes:
             while ends and ends[-1] <= n.start_byte:
                 self.barrier = ends.pop()
             if n.type in ('invocation_expression', 'assignment_expression', 'object_creation_expression'):
                 ends.append(n.end_byte)
-            if n.type in ('variable_declarator', 'declaration_pattern', 'declaration_expression', 'catch_declaration',
+            if n.type == 'preproc_if':
+                self.alternatives(n)
+            elif n.type in ('variable_declarator', 'declaration_pattern', 'declaration_expression', 'catch_declaration',
                           'recursive_pattern', 'foreach_statement', 'tuple_pattern'):
                 self.bind(n)
             elif n.type == 'assignment_expression':
@@ -591,8 +794,9 @@ class Scope:
             elif n.type == 'argument' and by_reference(n):
                 arg = clean(argument(n))
                 if arg and arg.type == 'identifier' and (old := self.lookup(last_name(arg), arg)):
-                    self.rebind(n, last_name(arg), old, UNBOUND)
+                    if any(c.type == 'out' for c in n.children):
+                        self.rebind(n, last_name(arg), old, UNBOUND)
+                    elif any(c.type == 'ref' for c in n.children):
+                        self.rebind(n, last_name(arg), old, old.ref)
             elif n.type in NAMES or n.type == 'element_access_expression':
                 self.access(n)
-        for scope in self.children:
-            scope.inspect()

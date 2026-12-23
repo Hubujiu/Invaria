@@ -28,9 +28,26 @@ INDEXED = {'list', 'readonly_list', 'array', 'map', 'concurrent_map', 'readonly_
 DELEGATES = {'System.Action': 0, 'System.Func': -1, 'System.Predicate': 0,
              'System.Comparison': 1, 'System.Converter': -1}
 HANDLES = {'System.IO.' + name for name in ('FileStream', 'StreamReader', 'StreamWriter', 'FileInfo')}
-LIBRARY = set(COLLECTIONS) | HANDLES | set(DELEGATES) | {
-    'System.String', 'System.IO.File', 'System.IO.Path', 'System.IO.Directory'
+ENUMERABLES = {
+    'System.Collections.Generic.IEnumerable': 'GetEnumerator',
+    'System.Collections.Generic.IAsyncEnumerable': 'GetAsyncEnumerator'
 }
+LIBRARY = set(COLLECTIONS) | HANDLES | set(DELEGATES) | set(ENUMERABLES) | {
+    'System.String', 'System.Array', 'System.IO.File', 'System.IO.Path', 'System.IO.Directory'
+}
+
+# Only named BCL overloads with unambiguous array roles. In particular the
+# destination of Copy depends on the overload, not the order of named args.
+ARRAY_SIGNATURES = {
+    ('Clear', 1): ('array',),
+    ('Clear', 3): ('array', 'index', 'length'),
+    ('Copy', 3): ('sourceArray', 'destinationArray', 'length'),
+    ('Copy', 5): ('sourceArray', 'sourceIndex', 'destinationArray', 'destinationIndex', 'length'),
+    ('ConstrainedCopy', 5): ('sourceArray', 'sourceIndex', 'destinationArray', 'destinationIndex', 'length'),
+    ('Fill', 2): ('array', 'value'),
+    ('Fill', 4): ('array', 'value', 'startIndex', 'count'),
+}
+ARRAY_ROLES = {'array': 'write', 'sourceArray': 'read', 'destinationArray': 'write'}
 
 
 class Shape(NamedTuple):
@@ -177,6 +194,8 @@ class Context:
         args = generic_args(self.aliases.get(raw) or n)
         if name == 'System.String':
             return STRING
+        if name in ENUMERABLES and len(args) == 1:
+            return Shape('enumerable', name)
         if name in COLLECTIONS:
             category = COLLECTIONS[name]
             if len(args) == (2 if category.endswith('map') else 1):
