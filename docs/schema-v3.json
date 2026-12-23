@@ -501,6 +501,83 @@
                     "directory"
                   ]
                 },
+                "operand": {
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "enum": [
+                        "file",
+                        "directory",
+                        "path"
+                      ]
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "node",
+                        "contents",
+                        "entries",
+                        "subtree",
+                        "ancestors"
+                      ]
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "source",
+                        "destination",
+                        "backup"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "object",
+                    "action"
+                  ],
+                  "additionalProperties": false
+                },
+                "pathRelation": {
+                  "type": "string",
+                  "enum": [
+                    "child",
+                    "parent",
+                    "derived",
+                    "outside",
+                    "reset"
+                  ]
+                },
+                "paths": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "\\S"
+                      },
+                      "relation": {
+                        "type": "string",
+                        "enum": [
+                          "self",
+                          "child",
+                          "parent",
+                          "derived",
+                          "outside",
+                          "reset"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "target",
+                      "relation"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 384,
+                  "uniqueItems": true
+                },
                 "parameter": {
                   "type": "object",
                   "properties": {
@@ -638,7 +715,11 @@
                             "pattern": "\\S"
                           },
                           "kind": {
-                            "const": "result"
+                            "type": "string",
+                            "enum": [
+                              "result",
+                              "path"
+                            ]
                           }
                         },
                         "required": [
@@ -813,6 +894,16 @@
                         "enum": [
                           "file",
                           "directory"
+                        ]
+                      },
+                      "pathRelation": {
+                        "type": "string",
+                        "enum": [
+                          "child",
+                          "parent",
+                          "derived",
+                          "outside",
+                          "reset"
                         ]
                       },
                       "pathOnly": {
@@ -996,7 +1087,11 @@
                         "pattern": "\\S"
                       },
                       "kind": {
-                        "const": "result"
+                        "type": "string",
+                        "enum": [
+                          "result",
+                          "path"
+                        ]
                       }
                     },
                     "required": [
@@ -1887,6 +1982,42 @@
                 ],
                 "additionalProperties": true
               },
+              "operand": {
+                "type": "object",
+                "properties": {
+                  "object": {
+                    "type": "string",
+                    "enum": [
+                      "file",
+                      "directory",
+                      "path"
+                    ]
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "node",
+                      "contents",
+                      "entries",
+                      "subtree",
+                      "ancestors"
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "source",
+                      "destination",
+                      "backup"
+                    ]
+                  }
+                },
+                "required": [
+                  "object",
+                  "action"
+                ],
+                "additionalProperties": false
+              },
               "previous": {
                 "type": "object",
                 "properties": {
@@ -2445,6 +2576,83 @@
                           "directory"
                         ]
                       },
+                      "operand": {
+                        "type": "object",
+                        "properties": {
+                          "object": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "directory",
+                              "path"
+                            ]
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "node",
+                              "contents",
+                              "entries",
+                              "subtree",
+                              "ancestors"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "source",
+                              "destination",
+                              "backup"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "object",
+                          "action"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "pathRelation": {
+                        "type": "string",
+                        "enum": [
+                          "child",
+                          "parent",
+                          "derived",
+                          "outside",
+                          "reset"
+                        ]
+                      },
+                      "paths": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "target": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "relation": {
+                              "type": "string",
+                              "enum": [
+                                "self",
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "target",
+                            "relation"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 384,
+                        "uniqueItems": true
+                      },
                       "parameter": {
                         "type": "object",
                         "properties": {
@@ -2582,7 +2790,11 @@
                                   "pattern": "\\S"
                                 },
                                 "kind": {
-                                  "const": "result"
+                                  "type": "string",
+                                  "enum": [
+                                    "result",
+                                    "path"
+                                  ]
                                 }
                               },
                               "required": [
@@ -2757,6 +2969,16 @@
                               "enum": [
                                 "file",
                                 "directory"
+                              ]
+                            },
+                            "pathRelation": {
+                              "type": "string",
+                              "enum": [
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
                               ]
                             },
                             "pathOnly": {
@@ -2940,7 +3162,11 @@
                               "pattern": "\\S"
                             },
                             "kind": {
-                              "const": "result"
+                              "type": "string",
+                              "enum": [
+                                "result",
+                                "path"
+                              ]
                             }
                           },
                           "required": [
@@ -4248,6 +4474,16 @@
                               "directory"
                             ]
                           },
+                          "pathRelation": {
+                            "type": "string",
+                            "enum": [
+                              "child",
+                              "parent",
+                              "derived",
+                              "outside",
+                              "reset"
+                            ]
+                          },
                           "pathOnly": {
                             "const": true
                           }
@@ -4288,6 +4524,16 @@
                             "enum": [
                               "file",
                               "directory"
+                            ]
+                          },
+                          "pathRelation": {
+                            "type": "string",
+                            "enum": [
+                              "child",
+                              "parent",
+                              "derived",
+                              "outside",
+                              "reset"
                             ]
                           },
                           "awaited": {
@@ -4343,6 +4589,16 @@
                               "directory"
                             ]
                           },
+                          "pathRelation": {
+                            "type": "string",
+                            "enum": [
+                              "child",
+                              "parent",
+                              "derived",
+                              "outside",
+                              "reset"
+                            ]
+                          },
                           "awaited": {
                             "const": true
                           }
@@ -4368,6 +4624,16 @@
                             "enum": [
                               "file",
                               "directory"
+                            ]
+                          },
+                          "pathRelation": {
+                            "type": "string",
+                            "enum": [
+                              "child",
+                              "parent",
+                              "derived",
+                              "outside",
+                              "reset"
                             ]
                           },
                           "awaited": {
@@ -4650,6 +4916,16 @@
                                 "directory"
                               ]
                             },
+                            "pathRelation": {
+                              "type": "string",
+                              "enum": [
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
+                              ]
+                            },
                             "pathOnly": {
                               "const": true
                             }
@@ -4690,6 +4966,16 @@
                               "enum": [
                                 "file",
                                 "directory"
+                              ]
+                            },
+                            "pathRelation": {
+                              "type": "string",
+                              "enum": [
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
                               ]
                             },
                             "awaited": {
@@ -4745,6 +5031,16 @@
                                 "directory"
                               ]
                             },
+                            "pathRelation": {
+                              "type": "string",
+                              "enum": [
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
+                              ]
+                            },
                             "awaited": {
                               "const": true
                             }
@@ -4770,6 +5066,16 @@
                               "enum": [
                                 "file",
                                 "directory"
+                              ]
+                            },
+                            "pathRelation": {
+                              "type": "string",
+                              "enum": [
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
                               ]
                             },
                             "awaited": {
@@ -4905,6 +5211,42 @@
                           "file",
                           "directory"
                         ]
+                      },
+                      "operand": {
+                        "type": "object",
+                        "properties": {
+                          "object": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "directory",
+                              "path"
+                            ]
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "node",
+                              "contents",
+                              "entries",
+                              "subtree",
+                              "ancestors"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "source",
+                              "destination",
+                              "backup"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "object",
+                          "action"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -4922,6 +5264,77 @@
                   "from",
                   "kind",
                   "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "callShapes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "\\S"
+                  },
+                  "imported": {
+                    "const": true
+                  },
+                  "positional": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "keywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  },
+                  "absent": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "file",
+                  "line",
+                  "column",
+                  "end",
+                  "from",
+                  "to",
+                  "positional"
                 ],
                 "additionalProperties": false
               }
@@ -5324,6 +5737,42 @@
                   "column"
                 ],
                 "additionalProperties": true
+              },
+              "operand": {
+                "type": "object",
+                "properties": {
+                  "object": {
+                    "type": "string",
+                    "enum": [
+                      "file",
+                      "directory",
+                      "path"
+                    ]
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "node",
+                      "contents",
+                      "entries",
+                      "subtree",
+                      "ancestors"
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "source",
+                      "destination",
+                      "backup"
+                    ]
+                  }
+                },
+                "required": [
+                  "object",
+                  "action"
+                ],
+                "additionalProperties": false
               },
               "previous": {
                 "type": "object",
@@ -5883,6 +6332,83 @@
                           "directory"
                         ]
                       },
+                      "operand": {
+                        "type": "object",
+                        "properties": {
+                          "object": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "directory",
+                              "path"
+                            ]
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "node",
+                              "contents",
+                              "entries",
+                              "subtree",
+                              "ancestors"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "source",
+                              "destination",
+                              "backup"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "object",
+                          "action"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "pathRelation": {
+                        "type": "string",
+                        "enum": [
+                          "child",
+                          "parent",
+                          "derived",
+                          "outside",
+                          "reset"
+                        ]
+                      },
+                      "paths": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "target": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "relation": {
+                              "type": "string",
+                              "enum": [
+                                "self",
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "target",
+                            "relation"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 384,
+                        "uniqueItems": true
+                      },
                       "parameter": {
                         "type": "object",
                         "properties": {
@@ -6020,7 +6546,11 @@
                                   "pattern": "\\S"
                                 },
                                 "kind": {
-                                  "const": "result"
+                                  "type": "string",
+                                  "enum": [
+                                    "result",
+                                    "path"
+                                  ]
                                 }
                               },
                               "required": [
@@ -6195,6 +6725,16 @@
                               "enum": [
                                 "file",
                                 "directory"
+                              ]
+                            },
+                            "pathRelation": {
+                              "type": "string",
+                              "enum": [
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
                               ]
                             },
                             "pathOnly": {
@@ -6378,7 +6918,11 @@
                               "pattern": "\\S"
                             },
                             "kind": {
-                              "const": "result"
+                              "type": "string",
+                              "enum": [
+                                "result",
+                                "path"
+                              ]
                             }
                           },
                           "required": [
@@ -7256,6 +7800,42 @@
                 ],
                 "additionalProperties": true
               },
+              "operand": {
+                "type": "object",
+                "properties": {
+                  "object": {
+                    "type": "string",
+                    "enum": [
+                      "file",
+                      "directory",
+                      "path"
+                    ]
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "node",
+                      "contents",
+                      "entries",
+                      "subtree",
+                      "ancestors"
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "source",
+                      "destination",
+                      "backup"
+                    ]
+                  }
+                },
+                "required": [
+                  "object",
+                  "action"
+                ],
+                "additionalProperties": false
+              },
               "previous": {
                 "type": "object",
                 "properties": {
@@ -7814,6 +8394,83 @@
                           "directory"
                         ]
                       },
+                      "operand": {
+                        "type": "object",
+                        "properties": {
+                          "object": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "directory",
+                              "path"
+                            ]
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "node",
+                              "contents",
+                              "entries",
+                              "subtree",
+                              "ancestors"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "source",
+                              "destination",
+                              "backup"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "object",
+                          "action"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "pathRelation": {
+                        "type": "string",
+                        "enum": [
+                          "child",
+                          "parent",
+                          "derived",
+                          "outside",
+                          "reset"
+                        ]
+                      },
+                      "paths": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "target": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "relation": {
+                              "type": "string",
+                              "enum": [
+                                "self",
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "target",
+                            "relation"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 384,
+                        "uniqueItems": true
+                      },
                       "parameter": {
                         "type": "object",
                         "properties": {
@@ -7951,7 +8608,11 @@
                                   "pattern": "\\S"
                                 },
                                 "kind": {
-                                  "const": "result"
+                                  "type": "string",
+                                  "enum": [
+                                    "result",
+                                    "path"
+                                  ]
                                 }
                               },
                               "required": [
@@ -8126,6 +8787,16 @@
                               "enum": [
                                 "file",
                                 "directory"
+                              ]
+                            },
+                            "pathRelation": {
+                              "type": "string",
+                              "enum": [
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
                               ]
                             },
                             "pathOnly": {
@@ -8309,7 +8980,11 @@
                               "pattern": "\\S"
                             },
                             "kind": {
-                              "const": "result"
+                              "type": "string",
+                              "enum": [
+                                "result",
+                                "path"
+                              ]
                             }
                           },
                           "required": [
@@ -9822,6 +10497,83 @@
                           "directory"
                         ]
                       },
+                      "operand": {
+                        "type": "object",
+                        "properties": {
+                          "object": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "directory",
+                              "path"
+                            ]
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "node",
+                              "contents",
+                              "entries",
+                              "subtree",
+                              "ancestors"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "source",
+                              "destination",
+                              "backup"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "object",
+                          "action"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "pathRelation": {
+                        "type": "string",
+                        "enum": [
+                          "child",
+                          "parent",
+                          "derived",
+                          "outside",
+                          "reset"
+                        ]
+                      },
+                      "paths": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "target": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "relation": {
+                              "type": "string",
+                              "enum": [
+                                "self",
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "target",
+                            "relation"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 384,
+                        "uniqueItems": true
+                      },
                       "parameter": {
                         "type": "object",
                         "properties": {
@@ -9959,7 +10711,11 @@
                                   "pattern": "\\S"
                                 },
                                 "kind": {
-                                  "const": "result"
+                                  "type": "string",
+                                  "enum": [
+                                    "result",
+                                    "path"
+                                  ]
                                 }
                               },
                               "required": [
@@ -10134,6 +10890,16 @@
                               "enum": [
                                 "file",
                                 "directory"
+                              ]
+                            },
+                            "pathRelation": {
+                              "type": "string",
+                              "enum": [
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
                               ]
                             },
                             "pathOnly": {
@@ -10317,7 +11083,11 @@
                               "pattern": "\\S"
                             },
                             "kind": {
-                              "const": "result"
+                              "type": "string",
+                              "enum": [
+                                "result",
+                                "path"
+                              ]
                             }
                           },
                           "required": [
@@ -10660,6 +11430,42 @@
                   "column"
                 ],
                 "additionalProperties": true
+              },
+              "operand": {
+                "type": "object",
+                "properties": {
+                  "object": {
+                    "type": "string",
+                    "enum": [
+                      "file",
+                      "directory",
+                      "path"
+                    ]
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "node",
+                      "contents",
+                      "entries",
+                      "subtree",
+                      "ancestors"
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "source",
+                      "destination",
+                      "backup"
+                    ]
+                  }
+                },
+                "required": [
+                  "object",
+                  "action"
+                ],
+                "additionalProperties": false
               },
               "previous": {
                 "type": "object",
@@ -11383,6 +12189,83 @@
                           "directory"
                         ]
                       },
+                      "operand": {
+                        "type": "object",
+                        "properties": {
+                          "object": {
+                            "type": "string",
+                            "enum": [
+                              "file",
+                              "directory",
+                              "path"
+                            ]
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "node",
+                              "contents",
+                              "entries",
+                              "subtree",
+                              "ancestors"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "source",
+                              "destination",
+                              "backup"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "object",
+                          "action"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "pathRelation": {
+                        "type": "string",
+                        "enum": [
+                          "child",
+                          "parent",
+                          "derived",
+                          "outside",
+                          "reset"
+                        ]
+                      },
+                      "paths": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "target": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "\\S"
+                            },
+                            "relation": {
+                              "type": "string",
+                              "enum": [
+                                "self",
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "target",
+                            "relation"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 384,
+                        "uniqueItems": true
+                      },
                       "parameter": {
                         "type": "object",
                         "properties": {
@@ -11520,7 +12403,11 @@
                                   "pattern": "\\S"
                                 },
                                 "kind": {
-                                  "const": "result"
+                                  "type": "string",
+                                  "enum": [
+                                    "result",
+                                    "path"
+                                  ]
                                 }
                               },
                               "required": [
@@ -11695,6 +12582,16 @@
                               "enum": [
                                 "file",
                                 "directory"
+                              ]
+                            },
+                            "pathRelation": {
+                              "type": "string",
+                              "enum": [
+                                "child",
+                                "parent",
+                                "derived",
+                                "outside",
+                                "reset"
                               ]
                             },
                             "pathOnly": {
@@ -11878,7 +12775,11 @@
                               "pattern": "\\S"
                             },
                             "kind": {
-                              "const": "result"
+                              "type": "string",
+                              "enum": [
+                                "result",
+                                "path"
+                              ]
                             }
                           },
                           "required": [

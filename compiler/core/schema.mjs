@@ -42,22 +42,29 @@ const selector = {anyOf:[{type:'string'},{type:'number'}]}
 const channel = choice('entry','property','iterator','await')
 export const resumptions = ['sync','async','enter','async-enter']
 const resourceKind = choice('file','directory')
+// The operation object and its path's origin need not have the same kind.
+// A lexical projection never establishes physical containment.
+const operand = object({object:choice('file','directory','path'),
+  action:choice('node','contents','entries','subtree','ancestors'),role:choice('source','destination','backup')},
+  ['object','action'])
+const pathRelation = choice('child','parent','derived','outside','reset')
+const evaluatedPath = choice('self','child','parent','derived','outside','reset')
 const flowValue = {oneOf:[
   object({unknown:{const:true}},['unknown']),
   object({literal:{const:true}},['literal']),
   object({invocation:sha},['invocation']),
   object({protocol:string},['protocol']),
-  object({symbol:string,imported:boolean,declared:boolean,resourceKind,pathOnly:{const:true}},['symbol']),
-  object({owner:string,index:{anyOf:[slot,string]},keyword:string,resourceKind,awaited:{const:true},stable:{const:true}},['owner','index']),
-  object({registry:string,imported:boolean,key:selector,channel:choice('entry','property'),requiresMethod:string,resourceKind,
+  object({symbol:string,imported:boolean,declared:boolean,resourceKind,pathRelation,pathOnly:{const:true}},['symbol']),
+  object({owner:string,index:{anyOf:[slot,string]},keyword:string,resourceKind,pathRelation,awaited:{const:true},stable:{const:true}},['owner','index']),
+  object({registry:string,imported:boolean,key:selector,channel:choice('entry','property'),requiresMethod:string,resourceKind,pathRelation,
     awaited:{const:true}},['registry']),
-  object({result:string,imported:boolean,resourceKind,awaited:{const:true}},['result'])
+  object({result:string,imported:boolean,resourceKind,pathRelation,awaited:{const:true}},['result'])
 ]}
 const transfer = choice('argument','default','store','result','invoke','receiver','decorate','replace')
 const transferFields = {...point,from:string,kind:transfer,to:string,index:{anyOf:[slot,string]},declared:boolean}
 const valueOperation = object({kind:choice('read','write'),method:string,certainty:choice('direct','open'),
   previous:object({...point,expression:{...string,maxLength:360}},[...Object.keys(point),'expression']),
-  expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,resourceKind},['kind','method','certainty'])
+  expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,resourceKind,operand},['kind','method','certainty'])
 const memberGuard = object({owner:string,imported:{const:true},operator:string,protocol:string,
   members:{...list(string),minItems:1,maxItems:16,uniqueItems:true}},['owner','members'])
 const guardsOfMember = {...list(memberGuard),minItems:1,maxItems:16,uniqueItems:true}
@@ -72,18 +79,19 @@ const flowInput = object({...transferFields,value:flowValue,key:selector,channel
   imported:boolean,direct:{const:true},expressionHash:sha,operation:valueOperation},
   ['file','line','column','from','kind','value'])
 const flowStep = object({...transferFields,source:string,sourceIndex:transferFields.index,formalIndex:transferFields.index,conditional:{const:true},
-  resourceKind,pathOnly:{const:true},selected:boolean,channel,viaResult:{const:true}},['file','line','column','from','kind'])
+  resourceKind,pathRelation,pathOnly:{const:true},selected:boolean,channel,viaResult:{const:true}},['file','line','column','from','kind'])
 const inputGap = {...point,from:string,owner:string}
 const inputGaps = {...list({oneOf:[
   object({...inputGap,kind:choice('argument','external','source'),index:transferFields.index},
     [...Object.keys(inputGap),'kind','index']),
-  object({...inputGap,kind:{const:'result'}},[...Object.keys(inputGap),'kind'])
+  object({...inputGap,kind:choice('result','path')},[...Object.keys(inputGap),'kind'])
 ]}),minItems:1,maxItems:16}
 const flow = object({
   activation:{...list(object({...point,from:string,to:string,conditional:{const:true}},
     [...Object.keys(point),'from','to'])),minItems:1,maxItems:64},
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
-  consumption:choice(...resumptions,'any','await'),resourceKind,
+  consumption:choice(...resumptions,'any','await'),resourceKind,operand,pathRelation,
+  paths:{...list(object({target:string,relation:evaluatedPath},['target','relation'])),maxItems:384,uniqueItems:true},
   parameter:object({owner:string,index:transferFields.index,resourceKind},['owner','index']),unboundInputs:{const:true},
   inputGaps,inputGapCount:integer,
   effects:{...list(object({kind:choice('read','write'),target:string,method:string},['kind','target','method'])),maxItems:128},
@@ -194,7 +202,7 @@ export const SymbolFact = located({
 }, ['id','name','kind','end'])
 export const Resource = located({id:string,name:string,kind:string,...resourceDetails},['id','name','kind'])
 export const Call = located({ from: string, to: string })
-export const Access = located({ from: string, binding: string, kind: choice('read','write'), argumentSite:Site,
+export const Access = located({ from: string, binding: string, kind: choice('read','write'), argumentSite:Site,operand,
   previous:object(point,Object.keys(point)) },['from','binding','kind'])
 const tuple = (...items)=>({type:'array',items,minItems:items.length,maxItems:items.length})
 const memberPath = list({type:'string'})
