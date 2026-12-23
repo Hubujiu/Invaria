@@ -44,7 +44,7 @@ const flowValue = {oneOf:[
   object({literal:{const:true}},['literal']),
   object({symbol:string,imported:boolean,declared:boolean,resourceKind},['symbol']),
   object({owner:string,index:{anyOf:[slot,string]},keyword:string,resourceKind},['owner','index']),
-  object({registry:string,imported:boolean,key:selector,channel,requiresMethod:string,resourceKind},['registry']),
+  object({registry:string,imported:boolean,key:selector,channel:choice('entry','property'),requiresMethod:string,resourceKind},['registry']),
   object({result:string,imported:boolean,resourceKind},['result'])
 ]}
 const transfer = choice('argument','default','store','result','invoke','receiver','decorate')
@@ -52,11 +52,13 @@ const transferFields = {...point,from:string,kind:transfer,to:string,index:{anyO
 const valueOperation = object({kind:choice('read','write'),method:string,certainty:choice('direct','open'),
   expression:{type:'string',maxLength:360},scopeDigest:sha,argumentSite:Site,resourceKind},['kind','method','certainty'])
 const flowInput = object({...transferFields,value:flowValue,key:selector,channel,requiresMethod:string,method:string,
+  expression:{type:'string',maxLength:360},scopeDigest:sha,
   imported:boolean,expressionHash:sha,operation:valueOperation},
   ['file','line','column','from','kind','value'])
 const flowStep = object({...transferFields,source:string,selected:boolean,channel},['file','line','column','from','kind'])
 const flow = object({
   role:choice('invoke','receiver'),open:{const:true},digest:sha,truncated:boolean,previewOnly:{const:true},declared:boolean,
+  consumption:choice('sync','async','any'),
   effects:{...list(object({kind:choice('read','write'),target:string,method:string},['kind','target','method'])),maxItems:128},
   targets:{...list(string),uniqueItems:true,maxItems:64},
   origins:{...list(string),uniqueItems:true,maxItems:128},steps:{...list(flowStep),maxItems:64}

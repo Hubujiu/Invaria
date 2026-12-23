@@ -280,6 +280,14 @@
                 "declared": {
                   "type": "boolean"
                 },
+                "consumption": {
+                  "type": "string",
+                  "enum": [
+                    "sync",
+                    "async",
+                    "any"
+                  ]
+                },
                 "effects": {
                   "type": "array",
                   "items": {
@@ -1632,6 +1640,14 @@
                       },
                       "declared": {
                         "type": "boolean"
+                      },
+                      "consumption": {
+                        "type": "string",
+                        "enum": [
+                          "sync",
+                          "async",
+                          "any"
+                        ]
                       },
                       "effects": {
                         "type": "array",
@@ -2988,8 +3004,7 @@
                             "type": "string",
                             "enum": [
                               "entry",
-                              "property",
-                              "iterator"
+                              "property"
                             ]
                           },
                           "requiresMethod": {
@@ -3063,6 +3078,14 @@
                     "type": "string",
                     "minLength": 1,
                     "pattern": "\\S"
+                  },
+                  "expression": {
+                    "type": "string",
+                    "maxLength": 360
+                  },
+                  "scopeDigest": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
                   },
                   "imported": {
                     "type": "boolean"
@@ -3589,6 +3612,14 @@
                       },
                       "declared": {
                         "type": "boolean"
+                      },
+                      "consumption": {
+                        "type": "string",
+                        "enum": [
+                          "sync",
+                          "async",
+                          "any"
+                        ]
                       },
                       "effects": {
                         "type": "array",
@@ -4929,6 +4960,14 @@
                       },
                       "declared": {
                         "type": "boolean"
+                      },
+                      "consumption": {
+                        "type": "string",
+                        "enum": [
+                          "sync",
+                          "async",
+                          "any"
+                        ]
                       },
                       "effects": {
                         "type": "array",
@@ -6372,6 +6411,14 @@
                       "declared": {
                         "type": "boolean"
                       },
+                      "consumption": {
+                        "type": "string",
+                        "enum": [
+                          "sync",
+                          "async",
+                          "any"
+                        ]
+                      },
                       "effects": {
                         "type": "array",
                         "items": {
@@ -7341,6 +7388,14 @@
                       },
                       "declared": {
                         "type": "boolean"
+                      },
+                      "consumption": {
+                        "type": "string",
+                        "enum": [
+                          "sync",
+                          "async",
+                          "any"
+                        ]
                       },
                       "effects": {
                         "type": "array",

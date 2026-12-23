@@ -15,7 +15,9 @@ function* alternatives(p,g,u) {
   if (!pending(u) || u.kind==='conditional-inactive' || effectBound==='may-escape' ||
       !['call','access','resource'].includes(kind)) return
   const partial = u.status==='partial' && u.resolution
-  const meta = {...siteOf(u.site),from:u.enclosing,uncertaintyId:u.id,provenance:'candidate',status:u.status,plugin:u.plugin}
+  const meta = {...siteOf(u.site),from:u.enclosing,uncertaintyId:u.id,provenance:'candidate',status:u.status,plugin:u.plugin,
+    ...(u.evidence.argumentSite && {argumentSite:u.evidence.argumentSite}),
+    ...(u.evidence.flow?.consumption && {consumption:u.evidence.flow.consumption})}
   if (partial) {
     const source = {...meta,bindingId:partial.business.id,actor:partial.provenance.actor}
     for (const e of partial.supplementalFacts.calls ?? []) yield {...source,kind:'call',to:e.to}
@@ -153,9 +155,11 @@ function boundary(p,{node,gap,u},step) {
   const {id,status,action,scope,kind,subject,resolution} = u
   const candidates = pending(u) && candidateIds(p,u)
   return {id,status,action,scope,kind,...siteOf(u.site),from:u.enclosing,effectBound:subject.effectBound,path,
+    ...(u.evidence.argumentSite && {argumentSite:u.evidence.argumentSite}),
     ...(candidates && {candidateCount:candidates.length,candidates:candidates.slice(0,4),
       candidateSetClosed:u.evidence.candidateSetClosed}),
     ...(u.evidence.flow && {flowRole:u.evidence.flow.role,flowTruncated:!!u.evidence.flow.truncated,
+      ...(u.evidence.flow.consumption && {consumption:u.evidence.flow.consumption}),
       ...(u.evidence.flow.previewOnly && {previewOnly:true})}),
     ...(resolution?.business && {bindingId:resolution.business.id}),
     ...(resolution?.business?.analysis && {proposedBy:'ai'}),
@@ -215,9 +219,15 @@ export function effectQuery(p,g,args,page,brief) {
     counts.possible = rows.length
   } else if (view!=='confirmed') rows = index[view]
   const result = page(rows,args)
-  const step = e=>({...brief(e),...(e.plugin && {plugin:e.plugin}),
+  const step = e=>({...brief(e),...(e.plugin && {plugin:e.plugin}),...(e.method && {method:e.method}),
+    ...(e.consumption && {consumption:e.consumption}),...(e.argumentSite && {argumentSite:e.argumentSite}),
     ...(e.provenance==='candidate' && {status:e.status,...(e.actor && {actor:e.actor})})})
-  result.items = result.items.map(row=>row.edge ? effect(index,row,view==='possible',step) : boundary(p,row,step))
+  result.items = result.items.map(row=>{
+    if (!row.edge) return boundary(p,row,step)
+    const hit = effect(index,row,view==='possible',step)
+    const {location,slot} = g.symbols.get(hit.binding) ?? {}
+    return {...hit,...(location && {location}),...(slot && {slot})}
+  })
   // Existence of a matching confirmed access and completeness of the set are
   // independent propositions, both invariant under pagination or view changes.
   const complete = !frontiers.length

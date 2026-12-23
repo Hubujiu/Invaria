@@ -24,8 +24,12 @@ export const stable = value => JSON.stringify(canonical(value))
 export const digest = value => hash(stable(value))
 export const siteOf = ({ file, line, column, end = line }) => ({ file, line, column, end })
 export const position = (a, b) => compare(a.file, b.file) || a.line - b.line || a.column - b.column
+// Multiple operands may share one call site and reason code. Assign their
+// review ordinals in source order rather than the order of AST hashes.
+const argument = row=>row.evidence?.argumentSite ?? row.argumentSite
+const argumentOrder = (a,b)=>a && b ? position(a,b) || (a.end ?? a.line)-(b.end ?? b.line) : Number(!!a)-Number(!!b)
 export const bySite = (a, b) => position(a.site ?? a, b.site ?? b) || compare(a.id, b.id) ||
-  compare(stable(a), stable(b))
+  argumentOrder(argument(a),argument(b)) || compare(stable(a), stable(b))
 
 export class InvariaError extends Error {
   constructor(code, message) {

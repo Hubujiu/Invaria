@@ -55,6 +55,10 @@ test('a path read and an open write to its file are different operations with di
     assert.equal((await ask('effects',q)).total,0)
     const result = await ask('effects',{...q,view:'possible'})
     assert.deepEqual(result.items.map(item=>[item.binding,item.kind,item.entity]),[[resource,'write','records']])
+    assert.deepEqual(result.items[0].location,{kind:'file',via:member})
+    assert.equal(result.items[0].path[0].argumentSite.column,3)
+    const issues = await ask('effects',{start:entry,view:'frontiers'})
+    assert.equal(issues.items.find(r=>r.id===named.id).argumentSite.column,3)
     await ask(name,rule(member))
     assert.equal((await ask('effects',q)).staticTruth,'true')
     assert.equal((await ask('effects',{...q,view:'possible',kind:'write'})).total,0)
@@ -87,6 +91,8 @@ test('the host rejects forged locations, direct path effects and out-of-range ar
     const {generationId} = await ask('status')
     for (const source of [
       extension.replace("name:'data'","name:'data',location:{kind:'file',via:'other'}"),
+      extension.replace('exports:{',"exports:{[file+'#alias']:file+'#Box.path::file',"),
+      extension.replace("value:{symbol:file+'#Box.path'}","value:{symbol:file+'#Box.path::file'}"),
       extension.replace("certainty:'open'","certainty:'direct'"),
       extension.replace('argumentSite:{...site,column:3}','argumentSite:{...site,column:1}'),
       extension.replace('argumentSite:{...site,column:3}','argumentSite:{...site,column:30}'),
@@ -94,6 +100,82 @@ test('the host rejects forged locations, direct path effects and out-of-range ar
       extension.replace("literal:true","literal:false"),
       extension.replaceAll(",resourceKind:'file'",""),
       extension.replace("'#data'","'#Box.path::file'")
+    ]) {
+      put({'custom.mjs':source})
+      await assert.rejects(install(),{code:'PLUGIN_CONTRACT'})
+      assert.equal((await ask('status')).generationId,generationId)
+    }
+  }))
+
+test('a host-derived location cannot supply a second value transfer in either order',()=>
+  run(async({ask,put,install})=>{
+    const extra = "{...site,column:5,from:symbol.id,kind:'receiver',value:{symbol:file+'#Box.path::file'},"+
+      "operation:{kind:'read',method:'get',certainty:'open',resourceKind:'directory'}}"
+    for (const source of [extension.replace('flow:[','flow:['+extra+','),
+      extension.replace(']},exports:',','+extra+']},exports:')]) {
+      assert(source.includes(extra))
+      await ask('plugin remove',{id:'lang-demo'})
+      put({'custom.mjs':source})
+      await install()
+      const {facts} = await ask('facts')
+      assert.deepEqual(facts.resources.map(r=>r.id),[resource])
+      const read = facts.uncertainties.find(u=>u.subject.effectBound==='may-read')
+      assert.deepEqual(read.evidence.flow.targets,[])
+      assert(!read.subject.targetSymbol)
+    }
+  }))
+
+const deferred = demo.replace('symbols:[symbol],',`symbols:[symbol,
+    {...site,id:file+'#producer',name:'producer',kind:'function'},
+    {...site,id:file+'#resume',name:'resume',kind:'function',inlineIn:file+'#producer'},
+    {...site,id:file+'#data',name:'data',kind:'state'}],
+  syntax:{scopes:{},flow:[
+    {...site,from:file+'#producer',kind:'store',to:file+'#producer',channel:'iterator',
+      key:'sync',value:{symbol:file+'#resume',declared:true}},
+    {...site,column:2,from:symbol.id,kind:'invoke',channel:'iterator',key:'sync',
+      expression:'advance',value:{result:file+'#producer'}},
+    {...site,column:3,from:symbol.id,kind:'invoke',channel:'iterator',key:'async',
+      expression:'wrong protocol',value:{result:file+'#producer'}},
+    {...site,column:4,from:symbol.id,kind:'invoke',channel:'iterator',
+      expression:'wrong producer',value:{result:symbol.id}},
+    {...site,from:file+'#resume',kind:'receiver',value:{symbol:file+'#data'},
+      operation:{kind:'write',method:'put',certainty:'direct'}}
+  ]},`).replace(/anchors:\[\{[^\n]+\}\]/,'anchors:[]')
+
+test('iterator ports distinguish creation, the consuming protocol and the resumable body',()=>
+  run(async({ask,put,install})=>{
+    await ask('plugin remove',{id:'lang-demo'})
+    put({'custom.mjs':deferred})
+    await install()
+    const {facts} = await ask('facts')
+    assert.equal(facts.uncertainties.length,1)
+    const [u] = facts.uncertainties
+    assert.equal(u.reason.expression,'advance')
+    assert.equal(u.reason.code,'ITERATOR_BODY')
+    assert.equal(u.evidence.candidateSetClosed,false)
+    assert.equal(u.evidence.flow.consumption,'sync')
+    assert.equal(u.evidence.flow.steps[0].channel,'iterator')
+    assert.equal(u.evidence.flow.steps[0].selected,true)
+    assert.deepEqual(u.evidence.flow.targets,[file+'#resume'])
+    assert.deepEqual(facts.calls,[])
+    for (const start of [entry,file+'#producer']) assert.equal((await ask('effects',{start})).total,0)
+    assert.equal((await ask('effects',{start:file+'#producer',view:'possible'})).total,0)
+    const {items} = await ask('effects',{start:entry,view:'possible'})
+    assert.deepEqual(items.map(r=>[r.kind,r.binding]),[['write',file+'#data']])
+    assert.equal(items[0].path[0].consumption,'sync')
+    assert.equal((await ask('effects',{start:entry,view:'frontiers'})).items[0].consumption,'sync')
+    await ask('plugin remove',{id:'lang-demo'})
+    const {generationId} = await ask('status')
+    for (const source of [
+      deferred.replace("key:'sync'","key:'other'"),
+      deferred.replace("to:file+'#producer'","to:symbol.id"),
+      deferred.replace("symbol:file+'#resume'","symbol:file+'#producer'"),
+      deferred.replace("inlineIn:file+'#producer'","inlineIn:symbol.id"),
+      deferred.replace('declared:true','imported:true'),
+      deferred.replace("result:file+'#producer'","symbol:file+'#producer'"),
+      deferred.replace("result:file+'#producer'","registry:file+'#producer',channel:'iterator'"),
+      deferred.replace("result:file+'#producer'","result:file+'#producer',resourceKind:'file'"),
+      deferred.replace("kind:'invoke'","kind:'result'")
     ]) {
       put({'custom.mjs':source})
       await assert.rejects(install(),{code:'PLUGIN_CONTRACT'})

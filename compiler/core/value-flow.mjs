@@ -21,11 +21,12 @@ const pathKind = (left,right)=>left==='directory' || right==='directory' ? 'dire
 // All indexes are thrown away after sealing. Changes to a caller, import or
 // third-file registration are visible even when the callee came from cache.
 export function bindValueFlow(facts,language,dependency,observe) {
-  const inputs = [], operations = [], uses = new Map()
+  const inputs = [], operations = [], consumers = [], uses = new Map()
   for (const {ir,plugin} of language.values()) for (const row of ir.syntax?.flow ?? []) {
     if (row.operation) {
       if (row.operation.certainty==='open') operations.push({row,plugin})
-    } else if (row.kind==='invoke' || row.kind==='receiver') push(uses,point(row),row)
+    } else if (row.kind==='invoke' && row.channel==='iterator') consumers.push({row,plugin})
+    else if (row.kind==='invoke' || row.kind==='receiver') push(uses,point(row),row)
     else inputs.push(row)
   }
   if (!uses.size && !inputs.length && !operations.length) return
@@ -71,7 +72,8 @@ export function bindValueFlow(facts,language,dependency,observe) {
     } else if (kind==='result') push(results,from,row)
   }
   if (functionInputs.length) facts.functionInputs = functionInputs.sort(bySite)
-  if (!operations.length && (!uses.size || !facts.uncertainties.length)) return
+  const iterators = consumers.length && inputs.some(r=>r.channel==='iterator')
+  if (!operations.length && !iterators && (!uses.size || !facts.uncertainties.length)) return
   const files = new Map(facts.files.map(({file,hash})=>[file,hash]))
   const locations = new Map()
   function located(s,kind) {
@@ -85,23 +87,25 @@ export function bindValueFlow(facts,language,dependency,observe) {
         location:{kind,via:s.id},...(s.astDigest && {astDigest:s.astDigest})}
       locations.set(id,item)
       facts.resources.push(item)
-      symbols.set(id,item)
+      // The projection is output only. A later transfer must not resolve
+      // an undeclared name just because an earlier row derived that ID.
     }
     return id
   }
   const signature = id=>{
     const file = id.split('#')[0]
-    const sha = language.get(file)?.ir.syntax?.scopes[id] ?? symbols.get(id)?.astDigest ?? files.get(file)
+    const sha = language.get(file)?.ir.syntax?.scopes[id] ?? symbols.get(id)?.astDigest ??
+      locations.get(id)?.astDigest ?? files.get(file)
     return [id,sha,dependency(id,file),symbols.get(id)?.slot]
   }
   let allFiles
   const cached = new Map()
-  function follow(value,role,operation,method) {
+  function follow(value,role,operation,method,consumption) {
     const observed = !!operation, domain = operation?.resourceKind
     // A backwards worklist terminates on cycles and does not enumerate paths.
     // A bounded preview can never confer completeness. If traversal itself
     // overflows, any source change must invalidate a decision about the site.
-    const cacheKey = stable([value,role,observed,domain,method])
+    const cacheKey = stable([value,role,observed,domain,method,consumption])
     if (cached.has(cacheKey)) return cached.get(cacheKey)
     const visited = new Set([stable(value)]), targets = new Set(), origins = new Set(), steps = [], evidence = []
     const queue = [value], receivers = new Set()
@@ -111,6 +115,9 @@ export function bindValueFlow(facts,language,dependency,observe) {
       if (!id) continue
       const kind = observed && pathKind(domain,current.resourceKind)
       if (current.symbol) {
+        // Consuming gen and consuming gen() are different. A bare
+        // function passed to a consumer cannot resume its own body.
+        if (consumption) continue
         const s = symbols.get(id)
         if (role==='invoke' ? s?.kind==='function' : ['state','resource'].includes(s?.kind) || kind && s?.kind==='value') {
           if (current.declared) declared = true
@@ -137,7 +144,13 @@ export function bindValueFlow(facts,language,dependency,observe) {
         const table = proven && registries.get(slot(id,current.channel))
         if (table) matches = current.key===undefined ? table.all :
           (table.keys.get(current.key) ?? []).concat(table.keys.get(undefined) ?? [])
-      } else matches = results.get(id)
+      } else {
+        // For a generator the call returns an iterator, not the value of
+        // a return inside its body. Follow ordinary wrapper functions
+        // until we reach the specific producer of a consumed value.
+        const table = consumption && registries.get(slot(id,'iterator'))
+        matches = !table ? results.get(id) : consumption==='any' ? table.all : table.keys.get(consumption)
+      }
       if (symbols.has(id)) origins.add(id)
       for (const row of matches ?? []) {
         if (evidence.length>=4096) { truncated = true; break }
@@ -150,7 +163,11 @@ export function bindValueFlow(facts,language,dependency,observe) {
         const next = observed && current.resourceKind ?
           {...value,resourceKind:pathKind(current.resourceKind,value.resourceKind)} : value
         const key = stable(next)
-        if (!visited.has(key)) {
+        if (consumption && row.channel==='iterator') {
+          if (targets.size>=64 && !targets.has(source)) { truncated = true; break }
+          targets.add(source)
+          if (value.declared) declared = true
+        } else if (!visited.has(key)) {
           // Drain previously discovered values even after hitting the bound.
           // Repeated registrations share a value, not a source location.
           if (queue.length>=256) truncated = true
@@ -159,7 +176,8 @@ export function bindValueFlow(facts,language,dependency,observe) {
         origins.add(from)
         if (steps.length<64) steps.push({...siteOf(row),kind,from,...(to && {to}),
           ...(source && {source}),...(index!==undefined && {index}),...(row.declared && {declared:true}),
-          ...(kind==='store' && {selected:current.key!==undefined && row.key!==undefined,
+          ...(kind==='store' && {selected:row.channel==='iterator' ? consumption!=='any' :
+            current.key!==undefined && row.key!==undefined,
             ...(row.channel && {channel:row.channel})})})
       }
     }
@@ -170,9 +188,11 @@ export function bindValueFlow(facts,language,dependency,observe) {
     const ids = unique(targets), providers = unique(origins)
     // The dependency graph can only visit providers included in the stored
     // evidence. An omitted provider may itself import a changed helper.
-    const proof = digest([value,role,...(domain?[domain]:[]),evidence,providers.map(signature),ids.map(signature),
+    const proof = digest([value,role,...(domain?[domain]:[]),...(consumption?[consumption]:[]),
+      evidence,providers.map(signature),ids.map(signature),
       truncated || providers.length>128 ? (allFiles ??= digest([...files].sort(([a],[b])=>compare(a,b)))) : null])
     const result = {role,open:true,targets:ids,origins:providers.slice(0,128),digest:proof,steps,
+      ...(consumption && {consumption}),
       ...(declared && {declared:true}),
       ...(truncated ? {truncated:true} :
         evidence.length>steps.length || providers.length>128 ? {truncated:true,previewOnly:true} : {})}
@@ -205,5 +225,21 @@ export function bindValueFlow(facts,language,dependency,observe) {
   }
   for (const {row,plugin} of operations) {
     observe(row,plugin,follow(row.value,'receiver',row.operation))
+  }
+  if (iterators) {
+    const existing = group(facts.uncertainties.filter(u=>u.subject.kind==='call' && !u.subject.evaluation &&
+      !u.evidence.candidateSetClosed && u.subject.effectBound!=='may-escape' && u.kind!=='conditional-inactive'),
+    u=>location(u.enclosing,u.site))
+    for (const {row,plugin} of consumers) {
+      const flow = follow(row.value,'invoke',undefined,undefined,row.key ?? 'any')
+      if (!flow) continue
+      const linked = existing.get(point(row))?.filter(u=>!row.expressionHash ||
+        u.reason.expression && hash(u.reason.expression)===row.expressionHash)
+      // Reuse an existing open .next() when unambiguous. A for-of
+      // or spread often has no call site of its own. Only create a
+      // frontier when a producer is in evidence or traversal overflowed.
+      if (linked?.length===1 && !linked[0].evidence.flow) linked[0].evidence.flow = flow
+      else observe(row,plugin,flow)
+    }
   }
 }

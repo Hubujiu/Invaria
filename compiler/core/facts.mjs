@@ -142,9 +142,26 @@ export function normalize(plugin, raw, index, symbols, variant) {
     invalid(indexed===(step.index!==undefined),id + ': invalid value transfer index')
     invalid((!step.imported || step.to) && (step.kind!=='store' && step.kind!=='default' || step.to),
       id + ': missing value transfer destination')
+    const consumes = step.kind==='invoke' && step.channel==='iterator'
     invalid((!step.to || indexed || step.kind==='store') &&
-      (step.kind==='store' || step.key===undefined && !step.channel && !step.requiresMethod),
+      (step.kind==='store' || !step.requiresMethod && (consumes || step.key===undefined && !step.channel)),
     id + ': invalid value transfer destination')
+    if (step.channel==='iterator') {
+      invalid((step.key===undefined && consumes || ['sync','async'].includes(step.key)) && !step.requiresMethod,
+        id + ': invalid iterator protocol')
+      if (consumes) {
+        invalid(!step.value.resourceKind && (step.value.owner || step.value.result || step.value.registry),
+          id + ': expected an iterator value')
+        step.scopeDigest = owner ? index.scopeHash(owner) : index.fileHash(step.file)
+      } else {
+        const body = symbols.get(step.value.symbol)
+        invalid(owner && owner.id===step.to && body?.kind==='function' && body.id!==owner.id &&
+          body.file===owner.file && body.line>=owner.line && body.end<=owner.end &&
+          !step.imported && !step.value.imported && !step.value.resourceKind &&
+          (!body.inlineIn || body.inlineIn===owner.id),id + ': invalid deferred body')
+      }
+    }
+    invalid(consumes || step.expression===undefined && !step.scopeDigest,id + ': invalid consumption site')
     if (step.value.owner) {
       const source = symbols.get(step.value.owner)
       invalid(source?.kind==='function' && source.file===step.file,id + ': unknown parameter owner')
@@ -211,7 +228,8 @@ export function validateFacts(facts) {
     'Invalid inline scope ' + s.id)
   }
   for (const [name,target] of Object.entries(facts.exports))
-    invalid(files.has(name.split('#')[0]) && symbols.has(target),'Unknown export ' + name + ' → ' + target)
+    invalid(files.has(name.split('#')[0]) && symbols.has(target) && !symbols.get(target).location,
+      'Unknown export ' + name + ' → ' + target)
   for (const imp of [...facts.imports,...facts.reexports]) invalid(files.has(imp.target),'Unknown import ' + imp.target)
   for (const a of facts.anchors) {
     invalid(!anchors.has(a.id),'Duplicate anchor ' + a.id)
@@ -224,8 +242,8 @@ export function validateFacts(facts) {
     if (key === 'calls' || key === 'references')
       invalid(symbols.get(row.to)?.kind === 'function','Unknown function ' + row.to)
     if (key === 'accesses')
-      invalid(['resource','state'].includes(symbols.get(row.binding)?.kind) ||
-        facts.resources.some(r => r.id === row.binding),'Unknown state ' + row.binding)
+      invalid(!symbols.get(row.binding)?.location && (['resource','state'].includes(symbols.get(row.binding)?.kind) ||
+        facts.resources.some(r => r.id === row.binding)),'Unknown state ' + row.binding)
   }
   for (const u of facts.uncertainties) {
     for (const c of u.evidence.candidates) if (c.symbolId) {
@@ -328,7 +346,8 @@ function syntaxLocations(ir) {
   locations.sort((a,b)=>position(a.site ?? a,b.site ?? b))
   // Add new deferred operations after the existing ordinals. They cannot
   // renumber unrelated decisions in old snapshots.
-  locations.push(...(ir.syntax?.flow ?? []).filter(row=>row.operation).sort(position))
+  locations.push(...(ir.syntax?.flow ?? []).filter(row=>row.operation ||
+    row.kind==='invoke' && row.channel==='iterator').sort(position))
   for (const row of locations) {
     const site = row.site ?? row
     const owner = row.enclosing ?? row.from ?? site.file+'#<module>'
@@ -402,6 +421,15 @@ function bindSyntax(facts,language) {
   }
   const dependency = dependencyDigests(facts,file=>syntax(file)?.dependencies)
   bindValueFlow(facts,language,dependency,(step,plugin,flow)=>{
+    if (flow.consumption) {
+      const code = 'ITERATOR_BODY'
+      const row = issue('dynamic-dispatch',step,'Consumption can resume a deferred body',{code,expression:step.expression})
+      const id = 'unc_'+digest([facts.variant,plugin,row.enclosing,row.kind,code]).slice(0,16)
+      const u = {...row,id,plugin,layer:'language',codeDigest:step.scopeDigest,evidence:{...row.evidence,flow}}
+      validate(Uncertainty,u,plugin,'PLUGIN_CONTRACT')
+      facts.uncertainties.push(u)
+      return
+    }
     const {kind,method,scopeDigest,expression,argumentSite} = step.operation
     const subject = {kind:'access',effectBound:'may-'+kind,
       ...(step.value.owner && {parameter:true}),
