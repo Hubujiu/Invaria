@@ -100,6 +100,34 @@ node "$CLI" findings --action block --root "$PROJECT"
 
 分页使用从 0 开始的 `offset`，默认每页 12 项，最多 50 项。下一次带上 `nextOffset` 和相同 `generationId`。世代变化会返回 `GENERATION_CHANGED`，需要从当前快照重新定位。行列从 1 开始，列以 UTF-16 编码单元计。`read` 默认一行，最多 100 行，长行返回局部片段并标记 `clipped`，可指定 `--column` 移动窗口。需要原始结构时可查询 `facts`、`model`、`projection`。
 
+### 按操作区分路径
+
+在上面的 market 示例中，`reserve` 经 `hold` 写入库存，经 `record` 写入回执。还可以核对同一份资源上的不同操作。
+
+```sh
+node "$CLI" effects reserve --kind write --root "$PROJECT"
+node "$CLI" effects reserve --view possible --group-by operation --root "$PROJECT"
+node "$CLI" effects reserve --view frontiers --root "$PROJECT"
+node "$CLI" effects reserve --view deferred --root "$PROJECT"
+node "$CLI" effects reserve --view assumptions --root "$PROJECT"
+node "$CLI" callbacks --start reserve --view inputs --root "$PROJECT"
+node "$CLI" callbacks --start reserve --view invocations --root "$PROJECT"
+```
+
+| `effects --view` | 回答的问题 |
+| --- | --- |
+| `confirmed`（默认） | 已有哪些静态或已采纳的读写路径？沿路径检查 `provenance` 可区分来源。 |
+| `possible` | 哪些操作具有候选依据，仍需核实？无依据的同名目标不属于这组。 |
+| `frontiers` | 哪些位置限制了结论？候选列表可包含其他调用者的输入。检查 `inputGaps` 和 `unboundInputs`，不能把它们全算给当前入口。 |
+| `deferred` | 继续消费返回值后可能发生什么？仅创建生成器不执行其主体。 |
+| `assumptions` | 当前入口依赖哪些裁决，包括排除的疑点？ |
+
+`truth` 回答已确认的路径中是否存在匹配项，`staticTruth` 只采信静态关系。即使切换视图或翻页，这两个值也保持相同含义。存在见证时可同时得到 `truth=true` 和 `complete=false`。没有见证且仍有未决点时返回 `unknown`。确定不存在静态路径还要求 `staticComplete=true`。候选和延迟查询另看 `possibleTruncated`、`deferredTruncated`。
+
+默认按资源和读写方向归组。加 `--group-by operation` 区分不同操作位置和操作数，使用 `--binding` 和 `--kind read` 或 `--kind write` 限定目标，深度上限为 64。跨查询可传 `--generation-id` 固定已读世代。`callbacks [目标]` 的两种视图分别查传入的函数值与开放的调用位置。注册和传参本身不能证明调用。
+
+保护存储时先从 `facts` 查找声明。保存路径的变量、文件和目录是不同的对象。使用 `bindingMode: "location"` 时，`binding` 必须用完整声明 ID 指向带 `slot` 的 `state`（包括值、集合和文件槽），或带 `location` 的 `resource`。不能使用短名称或指向其他声明的导出别名。一个文件位置示例是事实中的 `src/port.ts#Driver.path::file`。不能从任意字符串或相同的主机名推出所有者和物理路径。
+
 ## 门禁通过依赖哪些假设
 
 ```sh

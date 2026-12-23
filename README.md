@@ -47,6 +47,18 @@ node compiler/cli.mjs check --root "$PROJECT" --out output/invaria
 - `.invaria/state.sqlite`、JSON 与 HTML 报告都含源码。请将状态目录、私有报告加入目标仓库的忽略规则，按源码的访问级别保管。删除状态会丢失本地裁决历史。
 - 内置分析器只读源码，不运行被分析项目的构建、测试、数据库驱动或模块初始化。安装的插件有当前用户的执行权限，只安装可信代码。
 
+## 区分读写路径和待审线索
+
+在上面的示例同步后，按入口分别查看写入见证、尚未确认的路径和仍需补证的位置。
+
+```sh
+node compiler/cli.mjs effects reserve --kind write --root examples/market
+node compiler/cli.mjs effects reserve --view possible --group-by operation --root examples/market
+node compiler/cli.mjs effects reserve --view frontiers --root examples/market
+```
+
+仅传入回调、注册处理器或声明存储不会自动产生执行关系。一个操作可能触及多份资源。缺失目标、输入或部署依据时，部分建议会列出 `coverageGaps`，正式路径保持原状。参见[查询示例](docs/usage.md#按操作区分路径)和[跨项目验证](docs/generalization.md)。
+
 ## 用业务依据补充静态分析
 
 如果动态分派受允许列表、注册表或框架配置控制，可以在项目根目录写 [invaria.bindings.json](examples/bindings/invaria.bindings.json)。`bindings preview` 列出匹配位置、目标和依据。`bindings import` 显式写入可追溯的裁决。默认只增加候选，确认覆盖完整后才能用 `complete: true` 补充调用或读写。同步会重验业务依据，旧裁决失效后停止提供关系。
@@ -57,26 +69,25 @@ node compiler/cli.mjs check --root "$PROJECT" --out output/invaria
 
 先运行 `sync`，再用 `bindings context` 查看单个疑点会附带的源码。按[模型配置和复核指南](docs/ai-provider.md)配置两个独立会话后，`bindings generate` 并行分析同一份静态证据，把一致的正向候选写进同一个业务文件。生成不会自动批准。用 `bindings reviews` 查看两份意见，用 `bindings preview` 核对关系，再按预览摘要显式导入。默认关闭模型调用，`watch --reanalyze` 可在依据变化后重新分析。
 
-[Saleor 写入实验](docs/saleor-ai.md)固定了原来的 223 个疑点。Django 静态规则判明 200 处，对余下 23 处回放两路独立意见，生成 [6 条写入候选](docs/gate/evidence/saleor-resource-bindings.json)。5 处同时识别到模型和逻辑文件存储，后端仍有多个可能，均保留为部分候选。模拟批准后完整写入关系覆盖 19/24，17 条无写入意见继续待审。
+[六种语言的跨项目验证](docs/generalization.md)覆盖 39 个公开仓库，分别报告首次预测与看过标注后的回归。在资源组，当前静态确认和开放候选合计覆盖 233/274 个已知读取、180/221 个已知写入。各有 41 个未覆盖，负例上另有 3 个读候选和 2 个写候选。这里的命中不能直接计为完整入图。引擎冻结后另做[4 个新仓库的盲测](docs/gate/evidence/release-holdout/METHODS.md)，47 个入口中读覆盖 22/25，写覆盖 16/18。
 
-[跨项目验证](docs/django-validation.md)从 8 个仓库的源码独立抽取 237 个调用位置。最后一组留出的 21 个写入位置初次只识别到 8 个，补入两个模型文件后识别到 14 个。新增的 6 处均漏掉了信号触发的历史表写入。可下载[离线复核表](docs/gate/evidence/django-review.html)检查明确漏判、目标多报、漏报和未匹配的位置。
+[Saleor 写入实验](docs/saleor-ai.md)固定了原来的 223 个疑点。Django 静态规则判明 200 处，对余下 23 处回放两路独立意见，生成 [6 条写入候选](docs/gate/evidence/current/saleor-resource-bindings.json)。5 处同时识别到模型和逻辑文件存储，后端仍有多个可能，均保留为部分候选。模拟批准后完整写入关系覆盖 19/24，17 条无写入意见继续待审。
+
+[早期 Django 留出实验](docs/django-validation.md)从 8 个仓库的源码独立抽取 237 个调用位置。最后一组留出的 21 个写入位置初次只识别到 8 个，补入两个模型文件后识别到 14 个。新增的 6 处均漏掉了信号触发的历史表写入。可下载[离线复核表](docs/gate/evidence/django-review.html)检查明确漏判、目标多报、漏报和未匹配的位置。
 
 ## 验证改动
 
-离线交互测试需要本机 Chromium 或 Chrome。可用 `INVARIA_CHROMIUM` 指定二进制路径。完整安装后可以分别运行以下命令。
+离线交互测试需要本机 Chromium 或 Chrome。可用 `INVARIA_CHROMIUM` 指定二进制路径。开发时先跑针对性检查。保存了原始证据时可以离线重算，再在代码稳定后做完整验收。
 
 ```sh
-npm test
-npm run eval:sync
-npm run eval:check
-npm run eval:audit
-npm run eval:diff
-npm run test:business
-npm run test:incremental -- --runs 200 --seed 1795
-npm run benchmark
+npm run test:contract
+npm run test:generalization -- --archive
+npm run verify:all
 ```
 
-`npm test` 包含 0.6.0 的离线 Git 历史对照、上游源码切片和 GitHub 门禁演练。可用 `npm run test:consumer` 单独复测业务仓接入。`eval:sync` 检查清单与实际注册表。`eval:check` 会重新执行所有用例并比较逐例结果和输入指纹。时间和 token 预算单独呈现。参见[离线验收看板](docs/gate/evidence/eval-v3.html)和[复核流程](docs/gate/README.md)。
+`test:contract` 先检查查询、建议、审批、撤回与离线报告是否一致。`test:generalization -- --archive` 从已存证据生成跨项目离线报告。用 `--fetch --check` 从固定源码重新计算。
+
+`verify:all` 包含 `npm test`、`eval:audit`、`eval:check` 和 `eval:diff`。`npm test` 覆盖 0.6.0 的离线 Git 历史对照、上游源码切片和 GitHub 门禁演练。可用 `npm run test:consumer` 单独复测业务仓接入。`eval:sync` 检查清单与实际注册表。`eval:check` 会重新执行所有用例并比较逐例结果和输入指纹。时间和 token 预算单独呈现。参见[离线验收看板](docs/gate/evidence/eval-v3.html)和[复核流程](docs/gate/README.md)。
 
 ## 支持范围
 

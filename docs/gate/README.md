@@ -1,12 +1,43 @@
 # 验收、性能测量和归档复核
 
-[验收看板](evidence/eval-v3.html) · [逐例 JSON](evidence/eval-v3.json) · [本轮性能原始数据](evidence/benchmark-resources.json) · [Saleor 写入复核](../saleor-ai.md) · [跨项目验证](../django-validation.md) · [Saleor 手工配置](../business-validation.md) · [用例清单](../../compiler/eval/manifest.json)
+[验收看板](evidence/eval-v3.html) · [逐例 JSON](evidence/eval-v3.json) · [跨项目验证](../generalization.md) · [独立留出组](evidence/release-holdout/METHODS.md) · [Saleor 写入复核](../saleor-ai.md) · [早期性能数据](evidence/benchmark-resources.json) · [用例清单](../../compiler/eval/manifest.json)
 
 本目录保存本地运行证据，**尚待独立人工审阅**。用例通过只说明给定输入和断言成立。它不能证明所有目标仓库都不存在误报或漏报。时间、加速比和 token 是对本次实现的观测。它们单独显示，不参与默认正确性判定。
 
 ## 本次观测
 
-在 Linux x64、Node.js 24.22.3、Python 3.12.14、Chromium 156 的环境里运行。当前验收的完整输入指纹见[逐例记录](evidence/eval-v3.json)的 `inputs`，以 `83fb0f44958d` 开头。[历史性能基准](evidence/benchmark.json)和[手工业务记录](evidence/business-saleor.json)保留了 P0 自动化测试的测量值，输入指纹以 `19352ace955e` 开头。
+Linux x64、Node.js 24.22.3、Python 3.12.14、Chromium 156。当前[逐例记录](evidence/eval-v3.json)的输入指纹为 `249e7ccaff7563747985e2db456ba1967a81e75ff772a7924f067c3913d4cdc1`。`npm test` 用时 962 秒，1,579 项全部通过，失败、跳过和取消均为 0。另有 24 个套件的 215 项功能验收通过。编译器自检覆盖 496 个文件，结果为 `review`，阻断 0 项。注入的 3 项架构违规均被检测到。
+
+| 历史基线 | 保留 | 新增 | 移除 | 旧用例的结果或预期变化 |
+| --- | ---: | ---: | ---: | ---: |
+| 远端交接 `741871b` | 204 | 11 | 0 | 0 |
+| 本地第一阶段 `4ea95da` | 210 | 5 | 0 | 0 |
+
+核对的是套件、阶段、标识、预期、实际结果、通过状态和回归类别。计时和样本量另计。旧测试程序中有两处判据变化。`resolution-loop/lifecycle` 先验证 AI 不能自行确认直接写入，再经人工裁决。`business-bindings/saleor-dispatch` 逐项锁定原 435 条分派，另断言 6 个值操作、7 个待定的恢复执行点，总计 448 条。新增的[语义流套件](../../compiler/eval/suites/semantic-flow.mjs)验证所有权、重新分析、执行条件、操作证据和无效输入。
+
+单元回归中两处易混淆的断言也保留了对照。Go 的 `os.Remove` 可删除文件或空目录。[文件槽测试](../../compiler/test/policy-file-slots.test.mjs)用 `os.WriteFile` 独立锁定文件专属场景，并覆盖 `Remove` 两种对象。[实参测试](../../compiler/test/java-argument-paths.test.mjs)要求读和写各保留三个复核目标，未知调用者没有独立的输入证据时不能借用这六条路径，也不能把未决点排除或批准。
+
+固定种子 `1795` 下的 200 组增量序列覆盖 1,309 步和 158 次故障回滚。多语言样本另有 10 组、53 个文件、50 步，含改名 29 次、平移 9 次、换行变化 6 次、恢复 6 次。两组均与全量重建核对。
+
+### 严格预算
+
+`npm run eval:audit -- --enforce-budgets` 在此次归档上返回 1。下列三项仍超标。两份历史基线均有同名超标项。门槛未调整，功能验收通过不能抵销超标。
+
+| 用例 | 本次记录 | 参考值 |
+| --- | --- | --- |
+| `navigation-budget/route` | market 417/1,452，mixed 358/611，warehouse 374/2,663 个 token | 各不超过全读成本的 25%、42%、10% |
+| `navigation-budget/triage` | 检查疑点用 577 和 611 个 token，裁决往返为 127 和 130 | 查看不超过 450，裁决不超过 250 |
+| `watch-mcp-live/live-generation` | 保存至 MCP 可见用时 1,052.7 ms | 不超过 500 ms |
+
+market 路由较上一阶段的 379 个 token 增加了 38 个。监听耗时会受并发负载影响，上表保留原始单次测量。另有 20,001 条引用的逐页和跳页校验，以及 12 MiB 长文件的内存限制检查，均在门槛内。
+
+### 真实项目验证
+
+固定上游提交后，先记录原始分母与预测，再与独立意见比较。详见[39 个仓库的首次结果与回归](../generalization.md)、[引擎冻结后新增的四个项目](evidence/release-holdout/METHODS.md)和[当前 223 个疑点](evidence/current/saleor-resources.json)。这些指标与 215 项功能验收分别报告。检测到候选、允许提交复核、批准后完整入图是三个不同的结论。
+
+## 4ea95da 阶段观测
+
+以下为先前 Linux x64、Node.js 24.22.3、Python 3.12.14、Chromium 156 下的记录，验收输入指纹以 `83fb0f44958d` 开头。[历史性能基准](evidence/benchmark.json)和[手工业务记录](evidence/business-saleor.json)保留了 P0 自动化测试的测量值，输入指纹以 `19352ace955e` 开头。
 
 交接提交 `741871be6a40e28b0c2f34aca3f0c33d49de808f` 在新环境重跑了 295 个测试和 22 个套件的 204 个用例。原始写入实验的[评分](evidence/saleor-ai.json)和[候选声明](evidence/saleor-bindings.json)都与交接归档逐字节相同。当前清单有 23 个套件、210 个用例，新增的 [django-resources](../../compiler/eval/suites/django-resources.mjs) 验证双目标归因、依据缺失、配置漂移和导入改向。保留原有用例、断言、比较程序和性能参考值。
 
@@ -69,24 +100,26 @@
 ```sh
 npm ci --ignore-scripts
 npm run setup:analysis
-npm test
-npm run test:business
-npm run test:incremental -- --seed 1795 --runs 200
-npm run test:incremental -- --mixed --seed 1795 --runs 10
-npm run eval:sync
-npm run eval
-npm run eval:diff
-npm run eval:audit
-npm run eval:check
-npm run benchmark
+npm run test:contract
+npm run test:generalization -- --archive
+npm run verify:all
+```
+
+先检查受影响的证据链。在输入稳定后运行一次 `verify:all`，它已包含 `npm test`、`eval:audit`、`eval:check` 和 `eval:diff`。如需历史对照，以下命令复用检查产生的候选文件。需要本地保留两份提交对象。
+
+```sh
+npm run eval:diff -- --base 741871be6a40e28b0c2f34aca3f0c33d49de808f --candidate output/eval-v3.json
+npm run eval:diff -- --base 4ea95daf268de7d84b7437c35f5e31c3f1052841 --candidate output/eval-v3.json
 ```
 
 | 命令 | 读取和写入 |
 | --- | --- |
+| `npm run test:contract` | 59 项针对性检查，覆盖实参隔离、读写方向、授权、复核、失效和离线投影。此次约 17 秒 |
+| `npm run test:generalization -- --archive` | 仅用固定资料重算四批回归及报告。加上游核对时改用 `--fetch --check`。版本冻结后的四仓样本另有[独立入口](evidence/release-holdout/METHODS.md#复现) |
 | `npm test` | Node 测试，包括离线地图、归档看板、CLI 和 MCP 子进程。测试项目在临时目录创建 |
 | `npm run test:business` | 校验固定的 Saleor 库存源码和许可证，调用 CLI 复现完整、部分和过期裁决。扩展样本与历史回放见 [Saleor 实测](../business-validation.md) |
 | `npm run test:saleor-ai -- --saleor <checkout>` | 从指定的本地 Git 库读取固定提交，全量分析 Saleor。逐份校验并回放两路意见，核对 223 处疑点的写入判断和目标，模拟审批并测试三类依据变化。另取 28 处继承模型调用单独试分析。见[复现说明](../saleor-ai.md#如何复现和解读) |
-| `npm run test:saleor-ai -- --saleor <checkout> --prompt-replay` | 用更新后的指令重新取得的 23 对回答单独[复测](evidence/saleor-prompt.json)，同时核对角色协议和上下文。沿用同一组写入与目标断言 |
+| `npm run test:saleor-ai -- --saleor <checkout> --prompt-replay` | 用更新后的指令重新取得的 23 对回答单独[复测](evidence/current/saleor-prompt.json)，同时核对角色协议和上下文。沿用同一组写入与目标断言 |
 | `npm run test:saleor-stock -- --saleor <checkout> --full` | 替换库存管理器，逐一核对原有 33 处访问和 7 处求值的直接归因，比较增量与全量，再还原源码 |
 | `npm run test:django-holdout -- --cohort history` | 按源码独立抽样，保留未匹配的调用。对比写入判断和资源对，包括缺少的目标。见[各批次的源代码和命令](../django-validation.md#复现) |
 | `npm run test:incremental` | 单独运行增量属性测试。可用 `--mixed` 切换至多语言项目。用 `--runs`、`--seed` 指定次数和种子，失败后带上 fast-check 给出的 `--path` 复现收缩后的序列 |
@@ -109,7 +142,7 @@ npm run benchmark
 | 2 | `plugin-ecosystem`、`static-precision`、`bindings`、`uncertainty-fidelity`、`workers`、`provider-packs` | 外部 ESM 与 stdio 组合、进程复用与故障恢复、框架规则、符号候选、静态路径与反例、12 类疑点、语法错误和源码坐标 |
 | 3 | `polyglot`、`release-history`、`l2-incremental`、`structural-drift`、`incremental-properties` | 多语言、结构和依赖漂移、两级早停、反向失效、ABI、DDL、变体、插件开关、随机多步差分和故障注入 |
 | 4 | `resolution-loop`、`business-bindings`、`ai-bindings`、`django-resources`、`reasoning` | 三值表、规则与路径假设、独立模型提案与复核、文件及数据库目标、业务依据和调用方漂移、候选、归因、转人工、撤销、私有入口、未授权写入、回调分级、编译器自检及违反规则的负例 |
-| 5 | `l3-auto-derive`、`navigation-budget`、`watch-mcp-live`、`integrity` | 入口和拓扑、版本变化、离线交互、长文件检索、大量引用、跨进程世代更新、变异检测 |
+| 5 | `semantic-flow`、`l3-auto-derive`、`navigation-budget`、`watch-mcp-live`、`integrity` | 入口和拓扑、版本变化、离线交互、长文件检索、大量引用、跨进程世代更新、变异检测 |
 
 用例排序和输入见[清单](../../compiler/eval/manifest.json)，执行逻辑见[套件目录](../../compiler/eval/suites/)。原单语和多语言样例之外，还使用[文档发布](../../examples/review/)和临时生成的不同规模项目。浏览器测试在禁用网络的独立 Chromium 页面载入完整导出 HTML，检查页面错误、请求、状态过滤、源码定位和窄屏布局。它不测试操作系统的默认打开程序或浏览器对 `file://` 的管理策略。
 

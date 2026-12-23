@@ -75,6 +75,20 @@ node "$CLI" bindings import --src src --generation-id "$GEN" --review-digest "$D
 | `abstained` | 无 | 至少一人无法判断，或回答未解释所问的行为 |
 | `failed` | 无 | 请求失败、上下文超限或回答无效。其他位置仍可独立处理 |
 
+### 为什么一致的意见仍然只是部分候选
+
+生成结果和 `bindings reviews` 中的 `coverageGaps` 解释部分建议的依据缺口。这些记录随复核意见保存，不改动 L2 静态事实。先按缺口检查证据，再决定是补充材料、人工逐点裁决，还是继续保留未知。
+
+| 缺口 | 优先核对 |
+| --- | --- |
+| `missing-link`、`unseen-target`、`omitted-target` | 具名链接是否存在，两路是否看到了候选，声明是否列全独立确定的目标 |
+| `open-inputs`、`limited-dispatch`、`open-provider` | 调用点实参、执行区间、外部提供者或可替换实现 |
+| `incomplete-context`、`missing-citation`、`local-review` | 是否有截断、遗漏依据或只能在本地核对的输入 |
+| `storage-coverage`、`operation-coverage`、`effect-mismatch` | 主资源与附加存储是否都被解释，访问方向和操作数是否匹配 |
+| `proposer-partial`、`reviewer-partial` | 哪一路明确保留了不确定性 |
+
+生成、导入和旧审批重验共用[覆盖检查](../compiler/core/business.mjs)。导入或重验时从同一代 L2 重新提取证据，不调用模型。旧建议若缺少当前规则要求的依据，即使业务源码没变也可能收到 `STALE_PROPOSAL`，已有完整裁决可能因 `review-required` 失效。重新分析和批准是两个动作。单点 AI 裁决也不得绕过潜在写入、值逃逸、缺失链接或人工保留的复核要求。
+
 ### 选择和分批
 
 - `bindings context` 和 `bindings generate` 都支持 `--variant`、`--module`、`--plugin`、`--scope`、`--effect`、`--ids`、`--stale-only`、`--generation-id`、`--offset`、`--limit`。优先处理过期项，再按门禁动作和源码位置排序。默认每批 8 处，查看最多 32 处，生成最多 512 处。`--concurrency` 默认 2，最大 8，每处有两个独立请求。

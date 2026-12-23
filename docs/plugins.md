@@ -75,6 +75,22 @@ node "$CLI" plugin remove lang-demo --root "$PROJECT"
 - `anchors` 描述导入、声明、调用、访问或外部接口。携带全局唯一的 `id`、语法种类、位置和 `from`，可附加静态模块、常量参数与语法链。`boundary` 表示未被框架消费时需要报告的疑点。语言层无需认识具体框架。
 - 语法错误进入 `parseErrors`。动态选择、歧义、逃逸和未建模行为进入 `uncertainties`。疑点给出 `kind`、`site`、`enclosing`、`subject`、`reason` 和 `evidence`。宿主补全身份、来源和包围代码摘要。候选最多展示 16 个位置，只有能穷尽所有候选时才可以将 `candidateSetClosed` 置真。截断时保留全体候选摘要 `setDigest`，方便检测列表之外的变化。
 
+### 不同语言如何共用同一条证据规则
+
+先看[插件字段](../compiler/core/schema.mjs)和[宿主校验](../compiler/core/facts.mjs)。插件只描述实际可见的语法、来源和操作。宿主绑定输入、检查覆盖范围并处理审批和失效。新增语言时可先用[独立的操作测试](../compiler/test/operation-evidence.test.mjs)和[六种语言的实参测试](../compiler/test/argument-gaps.test.mjs)核对以下区别。
+
+| 语法事实 | 可以证明什么 | 仍缺什么 |
+| --- | --- | --- |
+| `syntax.flow` 中的实参、返回、别名和成员选择 | 某次调用中某个操作数来自哪个符号或参数槽 | 其他调用者的输入不能补齐本次缺失的实参 |
+| 显式操作与接收者协议 | 当前方法可能在哪个对象上读或写。同一更新可分别报告旧值读取和写回 | 方法拼写、回调注册或函数值逃逸都无法独立证明实际调用 |
+| `execution` 和消费操作 | 返回值被等待、迭代或进入上下文后的执行条件 | 调用工厂或构造生成器本身不能证明主体执行 |
+| `syntax.guardInputs` 和分支条件 | 由本次有依据的实参筛选分支 | 未知输入仍需保留不能排除的分支 |
+| `dispatchWindows` 与 `dispatchBlocked` | 某次分派能够进入的代码范围，或首次等待前没有可执行窗口 | 窗口限制不能扩展成整个函数的已确认调用 |
+
+外部插件在 `SymbolFact.execution` 上只可直接设置 `await`。迭代器和上下文协议使用 `syntax.flow` 的 `channel: "iterator"` 表示生产与消费，生产端使用 `store`，消费端使用 `invoke`。宿主按 `sync`、`async`、`enter` 或 `async-enter` 校验并关联独立主体。
+
+窗口的起止位置按源文件核对，列为从 1 开始的 UTF-16 码元，终点 `endColumn` 不含在范围内。保留独立的分支和通信条件。不能把首次启动等待与处理一条已收到的消息混为一谈。
+
 ### 框架和链接器
 
 `lift({file,language,ir,anchors,imported,options})` 接收单文件语言结果和直接导入文件的声明锚点。清单的 `languages` 匹配语言插件 ID，`imports` 与 `annotations` 可过滤模块和注解。必须返回 `consumedAnchorIds`。仅标记本文件内实际处理的锚点。语言请求使用 `anchorId` 关联锚点时，框架消费后由框架的请求替代。已确认的声明、终止操作和需要链接的使用点分别通过 `resources`、`operations`、`providers` 或 `consumers` 传递。
@@ -84,6 +100,12 @@ node "$CLI" plugin remove lang-demo --root "$PROJECT"
 `link({key,dirtyLinkKeys,providers,consumers,options})` 每次处理一个发生变化的链接键。清单 `domains` 按第一个冒号前的域名匹配。链接器只能为实际使用点提供有依据的调用、引用或读写。找不到提供方、声明冲突或签名不兼容时应给出疑点，保留原始操作和候选。关闭链接器不会解除受保护资源的门禁。
 
 内置框架另有两个内部步骤。[`indexDeclarations`](../compiler/ops/l2/frameworks.mjs) 按快照索引可能在其他文件改写接收者的声明，匹配到的锚点和所在文件参与缓存重验。[`bindResources`](../compiler/ops/l2/linkers.mjs) 在汇总导出后解析资源身份，在本代事实副本上补充字段、存储和实现依据。两步都只在启用相应内置插件时执行。外部插件协议保持不变。Django 对不确定的派发、求值和后端的处理见[三层分析的边界](architecture-0.7.md#管理器求值与跨资源写入)。
+
+### 同一操作涉及多个存储
+
+资源声明中的 `fileFields` 可指出复核相关的逻辑存储。插件要为本次操作增加可能的写入，还需在疑点中提供 `storageUses`，每项记录 `from`、`method` 和 `storage`。无法确定目标时可使用 `storage: null`，部分依据应标 `incomplete`。自动建议缺失依据时保留待审。人工补入的关系依照[业务绑定](business-bindings.md)单独留存。
+
+用 `storageClass`、`storageInputs`、`storageProviders` 等记录实现和选择依据。提供者条目包括 `id`、`bases`、`methods`。改变基类、实现方法或配置会改变关联证据，声明本身不授予存储权限。[独立的流式存储插件测试](../compiler/test/resource-coverage.test.mjs)演示主日志、副本、只读配置和无关声明如何区分。宿主按能力和操作检查，规则不依赖框架名称。
 
 ### 声明式框架包
 

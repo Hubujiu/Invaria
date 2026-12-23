@@ -2,9 +2,20 @@
 
 固定 [Saleor b53cd68](https://github.com/saleor/saleor/tree/b53cd6818e1bfa31037f27285a248bd89aa1dd06) 的原始 223 个位置后，静态规则判明 200 处。对剩余 23 处回放两路独立意见，提出 6 处写入，17 处认为没有写入。对照独立源码复核，这批样本中的 24 处潜在写入都被识别。**模拟批准后完整进入关系图的有 19 处**。另 5 处现已识别出模型与逻辑文件存储两个目标，仍保留为部分候选。
 
-[当前逐项评分](gate/evidence/saleor-resources.json) · [待审配置](gate/evidence/saleor-resource-bindings.json) · [五处新意见](../compiler/test/saleor/storage-answers.json) · [全部 23 处复测](gate/evidence/saleor-prompt.json) · [后端源码核验](gate/evidence/saleor-storage-reference.json) · [库存变更](gate/evidence/saleor-stock-reviewed.json) · [跨项目留出实验](django-validation.md)
+[当前逐项评分](gate/evidence/current/saleor-resources.json) · [待审配置](gate/evidence/current/saleor-resource-bindings.json) · [五处新意见](../compiler/test/saleor/storage-answers.json) · [全部 23 处复测](gate/evidence/current/saleor-prompt.json) · [后端源码核验](gate/evidence/saleor-storage-reference.json) · [库存变更](gate/evidence/current/saleor-stock-reviewed.json) · [跨项目留出实验](django-validation.md)
 
 交接基线为 `741871b`。新环境安装依赖并重新取得上游后，原脚本生成的[评分](gate/evidence/saleor-ai.json)和[配置](gate/evidence/saleor-bindings.json)与提交中的两份归档逐字节相同。[原始离线核对表](gate/evidence/saleor-223.html)和[原 23 组回答](../compiler/test/saleor/ai-answers.json)保留当时仅计数据库目标的口径。现在的[脚本](../compiler/test/validate-saleor-ai.mjs)对 18 份不变的输入继续校验原回答，另外 5 份提供了新证据，由互相隔离的提议、复核会话重新分析后冻结。未调用真实远程模型 API。
+
+## 与前一阶段的差异
+
+原始队列中有 4 个编号变化，均回到同一源码位置核对。当前只对固定的 223 个位置给出误报与漏判口径，不能据此推断整个仓库的召回率。所有已知写入共同涉及 29 对位置和资源，检测命中 29 对。5 个附加存储仍缺部署选择和授权依据。没有调用远程模型，也未向真实业务项目写入批准。
+
+| 同一批 1,145 个文件 | 静态调用 | 读取 | 写入 | 疑点总数 |
+| --- | ---: | ---: | ---: | ---: |
+| [4ea95da 阶段](gate/evidence/saleor-resources.json) | 6,083 | 314 | 297 | 26,919 |
+| [当前回放](gate/evidence/current/saleor-resources.json) | 6,081 | 318 | 297 | 28,606 |
+
+新增的操作数和延迟执行疑点也进入总数。疑点增加本身不能算作准确率改善。跨项目比较见[四批冻结评测](generalization.md)。
 
 ## 误报与漏判
 
@@ -35,7 +46,7 @@ JSON 中 `decisions.overallRecall` 包含未覆盖的写入，`decisions.recall`
 
 这些判断基于解析出的模型、管理器、调用链、返回值和覆盖方法。遇到无法证明的接收者、别名替换、重写的求值钩子等会继续保留疑点。[Django 正反例](../compiler/test/django-semantics.test.mjs)覆盖了同名非 ORM 方法、查询终结后再调用、间接调用自定义 `reverse`、链式及解构赋值改变行为等情况。
 
-同一源码范围内，[P0](business-validation.md) 的 27,186 条原始疑点在交接版本及当前 L2 下均变为 26,919 条。原始 223 个位置按文件、行列、包围符号、表达式、方法名逐项唯一匹配，4 个编号发生变化，分母不变。原清单中跨边界 `may-write` 有 23 处。新增识别的 28 个继承模型调用由普通疑点转为同类潜在写入，共 **51** 处。变化发生在疑点类型和范围，总数保持不变。
+同一源码范围内，[P0](business-validation.md) 的 27,186 条原始疑点在交接版本及 `4ea95da` 阶段均变为 26,919 条，当前为 28,606 条。原始 223 个位置按文件、行列、包围符号、表达式、方法名逐项唯一匹配，4 个编号发生变化，分母不变。原清单中跨边界 `may-write` 有 23 处。新增识别的 28 个继承模型调用由普通疑点转为同类潜在写入，共 **51** 处。变化发生在疑点类型和范围，总数保持不变。
 
 另外 28 处采用独立的[位置清单](../compiler/test/saleor/indirect-sites.json)、[双路回答](../compiler/test/saleor/indirect-answers.json)和[源码标注](../compiler/test/saleor/indirect-review.json)。代码能证明同文件内的模型继承链，但不能假定管理器行为、字段扩展、数据表都符合默认约定。试分析识别到 14/14 处潜在写入与 14/14 处无写入，3 个完整待审提案、11 个部分候选，11 份上下文有截断。全程没有审批。它们来自新识别出的告警，只作单独回归，不并入原 223 或跨项目留出样本。
 
@@ -59,7 +70,7 @@ JSON 中 `decisions.overallRecall` 包含未覆盖的写入，`decisions.recall`
 
 以完全相同的 23 份上下文做了一轮对照。两个角色各分五批，每批由一个独立会话处理 4 或 5 个请求。会话只接收本批该角色的请求，不接收先前回答、另一角色的意见或参考标注。每条按请求单独回答，同批共用会话，同一模型可能有共同偏差。重新取得[全部 46 份回答](../compiler/test/saleor/prompt-answers.json)后，校验角色指令、格式契约和各自的上下文摘要，再经过现有生成、预览、临时模拟审批和评分流程。该轮没有调用远程模型 API。
 
-与默认回放相比，提议者的 16 份、复核者的 19 份回答引用了不同的证据集合。逐条比对，行为判断、目标集合和完整性标记保持一致。[六组分数](gate/evidence/saleor-prompt.json)也都相同。[本轮的 6 条声明](gate/evidence/saleor-prompt-bindings.json)均有新的回答摘要与声明摘要。其中 5 个部分候选的依据摘要也变了，`Checkout` 的依据摘要保持不变。仍有 17 条未关闭的无写入意见。这次对照只说明在这些已知位置上重新作答的结果，不能用于估算新项目的准确率。
+与默认回放相比，提议者的 16 份、复核者的 19 份回答引用了不同的证据集合。逐条比对，行为判断、目标集合和完整性标记保持一致。[六组分数](gate/evidence/current/saleor-prompt.json)也都相同。[本轮的 6 条声明](gate/evidence/current/saleor-prompt-bindings.json)均有新的回答摘要与声明摘要。其中 5 个部分候选的依据摘要也变了，`Checkout` 的依据摘要保持不变。仍有 17 条未关闭的无写入意见。这次对照只说明在这些已知位置上重新作答的结果，不能用于估算新项目的准确率。
 
 ## 五处文件写入的依据
 
@@ -82,7 +93,7 @@ JSON 中 `decisions.overallRecall` 包含未覆盖的写入，`decisions.recall`
 
 用固定源码将 `StockManager` 的查询集从 `StockQuerySet` 替换为 `WarehouseQueryset`，保持调用方不变。[旧结果](gate/evidence/saleor-stock-drift.json)记录原 17 处写入和 16 处读取，其中 7 处读取变成 `missing`。查询集返回值证明中断后，原实现只保留上游方法疑点，消费其返回值的迭代、条件判断或转换失去直接归因。
 
-[新结果](gate/evidence/saleor-stock-reviewed.json)逐个匹配原 33 个位置。旧确定边全部撤回，33 个位置均保留独立的待审 `may-write`，其中 17 处为跨边界复核，16 处为内部警告。原因分别是 19 个方法受覆盖钩子影响、7 个求值钩子可能改变、7 个返回值无法证实。最后 7 处包括 5 个迭代、1 个布尔判断和 1 个列表转换。当前接收者没有定义原查询链依赖的若干方法，链本身可能无法构造。[两路意见](../compiler/test/saleor/stock-answers.json)在这 7 处全部弃权，2 份上下文截断。没有恢复确定读边，增量和全量结果相同，还原源码后回到原始事实摘要。
+[新结果](gate/evidence/current/saleor-stock-reviewed.json)逐个匹配原 33 个位置。旧确定边全部撤回，33 个位置均保留独立的待审 `may-write`，其中 17 处为跨边界复核，16 处为内部警告。原因分别是 19 个方法受覆盖钩子影响、7 个求值钩子可能改变、7 个返回值无法证实。最后 7 处包括 5 个迭代、1 个布尔判断和 1 个列表转换。当前接收者没有定义原查询链依赖的若干方法，链本身可能无法构造。7 份材料中有 6 份可逐条核对[原回答](../compiler/test/saleor/stock-answers.json)。另 1 份包括新增的外层符号依据，由两个独立会话[重新分析](../compiler/test/saleor/stock-context-answers.json)。7 处均弃权。没有恢复确定读边，增量和全量结果相同，还原源码后回到原始事实摘要。
 
 以下 7 处的共同缺口都是原查询集提供的方法在新查询集上无法核实。链接打开固定上游原文，变更只发生在实验副本中。
 
@@ -101,13 +112,13 @@ JSON 中 `decisions.overallRecall` 包含未覆盖的写入，`decisions.recall`
 1. 在[初次分析](gate/evidence/saleor-ai-first-review.json)中，两路均对 `get_variants_stocks` 弃权。库存筛选本身只生成查询，实参还要求值 `checkout_info.get_country()`。上下文没有相应的实现，同名的另一个类方法可能保存数据。补入根据参数类型和导入关系找到的方法体后，两个独立会话重新分析该位置，判断无写入。另 22 份输入及其配对回答保持不变。
 2. 在已模拟批准的临时副本中，只把 `Checkout.set_country` 的保存语句替换为 `return`，保留调用处的 `commit=True`。两个新会话对变更后的上下文[分别判断无写入](../compiler/test/saleor/drift-answers.json)。`sync --reanalyze` 仅重新分析这一处，原裁决变为 `stale`，该位置的写边从 1 变成 0。旧草稿未被删除，不能再次按旧证据批准。
 3. 在临时副本的 [sellable 方法](https://github.com/saleor/saleor/blob/b53cd6818e1bfa31037f27285a248bd89aa1dd06/saleor/product/managers.py#L389-L390)中增加对缺价记录的 `update`，调用方均不变。10 处原先认为无写入的位置触发重分析。[新一轮独立意见](../compiler/test/saleor/write-change-answers.json)均识别出 6 处新增的 `ProductVariantChannelListing` 写入。同类另外 4 处数量注解仍判为无写入。重复同步重跑 0 处。6 条提案都要求人工审批，模拟批准前后写边从 0 增至 6。还原方法后，脚本先核对 10 份上下文与初始输入完全一致，再回放原先的回答。6 条裁决均失效，写边归零。
-4. 将 `settings.py` 中一个后端的字符串常量换为无法静态解析的调用。5 处部分裁决先变成 `stale`，两个角色对这 5 处都收到新的请求。实验刻意让提供方失败，确认不会生成新声明。还原源码并普通同步后，5 处仍过期，来自它们的完整写边依然为 0。
+4. 将 `settings.py` 中一个后端的字符串常量换为无法静态解析的调用。5 处部分裁决先变成 `stale`，还有 1 条无写入意见的间接依赖改变，即使展示给模型的内容摘要没变也需重验。共 6 处重新请求两路分析。实验刻意让提供方失败，确认不会生成新声明。还原源码并普通同步后，5 处仍过期，来自它们的完整写边依然为 0。
 
-三种受控变更只发生在临时目录中，未修改上游检出，也未计入原始 223 处的误报或漏判统计。具体记录见[评分文件](gate/evidence/saleor-resources.json)的 `counterfactual`、`addedWrite` 和 `storageDrift`。
+三种受控变更只发生在临时目录中，未修改上游检出，也未计入原始 223 处的误报或漏判统计。具体记录见[评分文件](gate/evidence/current/saleor-resources.json)的 `counterfactual`、`addedWrite` 和 `storageDrift`。
 
 ## 手工声明与 AI 声明一起使用
 
-在新环境中使用含文件存储证据的回答，另做一次全库回放。先模拟批准 [P0 的 7 条手工声明](business-validation.md)，再生成并模拟批准 6 条 AI 声明。逐条核对同一配置文件中的 7 条手工声明，合并前后内容相同。三步的静态事实摘要相同，数量与交接版本一致。P0 的库存筛选在 `warehouse/management.py` 的 `allocate_stocks` 中，本次同名方法的调用在 `order/actions.py` 的 `_create_fulfillment_lines` 中，属于不同位置。
+以下是 `4ea95da` 阶段的组合实验，保留当时的全库计数。先模拟批准 [P0 的 7 条手工声明](business-validation.md)，再生成并模拟批准 6 条 AI 声明。逐条核对同一配置文件中的 7 条手工声明，合并前后内容相同。三步的静态事实摘要相同，数量与交接版本一致。P0 的库存筛选在 `warehouse/management.py` 的 `allocate_stocks` 中，本次同名方法的调用在 `order/actions.py` 的 `_create_fulfillment_lines` 中，属于不同位置。
 
 | 模拟审批进度 | 完整裁决 | 部分候选 | 调用关系 | 访问关系 | 诊断 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -119,7 +130,7 @@ JSON 中 `decisions.overallRecall` 包含未覆盖的写入，`decisions.recall`
 
 ## 真实版本往返
 
-另做了一次[按 23 个原疑点 ID 追踪的版本切换](gate/evidence/saleor-revision-drift.json)。使用当前指令的冻结回答，在临时目录模拟批准 6 条声明，保留同一数据库和绑定文件。按相同范围将 Python 源码从 [b53cd68](https://github.com/saleor/saleor/tree/b53cd6818e1bfa31037f27285a248bd89aa1dd06) 换为较早的 [62c1fd3](https://github.com/saleor/saleor/tree/62c1fd378587345ab245bc242baf52456cde7f51)。两个版本相差 174 个文件路径，含 165 个修改、7 个移除和 2 个新增，改名按移除后新增计。普通同步后检查 `bindings context --stale-only`，再用全量同步核对事实摘要。最后换回原源码并普通同步。中途没有请求模型、写入新意见或重新批准。
+在 `4ea95da` 阶段另做了一次[按 23 个原疑点 ID 追踪的版本切换](gate/evidence/saleor-revision-drift.json)。使用当前指令的冻结回答，在临时目录模拟批准 6 条声明，保留同一数据库和绑定文件。按相同范围将 Python 源码从 [b53cd68](https://github.com/saleor/saleor/tree/b53cd6818e1bfa31037f27285a248bd89aa1dd06) 换为较早的 [62c1fd3](https://github.com/saleor/saleor/tree/62c1fd378587345ab245bc242baf52456cde7f51)。两个版本相差 174 个文件路径，含 165 个修改、7 个移除和 2 个新增，改名按移除后新增计。普通同步后检查 `bindings context --stale-only`，再用全量同步核对事实摘要。最后换回原源码并普通同步。中途没有请求模型、写入新意见或重新批准。
 
 | 步骤 | 查得到的原 ID | 完整 / 部分 / 过期 / 待审 | 需重分析 | 有效补充写边 |
 | --- | ---: | ---: | ---: | ---: |
@@ -145,11 +156,11 @@ npm run test:saleor-ai -- --saleor output/sources/saleor --prompt-replay \
   --out output/saleor-prompt.json --bindings-out output/saleor-prompt-bindings.json
 npm run test:saleor-stock -- --saleor output/sources/saleor --full \
   --out output/saleor-stock-reviewed.json
-cmp docs/gate/evidence/saleor-resources.json output/saleor-resources.json
-cmp docs/gate/evidence/saleor-resource-bindings.json output/saleor-resource-bindings.json
-cmp docs/gate/evidence/saleor-prompt.json output/saleor-prompt.json
-cmp docs/gate/evidence/saleor-prompt-bindings.json output/saleor-prompt-bindings.json
-cmp docs/gate/evidence/saleor-stock-reviewed.json output/saleor-stock-reviewed.json
+cmp docs/gate/evidence/current/saleor-resources.json output/saleor-resources.json
+cmp docs/gate/evidence/current/saleor-resource-bindings.json output/saleor-resource-bindings.json
+cmp docs/gate/evidence/current/saleor-prompt.json output/saleor-prompt.json
+cmp docs/gate/evidence/current/saleor-prompt-bindings.json output/saleor-prompt-bindings.json
+cmp docs/gate/evidence/current/saleor-stock-reviewed.json output/saleor-stock-reviewed.json
 ```
 
 原始疑点和独立源码复核按固定位置冻结。分析者只接收角色指令和相同的静态上下文，互不可见答案。默认脚本在重新解析源码后对每份上下文校验摘要，逐条回放已取得的独立 AI 回答，预测完成后才加载参考标签。每轮上下文变化都会阻止使用对应的旧回答。离线计分测试可从归档重新构造六组预测。
