@@ -7,7 +7,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
 import {fixture} from '../helpers.mjs'
 import {digest,hash,json,unique} from '../../core/util.mjs'
-import {missingSource} from '../../core/facts.mjs'
+import {effectKernel} from '../../model/effects.mjs'
 import {effects} from '../../model/navigation.mjs'
 import {manifestReader,sources} from './sources.mjs'
 
@@ -31,8 +31,9 @@ export function predictions(facts,sites,prefix,projection,snapshot) {
     if (!key || u.evidence.missingLinkKey) return u
     return {...u,evidence:{...u.evidence,missingLinkKey:key}}
   }
-  const issuesAt = facts.uncertainties.map(normalize)
   projection = {...projection,uncertainties:projection.uncertainties.map(normalize)}
+  const byId = new Map(projection.uncertainties.map(u=>[u.id,u]))
+  const issuesAt = facts.uncertainties.map(u=>byId.get(u.id) ?? normalize(u))
   const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
   const fn = id=>symbols.get(id)?.kind==='function'
   const address = id=>{
@@ -82,9 +83,10 @@ export function predictions(facts,sites,prefix,projection,snapshot) {
     const calls = facts.calls.filter(c=>matches(c))
     const writes = facts.accesses.filter(a=>matches(a) && a.kind==='write')
     const inputs = (facts.functionInputs ?? []).filter(c=>matches(c))
-    const staticIds = issues.filter(u=>u.subject.kind==='call' && !missingSource(u)).flatMap(u=>[
-      u.subject.targetSymbol,...(facts.candidateSets?.[u.evidence.setDigest] ?? u.evidence.candidates.map(c=>c.symbolId))])
-    const candidates = sort([...staticIds,...flow.flatMap(f=>f.targets)].filter(fn))
+    // Score the production query's open edges, including its exclusions for
+    // references, inactive operations and deferred function values.
+    const alternatives = issues.flatMap(u=>[...effectKernel.alternatives(projection,{symbols},u)])
+    const candidates = sort(alternatives.filter(e=>e.kind==='call').map(e=>e.to))
     const result = {site,calls:sort(calls.map(c=>c.to)).map(address),candidates:candidates.map(address),
       writes:sort(writes.map(a=>a.binding)).map(address),issues:issues.map(u=>u.id)}
     if (!raw.via && !raw.callback) {
@@ -94,10 +96,7 @@ export function predictions(facts,sites,prefix,projection,snapshot) {
         if (edges.length) result.unattributed = edges.map(c=>[c.kind ?? 'call',address(c.to ?? c.binding)])
       }
       const actual = sort(calls.map(c=>c.to))
-      const possible = issues.flatMap(u=>u.subject.effectBound==='may-write' ?
-        [u.subject.targetSymbol,...(u.evidence.flow?.targets ?? [])] :
-        u.subject.kind==='call' ? (u.evidence.flow?.effects ?? []).filter(e=>e.kind==='write').map(e=>e.target) : [])
-        .filter(id=>['state','resource'].includes(symbols.get(id)?.kind))
+      const possible = alternatives.filter(e=>e.kind==='write').map(e=>e.to)
       for (const id of sort([...actual,...candidates])) {
         const {confirmed,possible:assumed} = reach(id)
         for (const hit of [...confirmed,...assumed]) if (hit.kind==='write') {
@@ -110,13 +109,20 @@ export function predictions(facts,sites,prefix,projection,snapshot) {
     }
     if (raw.via) {
       const via = locate(raw.via)
+      const overlap = sites.some(s=>s.via && same(s.via,raw.via) && s.via.endColumn!==via.endColumn)
+      function carried(s) {
+        const decl = symbols.get(s.to), carrier = raw.carrier
+        return s.kind==='argument' && s.index===raw.slot && same(via,s) &&
+          (s.endColumn===undefined ? !overlap : s.endColumn===via.endColumn) &&
+          decl?.file===prefix+carrier.file && decl.line===carrier.line &&
+          (carrier.column===undefined || decl.column===carrier.column) &&
+          (carrier.end===undefined || decl.end===carrier.end)
+      }
       // A path-level hit requires that the actual transfer to this parameter
       // carries this declaration at the given call site. A coincident target
       // from a different caller can only contribute to the projected score.
       result.passed = sort(flow.flatMap(f=>f.steps
-        .filter(s=>s.kind==='argument' && same(via,s) && s.index===raw.slot &&
-          symbols.get(s.to)?.file===prefix+raw.carrier.file && symbols.get(s.to)?.line===raw.carrier.line &&
-          f.targets.includes(s.source))
+        .filter(s=>carried(s) && f.targets.includes(s.source) && candidates.includes(s.source))
         .map(s=>s.source))).map(address)
     }
     if (raw.callback) {

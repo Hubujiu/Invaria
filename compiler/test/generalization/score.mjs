@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
-import {join,resolve} from 'node:path'
+import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
 import {digest,group,hash,json,strictJSON} from '../../core/util.mjs'
@@ -20,14 +20,14 @@ const tally = projects=>({sites:projects.reduce((n,p)=>n+p.sites,0),
   metrics:counts(projects.flatMap(p=>p.items)),flags:flags(projects.flatMap(p=>p.flags))})
 const breakdown = (projects,by)=>Object.fromEntries([...group(projects,by)].map(([name,list])=>[name,tally(list)]))
 
-export function score(receipt,metadata,analysis,data=here,resourcesOnly=false) {
+export function score(receipt,metadata,analysis,data=here,resourcesOnly=false,receipts) {
   const population = references(data,resourcesOnly)
   assert.equal(receipt.version,3)
   assert.equal(metadata.version,1)
   assert.equal(receipt.projects.length,population.length)
   assert.equal(metadata.projects.length,population.length)
   assert.equal(metadata.predictions,digest(receipt),'Metadata belongs to a different prediction batch')
-  const answers = evaluationRows(analysis,population)
+  const answers = evaluationRows(analysis,population,receipts)
   const projects = population.map((source,i)=>{
     const {identity,sites} = source, batch = receipt.projects[i], info = metadata.projects[i]
     checkBatch(batch,identity,sites)
@@ -73,15 +73,19 @@ export function frozen(folder=evidence) {
     assert.deepEqual(artifact.rows.map(({proposer,reviewer,draft,status,...input})=>input),requests.rows)
   }
   return {base:score(load('baseline.json'),load('baseline-metadata.json')),
-    first:score(load('first/predictions.json'),load('first/metadata.json'),analysis)}
+    first:score(load('first/predictions.json'),load('first/metadata.json'),analysis,here,false,{requests,answers})}
 }
 
 if (process.argv[1]===fileURLToPath(import.meta.url)) {
   const string = {type:'string'}
-  const {values:{predictions,metadata,analysis,out,data,resourcesOnly}} =
-    parseArgs({options:{predictions:string,metadata:string,analysis:string,out:string,data:string,resourcesOnly:{type:'boolean'}}})
+  const {values:{predictions,metadata,analysis,out,data,resourcesOnly,requests,answers}} =
+    parseArgs({options:{predictions:string,metadata:string,analysis:string,out:string,data:string,requests:string,
+      answers:string,resourcesOnly:{type:'boolean'}}})
   assert(predictions && metadata && out)
-  const result = score(read(predictions),read(metadata),analysis && read(analysis),data,resourcesOnly)
+  const review = analysis && read(analysis)
+  const receipts = review && {requests:read(requests ?? join(dirname(analysis),'requests.json')),
+    ...(!review.live && {answers:read(answers ?? join(dirname(analysis),'answers.json'))})}
+  const result = score(read(predictions),read(metadata),review,data,resourcesOnly,receipts)
   writeFileSync(out,json(result),{flag:'wx'})
   console.log(result.summary.projects+' projects, '+result.projects.reduce((n,p)=>n+p.sites,0)+' sites scored')
 }

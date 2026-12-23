@@ -2,7 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import {digest} from '../core/util.mjs'
-import {binding} from './generalization/storage-score.mjs'
+import {binding,evaluateStorage} from './generalization/storage-score.mjs'
+import {predictions} from './generalization/predict.mjs'
+import {compareAnalysis,evaluationRows} from './generalization/review-score.mjs'
+import {population} from './generalization/population.mjs'
+import {effects} from '../model/navigation.mjs'
 import {counts,outcome} from './generalization/outcomes.mjs'
 import {evidence,frozen,read,score} from './generalization/score.mjs'
 
@@ -77,4 +81,102 @@ test('an unknown, an initial allocation and a disputed example cannot serve as c
   ]
   assert.deepEqual(counts(sample).op,{total:8,yes:3,confirmed:1,candidate:0,missed:2,falseNegative:1,
     no:2,falsePositive:1,extra:1,unknown:1,disputed:1,initial:1,unscoredPredictions:3})
+})
+
+test('one resource declaration cannot earn two credits or borrow the endpoint of an open path',()=>{
+  const slot = {owner:'Store',member:'dir',kind:'value'}, address = ['src/a.ts',2,3,'Store.dir::directory']
+  const meta = {declarations:[{address,slot,location:'directory'}]}
+  const evidence = {file:'src/a.ts',line:6,end:6,mode:'indirect'}
+  const proved = {kind:'write',target:address,path:[['src/a.ts',7]]}
+  const possible = {kind:'write',target:address,path:[['src/a.ts',4],['src/a.ts',6]]}
+  const row = {site:0,declaration:['src/a.ts',4],confirmed:[proved],possible:[possible]}
+  function check(keys) {
+    const definitions = {}, locations = {}, primary = [], second = [], items = [], flags = []
+    for (const resource of keys) {
+      definitions[resource] = {storage:'directory'}
+      locations[resource] = {declarations:[{...slot,file:address[0],line:address[1]}]}
+      primary.push({site:0,resource,read:'none',readAt:[],write:'indirect',writeAt:[evidence]})
+      second.push({site:0,resource,read:'no',write:'yes'})
+    }
+    evaluateStorage({definitions,locations,primary,second},[row],meta,items,flags)
+    return {writes:items.filter(i=>i.metric==='write'),flags,totals:counts(items)}
+  }
+  const one = check(['a'])
+  assert.deepEqual(one.writes.map(i=>[i.result,i.endpoint,i.mode]),[['confirmed',false,false]])
+  assert.equal(one.totals.writeMode.candidate,1)
+  assert.equal(one.totals.writeEndpoint.confirmed,0)
+  const two = check(['a','b'])
+  assert.equal(two.totals.write.missed,2)
+  assert.equal(two.totals.write.confirmed,0)
+  assert.deepEqual(two.flags.map(f=>f.type),['ambiguous'])
+})
+
+test('review scoring needs unchanged requests, paired answers and the original analysis indices',()=>{
+  const data = population()
+  const load = name=>read(join(evidence,'first',name+'.json'))
+  const pair = {requests:load('requests'),answers:load('answers')}
+  const analysis = load('analysis')
+  assert(evaluationRows(analysis,data,pair))
+  assert.throws(()=>evaluationRows(analysis,data),assert.AssertionError)
+  for (const mutate of [
+    a=>a.rows.pop(), a=>a.rows[0].contextDigest='1'.repeat(64), a=>a.rows[0].proposer.effect='call',
+    a=>a.protocolDigest='0'.repeat(64), a=>a.answersSha256='0'.repeat(64),
+    a=>a.rows.find(r=>r.group==='resources').id='unc_0000000000000000',
+    a=>a.rows.find(r=>r.group==='resources').sites=[900], a=>a.rows.at(-1).status='failed',
+    a=>a.audit={dryRun:true,reviewed:a.rows.length,pending:a.rows.length,admitted:1}
+  ]) {
+    const copy = structuredClone(analysis)
+    mutate(copy)
+    assert.throws(()=>evaluationRows(copy,data,pair),assert.AssertionError)
+  }
+  const changed = structuredClone(pair)
+  changed.answers.rows[0].proposer.rationale += ' changed'
+  assert.throws(()=>evaluationRows(analysis,data,changed),assert.AssertionError)
+})
+
+test('a failed independent reading has no predictions and stays in the comparison denominator',()=>{
+  const ref = {kind:'local',target:{file:'a',line:2,name:'send'}}
+  const items = [], flags = [], reviewer = {effect:'call',targets:[['a',2,1,'send']]}
+  const failed = {id:'u',status:'failed',sites:[0],proposer:reviewer,reviewer}
+  compareAnalysis({group:'events',primary:[ref],second:[ref]},undefined,[{issues:['u']}],[failed],items,flags)
+  assert.deepEqual(items.map(i=>[i.result,i.truth]),Array(3).fill(['absent','yes']))
+  assert.equal(flags[0].type,'reviewFailure')
+})
+
+test('predicted calls and writes use the same exclusions and closed candidates as the effects query',()=>{
+  const file = 'a.ts', at = line=>({file,line,column:1,end:line,endColumn:9})
+  const symbol = (name,line,kind='function')=>({...at(line),id:file+'#'+name,name,kind})
+  const owner = symbol('run',1), call = at(2), fn = symbol('send',5), state = symbol('log',7,'state')
+  const facts = {files:[{file}],symbols:[owner,fn,state],resources:[],entities:[],diagnostics:[],topology:{modules:[]},
+    calls:[],accesses:[{from:fn.id,...at(6),binding:state.id,kind:'write',provenance:'static'}],references:[]}
+  for (const [kind,bound,count] of [['conditional-inactive','may-call',0],['dynamic-dispatch','may-escape',0],
+    ['dynamic-dispatch','may-call',1],['mutable-alias','may-write',1]]) {
+    const write = bound==='may-write'
+    const subject = {kind:write?'access':'call',effectBound:bound}
+    const evidence = {candidateSetClosed:true,candidates:[{symbolId:write?state.id:fn.id}]}
+    const issue = {id:'u',site:call,enclosing:owner.id,kind,status:'pending',subject,evidence,reason:{summary:'review'}}
+    const p = {...facts,uncertainties:[issue]}
+    const [row] = predictions(p,[call],'',p,{})
+    assert.equal(effects(p,{start:owner.id,view:'possible'}).total,count)
+    assert.equal(row.candidates.length,write ? 0 : count)
+    assert.equal((row.possibleWrites?.length ?? 0)+(row.possibleIndirectWrites?.length ?? 0),count)
+  }
+})
+
+test('a parameter transfer cannot borrow a different call span or declaring column',()=>{
+  const file = 'a.ts', via = {file,line:1,column:2,end:1,endColumn:9}
+  const carrier = {file,line:3,column:4,end:4,id:'a.ts#pass',kind:'function'}
+  const cb = {file,line:6,column:2,end:6,id:'a.ts#cb',name:'cb',kind:'function'}
+  const site = {file,line:4,column:7,end:4,endColumn:14,slot:0,via,carrier,candidate:cb}
+  const step = {...via,index:0,kind:'argument',source:cb.id,to:carrier.id}
+  function predict(change,decl) {
+    const flow = {role:'invoke',targets:[cb.id],steps:[{...step,...change}]}
+    const u = {id:'u',site,enclosing:carrier.id,kind:'dynamic-dispatch',subject:{kind:'call',effectBound:'may-call'},
+      reason:{summary:'review'},evidence:{candidates:[],flow}}
+    const p = {symbols:[cb,{...carrier,...decl}],resources:[],uncertainties:[u],calls:[],accesses:[]}
+    return predictions(p,[site],'',p,{})[0].passed
+  }
+  assert.equal(predict().length,1)
+  assert.deepEqual(predict({endColumn:16}),[])
+  assert.deepEqual(predict({},{column:6}),[])
 })

@@ -1,15 +1,44 @@
 import assert from 'node:assert/strict'
-import {digest,group,stable} from '../../core/util.mjs'
+import {digest,group,hash,json,stable} from '../../core/util.mjs'
 import {at,includes,outcome,same,target,uniqueRows} from './outcomes.mjs'
 
 const roles = ['proposer','reviewer','draft']
-const addresses = (row,role)=>[row?.[role]?.effect,row?.[role]?.kind].includes('call') ?
+const addresses = (row,role)=>row?.status!=='failed' && [row?.[role]?.effect,row?.[role]?.kind].includes('call') ?
   row[role].targets : []
 const judgment = answer=>[answer.effect,answer.complete,answer.targets.map(stable).sort()]
 
-export function evaluationRows(analysis,inputs) {
+export function checkPair(analysis,{requests,answers}={}) {
+  assert(requests,'The original request manifest is required to score a review')
+  assert.equal(requests.version,1)
+  assert.equal(analysis.protocolDigest,requests.protocolDigest)
+  assert.deepEqual(analysis.rows.map(({proposer,reviewer,draft,status,error,...input})=>input),requests.rows,
+    'Different review context, request or sample')
+  if (analysis.live) {
+    assert(!answers && !analysis.answersSha256)
+  } else {
+    assert(answers,'Missing paired answers')
+    assert.equal(answers.version,1)
+    assert.equal(answers.protocolDigest,requests.protocolDigest)
+    assert.equal(analysis.answersSha256,hash(json(answers)))
+    assert.deepEqual(answers.rows.map(({proposer,reviewer,...input})=>input),requests.rows)
+    for (const [i,row] of analysis.rows.entries()) for (const role of ['proposer','reviewer']) {
+      const original = answers.rows[i][role], reduced = row[role]
+      assert(original && reduced)
+      assert.deepEqual([reduced.effect,reduced.complete,reduced.targets.length],
+        [original.effect,original.complete,original.targets.length])
+    }
+  }
+  if (requests.dryRun || analysis.audit) {
+    assert.equal(analysis.dryRun,true)
+    if (answers) assert.equal(answers.dryRun,true)
+    assert.deepEqual(analysis.audit,{dryRun:true,reviewed:analysis.rows.length,pending:analysis.rows.length,admitted:0})
+  }
+}
+
+export function evaluationRows(analysis,inputs,receipts) {
   if (!analysis) return
   assert.equal(analysis.version,1)
+  checkPair(analysis,receipts)
   assert.match(analysis.protocolDigest,/^[0-9a-f]{64}$/)
   const seen = new Set()
   for (const [i,row] of analysis.rows.entries()) {
@@ -24,7 +53,11 @@ export function evaluationRows(analysis,inputs) {
     assert.match(row.contextDigest,/^[0-9a-f]{64}$/)
     assert(row.sites.length && row.sites.every(j=>Number.isSafeInteger(j) && project.sites[j]))
     assert.equal(new Set(row.sites).size,row.sites.length)
-    if (row.status!=='failed') assert(row.proposer && row.reviewer)
+    assert(['failed','abstained','disputed','no-write','proposed','partial'].includes(row.status))
+    if (row.status==='failed') assert(analysis.live && !row.proposer && !row.reviewer && !row.draft)
+    else assert(row.proposer && row.reviewer)
+    assert.equal(['partial','proposed'].includes(row.status),!!row.draft)
+    if (row.draft) assert.equal(row.draft.complete,row.status==='proposed')
   }
   return group(analysis.rows,r=>r.repo)
 }
@@ -34,7 +67,7 @@ export function compareAnalysis(data,projected,rows,answers,items,flags) {
   for (const row of answers) {
     const [site] = row.sites
     if (group!=='resources') for (const i of row.sites) assert(rows[i].issues.includes(row.id),row.id)
-    if (row.status==='failed') continue
+    if (row.status==='failed') flags.push({site,type:'reviewFailure',id:row.id})
     if (group==='events' && primary[site].kind==='local' && second[site].kind==='local' &&
       same(primary[site].target,second[site].target)) {
       const t = primary[site].target
@@ -70,7 +103,7 @@ export function reviewStats(analysis) {
   const projects = new Set(analysis.rows.map(r=>r.repo))
   const info = {projects:projects.size,contexts:analysis.rows.length,protocol:analysis.protocolDigest,
     digest:digest(analysis),live:!!analysis.live,statuses:{},matching:0,differing:0,bothUnknown:0,
-    oneUnknown:0,completeDrafts:0,admitted:0}
+    oneUnknown:0,completeDrafts:0,admitted:analysis.audit?.admitted ?? 0}
   for (const {status,proposer,reviewer,draft} of analysis.rows) {
     info.statuses[status] = (info.statuses[status] ?? 0)+1
     if (status==='failed') continue

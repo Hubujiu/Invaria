@@ -24,22 +24,70 @@ export function population(data=here,resourcesOnly=false) {
 export function checkBatch(batch,identity,sites) {
   const {rows,errors,...input} = batch
   assert.deepEqual(input,identity,'Different project, revision or input digest for '+identity.repo)
-  assert(Array.isArray(errors),identity.repo)
+  assert(Array.isArray(errors) && Array.isArray(rows),identity.repo)
   assert.equal(rows.length,sites.length,identity.repo)
+  const positive = n=>Number.isSafeInteger(n) && n>0
+  const located = p=>Array.isArray(p) && typeof p[0]==='string' && p[0].length>0 && positive(p[1]) && positive(p[2])
+  const address = p=>located(p) && p.length===4 && typeof p[3]==='string' && p[3].length>0
+  // reach() runs on an unapproved projection. A possible witness can end
+  // in a static operation if an earlier call introduced the hypothesis.
+  function checkEffects(result,where) {
+    const {complete,frontiers,truncated} = result
+    assert(typeof complete==='boolean' && Number.isSafeInteger(frontiers) && frontiers>=0,where)
+    assert(truncated===undefined || typeof truncated==='boolean',where)
+    if (complete) assert(frontiers===0 && !truncated,where+' incomplete search')
+    for (const view of ['confirmed','possible']) {
+      const hits = result[view], label = where+' '+view
+      assert(Array.isArray(hits),label)
+      if (view==='possible' && hits.length) assert(frontiers>0,label+' without a frontier')
+      const seen = new Set()
+      for (const hit of hits) {
+        assert(hit && ['read','write'].includes(hit.kind) && address(hit.target),label+' invalid effect')
+        const key = JSON.stringify([hit.kind,hit.target])
+        assert(!seen.has(key),label+' duplicate effect '+key)
+        seen.add(key)
+        assert(Array.isArray(hit.path) && hit.path.length,label+' missing witness')
+        let possible = false
+        for (const [j,step] of hit.path.entries()) {
+          assert(located(step) && step.length===5,label+' invalid position')
+          assert.equal(step[3],j===hit.path.length-1 ? hit.kind : 'call',label+' wrong operation')
+          assert(['static','candidate'].includes(step[4]),label+' invalid provenance')
+          if (step[4]==='candidate') possible = true
+        }
+        assert.equal(possible,view==='possible',label+' wrong witness bucket')
+      }
+    }
+  }
   for (const [i,row] of rows.entries()) {
-    assert.equal(row.site,i,identity.repo)
+    const where = identity.repo+' '+i
+    assert.equal(row?.site,i,where)
     if (identity.group==='resources') {
-      if ('unmatched' in row) assert(Number.isSafeInteger(row.unmatched) && row.unmatched>=0 && row.unmatched!==1)
-      else {
-        const [file,line,column] = row.declaration
-        assert.deepEqual([file,line,column],[sites[i].file,sites[i].line,sites[i].column])
-        assert(Array.isArray(row.possible) && Array.isArray(row.confirmed))
+      if ('unmatched' in row) {
+        assert(Number.isSafeInteger(row.unmatched) && row.unmatched>=0 && row.unmatched!==1,where)
+        for (const key of ['declaration','confirmed','possible','complete','frontiers','truncated']) {
+          assert(!(key in row),where+' unmatched entry with '+key)
+        }
+      } else {
+        assert(address(row.declaration),where+' invalid declaration')
+        assert.deepEqual(row.declaration.slice(0,3),[sites[i].file,sites[i].line,sites[i].column],where)
+        checkEffects(row,where)
       }
       continue
     }
     const fields = ['calls','candidates','writes','issues']
     if (identity.group==='routes') fields.push('inputs','referencesInside','effects')
     if (identity.group==='delegates') fields.push('passed')
-    for (const key of fields) assert(Array.isArray(row[key]),identity.repo+' '+i+' '+key)
+    for (const key of fields) assert(Array.isArray(row[key]),where+' '+key)
+    if (identity.group==='routes') {
+      for (const key of ['calls','candidates','writes','inputs','referencesInside']) {
+        assert(row[key].every(address),where+' invalid '+key)
+      }
+      // Both lists are produced from the same ordered handler IDs.
+      assert.deepEqual(row.effects.map(e=>e?.input),row.inputs,where+' handler mismatch')
+      const handlers = new Set(row.inputs.map(a=>JSON.stringify(a)))
+      assert.equal(handlers.size,row.inputs.length,where+' duplicate handler')
+      assert.equal(row.invoked,row.calls.some(a=>handlers.has(JSON.stringify(a))),where+' invocation mismatch')
+      for (const effect of row.effects) checkEffects(effect,where+' '+effect.input[3])
+    }
   }
 }

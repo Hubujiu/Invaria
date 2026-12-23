@@ -27,10 +27,18 @@ export function evaluateStorage(data,rows,metadata,items,flags) {
   const {primary,second,definitions,locations} = data
   const seen = new Set()
   const cache = new Map()
-  const classify = (resource,address)=>{
-    const key = stable([resource,address])
-    if (!cache.has(key)) cache.set(key,binding(address,definitions[resource].storage,locations[resource],metadata))
-    return cache.get(key)
+  const classify = (site,resource,address)=>{
+    const key = stable([site,address])
+    if (!cache.has(key)) {
+      const hits = new Map(primary.filter(r=>r.site===site).map(({resource:k})=>
+        [k,binding(address,definitions[k].storage,locations[k],metadata)]))
+      // A root declaration alone cannot choose between two logical
+      // resources of the same kind at this entry.
+      const matches = [...hits.keys()].filter(k=>hits.get(k)==='target')
+      if (matches.length>1) for (const k of matches) hits.set(k,'ambiguous')
+      cache.set(key,hits)
+    }
+    return cache.get(key).get(resource)
   }
   for (const row of rows) {
     const {site} = row
@@ -40,7 +48,7 @@ export function evaluateStorage(data,rows,metadata,items,flags) {
     const keys = primary.filter(r=>r.site===site).map(r=>r.resource)
     const operations = uniqueRows([...(row.confirmed ?? []),...(row.possible ?? [])].map(r=>[r.kind,r.target]))
     for (const [kind,address] of operations) {
-      const types = new Set(keys.map(k=>classify(k,address)))
+      const types = new Set(keys.map(k=>classify(site,k,address)))
       if (types.has('target')) continue
       const type = ['ambiguous','carrier','proxy','other','outside'].find(t=>types.has(t))
       flags.push({site,type,kind,address})
@@ -52,9 +60,8 @@ export function evaluateStorage(data,rows,metadata,items,flags) {
     for (const kind of ['read','write']) {
       const ref = effect(a,kind), alt = effect(b,kind)
       const truth = agreed(ref,alt)
-      const match = hit=>hit.kind===kind && classify(resource,hit.target)==='target'
+      const match = hit=>hit.kind===kind && classify(site,resource,hit.target)==='target'
       const proved = (row.confirmed ?? []).filter(match), tentative = (row.possible ?? []).filter(match)
-      const witnesses = [...proved,...tentative]
       const key = stable([site,resource,kind])
       assert(!seen.has(key))
       seen.add(key)
@@ -64,11 +71,14 @@ export function evaluateStorage(data,rows,metadata,items,flags) {
         p.mode===(hit.path.length===1?'direct':'indirect'))
       const extra = {resource,reference:a[kind],...(ref!==alt && {second:alt}),
         ...(row.complete===true && !row.truncated && {complete:true})}
-      const witness = proved[0] ?? tentative[0]
+      // Show the strongest matching path *in the credited bucket*. An
+      // unrelated possible witness cannot fix a confirmed path's timing.
+      const bucket = proved.length ? proved : tentative
+      const witness = bucket.find(mode) ?? bucket.find(location) ?? bucket[0]
       if (witness) {
         extra.witness = witness
-        extra.endpoint = witnesses.some(location)
-        extra.mode = witnesses.some(mode)
+        extra.endpoint = location(witness)
+        extra.mode = mode(witness)
       }
       items.push(outcome(kind,site,truth,proved.length,tentative.length,extra))
       if (truth==='yes') {

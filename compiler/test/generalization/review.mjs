@@ -33,6 +33,10 @@ if (requests) {
   }
 }
 const receipt = {version:1,protocolDigest,rows:[]}
+// Archived v1 pairs predate the explicit counters. Preserve their bytes
+// while enforcing the same read-only checks on every replay.
+if (!frozen || frozen.dryRun) receipt.dryRun = true
+if (live || frozen?.dryRun) receipt.audit = {dryRun:true,reviewed:0,pending:0,admitted:0}
 const stamp = n=>String(n).padStart(3,'0')+'.json'
 
 // All unique delegated invocations. For a different check on possible
@@ -100,8 +104,15 @@ await eachProject(values,async project=>{
   const current = await ask('facts')
   assert.equal(digest(current.facts),digest(facts),'Dry-run changed L2')
   const {model} = await ask('model')
-  assert(model.uncertainties.filter(u=>ids.includes(u.id)).every(u=>u.status==='pending'))
-  assert(![...model.calls,...model.accesses].some(e=>e.uncertaintyId))
+  const pending = model.uncertainties.filter(u=>ids.includes(u.id) && u.status==='pending')
+  const admitted = [...model.calls,...model.accesses].filter(e=>e.uncertaintyId)
+  assert.deepEqual(pending.map(u=>u.id).sort(),[...ids].sort())
+  assert.equal(admitted.length,0)
+  if (receipt.audit) {
+    receipt.audit.reviewed += generated.items.length
+    receipt.audit.pending += pending.length
+    receipt.audit.admitted += admitted.length
+  }
   const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
   const address = id=>{
     const s = symbols.get(id)
