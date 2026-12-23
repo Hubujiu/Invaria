@@ -1,0 +1,200 @@
+[
+  {
+    "repo": "microsoft/tsyringe",
+    "rev": "78222334f49265ea2874fac2c73284345c1124d9",
+    "cohort": "fourth",
+    "lang": "ts",
+    "focus": [
+      "src/dependency-container.ts"
+    ],
+    "subjects": {
+      "src/dependency-container.ts": [
+        "InternalDependencyContainer"
+      ]
+    },
+    "files": {
+      "src/decorators/auto-injectable.ts": "e133285799bfc084edb5ef634f304e93959891dd494d66f50cb1da83dd8729a0",
+      "src/decorators/index.ts": "6afd11041620f34fc1f269fac9d059c90d5490eec15818d1adbcb4d54c372739",
+      "src/decorators/inject-all-with-transform.ts": "04959002e5145576b187f3d515ae4a42197d75e7879aff9c8fda94951e1aeff6",
+      "src/decorators/inject-all.ts": "6b4fdbe59abd33e35ee985ef8b908c5fc9f9625428e67b25115ac8827bc32591",
+      "src/decorators/inject-with-transform.ts": "3b059eb9e08acd033a27583ac71879ac142605d0eaaf31431dda78a8f26f4bfc",
+      "src/decorators/inject.ts": "c72dfd04e20b629c8d087bf2dd09253fe7a1e2d24d1218ca2ec102526c7c9811",
+      "src/decorators/injectable.ts": "e97917c1a857fcc7fe1f5b43f73b964c97ac994e15cd49d5ebb8943acb28bc77",
+      "src/decorators/registry.ts": "fc6ac40e287b430a85ec4c32d4c9c86e1bd24464c4e1993f71a26d6b7572e3de",
+      "src/decorators/scoped.ts": "b4d162b1227f83eadf41858a0bd6efee06f6086a63502b02875647cdefecfa27",
+      "src/decorators/singleton.ts": "6d71661d1a58f97e9eec325fcc36be1c54a9b76cd5c068ef450484fd628a29e8",
+      "src/dependency-container.ts": "ba7897524f33e0355a333f4684a9756e730be7e57d671ddac9abbef11be3477e",
+      "src/error-helpers.ts": "9551d61c243aff9f4c9704b7e53a6eb0c5e18bca7b1d5f393a2beb69199a0b2c",
+      "src/factories/factory-function.ts": "ce9e3145ddc3aa69bad1fc246cf71a4cbeb2feb68f96f2d0508524fa078ea1c7",
+      "src/factories/index.ts": "3abdf4c7fbedb7a9d7602a56fd4bf771f78fdfd7d8a1ac0a2d42f5b9d6a7c34f",
+      "src/factories/instance-caching-factory.ts": "d790228cda43f5e21dcf764967ba6177ab83c433ae23bf167cf5c09b7825fef6",
+      "src/factories/instance-per-container-caching-factory.ts": "7ce7ef1f05f4c0da90d0bccb7249a3b6cd125570328504f4ac9c3ecf26c801fa",
+      "src/factories/predicate-aware-class-factory.ts": "defae95903857a87ddcf75270c235cd0e6ae0281a6e6aef64fbfc013b454b9cd",
+      "src/index.ts": "40f86e8ad7589355c2f42338bb14e6c28d5f735076def43bed38bf800d213c3d",
+      "src/interceptors.ts": "99a782785f1d8cf53dbb67dd6b54dec68dd54d0902c0d82d63fc547a723c700c",
+      "src/lazy-helpers.ts": "07521061a93bb26edea1ed11f0ec2c0a820f1a4a7de297656a9f058b124ab4fd",
+      "src/providers/class-provider.ts": "06414ca1cbca100994bd33f2811fd7c627830c89e22fe37b65bf05bab7c96322",
+      "src/providers/factory-provider.ts": "8c89c134afb61545fc284b323ce787f16b0f4254cd6e7868dfd59e32e75c1b57",
+      "src/providers/index.ts": "82c5f94cc719ef016d08d3e73934982bf487c2e23945ef193d6c3147392deb9b",
+      "src/providers/injection-token.ts": "47038f1cd0d4eea808f2c23db23260c1ec09462cbfdeeb98eb80c81f1df55f97",
+      "src/providers/provider.ts": "c7a5de0bd5ef7c34e1065fc9721f39120badeca945ca69e9f2fa5c9bab520214",
+      "src/providers/token-provider.ts": "238d9f7d3a72a693555902531700dcab231c2690247a85fd59c14c0a2748e9bc",
+      "src/providers/value-provider.ts": "b389e636af03d92bdbccf8898db005df20a8920ae2461454bfacc3d67227440d",
+      "src/reflection-helpers.ts": "33bc1393eb3303d920ae645b7ea36b73ba2f316b76f683c118aa16a700e72cd3",
+      "src/registry-base.ts": "868faabc0c731a2e38dde42cf9efab1b1c3572ff1ef874f5794956b1a26473cb",
+      "src/registry.ts": "0acb7043f517ed6e1b0c0fe745f606c0e62dcd5af3a3cb51787990f62a729e69",
+      "src/resolution-context.ts": "414c338c5969568e6e88ea1a8bf4b1123d2a6bdee487d04ac253b4cad0311799",
+      "src/types/constructor.ts": "38b8921cae01e071bba1d2c6ab1a83936ca4d9cdfe57dedb9f6cd8bb1ed36709",
+      "src/types/dependency-container.ts": "87d0c819e5d973e51ea4b043caf8ab1100c70bfe9f38027eebf0cd1aeb225d42",
+      "src/types/dictionary.ts": "35762f1869795ad50aac227dbcecde8257415f4357be03f2368fdbd5b36f97ee",
+      "src/types/disposable.ts": "04b7de0380bc900bfaa796d486c49a699e235eb694f370d73d6da0859cc1e1f6",
+      "src/types/frequency.ts": "b63a1aaafbb7569a47530fa20e39f54d65adeb8a5340f0cf9e8c3cd6797c3029",
+      "src/types/index.ts": "ebf385f2b10c21733a298996e793e435a6557cd588e467447342f08b14faf3c9",
+      "src/types/interceptor-options.ts": "5d91885329b140a1e0544e2614edd4852fe040ecab90e0d701080465ed2a99d6",
+      "src/types/lifecycle.ts": "bda25ad681f7a5a78b6a7b05312fac1996b2337cbe081872fc1934b4905dcdb0",
+      "src/types/registration-options.ts": "38e8ff8032c925ce7115f082a697018772aef05a6bb844e5fc2d40c05b31fadb",
+      "src/types/transform.ts": "6d960bb1c2e8a1e5194bb562f7832d7178c10c818f01ce27c46d01749bfe5dbd"
+    }
+  },
+  {
+    "repo": "jstedfast/MimeKit",
+    "rev": "2d2ae2cc1a1ea37af8b97fe552e61b29385e85ec",
+    "cohort": "fourth",
+    "lang": "cs",
+    "focus": [
+      "MimeKit/AttachmentCollection.cs"
+    ],
+    "subjects": {
+      "MimeKit/AttachmentCollection.cs": [
+        "AttachmentCollection"
+      ]
+    },
+    "files": {
+      "MimeKit/AttachmentCollection.cs": "fe5ed46263362bd83adcd185dc72e7894f568e447f7f372f84b6673ae64c2c6d"
+    }
+  },
+  {
+    "repo": "pytransitions/transitions",
+    "rev": "bd42b38f3627e6bca7274fb4d9af2e105f75da7c",
+    "cohort": "fourth",
+    "lang": "py",
+    "focus": [
+      "transitions/core.py"
+    ],
+    "subjects": {
+      "transitions/core.py": [
+        "Machine"
+      ]
+    },
+    "files": {
+      "transitions/__init__.py": "801136110cfe2cee31964a661c8db38d49bc31e0ba706cc718e0a181537c0659",
+      "transitions/core.py": "1c853307f29709a7136bf0d8634b255fe769ecbe4ed06a4fa2d038b7a7f9963c",
+      "transitions/version.py": "f689add4ee8299b606a6b00f672b02cceb9a680e78f819977e51ef8d59285ce2"
+    }
+  },
+  {
+    "repo": "tidwall/wal",
+    "rev": "4b09f9519cba3b6178dcfcbc1b43106b95dba6aa",
+    "cohort": "fourth",
+    "lang": "go",
+    "focus": [
+      "wal.go"
+    ],
+    "subjects": {
+      "wal.go": [
+        "Log"
+      ]
+    },
+    "files": {
+      "wal.go": "a6543f31432be383a47493edd31f13b56284905c588b9f5a94af86c4159d355c"
+    }
+  },
+  {
+    "repo": "apache/commons-csv",
+    "rev": "67bc619ae41e1ebf9dcb9fe087e7dc1b43f745f3",
+    "cohort": "fourth",
+    "lang": "java",
+    "focus": [
+      "src/main/java/org/apache/commons/csv/CSVPrinter.java"
+    ],
+    "subjects": {
+      "src/main/java/org/apache/commons/csv/CSVPrinter.java": [
+        "CSVPrinter"
+      ]
+    },
+    "files": {
+      "src/main/java/org/apache/commons/csv/CSVException.java": "71a061f8624b527222e2a5054f5605874ca6511a0923edcc76dc803f9911b0f3",
+      "src/main/java/org/apache/commons/csv/CSVFormat.java": "e5b78398f8eda760067ec01be467d81e61182cc36309d2a99471d6f6a1c2fe32",
+      "src/main/java/org/apache/commons/csv/CSVPrinter.java": "b5fbf7efb69600fd7c016b047bddc3b20c797c6e165e16f984b43fe784dc8885",
+      "src/main/java/org/apache/commons/csv/CloseableUtils.java": "4817ba34ac9302518861a51e3bad9aca240c3fca199b5b37cc70aeae4d6a6abb",
+      "src/main/java/org/apache/commons/csv/Constants.java": "5f44b6914232d831f8f1b8fd20b5bc12f51391310ecd07156d0e861a4d2b5862",
+      "src/main/java/org/apache/commons/csv/DuplicateHeaderMode.java": "e63497131bad5c8f809f504e5b4780a95ac3d973e7592751d4dd151fd4e3c13a",
+      "src/main/java/org/apache/commons/csv/QuoteMode.java": "5567844b70a7ada9400ed6a5c8e69de75bdd709e37162434ca1800beb3422ddf"
+    }
+  },
+  {
+    "repo": "yjs/yjs",
+    "rev": "6c154e68415d3c8d4bd73f70e9d559c2d3cc11b5",
+    "cohort": "fourth",
+    "lang": "js",
+    "focus": [
+      "src/utils/Doc.js"
+    ],
+    "subjects": {
+      "src/utils/Doc.js": [
+        "Doc"
+      ]
+    },
+    "files": {
+      "src/structs/Item.js": "32e358266a5289a98aeed613550720bcefdfd0693a9c593a75f446173b894269",
+      "src/utils/Doc.js": "07a51cadf95305e382069061e273e1a146048efe94a18dcaeca5d12486e227c0",
+      "src/utils/ID.js": "f63a29f3b72a3864fd7db36d17967cc804c544a8111aba7bb610030140cdd0d3",
+      "src/utils/StructStore.js": "1891b29852ae1ae60a48ebab1c119a3f6c5a3ed36ce977252189d6213a3399f7",
+      "src/utils/Transaction.js": "845c8b957f7906664b72d22f2b9cb4fe9738c6f9b43538cfede5208f3c3ff7e8",
+      "src/utils/schemas.js": "9ec885a50849bc43347a55d93afd70e34d0217b4729aef2b665db4b59c8499c7",
+      "src/utils/transaction-helpers.js": "1b5180f0c96e5a5c7778059abd929ca6e3267006c0cd64e87b8e5bccb6f54e00",
+      "src/ynode.js": "467e36b35f8cc19954fca2b17fae9b09cbb300f9e6946a653c026c818d2667dc"
+    }
+  },
+  {
+    "repo": "prometheus/client_golang",
+    "rev": "07a649b587de471c21cbd692ed2a9164a445ff9f",
+    "cohort": "fourth",
+    "lang": "go",
+    "focus": [
+      "prometheus/registry.go"
+    ],
+    "subjects": {
+      "prometheus/registry.go": [
+        "Registry"
+      ]
+    },
+    "files": {
+      "prometheus/collector.go": "07f54d03f1f6f463d8dce8132bc0de79eb137553e88bb890c7ab75b1ff04c568",
+      "prometheus/desc.go": "3c77ed96b40e5b75db727bf298a9b534a3c6999f5a9b27baa2f70cb210a4d53b",
+      "prometheus/metric.go": "f864bd45515e8d81b82d3a697278793be8eda981e9a03f2c71feccd036cec1bb",
+      "prometheus/registry.go": "f77b17c5a93c54c5640f0304b5e6f6249e0b4943b43d96da0548e0235d465873",
+      "prometheus/ttl.go": "8ba028328ef52a86fcab7d0019bf9a48f3b394774e96a04d186cc1eb4b358d39",
+      "prometheus/wrap.go": "4a2147de7d5d65953c47e3ac054c234e94420acf9c2e6999054b49333ee6fb83"
+    }
+  },
+  {
+    "repo": "junit-team/junit4",
+    "rev": "890f3c972647de378f25e7271d8fbbd9d3456b79",
+    "cohort": "fourth",
+    "lang": "java",
+    "focus": [
+      "src/main/java/org/junit/rules/TemporaryFolder.java"
+    ],
+    "subjects": {
+      "src/main/java/org/junit/rules/TemporaryFolder.java": [
+        "TemporaryFolder"
+      ]
+    },
+    "files": {
+      "src/main/java/org/junit/rules/ExternalResource.java": "2530d94988c1409b1dc439d65ecccb2d82b109b52a329ab6ee845c7c733a143c",
+      "src/main/java/org/junit/rules/TemporaryFolder.java": "5ed201a64591e1c858c236fe7f6483e41452e70e25d9b6eeda9139cbeedc1db4",
+      "src/main/java/org/junit/rules/TestRule.java": "9e6b39879820ed86feed83ed74e262b543740e05ef7d954a7cbb4b6279e664ed"
+    }
+  }
+]

@@ -1,0 +1,1386 @@
+[
+  {
+    "repo": "microsoft/tsyringe",
+    "rev": "78222334f49265ea2874fac2c73284345c1124d9",
+    "cohort": "fourth",
+    "lang": "ts",
+    "sites": [
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "constructor",
+        "role": "constructor",
+        "line": 52,
+        "column": 3,
+        "end": 52,
+        "endColumn": 70
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "register",
+        "role": "method",
+        "line": 82,
+        "column": 3,
+        "end": 141,
+        "endColumn": 4
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "registerType",
+        "role": "method",
+        "line": 143,
+        "column": 3,
+        "end": 158,
+        "endColumn": 4
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "registerInstance",
+        "role": "method",
+        "line": 160,
+        "column": 3,
+        "end": 169,
+        "endColumn": 4
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "registerSingleton",
+        "role": "method",
+        "line": 179,
+        "column": 3,
+        "end": 221,
+        "endColumn": 4
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "resolve",
+        "role": "method",
+        "line": 223,
+        "column": 3,
+        "end": 259,
+        "endColumn": 4
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "resolveAll",
+        "role": "method",
+        "line": 352,
+        "column": 3,
+        "end": 385,
+        "endColumn": 4
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "isRegistered",
+        "role": "method",
+        "line": 387,
+        "column": 3,
+        "end": 396,
+        "endColumn": 4
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "reset",
+        "role": "method",
+        "line": 398,
+        "column": 3,
+        "end": 403,
+        "endColumn": 4
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "clearInstances",
+        "role": "method",
+        "line": 405,
+        "column": 3,
+        "end": 421,
+        "endColumn": 4
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "createChildContainer",
+        "role": "method",
+        "line": 423,
+        "column": 3,
+        "end": 454,
+        "endColumn": 4
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "beforeResolution",
+        "role": "method",
+        "line": 456,
+        "column": 3,
+        "end": 465,
+        "endColumn": 4
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "afterResolution",
+        "role": "method",
+        "line": 467,
+        "column": 3,
+        "end": 476,
+        "endColumn": 4
+      },
+      {
+        "file": "src/dependency-container.ts",
+        "owner": "InternalDependencyContainer",
+        "name": "dispose",
+        "role": "method",
+        "line": 478,
+        "column": 3,
+        "end": 491,
+        "endColumn": 4
+      }
+    ]
+  },
+  {
+    "repo": "jstedfast/MimeKit",
+    "rev": "2d2ae2cc1a1ea37af8b97fe552e61b29385e85ec",
+    "cohort": "fourth",
+    "lang": "cs",
+    "sites": [
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "AttachmentCollection",
+        "role": "constructor",
+        "line": 64,
+        "column": 3,
+        "end": 68,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "AttachmentCollection",
+        "role": "constructor",
+        "line": 76,
+        "column": 3,
+        "end": 78,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Count",
+        "role": "getter",
+        "line": 90,
+        "column": 4,
+        "end": 90,
+        "endColumn": 37
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "IsReadOnly",
+        "role": "getter",
+        "line": 101,
+        "column": 4,
+        "end": 101,
+        "endColumn": 25
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Add",
+        "role": "method",
+        "line": 368,
+        "column": 3,
+        "end": 388,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Add",
+        "role": "method",
+        "line": 420,
+        "column": 3,
+        "end": 439,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "AddAsync",
+        "role": "method",
+        "line": 471,
+        "column": 3,
+        "end": 490,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Add",
+        "role": "method",
+        "line": 510,
+        "column": 3,
+        "end": 527,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Add",
+        "role": "method",
+        "line": 554,
+        "column": 3,
+        "end": 570,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "AddAsync",
+        "role": "method",
+        "line": 597,
+        "column": 3,
+        "end": 613,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Add",
+        "role": "method",
+        "line": 647,
+        "column": 3,
+        "end": 665,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "AddAsync",
+        "role": "method",
+        "line": 699,
+        "column": 3,
+        "end": 717,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Add",
+        "role": "method",
+        "line": 753,
+        "column": 3,
+        "end": 768,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "AddAsync",
+        "role": "method",
+        "line": 801,
+        "column": 3,
+        "end": 816,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Add",
+        "role": "method",
+        "line": 828,
+        "column": 3,
+        "end": 834,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Clear",
+        "role": "method",
+        "line": 842,
+        "column": 3,
+        "end": 845,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Clear",
+        "role": "method",
+        "line": 854,
+        "column": 3,
+        "end": 862,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Contains",
+        "role": "method",
+        "line": 876,
+        "column": 3,
+        "end": 882,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "CopyTo",
+        "role": "method",
+        "line": 899,
+        "column": 3,
+        "end": 908,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "IndexOf",
+        "role": "method",
+        "line": 921,
+        "column": 3,
+        "end": 927,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Insert",
+        "role": "method",
+        "line": 943,
+        "column": 3,
+        "end": 952,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "Remove",
+        "role": "method",
+        "line": 965,
+        "column": 3,
+        "end": 971,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "RemoveAt",
+        "role": "method",
+        "line": 984,
+        "column": 3,
+        "end": 990,
+        "endColumn": 4
+      },
+      {
+        "file": "MimeKit/AttachmentCollection.cs",
+        "owner": "AttachmentCollection",
+        "name": "GetEnumerator",
+        "role": "method",
+        "line": 1003,
+        "column": 3,
+        "end": 1006,
+        "endColumn": 4
+      }
+    ]
+  },
+  {
+    "repo": "pytransitions/transitions",
+    "rev": "bd42b38f3627e6bca7274fb4d9af2e105f75da7c",
+    "cohort": "fourth",
+    "lang": "py",
+    "sites": [
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "__init__",
+        "role": "constructor",
+        "line": 510,
+        "column": 5,
+        "end": 613,
+        "endColumn": 34
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "add_model",
+        "role": "method",
+        "line": 615,
+        "column": 5,
+        "end": 637,
+        "endColumn": 40
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "remove_model",
+        "role": "method",
+        "line": 639,
+        "column": 5,
+        "end": 650,
+        "endColumn": 116
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "initial",
+        "role": "getter",
+        "line": 665,
+        "column": 5,
+        "end": 667,
+        "endColumn": 29
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "initial",
+        "role": "method",
+        "line": 670,
+        "column": 5,
+        "end": 681,
+        "endColumn": 39
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "has_queue",
+        "role": "getter",
+        "line": 684,
+        "column": 5,
+        "end": 686,
+        "endColumn": 28
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "model",
+        "role": "getter",
+        "line": 689,
+        "column": 5,
+        "end": 696,
+        "endColumn": 27
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "before_state_change",
+        "role": "getter",
+        "line": 699,
+        "column": 5,
+        "end": 702,
+        "endColumn": 41
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "before_state_change",
+        "role": "method",
+        "line": 706,
+        "column": 5,
+        "end": 707,
+        "endColumn": 51
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "after_state_change",
+        "role": "getter",
+        "line": 710,
+        "column": 5,
+        "end": 713,
+        "endColumn": 40
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "after_state_change",
+        "role": "method",
+        "line": 717,
+        "column": 5,
+        "end": 718,
+        "endColumn": 50
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "prepare_event",
+        "role": "getter",
+        "line": 721,
+        "column": 5,
+        "end": 723,
+        "endColumn": 35
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "prepare_event",
+        "role": "method",
+        "line": 727,
+        "column": 5,
+        "end": 728,
+        "endColumn": 45
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "finalize_event",
+        "role": "getter",
+        "line": 731,
+        "column": 5,
+        "end": 734,
+        "endColumn": 36
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "finalize_event",
+        "role": "method",
+        "line": 738,
+        "column": 5,
+        "end": 739,
+        "endColumn": 46
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "on_exception",
+        "role": "getter",
+        "line": 742,
+        "column": 5,
+        "end": 744,
+        "endColumn": 34
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "on_exception",
+        "role": "method",
+        "line": 748,
+        "column": 5,
+        "end": 749,
+        "endColumn": 44
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "on_final",
+        "role": "getter",
+        "line": 752,
+        "column": 5,
+        "end": 754,
+        "endColumn": 30
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "on_final",
+        "role": "method",
+        "line": 758,
+        "column": 5,
+        "end": 759,
+        "endColumn": 40
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "get_state",
+        "role": "method",
+        "line": 761,
+        "column": 5,
+        "end": 767,
+        "endColumn": 34
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "is_state",
+        "role": "method",
+        "line": 771,
+        "column": 5,
+        "end": 780,
+        "endColumn": 61
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "get_model_state",
+        "role": "method",
+        "line": 782,
+        "column": 5,
+        "end": 790,
+        "endColumn": 68
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "set_state",
+        "role": "method",
+        "line": 792,
+        "column": 5,
+        "end": 804,
+        "endColumn": 60
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "add_state",
+        "role": "method",
+        "line": 806,
+        "column": 5,
+        "end": 809,
+        "endColumn": 83
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "add_states",
+        "role": "method",
+        "line": 811,
+        "column": 5,
+        "end": 868,
+        "endColumn": 78
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "get_triggers",
+        "role": "method",
+        "line": 952,
+        "column": 5,
+        "end": 961,
+        "endColumn": 103
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "add_transition",
+        "role": "method",
+        "line": 963,
+        "column": 5,
+        "end": 1019,
+        "endColumn": 56
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "add_transitions",
+        "role": "method",
+        "line": 1021,
+        "column": 5,
+        "end": 1032,
+        "endColumn": 45
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "add_ordered_transitions",
+        "role": "method",
+        "line": 1034,
+        "column": 5,
+        "end": 1106,
+        "endColumn": 42
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "get_transitions",
+        "role": "method",
+        "line": 1108,
+        "column": 5,
+        "end": 1131,
+        "endColumn": 93
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "remove_transition",
+        "role": "method",
+        "line": 1133,
+        "column": 5,
+        "end": 1160,
+        "endColumn": 37
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "dispatch",
+        "role": "method",
+        "line": 1162,
+        "column": 5,
+        "end": 1172,
+        "endColumn": 24
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "callbacks",
+        "role": "method",
+        "line": 1174,
+        "column": 5,
+        "end": 1178,
+        "endColumn": 70
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "callback",
+        "role": "method",
+        "line": 1180,
+        "column": 5,
+        "end": 1198,
+        "endColumn": 56
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "resolve_callable",
+        "role": "method",
+        "line": 1201,
+        "column": 5,
+        "end": 1227,
+        "endColumn": 20
+      },
+      {
+        "file": "transitions/core.py",
+        "owner": "Machine",
+        "name": "__getattr__",
+        "role": "method",
+        "line": 1280,
+        "column": 5,
+        "end": 1305,
+        "endColumn": 95
+      }
+    ]
+  },
+  {
+    "repo": "tidwall/wal",
+    "rev": "4b09f9519cba3b6178dcfcbc1b43106b95dba6aa",
+    "cohort": "fourth",
+    "lang": "go",
+    "sites": [
+      {
+        "file": "wal.go",
+        "owner": "Log",
+        "name": "Close",
+        "role": "method",
+        "line": 310,
+        "column": 1,
+        "end": 330,
+        "endColumn": 2
+      },
+      {
+        "file": "wal.go",
+        "owner": "Log",
+        "name": "Write",
+        "role": "method",
+        "line": 333,
+        "column": 1,
+        "end": 344,
+        "endColumn": 2
+      },
+      {
+        "file": "wal.go",
+        "owner": "Log",
+        "name": "WriteBatch",
+        "role": "method",
+        "line": 441,
+        "column": 1,
+        "end": 453,
+        "endColumn": 2
+      },
+      {
+        "file": "wal.go",
+        "owner": "Log",
+        "name": "FirstIndex",
+        "role": "method",
+        "line": 512,
+        "column": 1,
+        "end": 524,
+        "endColumn": 2
+      },
+      {
+        "file": "wal.go",
+        "owner": "Log",
+        "name": "LastIndex",
+        "role": "method",
+        "line": 530,
+        "column": 1,
+        "end": 542,
+        "endColumn": 2
+      },
+      {
+        "file": "wal.go",
+        "owner": "Log",
+        "name": "Read",
+        "role": "method",
+        "line": 646,
+        "column": 1,
+        "end": 681,
+        "endColumn": 2
+      },
+      {
+        "file": "wal.go",
+        "owner": "Log",
+        "name": "ClearCache",
+        "role": "method",
+        "line": 705,
+        "column": 1,
+        "end": 715,
+        "endColumn": 2
+      },
+      {
+        "file": "wal.go",
+        "owner": "Log",
+        "name": "TruncateFront",
+        "role": "method",
+        "line": 762,
+        "column": 1,
+        "end": 771,
+        "endColumn": 2
+      },
+      {
+        "file": "wal.go",
+        "owner": "Log",
+        "name": "TruncateBack",
+        "role": "method",
+        "line": 870,
+        "column": 1,
+        "end": 879,
+        "endColumn": 2
+      },
+      {
+        "file": "wal.go",
+        "owner": "Log",
+        "name": "Sync",
+        "role": "method",
+        "line": 969,
+        "column": 1,
+        "end": 978,
+        "endColumn": 2
+      },
+      {
+        "file": "wal.go",
+        "owner": "Log",
+        "name": "IsEmpty",
+        "role": "method",
+        "line": 981,
+        "column": 1,
+        "end": 991,
+        "endColumn": 2
+      }
+    ]
+  },
+  {
+    "repo": "apache/commons-csv",
+    "rev": "67bc619ae41e1ebf9dcb9fe087e7dc1b43f745f3",
+    "cohort": "fourth",
+    "lang": "java",
+    "sites": [
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "CSVPrinter",
+        "role": "constructor",
+        "line": 178,
+        "column": 5,
+        "end": 194,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "close",
+        "role": "method",
+        "line": 205,
+        "column": 5,
+        "end": 208,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "close",
+        "role": "method",
+        "line": 233,
+        "column": 5,
+        "end": 240,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "flush",
+        "role": "method",
+        "line": 263,
+        "column": 5,
+        "end": 268,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "getOut",
+        "role": "method",
+        "line": 275,
+        "column": 5,
+        "end": 277,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "getRecordCount",
+        "role": "method",
+        "line": 286,
+        "column": 5,
+        "end": 288,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "print",
+        "role": "method",
+        "line": 303,
+        "column": 5,
+        "end": 311,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "printComment",
+        "role": "method",
+        "line": 334,
+        "column": 5,
+        "end": 367,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "printHeaders",
+        "role": "method",
+        "line": 391,
+        "column": 5,
+        "end": 400,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "println",
+        "role": "method",
+        "line": 408,
+        "column": 5,
+        "end": 415,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "printRecord",
+        "role": "method",
+        "line": 428,
+        "column": 5,
+        "end": 447,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "printRecord",
+        "role": "method",
+        "line": 460,
+        "column": 5,
+        "end": 473,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "printRecord",
+        "role": "method",
+        "line": 493,
+        "column": 5,
+        "end": 502,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "printRecords",
+        "role": "method",
+        "line": 560,
+        "column": 5,
+        "end": 563,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "printRecords",
+        "role": "method",
+        "line": 606,
+        "column": 5,
+        "end": 608,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "printRecords",
+        "role": "method",
+        "line": 627,
+        "column": 5,
+        "end": 654,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "printRecords",
+        "role": "method",
+        "line": 673,
+        "column": 5,
+        "end": 678,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+        "owner": "CSVPrinter",
+        "name": "printRecords",
+        "role": "method",
+        "line": 723,
+        "column": 5,
+        "end": 726,
+        "endColumn": 6
+      }
+    ]
+  },
+  {
+    "repo": "yjs/yjs",
+    "rev": "6c154e68415d3c8d4bd73f70e9d559c2d3cc11b5",
+    "cohort": "fourth",
+    "lang": "js",
+    "sites": [
+      {
+        "file": "src/utils/Doc.js",
+        "owner": "Doc",
+        "name": "constructor",
+        "role": "constructor",
+        "line": 54,
+        "column": 3,
+        "end": 140,
+        "endColumn": 4
+      },
+      {
+        "file": "src/utils/Doc.js",
+        "owner": "Doc",
+        "name": "load",
+        "role": "method",
+        "line": 149,
+        "column": 3,
+        "end": 157,
+        "endColumn": 4
+      },
+      {
+        "file": "src/utils/Doc.js",
+        "owner": "Doc",
+        "name": "getSubdocs",
+        "role": "method",
+        "line": 159,
+        "column": 3,
+        "end": 161,
+        "endColumn": 4
+      },
+      {
+        "file": "src/utils/Doc.js",
+        "owner": "Doc",
+        "name": "getSubdocGuids",
+        "role": "method",
+        "line": 163,
+        "column": 3,
+        "end": 165,
+        "endColumn": 4
+      },
+      {
+        "file": "src/utils/Doc.js",
+        "owner": "Doc",
+        "name": "transact",
+        "role": "method",
+        "line": 179,
+        "column": 3,
+        "end": 181,
+        "endColumn": 4
+      },
+      {
+        "file": "src/utils/Doc.js",
+        "owner": "Doc",
+        "name": "get",
+        "role": "method",
+        "line": 197,
+        "column": 3,
+        "end": 203,
+        "endColumn": 4
+      },
+      {
+        "file": "src/utils/Doc.js",
+        "owner": "Doc",
+        "name": "toJSON",
+        "role": "method",
+        "line": 213,
+        "column": 3,
+        "end": 222,
+        "endColumn": 4
+      },
+      {
+        "file": "src/utils/Doc.js",
+        "owner": "Doc",
+        "name": "destroy",
+        "role": "method",
+        "line": 227,
+        "column": 3,
+        "end": 252,
+        "endColumn": 4
+      }
+    ]
+  },
+  {
+    "repo": "prometheus/client_golang",
+    "rev": "07a649b587de471c21cbd692ed2a9164a445ff9f",
+    "cohort": "fourth",
+    "lang": "go",
+    "sites": [
+      {
+        "file": "prometheus/registry.go",
+        "owner": "Registry",
+        "name": "NewRegistry",
+        "role": "factory",
+        "line": 122,
+        "column": 1,
+        "end": 129,
+        "endColumn": 2
+      },
+      {
+        "file": "prometheus/registry.go",
+        "owner": "Registry",
+        "name": "NewPedanticRegistry",
+        "role": "factory",
+        "line": 141,
+        "column": 1,
+        "end": 145,
+        "endColumn": 2
+      },
+      {
+        "file": "prometheus/registry.go",
+        "owner": "Registry",
+        "name": "Register",
+        "role": "method",
+        "line": 352,
+        "column": 1,
+        "end": 451,
+        "endColumn": 2
+      },
+      {
+        "file": "prometheus/registry.go",
+        "owner": "Registry",
+        "name": "Unregister",
+        "role": "method",
+        "line": 454,
+        "column": 1,
+        "end": 496,
+        "endColumn": 2
+      },
+      {
+        "file": "prometheus/registry.go",
+        "owner": "Registry",
+        "name": "MustRegister",
+        "role": "method",
+        "line": 515,
+        "column": 1,
+        "end": 521,
+        "endColumn": 2
+      },
+      {
+        "file": "prometheus/registry.go",
+        "owner": "Registry",
+        "name": "MustGather",
+        "role": "method",
+        "line": 525,
+        "column": 1,
+        "end": 531,
+        "endColumn": 2
+      },
+      {
+        "file": "prometheus/registry.go",
+        "owner": "Registry",
+        "name": "Gather",
+        "role": "method",
+        "line": 539,
+        "column": 1,
+        "end": 709,
+        "endColumn": 2
+      },
+      {
+        "file": "prometheus/registry.go",
+        "owner": "Registry",
+        "name": "Describe",
+        "role": "method",
+        "line": 712,
+        "column": 1,
+        "end": 721,
+        "endColumn": 2
+      },
+      {
+        "file": "prometheus/registry.go",
+        "owner": "Registry",
+        "name": "CleanupExpired",
+        "role": "method",
+        "line": 772,
+        "column": 1,
+        "end": 783,
+        "endColumn": 2
+      },
+      {
+        "file": "prometheus/registry.go",
+        "owner": "Registry",
+        "name": "Collect",
+        "role": "method",
+        "line": 786,
+        "column": 1,
+        "end": 796,
+        "endColumn": 2
+      }
+    ]
+  },
+  {
+    "repo": "junit-team/junit4",
+    "rev": "890f3c972647de378f25e7271d8fbbd9d3456b79",
+    "cohort": "fourth",
+    "lang": "java",
+    "sites": [
+      {
+        "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+        "owner": "TemporaryFolder",
+        "name": "TemporaryFolder",
+        "role": "constructor",
+        "line": 57,
+        "column": 5,
+        "end": 59,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+        "owner": "TemporaryFolder",
+        "name": "TemporaryFolder",
+        "role": "constructor",
+        "line": 68,
+        "column": 5,
+        "end": 71,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+        "owner": "TemporaryFolder",
+        "name": "builder",
+        "role": "method",
+        "line": 87,
+        "column": 5,
+        "end": 89,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+        "owner": "TemporaryFolder",
+        "name": "create",
+        "role": "method",
+        "line": 149,
+        "column": 5,
+        "end": 151,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+        "owner": "TemporaryFolder",
+        "name": "newFile",
+        "role": "method",
+        "line": 156,
+        "column": 5,
+        "end": 163,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+        "owner": "TemporaryFolder",
+        "name": "newFile",
+        "role": "method",
+        "line": 168,
+        "column": 5,
+        "end": 170,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+        "owner": "TemporaryFolder",
+        "name": "newFolder",
+        "role": "method",
+        "line": 176,
+        "column": 5,
+        "end": 178,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+        "owner": "TemporaryFolder",
+        "name": "newFolder",
+        "role": "method",
+        "line": 187,
+        "column": 5,
+        "end": 226,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+        "owner": "TemporaryFolder",
+        "name": "newFolder",
+        "role": "method",
+        "line": 231,
+        "column": 5,
+        "end": 233,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+        "owner": "TemporaryFolder",
+        "name": "getRoot",
+        "role": "method",
+        "line": 297,
+        "column": 5,
+        "end": 303,
+        "endColumn": 6
+      },
+      {
+        "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+        "owner": "TemporaryFolder",
+        "name": "delete",
+        "role": "method",
+        "line": 312,
+        "column": 5,
+        "end": 318,
+        "endColumn": 6
+      }
+    ]
+  }
+]

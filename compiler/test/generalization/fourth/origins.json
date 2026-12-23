@@ -1,0 +1,354 @@
+[
+  {
+    "repo": "microsoft/tsyringe",
+    "url": "https://github.com/microsoft/tsyringe.git",
+    "ref": "refs/heads/master",
+    "rev": "78222334f49265ea2874fac2c73284345c1124d9",
+    "tree": "4014af1462e56e5ab8b84685fddc960da912d69b",
+    "blobs": {
+      "src/decorators/auto-injectable.ts": {
+        "oid": "308b164c8c4b229d4058daa4b0807d6676350131",
+        "bytes": 2487
+      },
+      "src/decorators/index.ts": {
+        "oid": "dd8ac3664a90dae73fe69227ac6ca49f20c95cc5",
+        "bytes": 501
+      },
+      "src/decorators/inject-all-with-transform.ts": {
+        "oid": "541bb539fe8b94292205e7c76833a6bd89ed2755",
+        "bytes": 852
+      },
+      "src/decorators/inject-all.ts": {
+        "oid": "57bc678ced82d729af9085100ddee0a1da07f8d1",
+        "bytes": 691
+      },
+      "src/decorators/inject-with-transform.ts": {
+        "oid": "395df72b5bac23b957aa4ca0f16aa5fe5a67034f",
+        "bytes": 898
+      },
+      "src/decorators/inject.ts": {
+        "oid": "e2c2ae7f5bac47de9365fa4564219c2a10e39c69",
+        "bytes": 686
+      },
+      "src/decorators/injectable.ts": {
+        "oid": "8d38c65e68a47f42d916a96d74d54d9d4cafcb96",
+        "bytes": 953
+      },
+      "src/decorators/registry.ts": {
+        "oid": "a18f8e7f8759e6581806e848b32b88e61617d705",
+        "bytes": 764
+      },
+      "src/decorators/scoped.ts": {
+        "oid": "b1b0b3ee0e01b0a7ff072d7761de49c2bb604b10",
+        "bytes": 728
+      },
+      "src/decorators/singleton.ts": {
+        "oid": "b8ee8135be2a0be00d92a6c7577f7b0c6fddd7ee",
+        "bytes": 526
+      },
+      "src/dependency-container.ts": {
+        "oid": "e82936258d0eb2881c75e449b7eaae03c028e185",
+        "bytes": 17042
+      },
+      "src/error-helpers.ts": {
+        "oid": "fdd66356a7e6e9e842f34a1fe1ccf744d93243ae",
+        "bytes": 810
+      },
+      "src/factories/factory-function.ts": {
+        "oid": "ebd9b588ad09505552896cc48ceb4cf973e8839e",
+        "bytes": 174
+      },
+      "src/factories/index.ts": {
+        "oid": "95284dabe2e52d92a3df29326406e529eaade82b",
+        "bytes": 340
+      },
+      "src/factories/instance-caching-factory.ts": {
+        "oid": "8c0eb64894958109e67e6715d94920b7a76fe481",
+        "bytes": 419
+      },
+      "src/factories/instance-per-container-caching-factory.ts": {
+        "oid": "7cc22ba439244c4aa00370e7250a1b02b33d2806",
+        "bytes": 566
+      },
+      "src/factories/predicate-aware-class-factory.ts": {
+        "oid": "0d84ffb759d5dceb22151485a0334298d831c9c4",
+        "bytes": 878
+      },
+      "src/index.ts": {
+        "oid": "16990536b8ddf3fc3c250e794179472294ce4052",
+        "bytes": 504
+      },
+      "src/interceptors.ts": {
+        "oid": "2ab9d6a6830db857e55aaf387a9f4ccc12d76a39",
+        "bytes": 859
+      },
+      "src/lazy-helpers.ts": {
+        "oid": "d9c74e83c1305f874da0738cfa62762fc6d91114",
+        "bytes": 1536
+      },
+      "src/providers/class-provider.ts": {
+        "oid": "c24d9f3845c09f5a5e6ad384e9ded3698bb91f70",
+        "bytes": 385
+      },
+      "src/providers/factory-provider.ts": {
+        "oid": "bb61345e5737f78e7c572234921c43296d5c4789",
+        "bytes": 563
+      },
+      "src/providers/index.ts": {
+        "oid": "7a2b4316c20d835f67b4f53c1b9c1a8e8b1043d8",
+        "bytes": 440
+      },
+      "src/providers/injection-token.ts": {
+        "oid": "a6d93e3d6ffd07eada2b6a16156f70bae2d02c19",
+        "bytes": 1312
+      },
+      "src/providers/provider.ts": {
+        "oid": "51001b5f5842e22b0cd4e606fb7521594023cdd7",
+        "bytes": 621
+      },
+      "src/providers/token-provider.ts": {
+        "oid": "12d9a64f69be5184996b29c5f6c8bc94e2992a65",
+        "bytes": 312
+      },
+      "src/providers/value-provider.ts": {
+        "oid": "63fef06a0380681bea642d0d56c3dddcc58d5da2",
+        "bytes": 257
+      },
+      "src/reflection-helpers.ts": {
+        "oid": "001397bb35d9d015ce1b54a2d7ed86786434dc91",
+        "bytes": 1514
+      },
+      "src/registry-base.ts": {
+        "oid": "df3a406bc512503f00e75e209d3a38f9fda5b1fb",
+        "bytes": 1109
+      },
+      "src/registry.ts": {
+        "oid": "77c5ff7a31ac2148abb1f985f77b513179f157b7",
+        "bytes": 166
+      },
+      "src/resolution-context.ts": {
+        "oid": "4f93da1b4578e249529f94e527dce3eae1175203",
+        "bytes": 154
+      },
+      "src/types/constructor.ts": {
+        "oid": "35e207747f30803388e588ad4878a74778198712",
+        "bytes": 107
+      },
+      "src/types/dependency-container.ts": {
+        "oid": "25aface3f1bcc45ededda711a049af507b287d58",
+        "bytes": 4004
+      },
+      "src/types/dictionary.ts": {
+        "oid": "c6b9fa110260b530a0c9dc43bf1be228bda71652",
+        "bytes": 74
+      },
+      "src/types/disposable.ts": {
+        "oid": "9ffcebead0154fcbec038ec791cb470fcff36fd3",
+        "bytes": 356
+      },
+      "src/types/frequency.ts": {
+        "oid": "e5a742d7bb9ebc7890ab96c240323b331487e0e8",
+        "bytes": 63
+      },
+      "src/types/index.ts": {
+        "oid": "5fa6cd630e9670c5ebf472dfb2b3a6ef69c22f92",
+        "bytes": 520
+      },
+      "src/types/interceptor-options.ts": {
+        "oid": "2f64b529a716e20fa445d66cc1158db3796aabc5",
+        "bytes": 129
+      },
+      "src/types/lifecycle.ts": {
+        "oid": "cb16facc570089575719545bf6418b42a94ac1d9",
+        "bytes": 110
+      },
+      "src/types/registration-options.ts": {
+        "oid": "75b3eb048688a1569bcd01634cedf7864b6f0fcb",
+        "bytes": 277
+      },
+      "src/types/transform.ts": {
+        "oid": "2561fbdd9cbcd378548e4a6edb964d7092aef5f5",
+        "bytes": 116
+      }
+    }
+  },
+  {
+    "repo": "jstedfast/MimeKit",
+    "url": "https://github.com/jstedfast/MimeKit.git",
+    "ref": "refs/heads/master",
+    "rev": "2d2ae2cc1a1ea37af8b97fe552e61b29385e85ec",
+    "tree": "0136192d92d6f79dd4e398b4e4547c2d63090582",
+    "blobs": {
+      "MimeKit/AttachmentCollection.cs": {
+        "oid": "24acc11609025b018c45032c62d8b2aedde687d9",
+        "bytes": 36541
+      }
+    }
+  },
+  {
+    "repo": "pytransitions/transitions",
+    "url": "https://github.com/pytransitions/transitions.git",
+    "ref": "refs/heads/master",
+    "rev": "bd42b38f3627e6bca7274fb4d9af2e105f75da7c",
+    "tree": "6c6ca86a938b6ee92345325d831437372528ac2d",
+    "blobs": {
+      "transitions/__init__.py": {
+        "oid": "28e11b9ee6a44d5854f728e734bc19e768e6de42",
+        "bytes": 554
+      },
+      "transitions/core.py": {
+        "oid": "3d469ac522cdfec097c2b34a5fbfa61e229cd41e",
+        "bytes": 61931
+      },
+      "transitions/version.py": {
+        "oid": "acfcc2bae2c48ebd55f57e6930040160e019f0f2",
+        "bytes": 174
+      }
+    }
+  },
+  {
+    "repo": "tidwall/wal",
+    "url": "https://github.com/tidwall/wal.git",
+    "ref": "refs/heads/master",
+    "rev": "4b09f9519cba3b6178dcfcbc1b43106b95dba6aa",
+    "tree": "9904c688f9530e686d220712ac6cf0a885446fb3",
+    "blobs": {
+      "wal.go": {
+        "oid": "338b58d73cc236bb65748bb7f249701db4292bf6",
+        "bytes": 26157
+      }
+    }
+  },
+  {
+    "repo": "apache/commons-csv",
+    "url": "https://github.com/apache/commons-csv.git",
+    "ref": "refs/heads/master",
+    "rev": "67bc619ae41e1ebf9dcb9fe087e7dc1b43f745f3",
+    "tree": "3bda021519e0e4dfc7b3ed7c163af9d0487f28c4",
+    "blobs": {
+      "src/main/java/org/apache/commons/csv/CSVException.java": {
+        "oid": "a986148f34e82f718bd32b900f9ff8942bdc3a69",
+        "bytes": 1577
+      },
+      "src/main/java/org/apache/commons/csv/CSVFormat.java": {
+        "oid": "14f9c022cd367960246d3c27ba7cbd8a73c0cb66",
+        "bytes": 152443
+      },
+      "src/main/java/org/apache/commons/csv/CSVPrinter.java": {
+        "oid": "618b0f2164e69a84a443b78e9722a771dc54881a",
+        "bytes": 28819
+      },
+      "src/main/java/org/apache/commons/csv/CloseableUtils.java": {
+        "oid": "11928a45b58d18c601d76acce4350e452a6d2ff1",
+        "bytes": 3684
+      },
+      "src/main/java/org/apache/commons/csv/Constants.java": {
+        "oid": "9dd276eccc844ce1c13e0c709c48178e54218199",
+        "bytes": 2291
+      },
+      "src/main/java/org/apache/commons/csv/DuplicateHeaderMode.java": {
+        "oid": "8087f16eebfc0a4c2178c4833635e71a42d92afa",
+        "bytes": 1286
+      },
+      "src/main/java/org/apache/commons/csv/QuoteMode.java": {
+        "oid": "ae64ab486342c44d26cc5c001b6e40ae23639f19",
+        "bytes": 1566
+      }
+    }
+  },
+  {
+    "repo": "yjs/yjs",
+    "url": "https://github.com/yjs/yjs.git",
+    "ref": "refs/heads/main",
+    "rev": "6c154e68415d3c8d4bd73f70e9d559c2d3cc11b5",
+    "tree": "5094c5a25a24f9dcb2cb59fc5049fc7286a85a1a",
+    "blobs": {
+      "src/structs/Item.js": {
+        "oid": "6648444197db444ae84fe42e3ad687916112e3e0",
+        "bytes": 32697
+      },
+      "src/utils/Doc.js": {
+        "oid": "7a31c94241c06f70d9bf3fa958a22577283d2e40",
+        "bytes": 9373
+      },
+      "src/utils/ID.js": {
+        "oid": "7daeffff3bcdaa03d7660aee6a5a612f5680f48f",
+        "bytes": 1916
+      },
+      "src/utils/StructStore.js": {
+        "oid": "3b2acfa63493847ebe9e79cc11bf2bba993ebe44",
+        "bytes": 4069
+      },
+      "src/utils/Transaction.js": {
+        "oid": "c9ad82f8fc87b96c269dced1a9d7e3240e3baf52",
+        "bytes": 16496
+      },
+      "src/utils/schemas.js": {
+        "oid": "f4fe2b52b8e50a209d7a8bde58092f935a64b4bc",
+        "bytes": 108
+      },
+      "src/utils/transaction-helpers.js": {
+        "oid": "d5ffeaaaff730ea3681bc5c14b01d91b0ad35b39",
+        "bytes": 12624
+      },
+      "src/ynode.js": {
+        "oid": "d46cf91a352b465348ee33fbce0924d6495db60c",
+        "bytes": 119671
+      }
+    }
+  },
+  {
+    "repo": "prometheus/client_golang",
+    "url": "https://github.com/prometheus/client_golang.git",
+    "ref": "refs/heads/main",
+    "rev": "07a649b587de471c21cbd692ed2a9164a445ff9f",
+    "tree": "0c51f686ab7a8064a36a50e8a118302add1c7d1f",
+    "blobs": {
+      "prometheus/collector.go": {
+        "oid": "cf05079fb822923c38dbef9ca99108be1dcd903e",
+        "bytes": 5515
+      },
+      "prometheus/desc.go": {
+        "oid": "9d2b8e53fde8de2dfd8bb5f1dbfd34e68b2f03f4",
+        "bytes": 9079
+      },
+      "prometheus/metric.go": {
+        "oid": "9b40ac90e927ea3cc80b17e437456b5a3b23c9b6",
+        "bytes": 10617
+      },
+      "prometheus/registry.go": {
+        "oid": "63d1c09ee287b0098e22c38db76f5b3e148e60b4",
+        "bytes": 44737
+      },
+      "prometheus/ttl.go": {
+        "oid": "525caa156beebaae2d967f5d50e4d74f4aa7205e",
+        "bytes": 4686
+      },
+      "prometheus/wrap.go": {
+        "oid": "2d53e72a1bde28fd79fb01d46ac93084fb4b106d",
+        "bytes": 10374
+      }
+    }
+  },
+  {
+    "repo": "junit-team/junit4",
+    "url": "https://github.com/junit-team/junit4.git",
+    "ref": "refs/heads/main",
+    "rev": "890f3c972647de378f25e7271d8fbbd9d3456b79",
+    "tree": "6a9a9188e35e6abce5e230b878195e40482f3513",
+    "blobs": {
+      "src/main/java/org/junit/rules/ExternalResource.java": {
+        "oid": "71fc84294308a22d45473198a706f30e16f260d1",
+        "bytes": 2192
+      },
+      "src/main/java/org/junit/rules/TemporaryFolder.java": {
+        "oid": "a726c66e36aa9c4c81555dca911a29a693b96fbb",
+        "bytes": 11990
+      },
+      "src/main/java/org/junit/rules/TestRule.java": {
+        "oid": "53e2f708e27615aea2d54888865d9dde50ff08f4",
+        "bytes": 2683
+      }
+    }
+  }
+]

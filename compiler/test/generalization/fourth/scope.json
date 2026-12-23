@@ -1,0 +1,280 @@
+[
+  {
+    "repo": "microsoft/tsyringe",
+    "rev": "78222334f49265ea2874fac2c73284345c1124d9",
+    "resources": {
+      "service_registrations": {
+        "storage": "memory",
+        "subjects": [
+          "InternalDependencyContainer"
+        ],
+        "evidence": [
+          {
+            "file": "src/dependency-container.ts",
+            "line": 47,
+            "end": 47
+          },
+          {
+            "file": "src/registry.ts",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "src/registry-base.ts",
+            "line": 4,
+            "end": 4
+          },
+          {
+            "file": "src/dependency-container.ts",
+            "line": 35,
+            "end": 39
+          }
+        ]
+      },
+      "disposable_instances": {
+        "storage": "memory",
+        "subjects": [
+          "InternalDependencyContainer"
+        ],
+        "evidence": [
+          {
+            "file": "src/dependency-container.ts",
+            "line": 50,
+            "end": 50
+          }
+        ]
+      }
+    }
+  },
+  {
+    "repo": "jstedfast/MimeKit",
+    "rev": "2d2ae2cc1a1ea37af8b97fe552e61b29385e85ec",
+    "resources": {
+      "mail_attachments": {
+        "storage": "memory",
+        "subjects": [
+          "AttachmentCollection"
+        ],
+        "evidence": [
+          {
+            "file": "MimeKit/AttachmentCollection.cs",
+            "line": 52,
+            "end": 52
+          }
+        ]
+      }
+    }
+  },
+  {
+    "repo": "pytransitions/transitions",
+    "rev": "bd42b38f3627e6bca7274fb4d9af2e105f75da7c",
+    "resources": {
+      "state_definitions": {
+        "storage": "memory",
+        "subjects": [
+          "Machine"
+        ],
+        "evidence": [
+          {
+            "file": "transitions/core.py",
+            "line": 583,
+            "end": 583
+          }
+        ]
+      },
+      "transition_events": {
+        "storage": "memory",
+        "subjects": [
+          "Machine"
+        ],
+        "evidence": [
+          {
+            "file": "transitions/core.py",
+            "line": 584,
+            "end": 584
+          },
+          {
+            "file": "transitions/core.py",
+            "line": 377,
+            "end": 377
+          }
+        ]
+      }
+    }
+  },
+  {
+    "repo": "tidwall/wal",
+    "rev": "4b09f9519cba3b6178dcfcbc1b43106b95dba6aa",
+    "resources": {
+      "log_segment_files": {
+        "storage": "directory",
+        "subjects": [
+          "Log"
+        ],
+        "evidence": [
+          {
+            "file": "wal.go",
+            "line": 117,
+            "end": 117
+          },
+          {
+            "file": "wal.go",
+            "line": 124,
+            "end": 124
+          },
+          {
+            "file": "wal.go",
+            "line": 130,
+            "end": 131
+          }
+        ]
+      },
+      "log_index_range": {
+        "storage": "memory",
+        "subjects": [
+          "Log"
+        ],
+        "evidence": [
+          {
+            "file": "wal.go",
+            "line": 122,
+            "end": 123
+          }
+        ]
+      }
+    }
+  },
+  {
+    "repo": "apache/commons-csv",
+    "rev": "67bc619ae41e1ebf9dcb9fe087e7dc1b43f745f3",
+    "resources": {
+      "record_boundary": {
+        "storage": "memory",
+        "subjects": [
+          "CSVPrinter"
+        ],
+        "evidence": [
+          {
+            "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+            "line": 155,
+            "end": 155
+          }
+        ]
+      },
+      "record_count": {
+        "storage": "memory",
+        "subjects": [
+          "CSVPrinter"
+        ],
+        "evidence": [
+          {
+            "file": "src/main/java/org/apache/commons/csv/CSVPrinter.java",
+            "line": 157,
+            "end": 157
+          }
+        ]
+      }
+    }
+  },
+  {
+    "repo": "yjs/yjs",
+    "rev": "6c154e68415d3c8d4bd73f70e9d559c2d3cc11b5",
+    "resources": {
+      "document_roots": {
+        "storage": "memory",
+        "subjects": [
+          "Doc"
+        ],
+        "evidence": [
+          {
+            "file": "src/utils/Doc.js",
+            "line": 66,
+            "end": 66
+          }
+        ]
+      },
+      "subdocuments": {
+        "storage": "memory",
+        "subjects": [
+          "Doc"
+        ],
+        "evidence": [
+          {
+            "file": "src/utils/Doc.js",
+            "line": 79,
+            "end": 79
+          }
+        ]
+      }
+    }
+  },
+  {
+    "repo": "prometheus/client_golang",
+    "rev": "07a649b587de471c21cbd692ed2a9164a445ff9f",
+    "resources": {
+      "registered_collectors": {
+        "storage": "memory",
+        "subjects": [
+          "Registry"
+        ],
+        "evidence": [
+          {
+            "file": "prometheus/registry.go",
+            "line": 338,
+            "end": 338
+          },
+          {
+            "file": "prometheus/registry.go",
+            "line": 343,
+            "end": 343
+          }
+        ]
+      },
+      "descriptor_registry": {
+        "storage": "memory",
+        "subjects": [
+          "Registry"
+        ],
+        "evidence": [
+          {
+            "file": "prometheus/registry.go",
+            "line": 341,
+            "end": 342
+          }
+        ]
+      }
+    }
+  },
+  {
+    "repo": "junit-team/junit4",
+    "rev": "890f3c972647de378f25e7271d8fbbd9d3456b79",
+    "resources": {
+      "workspace_root": {
+        "storage": "memory",
+        "subjects": [
+          "TemporaryFolder"
+        ],
+        "evidence": [
+          {
+            "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+            "line": 48,
+            "end": 48
+          }
+        ]
+      },
+      "workspace_contents": {
+        "storage": "directory",
+        "subjects": [
+          "TemporaryFolder"
+        ],
+        "evidence": [
+          {
+            "file": "src/main/java/org/junit/rules/TemporaryFolder.java",
+            "line": 48,
+            "end": 48
+          }
+        ]
+      }
+    }
+  }
+]
