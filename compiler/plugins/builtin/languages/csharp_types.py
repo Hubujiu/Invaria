@@ -23,17 +23,26 @@ COLLECTIONS = {
     ) for name in names
 }
 COLLECTIONS['System.Collections.Concurrent.ConcurrentDictionary'] = 'concurrent_map'
+INTERFACES = {'System.Collections.Generic.' + name for name in (
+    'IList', 'IReadOnlyList', 'ICollection', 'IReadOnlyCollection', 'ISet', 'IReadOnlySet',
+    'IDictionary', 'IReadOnlyDictionary')}
 CONTAINERS = set(COLLECTIONS.values()) | {'array'}
 INDEXED = {'list', 'readonly_list', 'array', 'map', 'concurrent_map', 'readonly_map'}
 DELEGATES = {'System.Action': 0, 'System.Func': -1, 'System.Predicate': 0,
              'System.Comparison': 1, 'System.Converter': -1}
 HANDLES = {'System.IO.' + name for name in ('FileStream', 'StreamReader', 'StreamWriter', 'FileInfo')}
 ENUMERABLES = {
-    'System.Collections.Generic.IEnumerable': 'GetEnumerator',
-    'System.Collections.Generic.IAsyncEnumerable': 'GetAsyncEnumerator'
+    'System.Collections.IEnumerable': ('GetEnumerator', 'System.Collections.IEnumerator'),
+    'System.Collections.Generic.IEnumerable': ('GetEnumerator', 'System.Collections.Generic.IEnumerator'),
+    'System.Collections.Generic.IAsyncEnumerable': ('GetAsyncEnumerator', 'System.Collections.Generic.IAsyncEnumerator')
 }
-LIBRARY = set(COLLECTIONS) | HANDLES | set(DELEGATES) | set(ENUMERABLES) | {
-    'System.String', 'System.Array', 'System.IO.File', 'System.IO.Path', 'System.IO.Directory',
+ITERATORS = {
+    'System.Collections.IEnumerator': 'MoveNext',
+    'System.Collections.Generic.IEnumerator': 'MoveNext',
+    'System.Collections.Generic.IAsyncEnumerator': 'MoveNextAsync'
+}
+LIBRARY = set(COLLECTIONS) | HANDLES | set(DELEGATES) | set(ENUMERABLES) | set(ITERATORS) | {
+    'System.String', 'System.Int32', 'System.Boolean', 'System.Array', 'System.IO.File', 'System.IO.Path', 'System.IO.Directory',
     'System.IO.FileMode', 'System.IO.FileAccess'
 }
 
@@ -50,12 +59,28 @@ ARRAY_SIGNATURES = {
 }
 ARRAY_ROLES = {'array': 'write', 'sourceArray': 'read', 'destinationArray': 'write'}
 
+# These are public instance signatures. In particular, IList<T> inherits
+# ICollection<T>.CopyTo but does not expose the two other List<T> overloads.
+LIST_SIGNATURES = {
+    ('Add', 1): ('item',),
+    ('Remove', 1): ('item',),
+    ('Contains', 1): ('item',),
+    ('IndexOf', 1): ('item',),
+    ('Insert', 2): ('index', 'item'),
+    ('RemoveAt', 1): ('index',),
+    ('RemoveRange', 2): ('index', 'count'),
+    ('CopyTo', 1): ('array',),
+    ('CopyTo', 2): ('array', 'arrayIndex'),
+    ('CopyTo', 4): ('index', 'array', 'arrayIndex', 'count'),
+}
+
 
 class Shape(NamedTuple):
     category: str
     name: str = ''
     arity: int | None = None
     element: object = None
+    arguments: tuple = ()
 
     @property
     def slot(self):
@@ -64,6 +89,14 @@ class Shape(NamedTuple):
 
 UNKNOWN = Shape('reference')
 STRING = Shape('string', 'System.String')
+INT = Shape('value', 'int')
+
+
+def known_type(shape):
+    """An identity conversion needs more than a shared coarse category."""
+    if shape.category in ('reference', 'dynamic') or shape.category == 'callback' and not shape.name:
+        return False
+    return (not shape.element or known_type(shape.element)) and all(known_type(arg) for arg in shape.arguments)
 
 
 def modifiers(decl):
@@ -133,13 +166,14 @@ class Context:
     def __init__(self, index, unit, decl, globals_):
         self.index, self.unit = index, unit
         self.owner, self.short = owner_name(unit, decl), owner_name(unit, decl, False)
-        self.hidden, self.aliases, self.namespaces, self.static = set(), {}, set(), set()
+        self.hidden, self.aliases, self.namespaces, self.static = {}, {}, set(), set()
         self.primary = set()
         paths = list(reversed(list(ancestors(decl)))) + [decl]
         imports = list(globals_)
         for path in paths:
             if path.type in TYPES:
-                self.hidden.update(type_parameters(path))
+                for param in type_parameters(path):
+                    self.hidden[param] = owner_name(unit, path) + '.' + param
                 params = first(path, 'parameter_list')
                 if params:
                     self.primary.update(last_name(field(p, 'name')) for p in params.named_children)
@@ -153,19 +187,38 @@ class Context:
                 key = last_name(alias)
                 self.aliases[key] = dest if key not in self.aliases else None
             elif any(c.type == 'static' for c in directive.children):
-                self.static.add(qualified(dest).removeprefix('global::'))
+                self.static.add(self.import_name(dest))
             else:
-                self.namespaces.add(qualified(dest).removeprefix('global::'))
+                self.namespaces.add(self.import_name(dest))
         # An edit to an alias can retype a field or parameter without changing
         # its declaration. Include the visible import tokens in scope proofs.
         self.imports = structural_digest(sorted(cst_fingerprint(n).encode() for n in imports)) if imports else ''
+
+    def import_name(self, dest):
+        # A relative using is resolved at its directive, not at the use.
+        # A namespace can itself contain a namespace named System.
+        name = qualified(dest)
+        if not name or name.startswith('global::') or any(c.type == 'global' for c in dest.parent.children):
+            return name.removeprefix('global::')
+        scopes = [qualified(field(p, 'name')) for p in ancestors(dest) if p.type == 'namespace_declaration']
+        if self.unit.namespace and first(self.unit.root, 'file_scoped_namespace_declaration').end_byte <= dest.start_byte:
+            scopes.extend(reversed(self.unit.namespace))
+        return self.relative(name, '.'.join(reversed(scopes))) or name
+
+    def relative(self, name, owner):
+        root = name.partition('.')[0]
+        while owner:
+            base = owner + '.' + root
+            if base in self.index.types or base in self.index.prefixes:
+                return owner + '.' + name
+            owner = owner.rpartition('.')[0]
 
     def bind(self, symbol):
         if self.imports:
             scopes = self.unit.g.data['scopes'][self.unit.file]
             scopes[symbol] = structural_digest([scopes[symbol].encode(), self.imports.encode()])
 
-    def resolve(self, name, hidden=()):
+    def resolve(self, name, hidden=(), arity=None):
         if not name:
             return ''
         if name.startswith('global::'):
@@ -173,21 +226,21 @@ class Context:
         root, _, rest = name.partition('.')
         if root in self.hidden or root in hidden:
             return ''
+        if local := self.relative(name, self.owner):
+            return local
         if root in self.aliases:
-            dest = qualified(self.aliases[root]).removeprefix('global::')
+            dest = self.import_name(self.aliases[root])
             return dest + ('.' + rest if rest else '') if dest else ''
-        owner = self.owner
-        while owner:
-            base = owner + '.' + root
-            if base in self.index.types or base in self.index.prefixes:
-                return owner + '.' + name
-            owner = owner.rpartition('.')[0]
         if name in self.index.types:
             return name
         if root in self.index.types:
             return ''
         choices = {ns + '.' + name for ns in self.namespaces
                    if ns + '.' + name in LIBRARY or ns + '.' + name in self.index.types}
+        choices.update(ns + '.' + name for ns in self.static if ns + '.' + name in self.index.types)
+        if arity is not None and name in ('IEnumerable', 'IEnumerator'):
+            # Both System.Collections namespaces are commonly imported.
+            choices.discard(('System.Collections.' if arity else 'System.Collections.Generic.') + name)
         if len(choices) == 1:
             return choices.pop()
         return name if not choices and name in LIBRARY else ''
@@ -196,32 +249,52 @@ class Context:
         if not n or depth > 8:
             return UNKNOWN
         if n.type == 'nullable_type':
-            return self.shape(field(n, 'type'), hidden, depth+1)
+            inner = self.shape(field(n, 'type'), hidden, depth+1)
+            return inner._replace(name=inner.name + '?') if inner.category in ('value', 'parameter') else inner
         if n.type == 'array_type':
-            return Shape('array', element=self.shape(field(n, 'type'), hidden, depth+1))
+            rank = field(n, 'rank')
+            dimensions = 1 + sum(c.type == ',' for c in rank.children) if rank else None
+            return Shape('array', arity=dimensions, element=self.shape(field(n, 'type'), hidden, depth+1))
         if n.type == 'predefined_type':
             return STRING if text(n) == 'string' else Shape('value', text(n))
         raw = qualified(n)
         if raw == 'dynamic':
             return Shape('dynamic')
-        name = self.resolve(raw, hidden)
+        if raw in self.hidden and raw not in hidden:
+            return Shape('parameter', self.hidden[raw])
+        alias = self.aliases.get(raw)
+        args = generic_args(alias or n)
+        name = self.resolve(raw, hidden, len(args))
         if not name:
             return UNKNOWN
+
+        def shapes():
+            # Sibling using aliases are not in scope within a using itself.
+            # This also bounds expansion of malformed recursive aliases.
+            blocked = (*hidden, *self.aliases) if alias else hidden
+            return tuple(self.shape(a, blocked, depth+1) for a in args)
+
         if name in self.index.types:
             if name in self.index.delegates:
-                return Shape('callback', name, self.index.delegates[name])
-            return Shape('instance', name)
-        args = generic_args(self.aliases.get(raw) or n)
+                return Shape('callback', name, self.index.delegates[name], arguments=shapes())
+            return Shape('instance', name, arguments=shapes())
         if name == 'System.String':
             return STRING
-        if name in ENUMERABLES and len(args) == 1:
-            return Shape('enumerable', name)
+        if name == 'System.Int32':
+            return INT
+        if name == 'System.Boolean':
+            return Shape('value', 'bool')
+        if name in ENUMERABLES or name in ITERATORS:
+            if len(args) == (1 if '.Generic.' in name else 0):
+                return Shape('enumerable' if name in ENUMERABLES else 'iterator', name, arguments=shapes())
+            return UNKNOWN
         if name in COLLECTIONS:
             category = COLLECTIONS[name]
             if len(args) == (2 if category.endswith('map') else 1):
-                return Shape(category, name, element=self.shape(args[-1], hidden, depth+1))
+                types = shapes()
+                return Shape(category, name, element=types[-1], arguments=types[:-1])
         if name in DELEGATES and len(args) + DELEGATES[name] >= 0:
-            return Shape('callback', name, len(args) + DELEGATES[name])
+            return Shape('callback', name, len(args) + DELEGATES[name], arguments=shapes())
         if name in HANDLES:
             return Shape('file', name)
         return UNKNOWN
@@ -238,6 +311,13 @@ def collection_effect(shape, method, count):
         if category.endswith('map') and method in ('Keys', 'Values'):
             return 'read'
         return
+    # Concrete collection enumerators capture collection state at creation.
+    # No iteration or callback execution follows just from this operation.
+    if (method, count) == ('GetEnumerator', 0) and shape.name in {
+            'System.Collections.Generic.List', 'System.Collections.Generic.Queue',
+            'System.Collections.Generic.Stack', 'System.Collections.Generic.HashSet',
+            'System.Collections.Generic.Dictionary'}:
+        return 'read'
     if category.endswith('map'):
         if (method, count) in {('ContainsKey', 1), ('TryGetValue', 2)} or \
                 method == 'ContainsValue' and count == 1 and shape.name.endswith(('.Dictionary', '.SortedDictionary', '.SortedList')):

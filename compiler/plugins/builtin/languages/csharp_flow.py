@@ -5,8 +5,9 @@ from typing import NamedTuple
 
 from csharp import Member, arg_name, initializer, parameters
 from csharp_io import argument, constructor, file_effect, path_result
-from csharp_types import (ARRAY_ROLES, ARRAY_SIGNATURES, CONTAINERS, ENUMERABLES, INDEXED, STRING, UNKNOWN,
-                          Shape, by_reference, collection_effect, last_name, modifiers, positions, qualified, type_parameters)
+from csharp_types import (ARRAY_ROLES, ARRAY_SIGNATURES, CONTAINERS, ENUMERABLES, INDEXED, INT, INTERFACES, ITERATORS,
+                          LIST_SIGNATURES, STRING, UNKNOWN, Shape, by_reference, collection_effect,
+                          known_type, last_name, modifiers, positions, qualified, type_parameters)
 from declarations import ancestors
 from graph import cst_fingerprint
 from package_flow import emit
@@ -40,6 +41,12 @@ def parts(n):
     return None, last_name(n) if n.type in ('identifier', 'generic_name') else ''
 
 
+def generic_call(fn):
+    if fn.type == 'conditional_access_expression':
+        fn = first(fn, 'member_binding_expression')
+    return fn and (field(fn, 'name') or fn).type == 'generic_name'
+
+
 def arguments(n):
     args = field(n, 'arguments') or field(n, 'subscript') or first(n, 'argument_list')
     return [c for c in args.named_children if c.type == 'argument'] if args else []
@@ -57,6 +64,11 @@ def selector(arg):
 def compatible(expected, actual):
     return expected.category != 'callback' or actual.category == 'callback' and (
         expected.arity is None or actual.arity is None or expected.arity == actual.arity)
+
+
+def direct_collection(ref):
+    return ref.direct and (ref.category == 'array' or
+                           not ref.value.get('declared') and ref.shape.name not in INTERFACES)
 
 
 def file_rebinding(base):
@@ -287,7 +299,14 @@ class Scope:
             return ''
         return self.ctx.resolve(name, self.hidden)
 
-    def members(self, n, depth=0):
+    def declared(self, owner, name):
+        if (owner, name) in self.index.unmodeled:
+            return []
+        # Explicit interface implementations cannot be selected on the
+        # implementing class or through an unqualified call in its body.
+        return [m for m in self.index.members.get((owner, name), ()) if not first(m.node, 'explicit_interface_specifier')]
+
+    def members(self, n, depth=0, receiver=None):
         if not n or depth > 24 or n.type not in NAMES:
             return []
         obj, name = parts(n)
@@ -295,29 +314,64 @@ class Scope:
             local = self.lookup(name, n)
             if local:
                 return [local.local_function] if local.local_function else []
-            own = self.index.members.get((self.owner, name))
+            own = self.declared(self.owner, name)
             if own:
                 return [m for m in own if self.instance or m.static]
             if name in self.index.names[self.owner]:
                 return []
-            return [m for owner in self.ctx.static for m in self.index.members.get((owner, name), ())
-                    if m.static and not m.private]
+            if any((owner, name) in self.index.unmodeled for owner in self.ctx.static):
+                return []
+            return [m for owner in self.ctx.static for m in self.declared(owner, name)
+                    if m.static and not m.private and not any('this' in modifiers(p) for p in parameters(m.node))]
         if obj.type == 'this':
             owner, static = self.owner if self.instance else '', False
         else:
             owner = self.type_name(obj)
             static = bool(owner)
             if not owner:
-                shape = self.operand(obj, depth+1).shape
+                shape = (receiver or self.operand(obj, depth+1)).shape
                 owner = shape.name if shape.category == 'instance' else ''
-        return [m for m in self.index.members.get((owner, name), ()) if m.static == static and
+        return [m for m in self.declared(owner, name) if m.static == static and
                 (not m.private or self.owner == owner or self.owner.startswith(owner + '.'))]
+
+    def overload(self, fn, args, matches, depth):
+        # Select by fixed arity only. A default or expanded parameter can
+        # make two apparently different arities compete. Do not try to
+        # rank implicit conversions, type inference or extension methods.
+        if generic_call(fn) or len({m.ctx.owner for m in matches}) != 1:
+            return None, None
+        choices = []
+        for m in matches:
+            group = field(m.node, 'parameters')
+            params = parameters(m.node)
+            if m.kind != 'function' or not m.symbol or not group or first(m.node, 'attribute_list') or \
+                    any(c.type == 'params' for c in group.children) or \
+                    any(initializer(p) or first(p, 'attribute_list') for p in params):
+                return None, None
+            self.g.depend(self.caller, m.symbol)
+            if len(params) == len(args):
+                choices.append((m, params))
+        if len(choices) != 1:
+            return None, None
+        m, params = choices[0]
+        order = indices(m, args)
+        if order is None or type_parameters(m.node):
+            return None, None
+        for arg, pos in zip(args, order):
+            p = params[pos]
+            expected = m.ctx.shape(field(p, 'type'))
+            if by_reference(arg) or modifiers(p) or not known_type(expected) or \
+                    self.operand(argument(arg), depth+1).shape != expected:
+                return None, None
+        return m, order
 
     def destination(self, fn, args, depth=0):
         matches = self.members(fn, depth)
-        if len(matches) != 1:
+        if not matches:
             return None, None
         m = matches[0]
+        if len(matches) > 1:
+            return self.overload(fn, args, matches, depth)
         if m.kind == 'function' and (m.symbol or m.external):
             order = indices(m, args)
             if order is not None:
@@ -370,6 +424,20 @@ class Scope:
             return self.closures[n]
         if n.type in ('string_literal', 'raw_string_literal', 'verbatim_string_literal'):
             return Origin(dict(literal=True), STRING)
+        if n.type == 'boolean_literal':
+            return Origin({}, Shape('value', 'bool'))
+        if n.type == 'integer_literal' and text(n).isdecimal() and len(text(n)) <= 10 and int(text(n)) <= 2147483647:
+            return Origin({}, INT)
+        # An index can be computed from Count, Length or another int.
+        # Check both operands before treating an operator as built-in.
+        if n.type == 'binary_expression' and text(field(n, 'operator')) in ('+', '-', '*', '/', '%', '&', '|', '^'):
+            if all(self.operand(field(n, side), depth+1).shape == INT for side in ('left', 'right')):
+                return Origin({}, INT)
+        if n.type in ('prefix_unary_expression', 'postfix_unary_expression') and \
+                any(c.type in ('++', '--', '+', '-', '~') for c in n.children):
+            inner = next((c for c in n.named_children if 'comment' not in c.type), None)
+            if self.operand(inner, depth+1).shape == INT:
+                return Origin({}, INT)
         if n.type == 'this' and self.instance:
             return Origin({}, Shape('instance', self.owner))
         if n.type == 'conditional_expression':
@@ -385,11 +453,16 @@ class Scope:
                 ref = row.ref
                 if ref.producer and (ref.producer[0] != self.caller or last_name(n) in self.unstable):
                     return ref._replace(producer=None)
-                if ref.direct and (row.block.start_byte < self.body.start_byte or
+                if ref.direct and (last_name(n) in self.unstable or row.block.start_byte < self.body.start_byte or
                         row.offset < self.barrier and ref.value.get('symbol') not in self.index.fixed):
                     return ref.project(ref.shape)
                 return ref
-            matches = self.members(n, depth)
+            base = None
+            if n.type == 'member_access_expression' and (prop := text(field(n, 'name'))) in ('Count', 'Length'):
+                base = self.operand(field(n, 'expression'), depth+1)
+                if collection_effect(base.shape, prop, None) == 'read':
+                    return Origin({}, INT)
+            matches = self.members(n, depth, base)
             if len(matches) != 1 or not (m := matches[0]).symbol:
                 return UNBOUND
             if m.kind == 'function':
@@ -434,10 +507,11 @@ class Scope:
                     producer = (self.caller, n) if m.static and not self.guarded else None
                     return Origin(dict(result=m.symbol), m.shape, producer=producer)
                 # Obtaining an enumerator does not yet run the iterator.
-                if obj and method in ('GetEnumerator', 'GetAsyncEnumerator') and not args:
+                if obj and method in ('GetEnumerator', 'GetAsyncEnumerator') and not args and not generic_call(fn):
                     source = self.operand(obj, depth+1)
-                    if source.category == 'enumerable' and ENUMERABLES.get(source.shape.name) == method:
-                        return source.project(Shape('iterator'))
+                    protocol = ENUMERABLES.get(source.shape.name)
+                    if source.category == 'enumerable' and protocol and protocol[0] == method:
+                        return source.project(Shape('iterator', protocol[1], arguments=source.shape.arguments))
         return UNBOUND
 
     def bind(self, n):
@@ -467,8 +541,7 @@ class Scope:
             source = clean(field(n, 'right'))
             items = self.operand(source)
             if items.category in CONTAINERS and source.type != 'element_access_expression':
-                direct = items.direct and (items.category == 'array' or not items.value.get('declared'))
-                self.observe(source, items, 'read', '.', direct)
+                self.observe(source, items, 'read', '.', direct_collection(items))
             elif items.category not in CONTAINERS:
                 self.consume(n, items, any(c.type == 'await' for c in n.children))
             name = field(n, 'left')
@@ -568,6 +641,55 @@ class Scope:
             self.observe(n, ref, kind, 'System.Array.' + method, argument=argument(arg))
         return True
 
+    def collection_operation(self, n, fn, receiver, method, args, values, dynamic):
+        if receiver.category not in CONTAINERS or generic_call(fn):
+            return
+        shape = receiver.shape
+        direct = direct_collection(receiver) and fn.type != 'conditional_access_expression' and not dynamic
+        names = LIST_SIGNATURES.get((method, len(args)))
+        item = None
+        if names and receiver.category in ('list', 'collection'):
+            order = positions(names, args)
+            if not order or any(by_reference(arg) for arg in args):
+                return
+            for pos, value in zip(order, values):
+                role = names[pos]
+                if role == 'array':
+                    expected = Shape('array', arity=1, element=shape.element)
+                else:
+                    expected = shape.element if role == 'item' else INT
+                if role == 'item':
+                    item = value
+                    if expected.category == 'callback' and not value.shape.name and compatible(expected, value.shape):
+                        # Arity can supply an open store for a method group.
+                        # Its full delegate conversion has not been checked.
+                        direct = False
+                        continue
+                if not known_type(expected) or value.shape != expected:
+                    return
+            if method == 'CopyTo':
+                if len(args) != 2 and shape.name != 'System.Collections.Generic.List':
+                    return
+                dest = order.index(names.index('array'))
+                self.array_args.add(args[dest])
+                # Report each known side independently. Passing the array
+                # to this operation is not a separate mutable escape.
+                self.observe(n, receiver, 'read', method, argument=parts(fn)[0])
+                self.observe(n, values[dest], 'write', method, argument=argument(args[dest]))
+                return True
+        effect = collection_effect(shape, method, len(args))
+        if not effect:
+            return
+        self.observe(n, receiver, effect, method, direct)
+        if method in ('Add', 'Insert', 'TryAdd') and receiver.value.get('symbol') and shape.element and \
+                shape.element.category == 'callback':
+            if item:
+                self.transfer(n, 'store', item, to=receiver.value['symbol'])
+            elif not any(field(a, 'name') for a in args) and compatible(shape.element, values[-1].shape):
+                key = selector(args[0]) if len(args) == 2 else {}
+                self.transfer(n, 'store', values[-1], to=receiver.value['symbol'], **key)
+        return True
+
     def invoke(self, n):
         fn, args = clean(field(n, 'function')), arguments(n)
         if not fn:
@@ -599,21 +721,15 @@ class Scope:
         elif file_effect(self, n, api, method, args, receiver, obj) or \
                 api == 'System.IO.Path' and path_result(self, api, method, args, 0):
             pass
-        elif effect := collection_effect(receiver.shape, method, len(args)):
-            direct = receiver.direct and not receiver.value.get('declared') and \
-                fn.type != 'conditional_access_expression' and not dynamic
-            self.observe(n, receiver, effect, method, direct)
-            if method in ('Add', 'TryAdd') and receiver.value.get('symbol') and receiver.shape.element and \
-                    receiver.shape.element.category == 'callback' and not any(field(a, 'name') for a in args) and \
-                    compatible(receiver.shape.element, values[-1].shape):
-                key = selector(args[0]) if len(args) == 2 else {}
-                self.transfer(n, 'store', values[-1], to=receiver.value['symbol'], **key)
+        elif self.collection_operation(n, fn, receiver, method, args, values, dynamic):
+            pass
         else:
             callable_ = receiver if method == 'Invoke' else self.operand(fn)
             self.problem(n, 'Unresolved C# invocation ' + (method or text(fn)[:120]))
             if callable_.category == 'callback' and callable_.shape.arity in (None, len(args)):
                 self.transfer(n, 'invoke', callable_)
-            elif not args and method in ('MoveNext', 'MoveNextAsync'):
+            elif not args and not generic_call(fn) and receiver.category == 'iterator' and \
+                    ITERATORS.get(receiver.shape.name) == method:
                 self.consume(n, receiver, method == 'MoveNextAsync')
             elif receiver.value and receiver.category != 'callback':
                 self.transfer(n, 'receiver', receiver)
@@ -704,7 +820,7 @@ class Scope:
             ref = self.operand(field(n, 'expression'))
             if ref.category not in INDEXED or ref.category != 'array' and len(arguments(n)) != 1:
                 return
-            direct = ref.direct and (ref.category == 'array' or not ref.value.get('declared'))
+            direct = direct_collection(ref)
         else:
             obj, name = parts(n)
             if p in self.array_args:
@@ -719,8 +835,7 @@ class Scope:
                 receiver = self.operand(obj)
                 effect = collection_effect(receiver.shape, name, None)
                 if effect:
-                    direct = receiver.direct and (receiver.category == 'array' or not receiver.value.get('declared')) \
-                        and n.type != 'conditional_access_expression'
+                    direct = direct_collection(receiver) and n.type != 'conditional_access_expression'
                     self.observe(n, receiver, effect, name, direct)
                     return
             found = self.members(n)

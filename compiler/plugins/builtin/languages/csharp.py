@@ -104,6 +104,7 @@ class Index:
         self.g, self.reflection = g, reflection
         self.types, self.prefixes, self.delegates = defaultdict(list), set(), {}
         self.fixed = set()
+        self.unmodeled = set()
         self.members, self.initialized, self.names = defaultdict(list), defaultdict(set), defaultdict(set)
         globals_ = []
         for unit in units:
@@ -112,6 +113,15 @@ class Index:
             for n in walk(unit.root):
                 if n.type == 'using_directive' and n.parent == unit.root and any(c.type == 'global' for c in n.children):
                     globals_.append(n)
+                # Bodyless declarations and conditional overloads do not
+                # supply symbols, but still prevent a unique dispatch.
+                if n.type == 'method_declaration' and n not in unit.foreign and (
+                        not field(n, 'body') or any(p in unit.skip for p in ancestors(n))):
+                    owner = next((p for p in ancestors(n) if p.type in TYPES), None)
+                    if owner:
+                        key = owner_name(unit, owner), last_name(field(n, 'name'))
+                        self.unmodeled.add(key)
+                        self.names[key[0]].add(key[1])
                 if n.type not in TYPES or any(p in unit.skip for p in ancestors(n)):
                     continue
                 name = owner_name(unit, n)
