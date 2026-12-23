@@ -26,6 +26,15 @@ GO_STREAMS = {
     'io.ReadAll': (1, 'read'), 'io.ReadFull': (2, 'read'), 'io.ReadAtLeast': (3, 'read'),
     'io.WriteString': (2, 'write'), 'io/ioutil.ReadAll': (1, 'read')
 }
+# io/fs names are relative to a virtual file system. Never identify them
+# as local OS paths. The FS itself (or the root of os.DirFS) is the carrier.
+GO_FS = {'io/fs.' + method: 2 for method in ('Stat', 'Lstat', 'ReadDir', 'ReadFile', 'ReadLink', 'Glob')}
+GO_FS['io/fs.WalkDir'] = 3
+FS_METHODS = {
+    'ReadDirFS': ('ReadDir',), 'ReadFileFS': ('ReadFile',), 'StatFS': ('Stat',),
+    'GlobFS': ('Glob',), 'ReadLinkFS': ('Lstat', 'ReadLink')
+}
+GO_LIST = ('ReadDir', 'Readdir', 'Readdirnames')
 NIO = 'java.nio.file.Files.'
 JAVA_DIRS = {
     'list': ('read', 1, 1), 'walk': ('read', 1, None), 'find': ('read', 3, None),
@@ -59,16 +68,32 @@ def derived(origin, category, domain=None):
     return Origin(tag(origin.value), (category,), alternatives=tuple(map(tag, origin.alternatives)))
 
 
+def go_call(uses, n, obj, method):
+    if obj:
+        return qualified_call(uses, obj, method)
+    if field(n, 'function').type == 'identifier':
+        return uses.go.api_alias(uses, n, method)
+
+
+def filesystem(origin):
+    if origin and origin.category == 'path' and len(origin.shape) == 2:
+        return origin.shape[1]
+
+
 def path_origin(uses, n, depth):
     """Recognize the result of a constructor or open call, with no effects here."""
     if uses.java:
         obj, method = field(n, 'object'), text(field(n, 'name'))
+        name = qualified_call(uses, obj, method)
     else:
         fn = field(n, 'function')
-        if fn.type != 'selector_expression':
+        if fn.type == 'selector_expression':
+            obj, method = field(fn, 'operand'), text(field(fn, 'field'))
+        elif fn.type == 'identifier':
+            obj, method = None, text(fn)
+        else:
             return
-        obj, method = field(fn, 'operand'), text(field(fn, 'field'))
-    name = qualified_call(uses, obj, method)
+        name = go_call(uses, n, obj, method)
     args = arguments(n)
     if uses.java and obj and method in ('resolve', 'normalize', 'toAbsolutePath') and len(args) == int(method == 'resolve'):
         base = uses.operand(obj, depth+1)
@@ -78,10 +103,30 @@ def path_origin(uses, n, depth):
             return derived(base, base.category)
     if not args:
         return
+    if not uses.java:
+        if name == 'os.DirFS' and len(args) == 1:
+            root = uses.operand(args[0], depth+1)
+            if root and root.category == 'string':
+                return derived(root, 'path', 'directory').project(('path', 'FS'))
+            return
+        if name == 'io/fs.Sub' and len(args) == 2:
+            root = uses.operand(args[0], depth+1)
+            if filesystem(root):
+                return derived(root, 'path', 'directory').project(('path', 'FS'))
+            return
+        if not name and obj and len(args) == 1 and method in ('Open', 'Sub'):
+            root = uses.operand(obj, depth+1)
+            if method == 'Open' and filesystem(root):
+                return derived(root, 'stream', 'directory').project(('stream', 'File'))
+            if method == 'Sub' and filesystem(root) == 'SubFS':
+                return derived(root, 'path', 'directory').project(('path', 'FS'))
+            return
     if name in ('java.nio.file.Paths.get', 'java.nio.file.Path.of'):
         category, domain = 'path', 'directory' if len(args) > 1 else 'file'
     elif name in ('path/filepath.Join', 'path.Join'):
         category, domain = 'string', 'directory' if len(args) > 1 else None
+    elif name in ('path/filepath.Dir', 'path.Dir') and len(args) == 1:
+        category, domain = 'string', 'directory'
     elif name in ('path/filepath.Clean', 'path/filepath.Abs', 'path.Clean') and len(args) == 1:
         category, domain = 'string', None
     elif name in ('os.Open', 'os.Create', 'os.OpenFile', 'os.CreateTemp', 'io/ioutil.TempFile') and \
@@ -117,14 +162,16 @@ def open_flags(uses, flags):
 
 
 def file_effects(uses, n, obj, method):
-    name = qualified_call(uses, obj, method)
+    name = qualified_call(uses, obj, method) if uses.java else go_call(uses, n, obj, method)
     args = arguments(n)
     emitted = False
 
-    def report(arg, kind, categories, domain=None, label=name):
+    def report(arg, kind, categories, domain=None, label=name, ref=None):
         nonlocal emitted
-        ref = uses.operand(arg)
+        ref = ref or uses.operand(arg)
         if not ref or ref.category not in categories:
+            return
+        if not uses.java and kind == 'write' and len(ref.shape) > 1 and ref.shape[1] in ('File', 'ReadDirFile'):
             return
         # A pre-existing os.File or Java Path field already has a file slot.
         # For a string, track a separate logical resource behind the value.
@@ -155,13 +202,33 @@ def file_effects(uses, n, obj, method):
             report(args[0], effect, ('string',), 'directory' if name in GO_DIRS else 'file')
         if name == 'os.Rename':
             report(args[1], kind, ('string',), 'file')
+    elif name in GO_FS:
+        if len(args) == GO_FS[name] and filesystem(root := uses.operand(args[0])):
+            report(args[0], 'read', ('path',), 'directory', ref=root)
     elif name in GO_STREAMS:
         count, *effects = GO_STREAMS[name]
         if len(args) == count:
             for arg, kind in zip(args, effects):
                 report(arg, kind, ('file', 'stream'))
-    elif method in GO_FILE and obj:
+    elif obj and not name:
+        if method not in GO_FILE and method not in ('Open', 'ReadFile', 'Glob', 'ReadLink', 'Lstat'):
+            return
+        ref = uses.operand(obj)
+        if filesystem(ref):
+            if len(args) == 1 and (method == 'Open' or method in FS_METHODS.get(filesystem(ref), ())):
+                report(obj, 'read', ('path',), 'directory', 'io/fs.' + filesystem(ref) + '.' + method, ref)
+            return emitted
+        if not ref or ref.category not in ('file', 'stream') or method not in GO_FILE:
+            return
         kind, arity = GO_FILE[method]
-        if len(args) == arity:
-            report(obj, kind, ('file', 'stream'), label='os.File.' + method)
+        if len(args) != arity:
+            return
+        label = 'os.File.' + method
+        if len(ref.shape) > 1:
+            if method not in ('Stat', 'Read') and not (method == 'ReadDir' and ref.shape[1] == 'ReadDirFile'):
+                return
+            label = 'io/fs.' + ref.shape[1] + '.' + method
+        report(obj, kind, ('file', 'stream'), 'directory' if method in GO_LIST else None, label, ref)
+        if method in ('WriteTo', 'ReadFrom'):
+            report(args[0], 'write' if method == 'WriteTo' else 'read', ('file', 'stream'), label=label)
     return emitted

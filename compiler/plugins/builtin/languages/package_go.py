@@ -20,6 +20,10 @@ STANDARD = frozenset("""
     strings structs sync syscall testing time unicode unique unsafe weak
 """.split())
 
+# A standard File interface promises a smaller method set than *os.File.
+# Keep that distinction through locals, returns and parameter transfers.
+FS_TYPES = {'FS', 'ReadDirFS', 'ReadFileFS', 'StatFS', 'GlobFS', 'SubFS', 'ReadLinkFS'}
+
 
 class Selection(NamedTuple):
     target: str | None
@@ -40,13 +44,59 @@ class GoTypes:
         self.methods = defaultdict(lambda: defaultdict(list))
         self.cache = {}
         self.initializers = {}
+        self.aliases = {}
+        self.changed = defaultdict(set)
+
+    def observe_alias_write(self, package, n):
+        """Disqualify an API alias on replacement or escape of its address.
+
+        This prepass also covers closures and initializers in other files.
+        A shadow may suppress a candidate but can never prove a contract.
+        """
+        if n.type == 'unary_expression':
+            if text(field(n, 'operator')) != '&':
+                return
+            names = [field(n, 'operand')]
+        else:
+            left = field(n, 'left')
+            if not left or not any(c.type == '=' for c in n.children):
+                return
+            names = left.named_children
+        for name in names:
+            name = unwrap(name)
+            if name and name.type == 'identifier':
+                self.changed[package].add(text(name))
+
+    def record_alias(self, target, decl, imports, name):
+        # Exported variables can be replaced through a qualified selector.
+        if name[:1].isupper():
+            return
+        value = self.initializer(decl, name)
+        if value and value.type == 'selector_expression':
+            module = imports.get(text(field(value, 'operand')))
+            if module:
+                self.aliases[target] = module + '.' + text(field(value, 'field'))
+
+    def api_alias(self, uses, n, name):
+        if name in self.changed[uses.package] or name in uses.hidden or name in uses.imports:
+            return
+        row = uses.local(name, n)
+        if row:
+            shape = row.shape or {}
+            chain = shape.get('chain', ())
+            if shape.get('module') and len(chain) == 1 and set(chain[0]) == {'name'}:
+                return shape['module'] + '.' + chain[0]['name']
+            return
+        if self.aliases and (item := uses.binding(name)) and item['target'] in self.aliases:
+            uses.g.depend(uses.caller, item['target'])
+            return self.aliases[item['target']]
 
     def declare(self, key, n, imports):
         self.specs[key] = None if key in self.specs else (n, imports)
 
     def describe(self, typ, package, imports, hidden, evidence=None):
         """Keep a shape per level, e.g. map -> slice -> value, including named types."""
-        parts, seen = [], set()
+        parts, seen, distinct = [], set(), False
         while typ:
             kind = typ.type
             if kind == 'parenthesized_type':
@@ -57,6 +107,7 @@ class GoTypes:
                 break
             if kind in GO_COLLECTIONS:
                 parts.append(GO_COLLECTIONS[kind])
+                distinct = False
                 typ = field(typ, 'element') or field(typ, 'value')
                 continue
             raw = go_name(typ)
@@ -66,15 +117,24 @@ class GoTypes:
                     break
                 seen.add(raw)
                 spec, imports = entry
+                distinct |= spec.type != 'type_alias'
                 hidden = type_parameters(spec)
                 if evidence is not None:
                     evidence.append(cst_fingerprint(spec).encode())
                 typ = field(spec, 'type')
                 continue
             base = typ.named_children[-1] if kind == 'pointer_type' else typ
-            if base.type == 'qualified_type' and text(field(base, 'name')) == 'File' and \
-                    imports.get(text(field(base, 'package'))) == 'os':
-                parts.append('file')
+            if base.type == 'qualified_type' and not distinct:
+                module, name = text(field(base, 'package')), text(field(base, 'name'))
+                path = imports.get(module) if module not in hidden else None
+                if path == 'os' and name == 'File':
+                    parts.append('file')
+                elif path == 'io/fs' and kind != 'pointer_type' and name in ('File', 'ReadDirFile'):
+                    parts.extend(('file', name))
+                elif path == 'io/fs' and kind != 'pointer_type' and name in FS_TYPES:
+                    parts.extend(('path', name))
+                else:
+                    parts.append('reference' if kind == 'pointer_type' else 'value')
             elif kind == 'pointer_type' and base.type == 'array_type':
                 parts.append('pointer_array')
                 typ = field(base, 'element')

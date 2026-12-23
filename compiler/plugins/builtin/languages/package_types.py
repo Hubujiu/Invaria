@@ -127,7 +127,9 @@ METHODS = {
 }
 METHODS['list'] = (METHODS['collection'][0] | {'get', 'indexOf', 'lastIndexOf'},
                    METHODS['collection'][1] | {'set', 'replaceAll', 'sort'})
-GO_FILE = {'Read': ('read', 1), 'ReadAt': ('read', 2), 'WriteTo': ('read', 1),
+GO_FILE = {'Read': ('read', 1), 'ReadAt': ('read', 2), 'WriteTo': ('read', 1), 'Stat': ('read', 0),
+           'ReadDir': ('read', 1), 'Readdir': ('read', 1), 'Readdirnames': ('read', 1),
+           'Chmod': ('write', 1), 'Chown': ('write', 2),
            'Write': ('write', 1), 'WriteAt': ('write', 2), 'WriteString': ('write', 1),
            'ReadFrom': ('write', 1), 'Truncate': ('write', 1)}
 # Path comes first. Vararg options on writes have no fixed upper bound.

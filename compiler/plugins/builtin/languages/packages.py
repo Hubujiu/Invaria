@@ -84,6 +84,8 @@ def analyze(g,roots,profile,options):
             package_dirs[package].add(dirname(file))
         imports, wildcards, declarations, anonymous = {}, [], [], {}
         for n in walk(root):
+            if not java and n.type in ('assignment_statement', 'range_clause', 'receive_statement', 'unary_expression'):
+                fields.go.observe_alias_write((dirname(file), package), n)
             if n.type in (('class_declaration',) if java else ('type_spec', 'type_alias')):
                 fields.declare(file, package, n, imports)
             where = g.loc(file,n.start_byte,n.end_byte)

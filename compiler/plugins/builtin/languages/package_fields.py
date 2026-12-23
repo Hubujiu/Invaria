@@ -93,7 +93,8 @@ class FieldIndex:
                         continue
                     typ = field(params[0], 'type')
                 shape = self.go.describe(typ, package, imports, hidden)
-            if shape[0] in ('file', 'string', 'map', 'slice', 'pointer_array') or shape[0] in CHANNELS:
+            if shape[0] in ('file', 'string', 'map', 'slice', 'pointer_array') or shape[0] in CHANNELS or \
+                    not self.java and shape[0] == 'path':
                 self.results[target] = shape
         shadowed_make = {package for target, (fn, package, _) in functions.items()
                          if fn.type == 'function_declaration' and g.ids[target]['name'] == 'make'}
@@ -102,6 +103,7 @@ class FieldIndex:
         for target, (decl, package, imports) in self.globals.items():
             evidence = []
             shape = self.go.global_shape(decl, package, imports, g.ids[target]['name'], evidence)
+            self.go.record_alias(target, decl, imports, g.ids[target]['name'])
             self.families[target], self.shapes[target] = shape[0], shape
             if shape[0] in CHANNELS:
                 initial = self.go.initializer(decl, g.ids[target]['name'])
@@ -337,6 +339,13 @@ class FieldUses:
         if ref:
             target, direct, copied = ref
             return Origin(dict(symbol=target, declared=True), self.shapes[target], direct, copied)
+        if not self.java and n.type == 'selector_expression':
+            # A constructor or helper can operate on a named local struct
+            # before returning it. Retain the declared carrier for I/O only.
+            target = self.go.local_member(self, field(n, 'operand'), text(field(n, 'field')))
+            shape = self.shapes.get(target)
+            if shape and shape[0] in ('string', 'file', 'path'):
+                return Origin(dict(symbol=target, declared=True), shape)
         if n.type == 'identifier':
             row = self.local(text(n), n)
             if row:
@@ -400,7 +409,7 @@ class FieldUses:
 
     def invoke(self, n, obj, method):
         if not self.java and not obj:
-            return container_effects(self, n, method)
+            return file_effects(self, n, obj, method) or container_effects(self, n, method)
         if file_effects(self, n, obj, method):
             return True
         if self.java:
@@ -424,6 +433,9 @@ class FieldUses:
         if not ref:
             return
         value, category, direct = ref.value, ref.category, ref.direct
+        if not self.java and n.type == 'selector_expression' and not direct and \
+                category in ('string', 'file', 'path') and not self.reference(n):
+            return  # A local struct declaration alone proves no shared access.
         if self.package_variable(n, ref):
             return  # Package variables use their own access records.
         base = outer(n)
@@ -463,6 +475,13 @@ class FieldUses:
         else:
             operator = None
         if operator:
+            if not self.java and category == 'file' and not indexed:
+                # A file slot represents the underlying object. Replacing
+                # the handle (including clearing it on close) performs no
+                # operation on that object. Inspect the RHS independently.
+                if value.get('symbol'):
+                    self.g.depend(self.caller, value['symbol'])
+                return
             if not self.java and category == 'array' and 'owner' in value:
                 return  # Go array arguments are copies. Slices and array pointers are shared.
             if ref.copied and (not indexed or category == 'array'):
