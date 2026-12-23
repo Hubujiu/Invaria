@@ -13,10 +13,12 @@ function traversal(model,branches) {
   return function trace(root) {
     const reached = new Map(), queue = [visitArguments(reached,root)]
     const calls = new Set(), effects = new Set(), uncertainFrontiers = new Set()
+    let truncated = false
     for (const {id:symbol,values} of queue) {
       for (const {edge,i} of byFrom.get(symbol) ?? []) {
         if (!admits(index,values,symbol,edge)) continue
         const next = visitArguments(reached,edge.to,argumentsFor(index,edge,values))
+        if (next===false) truncated = true
         if (next) queue.push(next)
         calls.add(i)
       }
@@ -25,7 +27,7 @@ function traversal(model,branches) {
       for (const u of frontiers.get(symbol) ?? [])
         if (admits(index,values,symbol,u.site)) uncertainFrontiers.add(u.id)
     }
-    return {calls:[...calls],effects:[...effects],uncertainFrontiers:[...uncertainFrontiers]}
+    return {calls:[...calls],effects:[...effects],uncertainFrontiers:[...uncertainFrontiers],...(truncated && {truncated})}
   }
 }
 

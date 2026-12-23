@@ -184,3 +184,39 @@ test('missing or colliding argument witnesses never filter a call and malformed 
     assert.throws(()=>bind([row],[{...guard,...g}]),{code:'PLUGIN_CONTRACT'})
   assert.throws(()=>bind([{...row,sourceIndex:1}]),{code:'PLUGIN_CONTRACT'})
 })
+
+const stress = n=>Array.from({length:n},(_,i)=>i)
+const values = stress(66)
+const many = `rows = {}
+archive = {}
+def writer(mode):
+    if mode=='save': rows[0]=1
+    else: archive[0]=1
+def save(): writer('save')
+def store():
+${values.map(i=>"    writer('other"+i+"')").join('\n')}
+`
+test('unmatched labels coalesce, real context overflow leaves an explicit gap and no fabricated violation',
+  run(many,async({ask,scan,put,writes,path})=>{
+    const entities = {data:{...policy.entities.data,public:['save']},alt:{...policy.entities.alt,public:['store']}}
+    await ask('policy import',{policy:{...policy,entities}})
+    const before = await scan()
+    assert.equal(before.model.verdict,'pass')
+    assert.equal((await writes('store',{binding:'data'})).truth,'false')
+    // All inputs now distinguish real conditions in this function.
+    const labels=values.map(i=>"    if mode=='other"+i+"': archive[0]=1").join('\n')
+    put({[file]:many.replace('def save()',labels+'\ndef save()')})
+    const limited=await scan()
+    assert.equal(limited.model.verdict,'review')
+    const gaps = limited.model.diagnostics.filter(d=>d.rule==='CONTEXT_LIMIT')
+    assert.deepEqual(gaps.map(d=>[d.action,d.truth,d.entity]),[['review','unknown','data']])
+    assert(!limited.model.diagnostics.some(d=>d.rule==='ENTRY_SCOPE'))
+    const cap = limited.projection.capabilities.find(c=>c.id===id('store'))
+    assert(cap.truncated)
+    assert(cap.effects.every(i=>limited.projection.accesses[i].binding===id('archive')))
+    const q=await writes('store',{binding:'data'})
+    assert(q.truncated && !q.complete)
+    assert.equal(q.truth,'unknown')
+    assert.equal((await path('store')).truth,'unknown')
+    assert.equal(limited.factsSha,(await scan(true)).factsSha)
+  }))

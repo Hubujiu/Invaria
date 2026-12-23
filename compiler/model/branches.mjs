@@ -12,7 +12,8 @@ export function branchSite(s) {
 
 export function branchIndex(branches) {
   if (!branches) return
-  return {guards:group(branches.guards,row=>row.from),actuals:group(branches.actuals,branchSite)}
+  return {guards:group(branches.guards,row=>row.from),actuals:group(branches.actuals,branchSite),
+    labels:new Set(branches.guards.map(row=>row.literal))}
 }
 
 export function argumentsFor(index,edge,caller) {
@@ -22,7 +23,9 @@ export function argumentsFor(index,edge,caller) {
   const values = new Map()
   for (const row of rows) {
     const value = row.literal ?? caller?.get(row.sourceIndex)
-    if (value) values.set(row.index,value)
+    // Inputs unequal to every literal in this snapshot are equivalent for
+    // equality tests, including after forwarding across several calls.
+    if (value) values.set(row.index,index.labels.has(value) ? value : '*')
   }
   if (values.size) return values
 }
@@ -56,20 +59,15 @@ export function valueKey(values) {
   return values ? JSON.stringify([...values]) : ''
 }
 
-// A public entry or a cycle can reach many combinations. Summaries and
-// policy checks broaden to unknown inputs at the cap. Queries instead expose
-// an explicit frontier and never infer a negative answer after clipping.
-export function visitArguments(visited,id,values,bounded=false) {
+// Never turn a resource limit into a witness. Callers distinguish a
+// repeated state (undefined) from a clipped one (false).
+export function visitArguments(visited,id,values) {
   let seen = visited.get(id)
   if (!seen) visited.set(id,seen=new Set())
   if (seen.has('')) return
-  let key = valueKey(values)
+  const key = valueKey(values)
   if (seen.has(key)) return
-  if (seen.size>=64 && values) {
-    if (bounded) return false
-    values = undefined
-    key = ''
-  }
+  if (seen.size>=64 && values) return false
   seen.add(key)
   return {id,values}
 }

@@ -8,7 +8,10 @@ import { cycles, dependencyLimits, moduleLinks, describeLink } from '../../model
 
 export const ownership = eachBuild('l1.evalOwnership',({facts,model,context}) => {
   const { home,symbols,report,byBinding } = context
-  const { paths } = writeIndex(model,home,symbols,facts.branches)
+  const { paths } = writeIndex(model,home,symbols,facts.branches,(entity,entry,edge)=>{
+    report('CONTEXT_LIMIT',edge,'入口 '+entry+' 的调用上下文超过遍历上限，写入路径待复核',
+      {entity:entity.id,entry,action:'review'})
+  })
   const owners = group(model.entities,e => e.owner)
   for (const a of model.accesses) {
     const e = byBinding.get(a.binding)

@@ -9,7 +9,7 @@ export function pathEdges(view,path) {
 // Build a reverse call index once, then search from each entity's writes.
 // Traversal stops at the owner boundary. Cross-language edges already carry
 // the same from/to IDs as every other call. No language matching here.
-export function writeIndex(facts, home, symbols, branches=facts.branches) {
+export function writeIndex(facts, home, symbols, branches=facts.branches, limit) {
   const callers = new Map(), writes = new Map()
   const index = branchIndex(branches), outgoing = new Map()
   function add(map, key, value) {
@@ -49,6 +49,7 @@ export function writeIndex(facts, home, symbols, branches=facts.branches) {
     // Another route (even another call on the same line) can still write.
     function alternate(start) {
       const visited = new Map(), queue = [visitArguments(visited,start)]
+      let clipped
       const byWriter = new Map()
       for (const i of writes.get(entity.binding) ?? []) {
         const a = facts.accesses[i]
@@ -66,9 +67,11 @@ export function writeIndex(facts, home, symbols, branches=facts.branches) {
           const edge = facts.calls[i]
           if (!next.has(edge.to) || staticOnly && edge.uncertaintyId || !admits(index,values,id,edge)) continue
           const child = visitArguments(visited,edge.to,argumentsFor(index,edge,values))
+          if (child===false) clipped ??= edge
           if (child) queue.push({...child,prior:node,call:i})
         }
       }
+      if (clipped && !staticOnly) limit?.(entity,start,clipped)
       return null
     }
     // Store compact references into the normalized fact lists, without

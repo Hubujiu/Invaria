@@ -180,7 +180,7 @@ export const scope = eachBuild('l1.scopeUncertainties',({model,context,facts,lex
 })
 
 export const paths = eachBuild('l1.computePaths',({model,facts}) => {
-  const invalid = model.diagnostics.filter(d=>['PARSE_ERROR','BINDING','ENTRY'].includes(d.rule))
+  const invalid = model.diagnostics.filter(d=>['PARSE_ERROR','BINDING','ENTRY','CONTEXT_LIMIT'].includes(d.rule))
   const possible = group(model.uncertainties,u => u.enclosing)
   const outgoing = group(model.calls,c => c.from)
   const branches = branchIndex(facts.branches)
@@ -191,21 +191,24 @@ export const paths = eachBuild('l1.computePaths',({model,facts}) => {
       const path = entity.paths[index]
       const frontiers = new Set(), assumed = new Set()
       const reached = new Map(), queue = [visitArguments(reached,entry)]
+      let truncated = false
       for (const {id,values} of queue) {
         for (const hit of possible.get(id) ?? []) if (admits(branches,values,id,hit.site))
           (hit.action==='none' ? assumed : frontiers).add(hit.id)
         for (const step of outgoing.get(id) ?? []) if (admits(branches,values,id,step)) {
           const next = visitArguments(reached,step.to,argumentsFor(branches,step,values))
+          if (next===false) truncated = true
           if (next) queue.push(next)
         }
       }
       for (const u of upstream) if (u.module!==entity.owner && u.targetModules.includes(entity.owner) || u.scopeBeforeTruncation) frontiers.add(u.id)
       const files = new Set([...reached.keys()].filter(Boolean).map(key=>key.split('#')[0]))
-      for (const d of invalid) if (d.entity===entity.id || files.has(d.file)) frontiers.add(d.id)
+      for (const d of invalid) if (d.rule==='CONTEXT_LIMIT' ? d.entity===entity.id && d.entry===entry :
+        d.entity===entity.id || files.has(d.file)) frontiers.add(d.id)
       const segments = path ? pathEdges(model,path) : []
       return { entry,provenance:segments.map(edge => edge.provenance),
-        ...pathConclusion(path && segments,[...frontiers],assumed,!entry,!!path?.staticPath),
-        uncertainFrontier:frontiers.size > 0,uncertainFrontiers:[...frontiers] }
+        ...pathConclusion(path && segments,[...frontiers],assumed,!entry || truncated,!!path?.staticPath),
+        ...(truncated && {truncated}),uncertainFrontier:truncated || frontiers.size > 0,uncertainFrontiers:[...frontiers] }
     })
   }
 })

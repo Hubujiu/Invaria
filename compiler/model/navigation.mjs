@@ -154,7 +154,7 @@ function shortest(g,start,end,maximum,writeOnly,staticOnly=false,via) {
     const distance = prior ? prior.distance+1 : 0
     const entered = prior?.entered ?? (via?.entry===id ? distance : undefined)
     const item = visitArguments(entered===undefined ? before : after,id,
-      edge && argumentsFor(g.branches,edge,prior.values),true)
+      edge && argumentsFor(g.branches,edge,prior.values))
     if (item===false) truncated = true
     if (!item) return
     if (!parents.has(id)) parents.set(id,[])

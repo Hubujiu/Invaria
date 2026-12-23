@@ -28,24 +28,25 @@ export function conclusions(model,policy) {
     ...(decision(u) && {actor:u.resolution.provenance.actor})
   }))
   for (const d of model.diagnostics) {
-    const uncertain = ['UNCERTAINTY','SIGNATURE_UNKNOWN','PARSE_ERROR'].includes(d.rule)
+    const uncertain = ['UNCERTAINTY','SIGNATURE_UNKNOWN','PARSE_ERROR','CONTEXT_LIMIT'].includes(d.rule)
     d.truth = uncertain ? 'unknown' : 'false'
     d.assumptions = unique([d.uncertaintyId,...(d.assumptions ?? [])].filter(Boolean))
     const actors = unique(d.assumptions.map(id=>byId.get(id)).filter(u=>u && decision(u))
       .map(u=>u.resolution.provenance.actor))
     if (actors.length) d.provenance = actors.length===1 ? actors[0] : 'mixed'
-    if (['PARSE_ERROR','BINDING','ENTRY'].includes(d.rule)) {
+    if (['PARSE_ERROR','BINDING','ENTRY','CONTEXT_LIMIT'].includes(d.rule)) {
       assumptions.push({id:d.id,kind:'blind-spot',reason:d.rule.toLowerCase().replaceAll('_','-')})
       if (d.rule==='PARSE_ERROR') d.assumptions.push(d.id)
     }
     d.staticTruth = d.assumptions.length ? 'unknown' : d.truth
   }
-  const gaps = model.diagnostics.filter(d=>['PARSE_ERROR','BINDING','ENTRY'].includes(d.rule))
+  const gaps = model.diagnostics.filter(d=>['PARSE_ERROR','BINDING','ENTRY','CONTEXT_LIMIT'].includes(d.rule))
   const rules = []
   function check(rule,scope={},relevant=()=>false,match=()=>true) {
     const findings = model.diagnostics.filter(d=>d.rule===rule && match(d))
     const inputs = model.uncertainties.filter(relevant)
-    const missing = gaps.filter(d=>d.rule==='PARSE_ERROR' || scope.entity && d.entity===scope.entity)
+    const missing = gaps.filter(d=>d.rule==='PARSE_ERROR' || scope.entity && d.entity===scope.entity &&
+      (d.rule!=='CONTEXT_LIMIT' || rule==='ENTRY_SCOPE'))
     const unknown = inputs.some(u=>!['dismissed','resolved'].includes(u.status)) || missing.length>0
     const violations = findings.filter(d=>d.truth==='false')
     const evidence = violations.length ? violations : findings
