@@ -1,0 +1,14 @@
+{
+  "modules": {
+    "queue": "src/queue",
+    "counters": "src/counters",
+    "transport": "src/transport"
+  },
+  "entities": {
+    "workItems": {
+      "binding": "src/queue/queue.ts#ready",
+      "owner": "queue",
+      "public": ["next", "discard"]
+    }
+  }
+}

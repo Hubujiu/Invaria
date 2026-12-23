@@ -35,6 +35,7 @@
     "eval:record": "node compiler/eval/run.mjs --record",
     "benchmark": "node compiler/eval/benchmark.mjs",
     "demo:review": "node compiler/eval/showcase.mjs",
+    "demo:architecture": "node compiler/eval/architecture-demo.mjs",
     "demo": "node compiler/cli.mjs check --root examples/market --init-from-repo --out ../../output/market"
   },
   "dependencies": { "ajv": "8.20.0", "typescript": "5.9.3" },
