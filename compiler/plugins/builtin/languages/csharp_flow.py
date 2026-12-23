@@ -609,13 +609,15 @@ class Scope:
         if returned:
             emit(self.g, at, self.caller, 'result', dict(invocation=cst_fingerprint(n)))
 
-    def observe(self, n, ref, kind, method, direct=False, argument=None, domain=None):
+    def observe(self, n, ref, kind, method, direct=False, argument=None, domain=None, previous=None):
         operation = dict(kind=kind, method=method, expression=text(n)[:360],
                          certainty='direct' if direct and not self.guarded else 'open')
         if argument:
             operation['argumentSite'] = self.unit.site(argument)
         if domain:
             operation['resourceKind'] = domain
+        if previous:
+            operation['previous'] = {**self.unit.site(previous), 'expression': text(previous)[:360]}
         for value in ref.values:
             if value and (not value.get('literal') or domain):
                 emit(self.g, self.unit.site(n), self.caller, 'receiver', value, operation=operation)
@@ -973,7 +975,8 @@ class Scope:
             if not indexed and (m.static or not obj or obj.type == 'this') and self.initializing(m, p, op):
                 self.g.depend(m.symbol, self.caller)
                 return
-            self.observe(p, ref, 'write', ('[]' if indexed else '') + op, direct)
+            self.observe(p, ref, 'write', ('[]' if indexed else '') + op, direct,
+                         previous=n if op != '=' else None)
         elif indexed:
             self.observe(n, ref, 'read', '[]', direct)
         elif ref.category == 'value' or ref.category == 'string' and p.type not in ('argument', 'variable_declarator'):
