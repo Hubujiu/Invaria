@@ -171,7 +171,7 @@ def file_effects(uses, n, obj, method):
         ref = ref or uses.operand(arg)
         if not ref or ref.category not in categories:
             return
-        if not uses.java and ref.alternatives:
+        if ref.alternatives:
             # A branch can join a derived child path and a direct filename.
             # The root designation belongs to each value independently.
             for value in ref.values:
@@ -183,7 +183,7 @@ def file_effects(uses, n, obj, method):
         # For a string, track a separate logical resource behind the value.
         if ref.category in ('stream', 'path') and domain != 'directory':
             domain = ref.value.get('resourceKind', 'file')
-        elif ref.category == 'file' and domain == 'file' and \
+        elif not uses.java and ref.category == 'file' and domain == 'file' and \
                 ('owner' in ref.value or uses.g.ids.get(ref.value.get('symbol'), {}).get('slot', {}).get('kind') == 'file'):
             domain = None
         if ref.value.get('resourceKind') == 'directory':
