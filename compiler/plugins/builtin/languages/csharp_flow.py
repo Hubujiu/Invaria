@@ -197,7 +197,7 @@ class Scope:
 
     def problem(self, n, message, kind='dynamic-dispatch'):
         at = {**self.call_site(n), 'from': self.caller}
-        if n.type in ('invocation_expression', 'object_creation_expression', 'implicit_object_creation_expression'):
+        if n.type in (*NAMES, 'invocation_expression', 'object_creation_expression', 'implicit_object_creation_expression'):
             at['expressionHash'] = cst_fingerprint(n)
         self.g.problem(at, message, kind)
 
@@ -296,29 +296,32 @@ class Scope:
             return ''
         return self.ctx.resolve(name, self.hidden)
 
-    def declared(self, owner, name):
+    def declared(self, owner, name, getter=False):
         if (owner, name) in self.index.unmodeled:
             return []
+        if getter:
+            return self.index.getters.get((owner, name), ())
         # Explicit interface implementations cannot be selected on the
-        # implementing class or through an unqualified call in its body.
-        return [m for m in self.index.members.get((owner, name), ()) if not first(m.node, 'explicit_interface_specifier')]
+        # implementing class. Accessor symbols are not source method names.
+        return [m for m in self.index.members.get((owner, name), ())
+                if not m.property_decl and not first(m.node, 'explicit_interface_specifier')]
 
-    def members(self, n, depth=0, receiver=None):
+    def members(self, n, depth=0, receiver=None, getter=False):
         if not n or depth > 24 or n.type not in NAMES:
             return []
         obj, name = parts(n)
         if not obj:
             local = self.lookup(name, n)
             if local:
-                return [local.local_function] if local.local_function else []
-            own = self.declared(self.owner, name)
+                return [local.local_function] if local.local_function and not getter else []
+            own = self.declared(self.owner, name, getter)
             if own:
                 return [m for m in own if self.instance or m.static]
             if name in self.index.names[self.owner]:
                 return []
             if any((owner, name) in self.index.unmodeled for owner in self.ctx.static):
                 return []
-            return [m for owner in self.ctx.static for m in self.declared(owner, name)
+            return [m for owner in self.ctx.static for m in self.declared(owner, name, getter)
                     if m.static and not m.private and not any('this' in modifiers(p) for p in parameters(m.node))]
         if obj.type == 'this':
             owner, static = self.owner if self.instance else '', False
@@ -328,7 +331,7 @@ class Scope:
             if not owner:
                 shape = (receiver or self.operand(obj, depth+1)).shape
                 owner = shape.name if shape.category == 'instance' else ''
-        return [m for m in self.declared(owner, name) if m.static == static and
+        return [m for m in self.declared(owner, name, getter) if m.static == static and
                 (not m.private or self.owner == owner or self.owner.startswith(owner + '.'))]
 
     def overload(self, fn, args, matches, depth):
@@ -900,6 +903,23 @@ class Scope:
         return op == '=' and (expr.parent.type == 'expression_statement' and expr.parent.parent == self.body or
                               expr.parent == self.body and self.body.type == 'arrow_expression_clause')
 
+    def getter(self, n, base, name, receiver):
+        # A declaration supplies a call edge to the accessor, never a
+        # shortcut to storage used somewhere inside its implementation.
+        p = base.parent
+        if name not in self.index.getter_names or generic_call(n) or \
+                p.type == 'assignment_expression' and field(p, 'left') == base and text(field(p, 'operator')) == '=' or \
+                p.type == 'ref_expression' or p.type == 'argument' and by_reference(p):
+            return
+        matches = self.members(n, receiver=receiver, getter=True)
+        if len(matches) != 1 or not (target := matches[0]).symbol:
+            return
+        if target.static and not self.guarded:
+            self.g.ref(self.unit.site(n), self.caller, target.symbol, 'call')
+        else:
+            self.problem(n, 'Runtime C# property getter ' + name)
+            self.transfer(n, 'invoke', callback(target.symbol, 0, True))
+
     def access(self, n):
         base = n
         while base.parent.type == 'parenthesized_expression' or \
@@ -935,7 +955,10 @@ class Scope:
                     direct = direct_collection(receiver) and n.type != 'conditional_access_expression'
                     self.observe(n, receiver, effect, name, direct)
                     return
-            found = self.members(n)
+            found = self.members(n, receiver=receiver if obj else None)
+            if not found:
+                self.getter(n, base, name, receiver if obj else None)
+                return
             if len(found) != 1:
                 return
             m = found[0]

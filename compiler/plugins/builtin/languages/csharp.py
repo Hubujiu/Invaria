@@ -60,6 +60,7 @@ class Member:
     private: bool
     symbol: str = ''
     external: dict | None = None
+    property_decl: object = None
 
     @property
     def instance_field(self):
@@ -99,7 +100,9 @@ class Source(Unit):
                         expr = field(a, 'body') if group else field(a, 'value')
                         if expr:
                             tag = text(field(a, 'name')) if group else 'get'
-                            yield Member(ctx, a, a, tag + '_' + name, 'function', expr, shape, static, private)
+                            restricted = private or bool((flags | modifiers(a)) & {'private', 'protected'})
+                            yield Member(ctx, a, a, tag + '_' + name, 'function', expr, shape, static,
+                                         restricted, property_decl=n)
                     continue
                 if flags & {'abstract', 'extern'} or decl.type == 'interface_declaration':
                     continue
@@ -117,6 +120,7 @@ class Index:
         self.fixed = set()
         self.unmodeled = set()
         self.members, self.initialized, self.names = defaultdict(list), defaultdict(set), defaultdict(set)
+        self.getters = defaultdict(list)
         globals_ = []
         for unit in units:
             if head := first(unit.root, 'file_scoped_namespace_declaration'):
@@ -126,8 +130,8 @@ class Index:
                     globals_.append(n)
                 # Bodyless declarations and conditional overloads do not
                 # supply symbols, but still prevent a unique dispatch.
-                if n.type == 'method_declaration' and n not in unit.foreign and (
-                        not field(n, 'body') or any(p in unit.skip for p in ancestors(n))):
+                if n.type in ('method_declaration', 'property_declaration') and n not in unit.foreign and (
+                        n.type == 'method_declaration' and not field(n, 'body') or any(p in unit.skip for p in ancestors(n))):
                     owner = next((p for p in ancestors(n) if p.type in TYPES), None)
                     if owner:
                         key = owner_name(unit, owner), last_name(field(n, 'name'))
@@ -174,6 +178,11 @@ class Index:
             for member in members:
                 self.members[member.ctx.owner, member.name].append(member)
                 self.names[member.ctx.owner].add(member.name)
+                prop = member.property_decl
+                if prop and (member.node == prop or text(field(member.node, 'name')) == 'get') and \
+                        not first(prop, 'explicit_interface_specifier') and not prop.has_error:
+                    self.getters[member.ctx.owner, last_name(field(prop, 'name'))].append(member)
+        self.getter_names = {name for _, name in self.getters}
         # Preserve the public identifiers of unambiguous static declarations
         # and methods. Instance state is identified by its declaring type.
         def key(m):
@@ -200,7 +209,7 @@ class Index:
             site = unit.site(field(m.node, 'name'), m.container) if m.instance_field else unit.site(m.container)
             export = not (m.instance_field or m.private or 'protected' in modifiers(m.container))
             m.symbol = g.symbol(site, name, m.kind, export, comment(m.container),
-                                node=m.container, signature=header(m.node, m.body), slot=slot)
+                                node=m.property_decl or m.container, signature=header(m.node, m.body), slot=slot)
             if m.symbol:
                 ctx.bind(m.symbol)
                 if m.kind == 'state' and (init := initializer(m.node)):
