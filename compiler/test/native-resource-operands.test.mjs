@@ -58,6 +58,27 @@ class Archive {
   assert.deepEqual(roles('System.IO.File.Copy'),[['write','destination'],['read','source']])
 })
 
+test('C# runtime recursion options leave the directory action unknown',()=>{
+  const {scopes} = parse('csharp',`using System.IO;
+using Mode = System.IO.SearchOption;
+class Archive {
+ static string root="box";
+ static void Run(bool recursive, Mode mode, EnumerationOptions settings) {
+  Directory.Delete(recursive:recursive,path:root);
+  Directory.Delete(recursive:(false),path:root);
+  Directory.Delete(root,(true));
+  Directory.EnumerateFiles(root,"*",mode);
+  Directory.EnumerateFiles(root,"*",settings);
+  Directory.EnumerateFiles(searchOption:Mode.TopDirectoryOnly,path:root,searchPattern:"*");
+  Directory.EnumerateFiles(root,"*",Mode.AllDirectories);
+ }
+}`)
+  assert.deepEqual(scopes('System.IO.Directory.Delete'),
+    ['unknown','node','subtree'].map(action=>['directory',action,'self']))
+  assert.deepEqual(scopes('System.IO.Directory.EnumerateFiles'),
+    ['unknown','unknown','entries','subtree'].map(action=>['directory',action,'self']))
+})
+
 test('Go distinguishes generated children, virtual roots and the two ends of a transfer',()=>{
   const {scopes,roles,flow} = parse('go',`package routes
 import "os"

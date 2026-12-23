@@ -1,4 +1,5 @@
 """Known System.IO signatures. A path value never proves a file identity."""
+from csharp import clean
 from csharp_types import Shape, STRING, by_reference, last_name, positions
 from package_types import Origin
 from resource_operands import joined, operand, project
@@ -108,8 +109,7 @@ def bind_arguments(signatures, args, optional=False):
 
 
 def enum_member(scope, node, api):
-    while node and node.type == 'parenthesized_expression':
-        node = next((c for c in node.named_children if 'comment' not in c.type), None)
+    node = clean(node)
     if node and node.type in ('identifier', 'member_access_expression'):
         obj = field(node, 'expression')
         name = last_name(field(node, 'name') if obj else node)
@@ -182,8 +182,10 @@ def path_result(scope, api, method, args, depth, obj=None):
     if api == 'System.IO.Path' and method in ('Combine', 'Join') and len(args) >= 2:
         parts = list(map(argument, args))
         if any(field(a, 'name') for a in args):
+            if len(args) > 4:
+                return
             order = positions(('path1', 'path2', 'path3', 'path4')[:len(args)], args)
-            if not order or len(args) > 4:
+            if not order:
                 return
             parts = [part for _, part in sorted(zip(order, parts))]
         shape, domain, first = STRING, 'directory', parts[0]
@@ -272,12 +274,16 @@ def file_operand(scope, directory, method, args, role):
         action = 'node'
         if method == 'CreateDirectory':
             action = 'ancestors'
-        elif method == 'Delete' and text(select(args, 'recursive', 1)) == 'true':
-            action = 'subtree'
+        elif method == 'Delete' and len(args) == 2:
+            recursive = clean(select(args, 'recursive', 1))
+            action = {'true': 'subtree', 'false': 'node'}.get(text(recursive), 'unknown')
         elif method.startswith(('Get', 'Enumerate')):
-            option = select(args, 'searchOption', 2)
-            recurse = enum_member(scope, option, 'System.IO.SearchOption') == 'AllDirectories'
-            action = 'subtree' if recurse else 'entries'
+            action = 'entries'
+            if len(args) == 3:
+                # Both SearchOption and EnumerationOptions are legal.
+                # An unknown choice cannot prove a shallow listing.
+                option = enum_member(scope, select(args, 'searchOption', 2), 'System.IO.SearchOption')
+                action = {'AllDirectories': 'subtree', 'TopDirectoryOnly': 'entries'}.get(option, 'unknown')
         return operand('directory', action, role)
     if method in ('GetAttributes', 'SetAttributes', 'GetLastWriteTime'):
         return operand('path')
