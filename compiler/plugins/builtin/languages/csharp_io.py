@@ -1,7 +1,8 @@
 """Known System.IO signatures. A path value never proves a file identity."""
 from csharp_types import Shape, STRING, by_reference, last_name, positions
 from package_types import Origin
-from syntax import field
+from resource_operands import joined, operand, project
+from syntax import field, text
 
 
 # Position, direction and arity are part of the contract. Path constants
@@ -129,12 +130,9 @@ def mode_effect(scope, bound):
     return MODES.get(mode)
 
 
-def derived(base, shape, domain):
+def derived(base, shape, domain, relation=None):
     def tag(value):
-        if not domain or value.get('literal'):
-            return value
-        kind = 'directory' if value.get('resourceKind') == 'directory' else domain
-        return {**value, 'resourceKind': kind}
+        return project(value, domain, relation)
     return Origin(tag(base.value), shape, alternatives=tuple(map(tag, base.alternatives)))
 
 
@@ -156,7 +154,8 @@ def constructor(scope, shape, args, depth, call=None):
         else:
             kind = 'read' if api == 'System.IO.StreamReader' else 'write'
         if kind:
-            scope.observe(call, base, kind, api + '.new', argument=first, domain='file')
+            scope.observe(call, base, kind, api + '.new', argument=first, domain='file',
+                          operand=operand('file', 'contents'))
         else:
             scope.problem(call, 'Unresolved C# file opening options')
     return derived(base, shape, 'file')
@@ -179,8 +178,18 @@ def effect(scope, api, kind, args):
 def path_result(scope, api, method, args, depth, obj=None):
     if any(by_reference(a) for a in args):
         return
+    relation = None
     if api == 'System.IO.Path' and method in ('Combine', 'Join') and len(args) >= 2:
-        shape, domain, first = STRING, 'directory', select(args, 'path1')
+        parts = list(map(argument, args))
+        if any(field(a, 'name') for a in args):
+            order = positions(('path1', 'path2', 'path3', 'path4')[:len(args)], args)
+            if not order or len(args) > 4:
+                return
+            parts = [part for _, part in sorted(zip(order, parts))]
+        shape, domain, first = STRING, 'directory', parts[0]
+        relation = joined(parts[1:], resets=method == 'Combine')
+    elif api == 'System.IO.Path' and method == 'GetDirectoryName' and len(args) == 1:
+        shape, domain, first, relation = STRING, 'directory', select(args, 'path'), 'parent'
     elif api == 'System.IO.Path' and method in ('GetFullPath', 'TrimEndingDirectorySeparator') and len(args) == 1:
         shape, domain, first = STRING, None, select(args, 'path')
     elif method == 'CopyTo' and not api and obj:
@@ -219,15 +228,17 @@ def path_result(scope, api, method, args, depth, obj=None):
         return
     base = scope.operand(first, depth+1)
     if base.category == 'string' and base.value:
-        return derived(base, shape, domain)
+        return derived(base, shape, domain, relation)
 
 
-def observe_handle(scope, call, ref, kind, label, argument):
+def observe_handle(scope, call, ref, kind, label, argument, role=None):
     for value in ref.values:
         # A parameter or result can lack a concrete slot. The known stream
         # operation still requires a file, even with no incoming caller.
         domain = value.get('resourceKind') or (None if 'symbol' in value else 'file')
-        scope.observe(call, Origin(value, ref.shape), kind, label, argument=argument, domain=domain)
+        action = 'node' if label == 'System.IO.FileInfo.Delete' else 'contents'
+        scope.observe(call, Origin(value, ref.shape), kind, label, argument=argument, domain=domain,
+                      operand=operand('file', action, role))
 
 
 def copy_effect(scope, call, receiver, obj, method, args):
@@ -243,14 +254,35 @@ def copy_effect(scope, call, receiver, obj, method, args):
         return
     label = api + '.' + method
     if receiver.value:
-        observe_handle(scope, call, receiver, 'read', label, obj)
+        observe_handle(scope, call, receiver, 'read', label, obj, 'source')
     if dest.value:
         if path:
-            scope.observe(call, dest, 'write', label, argument=arg, domain='file')
+            scope.observe(call, dest, 'write', label, argument=arg, domain='file',
+                          operand=operand('file', 'contents', 'destination'))
         else:
-            observe_handle(scope, call, dest, 'write', label, arg)
+            observe_handle(scope, call, dest, 'write', label, arg, 'destination')
     # Keep an unresolved call alongside any identified side of the copy.
     return bool(receiver.value and dest.value)
+
+
+def file_operand(scope, directory, method, args, role):
+    # The signature selects the object. A Path.Combine input may later
+    # identify a directory carrier even for a file operation.
+    if directory:
+        action = 'node'
+        if method == 'CreateDirectory':
+            action = 'ancestors'
+        elif method == 'Delete' and text(select(args, 'recursive', 1)) == 'true':
+            action = 'subtree'
+        elif method.startswith(('Get', 'Enumerate')):
+            option = select(args, 'searchOption', 2)
+            recurse = enum_member(scope, option, 'System.IO.SearchOption') == 'AllDirectories'
+            action = 'subtree' if recurse else 'entries'
+        return operand('directory', action, role)
+    if method in ('GetAttributes', 'SetAttributes', 'GetLastWriteTime'):
+        return operand('path')
+    action = 'node' if method in ('Exists', 'Delete', 'Move', 'Replace') else 'contents'
+    return operand('file', action, role)
 
 
 def file_effect(scope, call, api, method, args, receiver, obj):
@@ -275,8 +307,10 @@ def file_effect(scope, call, api, method, args, receiver, obj):
             arg = select(args, name, index)
             ref = scope.operand(arg)
             if ref.category == 'string' and ref.value:
+                role = ('source', 'destination', 'backup')[index] if len(names) > 1 else None
                 scope.observe(call, ref, kind if not index else 'write', api + '.' + method,
-                              argument=arg, domain='directory' if directory else 'file')
+                              argument=arg, domain='directory' if directory else 'file',
+                              operand=file_operand(scope, directory, method, args, role))
                 reported = True
         return reported
     if receiver.category == 'file' and (receiver.shape.name, method) in COPIES:

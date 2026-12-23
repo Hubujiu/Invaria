@@ -5,6 +5,7 @@ from package_flow import unwrap
 from package_go import arguments
 from package_java import INPUTS, STREAMS, handle
 from package_types import java_name, java_owner, modifiers
+from resource_operands import operand
 from syntax import field, first, text, walk
 
 
@@ -175,10 +176,11 @@ class ReaderHandoffs:
                 continue
             for dep in (member, creator.caller, targets[0][0]):
                 g.depend(uses.caller, dep)
-            uses.send(value, ref, 'read', name+'.<return>', False, argument=array, resource='file')
+            uses.send(value, ref, 'read', name+'.<return>', False, argument=array, resource='file',
+                      operand=operand('file', 'contents'))
             if allocation not in emitted:
                 emitted.add(allocation)
                 g.depend(creator.caller, member)
                 g.depend(creator.caller, targets[0][0])
                 creator.send(allocation, ref, 'read', handle(ref)+'.<init>', False,
-                             argument=arguments(allocation)[0], resource='file')
+                             argument=arguments(allocation)[0], resource='file', operand=operand('file', 'contents'))

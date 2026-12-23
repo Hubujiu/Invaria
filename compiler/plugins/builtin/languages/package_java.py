@@ -8,6 +8,7 @@ from package_go import arguments
 from package_java_tasks import CALLABLE, POOLS, RUNNABLE
 from package_paths import derived, qualified_call
 from package_types import Origin, collection_imports, java_family, java_name, modifiers, qualified
+from resource_operands import joined, operand
 from syntax import field, first, text
 
 
@@ -164,7 +165,7 @@ def java_alias(origin):
 class Factory(NamedTuple):
     index: int | None
     source: tuple | None
-    child: bool = False
+    relation: str | None = None
     path: tuple | None = None
     variant: tuple | None = None
     allocation: object = None
@@ -190,7 +191,7 @@ def child_path(fn, allocation, root, child, index=None, source=None):
     owner = fn.parent.parent
     exact = owner.type == 'class_declaration' and ('final' in modifiers(owner) or
             bool({'private', 'final', 'static'} & modifiers(fn)))
-    return Factory(index, source, True, (*key, cst_fingerprint(child)), variant,
+    return Factory(index, source, joined([child]) or 'derived', (*key, cst_fingerprint(child)), variant,
                    allocation if exact and index is None and not fn.has_error else None)
 
 
@@ -217,7 +218,7 @@ def factory_parameter(fn, shape, imports, hidden):
     expr = unwrap(body[0].named_children[0])
     if not expr or fn.has_error:
         return
-    parent_path = child = False
+    parent_path, relation = False, None
     expected = (shape,)
     if expr.type == 'object_creation_expression':
         name = java_name(field(expr, 'type'), imports, hidden)
@@ -239,9 +240,12 @@ def factory_parameter(fn, shape, imports, hidden):
             expected = (('stream', FILE),)
         elif shape == ('stream', FILE) and method == 'toFile' and not args:
             expected = (('file',),)
-        elif shape == ('file',) and method in ('normalize', 'toAbsolutePath', 'resolve') and \
+        elif shape == ('file',) and method in ('normalize', 'toAbsolutePath', 'resolve', 'getParent') and \
                 len(args) == int(method == 'resolve'):
-            child = method == 'resolve'
+            if method == 'resolve':
+                relation = joined(args, resets=True) or 'derived'
+            elif method == 'getParent':
+                relation = 'parent'
         else:
             return
         expr = unwrap(field(expr, 'object'))
@@ -252,7 +256,7 @@ def factory_parameter(fn, shape, imports, hidden):
         name = field(p, 'name')
         if text(name) == text(expr):
             if (source := java_shape(p, name, imports, hidden)) in expected:
-                return child_path(fn, allocation, expr, args[1], i, source) if parent_path else Factory(i, source, child)
+                return child_path(fn, allocation, expr, args[1], i, source) if parent_path else Factory(i, source, relation)
             return
     # A single expression under a receiver field is independent of the
     # child name. Keep the result edge so an edit to the root invalidates
@@ -272,9 +276,9 @@ def factory_origin(uses, target, n, depth):
                                     spec.source == ('file',) and base.shape == ('path',)):
             uses.g.depend(uses.caller, target)
             if shape == ('file',):
-                return derived(base, 'file', 'directory' if spec.child else 'file')
-            if spec.child:
-                base = derived(base, 'stream', 'directory')
+                return derived(base, 'file', 'directory' if spec.relation else 'file', spec.relation)
+            if spec.relation:
+                base = derived(base, 'stream', 'directory', spec.relation)
             return base.project(shape)
     # The method still returns a handle. A factory with unknown semantics
     # does not authorize reusing the paths supplied to other calls.
@@ -300,7 +304,7 @@ def java_origin(uses, n, depth):
                 uses.g.depend(uses.caller, target)
                 parent = Origin(dict(symbol=target, declared=True), uses.shapes[target])
             if parent and parent.value and (parent.category == 'string' or handle(parent) == FILE):
-                return derived(parent, 'stream', 'directory').project(('stream', FILE))
+                return derived(parent, 'stream', 'directory', joined(args[1:])).project(('stream', FILE))
             return Origin({}, ('stream', FILE))
         elif len(args) in CONSTRUCTORS.get(name, ()):
             base = uses.operand(args[0], depth+1)
@@ -315,7 +319,8 @@ def java_origin(uses, n, depth):
         base = uses.operand(args[0], depth+1)
         if base and base.category in ('file', 'path'):
             return base.project(('stream', CHANNEL))
-    if not obj or args or method not in ('getChannel', 'toPath', 'toFile', 'getPath', 'getAbsolutePath', 'getAbsoluteFile'):
+    if not obj or args or method not in ('getChannel', 'toPath', 'toFile', 'getPath', 'getAbsolutePath',
+                                        'getAbsoluteFile', 'getParent', 'getParentFile'):
         return
     base = uses.operand(obj, depth+1)
     if not base or not base.value:
@@ -328,6 +333,9 @@ def java_origin(uses, n, depth):
         return derived(base, 'path', 'file')
     if handle(base) == FILE and method in ('getPath', 'getAbsolutePath', 'getAbsoluteFile'):
         return base.project(base.shape if method == 'getAbsoluteFile' else ('string',))
+    if handle(base) == FILE and method in ('getParent', 'getParentFile'):
+        shape = base.shape if method == 'getParentFile' else ('string',)
+        return derived(base, shape[0], 'directory', 'parent').project(shape)
     if method == 'toFile' and base and base.category in ('file', 'path'):
         return base.project(('stream', FILE))
 
@@ -357,6 +365,20 @@ WRITES = {
 DIRECTORIES = {**methods('isDirectory mkdir mkdirs', 0), 'list': (0, 1), 'listFiles': (0, 1)}
 
 
+def handle_operand(name, method, receiver, effect):
+    if name == FILE:
+        if method in DIRECTORIES:
+            action = 'entries' if method in ('list', 'listFiles') else 'ancestors' if method == 'mkdirs' else 'node'
+            return operand('directory', action)
+        if method == 'renameTo':
+            return operand('path', 'node', 'source' if receiver else 'destination')
+        return operand('file' if method in ('createNewFile', 'isFile') else 'path')
+    role = None
+    if method in ('transferTo', 'transferFrom'):
+        role = 'source' if effect == 'read' else 'destination'
+    return operand('file', 'node' if method in ('size', 'length') else 'contents', role)
+
+
 def java_effects(uses, n, obj, method, ref):
     if ref and ref.shape == ('map', 'access_order') and len(arguments(n)) == {'get': 1, 'getOrDefault': 2}.get(method):
         # A successful access moves the entry to the end of this exact
@@ -377,7 +399,8 @@ def java_effects(uses, n, obj, method, ref):
             if source:
                 kind = 'directory' if source.get('resourceKind') == 'directory' else domain
                 ref = value._replace(value=source, alternatives=())
-                uses.send(n, ref, effect, name+'.'+method, False, argument=arg, resource=kind)
+                uses.send(n, ref, effect, name+'.'+method, False, argument=arg, resource=kind,
+                          operand=handle_operand(name, method, arg == obj, effect))
 
     if name == FILE and len(args) in DIRECTORIES.get(method, ()):
         report(ref, obj, 'write' if method in ('mkdir', 'mkdirs') else 'read', 'directory')
@@ -444,7 +467,7 @@ def deferred_result(uses, n):
             ref = uses.operand(value)
             if ref and ref.value and STREAMS.get(handle(ref)) in ('input', 'reader'):
                 uses.send(value, ref, 'read', handle(ref)+'.<init>', False,
-                          argument=arguments(value)[0], resource='file')
+                          argument=arguments(value)[0], resource='file', operand=operand('file', 'contents'))
         message = 'Returned ' + name + ' may be used to ' + kind + ' after the method returns'
     else:
         return

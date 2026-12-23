@@ -638,13 +638,15 @@ class Scope:
         if returned:
             emit(self.g, at, self.caller, 'result', dict(invocation=cst_fingerprint(n)))
 
-    def observe(self, n, ref, kind, method, direct=False, argument=None, domain=None, previous=None):
+    def observe(self, n, ref, kind, method, direct=False, argument=None, domain=None, previous=None, operand=None):
         operation = dict(kind=kind, method=method, expression=text(n)[:360],
                          certainty='direct' if direct and not self.guarded else 'open')
         if argument:
             operation['argumentSite'] = self.unit.site(argument)
         if domain:
             operation['resourceKind'] = domain
+        if operand:
+            operation['operand'] = operand
         if previous:
             operation['previous'] = {**self.unit.site(previous), 'expression': text(previous)[:360]}
         for value in ref.values:

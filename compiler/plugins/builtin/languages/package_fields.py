@@ -465,7 +465,8 @@ class FieldUses:
                 return ref.project(('file',))
             return ref.project(ref.shape)
 
-    def send(self, n, ref, kind, method, direct, expression=None, argument=None, resource=None, previous=None):
+    def send(self, n, ref, kind, method, direct, expression=None, argument=None, resource=None, previous=None,
+             operand=None):
         expression = expression or n
         if not self.java and n.parent.type == 'go_statement':
             direct = False
@@ -478,6 +479,8 @@ class FieldUses:
             op['argumentSite'] = self.g.loc(self.file, argument.start_byte, argument.end_byte)
         if resource:
             op['resourceKind'] = resource
+        if operand:
+            op['operand'] = operand
         for value in ref.values:
             emit(self.g, at, self.caller, 'receiver', value, operation=op)
             if value.get('symbol'):

@@ -15,6 +15,7 @@ from package_go_readers import Locals, buffer_size, parts
 from package_go_state import package_target
 from package_go_walk import Walks
 from package_types import Origin, go_name, type_parameters
+from resource_operands import project
 from syntax import field, text
 
 
@@ -343,7 +344,6 @@ class FileSlots:
         if not result:
             return
         source, mode, substituted = result
-        domain = [value.get('resourceKind'), source.get('resourceKind')]
         if 'owner' in source:
             uses, call = ref.producer
             args = arguments(call)
@@ -352,11 +352,11 @@ class FileSlots:
             item = self.source(uses.operand(args[source['index']]), dependencies, depth+1)
             if not item:
                 return
-            source, incoming, substituted = item.value, item.flags, True
-            domain.append(source.get('resourceKind'))
-            mode = mode or incoming
-        if any(domain):
-            source = {**source, 'resourceKind': 'directory' if 'directory' in domain else 'file'}
+            # Apply the return's projection to this invocation's input
+            # before applying any additional projection in the caller.
+            source = project(item.value, source.get('resourceKind'), source.get('pathRelation'))
+            mode, substituted = mode or item.flags, True
+        source = project(source, value.get('resourceKind'), value.get('pathRelation'))
         return Source(source, mode, substituted)
 
     def independent_paths(self, g, independent):

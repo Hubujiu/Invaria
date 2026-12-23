@@ -178,5 +178,8 @@ class Walks:
                 # A unique visitor declaration identifies a conditional
                 # input. It does not add a call to the static call graph.
                 emit(g, site, uses.caller, 'invoke', dict(symbol=target, declared=True), expressionHash=fingerprint)
-                emit(g, site, uses.caller, 'argument', {**source, 'resourceKind': 'directory'},
+                # Walk invokes the visitor for the root as well as for
+                # descendants. A particular callback need not be a child.
+                emit(g, site, uses.caller, 'argument', {**source, 'resourceKind': 'directory',
+                                                       'pathRelation': 'derived'},
                      to=target, index=0, declared=True, expressionHash=fingerprint)

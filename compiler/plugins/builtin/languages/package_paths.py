@@ -2,6 +2,7 @@
 from package_flow import unwrap
 from package_go import arguments
 from package_types import GO_FILE, JAVA_FILES, Origin
+from resource_operands import joined, operand, project
 from syntax import field, text
 
 
@@ -58,14 +59,11 @@ def qualified_call(uses, obj, method):
         return module + '.' + method
 
 
-def derived(origin, category, domain=None):
+def derived(origin, category, domain=None, relation=None):
     if not origin:
         return
     def tag(value):
-        if not domain or value.get('literal'):
-            return value
-        kind = 'directory' if value.get('resourceKind') == 'directory' else domain
-        return {**value, 'resourceKind': kind}
+        return project(value, domain, relation)
 
     return Origin(tag(origin.value), (category,), alternatives=tuple(map(tag, origin.alternatives)))
 
@@ -97,11 +95,15 @@ def path_origin(uses, n, depth):
             return
         name = go_call(uses, n, obj, method)
     args = arguments(n)
-    if uses.java and obj and method in ('resolve', 'normalize', 'toAbsolutePath') and len(args) == int(method == 'resolve'):
+    relation = None
+    if uses.java and obj and method in ('resolve', 'normalize', 'toAbsolutePath', 'getParent') and \
+            len(args) == int(method == 'resolve'):
         base = uses.operand(obj, depth+1)
         if base and base.category in ('file', 'path'):
             if method == 'resolve':
-                return derived(base, 'path', 'directory')
+                return derived(base, 'path', 'directory', joined(args, resets=True))
+            if method == 'getParent':
+                return derived(base, 'path', 'directory', 'parent')
             return derived(base, base.category)
     if not args:
         return
@@ -114,31 +116,36 @@ def path_origin(uses, n, depth):
         if name == 'io/fs.Sub' and len(args) == 2:
             root = uses.operand(args[0], depth+1)
             if filesystem(root):
-                return derived(root, 'path', 'directory').project(('path', 'FS'))
+                return derived(root, 'path', 'directory', joined(args[1:])).project(('path', 'FS'))
             return
         if not name and obj and len(args) == 1 and method in ('Open', 'Sub'):
             root = uses.operand(obj, depth+1)
             if method == 'Open' and filesystem(root):
-                return derived(root, 'stream', 'directory').project(('stream', 'File'))
+                return derived(root, 'stream', 'directory', joined(args)).project(('stream', 'File'))
             if method == 'Sub' and filesystem(root) == 'SubFS':
-                return derived(root, 'path', 'directory').project(('path', 'FS'))
+                return derived(root, 'path', 'directory', joined(args)).project(('path', 'FS'))
             return
     if name in ('java.nio.file.Paths.get', 'java.nio.file.Path.of'):
         category, domain = 'path', 'directory' if len(args) > 1 else 'file'
+        relation = joined(args[1:])
     elif name in ('path/filepath.Join', 'path.Join'):
         category, domain = 'string', 'directory' if len(args) > 1 else None
+        relation = joined(args[1:])
     elif name in ('path/filepath.Dir', 'path.Dir') and len(args) == 1:
         category, domain = 'string', 'directory'
+        relation = 'parent'
     elif name in ('path/filepath.Clean', 'path/filepath.Abs', 'path.Clean') and len(args) == 1:
         category, domain = 'string', None
     elif name in ('os.Open', 'os.Create', 'os.OpenFile', 'os.CreateTemp', 'io/ioutil.TempFile') and \
             len(args) == (GO_PATHS.get(name) or GO_DIRS[name])[1]:
         category, domain = 'stream', 'directory' if name in GO_DIRS else 'file'
+        if domain == 'directory':
+            relation = 'child'  # A generated temporary file, not its parent.
     else:
         return
     base = uses.operand(args[0], depth+1)
     if base and base.category == 'string':
-        result = derived(base, category, domain)
+        result = derived(base, category, domain, relation)
         if uses.java:
             return result
         if category == 'stream':
@@ -146,7 +153,8 @@ def path_origin(uses, n, depth):
                 {'os.O_RDONLY'} if name == 'os.Open' else {'os.O_RDWR'}
             # Keep the path as it was evaluated at open time. Assigning the
             # returned handle to a mutable local does not rebind that path.
-            return result._replace(producer=(base, frozenset(flags) if flags else None))
+            path = base._replace(value=result.value) if relation else base
+            return result._replace(producer=(path, frozenset(flags) if flags else None))
         return result._replace(producer=base.producer)
 
 
@@ -189,12 +197,42 @@ def open_flags(uses, flags):
     return effects
 
 
+def nio_operand(method, role):
+    if method in ('list', 'newDirectoryStream'):
+        return operand('directory', 'entries')
+    if method in ('walk', 'find', 'walkFileTree'):
+        return operand('path', 'subtree')
+    if method in JAVA_DIRS:
+        return operand('directory', 'ancestors' if method == 'createDirectories' else 'node')
+    if method in ('exists', 'readAttributes', 'delete', 'deleteIfExists', 'move', 'size'):
+        return operand('path', 'node', role)
+    if method == 'copy':
+        return operand('path', 'contents', role)
+    return operand('file', 'node' if method in ('createFile', 'isRegularFile') else 'contents')
+
+
+def go_operand(name, role=None):
+    method = name.rpartition('.')[2]
+    if method in GO_LIST or method == 'Glob':
+        return operand('directory', 'entries')
+    if method in ('Walk', 'WalkDir', 'RemoveAll'):
+        return operand('path', 'subtree')
+    if method in ('Mkdir', 'MkdirAll', 'MkdirTemp', 'TempDir'):
+        return operand('directory', 'ancestors' if method == 'MkdirAll' else 'node')
+    if method in ('TempFile', 'CreateTemp'):
+        return operand('file')
+    if method in ('Stat', 'Lstat', 'Readlink', 'ReadLink', 'Remove', 'Rename', 'Chtimes', 'Chmod',
+                  'Chown', 'Open', 'OpenFile'):
+        return operand('path', 'node', role)
+    return operand('file', 'contents', role)
+
+
 def file_effects(uses, n, obj, method):
     name = qualified_call(uses, obj, method) if uses.java else go_call(uses, n, obj, method)
     args = arguments(n)
     emitted = False
 
-    def report(arg, kind, categories, domain=None, label=name, ref=None):
+    def report(arg, kind, categories, domain=None, label=name, ref=None, role=None, relation=None):
         nonlocal emitted
         ref = ref or uses.operand(arg)
         if not ref or ref.category not in categories:
@@ -203,7 +241,7 @@ def file_effects(uses, n, obj, method):
             # A branch can join a derived child path and a direct filename.
             # The root designation belongs to each value independently.
             for value in ref.values:
-                report(arg, kind, categories, domain, label, ref._replace(value=value, alternatives=()))
+                report(arg, kind, categories, domain, label, ref._replace(value=value, alternatives=()), role, relation)
             return
         if not uses.java and kind == 'write' and len(ref.shape) > 1 and ref.shape[1] in ('File', 'ReadDirFile'):
             return
@@ -220,7 +258,12 @@ def file_effects(uses, n, obj, method):
                 domain = None
         if ref.value.get('resourceKind') == 'directory':
             domain = 'directory'
-        operation = uses.send(n, ref, kind, label, False, argument=arg, resource=domain)
+        if relation:
+            # io/fs paths are relative to their virtual filesystem, not
+            # independent local paths. The handle stays the argument site.
+            ref = ref._replace(value=project(ref.value, 'directory', relation))
+        description = nio_operand(method, role) if uses.java else go_operand(label, role)
+        operation = uses.send(n, ref, kind, label, False, argument=arg, resource=domain, operand=description)
         if not uses.java:
             uses.go.files.consume(uses, n, arg, ref, operation)
         emitted = True
@@ -231,32 +274,38 @@ def file_effects(uses, n, obj, method):
         kind, minimum, maximum = JAVA_FILES.get(method) or JAVA_DIRS[method]
         if len(args) < minimum or maximum and len(args) > maximum:
             return
-        report(args[0], kind, ('file', 'path'), 'directory' if method in JAVA_DIRS else 'file')
-        if method in ('copy', 'move'):
-            report(args[1], 'write', ('file', 'path'), 'file')
+        pair = method in ('copy', 'move')
+        report(args[0], kind, ('file', 'path'), 'directory' if method in JAVA_DIRS else 'file',
+               role='source' if pair else None)
+        if pair:
+            report(args[1], 'write', ('file', 'path'), 'file', role='destination')
     elif name in GO_PATHS or name in GO_DIRS:
         kind, count = GO_PATHS.get(name) or GO_DIRS[name]
         if len(args) != count:
             return
+        temporary = name in ('os.MkdirTemp', 'os.CreateTemp', 'io/ioutil.TempDir', 'io/ioutil.TempFile')
         for effect in open_flags(uses, args[1]) if kind == 'flags' else (kind,):
-            report(args[0], effect, ('string',), 'directory' if name in GO_DIRS else 'file')
+            report(args[0], effect, ('string',), 'directory' if name in GO_DIRS else 'file',
+                   role='source' if name == 'os.Rename' else None, relation='child' if temporary else None)
         if name == 'os.Rename':
-            report(args[1], kind, ('string',), 'file')
+            report(args[1], kind, ('string',), 'file', role='destination')
     elif name in GO_FS:
         if len(args) == GO_FS[name] and filesystem(root := uses.operand(args[0])):
-            report(args[0], 'read', ('path',), 'directory', ref=root)
+            report(args[0], 'read', ('path',), 'directory', ref=root, relation=joined(args[1:2]))
     elif name in GO_STREAMS:
         count, *effects = GO_STREAMS[name]
         if len(args) == count:
             for arg, kind in zip(args, effects):
-                report(arg, kind, ('file', 'stream'))
+                role = ('source' if kind == 'read' else 'destination') if len(effects) > 1 else None
+                report(arg, kind, ('file', 'stream'), role=role)
     elif obj and not name:
         if method not in GO_FILE and method not in ('Open', 'ReadFile', 'Glob', 'ReadLink', 'Lstat'):
             return
         ref = uses.operand(obj)
         if filesystem(ref):
             if len(args) == 1 and (method == 'Open' or method in FS_METHODS.get(filesystem(ref), ())):
-                report(obj, 'read', ('path',), 'directory', 'io/fs.' + filesystem(ref) + '.' + method, ref)
+                report(obj, 'read', ('path',), 'directory', 'io/fs.' + filesystem(ref) + '.' + method,
+                       ref, relation=joined(args))
             return emitted
         if not ref or ref.category not in ('file', 'stream') or method not in GO_FILE:
             return
@@ -268,7 +317,10 @@ def file_effects(uses, n, obj, method):
             if method not in ('Stat', 'Read') and not (method == 'ReadDir' and ref.shape[1] == 'ReadDirFile'):
                 return
             label = 'io/fs.' + ref.shape[1] + '.' + method
-        report(obj, kind, ('file', 'stream'), 'directory' if method in GO_LIST else None, label, ref)
-        if method in ('WriteTo', 'ReadFrom'):
-            report(args[0], 'write' if method == 'WriteTo' else 'read', ('file', 'stream'), label=label)
+        pair = method in ('WriteTo', 'ReadFrom')
+        role = ('source' if kind == 'read' else 'destination') if pair else None
+        report(obj, kind, ('file', 'stream'), 'directory' if method in GO_LIST else None, label, ref, role)
+        if pair:
+            report(args[0], 'write' if method == 'WriteTo' else 'read', ('file', 'stream'), label=label,
+                   role='destination' if role == 'source' else 'source')
     return emitted
