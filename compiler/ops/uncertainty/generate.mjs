@@ -130,7 +130,11 @@ export const reviews = defineOp({
 // are selected only by trusted host configuration, never by command input.
 export async function prepareGeneration(args,{read,analysts,signal}) {
   signal?.throwIfAborted()
-  const batch = await read((store,root)=>selectBatch(args,store,root))
+  const batch = await read((store,root)=>{
+    const selected = selectBatch(args,store,root)
+    for (const job of selected.items) job.reviewVersion = store.reviewVersion(job.context.issue.id)
+    return selected
+  })
   const requests = batch.items.filter(x=>!x.error).map(x=>x.context)
   const responses = await analyzeBatch(requests,analysts,args.concurrency,signal)
   let index = 0
@@ -146,6 +150,11 @@ export const generate = defineOp({
     const {items:jobs,votes,...meta} = prepared
     const latest = current(store,meta,root)
     ensure(latest.snapshotSha===meta.snapshotSha,'SNAPSHOT_CHANGED','The analyzed snapshot changed')
+    // Unpublished opinions can change without a new generation or file.
+    // Check the entire selection under the writer before accepting any vote.
+    for (const {context,reviewVersion} of jobs)
+      ensure(store.reviewVersion(context.issue.id)===reviewVersion,'REVIEW_CHANGED',
+        'Another review finished for '+context.issue.id+'. Inspect bindings reviews before retrying.')
     const previousText = store.bindingsText()
     const original = businessContext(previousText)
     const rules = new Map(original.rules)

@@ -38,6 +38,14 @@ const extensions = `
   CREATE TABLE IF NOT EXISTS analysis_receipts(
     uncertainty_id TEXT PRIMARY KEY, variant TEXT NOT NULL, record TEXT NOT NULL
   ) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS analysis_receipt_versions(
+    uncertainty_id TEXT PRIMARY KEY, revision INTEGER NOT NULL
+  ) WITHOUT ROWID;
+  CREATE TRIGGER IF NOT EXISTS bump_receipt_version AFTER INSERT ON analysis_receipts
+    BEGIN
+      INSERT INTO analysis_receipt_versions VALUES(NEW.uncertainty_id,1)
+        ON CONFLICT(uncertainty_id) DO UPDATE SET revision=revision+1;
+    END;
   CREATE TABLE IF NOT EXISTS op_log(
     seq INTEGER PRIMARY KEY, command_id INTEGER NOT NULL, gen_id INTEGER NOT NULL,
     command TEXT NOT NULL, op_id TEXT NOT NULL, actor TEXT NOT NULL, input TEXT NOT NULL,
@@ -114,6 +122,12 @@ function handles(db, root) {
   const read = Object.freeze({
     profile:() => JSON.parse(sql('SELECT profile FROM analysis_state').get()?.profile ?? '{}'),
     bindingsText:() => exists('bindings_state') ? sql('SELECT content FROM bindings_state').get()?.content ?? null : null,
+    // v3 receipts before this extension start at revision zero. INSERT OR
+    // REPLACE increments even for an identical opinion or an A → B → A retry.
+    reviewVersion(id) {
+      if (!exists('analysis_receipt_versions')) return 0
+      return sql('SELECT revision FROM analysis_receipt_versions WHERE uncertainty_id=?').get(id)?.revision ?? 0
+    },
     reviewInputs() {
       if (!exists('analysis_receipts')) return new Map()
       return new Map(sql(`SELECT uncertainty_id,record->>'status' AS status,
