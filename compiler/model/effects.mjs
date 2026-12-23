@@ -44,11 +44,14 @@ function* operationCandidates(p,g,u,args) {
     const source = {...meta,bindingId:partial.business.id,actor:partial.provenance.actor}
     for (const e of partial.supplementalFacts.calls ?? []) {
       if (!matches(e.to)) continue
+      if (u.evidence.flow?.callback && !u.evidence.flow.targets.includes(e.to)) continue
       const dispatchRanges = u.evidence.dispatchWindows?.find(w=>w.target===e.to)?.ranges
+      if (u.evidence.dispatchWindows && !dispatchRanges) continue
       yield {...source,kind:'call',to:e.to,...(dispatchRanges && {dispatchRanges})}
     }
-    for (const e of partial.supplementalFacts.accesses ?? [])
-      if (matches(e.binding)) yield {...source,kind:e.kind,to:e.binding,...operand(e.binding)}
+    if (!u.evidence.dispatchWindows && !u.evidence.flow?.callback)
+      for (const e of partial.supplementalFacts.accesses ?? [])
+        if (matches(e.binding)) yield {...source,kind:e.kind,to:e.binding,...operand(e.binding)}
   }
   // A partial read must not become a possible write by borrowing the upper
   // bound from the original operation. Revisit only independent candidates.

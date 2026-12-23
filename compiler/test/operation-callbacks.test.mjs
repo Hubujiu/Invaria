@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {bus} from '../commands/index.mjs'
 import {WorkerPool} from '../plugins/worker.mjs'
+import {makeDecision,targets,revalidated} from '../core/overlay.mjs'
 import {fixture} from './helpers.mjs'
 
 const pool=new WorkerPool()
@@ -31,6 +32,38 @@ function example(code,check,extra={}) {
   })
 }
 const first=provider+'#first', second=provider+'#second'
+test('passing a value cannot approve an execution through a parallel escape or an older decision',example(`
+export function relay(){rows.forEach(save)}
+export function hold(){events.add(drop)}
+`,async({facts,ask,writes,sync})=>{
+  const rows=facts.uncertainties.filter(u=>u.subject.effectBound==='may-escape')
+  assert(rows.length>=2)
+  const rationale='An argument crosses this site.'
+  const symbols=targets(facts)
+  for (const u of rows) {
+    const request={id:u.id,rationale}, to=provider+'#save'
+    await assert.rejects(ask('uncertainty dismiss',request,'ai'),{code:'HUMAN_REQUIRED'})
+    await assert.rejects(ask('uncertainty resolve',{...request,to},'ai'),{code:'HUMAN_REQUIRED'})
+    for (const extra of [{to},{kind:'write',binding:first}])
+      await assert.rejects(ask('uncertainty resolve',{...request,...extra}),{code:'INVALID_RESOLUTION'})
+    const old=makeDecision(u,symbols,{calls:[{from:u.enclosing,to}]},
+      {actor:'human',status:'resolved',rationale})
+    assert.equal(revalidated(old,u,symbols,undefined,facts).status,'stale')
+  }
+  const [invoke]=callbacks(facts)
+  const bind=async(u,target)=>{
+    await sync({'invaria.bindings.json':{version:1,bindings:[{id:'claim',kind:'call',complete:false,
+      uncertaintyId:u.id,from:u.enclosing,target,evidence:[provider],rationale}]}})
+    await assert.rejects(ask('bindings preview'),{code:'INVALID_RESOLUTION'})
+    await assert.rejects(ask('bindings import'),{code:'INVALID_RESOLUTION'})
+  }
+  await bind(rows[0],provider+'#save')
+  await bind(invoke,provider+'#drop')
+  assert.deepEqual(await writes('hold'),[])
+  assert.deepEqual(await writes('relay','confirmed'),[])
+  assert.deepEqual(await writes('relay'),[first])
+}))
+
 test('native callback sites retain exact witnesses, distinct from collection reads, escapes and direct calls',example(`
 export function invoke(){ rows.map(save,drop); events.forEach(save); byName.forEach(save) }
 export function construct(){ return new Set([save]) }

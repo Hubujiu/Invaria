@@ -271,6 +271,9 @@ function issueDetail(u,compact=false) {
     if (u.resolution?.business && u.status==='stale')
       children.append(el('p','subtle','请先核对最新预览中的全部业务依据和目标，再使用预览返回的摘要重新批准。'),
         commandHint('invaria bindings import --review-digest "<reviewDigest>" --generation-id '+doc.generationId))
+    else if (action==='resolve' && (u.subject.effectBound==='may-escape' || u.evidence.dispatchBlocked ||
+      u.evidence.dispatchWindows || u.evidence.flow?.callback && !u.evidence.flow.targets.length))
+      children.append(el('p','subtle','这里只能复核传递或触发条件。请在有独立执行依据的位置核对完整调用及读写。'))
     else children.append(commandHint('invaria uncertainty '+action+' '+u.id+(action==='resolve'?' --to "<symbol-id>"':'')+' --generation-id '+doc.generationId+' --rationale "<理由>"'))
     children.append(commandHint('invaria_uncertainty_inspect('+JSON.stringify({id:u.id})+')'))
   }

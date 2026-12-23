@@ -54,7 +54,7 @@ export function reconcile(context,votes,u,facts,symbols,business) {
   // A business-method candidate is still useful for a potential write,
   // but it cannot explain away the write effect (as in manual P0 rules).
   const matchesEffect = compatible && (effect==='unknown-effect' || effect==='may-'+a.effect)
-  if (!acceptsRelation(u,a.effect)) return {...votes,status:'abstained'}
+  if (!acceptsRelation(u,a.effect,targets)) return {...votes,status:'abstained'}
   // Include the supplied definitions even if both readers missed one in
   // their citations. A changed guard or implementation must expire the rule.
   let evidence = unique([...a.evidence,...b.evidence,...context.sources.map(s=>s.symbol ?? s.file)])

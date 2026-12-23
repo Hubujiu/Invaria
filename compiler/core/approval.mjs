@@ -19,7 +19,7 @@ export function needsHuman(u,status,business,receipt,extra) {
   if (u.localReview || u.evidence.dispatchBlocked || u.evidence.dispatchWindows || u.evidence.dispatchInvalidated || u.subject.propertyOperation ||
       flow?.consumption || flow?.callback ||
       u.evidence.inputGaps || flow?.inputGaps || flow?.unboundInputs || flow?.parameter && flow.targets.length>1) return true
-  if (u.subject.effectBound==='may-write' || flow?.effects?.some(e=>e.kind==='write') ||
+  if (['may-write','may-escape'].includes(u.subject.effectBound) || flow?.effects?.some(e=>e.kind==='write') ||
       extra.accesses?.some(a=>a.kind==='write')) return true
   if (flow?.role==='receiver' && (u.subject.kind==='access' || flow.parameter && flow.effects?.length)) return true
   // An existing independent opinion cannot be converted to a direct AI
@@ -68,11 +68,14 @@ function coversInputs(u,extra) {
 
 // A partial method suggestion can help explain a receiver. A separate
 // update operand and its write-back already own distinct questions.
-export function acceptsRelation(u,kind) {
+export function acceptsRelation(u,kind,targets=[]) {
   // A delivery can be suspended before its first observable operation.
   // Neither an access nor a whole callback can represent an empty prefix.
-  if (u.evidence.dispatchBlocked) return false
-  if (u.evidence.flow?.callback) return kind==='call'
+  if (u.evidence.dispatchBlocked || u.subject.effectBound==='may-escape') return false
+  const {dispatchWindows,flow} = u.evidence
+  if (dispatchWindows && !targets.every(id=>dispatchWindows.some(w=>w.target===id))) return false
+  if (flow?.callback && !targets.every(id=>flow.targets.includes(id))) return false
+  if (dispatchWindows || flow?.callback) return kind==='call'
   const {effectBound} = u.subject
   const update = u.evidence.update || u.evidence.implicit==='previous-value'
   if (kind==='call') return !update
@@ -87,14 +90,14 @@ export function accountsForOperation(u,status,extra,symbols) {
   if (u.localReview?.missing && ['resolved','dismissed'].includes(status)) return false
   // The operand read and the write-back have independent review sites.
   // Even a partial declaration must not make its sibling appear covered.
-  if (extra.calls?.length && !acceptsRelation(u,'call') ||
+  if (extra.calls?.length && !acceptsRelation(u,'call',extra.calls.map(c=>c.to)) ||
       extra.accesses?.some(a=>!acceptsRelation(u,a.kind))) return false
   if (extra.calls?.some(c=>u.evidence.dispatchInvalidated?.includes(c.to))) return false
   if (status==='resolved' && !coversInputs(u,extra)) return false
   if (extra.calls?.some(c=>!executionMatches(symbols.get(c.to),u.evidence.flow))) return false
   // A whole-function edge would confirm *all* of the branches, including
   // independent shutdown operations. The active graph has no guarded calls.
-  if (status==='resolved' && extra.calls?.some(c=>u.evidence.dispatchWindows?.some(w=>w.target===c.to))) return false
+  if (status==='resolved' && u.evidence.dispatchWindows && extra.calls?.length) return false
   const {flow} = u.evidence
   if (status!=='resolved' || u.subject.kind!=='access' || flow?.role!=='receiver') return true
   const effect = u.subject.effectBound
@@ -122,9 +125,10 @@ export function accountsForOperation(u,status,extra,symbols) {
 export function checkCompletion(u,status,extra,symbols) {
   ensure(accountsForOperation(u,status,extra,symbols),'INVALID_RESOLUTION',
     u.id+(u.localReview?.missing ? ': required local review files are missing from this snapshot' :
+      u.subject.effectBound==='may-escape' ? ': a value escape cannot establish an invocation or access' :
       u.evidence.dispatchBlocked ? ': this dispatch has no executable window before the wait' :
       u.evidence.dispatchInvalidated ? ': the original dispatch evidence no longer applies' :
-      u.evidence.dispatchWindows ? ': a conditional dispatch cannot confirm the entire target, leave it partial' :
+      u.evidence.dispatchWindows ? ': only partial calls with an observed dispatch window are supported' :
       u.evidence.flow?.pathReview ? ': another operation uses the same path with a different or unverified type, leave it partial' :
       u.evidence.flow?.callback ? ': include only the callable inputs of this argument, or leave the binding partial' :
       u.evidence.flow?.unboundInputs ? ': the supplied inputs cannot be separated, leave the binding partial' :

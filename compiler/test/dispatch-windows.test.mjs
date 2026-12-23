@@ -77,6 +77,12 @@ test('a window constrains local uncertainties and partial calls without certifyi
   const extra = {calls:[{from:id('start'),to:id('receive')}]}
   assert.equal(needsHuman(u,'resolved',null,null,extra),true)
   assert.throws(()=>checkCompletion(u,'resolved',extra,source),{code:'INVALID_RESOLUTION'})
+  checkCompletion(u,'partial',extra,source)
+  for (const status of ['resolved','partial']) {
+    for (const other of [{calls:[{from:id('start'),to:id('apply')}]},
+      {accesses:[{from:id('start'),binding:id('left'),kind:'write'}]}])
+      assert.throws(()=>checkCompletion(u,status,other,source),{code:'INVALID_RESOLUTION'})
+  }
   u.status='partial'
   u.resolution = {business:{id:'dispatch'},provenance:{actor:'human'},supplementalFacts:extra}
   const alt = {...u,site:site(2,6),enclosing:id('receive'),status:'pending',id:'unc_2222222222222222',
