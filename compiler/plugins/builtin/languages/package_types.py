@@ -9,19 +9,21 @@ class Origin(NamedTuple):
     direct: bool = False
     copied: bool = False
     alternatives: tuple = ()
+    producer: tuple | None = None
 
     @property
     def values(self):
         return (self.value, *self.alternatives)
 
     def project(self, shape):
-        return Origin(self.value, shape, alternatives=self.alternatives)
+        return Origin(self.value, shape, alternatives=self.alternatives, producer=self.producer)
 
     def merge(self, other):
         if not other or self.shape != other.shape:
-            return self
+            return self._replace(producer=None) if self.producer else self
         added = tuple(value for value in other.values if value not in self.values)
-        return self._replace(direct=False, alternatives=self.alternatives + added)
+        producer = self.producer if self.producer == other.producer and self.value == other.value else None
+        return self._replace(direct=False, alternatives=self.alternatives + added, producer=producer)
 
     @property
     def category(self):

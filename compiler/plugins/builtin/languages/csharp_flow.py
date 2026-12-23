@@ -76,6 +76,7 @@ def possibly_rebound(body):
     A namesake in a nested function can only prevent context refinement.
     Receiver mutations like data[i] = v keep the array binding itself.
     """
+    linear = body.type == 'block' and not any(c.type == 'labeled_statement' for c in body.named_children)
     for n in walk(body):
         if n.type == 'assignment_expression':
             target = clean(field(n, 'left'))
@@ -87,9 +88,14 @@ def possibly_rebound(body):
         else:
             continue
         if target and target.type == 'identifier':
-            yield last_name(target)
+            # A plain, unconditional local assignment replaces one handle
+            # without changing copies made earlier. All other writes may
+            # invalidate the lexical order used to recover a creator.
+            simple = linear and n.type == 'assignment_expression' and text(field(n, 'operator')) == '=' and \
+                n.parent.type == 'expression_statement' and n.parent.parent == body
+            yield last_name(target), simple
         elif target and target.type == 'tuple_expression':
-            yield from (last_name(c) for c in walk(target) if c.type == 'identifier')
+            yield from ((last_name(c), False) for c in walk(target) if c.type == 'identifier')
 
 
 def arms(directive):
@@ -228,10 +234,16 @@ class Scope:
 
     def add_parameters(self):
         params = parameters(self.fn)
-        changed = set(possibly_rebound(self.body)) if params else set()
+        changed, self.unstable = set(), set()
+        for name, simple in possibly_rebound(self.body):
+            changed.add(name)
+            if not simple:
+                self.unstable.add(name)
         for i, p in enumerate(params):
             shape = self.ctx.shape(field(p, 'type'), self.hidden)
             name, flags = arg_name(p), modifiers(p)
+            if flags & {'out', 'ref', 'in'}:
+                self.unstable.add(name)
             value = {} if 'out' in flags else dict(owner=self.caller, index=i)
             if value and name not in changed and not flags & {'ref', 'in'} and not initializer(p):
                 value['stable'] = True
@@ -363,12 +375,16 @@ class Scope:
         if n.type == 'conditional_expression':
             yes = self.operand(field(n, 'consequence'), depth+1)
             no = self.operand(field(n, 'alternative'), depth+1)
-            if yes.shape == no.shape and yes.category in CONTAINERS | {'callback', 'file', 'string'} and yes.value and no.value:
+            if yes.shape == no.shape and yes.value and no.value and (
+                    yes.category in CONTAINERS | {'callback', 'file', 'string', 'enumerable', 'iterator'} or
+                    yes.value.get('result') and yes.value == no.value):
                 return yes.merge(no)
             return UNBOUND
         if n.type in NAMES:
             if n.type == 'identifier' and (row := self.lookup(last_name(n), n)):
                 ref = row.ref
+                if ref.producer and (ref.producer[0] != self.caller or last_name(n) in self.unstable):
+                    return ref._replace(producer=None)
                 if ref.direct and (row.block.start_byte < self.body.start_byte or
                         row.offset < self.barrier and ref.value.get('symbol') not in self.index.fixed):
                     return ref.project(ref.shape)
@@ -415,7 +431,8 @@ class Scope:
                     return path
                 m, _ = self.destination(fn, args, depth+1)
                 if m and m.symbol:
-                    return Origin(dict(result=m.symbol), m.shape)
+                    producer = (self.caller, n) if m.static and not self.guarded else None
+                    return Origin(dict(result=m.symbol), m.shape, producer=producer)
                 # Obtaining an enumerator does not yet run the iterator.
                 if obj and method in ('GetEnumerator', 'GetAsyncEnumerator') and not args:
                     source = self.operand(obj, depth+1)
@@ -428,6 +445,8 @@ class Scope:
             name, init = field(n, 'name'), initializer(n)
             if not name:
                 return
+            if first(n.parent, 'ref_type'):
+                self.unstable.add(last_name(name))
             shape = self.ctx.shape(field(n.parent, 'type'), self.hidden)
             ref = self.operand(init)
             if first(n.parent, 'implicit_type'):
@@ -479,7 +498,8 @@ class Scope:
             if block == old.block or block == self.body:
                 block = n.parent
             self.locals[name].append(Binding(block, n.end_byte, new))
-            merged = old.ref.merge(new) if old.ref.value and new.value else old.ref if old.ref.value else new
+            merged = old.ref.merge(new) if old.ref.value and new.value else \
+                (old.ref if old.ref.value else new)._replace(producer=None)
             self.locals[name].append(Binding(old.block, block.end_byte, merged.project(shape)))
         else:
             self.locals[name].append(Binding(old.block, n.end_byte, new))
@@ -519,11 +539,16 @@ class Scope:
                     self.g.depend(self.caller, value['symbol'])
 
     def consume(self, n, ref, asynchronous):
+        extra = {}
+        if ref.producer and ref.value.get('result') and not ref.alternatives and not self.guarded:
+            caller, origin = ref.producer
+            if caller == self.caller and not any(self.operand(argument(a)).category == 'dynamic' for a in arguments(origin)):
+                extra['producerSite'] = self.call_site(origin)
         for value in ref.values:
             if value.get('resourceKind') or not (value.keys() & {'result', 'owner', 'registry'}):
                 continue
             emit(self.g, self.call_site(n), self.caller, 'invoke', value, channel='iterator',
-                 key='async' if asynchronous else 'sync', expression=text(n)[:360])
+                 key='async' if asynchronous else 'sync', expression=text(n)[:360], **extra)
 
     def array_operation(self, n, method, args, values):
         names = ARRAY_SIGNATURES.get((method, len(args)))
