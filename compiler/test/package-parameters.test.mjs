@@ -99,7 +99,10 @@ for (const [ext,program,body,alias,sibling] of [
       assert.deepEqual((await run('sync')).stale,[])
       put({[file(ext)]:source(sibling)})
       assert((await run('sync')).stale.includes(issue.id))
-      assert.deepEqual(await writes('left'),['red'])
+      // Both callers supply fill. Go can exclude the else call for the
+      // true argument, while Java keeps both invocations conservative.
+      assert.deepEqual(await writes('left'),ext==='go' ? [] : ['red'])
+      assert.deepEqual(await writes('right'),['red'])
       put({[file(ext)]:source(alias)})
       await run('sync')
       assert.deepEqual(await writes('left'),union)
