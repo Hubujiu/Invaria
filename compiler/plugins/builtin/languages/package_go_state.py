@@ -102,6 +102,8 @@ class PackageState:
         if operator == '&':
             uses.g.ref(at, uses.caller, symbol, 'unknown', '&')
         else:
+            if operator and operator != '=':
+                at = dict(at, previous=at)
             uses.g.ref(at, uses.caller, symbol, 'write' if operator else 'read', operator or '.')
 
     def indexed(self, uses, n, ref, operation, op):

@@ -416,12 +416,15 @@ class FieldUses:
                 return ref.project(('file',))
             return ref.project(ref.shape)
 
-    def send(self, n, ref, kind, method, direct, expression=None, argument=None, resource=None):
+    def send(self, n, ref, kind, method, direct, expression=None, argument=None, resource=None, previous=None):
         expression = expression or n
         if not self.java and n.parent.type == 'go_statement':
             direct = False
         at = self.g.loc(self.file, n.start_byte, expression.end_byte)
         op = dict(kind=kind, method=method, certainty='direct' if direct else 'open', expression=text(expression)[:360])
+        if previous:
+            op['previous'] = dict(self.g.loc(self.file, n.start_byte, previous.end_byte),
+                                  expression=text(previous)[:360])
         if argument:
             op['argumentSite'] = self.g.loc(self.file, argument.start_byte, argument.end_byte)
         if resource:
@@ -532,7 +535,8 @@ class FieldUses:
                 if operator == '=' and parent.parent.type == 'expression_statement' and \
                         parent.parent.parent.type == 'constructor_body':
                     return
-            op = self.send(n, ref, 'write', ('[]' if indexed else '') + operator, direct, parent)
+            op = self.send(n, ref, 'write', ('[]' if indexed else '') + operator, direct, parent,
+                           previous=expression if operator != '=' else None)
             if map_alias:
                 self.go.state.indexed(self, n, ref, parent, op)
             return

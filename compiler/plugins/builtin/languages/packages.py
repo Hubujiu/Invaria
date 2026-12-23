@@ -515,6 +515,10 @@ def inspect(g, file, scope, container, imports, wildcards, definitions, arities,
                     and field(container_node,'left') == operand \
                     or container_node.type in ('inc_statement','dec_statement','update_expression'):
                 effect = 'write'
+                if container_node.type in ('inc_statement','dec_statement','update_expression') or \
+                        container_node.type in ('assignment_statement','assignment_expression') and \
+                        text(field(container_node,'operator')) not in ('', '='):
+                    at = dict(at, previous=at)
             elif container_node.type in ('unary_expression','address_of_expression'):
                 effect = 'unknown'
             else:
