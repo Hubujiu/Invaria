@@ -1,4 +1,5 @@
 import {calls, declarations} from './lift.mjs'
+import {importedWrites} from './python-import-writes.mjs'
 
 // A connection can use a caller-supplied factory. A known database string
 // alone cannot establish what that object's execute() does.
@@ -15,14 +16,14 @@ function accepts(call, parameters, keywords=[]) {
 
 function standardFactory(arg,name) {
   if (arg===undefined) return true
-  if (arg.module!=='sqlite3' || arg.targetFile || arg.dynamic) return false
+  if (arg.module!=='sqlite3' || arg.targetFile || arg.dynamic || arg.beforeBinding || arg.awaitedReceiver) return false
   return arg.imported===name && !arg.chain.length ||
     arg.imported==='sqlite3' && arg.chain.length===1 && arg.chain[0].name===name && !arg.chain[0].args
 }
 
 function standardCall(a) {
   const [connect,second] = a.chain
-  if (a.imported!==(connect.rootCall ? 'connect' : 'sqlite3') ||
+  if (a.beforeBinding || a.awaitedReceiver || a.imported!==(connect.rootCall ? 'connect' : 'sqlite3') ||
     !accepts(connect,positional,['autocommit']) || !connect.args.length && !connect.kwargs?.database ||
     !standardFactory(factory(connect),'Connection')) return false
   if (second?.name==='cursor' && (!accepts(second,['factory']) ||
@@ -36,10 +37,30 @@ function standardCall(a) {
 }
 
 function index(anchors) {
-  const writes = new Map()
-  for (const d of anchors) for (const key of d.mutates ?? []) {
+  const writes = new Map(), aliases = new Map()
+  function add(key,d) {
     if (!writes.has(key)) writes.set(key,new Set())
     writes.get(key).add(d)
+  }
+  // A different importer may use an exported copy of the module or
+  // class. Keep the exact member and both declarations in the cache key.
+  for (const d of anchors) {
+    const value = d.value
+    if (!d.moduleBinding || value?.module!=='sqlite3' || value.targetFile ||
+        value.chain.some(step=>step.args)) continue
+    const path = value.chain.map(step=>step.name)
+    if (value.imported!=='sqlite3') path.unshift(value.imported)
+    aliases.set(d.symbolId,{path,d})
+  }
+  for (const {key,sites} of importedWrites(anchors)) {
+    const dot = key.indexOf('.',key.indexOf('#')+1)
+    const alias = dot>=0 && aliases.get(key.slice(0,dot))
+    if (alias) {
+      const member = 'import:sqlite3#'+[...alias.path,key.slice(dot+1)].join('.')
+      add(member,alias.d)
+      for (const d of sites) add(member,d)
+    }
+    for (const d of sites) if (!aliases.has(key) || !d.memberMutations?.some(([root])=>root===key)) add(key,d)
   }
   return writes
 }

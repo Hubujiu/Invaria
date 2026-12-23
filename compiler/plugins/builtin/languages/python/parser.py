@@ -7,6 +7,7 @@ from .lib.facts_python import Scope, Source, module_index, dotted, FUNCTIONS
 from .lib.bindings import implementations, member_change, origin, standard
 from .lib.value_flow import Transfers
 from .lib.providers import Providers
+from .lib.import_writes import ImportWrites, mutation_evidence
 from .lib import branches, class_suite, descriptors, iterators, paths
 from .lib.locations import Location, Protocol, collection, locations, operations, effects, replacements
 
@@ -122,6 +123,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
     module_aliases = {}
     instance_methods = {}
     providers = Providers()
+    import_writes = ImportWrites(file)
     out['syntax'] = dict(scopes=scopes, dependencies={})
     transfers = []
 
@@ -212,6 +214,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             self.none_defaults = set()
             self.parameter_defaults = {}
             self.bindings, self.initializers, self.defs = {}, {}, {}
+            self.import_sites = {}
             self.dict_sources = {}
             self.receiver_names = {}
             self.member_aliases, self.member_writes = {}, set()
@@ -262,6 +265,9 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                     sources[stmt.target.id] -= 1
             occurrences = {}
             for n in node.body:
+                if isinstance(n,(ast.Import,ast.ImportFrom)):
+                    for alias in n.names:
+                        self.import_sites[alias.asname or alias.name.partition('.')[0]] = n
                 if isinstance(n, (*FUNCTIONS,ast.ClassDef)):
                     occurrences[n.name] = occurrences.get(n.name, 0) + 1
                     exposed = not parent and not n.name.startswith('_')
@@ -374,7 +380,14 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             if depth > 14:
                 return dict(root='?',chain=[],dynamic=True)
             if isinstance(n,ast.Name):
-                return self.resolve(n.id,depth)
+                value = self.resolve(n.id,depth)
+                # A direct local assignment or import cannot supply an
+                # earlier read. A closure may run after the outer binding.
+                initial = self.initializers.get(n.id) or self.import_sites.get(n.id)
+                if (initial and hasattr(n,'lineno') and
+                        (initial.lineno,initial.col_offset)>=(n.lineno,n.col_offset)):
+                    value['beforeBinding'] = True
+                return value
             if isinstance(n,ast.BinOp) and isinstance(n.op,ast.Mult):
                 value = self.shape(n.left,depth+1)
                 value['chain'].append(dict(name='*',args=[self.argument(n.right,depth+1)]))
@@ -402,7 +415,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                     chain[-1]['repeatedKeywords'] = True
                 return value
             if isinstance(n,ast.Await):
-                return self.shape(n.value,depth+1)
+                return {**self.shape(n.value,depth+1),'awaitedReceiver':True}
             return dict(root=src.expr(n)[:160],chain=[],dynamic=True)
 
         def receiver_returns(self,n):
@@ -564,6 +577,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                          **({'initializedAttribute':initialized} if initialized else {}),
                          **({'receiverReturns':paths} if paths else {}))
             for decorator in n.decorator_list:
+                import_writes.patch(self,decorator)
                 if standard(self,decorator) not in ('builtins.staticmethod','builtins.classmethod','builtins.property'):
                     problem(decorator,self.caller,'framework-lifecycle','Decorator can replace this declaration')
             # A default is evaluated in the defining scope. Preserve only
@@ -581,6 +595,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             iterators.defer(child,decl,declare,dependencies,self.contexts.get(n.name))
             for stmt in n.body:
                 child.visit(stmt)
+            import_writes.function(self,n,child,row)
             if child.member_writes:
                 row['memberWrites'] = sorted(child.member_writes)
                 # Aliases, setattr and dictionary stores can replace a method
@@ -706,6 +721,9 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 return scope,node.value
             if isinstance(node,ast.Call) and len(node.args)==1 and not node.keywords and scope.builtin_call(node,('vars',)):
                 return scope,node.args[0]
+            if (isinstance(node,ast.Call) and not node.args and not node.keywords and
+                    scope.builtin_call(node,('globals',) if scope.parent else ('globals','locals','vars'))):
+                return scope,node
 
         def member_paths(self,node,depth=0):
             """Bounded attribute suffixes for review only. No receiver or call is inferred."""
@@ -760,6 +778,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 return scope,ast.Attribute(value=base,attr=name,ctx=getattr(node,'ctx',ast.Load()))
             scope, path = mutation_path(target)
             ref = scope.shape(path)
+            writes.extend(import_writes.member(scope,path,ref))
             if ref.get('receiverBindings'):
                 writes.append(ref['receiverBindings'][-1])
             if ref.get('aliasTarget'):
@@ -811,11 +830,12 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
         def attribute_mutator(self,n):
             return self.builtin_call(n,('setattr','delattr'))
 
-        def mutation(self,n,writes):
+        def mutation(self,n,writes,**metadata):
             # Imported framework inputs include declaration anchors only.
             # This metadata is neither a new symbol nor a review location.
-            if writes:
-                anchor(n,'decl',self.caller,name='<attribute-write>',mutates=writes,mutationOnly=True)
+            if writes or metadata:
+                anchor(n,'decl',self.caller,name='<attribute-write>',mutationOnly=True,
+                       **mutation_evidence(writes),**metadata)
 
         def visit_Delete(self,n):
             if isinstance(n,ast.AugAssign):
@@ -869,13 +889,14 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                         binding['declaredType'] = self.shape(n.annotation)
                 anchor(n,'decl',self.caller,name=name,symbolId=file+'#'+name,
                        value=self.argument(value,0),expression=src.expr(n)[:360],
-                       **binding,**({'mutates':writes} if writes else {}))
+                       **binding,**mutation_evidence(writes))
             self.generic_visit(n)
 
         visit_AnnAssign = visit_Assign
 
         def visit_With(self,n):
             for item in n.items:
+                import_writes.patch(self,item.context_expr)
                 iterators.enter(self.flow,item.context_expr,isinstance(n,ast.AsyncWith))
                 if isinstance(item.optional_vars,ast.Name):
                     self.context_bindings.add(item.optional_vars.id)
@@ -1016,6 +1037,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             return ()
 
         def visit_Return(self,n):
+            if isinstance(n.value,(ast.Name,ast.Attribute)):
+                import_writes.returns[self.caller].append((self,n.value))
             self.flow.result(n)
             self.generic_visit(n)
 
@@ -1024,6 +1047,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             self.flow.call(n)
             iterators.call(self.flow,n)
             data = self.shape(n)
+            import_writes.call(self,n,data)
             if (data.get('kind')=='type' and data.get('target') and len(data['chain'])==1
                     and data['chain'][0].get('rootCall')):
                 providers.constructors.append((self,n,data['target'],transfers[start:]))
@@ -1204,7 +1228,10 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
                 self.dict_write(n,source,[self.attribute_key(n.slice)])
             elif data.get('module') and not data.get('targetFile'):
                 target = ast.Attribute(value=n.value,attr=self.attribute_key(n.slice),ctx=n.ctx)
-                self.mutation(n,self.attribute_writes(target))
+                writes = self.attribute_writes(target)
+                if target.attr!='*' and standard(self,n.value)=='sys.modules':
+                    writes.append('import:'+target.attr+'#*')
+                self.mutation(n,writes)
 
         def instance_method(self,receiver,method):
             owner = self.flow.uses.receiver(receiver)
@@ -1329,6 +1356,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
 
     visitor = Inspect(tree,module)
     visitor.visit(tree)
+    import_writes.finish()
     providers.finish(dependencies,transfers)
     # A module consisting exclusively of star imports can supply possible
     # declaration sources. Keep each ambiguous import and never put a name

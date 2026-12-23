@@ -8,7 +8,7 @@ function client(id, language, module, constructor, terminals, inspect) {
       if (a.module !== module || a.targetFile) continue
       const [first,...chain] = a.chain
       if (first.name !== constructor || check && !check(a,out)) continue
-      const database = literal(first.args?.[0])
+      const database = literal(first.args?.[0] ?? first.kwargs?.database)
       const verb = method(a)
       const prepared = chain.length===2 && chain[0].name==='prepare'
       const bound = module==='node:sqlite' ?

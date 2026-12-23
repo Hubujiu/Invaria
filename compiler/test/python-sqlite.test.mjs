@@ -191,3 +191,119 @@ def choose(path): sql.connect(path).execute('DELETE FROM ledger')
     assert.deepEqual(ambiguous.uses,[])
     assert.equal(ambiguous.factsSha,(await scan(true)).factsSha)
   }))
+
+test('only an earlier local binding supplies a receiver or factory, while a closure may use a later import',
+  ()=>inspect(`def later_global(): sql.connect(database='unit.db').execute('SELECT * FROM ledger')
+import sqlite3 as sql
+def same_line():
+    db = sql.connect('unit.db'); db.execute('DELETE FROM ledger')
+def late_local():
+    db.execute('DELETE FROM ledger'); db = sql.connect('unit.db')
+def late_alias():
+    db = build('unit.db')
+    build = sql.connect
+    db.execute('DELETE FROM ledger')
+def late_import():
+    sql.connect('unit.db').execute('DELETE FROM ledger')
+    import sqlite3 as sql
+def late_factory():
+    sql.connect('unit.db',factory=F).execute('DELETE FROM ledger')
+    F = sql.Connection
+def late_cursor():
+    sql.connect('unit.db').cursor(factory=F).execute('DELETE FROM ledger')
+    F = sql.Cursor
+async def await_connection():
+    db = await sql.connect('unit.db')
+    db.execute('DELETE FROM ledger')
+async def await_cursor():
+    (await sql.connect('unit.db').cursor()).execute('DELETE FROM ledger')
+async def await_result():
+    await sql.connect('unit.db').execute('DELETE FROM ledger')
+`,({uses,issues})=>{
+    assert.deepEqual(uses,[[id('later_global'),'read'],[id('same_line'),'write'],[id('await_result'),'write']])
+    const open = issues.filter(u=>u.reason.expression.includes('DELETE FROM ledger'))
+    assert.deepEqual(open.map(u=>u.enclosing),['late_local','late_alias','late_import','late_factory','late_cursor',
+      'await_connection','await_cursor'].map(id))
+    assert(open.every(u=>u.kind==='unbound-client'))
+  }))
+
+const setup = `import sqlite3 as sql
+from unittest.mock import patch
+import sys
+def fake(*args,**kwargs): return None
+def change(api): api.connect = fake
+def relay(api): change(api)
+def alter(*,api=sql): setattr(api,'connect',fake)
+def expose(): return sql
+F = sql.Connection
+`
+const execute = "sql.connect(database='unit.db',factory=F).execute('DELETE FROM ledger')"
+const save = 'def save(): '+execute+'\n'
+const withChange = statement=>setup+(statement.startsWith('with ') ?
+  'def save():\n    '+statement+':\n        '+execute+'\n' : statement+'\n'+save)
+test('a helper, module namespace or activated patch can withdraw a standard import, including through aliases',
+  ()=>inspect(setup+save,async({uses,factsSha},{scan,put})=>{
+    assert.deepEqual(uses,[[id('save'),'write']])
+    for (const statement of [
+      'change(sql)', 'relay(sql)', 'change(*[sql])', 'alter()', 'alter(api=sql)', 'expose().connect=fake',
+      "globals()['sql']=fake", "globals().update(F=fake)", "sys.modules['sqlite3'].connect=fake",
+      "sys.modules['sqlite3'].Connection.execute=fake", "patch.object(sql,'connect',fake).start()",
+      "with patch('sqlite3.connect',fake)", 'with patch.multiple(sql,connect=fake)',
+      "with patch.object(sql,'connect',fake)"
+    ]) {
+      put({[file]:withChange(statement)})
+      const before = await scan()
+      assert.deepEqual(before.uses,[],statement)
+      assert(before.issues.some(u=>u.enclosing===id('save') && u.providerWrites?.includes(file)),statement)
+      assert.equal(before.factsSha,(await scan(true)).factsSha)
+    }
+    for (const statement of [
+      'alter(api=fake)', 'change(fake)', "patch('sqlite3.connect',fake)", "globals()['other']=fake",
+      "sys.modules['other'].connect=fake", "with patch.object(sql,'unrelated',fake)",
+      'def patch(*args): return None\nwith patch("sqlite3.connect",fake): pass'
+    ]) {
+      put({[file]:withChange(statement)})
+      assert.deepEqual((await scan()).uses,uses,statement)
+    }
+    put({[file]:setup+save})
+    assert.equal((await scan()).factsSha,factsSha)
+  }))
+
+test('imported mutation helpers depend on the exact module and parameter, with stale review after a round trip',
+  ()=>inspect(setup+'alias = sql\n'+save,async({uses,factsSha},{put,scan,ask})=>{
+    const helper = 'src/changes.py', source = 'src/apply.py', other = 'src/unrelated.py'
+    const apply = `from client import alias, fake
+from changes import replace as patch
+patch(fake, target=alias)
+`
+    const replace = attr=>'def replace(first,*,target): target.'+attr+' = first\n'
+    put({[other]:replace('connect'),[source]:apply,[helper]:replace('noop')})
+    assert.deepEqual((await scan()).uses,uses)
+    put({[helper]:replace('connect')})
+    const patched = await scan()
+    assert.deepEqual(patched.uses,[])
+    const u = patched.issues.find(u=>u.reason.expression===execute)
+    for (const path of [helper,source]) assert(u.providerWrites.includes(path))
+    assert(!u.providerWrites.includes(other))
+    assert.equal(patched.factsSha,(await scan(true)).factsSha)
+    const confirmed = async()=>(await ask('effects',{start:'save',kind:'write',view:'confirmed'})).total
+    await ask('uncertainty resolve',{id:u.id,binding:table,kind:'write',rationale:'Synthetic local review of a patched client.'})
+    assert.equal(await confirmed(),1)
+    put({[helper]:replace('connect').replace('= first','= None')})
+    const edit = await scan()
+    assert(edit.stale.includes(u.id))
+    assert.equal(await confirmed(),0)
+    put({[helper]:replace('connect')})
+    assert.equal((await scan()).factsSha,patched.factsSha)
+    assert.equal(await confirmed(),0)
+    put({[source]:apply.replace('fake, target=alias','alias, target=fake')})
+    assert.deepEqual((await scan()).uses,uses)
+    for (const [member,expected] of [['noise',uses],['connect',[]]]) {
+      put({[source]:'from client import alias as x, fake\nx.'+member+'=fake\n'})
+      const active = await scan()
+      assert.deepEqual(active.uses,expected)
+      assert.equal(active.factsSha,(await scan(true)).factsSha)
+    }
+    put({[source]:null,[helper]:null,[other]:null})
+    assert.equal((await scan()).factsSha,factsSha)
+  }))
