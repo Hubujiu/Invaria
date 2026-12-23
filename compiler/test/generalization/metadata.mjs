@@ -5,14 +5,25 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {parseArgs} from 'node:util'
 import {fileURLToPath} from 'node:url'
-import {digest,json,strictJSON} from '../../core/util.mjs'
+import {digest,hash,json,strictJSON} from '../../core/util.mjs'
 import {checkBatch,population} from './population.mjs'
+import {sources} from './sources.mjs'
 
 const read = file=>strictJSON(readFileSync(file,'utf8'))
-export function metadata(project,facts,rows) {
+export function metadata(project,facts,rows,root) {
   const prefix = Object.keys(project.files).every(file=>file.startsWith('src/')) ? '' : 'src/'
+  // sources verifies every Git blob against the raw byte manifest. The
+  // production snapshot hashes decoded UTF-8 text (an initial BOM is
+  // consumed exactly once). Never accept an arbitrary alternative digest.
+  const texts = root && sources(project,root)
+  const expected = Object.entries(project.files).map(([f,h])=>{
+    if (!texts) return [prefix+f,h]
+    assert.equal(hash(texts[f]),h,'Git source must round-trip as UTF-8')
+    const decoded = new TextDecoder('utf8',{fatal:true}).decode(Buffer.from(texts[f]))
+    return [prefix+f,hash(decoded)]
+  })
   assert.deepEqual(Object.fromEntries(facts.files.map(f=>[f.file,f.hash])),
-    Object.fromEntries(Object.entries(project.files).map(([f,h])=>[prefix+f,h])),project.repo)
+    Object.fromEntries(expected),project.repo)
   const symbols = new Map([...facts.symbols,...facts.resources].map(s=>[s.id,s]))
   const declarations = []
   for (const s of symbols.values()) {
@@ -34,22 +45,22 @@ export function metadata(project,facts,rows) {
   return {declarations,issues}
 }
 
-export function descriptors(receipt,dump,data,resourcesOnly=false) {
+export function descriptors(receipt,dump,data,resourcesOnly=false,root) {
   const items = population(data,resourcesOnly)
   assert.equal(items.length,receipt.projects.length)
   const projects = items.map(({identity,project,sites},i)=>{
     const batch = receipt.projects[i]
     checkBatch(batch,identity,sites)
     const facts = read(join(dump,project.repo.replace('/','--')+'.json'))
-    return {...identity,...metadata(project,facts,batch.rows)}
+    return {...identity,...metadata(project,facts,batch.rows,root)}
   })
   return {version:1,predictions:digest(receipt),projects}
 }
 
 if (process.argv[1]===fileURLToPath(import.meta.url)) {
   const string = {type:'string'}
-  const {values:{predictions,dump,data,out,resourcesOnly}} = parseArgs({options:{
-    predictions:string,dump:string,data:string,out:string,resourcesOnly:{type:'boolean'}}})
+  const {values:{predictions,dump,data,out,resourcesOnly,root}} = parseArgs({options:{
+    predictions:string,dump:string,data:string,out:string,root:string,resourcesOnly:{type:'boolean'}}})
   assert(predictions && dump && out)
-  writeFileSync(out,json(descriptors(read(predictions),dump,data,resourcesOnly)),{flag:'wx'})
+  writeFileSync(out,json(descriptors(read(predictions),dump,data,resourcesOnly,root)),{flag:'wx'})
 }
