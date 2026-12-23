@@ -200,3 +200,73 @@ test('reassigned names, nested scopes and uses outside an arm cannot borrow a sa
     for (const name of ['outside','nested','reassigned','alias','deleted','hidden','cloned'])
       assert.deepEqual(await writes(id('C.'+name)),[],name)
   }))
+
+const named = callbacks+`    async def select(self,left,right,mode):
+        if mode=='one': left()
+        else: right()
+    async def relay(self,*,choice):
+        saved=self.select(right=second,mode=choice,left=first)
+        await saved
+    async def run(self):
+        await self.relay(choice='one')
+    async def swap(self):
+        await self.select(right=first,mode='one',left=second)
+    async def skipped(self):
+        self.select(mode='two',left=first,right=second)
+`
+test('named selectors and callback slots follow the same guarded await across reordered parameters',
+  check({[jobs]:named},async({facts,writes,scan,status,ask})=>{
+    const rows = facts.branches.actuals
+    assert.deepEqual(rows.map(a=>[a.from,a.index,a.sourceIndex,a.deferred]),[
+      [id('C.relay'),3,1,true],[id('C.run'),1,undefined,true],[id('C.swap'),3,undefined,true]
+    ])
+    const verify = async()=>{
+      assert.deepEqual(await writes(id('C.run')),[id('red')])
+      assert.deepEqual(await writes(id('C.swap')),[id('blue')])
+      assert.deepEqual(await writes(id('C.skipped')),[])
+      assert.deepEqual(await writes(id('C.run'),'confirmed'),[])
+    }
+    await verify()
+    const awaits = facts.uncertainties.filter(u=>u.evidence.flow?.consumption==='await')
+    for (const u of awaits) await ask('uncertainty resolve',{id:u.id,to:u.evidence.flow.targets[0],rationale})
+    await verify()
+    const right = facts.uncertainties.find(u=>u.reason.expression==='right()')
+    await ask('uncertainty dismiss',{id:right.id,rationale})
+    const change = await scan({[jobs]:named.replace("choice='one'","choice='two'")})
+    assert(change.stale.includes(right.id))
+    assert.equal(await status(right.id),'stale')
+    assert.deepEqual(await writes(id('C.run')),[id('blue')])
+    assert.equal(change.factsSha,(await scan({},true)).factsSha)
+    const patch = await scan({'src/replace.py':'from jobs import C\nC.select=other\n'})
+    assert.deepEqual(await writes(id('C.run')),[])
+    assert.deepEqual(await writes(id('C.swap')),[])
+    assert.equal(patch.factsSha,(await scan({},true)).factsSha)
+  }))
+
+test('named branch inputs need a local unambiguous signature without unpacking or variadic slot conflicts',
+  check({[jobs]:`red={}
+blue={}
+def choose(*,mode):
+    if mode=='one': red[0]=1
+    else: blue[0]=1
+def rest(*args,mode):
+    if mode=='one': red[1]=1
+    else: blue[1]=1
+def positional(mode,/,**kwargs):
+    if mode=='one': red[2]=1
+    else: blue[2]=1
+def known(): choose(mode='one')
+def mixed(flag): choose(mode='one' if flag else 'two')
+def named(opts): choose(mode='one',**opts)
+def starred(args): choose(*args,mode='one')
+def extra(): rest('other',mode='one')
+def by_position(): positional('two',mode='one')
+`,[main]:"from jobs import choose\ndef outside(): choose(mode='one')\n"},
+  async({facts,writes})=>{
+    assert.deepEqual(await writes(id('known'),'confirmed'),[id('red')])
+    assert.deepEqual(await writes(id('by_position'),'confirmed'),[id('blue')])
+    for(const name of ['mixed','named','starred','extra'])
+      assert.deepEqual(await writes(id(name),'confirmed'),[id('blue'),id('red')],name)
+    assert.deepEqual(await writes(main+'#outside','confirmed'),[id('blue'),id('red')])
+    assert.deepEqual(facts.branches.actuals.map(a=>a.from),['known','mixed','by_position'].map(id))
+  }))

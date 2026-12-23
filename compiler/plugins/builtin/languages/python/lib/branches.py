@@ -1,4 +1,4 @@
-"""Literal equality on unmodified positional parameters.
+"""Literal equality on unmodified parameters.
 
 A syntactic guard cannot create a call. The linker must independently find
 that call before even one of its arguments can select a branch.
@@ -28,10 +28,19 @@ def literal(expr):
     return sha256(tag.encode()).hexdigest()
 
 
+def keyword_slots(params):
+    # Branch slots are numeric. A keyword-only parameter may follow the
+    # fixed arguments only if no variadic position can occupy that slot.
+    named = params.args if params.vararg else params.args + params.kwonlyargs
+    return {p.arg:i for i,p in enumerate(named,len(params.posonlyargs))}
+
+
 def position(scope,expr):
     if (isinstance(expr,ast.Name) and isinstance(scope.flow.node,FUNCTIONS) and
             (scope.parameter_owner==scope.caller or scope.scope.generator) and binding(scope,expr.id) is scope):
-        return scope.positions.get(expr.id)
+        if expr.id in scope.positions:
+            return scope.positions[expr.id]
+        return scope.keyword_slots.get(scope.parameter_owner,{}).get(expr.id)
 
 
 def alternatives(expr,depth=0):
@@ -50,12 +59,29 @@ def domain(keys):
     return {'literal':next(iter(keys))} if len(keys)==1 else {'literals':sorted(keys)}
 
 
+def supplied(scope,call,to,offset,imported):
+    for index,arg in enumerate(call.args, offset):
+        if isinstance(arg,ast.Starred):
+            return
+        yield index,arg
+    if imported or not call.keywords:
+        return
+    # The callee ID must refer to a signature in this file. Never derive
+    # positions from caller order, **unpacking or receiver names.
+    slots = scope.keyword_slots.get(to,{})
+    named = {}
+    for arg in call.keywords:
+        index = slots.get(arg.arg)
+        if index is None or index < offset + len(call.args) or index in named:
+            return
+        named[index] = arg.value
+    yield from named.items()
+
+
 def arguments(flow,call,to,offset,imported):
     if not to or not isinstance(call,ast.Call):
         return
-    for index,arg in enumerate(call.args, offset):
-        if isinstance(arg,ast.Starred):
-            break
+    for index,arg in supplied(flow.scope,call,to,offset,imported):
         keys = alternatives(arg)
         source = position(flow.scope,arg)
         if not keys and source is None:

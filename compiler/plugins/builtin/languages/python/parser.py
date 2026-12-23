@@ -123,6 +123,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
     dependencies = {}
     module_aliases = {}
     instance_methods = {}
+    keyword_slots = {}
     providers = Providers()
     queues = Queues(file,providers,module_aliases)
     out['syntax'] = dict(scopes=scopes, dependencies={})
@@ -160,6 +161,8 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
             item['doc'] = ast.get_docstring(n) or ''
         if isinstance(n, FUNCTIONS):
             item['signature'] = signature(n)
+            if not n.decorator_list:
+                keyword_slots[ident] = branches.keyword_slots(n.args)
         out['symbols'].append(item)
         if export:
             out['exports'][ident] = ident
@@ -203,6 +206,7 @@ def analyze(file, body, aliases, modules, ambiguous, roots):
     class Inspect(ast.NodeVisitor):
         def __init__(self, node, caller, parent=None, prefix=''):
             self.flow = Transfers(self, node, at, transfers, outer_writes, out['syntax'])
+            self.keyword_slots = keyword_slots
             self.caller = self.parameter_owner = caller
             self.prefix, self.anonymous = prefix, {}
             self.parent = parent
