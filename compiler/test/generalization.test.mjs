@@ -8,7 +8,21 @@ import {compareAnalysis,evaluationRows} from './generalization/review-score.mjs'
 import {population} from './generalization/population.mjs'
 import {effects} from '../model/navigation.mjs'
 import {counts,outcome} from './generalization/outcomes.mjs'
-import {evidence,frozen,read,score} from './generalization/score.mjs'
+import {evidence,frozen,frozenSecond,read,score} from './generalization/score.mjs'
+
+test('second blind pass preserves false negatives, abstentions and unmatched baseline entries',()=>{
+  const {base,first} = frozenSecond()
+  assert.equal(base.references,first.references)
+  assert.equal(base.summary.byGroup.resources.metrics.entry.missed,7)
+  const {byGroup:{resources:{sites,errors,metrics:m}},review} = first.summary
+  assert.deepEqual([sites,errors,first.projects.length,m.entry.confirmed],[89,0,6,89])
+  const counts = ({yes,confirmed,candidate,missed,falseNegative,no,falsePositive,extra,disputed,initial})=>
+    [yes,confirmed,candidate,missed,falseNegative,no,falsePositive,extra,disputed,initial]
+  assert.deepEqual(counts(m.read),[60,5,2,53,11,48,0,0,2,0])
+  assert.deepEqual(counts(m.write),[49,4,7,38,8,55,0,1,0,6])
+  assert.deepEqual([m.readEndpoint.confirmed,m.writeEndpoint.confirmed],[4,4])
+  assert.deepEqual([review.contexts,review.matching,review.differing,review.bothUnknown,review.admitted],[7,4,1,2,0])
+})
 
 test('frozen predictions, two independent annotation passes and the review receipts use the original denominators',()=>{
   const {base,first} = frozen()

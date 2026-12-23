@@ -20,6 +20,14 @@ const tally = projects=>({sites:projects.reduce((n,p)=>n+p.sites,0),
   metrics:counts(projects.flatMap(p=>p.items)),flags:flags(projects.flatMap(p=>p.flags))})
 const breakdown = (projects,by)=>Object.fromEntries([...group(projects,by)].map(([name,list])=>[name,tally(list)]))
 
+export function verifySums(folder,names) {
+  const lines = names.map(name=>hash(readFileSync(join(folder,name)))+'  '+name+'\n')
+  assert.equal(readFileSync(join(folder,'SHA256SUMS'),'utf8'),lines.join(''),folder)
+  return lines
+}
+
+const resourceLabels = ['projects','sites','scope','resources-reference'].map(n=>n+'.json')
+
 export function score(receipt,metadata,analysis,data=here,resourcesOnly=false,receipts) {
   const population = references(data,resourcesOnly)
   assert.equal(receipt.version,3)
@@ -58,6 +66,10 @@ export function score(receipt,metadata,analysis,data=here,resourcesOnly=false,re
 // Verify the pre-reveal receipt, including the pairing between requests and
 // the read-only analysis. Descriptors have their own post-freeze checksums.
 export function frozen(folder=evidence) {
+  verifySums(here,['projects','sites','route-projects','route-sites','delegate-projects','delegate-sites',
+    'events-reference','routes-reference','delegates-reference'].map(n=>n+'.json'))
+  verifySums(join(here,'resources'),resourceLabels)
+  verifySums(join(here,'independent'),['delegates','events','locations','resources','routes'].map(n=>n+'.json'))
   const load = file=>read(join(folder,file))
   const extra = readFileSync(join(folder,'supplement.sha256'),'utf8').trim().split('\n')
   const descriptors = ['first/receipt.json','baseline-metadata.json','first/metadata.json']
@@ -74,6 +86,36 @@ export function frozen(folder=evidence) {
   }
   return {base:score(load('baseline.json'),load('baseline-metadata.json')),
     first:score(load('first/predictions.json'),load('first/metadata.json'),analysis,here,false,{requests,answers})}
+}
+
+export function frozenSecond(folder=join(evidence,'unseen'),data=join(here,'unseen')) {
+  const load = file=>read(join(folder,file))
+  verifySums(folder,['freeze.json','answers.json','analysis.json'])
+  const receipt = load('freeze.json')
+  const {artifacts,comparison} = receipt
+  const labels = verifySums(data,resourceLabels)
+  verifySums(join(data,'independent'),['resources.json','locations.json'])
+  // Only the project and location inventories had been published at freeze.
+  assert.equal(hash(labels.slice(0,2).join('')),receipt.inputSha256)
+  assert.equal(hash(readFileSync(join(data,'scope.json'))),receipt.scopeSha256)
+  assert.equal(comparison.changedFile,'compiler/core/snapshot.mjs')
+  assert.equal(comparison.source,receipt.revision)
+  assert.notEqual(comparison.original,comparison.replacement)
+  assert.equal(comparison.unchangedProjectsByteIdentical,comparison.originalProjectsRead)
+  assert.deepEqual(Object.keys(artifacts).sort(),['predictions.json','metadata.json','baseline.json',
+    'baseline-metadata.json','requests.json'].sort())
+  for (const [file,sha] of Object.entries(artifacts)) assert.equal(hash(readFileSync(join(folder,file))),sha,file)
+  const requests = load('requests.json'), answers = load('answers.json'), analysis = load('analysis.json')
+  assert.equal(analysis.answersSha256,hash(readFileSync(join(folder,'answers.json'))))
+  assert.equal(analysis.audit?.dryRun,true)
+  const base = score(load('baseline.json'),load('baseline-metadata.json'),undefined,data,true)
+  const first = score(load('predictions.json'),load('metadata.json'),analysis,data,true,{requests,answers})
+  const {resources} = first.summary.byGroup
+  assert.equal(first.summary.projects,receipt.projects)
+  assert.equal(first.summary.review.contexts,receipt.contexts)
+  assert.equal(resources.sites,receipt.entries)
+  for (const kind of ['read','write']) assert.equal(resources.metrics[kind].total,receipt.pairs)
+  return {base,first}
 }
 
 if (process.argv[1]===fileURLToPath(import.meta.url)) {
