@@ -340,7 +340,7 @@ test('a reviewed method expires when a constructor returns a substitute or an an
       assert.equal((await lookup()).truth,'unknown')
       const changed=dispatch(current)
       assert.notEqual(changed.evidence.flow?.digest,initial.evidence.flow.digest)
-      if (!remote) assert(!changed.evidence.flow?.targets.includes(target))
+      assert(!changed.evidence.flow?.targets.includes(target))
     })
   }
   const replace = source=>source.replace('constructor(){}','constructor(){this.send=()=>{}}')
@@ -351,6 +351,12 @@ test('a reviewed method expires when a constructor returns a substitute or an an
   const files = {[file]:"import {Service} from './service';"+client,
     [provider]:"import {Base} from './base';export "+service,[ancestor]:'export '+base}
   await replay(files,{[ancestor]:replace(files[ancestor])},true)
+  await replay(files,{[ancestor]:'export class Base { send=()=>{} }'},true)
+  await replay(files,{[ancestor]:'export class Base { constructor(){ return new Proxy(this,{}) } }'},true)
+  await replay(files,{'src/edit.ts':"import {Service as S} from './service'; S.prototype.send=()=>{}"},true)
+  await replay(files,{'src/patch.ts':"import {Service} from './service'; Object.defineProperty(Service.prototype,'send',desc)"},true)
+  await replay({[file]:local.replace('class Service','export class Service')},
+    {'src/patch.ts':"import {Service} from './ledger'; Service.prototype.send=noop"})
 })
 
 test('replacing a nested collection during construction expires a partial review of its former method',async()=>{

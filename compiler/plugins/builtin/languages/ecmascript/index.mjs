@@ -172,10 +172,20 @@ function analyze(file,{ts,program,checker},paths,options) {
         declarations.set(d,item)
         declarationsById.set(id,item)
         ir.symbols.push(item)
+        for (const shadow of fields.shadows.get(d) ?? []) {
+          const key = shadow==null ? undefined : String(shadow)
+          if (key?.startsWith('private:')) continue
+          dispatch.push({...location(d),from:module,kind:'replace',value:{symbol:id},
+            ...(key?.trim() && {key})})
+        }
         for (const [key,m] of methods) {
           const target = declarations.get(m)?.id
-          if (target) dispatch.push({...location(m),from:module,kind:'store',to:id,key,
-            value:{symbol:target,declared:true}})
+          if (!target) continue
+          const guards = [{owner:id,members:[key]}]
+          for (const base of fields.constructors.get(m) ?? []) if (typeof base==='string')
+            guards.push({owner:base,imported:true,members:[key]})
+          dispatch.push({...location(m),from:module,kind:'store',to:id,key,
+            value:{symbol:target,declared:true},guards})
         }
       }
     }
@@ -345,6 +355,16 @@ function analyze(file,{ts,program,checker},paths,options) {
   replacements(ts,ast,{declarations,location,shape,flow,fields,deferred,source:sf})
   ir.syntax = fingerprint(ts,sf,declarations,bindings,ast,fields,deferred.scopes)
   if (fields) for (const row of fields.finish()) flow.rows.push(row)
+  // A consumer in this very module can refer directly to the method.
+  // Its constructor may still be patched by an importing module.
+  if (dispatch.length) {
+    const protectedMethods = new Map(dispatch.filter(r=>r.guards).map(r=>[r.value.symbol,r.guards]))
+    for (const row of flow.rows) {
+      if (row.guards || row.channel || row.alternatives || !['invoke','store','argument'].includes(row.kind)) continue
+      const method = row.declared ? row.to : row.value.declared && row.value.symbol
+      if (protectedMethods.has(method)) row.guards = protectedMethods.get(method)
+    }
+  }
   if (flow.rows.length) ir.syntax.flow = flow.rows
   ir.dependencies = [...dependencies]
   return ir

@@ -264,7 +264,7 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     replace(lookup(n),name)
   })
   const blocked = projectedWrites(ts,ast,{source:select.source,lookup,context,replace})
-  const delegates = new Map(), constructors = new Map()
+  const delegates = new Map(), constructors = new Map(), shadows = new Map()
   function changesInstance(node) {
     if (fn(node) || ts.isClassLike(node)) return false
     if (ts.isReturnStatement(node)) return !!node.expression && unwrap(node.expression).kind!==K.ThisKeyword
@@ -300,7 +300,8 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
         inputs.add(provider.target)
       }
     }
-    return {inputs,shadowed:name=>own.has(name) || [...lineage].some(cls=>replaced(cls,name))}
+    for (const cls of lineage) for (const key of changed.get(cls) ?? []) own.add(key)
+    return {inputs,own,shadowed:name=>own.has(name) || own.has(undefined)}
   }
   function methods(target) {
     if (!unique.has(target) || decorated(target) || target.flags & ts.NodeFlags.Ambient) return
@@ -308,6 +309,9 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     const members = new Map()
     delegates.set(target,members)
     const instance = construction(target)
+    // An importing subclass must also see a hidden method or a constructor
+    // returning a different receiver, including when it declares no methods.
+    shadows.set(target,instance?.own ?? new Set([undefined]))
     if (!instance) return members
     for (const m of target.members) {
       if (!m.name || m.modifiers?.some(t=>t.kind===K.StaticKeyword)) continue
@@ -452,5 +456,5 @@ export function instanceFields(ts,source,ast,classes,location,reassigned,ids,sha
     for (const root of roots) if (root.used || !root.receiver) read(root.node,root.from,root.slot,true)
     return roots.length ? rows.sort(position) : rows
   }
-  return {slots,scopes,visit,finish,reference,delegate,methods,constructors,collection,initializers,invoked,addresses,lookup,blocked}
+  return {slots,scopes,visit,finish,reference,delegate,methods,constructors,shadows,collection,initializers,invoked,addresses,lookup,blocked}
 }

@@ -67,9 +67,12 @@ export function replacements(ts,ast,{declarations,location,shape,flow,fields,def
   }
   const builtins = new Set([...protocols.keys(),'Array'])
   ast.writes.each((node,key,assignment,receiver)=>{
-    if (key!==undefined && key!=='__proto__' && !effects.has(key) && !array.has(key)) return
     const site = assignment ?? receiver
     const ref = shape(node)
+    if (ref.targetFile && ref.target && !ref.dynamic && ref.chain.length===1 && ref.chain[0].name==='prototype')
+      return record(site,{symbol:ref.target,imported:true},
+        typeof key==='string' && key.trim() && key!=='__proto__' ? key : undefined)
+    if (key!==undefined && key!=='__proto__' && !effects.has(key) && !array.has(key)) return
     const chain = ref.chain.map(e=>e.name)
     if (!ref.local && !ref.module && ref.root!=='globalThis') chain.unshift(ref.root)
     if (!ref.local && !ref.module && chain.length===2 && chain[1]==='prototype' && builtins.has(chain[0]))
