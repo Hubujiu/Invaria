@@ -1,8 +1,6 @@
-import { eachBuild } from '../../core/stage.mjs'
-import { ensure } from '../../core/util.mjs'
-import { staleDecision } from '../../core/overlay.mjs'
+import { staleDecision } from '../core/overlay.mjs'
 import { assignModules, bindEntities } from './bindings.mjs'
-import { scopeUncertainties } from './uncertainties.mjs'
+import { scopeUncertainties } from './scope.mjs'
 
 // The L2 record intentionally has no policy or reviewer-dependent scope.
 // In particular a reassigned parameter can lose all of its value-flow
@@ -59,19 +57,3 @@ export function protectedApprovals(build,work,store,rows,preview) {
     current = scoped(active)
   }
 }
-
-export const assign = eachBuild('l1.assignModules',(build,work,{store})=>{
-  const rows = new Map(store.resolutions().map(row=>[row.uncertaintyId,row]))
-  for (const id of protectedApprovals(build,work,store,rows)) {
-    // Reject new claims atomically. Existing approvals can lose their
-    // evidence after a source, policy or decision edit, including undo.
-    const requested = work.change?.actor==='ai' && work.change.id===id ||
-      Array.isArray(work.change?.imported) && work.change.imported.includes(id)
-    ensure(!requested,'HUMAN_REQUIRED','A human must review '+id)
-    const stale = staleDecision(rows.get(id),'review-required')
-    rows.set(id,stale)
-    work.expiredApprovals ??= []
-    work.expiredApprovals.push(stale)
-  }
-  assignModules(build,work,store,rows)
-})

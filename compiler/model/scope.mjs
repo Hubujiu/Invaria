@@ -1,0 +1,165 @@
+import { staticCandidates } from '../core/facts.mjs'
+import { group, unique } from '../core/util.mjs'
+import { extendReview, protectedTargets } from './review-paths.mjs'
+import { branchIndex } from './branches.mjs'
+
+// A local alternative does not close a dispatch. Look for imports still
+// used in its enclosing scope, without treating unrelated imports or a
+// separately linked call as evidence for the dispatch.
+function scopedImports(facts,lexical,store) {
+  const files = lexical ?? new Map(), scopes = new Map()
+  const site = a=>a.file+'\0'+a.line+':'+a.column
+  let anchors,linked
+  function select(u,imports) {
+    const {file} = u.site
+    if (!lexical && !files.has(file)) files.set(file,store.lexical(facts.variant,file))
+    const names = new Set(files.get(file)?.[u.enclosing])
+    if (!names.size) return []
+    anchors ??= group(facts.anchors.filter(a=>a.kind==='import-anchor' || a.kind==='decl-anchor'),site)
+    linked ??= group([...facts.calls,...facts.accesses,...facts.references],e=>e.from)
+    for (const e of linked.get(u.enclosing) ?? []) names.delete(e.to ?? e.binding)
+    return imports.filter(imp=>imp.names.some(name=>names.has(imp.target+'#'+name)) ||
+      (anchors.get(site(imp)) ?? []).some(a=>a.kind==='decl-anchor' ? names.has(a.symbolId) :
+        a.module && names.has('import:'+a.module+'#*')))
+  }
+  return (u,imports)=>{
+    if (!scopes.has(u.enclosing)) scopes.set(u.enclosing,select(u,imports))
+    return scopes.get(u.enclosing)
+  }
+}
+
+export function scopeUncertainties({model,context,facts,lexical},work,{store}) {
+  const { home,symbols,byBinding } = context
+  const owners = new Set(model.entities.map(e => e.owner))
+  const byTable = new Map(), databaseEntities = new Set()
+  const review = {...context,databaseEntities,branches:branchIndex(facts.branches,model,symbols)}
+  const protectedAt = protectedTargets(model,facts,review,store)
+  for (const entity of byBinding.values()) {
+    const s = symbols.get(entity.binding)
+    if (s?.table || s?.storage==='sql-table') {
+      databaseEntities.add(entity.id)
+      for (const name of [s.name,s.table].filter(Boolean)) {
+        const key = name.toLowerCase()
+        if (!byTable.has(key)) byTable.set(key,new Set())
+        byTable.get(key).add(entity.id)
+      }
+    }
+  }
+  const imports = group(facts.imports.filter(imp=>!imp.typeOnly && owners.has(home.get(imp.target)) &&
+    home.get(imp.target)!==home.get(imp.file)),imp=>imp.file)
+  const inScope = scopedImports(facts,lexical,store)
+  for (const u of model.uncertainties) {
+    const { subject } = u
+    const origin = home.get(u.site.file)
+    // A manager can reach storage through its model's fields. Include
+    // these resources in review scope, without manufacturing a write or
+    // requiring every method to access every field of its model.
+    if (subject.kind==='resource' && subject.effectBound==='may-write' && u.status!=='resolved') {
+      const fields = symbols.get(subject.targetSymbol)?.fileFields ?? []
+      const stores = unique([...fields,...(u.storageUses ?? [])].map(f=>f.storage).filter(Boolean))
+      if (stores.length) u.relatedResources = stores
+    }
+    const possible = staticCandidates(facts,u)
+    const fileOf = id=>symbols.get(id)?.file ?? id.split('#')[0]
+    // A reviewed local target must not erase the original review boundary
+    // or make owner rules appear independent of that decision.
+    const staticModules = unique([...possible.map(fileOf),
+      ...u.evidence.candidates.map(c => c.file),subject.targetFile].filter(Boolean).map(f => home.get(f)).filter(Boolean))
+    let targets = staticModules
+    if (u.status==='resolved') {
+      const extra = u.resolution.supplementalFacts
+      const added = [...(extra.calls ?? []).map(c=>c.to),...(extra.accesses ?? []).map(a=>a.binding)]
+      possible.push(...added)
+      targets = unique([...staticModules,...added.map(id=>home.get(fileOf(id))).filter(Boolean)])
+    }
+    const tables = byTable.get(subject.resourceName?.toLowerCase())
+    const unresolvedResource = subject.kind === 'resource' && !subject.resourceName &&
+      (u.kind === 'dynamic-query' || u.kind === 'unbound-client') && byTable.size
+    // A local callback in an owner module alone is not an owner boundary.
+    const protectedBy = id=>protectedAt(u,id)
+    const touched = unique(possible.flatMap(protectedBy))
+    const ownerAccess = targets.some(t => t !== origin && (owners.has(t) || owners.has(origin))) || touched.length>0
+    // An unrelated import elsewhere in the file does not bind a parameter.
+    // Passing a protected target as an argument has its own escape evidence.
+    const open = !u.evidence.candidateSetClosed && !subject.parameter &&
+      ['dynamic-key','dynamic-dispatch','reflection'].includes(u.kind)
+    const runtime = open ? imports.get(u.site.file) ?? [] : []
+    const importedOwners = staticModules.length ? [] : runtime.map(imp=>home.get(imp.target))
+    const importsOwner = importedOwners.length > 0
+    // A definition hint can broaden the search. It cannot close an open
+    // dispatch, displace imported owners, or narrow the original entity set.
+    // A withdrawn edge cannot prove reachability. Retain its former scope
+    // when deciding which owners should review a newly stale dispatch.
+    const old = u.status==='stale' ? u.resolution.supplementalFacts : {}
+    const names = (u.evidence.symbolHints ?? []).map(h=>h.symbolId)
+    const flow = u.evidence.flow
+    const staticHints = [...names,...(u.relatedResources ?? []),...(flow?.targets ?? [])]
+    const businessHints = [...(u.businessTargets ?? []),...(old.calls ?? []).map(e=>e.to),...(old.accesses ?? []).map(e=>e.binding)]
+    const hints = [...staticHints,...businessHints]
+    const hinted = hints.map(id=>home.get(fileOf(id))).filter(Boolean)
+    const related = hints.flatMap(protectedBy)
+    const hintedBoundary = hinted.some(t=>t!==origin && (owners.has(t) || owners.has(origin)))
+    const scopeFor = (modules,critical) => u.kind === 'conditional-inactive' ? 'INACTIVE_OR_UNMODELED' :
+      critical || tables || unresolvedResource || ownerAccess || importsOwner ? 'CRITICAL_PROTECTED' :
+      modules.some(t => t !== origin) ? 'CROSS_BOUNDARY' :
+      u.kind === 'unmodeled-boundary' ? 'INACTIVE_OR_UNMODELED' : 'INTERNAL_CONTAINED'
+    u.module = origin
+    u.targetModules = unique([...targets,...importedOwners,...hinted])
+    u.scope = scopeFor(u.targetModules,related.length || hintedBoundary)
+    // Custom policies may treat an internal dispatch more strictly than a
+    // cross-module one. A candidate alone cannot relax that original action.
+    function priorScope(ids) {
+      const original = ids.map(id=>home.get(fileOf(id))).filter(Boolean)
+      const protectedHint = ids.some(id=>protectedBy(id).length) ||
+        original.some(t=>t!==origin && (owners.has(t) || owners.has(origin)))
+      return scopeFor([...targets,...importedOwners,...original],protectedHint)
+    }
+    if (u.relatedResources || flow) {
+      const before = priorScope([...names,...businessHints])
+      if (before!==u.scope) u.scopeBeforeResources = before
+    }
+    if (businessHints.length) {
+      const before = priorScope(staticHints)
+      if (before!==u.scope) u.scopeBeforeBinding = before
+      // Either kind of hint may be the first to cross a boundary. Check
+      // the unaugmented dispatch too, regardless of their order of arrival.
+      if (u.relatedResources || flow) {
+        const original = priorScope(names)
+        if (![u.scope,before,u.scopeBeforeResources].includes(original)) u.scopeBeforeBoth = original
+      }
+    }
+    // Keep a known resource identity separate from its module. In
+    // particular a stale write is not evidence about every sibling.
+    const precise = u.evidence.dispatchWindows || flow?.role==='receiver' && flow.targets.length ||
+      !staticModules.length && related.length && (flow?.targets.length || businessHints.length)
+    u.entities = touched.length ? touched : model.entities.filter(e => tables?.has(e.id) || unresolvedResource && databaseEntities.has(e.id) ||
+      importedOwners.includes(e.owner) || !precise &&
+        (origin!==e.owner && u.targetModules.includes(e.owner) || ownerAccess && origin===e.owner)).map(e=>e.id)
+    if (hints.length) u.entities = unique([...u.entities,...related,...model.entities
+      .filter(e=>!precise && hintedBoundary && (hinted.includes(e.owner) || origin===e.owner)).map(e=>e.id)])
+    // A known alternative may itself reach one protected entity. Keep
+    // independent imported owners in the review set alongside that witness.
+    let additional = touched.length ? importedOwners : []
+    if (runtime.length && subject.kind==='call' && !subject.targetFile && staticModules.length) {
+      // A known branch may be in any module. When the parser provides
+      // expression-level import identities, prefer them over a function-wide
+      // approximation and intersect with real runtime imports.
+      const selected = subject.dispatchFiles ? runtime.filter(imp=>subject.dispatchFiles.includes(imp.target)) :
+        inScope(u,runtime)
+      additional = selected.map(imp=>home.get(imp.target))
+    }
+    if (additional.length) {
+      if (u.scope!=='CRITICAL_PROTECTED') u.scopeBeforeImports = u.scope
+      u.scope = 'CRITICAL_PROTECTED'
+      u.targetModules = unique([...u.targetModules,...additional])
+      u.entities = unique([...u.entities,...model.entities.filter(e=>additional.includes(e.owner)).map(e=>e.id)])
+    }
+    // A bounded value search must not hide an unvisited protected target.
+    if (flow?.truncated && !flow.previewOnly) {
+      u.scopeBeforeTruncation = u.scope
+      u.scope = owners.size ? 'CRITICAL_PROTECTED' : 'CROSS_BOUNDARY'
+      u.entities = unique([...u.entities,...model.entities.map(e=>e.id)])
+    }
+  }
+  extendReview(model,facts,review,store)
+}

@@ -4,7 +4,7 @@ import { businessInputs, bindEvidence, checkLatestReview, reviewed, ruleFacts, s
 import { makeDecision, revalidated, supplied, targets } from '../../core/overlay.mjs'
 import { checkCompletion, needsHuman, requireReviewer } from '../../core/approval.mjs'
 import { digest, ensure } from '../../core/util.mjs'
-import { protectedApprovals } from '../l1/approval.mjs'
+import { protectedApprovals } from '../../model/approval.mjs'
 
 // Resolve selectors against the same L2 builds that will be committed. Do not
 // let a file name a new source path, pick an arbitrary match or supply an actor.
