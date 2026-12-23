@@ -2,8 +2,8 @@
 from collections import defaultdict
 
 from package_flow import emit, unwrap
-from package_go_control import action_range
-from package_go_delivery import crosses_wait, delivery, launch_windows, message
+from package_go_control import action_range, statements
+from package_go_delivery import crosses_wait, delivery, launch_windows, message, independent_arms
 from package_go_state import package_target
 from syntax import field, first, text
 
@@ -57,6 +57,7 @@ class Channels:
         self.sends = []
         self.launches = []
         self.waits = {}
+        self.input_waits = set()
         self.unallocated = set()
         self.replacements = set()
 
@@ -133,6 +134,11 @@ class Channels:
         if n.type in ('send_statement', 'select_statement'):
             self.waits[uses.caller] = uses
             if n.type == 'select_statement':
+                # Sending may block startup. If it succeeds, the same
+                # message can continue without consuming another input.
+                arms = statements(n)
+                if not arms or any(a.type != 'default_case' and not first(a, 'send_statement') for a in arms):
+                    self.input_waits.add(uses.caller)
                 return
         if n.type == 'assignment_statement' or n.type in ('range_clause', 'receive_statement') and \
                 any(c.type == '=' for c in n.children):
@@ -189,6 +195,7 @@ class Channels:
         else:
             return
         self.waits[uses.caller] = uses
+        self.input_waits.add(uses.caller)
         self.receives.add(n)
         if category == 'channel' and symbol:
             self.receivers.append((symbol, uses, n, builtin))
@@ -220,7 +227,8 @@ class Channels:
                 g.depend(symbol, row['from'])
         launched = {target for _, scheduled in self.launches for target in destinations(scheduled) if target}
         callbacks = list(once.pending(g, self.branches.scopes))
-        stops, barriers = launch_windows(g, self.waits, launched | {t for _, t in callbacks if t}, callbacks)
+        starts = launched | {t for _, t in callbacks if t}
+        stops, barriers, inputs_required = launch_windows(g, self.waits, self.input_waits, starts, callbacks)
         once.publish(g, callbacks, stops)
         for at, scheduled in self.launches:
             # Scheduling is not delivery. Following an entire waiting worker
@@ -268,7 +276,11 @@ class Channels:
                         if crosses_wait(ranges, barriers.get(target)):
                             limited = True
                             g.depend(site['from'], target)
-                            continue
+                            required = inputs_required.get(target)
+                            if crosses_wait(ranges, required):
+                                ranges, inputs = independent_arms(ranges, inputs, required)
+                                if not ranges:
+                                    continue
                         if inputs:
                             evidence.append(inputs)
                         dest[target] = ranges

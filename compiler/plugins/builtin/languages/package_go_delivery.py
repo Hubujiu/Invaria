@@ -492,6 +492,28 @@ def crosses_wait(ranges, barriers):
                                                      (r['end'], r['endColumn'])) for r in ranges))
 
 
+def independent_arms(ranges, inputs, barriers):
+    """Only mutually exclusive alternatives can survive a blocked sibling.
+
+    A shared prefix, a second selector or a common successor is not
+    independent. Remove *all* spans of an affected label, including any
+    post-loop successor. Never return an unrestricted whole-body window.
+    """
+    if not ranges or not inputs:
+        return None, None
+    guards, actuals = inputs
+    if len({g['index'] for g in guards}) != 1 or not all(g['when'] for g in guards):
+        return None, None
+    def span(r):
+        return r['line'], r['column'], r['end'], r['endColumn']
+    labels = {span(g): g['literal'] for g in guards}
+    if len(labels) != len(guards) or labels.keys() != {span(r) for r in ranges}:
+        return None, None
+    denied = {labels[span(r)] for r in ranges if crosses_wait([r], barriers)}
+    keep = [r for r in ranges if labels[span(r)] not in denied]
+    return keep, ([g for g in guards if g['literal'] not in denied], actuals)
+
+
 def flow_sources(value):
     if value.get('symbol'):
         yield value['symbol']
@@ -518,10 +540,10 @@ def flow_slots(row):
             yield 'unknown-key', row['to']
 
 
-def launch_windows(g, waits, targets, callbacks):
-    """Restrict direct launches and avoid walking through a waiting helper."""
+def launch_windows(g, waits, input_waits, targets, callbacks):
+    """Propagate suspension and dependence on another input separately."""
     if not waits:
-        return {}, {}
+        return {}, {}, {}
     points, incoming = defaultdict(set), defaultdict(list)
     for row in g.data['calls']:
         point = row['line'], row['column']
@@ -545,23 +567,27 @@ def launch_windows(g, waits, targets, callbacks):
             for value in (row['value'], *row.get('alternatives', ())):
                 for source in flow_sources(value):
                     incoming[source].append((row['from'], point))
-    blocked = defaultdict(set)
-    # Entering a synchronous gate can itself block or re-enter the
-    # same gate. Its callback is reviewed on a separate conditional edge.
-    for site, _ in callbacks:
-        blocked[site['from']].add((site['line'], site['column']))
-    pending = list(waits)
-    seen = set(pending)
-    for target in pending:
-        for caller, point in incoming.get(target, ()):
-            if point:
-                blocked[caller].add(point)
-            if caller not in seen:
-                seen.add(caller)
-                pending.append(caller)
+    def propagate(seeds):
+        blocked = defaultdict(set)
+        # A synchronous gate can block or re-enter the same gate.
+        # Its callback is reviewed on a separate conditional edge.
+        for site, _ in callbacks:
+            blocked[site['from']].add((site['line'], site['column']))
+        pending = list(seeds)
+        seen = set(pending)
+        for target in pending:
+            for caller, point in incoming.get(target, ()):
+                if point:
+                    blocked[caller].add(point)
+                if caller not in seen:
+                    seen.add(caller)
+                    pending.append(caller)
+        return {key: sorted(points) for key, points in blocked.items()}
+
+    blocked = propagate(waits)
     windows = {caller: [] for caller in waits.keys() | blocked.keys()}
     for target in targets & waits.keys():
-        operations, barriers = sorted(points[target]), sorted(blocked[target])
+        operations, barriers = sorted(points[target]), blocked.get(target, ())
         for n in startup_inputs(waits[target]):
             if not n or not linear(walk(n)):
                 break
@@ -574,4 +600,4 @@ def launch_windows(g, waits, targets, callbacks):
                 if len(windows[target]) > 16:
                     windows[target] = []
                     break
-    return windows, {key: sorted(points) for key, points in blocked.items()}
+    return windows, blocked, propagate(input_waits)
