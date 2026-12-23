@@ -33,7 +33,8 @@ ENUMERABLES = {
     'System.Collections.Generic.IAsyncEnumerable': 'GetAsyncEnumerator'
 }
 LIBRARY = set(COLLECTIONS) | HANDLES | set(DELEGATES) | set(ENUMERABLES) | {
-    'System.String', 'System.Array', 'System.IO.File', 'System.IO.Path', 'System.IO.Directory'
+    'System.String', 'System.Array', 'System.IO.File', 'System.IO.Path', 'System.IO.Directory',
+    'System.IO.FileMode', 'System.IO.FileAccess'
 }
 
 # Only named BCL overloads with unambiguous array roles. In particular the
@@ -76,6 +77,25 @@ def type_parameters(n):
 
 def last_name(n):
     return text(first(n, 'identifier') if n and n.type == 'generic_name' else n).removeprefix('@')
+
+
+def positions(names, args):
+    result = []
+    reordered = False
+    for i, arg in enumerate(args):
+        name = last_name(field(arg, 'name'))
+        if name and name not in names or not name and reordered:
+            return
+        pos = names.index(name) if name else i
+        if pos in result:
+            return
+        reordered |= pos != i
+        result.append(pos)
+    return result
+
+
+def by_reference(n):
+    return any(c.type in ('ref', 'out', 'in') for c in n.children)
 
 
 def qualified(node):

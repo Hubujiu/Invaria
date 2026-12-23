@@ -4,9 +4,9 @@ from copy import copy
 from typing import NamedTuple
 
 from csharp import Member, arg_name, initializer, parameters
-from csharp_io import argument, file_effect, path_result
+from csharp_io import argument, constructor, file_effect, path_result
 from csharp_types import (ARRAY_ROLES, ARRAY_SIGNATURES, CONTAINERS, ENUMERABLES, INDEXED, STRING, UNKNOWN,
-                          Shape, collection_effect, last_name, modifiers, qualified, type_parameters)
+                          Shape, by_reference, collection_effect, last_name, modifiers, positions, qualified, type_parameters)
 from declarations import ancestors
 from graph import cst_fingerprint
 from package_flow import emit
@@ -57,10 +57,6 @@ def selector(arg):
 def compatible(expected, actual):
     return expected.category != 'callback' or actual.category == 'callback' and (
         expected.arity is None or actual.arity is None or expected.arity == actual.arity)
-
-
-def by_reference(n):
-    return any(c.type in ('ref', 'out', 'in') for c in n.children)
 
 
 def file_rebinding(base):
@@ -132,21 +128,6 @@ def indices(target, args):
     return positions([arg_name(p) for p in params], args)
 
 
-def positions(names, args):
-    result = []
-    reordered = False
-    for i, arg in enumerate(args):
-        name = last_name(field(arg, 'name'))
-        if name and name not in names or not name and reordered:
-            return
-        pos = names.index(name) if name else i
-        if pos in result:
-            return
-        reordered |= pos != i
-        result.append(pos)
-    return result
-
-
 def callback(symbol, arity, declared=False):
     return Origin(dict(symbol=symbol, **({'declared': True} if declared else {})), Shape('callback', arity=arity))
 
@@ -201,7 +182,7 @@ class Scope:
 
     def problem(self, n, message, kind='dynamic-dispatch'):
         at = {**self.call_site(n), 'from': self.caller}
-        if n.type in ('invocation_expression', 'object_creation_expression'):
+        if n.type in ('invocation_expression', 'object_creation_expression', 'implicit_object_creation_expression'):
             at['expressionHash'] = cst_fingerprint(n)
         self.g.problem(at, message, kind)
 
@@ -355,6 +336,20 @@ class Scope:
                 return name
         return ''
 
+    def creation_shape(self, n, depth=0):
+        if n.type != 'implicit_object_creation_expression':
+            return self.ctx.shape(field(n, 'type'), self.hidden)
+        # Target-typed new requires a declaration or a resolved LHS. Do
+        # not infer an overload from the spelling of a constructor argument.
+        p = n.parent
+        if p.type == 'variable_declarator':
+            return self.ctx.shape(field(p.parent, 'type'), self.hidden)
+        if p.type == 'property_declaration':
+            return self.ctx.shape(field(p, 'type'), self.hidden)
+        if p.type == 'assignment_expression' and p.parent.type not in ('initializer_expression', 'with_initializer_expression'):
+            return self.operand(field(p, 'left'), depth+1).shape
+        return UNKNOWN
+
     def operand(self, n, depth=0):
         n = clean(n)
         if not n or depth > 24:
@@ -368,7 +363,7 @@ class Scope:
         if n.type == 'conditional_expression':
             yes = self.operand(field(n, 'consequence'), depth+1)
             no = self.operand(field(n, 'alternative'), depth+1)
-            if yes.shape == no.shape and yes.category in CONTAINERS | {'callback'} and yes.value and no.value:
+            if yes.shape == no.shape and yes.category in CONTAINERS | {'callback', 'file', 'string'} and yes.value and no.value:
                 return yes.merge(no)
             return UNBOUND
         if n.type in NAMES:
@@ -399,11 +394,13 @@ class Scope:
             return Origin({}, self.ctx.shape(field(n, 'type'), self.hidden))
         if n.type == 'implicit_array_creation_expression':
             return Origin({}, Shape('array'))
-        if n.type in ('object_creation_expression', 'cast_expression'):
-            shape = self.ctx.shape(field(n, 'type'), self.hidden)
+        if n.type in ('object_creation_expression', 'implicit_object_creation_expression', 'cast_expression'):
+            shape = self.creation_shape(n, depth)
             args = arguments(n)
-            if shape.category == 'file':
-                return path_result(self, shape.name, 'new', args, depth) or Origin({}, shape)
+            if shape.category == 'file' and n.type != 'cast_expression':
+                return constructor(self, shape, args, depth) or Origin({}, shape)
+            if n.type == 'implicit_object_creation_expression':
+                return UNBOUND
             if shape.category == 'callback':
                 inner = field(n, 'value') if n.type == 'cast_expression' else argument(args[0]) if len(args) == 1 else None
                 return self.operand(inner, depth+1).project(shape)
@@ -413,7 +410,7 @@ class Scope:
             if fn:
                 obj, method = parts(fn)
                 api = self.api(obj, method, n)
-                path = path_result(self, api, method, args, depth)
+                path = path_result(self, api, method, args, depth, obj)
                 if path:
                     return path
                 m, _ = self.destination(fn, args, depth+1)
@@ -571,7 +568,8 @@ class Scope:
             self.problem(n, 'Dynamic dispatch ' + method, 'reflection')
         elif api == 'System.Array' and not dynamic and self.array_operation(n, method, args, values):
             pass
-        elif file_effect(self, n, api, method, args, receiver, obj) or path_result(self, api, method, args, 0):
+        elif file_effect(self, n, api, method, args, receiver, obj) or \
+                api == 'System.IO.Path' and path_result(self, api, method, args, 0):
             pass
         elif effect := collection_effect(receiver.shape, method, len(args)):
             direct = receiver.direct and not receiver.value.get('declared') and \
@@ -608,8 +606,12 @@ class Scope:
             self.transfer(n, 'argument', value, index=pos, **dest)
 
     def construct(self, n):
-        shape = self.ctx.shape(field(n, 'type'), self.hidden)
-        if shape.category != 'instance':
+        shape = self.creation_shape(n)
+        if shape.category == 'file':
+            if not constructor(self, shape, arguments(n), 0, n) and shape.name != 'System.IO.FileInfo':
+                self.problem(n, 'Unresolved C# constructor ' + shape.name)
+            return
+        if shape.category != 'instance' or n.type == 'implicit_object_creation_expression':
             return
         matches = self.index.members.get((shape.name, '<init>'), ())
         if len(matches) != 1 or not (target := matches[0]).symbol:
@@ -623,6 +625,13 @@ class Scope:
         self.arguments(n, target, args, [self.operand(argument(a)) for a in args], order,
                        dict(to=target.symbol, declared=True))
 
+    def file_sources(self, target, expr):
+        # A path or factory may change while both the handle declaration
+        # and the assigning method remain textually unchanged.
+        for value in self.operand(expr).values:
+            if source := value.get('symbol') or value.get('result'):
+                self.g.depend(target, source)
+
     def assign(self, n):
         lhs, rhs = clean(field(n, 'left')), field(n, 'right')
         if not lhs or n.parent.type in ('initializer_expression', 'with_initializer_expression'):
@@ -634,6 +643,8 @@ class Scope:
         if op not in ('=', '+=', '??='):
             return
         ref = self.operand(lhs)
+        if ref.category == 'file' and ref.value.get('symbol') and lhs.type in NAMES:
+            self.file_sources(ref.value['symbol'], rhs)
         if ref.category == 'callback' and ref.value.get('registry'):
             value = self.operand(rhs)
             if compatible(ref.shape, value.shape):
@@ -784,6 +795,8 @@ class Scope:
         if self.initializer:
             if self.member.shape.category == 'callback':
                 self.transfer(self.body, 'store', self.operand(self.body), to=self.member.symbol)
+            elif self.member.shape.category == 'file':
+                self.file_sources(self.member.symbol, self.body)
         elif self.body.type != 'block':
             expr = self.body if self.body.type != 'arrow_expression_clause' else argument(self.body)
             self.transfer(expr, 'result', self.operand(expr))
@@ -807,7 +820,7 @@ class Scope:
                 self.assign(n)
             elif n.type == 'invocation_expression':
                 self.invoke(n)
-            elif n.type == 'object_creation_expression':
+            elif n.type in ('object_creation_expression', 'implicit_object_creation_expression'):
                 self.construct(n)
             elif n.type == 'return_statement':
                 expr = next((c for c in n.named_children if 'comment' not in c.type), None)
