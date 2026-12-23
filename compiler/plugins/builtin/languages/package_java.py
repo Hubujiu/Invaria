@@ -1,8 +1,10 @@
 """Lexically bound Java file handles, method candidates and delayed iterators."""
+from collections import defaultdict, deque
+
 from package_flow import unwrap
 from package_go import arguments
-from package_paths import qualified_call
-from package_types import Origin, collection_imports, java_family, java_name, java_owner
+from package_paths import derived, qualified_call
+from package_types import Origin, collection_imports, java_family, java_name, java_owner, modifiers, qualified
 from syntax import field, first, text
 
 
@@ -43,6 +45,62 @@ def java_imports(imports, wildcards, package_types):
             imports.setdefault(short, name)
 
 
+def inherited_names(roots):
+    """A member type inherited from a local base can hide a JDK import."""
+    declarations = {'class_declaration', 'interface_declaration', 'enum_declaration', 'record_declaration'}
+    derived_types, hidden = defaultdict(set), defaultdict(set)
+    pending = deque()
+    for root in roots.values():
+        pkg = first(root, 'package_declaration')
+        package = text(pkg.named_children[-1]) if pkg else ''
+        explicit, wildcards = {}, set()
+        for imp in root.named_children:
+            if imp.type == 'import_declaration':
+                name = text(imp.named_children[0])
+                if first(imp, 'asterisk'):
+                    wildcards.add(name)
+                else:
+                    explicit[name.rpartition('.')[2]] = name
+        stack = [(root, package)]
+        while stack:
+            body, scope = stack.pop()
+            for cls in body.named_children:
+                if cls.type not in declarations or not (nested := field(cls, 'body')):
+                    continue
+                name = text(field(cls, 'name'))
+                owner = qualified(scope, name)
+                stack.append((nested, owner))
+                if scope != package and 'private' not in modifiers(cls):
+                    pending.append((scope, name))
+                for clause in (field(cls, 'superclass'), field(cls, 'interfaces'), first(cls, 'extends_interfaces')):
+                    if not clause:
+                        continue
+                    for base in (first(clause, 'type_list') or clause).named_children:
+                        raw = text(base.named_children[0] if base.type == 'generic_type' else base)
+                        head, dot, tail = raw.partition('.')
+                        if dot:
+                            derived_types[raw].add(owner)
+                        if head in explicit:
+                            derived_types[explicit[head]+dot+tail].add(owner)
+                        for namespace in wildcards:
+                            derived_types[qualified(namespace, raw)].add(owner)
+                        prefix = scope
+                        while True:
+                            derived_types[qualified(prefix, raw)].add(owner)
+                            if prefix == package:
+                                break
+                            prefix = prefix.rpartition('.')[0]
+    # Suppress a contract on any matching source-visible base. This is
+    # only a shadow check; it never grants a type or an invocation.
+    while pending:
+        base, name = pending.popleft()
+        for child in derived_types.get(base, ()):
+            if name not in hidden[child]:
+                hidden[child].add(name)
+                pending.append((child, name))
+    return hidden
+
+
 def java_shape(decl, name, imports, hidden):
     category = java_family(decl, name, imports, hidden)
     if category == 'reference' and (typ := field(decl, 'type')):
@@ -55,7 +113,7 @@ def java_shape(decl, name, imports, hidden):
 
 
 def handle(ref):
-    if ref and ref.category == 'stream':
+    if ref and ref.category == 'stream' and len(ref.shape) == 2:
         return ref.shape[1]
 
 
@@ -115,6 +173,11 @@ def java_origin(uses, n, depth):
             base = uses.operand(args[0], depth+1)
             if STREAMS.get(handle(base)) == expected:
                 return base.project(('stream', name))
+        elif name == FILE and len(args) == 2:
+            parent = uses.operand(args[0], depth+1)
+            if parent and parent.value and (parent.category == 'string' or handle(parent) == FILE):
+                return derived(parent, 'stream', 'directory').project(('stream', FILE))
+            return Origin({}, ('stream', FILE))
         elif len(args) in CONSTRUCTORS.get(name, ()):
             base = uses.operand(args[0], depth+1)
             if base and (base.category == 'string' or name != FILE and handle(base) == FILE):
@@ -128,13 +191,17 @@ def java_origin(uses, n, depth):
         base = uses.operand(args[0], depth+1)
         if base and base.category in ('file', 'path'):
             return base.project(('stream', CHANNEL))
-    if not obj or args or method not in ('getChannel', 'toPath', 'toFile'):
+    if not obj or args or method not in ('getChannel', 'toPath', 'toFile', 'getPath', 'getAbsolutePath', 'getAbsoluteFile'):
         return
     base = uses.operand(obj, depth+1)
+    if not base or not base.value:
+        return
     if method == 'getChannel' and handle(base) in (RANDOM, INPUT, OUTPUT):
         return base.project(('stream', CHANNEL))
     if method == 'toPath' and handle(base) == FILE:
         return base.project(('path',))
+    if handle(base) == FILE and method in ('getPath', 'getAbsolutePath', 'getAbsoluteFile'):
+        return base.project(base.shape if method == 'getAbsoluteFile' else ('string',))
     if method == 'toFile' and base and base.category in ('file', 'path'):
         return base.project(('stream', FILE))
 

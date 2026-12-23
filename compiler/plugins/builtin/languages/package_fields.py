@@ -55,7 +55,7 @@ class FieldIndex:
             outer_key = qualified(package, name.rpartition('.')[0])
             hidden = {text(field(c, 'name')) for c in body.named_children if c.type in (
                 'class_declaration', 'interface_declaration', 'enum_declaration', 'record_declaration')}
-            self.hidden[key] = hidden | type_parameters(n) | self.hidden.get(outer_key, set())
+            self.hidden[key] = hidden | type_parameters(n) | self.hidden.get(outer_key, set()) | self.hidden.get(key, set())
             values = {text(field(v, 'name')) for c in body.named_children if c.type == 'field_declaration'
                       for v in c.children_by_field_name('declarator')}
             self.names[key] = values | self.names.get(outer_key, set())

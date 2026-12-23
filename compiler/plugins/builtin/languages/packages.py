@@ -7,7 +7,7 @@ from syntax import field, first, walk, text, comment
 from package_flow import Transfers, registry, interface_method, method_owner
 from package_fields import FieldIndex, FieldUses
 from package_go import STANDARD, Selection, builtin
-from package_java import declared_candidate, deferred_iterator, factory_origin, java_imports
+from package_java import declared_candidate, deferred_iterator, factory_origin, inherited_names, java_imports
 from package_types import Origin, collection_effect, java_owner, modifiers, qualified
 from package_scopes import Binding, LOCAL_TYPES, SHADOWS, Scope, initialized_closure
 
@@ -71,6 +71,7 @@ def analyze(g,roots,profile,options):
     directories, exported_go = defaultdict(dict), defaultdict(dict)
     package_types, package_dirs = defaultdict(set), defaultdict(set)
     if java:
+        fields.hidden.update(inherited_names(roots))
         for root in roots.values():
             pkg = first(root, 'package_declaration')
             package = text(pkg.named_children[-1]) if pkg else ''

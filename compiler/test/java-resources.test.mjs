@@ -91,3 +91,150 @@ class Disk {
   }
   for (const name of ['absent','fake']) assert.equal((await query(name)).complete,true)
 }))
+
+test('Only uniquely shaped Java calls propagate a file candidate through lexical owners',()=>inspect(`import java.io.File;
+class Disk {
+  File local;
+  void amend() { amend(1); }
+  void amend(int count) { local.delete(); }
+  void choose(int count) { local.delete(); }
+  void choose(long count) { local.exists(); }
+  void ambiguous() { choose(1); }
+  void send(long n) { local.delete(); }
+  void send(int... values) { local.exists(); }
+  void spread() { send(1); }
+  static void finish(File target) { target.createNewFile(); }
+  static class Stage {
+    File dst;
+    void commit() { finish(dst); }
+  }
+  static class Mask extends Custom {
+    File dst;
+    void bypass() { finish(dst); }
+  }
+}
+class Custom { void finish(File target) {} }
+`,async(f,{hits,query})=>{
+  assert.deepEqual(await hits('amend@1'),['write Disk.local::file'])
+  assert.deepEqual(await hits('commit'),['write Disk.Stage.dst::file'])
+  for (const fn of ['amend@1','commit','ambiguous','spread','bypass']) {
+    assert(!f.calls.some(c=>c.from===id(fn)))
+    assert.equal((await query(fn)).complete,false)
+  }
+  for (const fn of ['ambiguous','spread','bypass']) assert.deepEqual(await hits(fn),[])
+  const path = (await query('commit')).items.find(i=>i.location).path
+  assert.deepEqual(path.map(step=>step.line),[15,12])
+}))
+
+test('Custom Java classes, wrappers, wrong arity and shadowed handles are not file protocols',()=>inspect(`package shadow;
+import java.io.*;
+import java.nio.channels.*;
+class Disk {
+  File local;
+  FileChannel fake;
+  java.io.File actual;
+  InputStream input;
+  OutputStream output;
+  void same() { local.delete(); fake.transferTo(1,2,fake); }
+  void generic() throws Exception { input.transferTo(output); }
+  void shape() { actual.delete(1); actual.renameTo(); }
+  void replaced() throws Exception { var file = actual; file = opaque(); file.delete(); }
+  void masked(File actual) { actual.renameTo(local); }
+  void nested() { class FileInputStream {} new FileInputStream(actual).read(); }
+  class Shield<RandomAccessFile> {
+    RandomAccessFile data;
+    void ignore() { data.readInt(); }
+  }
+}`,async(f,{hits})=>{
+  assert.deepEqual(f.resources,[])
+  for (const name of ['same','generic','shape','replaced','masked','nested','ignore'])
+    assert.deepEqual(await hits(name),[])
+},{'src/Other.java':'package shadow; class File {} class FileChannel {}'}))
+
+test('File directory construction, NIO conversions and paired streams use their actual operands',()=>inspect(`import java.io.*;
+import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+class Disk {
+  File root;
+  FileInputStream input;
+  FileOutputStream output;
+  void copy() throws Exception { input.transferTo(output); }
+  void subfile(String leaf) throws Exception { new File(root, leaf).delete(); }
+  void roundtrip() throws Exception { new File(root.getPath()).length(); }
+  void nio() throws Exception { FileChannel.open(root.toPath()).size(); }
+  void child() throws Exception { Files.delete(root.toPath().resolve("cache")); }
+  void opaque() throws Exception {
+    var unknown = new File(makePath());
+    Files.delete(unknown.toPath().resolve("cache"));
+    new File(unknown, "leaf").delete();
+  }
+}`,async(f,{hits})=>{
+  assert.deepEqual(await hits('copy'),['read Disk.input::file','write Disk.output::file'])
+  for (const name of ['subfile','child']) assert.deepEqual(await hits(name),['write Disk.root::directory'])
+  for (const name of ['roundtrip','nio']) assert.deepEqual(await hits(name),['read Disk.root::file'])
+  assert.deepEqual(await hits('opaque'),[])
+}))
+
+test('Inherited Java member types invalidate wildcard file evidence across incremental builds',()=>{
+  const base = 'src/contracts/Base.java'
+  const visible = 'package contracts; public class Base {}'
+  const hidden = 'package contracts; public class Base { public static class File {} }'
+  const source = `package storage;
+import java.io.*;
+import contracts.Base;
+class Disk extends Base {
+  File target;
+  static File cached;
+  java.io.File qualified;
+  void clear() { target.delete(); }
+  void staticClear() { cached.delete(); }
+  void explicit() { qualified.delete(); }
+  class Nested {
+    File shadow;
+    void nestedClear() { shadow.delete(); }
+  }
+}`
+  return inspect(source,async(first,{sync,hits})=>{
+    const visibleIds = ['Disk.Nested.shadow','Disk.qualified','Disk.target','cached'].map(name=>id(name+'::file'))
+    const resources = facts=>facts.resources.map(r=>r.id).sort()
+    assert.deepEqual(resources(first),visibleIds)
+    const changed = await sync({[base]:hidden})
+    assert.deepEqual(resources(changed),[id('Disk.qualified::file')])
+    for (const name of ['clear','staticClear','nestedClear']) assert.deepEqual(await hits(name),[])
+    assert.deepEqual(await hits('explicit'),['write Disk.qualified::file'])
+    const cold = await sync({},true)
+    assert.deepEqual(cold.resources,changed.resources)
+    assert.deepEqual(resources(await sync({[base]:visible})),visibleIds)
+  },{[base]:visible})
+})
+
+test('Editing a Java factory invalidates its caller even when the selected path is unchanged',()=>{
+  const helper = 'src/Factory.java'
+  const factory = (arg='a',mode='r')=>`package storage;
+import java.io.File;
+import java.io.RandomAccessFile;
+class Factory {
+  static RandomAccessFile open(File a, File b) throws Exception {
+    return new RandomAccessFile(${arg}, "${mode}");
+  }
+}`
+  return inspect(`package storage;
+import java.io.File;
+class Disk {
+  File first, second;
+  void pick() throws Exception { Factory.open(first,second).readLong(); }
+}`,async(initial,{sync,hits})=>{
+    const read = f=>f.uncertainties.find(u=>u.enclosing===id('pick') && u.reason.code==='VALUE_READ')
+    assert.deepEqual(await hits('pick'),['read Disk.first::file'])
+    const changed = await sync({[helper]:factory('a','rw')})
+    assert.equal(read(changed).id,read(initial).id)
+    assert.notEqual(read(changed).dependencyDigest,read(initial).dependencyDigest)
+    assert.deepEqual(await hits('pick'),['read Disk.first::file'])
+    const moved = await sync({[helper]:factory('b')})
+    assert.deepEqual(await hits('pick'),['read Disk.second::file'])
+    assert.deepEqual(read(await sync({},true)),read(moved))
+    const dynamic = await sync({[helper]:factory('unknown()')})
+    assert.equal(read(dynamic),undefined)
+    assert.deepEqual(await hits('pick'),[])
+  },{[helper]:factory()})
+})
