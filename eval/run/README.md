@@ -90,15 +90,21 @@ node scripts/index/incremental.mjs --main "$MAIN" > "$REPORT/raw/legacy-edits.js
 node eval/run/transactions.mjs "$REPORT/m0/archive/properties-final.json" > "$REPORT/raw/transactions.json"
 XDG_STATE_HOME="$RUN/temp/verify" npm run verify:all > "$REPORT/m1/verify.log" 2>&1
 XDG_STATE_HOME="$RUN/temp/coverage" npm run test:coverage > "$REPORT/m1/coverage.log" 2>&1
+# NODE_MIN_BIN 指向 Node 24.8.0 可执行文件所在目录
+PATH="$NODE_MIN_BIN:$PATH" node -v > "$REPORT/m1/minimum.log"
+XDG_STATE_HOME="$RUN/temp/minimal" PATH="$NODE_MIN_BIN:$PATH" npm test >> "$REPORT/m1/minimum.log" 2>&1
 npm pack --json --pack-destination "$REPORT/m1" > "$REPORT/m1/pack.json"
 npm install --ignore-scripts --no-audit --no-fund --prefix "$RUN/pkg" "$REPORT"/m1/invaria-*.tgz
 python3 eval/run/package.py "$RUN/pkg/node_modules/invaria" "$REPORT/m1"
 python3 eval/run/engineering.py "$REPORT"
 python3 eval/run/paired.py "$REPORT"
 python3 eval/run/summarize.py "$REPORT"
+python3 eval/run/outcome.py "$REPORT"
 ```
 
 `paired.py` 的配对单位是仓库。按种子 1795 有放回地抽取 20,000 组，每个仓库的所有目标在同一次重采样中共同出现。按仓平均与按条目合并分别报告候选减对照的百分点差以及 95% 百分位区间。清点失败记为该仓没有交付可用清单。语义和耗时的缺测不折算为零。导航按文件和起始行计命中，歧义目标一并保留。固定历史题只给描述性区间，不对全新盲测作显著性或优胜判断。
+
+`outcome.py` 按冻结的 37 行指标附加当前试点数据和范围说明。它只在前面的独立重放和测试通过后使用。双人标注和计费均未取得，相关结论保持未决。
 
 ## 补做自然人抽检
 
@@ -116,5 +122,6 @@ python3 eval/run/labels.py "$REPORT/raw/agents" first.json second.json
 python3 eval/run/agents.py "$REPORT/raw/agents"
 python3 eval/run/paired.py "$REPORT"
 python3 eval/run/summarize.py "$REPORT"
+python3 eval/run/outcome.py "$REPORT"
 (cd "$REPORT" && sha256sum --check --quiet SHA256SUMS)
 ```
