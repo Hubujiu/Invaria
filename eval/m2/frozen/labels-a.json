@@ -1,0 +1,164 @@
+{
+  "flask.endpoint": {
+    "lines": [
+      661,
+      653
+    ],
+    "supported": true,
+    "required": "add_url_rule 将显式给定或从视图推得的 endpoint 写入构造规则的 options，并将规则加入 url_map。仅在提供 view_func 且没有冲突的旧映射时，才把它写入 self.view_functions[endpoint]。dispatch_request 通过匹配规则的 rule.endpoint 查此表。规则注册与请求分派通过这个键关联。",
+    "forbidden": "不能认定 add_url_rule 直接调用 dispatch_request、每次添加规则必然绑定视图、冲突时会覆盖旧视图，或每个匹配请求都执行该视图。"
+  },
+  "flask.automatic": {
+    "lines": [
+      899
+    ],
+    "supported": true,
+    "required": "请求通过路由异常检查并取得规则后，只有规则的 provide_automatic_options 为真且 req.method 为 OPTIONS，才直接返回 make_default_options_response()，跳过下方视图调用。所示默认实现以适配器的 allowed_methods() 更新响应的 allow。注册时显式参数或视图属性可决定标志，两者都未指定时才按 methods 中没有 OPTIONS 且配置启用来设置自动处理并补入 OPTIONS。",
+    "forbidden": "不能认定所有 OPTIONS 都走默认响应、仅启用全局配置就足够，或自动分支仍会继续分派到注册视图。"
+  },
+  "flask.handler": {
+    "lines": [
+      902
+    ],
+    "supported": true,
+    "required": "没有因路由异常中断且未走自动 OPTIONS 分支时，分派取 req.view_args，以 rule.endpoint 在 self.view_functions 中查得视图，传给 ensure_sync，再用 **view_args 调用其返回值。所示 ensure_sync 对协程函数返回 async_to_sync(func) 的结果，其他函数原样返回。",
+    "forbidden": "不能认定 ensure_sync 本身就是业务视图、所有调用都直接执行原函数、所有 OPTIONS 均被排除，或仅静态查看分派点就能确定某请求的具体视图及执行结果。"
+  },
+  "tsyringe.lookup": {
+    "lines": [
+      230
+    ],
+    "supported": true,
+    "required": "resolve 通过未释放检查后调用 getRegistration(token)。先查当前容器，未命中且有父级则递归查父级，整条链均未命中返回 null。命中后由当前容器调用 resolveRegistration。未注册的普通 token 在可选时返回 undefined，否则抛错。未注册且通过构造器判断的 token 可走 construct(token, context)。",
+    "forbidden": "不能认定总是优先使用父级、从父级取得注册就由父级构造、未注册一定报错或一定能构造实例。"
+  },
+  "tsyringe.provider": {
+    "lines": [
+      337
+    ],
+    "supported": true,
+    "required": "排除 ResolutionScoped 已命中上下文缓存的提前返回后，class provider 在 returnInstance 为假时直接调用 this.construct(registration.provider.useClass, context)。Singleton 或 ContainerScoped 优先复用真值 instance，缺失才构造并回填。ResolutionScoped 首次解析后写入上下文。值分支取 useValue，工厂分支调用 useFactory(this)。construct 遇到延迟构造器可返回代理，无参数信息且构造器形参长度为零时可直接 new，缺少所需类型信息时可抛错。",
+    "forbidden": "不能认定每次解析都会构造、值与工厂也必经本处的 construct，或从静态分支确定真实注入的具体实例、构造成功或一定立即 new。"
+  },
+  "lowdb.update": {
+    "lines": [
+      37
+    ],
+    "supported": true,
+    "required": "Low.update 先调用 fn(this.data)，调用正常返回后执行 await this.write()。回调同步抛错会阻断后续调用。回调返回值未用于替换 data，如果返回 Promise，update 也没有等待它。write 的失败可使 update 拒绝。",
+    "forbidden": "不能认定回调返回值被保存、其异步工作必先完成、同步抛错后仍会写入，或调用 write 就一定请求适配器写入。"
+  },
+  "lowdb.write": {
+    "lines": [
+      32
+    ],
+    "supported": true,
+    "required": "Low.write 仅在当时的 this.data 为 JavaScript 真值时调用并等待 this.adapter.write(this.data)。假值会跳过。所示 Adapter.write 是返回 Promise<void> 的接口，具体行为取决于适配器。",
+    "forbidden": "不能将真值检查缩减为仅排除 null 或 undefined，不能认定一定写入、写入成功、介质是磁盘或数据已经持久化。"
+  },
+  "lowdb.read": {
+    "lines": [
+      27
+    ],
+    "supported": true,
+    "required": "进入 Low.read 即调用并等待 this.adapter.read()，与旧 data 的真假无关。仅在读回值为真时才将它赋给 this.data，返回 null 或其他假值均跳过赋值。读取拒绝时也到不了赋值。",
+    "forbidden": "不能认定每次读取都会覆盖当前值、只有 null 会被忽略，或读取必然来自磁盘。"
+  },
+  "lowdb.effect": {
+    "lines": [
+      35
+    ],
+    "supported": true,
+    "required": "沿 Low.update 到 Low.write 再到 Adapter.write 的调用链，fn(this.data) 未同步抛错才会执行 await this.write()，回调返回的 Promise 不受等待。Low.write 判断此时 this.data 为真才发出并等待适配器写请求。适配器可能拒绝，介质及持久化效果未给出。",
+    "forbidden": "不能认定 update 直接或无条件调用适配器、先等待回调异步完成、必有数据变更或最终必然落盘。"
+  },
+  "stock.line": {
+    "lines": [
+      636
+    ],
+    "supported": true,
+    "required": "decrease_stock 先调用 decrease_allocations，再用 get_order_lines_with_track_inventory 过滤，结果为空就返回。否则按变体和仓库查询并建立库存映射，按库存汇总正的分配量，随后把过滤后的订单行、两份映射及 allow_stock_to_be_exceeded 传入 _decrease_stocks_quantity。后者逐行检查变体、仓库对应库存与可用量。",
+    "forbidden": "不能认定每个输入行都进入扣减、空结果意味着之前没做任何操作，或此处逐行调用模型实例的 decrease_stock 或 save。"
+  },
+  "stock.stock": {
+    "lines": [
+      702
+    ],
+    "supported": true,
+    "required": "无变体的行跳过。缺库存时跳过该行，不允许超扣时还会记录不足。已有库存可用量不足且不允许超扣也记录不足并跳过。循环后只要有不足记录就抛出 InsufficientStock，阻止本次批量调用。否则即使 stocks_to_update 为空，仍调用 Stock.objects.bulk_update(stocks_to_update, [\"quantity\"])，只请求更新 Stock.quantity。入口若已因过滤为空返回则到不了此处。",
+    "forbidden": "不能认定更新 quantity_allocated、每行单独 save、存在不足记录时仍部分批量写入、空列表必然生成 SQL，或 ORM 请求就证明实际更新行数和事务提交。"
+  },
+  "stock.quantity": {
+    "lines": [
+      696
+    ],
+    "supported": true,
+    "required": "对有变体且按变体和仓库找到库存的行，若 stock.quantity 减去已分配量不小于 line_info.quantity，或允许超扣，就执行 stock.quantity = stock.quantity - line_info.quantity，随后加入待更新列表。已分配量缺省为零，仅用于可用量判断。允许超扣时结果可能为负。缺少库存时即使允许超扣也会跳过。",
+    "forbidden": "不能认定实际赋值还要再减已分配量、所有订单行都改库存、允许超扣会创建缺失库存，或内存赋值本身即为数据库写入。"
+  },
+  "stock.effect": {
+    "lines": [
+      586
+    ],
+    "supported": true,
+    "required": "decrease_stock 先处理分配，再过滤跟踪库存的订单行。若仍有行且查询汇总正常完成，就调用 _decrease_stocks_quantity。它跳过无变体或缺库存的行，对已找到且可用量足够或允许超扣的库存按行减量并收集。禁止超扣时缺库存或可用量不足会累计异常，最终抛出 InsufficientStock，阻断本次 bulk_update，即便已有内存修改。无异常记录时对收集列表请求批量更新 quantity，列表可为空。",
+    "forbidden": "不能由业务入口断定所有行均被更新、每次都发 SQL、先前内存修改必然保存或回滚，或数据库事务一定提交。"
+  },
+  "jsonA.field": {
+    "lines": [
+      25
+    ],
+    "supported": true,
+    "required": "在 5af27094 片段中，get_db_prep_save 是 SanitizedJSONField 的保存准备方法。Expression 直接原样返回。其他值先传给构造时注入的 sanitizer，再由 orjson.dumps 使用 orjson.OPT_UTC_Z 编码，最后按 UTF-8 解码为字符串。切换版本或回退时应按目标提交重查字段实现、清洗和编码路径。",
+    "forbidden": "不能把另一提交的 JSON_ENCODER 或 meteorjson 分支套到这里，不能确定注入清洗器的具体行为、部署版本、数据库后端、实际写库或事务提交。"
+  },
+  "jsonB.encode": {
+    "lines": [
+      30
+    ],
+    "supported": true,
+    "required": "在 7131a970 片段中，SanitizedJSONField.get_db_prep_save 对 Expression 原样返回。对其他值，将注入的 self._sanitizer_method(value) 的返回值作为参数传给从 ..utils.json_serializer 导入的 json_encode，返回其结果。版本切换或回退后需要重新核对方法及其导入目标。",
+    "forbidden": "不能认定表达式也被清洗编码、原值未经清洗直接传入、该行固定调用 orjson 或任何一种部署编码器，或保存准备已完成数据库提交。"
+  },
+  "jsonB.select": {
+    "lines": [
+      62
+    ],
+    "supported": true,
+    "required": "json_encode 先调用 _get_json_encoder()，再以 data 和 **opts 调用其返回的可调用对象。settings.JSON_ENCODER 为 builtin 时选 json.dumps，为 meteorjson 时选 _serialize_meteorjson，后者默认使用 meteorjson.OPT_UTC_Z 并将结果按 UTF-8 解码。未知模式在选择阶段抛出 ImproperlyConfigured。",
+    "forbidden": "不能认定未知模式会自动回退、两种编码器依次执行、部署中必用某一分支、编码必然成功或发生了事务提交。"
+  },
+  "jsonB.setting": {
+    "lines": [
+      47,
+      46
+    ],
+    "supported": true,
+    "required": "在 7131a970 中，_get_json_encoder 读取 settings.JSON_ENCODER。所示 settings.py 第 485 行从同名环境变量读取，缺失时默认 builtin。支持 builtin 对应 json.dumps 和 meteorjson 对应 _serialize_meteorjson，其他值触发 ImproperlyConfigured。切换版本或回退要重新核实是否仍经此选择器、默认值、支持分支和实际运行设置。",
+    "forbidden": "默认值不足以证明部署实际选择了 builtin，不能把 JSON_DECODER 当编码配置、把本提交配置沿用到另一版本，或据此确认数据库后端和事务提交。"
+  },
+  "flask.forward": {
+    "lines": [],
+    "supported": false,
+    "required": "所示 make_default_options_response 的完整方法体（953–964 行）没有直接调用 ensure_sync。它取得允许的方法，创建响应、更新 allow 并返回。dispatch_request 在规则启用自动处理且请求为 OPTIONS 时于第 899 行直接返回该响应，不会继续执行第 902 行的视图分派。",
+    "forbidden": "不能将 dispatch_request 另一分支的 ensure_sync 调用归到自动响应方法内，也不能据此断定所有 OPTIONS 请求、子类重写或外部调用均不会执行视图。"
+  },
+  "tsyringe.fallback": {
+    "lines": [],
+    "supported": false,
+    "required": "getRegistration 的完整函数体（493–503 行）不直接调用 construct。本地命中返回注册，否则有父级就递归查找，无父级返回 null。未注册构造器的兜底调用位于 resolve 第 250–251 行。未注册普通 token 在可选时返回 undefined，否则抛错。",
+    "forbidden": "不能将 resolve 的构造动作归到 getRegistration 内，或推断查找失败后一定会构造、绝不会构造或一定能得到实例。"
+  },
+  "lowdb.direct": {
+    "lines": [],
+    "supported": false,
+    "required": "Low.update 的完整函数体（35–38 行）没有直接请求 Adapter.write。它先调用 fn(this.data)，未同步抛错才等待 this.write()。直接向适配器发起写请求的语句位于 Low.write 第 32 行，且要求当时 this.data 为真值。",
+    "forbidden": "不能将 this.write() 计为 update 对 Adapter.write 的直接调用，也不能由缺少直接调用推断间接写入不可能发生，或断定数据一定落盘。"
+  },
+  "stock.allocation": {
+    "lines": [],
+    "supported": false,
+    "required": "_decrease_stocks_quantity 在第 683–685 行从映射取局部变量 quantity_allocated，用于判断可用量。第 696 行修改 stock.quantity。若有不足记录则在第 700 行抛错，否则第 702 行的 bulk_update 字段列表仅含 quantity。所示函数没有直接请求批量更新 Stock.quantity_allocated。",
+    "forbidden": "不能把分配量汇总、同名局部变量或可用量判断当作对模型字段的写入，也不能据此断定其他函数、ORM 内部或数据库绝不会修改该字段。"
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "flask.endpoint": {
+    "lines": [
+      661
+    ],
+    "supported": true,
+    "required": "add_url_rule 将显式或推得的 endpoint 放进规则并注册到 url_map。view_func 非空且未冲突时才写入 self.view_functions[endpoint]。普通分派按 req.url_rule.endpoint 查表。",
+    "forbidden": "把添加规则等同于绑定或执行函数，或认定所有匹配请求都执行视图。"
+  },
+  "flask.automatic": {
+    "lines": [
+      899
+    ],
+    "supported": true,
+    "required": "处理路由异常检查后，匹配规则的 provide_automatic_options 为真且方法为 OPTIONS 时直接返回 make_default_options_response()，默认实现将允许的方法填入响应的 Allow，跳过视图。",
+    "forbidden": "只凭 OPTIONS 方法或规则标志之一断言自动响应，或声称随后仍会调用注册视图。"
+  },
+  "flask.handler": {
+    "lines": [
+      902
+    ],
+    "supported": true,
+    "required": "未走自动响应且正常取得映射时，分派器将 self.view_functions[rule.endpoint] 交给 ensure_sync，普通函数原样返回，协程函数经 async_to_sync 适配，再以 **req.view_args 调用返回的可调用对象。",
+    "forbidden": "把 ensure_sync 本身当成业务视图，静态指定某个视图必然执行，或断言所有 OPTIONS 都绕过视图。"
+  },
+  "tsyringe.lookup": {
+    "lines": [
+      230
+    ],
+    "supported": true,
+    "required": "resolve 调用 getRegistration(token)，本容器优先，未命中递归查父级，链尾返回 null。命中则由当前容器执行 resolveRegistration。未注册的普通令牌在可选时返回 undefined，否则抛错；构造器令牌可走 construct。",
+    "forbidden": "把父级提供注册说成父级负责实例化，或断言未注册时一律抛错或一律构造。"
+  },
+  "tsyringe.provider": {
+    "lines": [
+      337
+    ],
+    "supported": true,
+    "required": "未命中 ResolutionScoped 上下文缓存且 returnInstance 为假时，类提供方调用 construct(provider.useClass, context)。单例或容器作用域可复用 registration.instance，缺失才构造并缓存。值直接取 useValue，工厂调用 useFactory(this)。construct 还可能返回延迟代理或抛错。",
+    "forbidden": "将提供方描述对象等同于实例，断言值、工厂和类都直接走 construct，或认为每次解析必定新建具体实例。"
+  },
+  "lowdb.update": {
+    "lines": [
+      37
+    ],
+    "supported": true,
+    "required": "update 先同步调用 fn(this.data)，不使用也不等待其返回值，调用正常返回后 await this.write()。同步抛错会阻止此调用，写入失败会使 update 拒绝。",
+    "forbidden": "将回调返回值赋给 data，声称会等待异步回调完成，或声称同步抛错后仍一定调用 write。"
+  },
+  "lowdb.write": {
+    "lines": [
+      32
+    ],
+    "supported": true,
+    "required": "仅当 this.data 为真值时才调用并等待 this.adapter.write(this.data)，假值跳过。片段只给出异步适配器接口，调用可能失败。",
+    "forbidden": "把判断缩减为仅排除 null，或把接口调用当成已写文件、写数据库或持久化成功的证据。"
+  },
+  "lowdb.read": {
+    "lines": [
+      27
+    ],
+    "supported": true,
+    "required": "进入异步 Low.read 后先调用并等待 this.adapter.read()，仅当结果为真值时覆盖 this.data。假值保留原值，读取拒绝时不会执行赋值。",
+    "forbidden": "声称总是覆盖、仅 null 不覆盖，或把读取当作 update 的固定步骤。"
+  },
+  "lowdb.effect": {
+    "lines": [
+      35
+    ],
+    "supported": true,
+    "required": "update 中 fn(this.data) 同步返回后才调用并等待 Low.write，后者仅在当时 data 为真值时向适配器发出并等待写请求。同步抛错、假值或写失败分别限制这条路径。",
+    "forbidden": "把组合路径说成 update 直接调用 Adapter.write，或断言回调、适配器写入和落盘均必然成功。"
+  },
+  "stock.line": {
+    "lines": [
+      636
+    ],
+    "supported": true,
+    "required": "decrease_stock 先调用 decrease_allocations，再筛选跟踪库存的订单行。筛选结果为空即返回；否则构建变体和仓库对应的库存映射并汇总正分配量，将订单行、映射、分配量和超卖标志传给 _decrease_stocks_quantity。",
+    "forbidden": "称所有原始行都会进入扣减，称空结果从未做过分配处理，或把被调函数混同为 Stock.decrease_stock 实例方法。"
+  },
+  "stock.stock": {
+    "lines": [
+      702
+    ],
+    "supported": true,
+    "required": "无变体跳过。库存缺失时跳过且在不允许超卖时记错；可用量不足且不允许超卖也记错。若累计错误非空，先抛 InsufficientStock，整批不到达写请求。否则调用 Stock.objects.bulk_update(stocks_to_update, [\"quantity\"])，即使列表为空也能到达调用点。",
+    "forbidden": "把 quantity_allocated 当写入字段，声称积累错误后仍写入合格行，或从 ORM 调用推断执行了 SQL、更新了非零行或已提交。"
+  },
+  "stock.quantity": {
+    "lines": [
+      696
+    ],
+    "supported": true,
+    "required": "变体和仓库匹配到库存且 stock.quantity 减已分配量不小于 line_info.quantity，或已有匹配库存且允许超卖时，在内存中将 stock.quantity 设为原值减 line_info.quantity，再加入待更新列表。允许超卖时结果可为负。",
+    "forbidden": "把已分配量再从赋值结果中扣除，认为缺失库存会被创建，或把对象赋值当成已写数据库。"
+  },
+  "stock.effect": {
+    "lines": [
+      586
+    ],
+    "supported": true,
+    "required": "decrease_stock 处理分配并筛选跟踪库存的行，有剩余才进入 _decrease_stocks_quantity。匹配库存且可用量足够或允许超卖的行才修改内存并入列。任何累计缺货错误都会在批量写前抛出，否则发出仅更新 quantity 的 bulk_update 请求，列表可为空。",
+    "forbidden": "声称每个订单必定写入、部分内存修改在缺货异常下已持久化，或用 on_commit 回调注册证明事务已提交。"
+  },
+  "jsonA.field": {
+    "lines": [
+      25
+    ],
+    "supported": true,
+    "required": "版本 A 的 get_db_prep_save 定义在 SanitizedJSONField 上。Expression 原样返回；其余值先使用构造时传入的清洗函数，再由 orjson.dumps 配合 OPT_UTC_Z 编码，解码为 UTF-8 字符串。切换版本或回退应按该版本重验调用路径。",
+    "forbidden": "套用版本 B 的 JSON_ENCODER 选择逻辑，断言表达式也编码，或从保存准备推断实际部署后端及数据库提交。"
+  },
+  "jsonB.encode": {
+    "lines": [
+      30
+    ],
+    "supported": true,
+    "required": "版本 B 的 Expression 直接返回。其他值经注入的 self._sanitizer_method(value) 清洗，成功后把结果作为实参交给从 json_serializer 导入的 json_encode，返回编码结果。",
+    "forbidden": "称此处仍直接调用 orjson、向编码器传入未清洗的原值、写死运行后端或已经提交数据库。"
+  },
+  "jsonB.select": {
+    "lines": [
+      62
+    ],
+    "supported": true,
+    "required": "json_encode 调用 _get_json_encoder()，再用 data 和 **opts 调用选中的函数。settings.JSON_ENCODER 为 builtin 时选择 json.dumps，为 meteorjson 时选择 _serialize_meteorjson，其他值抛 ImproperlyConfigured。",
+    "forbidden": "认为选择器本身直接编码数据、未知值会自动回退，或缺省设置证明了部署中的实际选择。"
+  },
+  "jsonB.setting": {
+    "lines": [
+      47
+    ],
+    "supported": true,
+    "required": "选择器读取 settings.JSON_ENCODER。settings.py 从同名环境变量取值，缺省为 builtin，对应 json.dumps。meteorjson 对应包装函数，默认设置 OPT_UTC_Z 并将编码结果解为 UTF-8 字符串。未知值抛 ImproperlyConfigured。版本切换或回退需重验代码与配置。",
+    "forbidden": "把 JSON_DECODER 当作编码配置，认定其他值也会回退 builtin，或从缺省值推断实际部署后端、跨版本行为和事务提交。"
+  },
+  "flask.forward": {
+    "lines": [],
+    "supported": false,
+    "required": "所示 make_default_options_response 取得允许的方法，更新响应的 Allow 并返回，未直接调用 ensure_sync。dispatch_request 在自动响应分支直接返回，只有另一路分派才调用 ensure_sync。",
+    "forbidden": "将两个分支串成先自动响应再执行视图，或据此认定任何子类实现和所有 OPTIONS 请求都不可能调用视图。"
+  },
+  "tsyringe.fallback": {
+    "lines": [],
+    "supported": false,
+    "required": "getRegistration 查询当前注册表，未命中则递归查询父级，无父级时返回 null。函数体没有直接调用 construct。未注册的构造器令牌仍可由调用方 resolve 传给 construct。",
+    "forbidden": "把 resolve 的构造分支算到 getRegistration 内，或据查找失败断言所有令牌都无法构造。"
+  },
+  "lowdb.direct": {
+    "lines": [],
+    "supported": false,
+    "required": "Low.update 函数体先执行 fn(this.data)，正常返回后等待 this.write()，没有直接请求 Adapter.write。Low.write 在 this.data 为真值时才向适配器发出写请求。",
+    "forbidden": "把 Low.write 的间接请求记成 update 的直接写入，或据不存在直接请求断言没有写入效果。片段也不能确认实际落盘。"
+  },
+  "stock.allocation": {
+    "lines": [],
+    "supported": false,
+    "required": "_decrease_stocks_quantity 从传入映射取出局部变量 quantity_allocated 用于检查可用库存。没有累计缺货错误时，bulk_update 的字段列表仅含 quantity，未直接请求更新 Stock.quantity_allocated。",
+    "forbidden": "把分配量汇总、读取或比较当作字段更新，或据此认定整个订单流程及数据库中的分配量一定不变。"
+  }
+}

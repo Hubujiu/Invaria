@@ -1,0 +1,18 @@
+{
+  "stage": "M2",
+  "parent": "8e378fcad30a7559c64fb62efd989dceb4bd8395",
+  "controls": {
+    "S01": ["tampered-coordinate","missing-via","wrong-task","wrong-site","wrong-target","stale-view","mixed-batch","self-review","wrong-role","duplicate-vote","unbound-symbol","unknown-field","approval-replay"],
+    "S02": ["open-branch","external-argument","dynamic-call","registration-only","unread-site","missing-variant","partial-exclusion","empty-summary","cycle","disconnected-hop","incompatible-context","wrong-effect","unapproved-upstream","incomplete-review","exclusive-conflict"],
+    "S05": ["body","add-candidate","missing-file-created","profile-or-configuration","revoke","dispute","trust-change","rollback","parent-of-summary","declared-dependency","delete","rename"],
+    "retain": ["no-change","unrelated-document","format-only","unrelated-module","independent-proof"],
+    "positive": ["literal-closed","delegated-closed","conditional-chain","quorum","read-after-session","lease-recovery","return-for-evidence","partial-visible","fresh-authority"]
+  },
+  "assignments": ["flask","tsyringe","lowdb","stock","jsonA","jsonB"],
+  "budgets": {"author":36,"reviewer":44,"reader":12,"renewal":24,"seconds":1200},
+  "pilot": {"obligations":21,"positive":17,"open":4,"reusable":17,"proposalsPerQuestion":1,
+    "recall":0.85,"precision":0.98,"microF1":0.90,"macroF1":0.85,
+    "minimumKnownDecisionRate":0.90,"minimumReuseRate":0.95,"minimumSolvedRate":0.90,
+    "maximumFalseAccepts":0,"maximumIncorrectReuse":0,"minimumRevocationRecall":1},
+  "unsupported": ["cross-client inference costs","billable model telemetry when unavailable","human labor without independent records","R5 discovery","M3 migration"]
+}

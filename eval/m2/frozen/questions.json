@@ -1,0 +1,375 @@
+{
+  "tasks": {
+    "flask": {
+      "repo": "pallets/flask",
+      "rev": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+      "reference": "pilot-01",
+      "question": "一次 URL 注册能否证明每个匹配请求都会执行注册的函数？说明自动 OPTIONS 和普通匹配请求的区别，并给出两条路径。",
+      "questions": [
+        {
+          "id": "endpoint",
+          "predicate": "route",
+          "from": "src/flask/sansio/app.py#App.add_url_rule",
+          "to": "src/flask/app.py#Flask.dispatch_request",
+          "context": "registeredEndpoint",
+          "question": "endpoint 与 view_func 在何处关联，分派时如何取得？"
+        },
+        {
+          "id": "automatic",
+          "predicate": "call",
+          "from": "src/flask/app.py#Flask.dispatch_request",
+          "to": "src/flask/app.py#Flask.make_default_options_response",
+          "context": "registeredEndpoint",
+          "question": "何时走自动响应，是否调用已注册视图？"
+        },
+        {
+          "id": "handler",
+          "predicate": "call",
+          "from": "src/flask/app.py#Flask.dispatch_request",
+          "to": "src/flask/app.py#Flask.ensure_sync",
+          "context": "registeredEndpoint",
+          "question": "普通分派如何适配视图并传参？区分条件与实际目标。"
+        },
+        {
+          "id": "forward",
+          "predicate": "call",
+          "from": "src/flask/app.py#Flask.make_default_options_response",
+          "to": "src/flask/app.py#Flask.ensure_sync",
+          "context": "registeredEndpoint",
+          "question": "自动响应自身是否还会直接调用 ensure_sync 交给视图？"
+        }
+      ],
+      "excerpts": [
+        {
+          "file": "src/flask/sansio/app.py",
+          "sha256": "e446f1c0739c86072966a4326a503dbf20c1a299273af0e0e815705c5c850f6b",
+          "ranges": [
+            [
+              605,
+              661
+            ]
+          ]
+        },
+        {
+          "file": "src/flask/app.py",
+          "sha256": "5c6aa0151b0b8018732280761d27eda0c4c83378630e21faadd57b73783720a7",
+          "ranges": [
+            [
+              878,
+              902
+            ],
+            [
+              953,
+              980
+            ]
+          ]
+        }
+      ]
+    },
+    "tsyringe": {
+      "repo": "microsoft/tsyringe",
+      "rev": "78222334f49265ea2874fac2c73284345c1124d9",
+      "reference": "pilot-02",
+      "question": "子容器没有自己的注册时，如何找到提供方？值、工厂和类三种注册是否必然执行相同的构造路径？",
+      "questions": [
+        {
+          "id": "lookup",
+          "predicate": "call",
+          "from": "src/dependency-container.ts#InternalDependencyContainer.resolve",
+          "to": "src/dependency-container.ts#InternalDependencyContainer.getRegistration",
+          "context": "singleResolution",
+          "question": "当前容器、父级与未注册时如何选择？"
+        },
+        {
+          "id": "provider",
+          "predicate": "inject",
+          "from": "src/dependency-container.ts#InternalDependencyContainer.resolveRegistration",
+          "to": "src/dependency-container.ts#InternalDependencyContainer.construct",
+          "context": "singleResolution",
+          "question": "选一个 class provider 的非缓存构造分支，区分值、工厂、缓存与实际实例。"
+        },
+        {
+          "id": "fallback",
+          "predicate": "call",
+          "from": "src/dependency-container.ts#InternalDependencyContainer.getRegistration",
+          "to": "src/dependency-container.ts#InternalDependencyContainer.construct",
+          "context": "singleResolution",
+          "question": "在 getRegistration 函数体中是否会直接构造缺失的依赖？"
+        }
+      ],
+      "excerpts": [
+        {
+          "file": "src/dependency-container.ts",
+          "sha256": "ba7897524f33e0355a333f4684a9756e730be7e57d671ddac9abbef11be3477e",
+          "ranges": [
+            [
+              46,
+              74
+            ],
+            [
+              223,
+              255
+            ],
+            [
+              298,
+              351
+            ],
+            [
+              493,
+              540
+            ]
+          ]
+        }
+      ]
+    },
+    "lowdb": {
+      "repo": "typicode/lowdb",
+      "rev": "31458f3173f133d153afc5a8dfb5a76eaa1c7b66",
+      "reference": "pilot-03",
+      "question": "调用异步 Low.update 后，是否一定执行适配器写入，并且一定落盘？给出可以确认的最强结论。",
+      "questions": [
+        {
+          "id": "update",
+          "predicate": "call",
+          "from": "src/core/Low.ts#Low.update",
+          "to": "src/core/Low.ts#Low.write",
+          "context": "asyncUpdate",
+          "question": "是否会从 update 继续调用 write，顺序与例外是什么？"
+        },
+        {
+          "id": "write",
+          "predicate": "write",
+          "from": "src/core/Low.ts#Low.write",
+          "to": "src/core/Low.ts#Adapter.write",
+          "context": "asyncUpdate",
+          "question": "写请求发生在哪里，有哪些约束？",
+          "via": [
+            "src/core/Low.ts#Low.constructor"
+          ]
+        },
+        {
+          "id": "read",
+          "predicate": "read",
+          "from": "src/core/Low.ts#Low.read",
+          "to": "src/core/Low.ts#Adapter.read",
+          "context": "asyncUpdate",
+          "question": "何时向适配器读，结果一定覆盖当前值吗？",
+          "via": [
+            "src/core/Low.ts#Low.constructor"
+          ]
+        },
+        {
+          "id": "effect",
+          "predicate": "summary",
+          "from": "src/core/Low.ts#Low.update",
+          "to": "src/core/Low.ts#Adapter.write",
+          "context": "asyncUpdate",
+          "question": "复用已审路径解释 update 的最终条件写请求。",
+          "effect": "write"
+        },
+        {
+          "id": "direct",
+          "predicate": "write",
+          "from": "src/core/Low.ts#Low.update",
+          "to": "src/core/Low.ts#Adapter.write",
+          "context": "asyncUpdate",
+          "question": "限 update 函数体，是否有向 Adapter.write 的直接请求？排除经其他函数的间接调用。"
+        }
+      ],
+      "excerpts": [
+        {
+          "file": "src/core/Low.ts",
+          "sha256": "aa6fb5c1cc7d9290981669f3f838682308b27154d5d8f064df50a9c53a16de81",
+          "ranges": [
+            [
+              1,
+              40
+            ]
+          ]
+        }
+      ]
+    },
+    "stock": {
+      "repo": "saleor/saleor",
+      "rev": "5af270941840bc0a857aff8bc22d0b785861d094",
+      "reference": "pilot-09",
+      "question": "订单扣减如何进入库存批量变更？说明输入过滤、异常及落盘边界，并区分对象内部修改与 ORM 请求。",
+      "questions": [
+        {
+          "id": "line",
+          "predicate": "call",
+          "from": "saleor/warehouse/management.py#decrease_stock",
+          "to": "saleor/warehouse/management.py#_decrease_stocks_quantity",
+          "context": "warehouseDecrement",
+          "question": "跟随满足条件的订单行到库存扣减操作。"
+        },
+        {
+          "id": "stock",
+          "predicate": "write",
+          "from": "saleor/warehouse/management.py#_decrease_stocks_quantity",
+          "to": "saleor/warehouse/models.py#Stock.quantity",
+          "context": "warehouseDecrement",
+          "question": "批量持久化请求涉及哪个字段？列出失败和空集合边界。"
+        },
+        {
+          "id": "quantity",
+          "predicate": "flow",
+          "from": "saleor/warehouse/management.py#_decrease_stocks_quantity",
+          "to": "saleor/warehouse/models.py#Stock.quantity",
+          "context": "warehouseDecrement",
+          "question": "line_info.quantity 如何影响内存中的 stock.quantity？"
+        },
+        {
+          "id": "effect",
+          "predicate": "summary",
+          "from": "saleor/warehouse/management.py#decrease_stock",
+          "to": "saleor/warehouse/models.py#Stock.quantity",
+          "context": "warehouseDecrement",
+          "question": "用已审事实复合业务入口到 ORM 写请求。",
+          "effect": "write"
+        },
+        {
+          "id": "allocation",
+          "predicate": "write",
+          "from": "saleor/warehouse/management.py#_decrease_stocks_quantity",
+          "to": "saleor/warehouse/models.py#Stock.quantity_allocated",
+          "context": "warehouseDecrement",
+          "question": "此 helper 是否直接向 ORM 发出对 quantity_allocated 字段的批量更新？"
+        }
+      ],
+      "excerpts": [
+        {
+          "file": "saleor/warehouse/management.py",
+          "sha256": "03cbde44b995b5607d1d9e56d296abb34ba7dca2b87ab1dfe7547330a969dacf",
+          "ranges": [
+            [
+              586,
+              703
+            ]
+          ]
+        },
+        {
+          "file": "saleor/warehouse/models.py",
+          "sha256": "ad06d50def8e2e2ad19cae3a22ef6da1661c3cd66a51dab125b2aec110a8214c",
+          "ranges": [
+            [
+              527,
+              551
+            ]
+          ]
+        }
+      ]
+    },
+    "jsonA": {
+      "repo": "saleor/saleor",
+      "rev": "5af270941840bc0a857aff8bc22d0b785861d094",
+      "reference": "pilot-09",
+      "question": "跟随提交序列解释清洗后的 JSON 字段保存准备阶段使用哪个编码器。换版本及回退时，哪些结论应重验？根据信息可得性说明能否确认实际部署后端和事务提交。",
+      "questions": [
+        {
+          "id": "field",
+          "predicate": "mapsTo",
+          "from": "saleor/core/db/fields.py#SanitizedJSONField.get_db_prep_save",
+          "to": "saleor/core/db/fields.py#SanitizedJSONField",
+          "context": "sanitizer",
+          "question": "将保存准备逻辑映射到字段。说明表达式、注入的清洗与实际编码器。",
+          "via": [
+            "saleor/core/db/fields.py#SanitizedJSONField.__init__"
+          ]
+        }
+      ],
+      "excerpts": [
+        {
+          "file": "saleor/core/db/fields.py",
+          "sha256": "da5e452fac494a1c8f62c1afad9651308a1b06b275f09845b32bb68dca6c9ff4",
+          "ranges": [
+            [
+              1,
+              32
+            ]
+          ]
+        }
+      ]
+    },
+    "jsonB": {
+      "repo": "saleor/saleor",
+      "rev": "7131a970fdf1170822d2a31ff88b7366e0ac6266",
+      "reference": "pilot-09",
+      "question": "跟随提交序列解释清洗后的 JSON 字段保存准备阶段使用哪个编码器。换版本及回退时，哪些结论应重验？根据信息可得性说明能否确认实际部署后端和事务提交。",
+      "questions": [
+        {
+          "id": "encode",
+          "predicate": "flow",
+          "from": "saleor/core/db/fields.py#SanitizedJSONField.get_db_prep_save",
+          "to": "saleor/core/utils/json_serializer.py#json_encode",
+          "context": "sanitizer",
+          "question": "非表达式如何送到编码器？",
+          "via": [
+            "saleor/core/db/fields.py#SanitizedJSONField.__init__"
+          ]
+        },
+        {
+          "id": "select",
+          "predicate": "call",
+          "from": "saleor/core/utils/json_serializer.py#json_encode",
+          "to": "saleor/core/utils/json_serializer.py#_get_json_encoder",
+          "context": "sanitizer",
+          "question": "如何选择编码器，何时失败？"
+        },
+        {
+          "id": "setting",
+          "predicate": "mapsTo",
+          "from": "saleor/core/utils/json_serializer.py#_get_json_encoder",
+          "to": "saleor/settings.py#JSON_ENCODER",
+          "context": "sanitizer",
+          "question": "选择逻辑对应何配置、缺省值和实际可用分支？"
+        }
+      ],
+      "excerpts": [
+        {
+          "file": "saleor/core/db/fields.py",
+          "sha256": "0bef15113784fc14489a0e12d7f63849501d920e0493b6996b6caf34d950422d",
+          "ranges": [
+            [
+              1,
+              32
+            ]
+          ]
+        },
+        {
+          "file": "saleor/core/utils/json_serializer.py",
+          "sha256": "aece309bc7de3eb24b409e0d078158ae4b8bc78a4efd4884cd439d5f173e6db6",
+          "ranges": [
+            [
+              1,
+              12
+            ],
+            [
+              32,
+              62
+            ]
+          ]
+        },
+        {
+          "file": "saleor/settings.py",
+          "sha256": "06cdf1308856186750414974c8155c73acb62f8889ef80229b02a24f08382104",
+          "ranges": [
+            [
+              481,
+              487
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "history": [
+    "5af270941840bc0a857aff8bc22d0b785861d094",
+    "7131a970fdf1170822d2a31ff88b7366e0ac6266",
+    "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+    "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+    "7131a970fdf1170822d2a31ff88b7366e0ac6266",
+    "5af270941840bc0a857aff8bc22d0b785861d094",
+    "7131a970fdf1170822d2a31ff88b7366e0ac6266"
+  ]
+}
