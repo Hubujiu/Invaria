@@ -90,7 +90,7 @@ export function javascript(text, file, lang, dependency) {
     ensure(depth <= 256, 'PARSE_DEPTH', 'Index depth exceeded')
     const {type} = n
     structure.push(type)
-    const role = roles.get(type)
+    const role = type === 'UnaryExpression' && n.operator === 'delete' ? 'delete' : roles.get(type)
     if (role) anchors.push([role,...span(n)])
     if (type === 'ImportDeclaration') addImport(n,n.source)
     if (role === 'export' && n.source) addImport(n,n.source,'reexport')
@@ -100,9 +100,12 @@ export function javascript(text, file, lang, dependency) {
     if (role === 'call' && n.callee.name === 'require') addImport(n,n.arguments[0],'import',true)
     if (n.superClass) anchors.push(['extends',...span(n.superClass)])
     if (n.implements?.length) anchors.push(['implements',...span(n.implements[0],n.implements.at(-1))])
-    if (n.arguments && n.callee) delimit(n,'arguments',n.callee.end,n.end)
-    if (n.params) delimit(n,'parameters',n.typeParameters?.end ?? n.id?.end ?? n.key?.end ?? n.start,
-      n.returnType?.start ?? n.body?.start ?? n.end)
+    const typeEnd = n.typeParameters?.end ?? n.typeArguments?.end
+    if (n.arguments && n.callee) delimit(n,'arguments',typeEnd ?? n.callee.end,n.end)
+    if (n.params || type === 'TSMethodSignature') {
+      delimit(n,'parameters',typeEnd ?? n.id?.end ?? n.key?.end ?? n.start,
+        n.returnType?.start ?? n.typeAnnotation?.start ?? n.body?.start ?? n.end)
+    }
 
     let kind = declarations.get(type)
     const name = n.id ?? n.key

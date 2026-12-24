@@ -16,6 +16,8 @@ const source = {...text('代码切片'),enum:['full','body','signature']}
 const path = text('按文件或目录筛选')
 const id = text('完整标识符')
 const query = {state,ref,view}
+const endpoint = text('文件路径、符号 ID 或 symbol:ID')
+const graph = {...query,...page,limit:integer(1,1000),from:endpoint,to:endpoint,depth:integer(1,64)}
 const change = {state,ref,'expect-view':expected,key:text('独立签名主体的私钥文件，仅命令行'),request:text('请求幂等键')}
 const quote = object({role:text(),file:text(),sha:text(),span:array(integer(1,16777216),4,4),
   bytes:array(integer(0,16777216),2,2),digest:text()})
@@ -34,7 +36,7 @@ export const catalog = [
   cmd('changes','列出自某代起变化的依赖键',{...query,...page,since:integer(0,2147483647)},['since']),
   cmd('directories','浏览目录及后代文件的语法覆盖',{...query,...page,path}),
   cmd('anchors','取得文件中的语法锚点、内容摘要和原文',{...query,...page,file:text(),role:text()},['file'],['file']),
-  cmd('find','按名称批量定位定义',{...query,...page,names:array(text(),20),owner:text(),source},['names'],['names']),
+  cmd('find','按名称批量定位定义',{...query,...page,names:array(text(),20),owner:text(),source,details:flag},['names'],['names']),
   cmd('inspect','按唯一 ID 精确取证',{...query,...page,id,part:source,anchors:flag},['id'],['id']),
   cmd('check','校验最新输入并执行受信规则',{...query,policy}),
   cmd('queue','查看需要 Agent 复核的直接写入问题',{...query,...page,path}),
@@ -45,8 +47,8 @@ export const catalog = [
   ...[['approve','批准'],['reject','拒绝'],['revoke','撤销']].map(([kind,action])=>
     cmd('claim '+kind,action+'一份声明',{...change,id,reason:text('复核理由',4096)},
       ['expect-view','key','request','id','reason'],['id'])),
-  cmd('graph','查看已证关系或查找一条路径',{...query,...page,limit:integer(1,1000),from:id,to:id,depth:integer(1,64)}),
-  cmd('export','导出同代 JSON、Markdown 和 Mermaid 图',{...query,...page,limit:integer(1,1000),format:{...text(),enum:['md','json']}})
+  cmd('graph','查看已证关系或查找一条路径',graph),
+  cmd('export','导出同代 JSON、Markdown 和 Mermaid 图',{...graph,format:{...text(),enum:['md','json']}})
 ]
 
 export async function execute(tool,args,root) {

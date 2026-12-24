@@ -1,6 +1,6 @@
 {
   "name": "invaria",
-  "version": "0.9.0-m1.0",
+  "version": "0.9.0-m1.1",
   "private": true,
   "type": "module",
   "description": "全仓架构索引、受信语义事实与确定性架构治理 CLI",

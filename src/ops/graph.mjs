@@ -25,7 +25,8 @@ function path(edges,from,to,depth) {
 }
 
 export function project(db,args) {
-  const {from,to,depth=8,limit=250,offset=0} = args
+  const {depth=8,limit=250,offset=0} = args
+  let {from,to} = args
   ensure((!from && !to) || (from && to && from !== to),'INVALID_INPUT','Provide distinct --from and --to together')
   const edges = [], labels = new Map()
   let unresolved = 0
@@ -44,7 +45,13 @@ export function project(db,args) {
       file,span,digest,claim:fact.id,condition:fact.condition})
   }
   for (const e of edges) e.id = relationId(e)
-  const pathResult = from ? path(edges,from,to,depth) : {}
+  if (from) {
+    const hasFile = db.prepare('SELECT 1 FROM files WHERE file=?')
+    const endpoint = id=>labels.has('symbol:'+id) && !hasFile.get(id) ? 'symbol:'+id : id
+    from=endpoint(from)
+    to=endpoint(to)
+  }
+  const pathResult = from ? {from,to,...path(edges,from,to,depth)} : {}
   const shown = from ? edges.filter(e=>pathResult.path.includes(e.id)) : edges
   const page = shown.slice(offset,offset+limit)
   const nodes = [...new Set(page.flatMap(e=>[e.from,e.to]))].sort().map(id=>({id,label:labels.get(id) ?? id}))
@@ -67,6 +74,8 @@ export function markdown(head,check,graph) {
   for (const gap of check.gaps) out.push('',escape(gap.reason))
   out.push('','## 模块依赖与已确认的写入','',
     `静态依赖与有条件写入共 ${graph.total} 条。未解析请求 ${graph.unresolved} 个。语义覆盖仍开放，未画出的关系待分析。`)
+  if (graph.from) out.push('',escape(graph.from)+' → '+escape(graph.to)+' · 路径存在性 '+graph.pathTruth+
+    '。上表为完整规则结果，下图仅示查询路径。')
   if (graph.truncated) out.push('','**分页结果**，当前偏移 '+graph.offset+'，已显示 '+graph.edges.length+' 条。')
   const names = new Map(graph.nodes.map(({id},i)=>[id,'n'+i]))
   if (graph.edges.length) {

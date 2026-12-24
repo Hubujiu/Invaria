@@ -1,5 +1,5 @@
 import { ensure, hash } from '../util.mjs'
-import { context } from '../evidence.mjs'
+import { context, lineBreaks } from '../evidence.mjs'
 import { moduleFor } from '../policy.mjs'
 
 const decode = row => ({id:row.sid,name:row.name,...JSON.parse(row.data)})
@@ -7,7 +7,7 @@ const decode = row => ({id:row.sid,name:row.name,...JSON.parse(row.data)})
 export function historicalRead(db, command, args, head) {
   const meta = {snapshot:head.snapshot,revision:head.revision,...(Object.keys(head.gaps).length && {gaps:head.gaps})}
   ensure(args.snapshot === meta.snapshot,'STALE_SNAPSHOT','Pass the pinned snapshot returned by sync')
-  const load = db.prepare('SELECT source AS text FROM files WHERE file=?')
+  const load = db.prepare('SELECT source AS text,lang FROM files WHERE file=?')
   const cached = new Map()
   function get(file) {
     if (!cached.has(file)) cached.set(file,load.get(file))
@@ -36,6 +36,11 @@ export function historicalRead(db, command, args, head) {
       if (ambiguous) { detail.group = detail.id; delete detail.id }
       if (keys.length > 1) hit.name = detail.name
       if (args.details || slice) Object.assign(hit,detail)
+      else if (args.locate) {
+        hit.name = detail.name
+        if (ambiguous) hit.group = detail.group
+        else hit.id = detail.id
+      }
       if ((args.source || slice) && i < limit) {
         const [start,body,end] = detail.bytes
         const entry = get(file)
@@ -64,7 +69,7 @@ export function historicalRead(db, command, args, head) {
 
 
 export function indexed(db,head) {
-  const load = db.prepare('SELECT source AS text FROM files WHERE file=?')
+  const load = db.prepare('SELECT source AS text,lang FROM files WHERE file=?')
   let rows
   function manifest() {
     rows ??= new Map(db.prepare('SELECT file,bytes,sha,issue,mode,lang FROM files ORDER BY file').all().map(r=>[r.file,r]))
@@ -93,7 +98,7 @@ export function sourceFor(db,file) {
   const r = db.prepare('SELECT source,sha,lang,anchors FROM files WHERE file=?').get(file)
   ensure(r?.source != null && hash(r.source) === r.sha,'INVALID_CITATION','Cannot verify source '+file)
   const lines = [0]
-  const eol = r.lang === 'py' ? /\r\n?|\n/g : /\r\n?|[\n\u2028\u2029]/g
+  const eol = lineBreaks(r)
   for (const match of r.source.matchAll(eol)) lines.push(match.index+match[0].length)
   function quote(role,span,withText=false) {
     const [a,b,c,d] = span
@@ -132,7 +137,7 @@ export function inspect(db,args) {
 }
 
 export function find(db,head,args) {
-  const {items,nextOffset} = historicalRead(db,'find',{...args,snapshot:head.snapshot,details:true},head)
+  const {items,nextOffset} = historicalRead(db,'find',{...args,snapshot:head.snapshot,locate:true},head)
   return {items,...(nextOffset && {nextOffset})}
 }
 

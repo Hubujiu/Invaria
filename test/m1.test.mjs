@@ -215,3 +215,137 @@ test('changes before approval retract pending evidence, permission rollback cann
   await w.call('sync')
   assert((await w.call('claim list')).items.every(r=>!r.active))
 })
+
+test('a generic method and a generic call locate value parameters, not parentheses in a type',async t=>{
+  const text = "interface Handler { run<T>(cb: (n:number)=>T): T }\n"+
+    "const value = use<(n:number) => string>(input)"
+  const w = workspace(t,{'a.ts':text})
+  const anchors = await w.call('anchors',{file:'a.ts',limit:50})
+  const source = role=>anchors.items.filter(a=>a.role===role).map(a=>a.source)
+  assert.deepEqual(source('arguments'),['(input)'])
+  assert(source('parameters').includes('(cb: (n:number)=>T)'))
+})
+
+test('two policies on the same witness retain distinct evidence and traversable edges',async t=>{
+  const {pin,call,policyData,request,review} = await pilot(t)
+  policyData.rules.push({...policyData.rules[0],id:'audit'})
+  pin(policyData)
+  const {view} = await call('sync')
+  const tasks = await call('queue',{view})
+  assert.equal(tasks.total,2)
+  const batch=[]
+  for (const {id} of tasks.items) {
+    const {template}=await call('task',{id,view})
+    batch.push({...template,reason:'Mutates the imported stock',condition:'On update'})
+  }
+  const submitted = await call('claim submit',{...request,batch,'expect-view':view})
+  let head = submitted
+  for (const [i,id] of submitted.receipt.ids.entries()) {
+    head=await call('claim approve',{...review(submitted),id,'expect-view':head.view,request:'r'+i})
+  }
+  const g=await call('graph',{view:head.view})
+  const writes=g.edges.filter(e=>e.kind==='write')
+  assert.deepEqual(writes.map(e=>e.claim).sort(),[...submitted.receipt.ids].sort())
+  assert.equal(new Set(writes.map(e=>e.id)).size,2)
+  const path=await call('graph',{from:writes[0].from,to:writes[0].to})
+  assert.equal(path.edges.length,1)
+  assert.deepEqual(path.path,[path.edges[0].id])
+})
+
+
+test('read, search and context use the same JS line coordinates as AST evidence',async t=>{
+  const text = 'const a = 1\u2028export function name() { return 2 }\u2029const z = 3'
+  const w=workspace(t,{'index.mjs':text})
+  const {items:[hit],view}=await w.call('find',{names:['name']})
+  const row=await w.call('read',{file:hit.file,line:hit.span[0],lines:1,view})
+  assert.equal(row.source,'export function name() { return 2 }')
+  assert.equal((await w.call('search',{query:'function name',view})).items[0].line,hit.span[0])
+  assert.equal((await w.call('context',{ranges:[row.cite],view})).items[0].source,row.source)
+})
+
+test('short lookups and filtered export preserve inspectable evidence, paths and full rule results',async t=>{
+  const {call,review,claim,request}=await pilot(t)
+  const submitted=await call('claim submit',request)
+  const {view}=await call('claim approve',review(submitted))
+  const {items:[brief]}=await call('find',{names:['update'],view})
+  const {items:[full]}=await call('find',{names:['update'],view,details:true})
+  assert.equal(brief.id,full.id)
+  assert.equal(brief.name,'update')
+  assert.equal(brief.id,claim.subject)
+  assert(!brief.syntax && full.syntax)
+  assert.deepEqual((await call('inspect',{id:brief.id,view})).symbol,full)
+  const query={from:claim.subject,to:claim.target,view}
+  const report=await call('export',query)
+  assert.equal(report.graph.pathTruth,'TRUE')
+  assert.equal(report.graph.edges.length,1)
+  assert.equal(report.graph.edges[0].claim,submitted.receipt.ids[0])
+  assert.deepEqual(report.check.rules,(await call('check',{view})).rules)
+  const md=await call('export',{...query,format:'md'})
+  assert(md.includes('路径存在性 TRUE') && md.includes(report.graph.edges[0].id))
+  const page=await call('export',{limit:1,offset:1,format:'md',view})
+  assert.match(page,/分页结果/)
+})
+
+test('large files, LFS pointers, imports without a binding and hidden sources never close a rule',async t=>{
+  const w=workspace(t,{'src/main.mjs':"export const x = 1",'src/large.ts':' '.repeat(12*1024*1024+1),
+    'src/remote.ts':'version https://git-lfs.github.com/spec/v1\noid sha256:0000\nsize 10\n',
+    'src/.env':'not-for-index','src/bad.mjs':"import('./'+path)",'src/generated/go.go':'package app',
+    'lib/a.ts':'export const v = 1'})
+  w.pin({schema:4,forbidImports:{noLibrary:{from:'src/**',to:'lib/**'}}})
+  const first=await w.call('sync',{policy:w.policy})
+  assert.deepEqual(first.gaps,{lfs:1,restricted:1,size:1,unsupported:1})
+  for (const file of ['src/.env','src/large.ts','src/remote.ts']) {
+    await assert.rejects(w.call('read',{file,line:1,view:first.view}),{code:'INVALID_CITATION'})
+  }
+  const r=await w.call('check')
+  assert.equal(r.truth,'UNKNOWN')
+  assert.deepEqual(r.rules[0].gaps.map(x=>x.reason).sort(),['dynamic','lfs','restricted','size','unsupported'])
+  w.put('src/large.ts',' '.repeat(12*1024*1024)+'x')
+  const next=await w.call('sync')
+  assert.notEqual(first.snapshot,next.snapshot)
+  assert.equal(next.parsed,0)
+  assert((await w.call('changes',{since:first.g})).items.some(x=>x.key==='file:src/large.ts'))
+})
+
+test('Git submodule entries are inventoried without entering the nested repository',async t=>{
+  const w=workspace(t,{'src/a.ts':'export const x=1','.gitignore':'src/hidden/\n'})
+  w.git('init','-q')
+  w.git('add','.')
+  w.git('commit','-qm','initial')
+  const rev=w.git('rev-parse','HEAD')
+  w.git('update-index','--add','--cacheinfo','160000,'+rev+',src/sub')
+  w.git('commit','-qm','module')
+  w.put('src/hidden/index.js','export default true')
+  w.pin({schema:4,forbidImports:{db:{from:'src/**',to:'node:sqlite'}}})
+  const result=await w.call('check',{policy:w.policy})
+  assert.equal(result.truth,'UNKNOWN')
+  assert.deepEqual(result.rules[0].gaps.map(r=>r.reason).sort(),['gitignored','submodule'])
+  const ref=await w.call('files',{ref:'HEAD',state:fixture(t).root})
+  assert.equal(ref.items.find(x=>x.file==='src/sub').state,'submodule')
+})
+
+test('an as-of query is explicit, a gate cannot use a stale view and output gaps propagate',async t=>{
+  const w=workspace(t,{'src/c.mjs':'export function f() { return 1 }'})
+  w.pin({schema:4,forbidImports:{db:{from:'src/**',to:'node:sqlite'}}})
+  const {view,truth}=await w.call('check',{policy:w.policy})
+  assert.equal(truth,'TRUE')
+  w.put('src/c.mjs',"import {DatabaseSync} from 'node:sqlite'")
+  const saved=await w.call('export',{view})
+  assert.equal(saved.freshness,'as-of')
+  assert.equal(saved.check.truth,'TRUE')
+  await assert.rejects(w.call('check',{view}),{code:'VIEW_CHANGED'})
+  const after=await w.call('check')
+  assert.equal(after.truth,'FALSE')
+  assert.notEqual(after.view,view)
+  await assert.rejects(w.call('export',{view}),{code:'VIEW_CHANGED'})
+})
+
+test('delete and nested calls are operation sites, never confirmed based on their spelling',async t=>{
+  const {call,put}=await pilot(t)
+  put(file,"import { stock } from '../ledger/index.ts'\nexport function update(x:string) { delete stock[key(x)] }")
+  const {view}=await call('sync')
+  const {items}=await call('queue',{view})
+  assert.deepEqual(items.map(x=>x.site[0]),['delete','call'])
+  assert(!items.some(x=>x.status!=='open'))
+  assert.deepEqual((await call('check')).rules.map(r=>r.truth),['FALSE','UNKNOWN'])
+})

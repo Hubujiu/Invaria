@@ -1,10 +1,14 @@
 import { ensure } from './util.mjs'
 
+// Keep line citations aligned with the JS parser, including Unicode separators.
+const jsLines = entry => entry.lang === 'js' || entry.lang === 'ts'
+export const lineBreaks = entry => jsLines(entry) ? /\r\n?|[\n\u2028\u2029]/g : /\r\n?|\n/g
+
 // A sparse index avoids allocating a string or an offset for every line of a dense file.
 function lines(entry) {
   if (entry.lines) return entry.lines
   const {text} = entry
-  const breaks = /\r\n?|\n/g
+  const breaks = lineBreaks(entry)
   const checkpoints = [0]
   let count = text ? 1 : 0
   while (breaks.test(text) && breaks.lastIndex < text.length) {
@@ -17,7 +21,7 @@ function lines(entry) {
     return breaks.lastIndex
   }
   entry.lines = {count, slice: (first, last) =>
-    text.slice(offset(first), offset(last + 1)).replace(/(?:\r\n?|\n)$/, '')}
+    text.slice(offset(first), offset(last + 1)).replace(jsLines(entry) ? /(?:\r\n?|[\n\u2028\u2029])$/ : /(?:\r\n?|\n)$/, '')}
   return entry.lines
 }
 
@@ -62,7 +66,7 @@ export function context(view, {ranges}) {
     const [, file, first, last = first, from, to] = match
     const line = Number(first), end = Number(last)
     const index = source(view, file)
-    ensure(line <= end && end <= index.count, 'INVALID_CITATION', 'Invalid line range: ' + range)
+    ensure(line <= end && end <= index.count, 'INVALID_CITATION', 'Invalid line range: ' + range + ' (lines: ' + index.count + ')')
     remaining -= end - line + 1
     ensure(remaining >= 0, 'CONTEXT_LIMIT', 'Select at most 240 lines in one request.')
     let text = index.slice(line, end)
@@ -127,7 +131,7 @@ export function search(view, args) {
       const entry = view.entries.get(file)
       const {text} = entry
       if (!text || !pattern.test(text)) continue
-      const breaks = /\r\n?|\n/g
+      const breaks = lineBreaks(entry)
       for (let start = 0, line = 1; start < text.length; line++) {
         const end = breaks.exec(text)?.index ?? text.length
         const row = text.slice(start, end)

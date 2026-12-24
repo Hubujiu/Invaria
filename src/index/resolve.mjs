@@ -41,4 +41,4 @@ export function resolveImport(file, input, paths) {
   return {...base,target}
 }
 
-export const relationId = edge => 'e_'+hash(JSON.stringify([edge.kind,edge.from,edge.to,edge.file,edge.span,edge.digest]),'base64url')
+export const relationId = edge => 'e_'+hash(JSON.stringify([edge.kind,edge.from,edge.to,edge.file,edge.span,edge.digest,edge.claim]),'base64url')
