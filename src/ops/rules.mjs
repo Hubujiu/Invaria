@@ -68,10 +68,12 @@ function writes(db,head,policy,rule,missing,facts) {
     // reviewed queue cannot prove absence on other paths.
     if (outside) row.gaps.push({reason:'unanalysed-implementation',files:outside})
     for (const fact of facts) {
-      if (fact.rule !== rule.id || fact.target !== target.id || fact.entity !== rule.entity) continue
+      if (fact.predicate!=='write' || fact.target!==target.id) continue
+      if (fact.schema===1 && (fact.rule!==rule.id || fact.entity!==rule.entity)) continue
       const site = fact.evidence[0], module = moduleFor(policy,site.file)
       if (files.has(site.file) && module && module === fact.module && module !== entity.owner) {
-        row.witnesses.push({...site,claim:fact.id,module,subject:fact.subject,target:fact.target,condition:fact.condition})
+        row.witnesses.push({...site,claim:fact.id,module,subject:fact.subject,target:fact.target,condition:fact.condition,
+          ...(fact.schema===2 && {context:fact.context,phase:fact.phase,unknowns:fact.unknowns,gaps:fact.gaps})})
       }
     }
   }

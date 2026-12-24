@@ -32,7 +32,7 @@ const schema = `
 
 function stateFile(root, state, create) {
   const base = process.env.XDG_STATE_HOME || path.join(os.homedir(),'.local','state')
-  const dir = path.resolve(state ?? path.join(base,'invaria',hash(root)))
+  const dir = path.resolve(state ?? path.join(base,'invaria','m2',hash(root)))
   let parent = dir
   while (!fs.lstatSync(parent,{throwIfNoEntry:false})) parent = path.dirname(parent)
   ensure((!root || outside(root,dir)) && fs.realpathSync(parent) === parent,
@@ -66,7 +66,7 @@ function open(file, write) {
     }
     ensure(db.prepare('PRAGMA user_version').get().user_version === 2 &&
       db.prepare('PRAGMA application_id').get().application_id === 0x494e5658,
-      'INVALID_CACHE','Expected an Invaria M1 index')
+      'INVALID_CACHE','Expected an Invaria index')
     return db
   } catch (err) {
     db.close()

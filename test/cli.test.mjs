@@ -12,8 +12,9 @@ test('CLI help and discovery describe exactly the callable methods', () => {
   assert.equal(help.status, 0)
   const tools = cli(['--describe'])
   assert.deepEqual(tools.map(t => t.name), ['guide','files','search','read','context','diff','verify',
-    'sync','status','coverage','changes','directories','anchors','find','inspect','check','queue','task','claim submit',
-    'claim list','claim show','claim approve','claim reject','claim revoke','graph','export'])
+    'sync','status','coverage','changes','directories','anchors','find','inspect','check','queue','task','task show','task history','task open','task take',
+    'task release','task abstain','claim propose','claim submit',
+    'claim list','claim show','claim approve','claim reject','claim revoke','claim return','claim dispute','effects','graph','export'])
   for (const tool of tools) {
     assert.ok(help.stdout.includes(tool.name))
     assert.equal(tool.inputSchema.additionalProperties, false)

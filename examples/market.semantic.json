@@ -1,0 +1,73 @@
+{
+  "schema": 4,
+  "domain": "src/**",
+  "modules": {
+    "store": "src/store",
+    "catalog": "src/catalog",
+    "orders": "src/orders",
+    "payments": "src/payments",
+    "inventory": "src/inventory",
+    "ledger": "src/ledger"
+  },
+  "entities": {
+    "stock": {
+      "binding": "src/ledger/index.ts#stock",
+      "owner": "inventory",
+      "public": [
+        "reserve",
+        "release"
+      ]
+    }
+  },
+  "forbidImports": {
+    "ordersNoLedger": {
+      "from": "src/orders/**",
+      "to": "src/ledger/**"
+    }
+  },
+  "rules": [
+    {
+      "id": "onlyInventoryWrites",
+      "kind": "ownerWrite",
+      "entity": "stock"
+    }
+  ],
+  "review": {
+    "protected": 1
+  },
+  "questions": [
+    {
+      "id": "place",
+      "predicate": "call",
+      "from": "src/orders/checkout.ts#checkout",
+      "to": "src/inventory/index.ts#reserve",
+      "context": "newOrder",
+      "question": "订单提交会把哪些请求交给库存模块？"
+    },
+    {
+      "id": "reserve",
+      "predicate": "call",
+      "from": "src/inventory/index.ts#reserve",
+      "to": "src/inventory/balance.ts#hold",
+      "context": "newOrder",
+      "question": "哪一种重试会在调用 hold 之前返回？"
+    },
+    {
+      "id": "debit",
+      "predicate": "write",
+      "from": "src/inventory/balance.ts#hold",
+      "to": "src/ledger/index.ts#stock",
+      "context": "newOrder",
+      "question": "哪条操作修改可售数量？缺货时如何处理？"
+    },
+    {
+      "id": "orderStock",
+      "predicate": "summary",
+      "from": "src/orders/checkout.ts#checkout",
+      "to": "src/ledger/index.ts#stock",
+      "context": "newOrder",
+      "question": "复用已审调用与直接写，解释订单入口的条件扣减。",
+      "effect": "write"
+    }
+  ]
+}

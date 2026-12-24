@@ -158,7 +158,7 @@ export function coverage(db,head,policy) {
   }
   if (unassigned.files) modules.push(unassigned)
   return {files:head.files,parsedFiles:head.parsedFiles,symbols:head.symbols,syntax:rows,dependencies,
-    ignored:head.ignored,modules,semantics:{claims,completion:'open',reason:'Local write witnesses do not close the repository'}}
+    ignored:head.ignored,modules,semantics:{claims,completion:'open',reason:'Assigned questions and reviewed witnesses cannot close undiscovered implementation paths'}}
 }
 
 

@@ -48,11 +48,56 @@ export function moduleFor(policy, file) {
   return owners.length === 1 ? owners[0][0] : null
 }
 
+export const predicates = ['call','inject','route','read','write','flow','mapsTo','no-effect','summary']
+function names(values,check) {
+  valid(Array.isArray(values) && values.length<=32 && new Set(values).size===values.length)
+  values.forEach(check)
+}
+
+function locator(ref) {
+  valid(typeof ref === 'string' && ref.length<=2048 && ref.split('#').length===2)
+  const [file,name] = ref.split('#')
+  relative(file)
+  valid(name && name.trim()===name && !name.includes('\0'))
+}
+
+export const questionKey = q=>hash(JSON.stringify([q.from,q.to,q.context,q.predicate,q.effect]),'base64url')
+
+export function validateQuestion(q) {
+  const required = ['id','from','to','predicate','context','question']
+  schema(q,[...required,'via','watch','lookup','effect','exclusive','gaps'],required,'INVALID_POLICY')
+  id(q.id)
+  id(q.context)
+  if (q.exclusive !== undefined) id(q.exclusive)
+  locator(q.from)
+  locator(q.to)
+  valid(predicates.includes(q.predicate))
+  valid(['no-effect','summary'].includes(q.predicate) ? ['read','write'].includes(q.effect) : q.effect===undefined)
+  const text = s=>valid(typeof s==='string' && s.trim() && !s.includes('\0') && s.length<=2048)
+  text(q.question)
+  for (const [field,check] of [['via',locator],['watch',relative],['lookup',text],['gaps',text]]) {
+    if (q[field]!==undefined) names(q[field],check)
+  }
+}
+
+function allowed(actual,role) {
+  return actual===role || actual==='both' && role!=='maintainer' || actual==='maintainer' && role==='reviewer'
+}
+
+// Legacy write policies without a review section retain their designated independent reviewer.
+export function reviewFor(policy,fact) {
+  const protectedKind = ['write','no-effect','summary'].includes(fact.predicate)
+  if (protectedKind && (fact.schema===2 || policy.review || policy.questions.length)) {
+    return {role:'maintainer',count:policy.review?.protected ?? 1}
+  }
+  return {role:'reviewer',count:1}
+}
+
 export function policyFor(root, location) {
   const raw = location ? strictJSON(protectedFile(root,location,false)) : {schema:4}
-  const policy = {modules:{},entities:{},forbidImports:{},rules:[],principals:{},domain:'**',
+  const policy = {questions:[],modules:{},entities:{},forbidImports:{},rules:[],principals:{},domain:'**',
     requiredVariants:['default'], ...raw}
-  schema(policy,['schema','domain','modules','entities','forbidImports','rules','requiredVariants','principals'])
+  schema(policy,['schema','domain','modules','entities','forbidImports','rules','requiredVariants','principals','questions','review'],['schema'])
   valid(policy.schema === 4 && Array.isArray(policy.rules) &&
     [policy.modules,policy.entities,policy.forbidImports,policy.principals].every(isObject))
   valid(Array.isArray(policy.requiredVariants) && policy.requiredVariants.length)
@@ -93,11 +138,28 @@ export function policyFor(root, location) {
     valid(r.kind === 'ownerWrite' && !ids.has(r.id))
     ids.add(r.id)
   }
+  valid(Array.isArray(policy.questions) && new Set(policy.questions.map(q=>q?.id)).size===policy.questions.length)
+  const exclusive = new Map(), assigned = new Set()
+  for (const q of policy.questions) {
+    validateQuestion(q)
+    valid(!assigned.has(questionKey(q)))
+    assigned.add(questionKey(q))
+    valid(!/^(?:task_|t_|q_|agent_)/.test(q.id))
+    if (q.exclusive) {
+      const scope = JSON.stringify([q.from,q.predicate,q.context,q.effect])
+      valid(!exclusive.has(q.exclusive) || exclusive.get(q.exclusive)===scope)
+      exclusive.set(q.exclusive,scope)
+    }
+  }
+  if (policy.review!==undefined) {
+    schema(policy.review,['protected'])
+    valid([1,2].includes(policy.review.protected))
+  }
   const keys = new Set()
   for (const [name,person] of Object.entries(policy.principals)) {
     id(name)
     schema(person,['role','publicKey'])
-    valid(['analyst','reviewer','both'].includes(person.role) && typeof person.publicKey === 'string')
+    valid(['analyst','reviewer','both','maintainer'].includes(person.role) && typeof person.publicKey === 'string')
     const key = createPublicKey({key:Buffer.from(person.publicKey,'base64'),format:'der',type:'spki'})
     valid(key.asymmetricKeyType === 'ed25519' && person.publicKey === publicId(key) && !keys.has(person.publicKey))
     keys.add(person.publicKey)
@@ -111,7 +173,7 @@ export function attest(root, policy, keyFile, role, action) {
   const key = createPrivateKey(protectedFile(root,keyFile,true))
   const pub = createPublicKey(key)
   const entry = Object.entries(policy.principals).find(([,p])=>
-    p.publicKey === publicId(pub) && (p.role === role || p.role === 'both'))
+    p.publicKey === publicId(pub) && allowed(p.role,role))
   ensure(entry && key.asymmetricKeyType === 'ed25519','UNAUTHORIZED','No trusted '+role+' key')
   const bytes = Buffer.from(JSON.stringify(action))
   const signature = sign(null,bytes,key)
@@ -125,6 +187,6 @@ export function verifyAttestation(policy, receipt, role) {
   ensure(Object.hasOwn(policy.principals,actor),'INVALID_HISTORY','Unknown signing principal')
   const actorKey = policy.principals[actor]
   const key = createPublicKey({key:Buffer.from(actorKey.publicKey,'base64'),format:'der',type:'spki'})
-  ensure([role,'both'].includes(actorKey.role) && verify(null,Buffer.from(JSON.stringify(action)),key,
+  ensure(allowed(actorKey.role,role) && verify(null,Buffer.from(JSON.stringify(action)),key,
     Buffer.from(signature,'base64')),'INVALID_HISTORY','Invalid or unauthorized event signature')
 }

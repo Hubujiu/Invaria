@@ -81,7 +81,8 @@ async function main() {
   const wantHelp = positionals[0] === 'help'
   if (wantHelp) positionals.shift()
   const name = positionals.shift()
-  const tool = name ? lookup(name === 'claim' ? 'claim '+positionals.shift() : name,tools) : null
+  const subcommand = name==='claim' || name==='task' && tools.some(t=>t.name==='task '+positionals[0])
+  const tool = name ? lookup(subcommand ? name+' '+positionals.shift() : name,tools) : null
   if (describe) return send(tool ?? tools)
   if (!tool || usage || wantHelp) return process.stdout.write(help(tool))
   ensure(root, 'INVALID_INPUT', 'Expected --root directory')

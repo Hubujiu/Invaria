@@ -1,7 +1,7 @@
 import { snapshot } from './snapshot.mjs'
 import { files, search, read, context, diff, verify } from './evidence.mjs'
 import { ensure, isObject } from './util.mjs'
-import { guide, layers } from './guide.mjs'
+import { guide, layers, topics } from './guide.mjs'
 
 const text = (maxLength = 2048) => ({type: 'string', minLength: 1, maxLength})
 const integer = (minimum, maximum) => ({type: 'integer', minimum, maximum})
@@ -22,7 +22,7 @@ const claim = object({layer, text: text(4096), evidence: array(text(2080), 1, 20
 
 // CLI discovery, argument validation and the read-only MCP adapter share this small contract.
 export const tools = [
-  ['guide', '获取 AI 的三层分析指引和报告示例', ['layer'], object({layer}), guide],
+  ['guide', '获取 AI 的三层分析指引和报告示例', ['layer'], object({layer:{...text(16),enum:[...Object.keys(layers),...Object.keys(topics)]}}), guide],
   ['files', '列出范围、快照和文件大小，--hashes 附文件摘要', [],
     object({...listing, hashes: bool}), files],
   ['search', '逐行查找字面量，--context 取前后行，--locations 只取位置', ['query'],
@@ -49,6 +49,11 @@ export function lookup(name, available = tools) {
 
 export function validate(value, spec, field) {
   const check = (ok, detail) => ensure(ok, 'INVALID_INPUT', field + ' ' + detail)
+  if (spec.oneOf) {
+    const match = spec.oneOf.find(s=>s.properties.schema.minimum===value?.schema)
+    check(match,'requires a supported schema version')
+    return validate(value,match,field)
+  }
   switch (spec.type) {
     case 'object':
       check(isObject(value), 'must be an object')

@@ -1,14 +1,13 @@
 import { ensure, hash } from './util.mjs'
-import { matches, moduleFor } from './policy.mjs'
+import { matches, moduleFor, validateQuestion, reviewFor, questionKey } from './policy.mjs'
+import { keysFor, locate, obligation, semanticDetail } from './obligations.mjs'
 import { symbolsFor, sourceFor, within } from './index/query.mjs'
 
 export function binding(db, policy, rule) {
   const entity = Object.hasOwn(policy.entities,rule.entity) && policy.entities[rule.entity]
   if (!entity || !Object.hasOwn(policy.modules,entity.owner)) return null
-  const [file,name] = entity.binding.split('#')
-  const candidates = symbolsFor(db,file).filter(s=>[...s.owner,s.name].join('.') === name)
-  if (candidates.length !== 1 || candidates[0].ambiguous) return null
-  return {entity,target:candidates[0]}
+  const target = locate(db,entity.binding)
+  return target ? {entity,target} : null
 }
 
 function proofFor(db, site, subject, target, parents, links) {
@@ -23,7 +22,7 @@ function proofFor(db, site, subject, target, parents, links) {
 
 // Questions are selected from syntax. No method name, ORM or call pattern is
 // interpreted as a write. Out-of-scope and indirect paths remain open.
-export function *tasks(db,policy) {
+function *writes(db,policy) {
   for (const rule of policy.rules.toSorted((a,b)=>a.id<b.id?-1:1)) {
     const b = binding(db,policy,rule)
     if (!b) continue
@@ -51,38 +50,174 @@ export function *tasks(db,policy) {
         const task = {id,rule:rule.id,entity:rule.entity,module,owner:entity.owner,file,
           name:[...subject.owner,subject.name].join('.'),subject:subject.id,target:target.id,site}
         const proof = ()=>proofFor(db,site,subject,target,parents,links)
-        const dependencies = ()=>[...new Set(['policy','profile','config','unknown-syntax',
-          ...[subject,target,...parents].flatMap(s=>['file:'+s.file,'name:'+s.name,'resolution:'+s.file,
-            'signature:'+s.id,'body:'+s.id])])].sort()
-        yield {task,proof,dependencies}
+        const dependencies = ()=>[...new Set(keysFor([subject,target,...parents]))].sort()
+        yield {task:{...task,risk:'protected',predicate:'write',review:reviewFor(policy,{predicate:'write'})},
+          proof,dependencies}
       }
     }
   }
 }
 
+// Leases are scheduling hints, never evidence. Keep their expiration in the
+// event and consult the clock only when trying to acquire or mutate work.
+export function activity(db) {
+  const states = new Map(), questions = []
+  for (const {kind,payload} of db.prepare(`SELECT kind,payload FROM events
+      WHERE k>coalesce((SELECT max(k) FROM events WHERE kind='task-reset'),0)
+        AND (kind GLOB 'task-*' OR kind='submit') ORDER BY k`).iterate()) {
+    const item = JSON.parse(payload)
+    if (kind==='task-retired') {
+      states.delete(item.task)
+      continue
+    }
+    const {signed:{actor,action},until,task} = item
+    if (kind==='task-open') questions.push(action.question)
+    if (kind==='task-take') states.set(task,{status:'leased',actor,until})
+    if (kind==='task-release') states.delete(task)
+    if (kind==='task-abstain') states.set(task,{status:'abstained',actor,reason:action.reason})
+    if (kind==='submit') for (const item of action.batch) states.delete(item.task)
+  }
+  return {states,questions}
+}
+
+export function *tasks(db,policy,work=activity(db)) {
+  for (const q of policy.questions) yield obligation(db,policy,q)
+  for (const q of work.questions) yield obligation(db,policy,q,'agent')
+  yield* writes(db,policy)
+}
+
 export function selectTask(db,policy,id) {
-  const matches = [...tasks(db,policy)].filter(r=>r.task.id === id)
+  const matches = [...tasks(db,policy)].filter(r=>r.task.id===id || r.task.key===id)
   ensure(matches.length === 1,'INVALID_TASK','Unknown or ambiguous task. Use queue.')
   return matches[0]
 }
 
-export function queue(db,policy,{limit=10,offset=0,path}) {
-  const status = new Map(db.prepare(`SELECT task,review FROM claims
-    WHERE applicability='current' AND review IN ('proposed','confirmed') ORDER BY id`).all().map(r=>[r.task,r.review]))
-  const rows = []
-  for (const {task} of tasks(db,policy)) {
-    if (path && path !== task.file && !task.file.startsWith(path+'/')) continue
-    rows.push({...task,status:status.get(task.id) ?? 'open'})
-  }
-  const next = offset+limit
-  return {items:rows.slice(offset,next),total:rows.length,...(next<rows.length && {nextOffset:next}),
-    coverage:'open',scope:'Direct import or same file, named functions only. Empty queue cannot prove absence.'}
+export function requireLease(work,id,actor) {
+  const lease = work.states.get(id)
+  ensure(lease?.status!=='leased' || lease.actor===actor || lease.until<=Date.now(),
+    'TASK_LEASED','Another analyst holds the current lease')
 }
 
-export function detail(db,policy,id) {
-  const {task,proof,dependencies} = selectTask(db,policy,id)
-  const evidence = proof()
+const relevant = `applicability='current' AND review IN ('proposed','confirmed','disputed')
+  AND NOT (review='confirmed' AND coalesce(json_extract(submission,'$.extent'),'witness')='partial')`
+
+export function pending(db,id) {
+  return db.prepare('SELECT id,review FROM claims WHERE task=? AND '+relevant).get(id)
+}
+
+export function taskEvent(db,policy,actor,action) {
+  const work = activity(db)
+  if (action.kind==='task-open') {
+    const q = action.question
+    validateQuestion(q)
+    ensure(![...policy.questions,...work.questions].some(r=>questionKey(r)===questionKey(q)),'DUPLICATE_TASK','Question already registered')
+    const {task} = obligation(db,policy,q,'agent')
+    ensure(!task.missing.length,'UNRESOLVED_BINDING','Choose unique declarations for an ad hoc question')
+    return {task:task.id,key:q.id}
+  }
+  const {task} = selectTask(db,policy,action.id)
+  const existing = work.states.get(task.id)
+  ensure(!pending(db,task.id),'TASK_BUSY','Await review or resolve the dispute first')
+  requireLease(work,task.id,actor)
+  if (action.kind==='task-release') ensure(existing?.status==='leased' && existing.actor===actor,
+    'LEASE_REQUIRED','Release only your own lease')
+  return {task:task.id,...(task.key && {key:task.key}),...(action.kind==='task-take' && {until:Date.now()+action.seconds*1000})}
+}
+
+function stateByTask(db,work) {
+  const status = new Map()
+  for (const row of db.prepare(`SELECT task,id,review,json_extract(submission,'$.extent') AS extent,applicability,
+      json_extract(submission,'$.question') AS name FROM claims ORDER BY rowid`).iterate()) {
+    if (row.applicability==='stale') {
+      if (row.name) status.set(row.name,{status:'stale',previous:row.id})
+    } else if (row.review==='returned' || row.extent==='partial' && row.review==='confirmed') {
+      status.set(row.task,{status:'needs-evidence',previous:row.id})
+    } else if (row.review==='revoked' || row.review==='rejected') status.delete(row.task)
+    else status.set(row.task,{status:row.review,claim:row.id})
+  }
+  for (const [task,meta] of work.states) status.set(task,meta)
+  return status
+}
+
+function statusFor(state,task) {
+  return state.get(task.id) ?? (task.missing?.length ? {status:'blocked'} : state.get(task.key)) ?? {status:'open'}
+}
+
+export function queue(db,policy,{limit=10,offset=0,path,predicate,risk,status}) {
+  const work = activity(db)
+  const state = stateByTask(db,work)
+  const rows = []
+  for (const {task} of tasks(db,policy,work)) {
+    if (path && path !== task.file && !task.file.startsWith(path+'/')) continue
+    if (predicate && predicate!==task.predicate || risk && task.risk!==risk) continue
+    const meta = statusFor(state,task)
+    if (!status || status===meta.status) rows.push({...task,...meta})
+  }
+  const priority = r=>Number(r.status!=='stale')*8+Number(r.risk!=='protected')*4+
+    Number(['confirmed','proposed','leased','abstained'].includes(r.status))*2+Number(!r.key)
+  rows.sort((a,b)=>priority(a)-priority(b))
+  const next = offset+limit
+  return {items:rows.slice(offset,next),total:rows.length,...(next<rows.length && {nextOffset:next}),
+    coverage:'open',scope:'Assigned questions and named direct write candidates. Empty queue cannot prove absence.'}
+}
+
+export function detail(db,policy,args) {
+  const row = selectTask(db,policy,args.id)
+  if (row.q) {
+    const meta = statusFor(stateByTask(db,activity(db)),row.task)
+    return {...semanticDetail(row,args),...meta}
+  }
+  const {task,proof,dependencies} = row
+  ensure(args.site===undefined && !args.extent && !args.requires,'INVALID_TASK','Use the direct witness template')
   return {task,question:'Does this operation directly request a write to this resource? State when, why and what remains unknown.',
-    coverage:'witness',dependencies:dependencies(),template:{schema:1,task:id,predicate:'write',variant:'default',
-      subject:task.subject,target:task.target,condition:'',reason:'',evidence}}
+    coverage:'witness',dependencies:dependencies(),template:{schema:1,task:task.id,predicate:'write',variant:'default',
+      subject:task.subject,target:task.target,condition:'',reason:'',evidence:proof()}}
+}
+
+export function workload(db,policy) {
+  const {items} = queue(db,policy,{limit:Infinity})
+  const direct = {known:0,confirmed:0,proposed:0,open:0}
+  const groups = {status:{},predicate:{},risk:{},module:Object.create(null)}
+  const assigned = {policy:{known:0,decided:0},agent:{known:0,decided:0},syntax:{known:0,decided:0}}
+  let decided = 0
+  for (const r of items) {
+    if (!r.key) {
+      direct.known++
+      direct[['confirmed','proposed'].includes(r.status) ? r.status:'open']++
+    }
+    const source = assigned[r.origin ?? 'syntax']
+    source.known++
+    if (r.status==='confirmed') { decided++; source.decided++ }
+    for (const [field,counters] of Object.entries(groups)) {
+      const key = r[field] ?? '(unassigned)'
+      const group = counters[key] ??= {known:0,decided:0}
+      group.known++
+      if (r.status==='confirmed') group.decided++
+    }
+  }
+  return {directWriteQuestions:direct,obligations:{known:items.length,decided,
+    remaining:items.length-decided,assigned,by:groups,discovery:'open'}}
+}
+
+// Read current or retired revisions by their opaque ID. Keep actor decisions
+// even for abstentions that have no corresponding claim.
+export function taskHistory(db,{id,limit=10,offset=0}) {
+  const events = []
+  const claims = new Set()
+  for (const row of db.prepare('SELECT k,g,kind,id,payload FROM events ORDER BY k').iterate()) {
+    const {signed,ids,task,key,until} = JSON.parse(row.payload)
+    const base={k:row.k,g:row.g,kind:row.kind,actor:signed?.actor,reason:signed?.action.reason}
+    if (task===id || key===id) events.push({...base,task,key,until})
+    if (row.kind==='submit') {
+      for (const [i,item] of signed.action.batch.entries()) {
+        const {question} = JSON.parse(db.prepare('SELECT submission FROM claims WHERE id=?').get(ids[i]).submission)
+        if (item.task===id || question===id) {
+          claims.add(ids[i])
+          events.push({...base,claim:ids[i],task:item.task})
+        }
+      }
+    } else if (claims.has(row.id)) events.push({...base,claim:row.id})
+  }
+  return {items:events.slice(offset,offset+limit),total:events.length,
+    ...(offset+limit<events.length && {nextOffset:offset+limit})}
 }

@@ -58,10 +58,12 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run verify:all
-      - name: Validate frozen M0 scoring controls
+      - name: Validate frozen M0 and M2 scoring controls
         run: |
           (cd eval/m1 && sha256sum --check --quiet SHA256SUMS)
           python3 eval/m1/score.py --controls
+          (cd eval/m2/frozen && sha256sum --check --quiet SHA256SUMS)
+          python3 eval/m2/frozen/score.py --controls
 
   policy:
     needs: [scope, check]

@@ -1,3 +1,4 @@
+import { witnessPath } from '../obligations.mjs'
 import { accepted } from '../facts.mjs'
 import { relationId } from '../index/resolve.mjs'
 import { symbol } from '../index/query.mjs'
@@ -24,25 +25,79 @@ function path(edges,from,to,depth) {
   return {path:[],pathTruth:'UNKNOWN',frontier:next}
 }
 
+// Only an explicitly reviewed composition can connect conditional facts.
+// No traversal from a registration into an execution, or between contexts.
+function chain(facts,claim) {
+  return witnessPath(facts,claim).map(f=>f.id)
+}
+
+function assumptions(facts,claim) {
+  const seen = new Set([claim.id])
+  for (const id of seen) for (const dep of facts.get(id).requires ?? []) seen.add(dep)
+  return [...seen].map(id=>{
+    const {condition,unknowns=[],context,reviewer} = facts.get(id)
+    return {id,context,condition,unknowns,reviewer}
+  })
+}
+
+export function effects(db,{id,target,context,effect,offset=0,limit=10}) {
+  symbol(db,id)
+  if (target) symbol(db,target)
+  const facts = new Map(accepted(db).map(f=>[f.id,f]))
+  const matches = [...facts.values()].filter(f=>{
+    const direction = f.effect ?? f.predicate
+    return f.subject===id && ['read','write'].includes(direction) && (!effect || effect===direction) &&
+      (!target || f.target===target) && (!context || f.context===context)
+  })
+  const items = matches.slice(offset,offset+limit).map(f=>{
+    const excluded = f.coverage==='closed'
+    return {...f,meaning:excluded ? 'excluded-in-selected-body':'conditional-request',
+      assumptions:assumptions(facts,f),path:excluded ? []:chain(facts,f)}
+  })
+  return {items,total:matches.length,coverage:'open',contextBound:!!context,
+    ...(offset+limit<matches.length && {nextOffset:offset+limit}),
+    scope:'Match variant, context and every stated condition before reuse. No match means unknown.'}
+}
+
+function lookupPath(edges,facts,from,to,depth) {
+  if (!from.startsWith('symbol:')) return path(edges.filter(e=>!e.claim),from,to,depth)
+  const direct = edges.find(e=>e.claim && e.from===from && e.to===to)
+  if (direct) return {path:[direct.id],pathTruth:'TRUE',frontier:[],assumptions:assumptions(facts,facts.get(direct.claim))}
+  const ids = new Map(edges.filter(e=>e.claim).map(e=>[e.claim,e.id]))
+  for (const f of facts.values()) {
+    if (f.predicate!=='summary' || f.coverage!=='witness' || 'symbol:'+f.subject!==from || 'symbol:'+f.target!==to) continue
+    const steps = chain(facts,f)
+    if (steps.length<=depth && steps.every(id=>ids.has(id))) {
+      return {path:steps.map(id=>ids.get(id)),pathTruth:'TRUE',frontier:[],summary:f.id,assumptions:assumptions(facts,f)}
+    }
+  }
+  return {path:[],pathTruth:'UNKNOWN',frontier:[from]}
+}
+
 export function project(db,args) {
-  const {depth=8,limit=250,offset=0} = args
+  const {depth=8,limit=250,offset=0,kind:filter,context} = args
   let {from,to} = args
   ensure((!from && !to) || (from && to && from !== to),'INVALID_INPUT','Provide distinct --from and --to together')
   const edges = [], labels = new Map()
   let unresolved = 0
   for (const row of db.prepare('SELECT file,data FROM links ORDER BY file,pos').iterate()) {
     const {kind,file,target,span,digest,gap} = JSON.parse(row.data)
+    if (context || filter && kind!==filter) continue
     if (gap) { unresolved++; continue }
     edges.push({kind,from:file,to:target,file,span,digest})
   }
-  for (const fact of accepted(db)) {
+  const facts = new Map(accepted(db).map(f=>[f.id,f]))
+  for (const fact of facts.values()) {
+    if (context && context!==fact.context) continue
+    if (fact.coverage!=='witness' || fact.predicate==='summary' || filter && filter!==fact.predicate) continue
     const {file,span,digest} = fact.evidence[0]
     for (const id of [fact.subject,fact.target]) {
       const s = symbol(db,id)
       labels.set('symbol:'+id,s.file+'#'+[...s.owner,s.name].join('.'))
     }
-    edges.push({kind:'write',from:'symbol:'+fact.subject,to:'symbol:'+fact.target,
-      file,span,digest,claim:fact.id,condition:fact.condition})
+    edges.push({kind:fact.predicate,from:'symbol:'+fact.subject,to:'symbol:'+fact.target,
+      file,span,digest,claim:fact.id,condition:fact.condition,
+      ...(fact.schema===2 && {context:fact.context,phase:fact.phase,unknowns:fact.unknowns})})
   }
   for (const e of edges) e.id = relationId(e)
   if (from) {
@@ -51,13 +106,13 @@ export function project(db,args) {
     from=endpoint(from)
     to=endpoint(to)
   }
-  const pathResult = from ? {from,to,...path(edges,from,to,depth)} : {}
-  const shown = from ? edges.filter(e=>pathResult.path.includes(e.id)) : edges
+  const pathResult = from ? {from,to,...lookupPath(edges,facts,from,to,depth)} : {}
+  const shown = from ? pathResult.path.map(id=>edges.find(e=>e.id===id)) : edges
   const page = shown.slice(offset,offset+limit)
   const nodes = [...new Set(page.flatMap(e=>[e.from,e.to]))].sort().map(id=>({id,label:labels.get(id) ?? id}))
-  return {nodes,edges:page,...pathResult,unresolved,total:shown.length,offset,
+  return {nodes,edges:page,...pathResult,...(context && {context}),unresolved,total:shown.length,offset,
     truncated:offset>0 || shown.length>page.length,...(offset+limit<shown.length && {nextOffset:offset+limit}),
-    coverage:'open',meaning:'Static module requests and reviewed conditional writes. No runtime call chain is inferred.'}
+    coverage:'open',meaning:'Static dependencies and reviewed conditional relations. See phase and assumptions. No runtime outcome is asserted.'}
 }
 
 const escape = text => String(text).replace(/[^\p{L}\p{N} ./_:-]/gu,c=>'&#'+c.codePointAt(0)+';')
@@ -72,10 +127,15 @@ export function markdown(head,check,graph) {
     out.push(`| \`${r.ruleId}\` | ${r.truth} | ${evidence.join('<br>') || '—'} | ${gaps.join('<br>') || '—'} |`)
   }
   for (const gap of check.gaps) out.push('',escape(gap.reason))
-  out.push('','## 模块依赖与已确认的写入','',
-    `静态依赖与有条件写入共 ${graph.total} 条。未解析请求 ${graph.unresolved} 个。语义覆盖仍开放，未画出的关系待分析。`)
+  out.push('','## 模块依赖与已确认的语义关系','',
+    `静态依赖与有条件关系共 ${graph.total} 条。未解析请求 ${graph.unresolved} 个。语义覆盖仍开放，未画出的关系待分析。`)
+  if (graph.context) out.push('', '关系图限于场景 '+escape(graph.context)+'。规则仍检查完整范围。')
   if (graph.from) out.push('',escape(graph.from)+' → '+escape(graph.to)+' · 路径存在性 '+graph.pathTruth+
     '。上表为完整规则结果，下图仅示查询路径。')
+  if (graph.summary) out.push('', '路径摘要 '+escape(graph.summary)+'。成立需同时满足以下条件。')
+  if (graph.assumptions) for (const a of graph.assumptions) {
+    out.push('', '- '+escape(a.id)+'　'+escape(a.condition)+(a.unknowns.length ? '。未确认 '+escape(a.unknowns.join('、')):''))
+  }
   if (graph.truncated) out.push('','**分页结果**，当前偏移 '+graph.offset+'，已显示 '+graph.edges.length+' 条。')
   const names = new Map(graph.nodes.map(({id},i)=>[id,'n'+i]))
   if (graph.edges.length) {
@@ -85,6 +145,8 @@ export function markdown(head,check,graph) {
     out.push('```')
   }
   out.push('','| 边 ID | 类型 | 源位置 | 条件及审核记录 |','|---|---|---|---|')
-  for (const e of graph.edges) out.push(`| \`${e.id}\` | ${e.kind} | ${escape(e.file)}:${e.span[0]} | ${e.claim ? escape(e.condition)+' · '+e.claim : '静态'} |`)
+  for (const e of graph.edges) out.push(`| \`${e.id}\` | ${e.kind} | ${escape(e.file)}:${e.span[0]} | ${e.claim ? escape(e.condition)+' · '+e.claim+
+    (e.context ? ' · '+escape(e.context)+' · '+escape(e.phase):'')+
+    (e.unknowns?.length ? ' · 未确认 '+escape(e.unknowns.join('、')):'') : '静态'} |`)
   return out.join('\n')+'\n'
 }

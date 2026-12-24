@@ -18,6 +18,16 @@ const roles = new Map(Object.entries({
 const span = (a,b=a) => [a.loc.start.line,a.loc.start.column+1,b.loc.end.line,b.loc.end.column+1]
 const callable = n => ['FunctionExpression','ArrowFunctionExpression'].includes(n?.type)
 
+// A finite syntax certificate for the *body* of an already selected function.
+// No arguments, implicit conversions, variable reads, callees or alternate branches.
+// Other shapes, even apparently pure expressions, have no such certificate.
+function literalBody(node) {
+  if (node.type!=='FunctionDeclaration' || node.async || node.generator || node.params.length ||
+      node.body?.directives.length || node.body?.body.length!==1) return false
+  const [stmt] = node.body.body
+  return stmt.type==='ReturnStatement' && ['StringLiteral','BooleanLiteral','NullLiteral','NumericLiteral'].includes(stmt.argument?.type)
+}
+
 // Preserve literal spelling and restricted line breaks. Comments that can affect
 // compilation are tokens. Source offsets stay separate from change fingerprints.
 function lexical(tokens, text) {
@@ -120,7 +130,7 @@ export function javascript(text, file, lang, dependency) {
       const prefix = [exported, parent?.kind]
       const syntax = digest([prefix,tokens(n.start,n.end)])
       symbols.push({name:token,kind,owner,span:span(n),nameSpan:own,from:n.start,to:n.end,body,
-        syntax,signature:body === undefined ? syntax : digest([prefix,tokens(n.start,body)])})
+        ...(literalBody(n) && {literalBody:true}),syntax,signature:body === undefined ? syntax : digest([prefix,tokens(n.start,body)])})
       if (kind !== 'field' && kind !== 'binding') owner = [...owner,token]
     }
     const out = role === 'export' || type === 'VariableDeclaration' && exported

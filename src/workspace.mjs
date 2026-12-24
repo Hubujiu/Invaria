@@ -1,10 +1,10 @@
 import { ensure } from './util.mjs'
 import { access, metadata } from './index/store.mjs'
 import { coverage, find, indexed, inspect, directories, fileAnchors } from './index/query.mjs'
-import { queue, detail } from './tasks.mjs'
+import { queue, detail, workload, taskHistory } from './tasks.mjs'
 import { decide, listClaims } from './ops/claims.mjs'
 import { evaluate } from './ops/rules.mjs'
-import { project, markdown } from './ops/graph.mjs'
+import { project, markdown, effects } from './ops/graph.mjs'
 
 function read(session,tool,args) {
   const {head,db,policy,stats} = session
@@ -20,12 +20,7 @@ function read(session,tool,args) {
     case 'check': return evaluate(session)
     case 'coverage': {
       const measured = coverage(db,head,policy)
-      const work = queue(db,policy,{limit:0})
-      const statuses = db.prepare(`SELECT review,count(*) AS count FROM claims
-        WHERE applicability='current' GROUP BY review ORDER BY review`).all()
-      const counts = Object.fromEntries(statuses.map(r=>[r.review,r.count]))
-      measured.semantics.directWriteQuestions = {known:work.total,confirmed:counts.confirmed ?? 0,
-        proposed:counts.proposed ?? 0,open:work.total-(counts.confirmed ?? 0)-(counts.proposed ?? 0)}
+      Object.assign(measured.semantics,workload(db,policy))
       return measured
     }
     case 'directories': return directories(db,args)
@@ -35,9 +30,12 @@ function read(session,tool,args) {
       return find(db,head,args)
     case 'inspect': return inspect(db,args)
     case 'queue': return queue(db,policy,args)
-    case 'task': return detail(db,policy,args.id)
+    case 'task history': return taskHistory(db,args)
+    case 'task':
+    case 'task show': return detail(db,policy,args)
+    case 'effects': return effects(db,args)
     case 'claim list':
-    case 'claim show': return listClaims(db,args)
+    case 'claim show': return listClaims(db,policy,args)
     case 'graph': return project(db,args)
     case 'export': {
       const graph = project(db,args), check = evaluate(session)
@@ -49,7 +47,7 @@ function read(session,tool,args) {
       const rows = db.prepare('SELECT key,g FROM changes WHERE g>? ORDER BY key LIMIT ? OFFSET ?').all(args.since,limit+1,offset)
       return {items:rows.slice(0,limit),...(rows.length>limit && {nextOffset:offset+limit})}
     }
-    default: return decide(session,tool.name.split(' ')[1],args)
+    default: return decide(session,tool.name.replace(/^claim /,'').replace(' ','-'),args)
   }
 }
 

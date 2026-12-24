@@ -1,5 +1,6 @@
 import { tools, invoke, validate } from './tools.mjs'
 import { ensure } from './util.mjs'
+import { predicates } from './policy.mjs'
 
 const text = (description,maxLength=2048) => ({type:'string',minLength:1,maxLength,description})
 const integer = (minimum,maximum) => ({type:'integer',minimum,maximum})
@@ -17,12 +18,27 @@ const path = text('按文件或目录筛选')
 const id = text('完整标识符')
 const query = {state,ref,view}
 const endpoint = text('文件路径、符号 ID 或 symbol:ID')
-const graph = {...query,...page,limit:integer(1,1000),from:endpoint,to:endpoint,depth:integer(1,64)}
+const choice = (...values)=>({...text(),enum:values})
+const predicate = choice(...predicates)
+const effect = choice('read','write')
+const context = text('受信问题中的条件场景标识')
+const graph = {context,kind:choice('import','reexport',...predicates.slice(0,7)),...query,...page,limit:integer(1,1000),from:endpoint,to:endpoint,depth:integer(1,64)}
 const change = {state,ref,'expect-view':expected,key:text('独立签名主体的私钥文件，仅命令行'),request:text('请求幂等键')}
 const quote = object({role:text(),file:text(),sha:text(),span:array(integer(1,16777216),4,4),
   bytes:array(integer(0,16777216),2,2),digest:text()})
-const claim = object({schema:integer(1,1),task:id,variant:text(),predicate:text(),subject:id,target:id,
-  condition:text('成立条件',4096),reason:text('依据和剩余边界',4096),evidence:array(quote,256)})
+const intent = {condition:text('成立条件',4096),reason:text('可复核的理由',4096)}
+const common = {task:id,variant:text(),subject:id,target:id,...intent,evidence:array(quote,256)}
+const selection = {site:integer(0,100000),extent:choice('witness','partial','closed'),requires:array(id,16,0)}
+const unknowns = array(text('未解决的边界'),16,0)
+const claim = {oneOf:[
+  object({schema:integer(1,1),predicate:choice('write'),...common}),
+  object({schema:integer(2,2),predicate,...common,context,...selection,unknowns})
+]}
+const auth = ['expect-view','key','request']
+const taskRead = {...query,...page,...selection,id}
+const question = {from:text('文件#词法父链.声明'),to:text('待核对的文件#目标声明'),predicate,context,effect,
+  question:text('分析问题'),via:array(text(),32),watch:array(text(),32),lookup:array(text(),32),gaps:array(text(),32)}
+const requiredQuestion = ['from','to','predicate','context','question']
 const cmd = (name,description,properties,required=[],positionals=[]) =>
   ({name,description,positionals,inputSchema:object(properties,required)})
 
@@ -39,14 +55,26 @@ export const catalog = [
   cmd('find','按名称批量定位定义',{...query,...page,names:array(text(),20),owner:text(),source,details:flag},['names'],['names']),
   cmd('inspect','按唯一 ID 精确取证',{...query,...page,id,part:source,anchors:flag},['id'],['id']),
   cmd('check','校验最新输入并执行受信规则',{...query,policy}),
-  cmd('queue','查看需要 Agent 复核的直接写入问题',{...query,...page,path}),
-  cmd('task','按 ID 查看问题、依赖与提交模板',{...query,id},['id'],['id']),
-  cmd('claim submit','提交候选写入证据',{...change,batch:array(claim,16)},['expect-view','key','request','batch']),
-  cmd('claim list','列出待审、生效和过期声明',{...query,...page}),
+  cmd('queue','按风险、问题类型与处理状态列出任务',{...query,...page,path,predicate,
+    risk:choice('ordinary','protected'),status:choice('open','blocked','leased','abstained','proposed',
+      'confirmed','disputed','stale','needs-evidence')}),
+  cmd('task','按 ID 查看问题、依赖与提交模板',taskRead,['id'],['id']),
+  cmd('task show','展开问题及操作候选，--site 选择一处取证',taskRead,['id'],['id']),
+  cmd('task history','按问题名或任务修订读取历史',{...query,...page,id},['id'],['id']),
+  cmd('task open','按符号登记待核实的假设',{...change,...question},[...auth,...requiredQuestion]),
+  cmd('task take','领取任务，默认 1800 秒',{...change,id,seconds:integer(1,86400)},[...auth,'id'],['id']),
+  cmd('task release','释放自己的任务',{...change,id},[...auth,'id'],['id']),
+  cmd('task abstain','说明缺口，保留未知',{...change,id,reason:intent.reason},[...auth,'id','reason'],['id']),
+  cmd('claim propose','在固定视图按选定操作生成完整证据并签署提案',
+    {...change,id,...selection,...intent,unknowns},[...auth,'id','condition','reason'],['id']),
+  cmd('claim submit','原子提交一批有证据的语义提案',{...change,batch:array(claim,16)},['expect-view','key','request','batch']),
+  cmd('claim list','列出待审、生效和过期声明',{...query,...page,predicate,active:flag,brief:flag,context}),
   cmd('claim show','审阅一份声明及其完整历史',{...query,id},['id'],['id']),
-  ...[['approve','批准'],['reject','拒绝'],['revoke','撤销']].map(([kind,action])=>
+  ...[['approve','批准'],['reject','拒绝'],['revoke','撤销'],['return','要求补证'],['dispute','标记争议并撤回']].map(([kind,action])=>
     cmd('claim '+kind,action+'一份声明',{...change,id,reason:text('复核理由',4096)},
       ['expect-view','key','request','id','reason'],['id'])),
+  cmd('effects','按主体、对象与精确条件场景复用已审知识',
+    {...query,...page,id,target:id,context,effect},['id'],['id']),
   cmd('graph','查看已证关系或查找一条路径',graph),
   cmd('export','导出同代 JSON、Markdown 和 Mermaid 图',{...graph,format:{...text(),enum:['md','json']}})
 ]

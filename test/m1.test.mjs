@@ -1,31 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { generateKeyPairSync } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import fs from 'node:fs'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { catalog, execute } from '../src/commands.mjs'
+import { workspace } from './workspace.mjs'
 import { hash } from '../src/util.mjs'
-import { fixture, project, run } from './helpers.mjs'
-
-function workspace(t,files={}) {
-  const {root,git,put} = fixture(t,files)
-  const state = fixture(t).root, trust = fixture(t)
-  const call = (name,args={})=>execute(catalog.find(t=>t.name===name),{state,...args},root)
-  const policy = join(trust.root,'policy.json')
-  function pin(raw) { trust.put('policy.json',JSON.stringify(raw)); fs.chmodSync(policy,0o600) }
-  function issue(name,role,principals) {
-    const {publicKey,privateKey} = generateKeyPairSync('ed25519')
-    principals[name] = {role,publicKey:publicKey.export({format:'der',type:'spki'}).toString('base64')}
-    const key=join(trust.root,name)
-    fs.writeFileSync(key,privateKey.export({format:'pem',type:'pkcs8'}),{mode:0o600})
-    return key
-  }
-  const invoke = (...args)=>run(['src/cli.mjs',...args,'--root',root,'--state',state])
-  return {root,state,policy,call,pin,put,git,issue,invoke}
-}
+import { fixture, project } from './helpers.mjs'
 
 const file='application/orders/overwrite.ts'
 const injection="import { stock } from '../ledger/index.ts'\nexport function update(x:string) { stock.set(x,0) }"
