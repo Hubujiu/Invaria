@@ -38,6 +38,8 @@ def classify(root):
     assert tail['n'] == 200 and pairs['pairs'] == 540
     assert sum(map(len, read('optimization/read-1/byte-replay.json').values())) == calls
     evidence = sum(len(read('supplement/' + k + '.json')) for k in ('stock', 'lowdb'))
+    discovery = read('discovery/result.json')
+    extra = '通过' if discovery['pass'] else '未通过'
     dimensions = {}
     measured, pending, missing, later = 'measured', 'inconclusive', 'missing', 'unrun'
 
@@ -108,8 +110,9 @@ def classify(root):
     observation(
         'S04',
         pending,
-        f'已审正确 {micro["tp"]}/{m["reusable"]}，指定问题共 {m["assigned"]}，另有 {expected} 个语法候选。全仓义务总数未知',
-        'results.json',
+        f'已审正确 {micro["tp"]}/{m["reusable"]}，指定问题共 {m["assigned"]}，另有 {expected} 个语法候选。'
+        f'无预设问题补测单例{extra}。全仓义务总数未知',
+        'results.json discovery/result.json',
     )
     observation(
         'S05',
@@ -205,6 +208,7 @@ def classify(root):
         pilotChecks=data['checks'],
         mechanismControls=tests,
         supplementalSimulations=evidence,
+        separateDiscoveryExample=dict(passed=discovery['pass'], assigned=1, previouslySeenRepo=True),
         readingPerformance=pairs['checks'],
         readingFollowUp=tail['withinLimit'],
         resourceChecks=checks,
