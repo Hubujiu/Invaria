@@ -27,6 +27,10 @@ description: 使用 Invaria CLI 检查全仓架构约束，审阅实现证据，
 - 末行未知时先用 `read FILE 1 --lines 60`，每次 1–120 行，用 `nextLine` 继续。`context` 只取已知范围，首末行都要在文件内，最多 20 段、合计 240 行和 32 KiB。单行太长时用 `read FILE LINE --column N`。
 - 遇到 `VIEW_CHANGED`，先重新取得最新视图并确认问题仍适用，再从证据和依赖开始核对。不要直接换视图重签上一份答案。
 
+## 自行登记问题
+
+先看 `guide evidence` 和 `guide summary`。按 `文件#词法名称` 定位，私有字段保留 `类名.#字段`。同一场景用一个 `context`。中间调用用 `call`，持久化前的内存赋值可记为 `flow`。核实资源身份和直接请求后，用 `read` 或 `write` 记录末跳。两条普通调用无法证明资源请求。如果 `task show` 显示 `governance`，仅说明目标有相关所有者规则，不能据此判断实际发生了写入。核对后可另开同场景的读写问题，分别提交和审核，不覆盖旧事实。
+
 ## 提交与复核
 
 只有获得相应授权才进行写入。可用 `guide di/routing/orm/flow` 分别查阅取证方法。对已登记问题，使用 `claim propose KEY --site N --condition … --reason … --unknowns '["…"]'` 选定一个可直接核对的见证，描述目标、作用与例外。先独立确认各跳，再以 `--site 0 --requires '["调用ID","最终请求ID"]'` 申请有条件摘要。证据不足用 `task abstain ID --reason …` 或 `partial`。只有可完整证明的受托函数体才允许有界排除。额外假设用 `task open` 登记，同时附上 via、watch、lookup 等依赖。

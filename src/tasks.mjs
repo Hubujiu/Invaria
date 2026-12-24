@@ -173,7 +173,13 @@ export function detail(db,policy,args) {
   const row = selectTask(db,policy,args.id)
   if (row.q) {
     const meta = statusFor(stateByTask(db,activity(db)),row.task)
-    return {...semanticDetail(row,args),...meta}
+    const item={...semanticDetail(row,args),...meta}
+    if (row.task.origin==='agent' && ['call','flow'].includes(row.q.predicate)) {
+      const rules=policy.rules.filter(r=>r.kind==='ownerWrite' && policy.entities[r.entity]?.binding===row.q.to)
+      if (rules.length) item.governance={rules:rules.map(r=>r.id).sort(),predicate:'write',
+        note:'目标有写入所有者规则。call 和 flow 不能证明写请求。若有直接请求证据，请单独登记并审核 write，保留成立条件与未知。'}
+    }
+    return item
   }
   const {task,proof,dependencies} = row
   ensure(args.site===undefined && !args.extent && !args.requires,'INVALID_TASK','Use the direct witness template')

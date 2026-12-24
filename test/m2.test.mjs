@@ -754,3 +754,79 @@ test('a long proof rechecks every supporting file across relocation and replacem
   assert((await w.show(id)).reasons.includes('file:support2.js'))
   assert.equal((await w.read('graph',{kind:'call'})).total,0)
 })
+
+test('public and private members with the same spelling retain distinct exact bindings',async t=>{
+  const name='storage.ts'
+  const src='export class Cell { value=1; #value=2; store(n:number) { this.#value=n } }'
+  const to=name+'#Cell.#value'
+  const w=await trial(t,{sources:{[name]:src},questions:[],policy:{
+    entities:{store:{binding:to,owner:'storage'}},modules:{service:name,storage:'db.js'}
+  }})
+  const open={predicate:'write',from:name+'#Cell.store',to,context,question:'Which field is assigned?'}
+  const {key}=(await w.act('task open',open)).receipt
+  const shown=await w.read('task show',{id:key,site:1})
+  const publicKey=(await w.act('task open',{...open,to:name+'#Cell.value'})).receipt.key
+  const second=await w.read('task show',{id:publicKey})
+  assert.notEqual(shown.task.target,second.task.target)
+  const target=await w.read('inspect',{id:shown.task.target})
+  assert.equal(target.symbol.name,'#value')
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  const id=await w.propose(key)
+  await assert.rejects(w.review(id,'approve','review'),{code:'UNAUTHORIZED'})
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  await w.review(id)
+  assert.equal((await w.call('check')).truth,'FALSE')
+  assert.equal((await w.show(id)).to,to)
+  const via=(await w.act('task open',{from:to,to:name+'#Cell.store',predicate:'mapsTo',context,
+    via:[name+'#Cell.#value'],question:'Which declaration?'})).receipt.key
+  const detail=await w.read('task show',{id:via,site:0})
+  assert.equal(detail.task.name,'Cell.#value')
+  assert.equal(detail.task.subject,shown.task.target)
+  assert.equal(detail.template.evidence[1].role,'support')
+  w.put(name,src.replace('#value=2','#value=3'))
+  assert.equal((await w.sync()).stale,1)
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+})
+
+test('private member references cannot silently truncate at the second separator or select an ambiguous field',async t=>{
+  const w=await trial(t,{sources:{'cells.ts':'namespace A { export class X { #id=0 } }\n'+
+    'namespace B { export class X { #id=1 } }\n'},questions:[]})
+  const hits=(await w.read('find',{names:['#id']})).items
+  assert.deepEqual(hits.map(x=>x.owner),[['X'],['X']])
+  const open={predicate:'read',from:post,to:'cells.ts#X.#id',context,question:'Which id?'}
+  await assert.rejects(w.act('task open',open),{code:'UNRESOLVED_BINDING'})
+  for (const to of ['logic.js#save#other','logic.js#save.#','logic.js#save.##id','logic.js##x','logic.js','../x#X.#id']) {
+    await assert.rejects(w.act('task open',{...open,to}),{code:'INVALID_POLICY'})
+  }
+  assert.equal((await w.read('queue',{predicate:'read'})).total,0)
+})
+
+test('agent guidance links a declared resource to its policy without promoting a call to a write',async t=>{
+  const w=await trial(t,{questions:[]})
+  const open=async (predicate,from,to,more={})=>
+    (await w.act('task open',{from,to,context,predicate,question:'Evidence?',...more})).receipt.key
+  const a=await open('call',post,save)
+  const b=await open('call',save,db)
+  const c=await open('summary',post,db,{effect:'write'})
+  assert.equal((await w.read('task show',{id:a})).governance,undefined)
+  const detail=await w.read('task show',{id:b})
+  assert.deepEqual(detail.governance.rules,['owner'])
+  assert.equal(detail.governance.predicate,'write')
+  assert.match(detail.governance.note,/call/)
+  assert.equal(detail.task.predicate,'call')
+  const first=await w.approve(a), last=await w.approve(b)
+  await assert.rejects(w.propose(c,{site:0,requires:[first,last]}),{code:'INVALID_PATH'})
+  const query={id:detail.task.subject,target:detail.task.target,context,effect:'write'}
+  assert.equal((await w.read('effects',query)).total,0)
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  const end=await open('write',save,db)
+  assert.equal((await w.read('task show',{id:end})).governance,undefined)
+  const request=await w.approve(end)
+  assert.equal((await w.call('check')).truth,'FALSE')
+  const summary=await w.approve(c,{site:0,requires:[first,request]})
+  assert.deepEqual((await w.show(summary)).requires,[first,request])
+  await w.review(request,'revoke')
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  assert.equal((await w.show(summary)).applicability,'stale')
+  assert((await w.show(last)).active)
+})

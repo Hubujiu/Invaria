@@ -1,5 +1,5 @@
 import { ensure, hash } from './util.mjs'
-import { moduleFor, reviewFor } from './policy.mjs'
+import { moduleFor, reviewFor, splitSymbol } from './policy.mjs'
 import { sourceFor, symbolsFor, within } from './index/query.mjs'
 
 const phases = {
@@ -30,7 +30,7 @@ export function evidenceReader(db) {
 }
 
 export function locate(db,ref,read=evidenceReader(db)) {
-  const [file,name] = ref.split('#')
+  const [file,name] = splitSymbol(ref)
   const hits = read.symbols(file).filter(s=>[...s.owner,s.name].join('.')===name)
   if (hits.length===1 && !hits[0].ambiguous) return hits[0]
 }
@@ -48,18 +48,18 @@ export function obligation(db,policy,q,origin='policy',read=evidenceReader(db)) 
   const hits = refs.map(ref=>locate(db,ref,read))
   const [subject,target,...via] = hits
   const missing = refs.filter((_,i)=>!hits[i])
-  const file = q.from.split('#')[0]
+  const [file,name] = splitSymbol(q.from)
   // A declared lookup depends on changes to the set (including empty lookups)
   // and to the implementation of each candidate used to make the choice.
   const candidates = db.prepare('SELECT file,sid AS id,name FROM symbols WHERE name=?')
   const found = (q.lookup ?? []).flatMap(n=>candidates.all(n))
-  const deps = [...new Set([...keysFor([...hits.filter(Boolean),...found]),...refs.map(r=>'file:'+r.split('#')[0]),
+  const deps = [...new Set([...keysFor([...hits.filter(Boolean),...found]),...refs.map(r=>'file:'+splitSymbol(r)[0]),
     ...(q.lookup ?? []).map(n=>'name:'+n),...(q.watch ?? []).map(p=>'file:'+p)])].sort()
   const changed = db.prepare('SELECT g FROM changes WHERE key=?')
   const revisions = deps.map(k=>changed.get(k)?.g ?? 0)
   const id = 'q_'+hash(JSON.stringify([q,origin,hits.map(s=>s && [s.id,s.syntax]),revisions]),'base64url')
   const review = reviewFor(policy,{schema:2,predicate:q.predicate})
-  const task = {id,key:q.id,origin,file,name:q.from.split('#')[1],module:moduleFor(policy,file),
+  const task = {id,key:q.id,origin,file,name,module:moduleFor(policy,file),
     predicate:q.predicate,phase:phases[q.predicate],context:q.context,variant:'default',
     ...(q.effect && {effect:q.effect}),subject:subject?.id,target:target?.id,
     risk:review.role==='maintainer' ? 'protected':'ordinary',review,missing}
