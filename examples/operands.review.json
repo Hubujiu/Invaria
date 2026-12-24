@@ -1,0 +1,33 @@
+{
+  "src": "src,invaria.json",
+  "snapshot": "GGo6y80uBmrH5QBxYxdGouOXUrv07J6TbqCy3n5o0+E=",
+  "question": "同一个操作何时要同时考虑读和写？",
+  "claims": [
+    {
+      "layer": "L2",
+      "text": "按标准 Array.pop 语义，next 返回移除的值，discard 丢弃返回值。后者仍可能改变 ready，不能由丢弃返回值排除其他读取。",
+      "evidence": ["src/queue/queue.ts:1-10"]
+    },
+    {
+      "layer": "L2",
+      "text": "Java 中 local 引用当前对象。inspect 读取 amount，increment 返回自增前的值并写回新值。",
+      "evidence": ["src/counters/Counter.java:1-14"]
+    },
+    {
+      "layer": "L2",
+      "text": "Go 内置 copy 从 Inbox 读取，向 Outbox 写入。Transfer 返回复制的元素数。",
+      "evidence": ["src/transport/copy.go:3-8"]
+    },
+    {
+      "layer": "L1",
+      "text": "声明的保护对象是 ready，允许入口是 next 和 discard。仅凭调用了同名 pop 方法，无法将这条策略套用到 backlog。",
+      "evidence": ["invaria.json:7-12", "src/queue/queue.ts:1-2"]
+    },
+    {
+      "layer": "L3",
+      "text": "retry 将 backlog 传给原样返回参数的 take，因此当前调用操作的是 backlog。三个语言的例子没有组成同一条执行路径。",
+      "evidence": ["src/queue/queue.ts:12-18"]
+    }
+  ],
+  "unknowns": ["运行中是否替换了数组方法、是否有其他并发修改仍需核实。"]
+}

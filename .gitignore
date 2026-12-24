@@ -2,6 +2,7 @@
 /output/
 /orbit-shop/
 /node_modules/
+/invaria-*.tgz
 .invaria/
 __pycache__/
 *.pyc

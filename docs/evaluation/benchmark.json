@@ -1,0 +1,73 @@
+{
+  "node": "v24.22.3",
+  "platform": "linux",
+  "samples": 16,
+  "baseline": {
+    "version": "0.7.0",
+    "files": 207,
+    "lines": 37575,
+    "dependencies": 8,
+    "describe": {
+      "calls": 1,
+      "medianMs": 211.3,
+      "medianPeakKiB": 49120,
+      "stdoutBytes": 149532,
+      "stdoutTokens": 33694
+    },
+    "search": {
+      "calls": 1,
+      "medianMs": 253.9,
+      "medianPeakKiB": 55470,
+      "stdoutBytes": 304,
+      "stdoutTokens": 101
+    },
+    "read": {
+      "calls": 1,
+      "medianMs": 243.3,
+      "medianPeakKiB": 55452,
+      "stdoutBytes": 476,
+      "stdoutTokens": 153
+    },
+    "fiveRanges": {
+      "calls": 5,
+      "medianMs": 1270.8,
+      "medianPeakKiB": 55660,
+      "stdoutBytes": 2540,
+      "stdoutTokens": 801
+    }
+  },
+  "current": {
+    "version": "0.8.0",
+    "files": 8,
+    "lines": 675,
+    "dependencies": 0,
+    "describe": {
+      "calls": 1,
+      "medianMs": 69.9,
+      "medianPeakKiB": 33552,
+      "stdoutBytes": 7834,
+      "stdoutTokens": 2147
+    },
+    "search": {
+      "calls": 1,
+      "medianMs": 69.7,
+      "medianPeakKiB": 34000,
+      "stdoutBytes": 243,
+      "stdoutTokens": 87
+    },
+    "read": {
+      "calls": 1,
+      "medianMs": 72.1,
+      "medianPeakKiB": 33872,
+      "stdoutBytes": 458,
+      "stdoutTokens": 153
+    },
+    "fiveRanges": {
+      "calls": 1,
+      "medianMs": 71.9,
+      "medianPeakKiB": 33940,
+      "stdoutBytes": 2160,
+      "stdoutTokens": 644
+    }
+  }
+}

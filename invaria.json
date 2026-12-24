@@ -1,19 +1,15 @@
 {
   "modules": {
-    "core": "compiler/core",
-    "ai": "compiler/ai",
-    "model": "compiler/model",
-    "operations": "compiler/ops",
-    "commands": "compiler/commands",
-    "plugins": "compiler/plugins",
-    "web": "compiler/web",
-    "validation": ["compiler/eval", "compiler/test"],
-    "entry": ["compiler/*", "compiler/templates"]
+    "cli": "src/cli.mjs",
+    "mcp": "integrations/mcp",
+    "tools": "src/tools.mjs",
+    "guide": "src/guide.mjs",
+    "evidence": "src/evidence.mjs",
+    "snapshot": "src/snapshot.mjs"
   },
-  "entities": {},
-  "forbidImports": {
-    "independentOperations": { "from": "compiler/ops/**", "to": "compiler/ops/**" },
-    "neutralLanguages": { "from": "compiler/plugins/builtin/languages/**", "to": "compiler/plugins/builtin/frameworks/**" },
-    "databaseOwner": { "from": "compiler/**", "to": "node:sqlite", "except": ["compiler/core/store.mjs"] }
-  }
+  "constraints": [
+    "CLI 和 MCP 共用 tools 中的只读方法。",
+    "仅 snapshot 可调用 Git 读取本地对象。不得执行目标项目、调用模型或修改目标目录。",
+    "L1、L2、L3 的判断由调用方完成。引用校验不得产生审批或架构结论。"
+  ]
 }

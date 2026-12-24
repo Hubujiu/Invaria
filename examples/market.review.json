@@ -1,0 +1,31 @@
+{
+  "src": "src,invaria.json",
+  "snapshot": "bKhYvaLFKKWpRdnckIaXTksxy+u+uYjKNHjI/PPySJA=",
+  "question": "同一个订单重试预占时，会再扣一次库存吗？",
+  "claims": [
+    {
+      "layer": "L2",
+      "text": "reserve 先按订单号查凭证。商品或数量不一致会抛错。命中相同请求后直接返回凭证是否仍处于 held 状态。",
+      "evidence": ["src/inventory/index.ts:1-12", "src/inventory/receipts.ts:1-12"]
+    },
+    {
+      "layer": "L2",
+      "text": "首次请求进入 hold，库存足够时才通过 stock.set 扣减。reserve 随后记录成功或拒绝。",
+      "evidence": ["src/inventory/index.ts:1-12", "src/inventory/balance.ts:1-12", "src/ledger/index.ts:1-6"]
+    },
+    {
+      "layer": "L1",
+      "text": "示例策略将 stock 的所有者声明为 inventory。checkout 通过允许的 reserve 入口请求预占。",
+      "evidence": ["invaria.json:5-14", "src/orders/checkout.ts:1-7", "src/inventory/index.ts:1-12"]
+    },
+    {
+      "layer": "L3",
+      "text": "同一进程保留第一次的凭证时，相同请求顺序重试会在调用 hold 前返回，不会再次扣减。首次拒绝后重试仍返回 false。",
+      "evidence": ["src/inventory/index.ts:1-12", "src/inventory/receipts.ts:1-12", "src/inventory/balance.ts:1-12"]
+    }
+  ],
+  "unknowns": [
+    "凭证和库存都是内存 Map。没有跨进程共享、崩溃恢复或两次写入原子性的证据。",
+    "这条路径不能说明支付等操作是否也幂等。"
+  ]
+}

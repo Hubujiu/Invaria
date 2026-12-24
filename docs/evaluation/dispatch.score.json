@@ -1,0 +1,174 @@
+{
+  "projects": 15,
+  "files": 46,
+  "entries": 348,
+  "checked": 348,
+  "results": {
+    "eventKind": {
+      "positive": 266,
+      "hit": 266,
+      "negative": 0,
+      "extra": 0,
+      "unknown": 0,
+      "disputed": 0
+    },
+    "externalAsLocal": {
+      "positive": 0,
+      "hit": 0,
+      "negative": 173,
+      "extra": 0,
+      "unknown": 0,
+      "disputed": 0
+    },
+    "eventsWrite": {
+      "positive": 89,
+      "hit": 89,
+      "negative": 396,
+      "extra": 3,
+      "unknown": 44,
+      "disputed": 19
+    },
+    "callback": {
+      "positive": 14,
+      "hit": 14,
+      "negative": 0,
+      "extra": 0,
+      "unknown": 0,
+      "disputed": 0
+    },
+    "constructor": {
+      "positive": 6,
+      "hit": 6,
+      "negative": 0,
+      "extra": 0,
+      "unknown": 0,
+      "disputed": 0
+    },
+    "local": {
+      "positive": 69,
+      "hit": 69,
+      "negative": 0,
+      "extra": 0,
+      "unknown": 0,
+      "disputed": 0
+    },
+    "candidateA": {
+      "positive": 4,
+      "hit": 4,
+      "negative": 0,
+      "extra": 0,
+      "unknown": 0,
+      "disputed": 0
+    },
+    "handler": {
+      "positive": 23,
+      "hit": 23,
+      "negative": 0,
+      "extra": 0,
+      "unknown": 0,
+      "disputed": 0
+    },
+    "plainEntry": {
+      "positive": 20,
+      "hit": 20,
+      "negative": 0,
+      "extra": 0,
+      "unknown": 0,
+      "disputed": 0
+    },
+    "routesWrite": {
+      "positive": 8,
+      "hit": 8,
+      "negative": 36,
+      "extra": 0,
+      "unknown": 2,
+      "disputed": 0
+    },
+    "wrappedEntry": {
+      "positive": 3,
+      "hit": 3,
+      "negative": 0,
+      "extra": 0,
+      "unknown": 0,
+      "disputed": 0
+    },
+    "parameterPath": {
+      "positive": 49,
+      "hit": 49,
+      "negative": 10,
+      "extra": 0,
+      "unknown": 0,
+      "disputed": 0
+    }
+  },
+  "differences": [
+    {
+      "repo": "olebedev/emitter",
+      "site": 25,
+      "field": "eventsWrite",
+      "resource": "Emitter.listeners",
+      "expected": false,
+      "answer": true
+    },
+    {
+      "repo": "olebedev/emitter",
+      "site": 50,
+      "field": "eventsWrite",
+      "resource": "Emitter.middlewares",
+      "expected": false,
+      "answer": true
+    },
+    {
+      "repo": "olebedev/emitter",
+      "site": 55,
+      "field": "eventsWrite",
+      "resource": "Emitter.middlewares",
+      "expected": false,
+      "answer": true
+    }
+  ],
+  "outside": [
+    {
+      "repo": "pallets-eco/blinker",
+      "site": 1,
+      "address": "src/blinker/_utilities.py:22",
+      "source": "B"
+    },
+    {
+      "repo": "pallets-eco/blinker",
+      "site": 1,
+      "address": "src/blinker/_utilities.py:22",
+      "source": "answer"
+    },
+    {
+      "repo": "olebedev/emitter",
+      "site": 24,
+      "address": "emitter.go:87",
+      "source": "B"
+    },
+    {
+      "repo": "olebedev/emitter",
+      "site": 27,
+      "address": "emitter.go:87",
+      "source": "B"
+    },
+    {
+      "repo": "olebedev/emitter",
+      "site": 50,
+      "address": "emitter.go:87",
+      "source": "B"
+    },
+    {
+      "repo": "olebedev/emitter",
+      "site": 52,
+      "address": "emitter.go:87",
+      "source": "B"
+    },
+    {
+      "repo": "olebedev/emitter",
+      "site": 55,
+      "address": "emitter.go:87",
+      "source": "B"
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "src": "src/adapters/Memory.ts,src/adapters/node/DataFile.ts,src/adapters/node/JSONFile.ts,src/adapters/node/TextFile.ts,src/core/Low.ts",
+  "ref": "31458f3173f133d153afc5a8dfb5a76eaa1c7b66",
+  "snapshot": "5AGvkj7035tOt1bAbnEzwgsQJGM9MNpKzGz0/nrFCjM=",
+  "question": "各适配器的业务文件或内存数据读写？",
+  "claims": [
+    {
+      "layer": "L2",
+      "text": "Memory.read@6  read=yes write=no  请求返回 Memory 实例中的当前数据。",
+      "evidence": [
+        "src/adapters/Memory.ts:3-8"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "Memory.write@10  read=no write=yes  赋值给 Memory 的私有数据字段。",
+      "evidence": [
+        "src/adapters/Memory.ts:3-4",
+        "src/adapters/Memory.ts:10-13"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "MemorySync.read@19  read=yes write=no  MemorySync 读取字段，假值退回 null。",
+      "evidence": [
+        "src/adapters/Memory.ts:16-21"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "MemorySync.write@23  read=no write=yes  同步写将对象赋给实例私有字段。",
+      "evidence": [
+        "src/adapters/Memory.ts:16-17",
+        "src/adapters/Memory.ts:23-25"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "DataFile.constructor@11  read=unknown write=unknown  初始化 TextFile 时将目标交给外部 Writer，缺少其构造实现。",
+      "evidence": [
+        "src/adapters/node/DataFile.ts:20-24",
+        "src/adapters/node/TextFile.ts:5",
+        "src/adapters/node/TextFile.ts:13-16"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "DataFile.read@26  read=yes write=no  通过 TextFile.read 到达 Node readFile；文件不存在返回 null。",
+      "evidence": [
+        "src/adapters/node/DataFile.ts:21",
+        "src/adapters/node/DataFile.ts:26-33",
+        "src/adapters/node/TextFile.ts:18-31"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "DataFile.write@35  read=unknown write=unknown  转换后委托 TextFile.write，再转给缺失的 steno.Writer。",
+      "evidence": [
+        "src/adapters/node/DataFile.ts:35-37",
+        "src/adapters/node/TextFile.ts:5",
+        "src/adapters/node/TextFile.ts:13-16",
+        "src/adapters/node/TextFile.ts:33-35"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "DataFileSync.constructor@45  read=no write=no  构造同步适配器时保存路径和纯转换器。",
+      "evidence": [
+        "src/adapters/node/DataFile.ts:54-58",
+        "src/adapters/node/TextFile.ts:42-46"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "DataFileSync.read@60  read=yes write=no  经同步适配器读取目标，再按需解析。",
+      "evidence": [
+        "src/adapters/node/DataFile.ts:60-67",
+        "src/adapters/node/TextFile.ts:48-61"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "DataFileSync.write@69  read=no write=yes  经同步适配器先写临时文件，再重命名替换目标。",
+      "evidence": [
+        "src/adapters/node/DataFile.ts:69-71",
+        "src/adapters/node/TextFile.ts:63-66"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "JSONFile.constructor@6  read=unknown write=unknown  super 最终传递目标到外部 Writer 构造，缺少其实现。",
+      "evidence": [
+        "src/adapters/node/JSONFile.ts:5-11",
+        "src/adapters/node/DataFile.ts:21",
+        "src/adapters/node/TextFile.ts:13-16"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "JSONFileSync.constructor@15  read=no write=no  super 只配置同步适配器与转换器。",
+      "evidence": [
+        "src/adapters/node/JSONFile.ts:14-20",
+        "src/adapters/node/DataFile.ts:55-58",
+        "src/adapters/node/TextFile.ts:42-46"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "TextFile.constructor@13  read=unknown write=unknown  外部 Writer 构造取得路径，具体行为未知。",
+      "evidence": [
+        "src/adapters/node/TextFile.ts:5",
+        "src/adapters/node/TextFile.ts:13-16"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "TextFile.read@18  read=yes write=no  readFile 按 UTF-8 读取目标，允许文件缺失。",
+      "evidence": [
+        "src/adapters/node/TextFile.ts:1-2",
+        "src/adapters/node/TextFile.ts:18-31"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "TextFile.write@33  read=unknown write=unknown  Writer 接收内容，缺少外部实现，不能只根据方法名断定读写。",
+      "evidence": [
+        "src/adapters/node/TextFile.ts:5",
+        "src/adapters/node/TextFile.ts:13-16",
+        "src/adapters/node/TextFile.ts:33-35"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "TextFileSync.constructor@42  read=no write=no  保存目标和临时文件名。",
+      "evidence": [
+        "src/adapters/node/TextFile.ts:42-46"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "TextFileSync.read@48  read=yes write=no  readFileSync 读取目标文件。",
+      "evidence": [
+        "src/adapters/node/TextFile.ts:48-61"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "TextFileSync.write@63  read=no write=yes  直接写临时文件，随后 renameSync 替换业务文件。",
+      "evidence": [
+        "src/adapters/node/TextFile.ts:63-66"
+      ]
+    }
+  ],
+  "unknowns": [
+    "steno.Writer 实现未提供。"
+  ]
+}

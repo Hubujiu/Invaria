@@ -1,6 +1,6 @@
 # 核对 GitHub 上的合并保护
 
-仓库管理员可以在首次接入和更改规则后检查目标分支。先从可信 Git 提交读取此目录，用 Node.js 24 和已授权的 GitHub CLI 运行 [check.mjs](check.mjs)。命令只向 `github.com` 发起 GET 请求，不会修改设置。编译器、PR 对比、路由和固定测评都能单独断网运行。
+仓库管理员可以在首次接入和更改规则后检查目标分支。先从可信 Git 提交读取此目录，用 Node.js 24 和已授权的 GitHub CLI 运行 [check.mjs](check.mjs)。命令只向 `github.com` 发起 GET 请求，不会修改设置。Invaria CLI 和本地回归可单独断网运行。
 
 ## 从实际检查记录取值
 
@@ -40,6 +40,6 @@ node scripts/github/check.mjs OWNER/REPO main --context required --app-id 15368
 
 1. 管理员检查管理员、团队、应用和规则集的绕过权限。GitHub 接口可能省略这些信息。核对目标分支的 `CODEOWNERS` 是否实际覆盖工作流、审核规则、工具和证据文件，审查人是否独立。
 2. [环境审批](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#required-reviewers)中有一名指定审查者批准就能继续。禁止自审约束的是发起部署的人。还要保证 PR 作者无法自己放行，尤其要检查团队成员、重新运行者和管理员权限。验证后才设置环境变量。
-3. 依照[业务仓演练](../../docs/gate/consumer.md)实际开测试 PR。确认直接越权、只放宽规则、审批拒绝、取消和重新推送都不能绕过合并限制。即使本命令返回 0，也不要将它用作合并批准。
+3. 按[仓库工作流](../../.github/workflows/invaria.yml)演练测试 PR，确认更改工具、证据和审批配置都会触发独立复核。分别检查审批拒绝、取消和重新推送。即使本命令返回 0，也不要将它用作合并批准。
 
-[配置判定测试](../../compiler/test/github-policy.test.mjs)和[命令行测试](../../compiler/test/github-reader.test.mjs)随 `npm test` 执行。也可在 Linux 上断网运行 `node --test compiler/test/github-*.test.mjs`。命令行测试只使用临时目录中的模拟 `gh`，不需要账户或令牌。
+[配置判定测试](../../test/github-policy.test.mjs)和[命令行测试](../../test/github-reader.test.mjs)随 `npm test` 执行。也可在 Linux 上断网运行 `node --test test/github-*.test.mjs`。命令行测试只使用临时目录中的模拟 `gh`，不需要账户或令牌。

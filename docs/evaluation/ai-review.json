@@ -1,0 +1,81 @@
+[
+  {
+    "repo": "hashicorp/golang-lru",
+    "snapshot": "k7tn7zvGY3QKrP29/LWc8D+nB6LpF3Gz6iwaMZgl/hE=",
+    "member": "items",
+    "declaration": 19,
+    "rows": [
+      {"line":39,"read":"yes","write":"yes","evidence":["39-46"],"reason":"Purge 遍历 items 的键值，逐键删除。"},
+      {"line":50,"read":"yes","write":"yes","evidence":["50-55","59-66","169-178"],"reason":"Add 按键查找。新键写入映射，超容量还会经 removeOldest 删除映射项。"},
+      {"line":71,"read":"yes","write":"no","evidence":["71-76"],"reason":"Get 按键读。移动命中项改变的是 evictList 中的顺序。"},
+      {"line":81,"read":"yes","write":"no","evidence":["81-84"],"reason":"Contains 查询键是否存在。"},
+      {"line":88,"read":"yes","write":"no","evidence":["88-94"],"reason":"Peek 查键后返回条目的值。"},
+      {"line":98,"read":"yes","write":"yes","evidence":["98-104","176-178"],"reason":"Remove 查表，命中时调用 removeElement 删除该键。"},
+      {"line":107,"read":"no","write":"yes","evidence":["107-113","176-178"],"reason":"RemoveOldest 从链表取条目，removeElement 仅按键删除映射项。"},
+      {"line":116,"read":"no","write":"no","evidence":["116-121"],"reason":"GetOldest 的条目来自链表尾。"},
+      {"line":124,"read":"no","write":"no","evidence":["124-132"],"reason":"Keys 遍历链表，将键放入新切片。"},
+      {"line":135,"read":"no","write":"no","evidence":["135-143"],"reason":"Values 沿链表收集值。"},
+      {"line":146,"read":"no","write":"no","evidence":["146-148"],"reason":"Len 从 evictList 读长度。"},
+      {"line":151,"read":"no","write":"no","evidence":["151-153"],"reason":"Cap 只返回 size。"},
+      {"line":156,"read":"no","write":"yes","evidence":["156-166","146-148","169-178"],"reason":"Resize 从链表获知数量。缩容时逐项淘汰，经 removeElement 删除映射项。"}
+    ]
+  },
+  {
+    "repo": "apache/commons-collections",
+    "snapshot": "KsFL9Gmm3iJhtEpsl1UIlZj53VBkOzM/13mhQ/UPXdU=",
+    "member": "elements",
+    "declaration": 61,
+    "rows": [
+      {"line":84,"read":"yes","write":"initial","evidence":["84-86","107-113"],"reason":"默认构造将 32 传入容量构造，创建空数组并读取其长度。"},
+      {"line":95,"read":"yes","write":"yes","evidence":["54-55","95-98","107-113","124-131"],"reason":"集合构造先委托容量构造读数组长度。按 AbstractCollection.addAll 的标准实现，再经 add 填充元素。"},
+      {"line":106,"read":"yes","write":"initial","evidence":["106-113"],"reason":"容量有效时创建空存储并读取 elements.length。"},
+      {"line":123,"read":"yes","write":"yes","evidence":["123-132","383-390"],"reason":"add 在队满时经 remove 读取并清掉首项，随后写入新元素。"},
+      {"line":147,"read":"no","write":"yes","evidence":["147-153"],"reason":"clear 使用 Arrays.fill 把数组槽位置空，不读取原有值。"},
+      {"line":169,"read":"yes","write":"no","evidence":["169-175","337-342"],"reason":"element 对非空队列调用 peek，取首项。"},
+      {"line":184,"read":"yes","write":"no","evidence":["184-194"],"reason":"get 校验位置后读取计算出的数组槽。"},
+      {"line":217,"read":"no","write":"no","evidence":["217-219","406-418"],"reason":"isAtFullCapacity 比较按索引计算的数量和容量常量。"},
+      {"line":226,"read":"no","write":"no","evidence":["226-229","406-418"],"reason":"isEmpty 只看根据首尾索引与 full 算出的 size。"},
+      {"line":239,"read":"no","write":"no","evidence":["239-242"],"reason":"isFull 直接返回 false。"},
+      {"line":249,"read":"no","write":"no","evidence":["249-255","263-270","274-281","303-306"],"reason":"创建迭代器仅初始化索引和标志。后续调用 next 或 remove 时才会访问数组。"},
+      {"line":318,"read":"no","write":"no","evidence":["318-321"],"reason":"maxSize 返回已有容量字段。"},
+      {"line":331,"read":"yes","write":"yes","evidence":["331-334","124-131","383-390"],"reason":"offer 转给 add，可能先移除首项，再写入。"},
+      {"line":336,"read":"yes","write":"no","evidence":["336-342"],"reason":"peek 在非空时取 elements[start]。"},
+      {"line":344,"read":"yes","write":"yes","evidence":["344-350","383-390"],"reason":"poll 对非空队列调用 remove，读取并清除首项。"},
+      {"line":382,"read":"yes","write":"yes","evidence":["382-398"],"reason":"remove 读取首项，非 null 时清掉该槽。"},
+      {"line":405,"read":"no","write":"no","evidence":["405-418"],"reason":"size 使用索引、full 和 maxElements 计算。"}
+    ]
+  },
+  {
+    "repo": "sindresorhus/yocto-queue",
+    "snapshot": "5xl5qfAX/+Ce6vm2LG/I/9S4wDNwUn4dkhO5aNSuY1k=",
+    "member": "#head",
+    "declaration": 16,
+    "rows": [
+      {"line":20,"read":"no","write":"initial","evidence":["20-22","66-70"],"reason":"构造时调用 clear 初始化空头指针。"},
+      {"line":24,"read":"yes","write":"yes","evidence":["24-36"],"reason":"enqueue 先判断头指针。原队列为空时用新节点设置头。"},
+      {"line":38,"read":"yes","write":"yes","evidence":["38-53"],"reason":"dequeue 读头，非空时推进头指针并检查是否已空。"},
+      {"line":55,"read":"yes","write":"no","evidence":["55-60"],"reason":"peek 检查头并取值。"},
+      {"line":66,"read":"no","write":"yes","evidence":["66-70"],"reason":"clear 直接覆盖头指针。"},
+      {"line":72,"read":"no","write":"no","evidence":["72-74"],"reason":"size 仅返回计数。"},
+      {"line":76,"read":"no","write":"no","evidence":["76-83"],"reason":"创建生成器时不执行主体。首次推进迭代时才读头。"},
+      {"line":85,"read":"no","write":"no","evidence":["85-89","38-45"],"reason":"创建 drain 生成器时不进入循环。消费时才读头并可能经 dequeue 改写。"}
+    ]
+  },
+  {
+    "repo": "pallets-eco/cachelib",
+    "snapshot": "k+ul/S4LPNWstiLdulsAObWQCPAXVF0Acawfl5/5PwQ=",
+    "member": "_cache",
+    "declaration": 42,
+    "rows": [
+      {"line":33,"read":"no","write":"initial","evidence":["33-44"],"reason":"初始化一个空字典。"},
+      {"line":77,"read":"yes","write":"no","evidence":["77-84"],"reason":"get 查字典并判断过期时间。"},
+      {"line":86,"read":"yes","write":"yes","evidence":["86-93","63-69","46-52","54-60"],"reason":"set 先经 _prune 检查字典大小并可能淘汰旧值，再按键写入。"},
+      {"line":95,"read":"yes","write":"yes","evidence":["95-107","63-69","113-119"],"reason":"add 经 _prune 和 has 读取，未命中有效键时写入。"},
+      {"line":109,"read":"yes","write":"yes","evidence":["109-111"],"reason":"delete 删除键并用 pop 的返回值判断是否命中。"},
+      {"line":113,"read":"yes","write":"no","evidence":["113-119"],"reason":"has 取出已有键的过期时间。"},
+      {"line":121,"read":"yes","write":"yes","evidence":["121-124"],"reason":"clear 清空后用布尔值检查字典是否为空。"},
+      {"line":126,"read":"unknown","write":"unknown","evidence":["6","10","126-128"],"reason":"inc 调用未提供的父类实现，无法核对目标字段。"},
+      {"line":130,"read":"unknown","write":"unknown","evidence":["6","10","130-132"],"reason":"dec 委托给范围外的父类，缺少读写依据。"}
+    ]
+  }
+]

@@ -1,0 +1,132 @@
+{
+  "src": "Priority Queue/GenericPriorityQueue.cs,Priority Queue/GenericPriorityQueueNode.cs,Priority Queue/IFixedSizePriorityQueue.cs,Priority Queue/IPriorityQueue.cs",
+  "ref": "33f4fd3fcc69a30edf9dc61021efcdb7f0f2c850",
+  "snapshot": "ibFCqP6GmeGypil5aExW2lxQzCmmYvDVnHol0NksaX8=",
+  "question": "堆数组中既有槽位的读写？",
+  "claims": [
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.GenericPriorityQueue@25  read=no write=initial  经两个重载委托到容量构造，初始化空槽数组。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:25",
+        "Priority Queue/GenericPriorityQueue.cs:32",
+        "Priority Queue/GenericPriorityQueue.cs:39-52"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.GenericPriorityQueue@32  read=no write=initial  委托下一构造，初始化空槽数组。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:32",
+        "Priority Queue/GenericPriorityQueue.cs:39-52"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.GenericPriorityQueue@39  read=no write=initial  只分配空数组。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:39-52"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.Count@60  read=no write=no  Count 只读计数。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:60-63"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.MaxSize@72  read=no write=no  MaxSize 用数组长度得到容量，不访问槽内的业务值。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:72-75"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.Clear@82  read=no write=yes  Array.Clear 清空已有元素。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:85-89"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.Contains@96  read=yes write=no  索引读取与传入节点对比。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:110",
+        "Priority Queue/GenericPriorityQueue.cs:116"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.Enqueue@126  read=yes write=yes  写入新尾，向上调整时可读父槽并改写其他槽。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:151-156",
+        "Priority Queue/GenericPriorityQueue.cs:166-177"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.Dequeue@356  read=yes write=yes  读首项，清除或以末项替代；可能继续下沉。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:374-391"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.Resize@400  read=yes write=yes  从旧数组拷贝并替换存储。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:414-418"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.First@427  read=yes write=no  直接返回首槽。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:427-437"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.UpdatePriority@446  read=yes write=yes  经 OnNodeUpdated 读取父槽，可能上浮或下沉改写元素。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:466-468",
+        "Priority Queue/GenericPriorityQueue.cs:473-487",
+        "Priority Queue/GenericPriorityQueue.cs:169-177",
+        "Priority Queue/GenericPriorityQueue.cs:216-225"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.Remove@494  read=yes write=yes  删除非末项可先读尾节点再替换目标，最后清空末槽。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:515-530"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.ResetNode@537  read=yes write=no  仅在 DEBUG 分支经 Contains 查槽，直接赋值写入节点属性。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:540-560",
+        "Priority Queue/GenericPriorityQueue.cs:116"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.GetEnumerator@563  read=yes write=no  消费返回的迭代器时读取槽位。取得迭代器不代表已完成遍历。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:563-572"
+      ]
+    },
+    {
+      "layer": "L2",
+      "text": "GenericPriorityQueue.IsValidQueue@583  read=yes write=no  遍历非空槽与子节点，比较优先级。",
+      "evidence": [
+        "Priority Queue/GenericPriorityQueue.cs:583-599"
+      ]
+    }
+  ],
+  "unknowns": [
+    "实际的 DEBUG 和 .NET 编译条件未知。"
+  ]
+}

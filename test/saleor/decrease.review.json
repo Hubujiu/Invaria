@@ -1,0 +1,31 @@
+{
+  "src": "saleor",
+  "snapshot": "We/mQ4V5VrThilbuYQvu9FgyJ+Vewc75gaEzdv3ZORU=",
+  "question": "调用 warehouse.management.decrease_stock 时，缺货一定会阻止库存数量写回吗？",
+  "claims": [
+    {
+      "layer": "L2",
+      "text": "批量入口把标志传给 _decrease_stocks_quantity。后者先修改对象的 quantity，收集对象，最后调用 Stock.objects.bulk_update。这里没有调用同名实例方法 Stock.decrease_stock，实例方法有单独的 commit 参数。",
+      "evidence": ["saleor/warehouse/management.py:636-641", "saleor/warehouse/management.py:651-658", "saleor/warehouse/management.py:695-702", "saleor/warehouse/models.py:547-550"]
+    },
+    {
+      "layer": "L1",
+      "text": "批量入口从同包 models 导入 Stock。操作对应 Stock.quantity，模型将仓库和商品变体组合设为唯一。入口也会先请求释放分配量，Allocation.quantity_allocated 属于另一项状态。",
+      "evidence": ["saleor/warehouse/management.py:33-41", "saleor/warehouse/models.py:524-539", "saleor/warehouse/management.py:568-582", "saleor/warehouse/management.py:585-605"]
+    },
+    {
+      "layer": "L3",
+      "text": "默认不允许超卖。只检查过滤后参与库存跟踪的订单行。找不到对应库存，或现有量扣除已分配量后不足时，会累计缺货并在本次 bulk_update 之前抛错。此前可能已有内存改动，且入口已处理过分配量。",
+      "evidence": ["saleor/warehouse/management.py:585-605", "saleor/warehouse/management.py:715-731", "saleor/warehouse/management.py:616-641", "saleor/warehouse/management.py:659-681", "saleor/warehouse/management.py:683-702"]
+    },
+    {
+      "layer": "L3",
+      "text": "显式允许超卖时，没有对应库存的行被跳过。有库存对象时即便可用量不足也继续扣减，库存数量可能变成负数。正常走到末尾才会批量写回。",
+      "evidence": ["saleor/warehouse/management.py:636-641", "saleor/warehouse/management.py:659-681", "saleor/warehouse/management.py:683-702"]
+    }
+  ],
+  "unknowns": [
+    "这三个文件没有给出可信的所有权或授权清单，无法确认谁可以开启超卖。",
+    "切片缺少事务装饰器、数据库和上层调用方的实现，不能断言最终提交或回滚结果，也不能保证重试幂等。"
+  ]
+}

@@ -5,93 +5,62 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  # Only the trusted base checkout has fetch credentials. Inspect the proposed merge as Git objects.
+  scope:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      INVARIA_PYTHON: /usr/bin/python3
+    timeout-minutes: 5
     outputs:
-      review: ${{ steps.gate.outputs.review }}
+      review: ${{ steps.paths.outputs.review }}
     steps:
-      # Use the trusted tool and dependency lock. Never check out or run the PR tree.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24.22.3'
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Install pinned analyzers from the trusted base
-        run: /usr/bin/python3 -I compiler/setup.py
-      - name: Fetch the candidate as Git objects only
+      - name: Identify changes needing independent review
+        id: paths
         env:
           NUMBER: ${{ github.event.pull_request.number }}
           BASE: ${{ github.event.pull_request.base.sha }}
           CHANGE: ${{ github.event.pull_request.head.sha }}
         run: |
+          set -euo pipefail
           git fetch --no-tags --no-recurse-submodules origin "refs/pull/$NUMBER/merge"
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse "$GITHUB_SHA^1")" = "$BASE"
           test "$(git rev-parse "$GITHUB_SHA^2")" = "$CHANGE"
-      - name: Enforce base policy on proposed merge
-        id: gate
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          # The two reflection fixtures deliberately block. eval:check
-          # verifies their protected boundaries and release histories below.
-          bash compiler/gate.sh examples/market "$BASE" "$GITHUB_SHA" \
-            examples/polyglot/{typescript,javascript,python,java,go,mixed} \
-            examples/polyglot/{rust,c,cpp,csharp,kotlin,scala,swift,php,ruby,lua,dart,interop,bridge,django,hybrid,sqlite,cgo} \
-            examples/boundaries/{native,sqlalchemy}
-      - name: Check both evaluation receipts and compare retained cases
-        if: ${{ !cancelled() && steps.gate.outcome != 'skipped' }}
-        run: |
-          test -d output/review
-          npm run eval:audit
-          rc=0
-          npm run --silent eval:diff -- --candidate "$GITHUB_SHA" > output/review/eval-diff.json || rc=$?
-          if [[ "$rc" -le 1 && -s output/review/eval-diff.json ]]; then
-            node --input-type=module <<'JS' >> "$GITHUB_STEP_SUMMARY"
-          import fs from 'node:fs'
-          const d=JSON.parse(fs.readFileSync('output/review/eval-diff.json'))
-          console.log('### Invaria · 测评对照')
-          console.log('共用',d.common ?? 0,'项，新增',d.added?.length ?? 0,'项，移除',d.removed?.length ?? 0,'项。')
-          console.log('需要处理的问题',d.errors.length,'项。')
-          console.log('完整差异见 `eval-diff.json`。')
-          JS
+          git ls-tree -rz --name-only "$GITHUB_SHA" > "$RUNNER_TEMP/tree"
+          if grep -zEq '(^|/)\.invaria(/|$)' "$RUNNER_TEMP/tree"; then
+            echo 'Local .invaria state must stay out of the repository.' >&2
+            exit 1
           fi
-          exit "$rc"
-      - name: Replay only the trusted base benchmarks
-        run: |
-          node --test compiler/test/github-*.test.mjs
-          npm run test:workflow
-          npm run eval:check
-          npm run test:map:eval
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: always()
+          git diff --no-ext-diff --no-textconv --no-renames --name-only "$BASE" "$GITHUB_SHA" -- \
+            .github CODEOWNERS docs/CODEOWNERS src compiler integrations scripts skills test \
+            package.json package-lock.json .npmrc .gitattributes .gitignore .gitmodules \
+            examples docs/gate docs/evaluation ':(glob)**/invaria*.json' > "$RUNNER_TEMP/changes"
+          if test -s "$RUNNER_TEMP/changes"; then
+            echo 'review=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'review=false' >> "$GITHUB_OUTPUT"
+          fi
+
+  # Exercise the CLI itself on a separate runner. No model, credentials, or protected environment.
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          name: invaria-review
-          path: |
-            output/review/**/report.md
-            output/review/**/report.sarif
-            output/review/**/verdict.json
-            output/review/trusted-changes.txt
-            output/review/scope-changes.txt
-            output/review/eval-diff.json
-          retention-days: 7
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: always() && vars.INVARIA_SHARE_SOURCE == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          name: invaria-source-maps
-          path: output/review/
-          retention-days: 1
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - run: npm ci --offline --ignore-scripts --no-audit --no-fund
+      - run: npm run verify:all
 
   policy:
-    needs: check
-    if: needs.check.outputs.review == 'true'
+    needs: [scope, check]
+    if: needs.scope.outputs.review == 'true'
     runs-on: ubuntu-24.04
     environment: invaria-policy
     steps:
@@ -102,16 +71,18 @@ jobs:
 
   required:
     runs-on: ubuntu-24.04
-    needs: [check, policy]
+    needs: [scope, check, policy]
     if: always()
     steps:
-      - name: Both source and policy must pass
+      - name: Require successful checks and applicable independent review
         env:
-          GATE: ${{ needs.check.result }}
-          REVIEW: ${{ needs.check.outputs.review }}
+          SCOPE: ${{ needs.scope.result }}
+          CHECK: ${{ needs.check.result }}
+          REVIEW: ${{ needs.scope.outputs.review }}
           POLICY: ${{ needs.policy.result }}
         run: |
-          test "$GATE" = success
+          test "$SCOPE" = success
+          test "$CHECK" = success
           case "$REVIEW:$POLICY" in
             false:skipped|true:success) exit 0 ;;
             *) exit 1 ;;

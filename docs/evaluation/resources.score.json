@@ -1,0 +1,216 @@
+{
+  "projects": 24,
+  "files": 112,
+  "entries": 359,
+  "checked": 359,
+  "results": {
+    "read": {
+      "positive": 274,
+      "hit": 263,
+      "endpointOverlap": 261,
+      "negative": 243,
+      "extra": 2,
+      "abstained": 0,
+      "initial": 0,
+      "unknown": 17,
+      "disputed": 6
+    },
+    "write": {
+      "positive": 221,
+      "hit": 211,
+      "endpointOverlap": 203,
+      "negative": 270,
+      "extra": 0,
+      "abstained": 0,
+      "initial": 28,
+      "unknown": 14,
+      "disputed": 7
+    }
+  },
+  "differences": [
+    {
+      "repo": "sindresorhus/emittery",
+      "entry": "Emittery.emit@788",
+      "resource": "named_event_listener_sets",
+      "direction": "write",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "sindresorhus/emittery",
+      "entry": "Emittery.emitSerial@837",
+      "resource": "named_event_listener_sets",
+      "direction": "write",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "sindresorhus/emittery",
+      "entry": "Emittery.onAny@870",
+      "resource": "named_event_listener_sets",
+      "direction": "write",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "sindresorhus/emittery",
+      "entry": "Emittery.offAny@896",
+      "resource": "named_event_listener_sets",
+      "direction": "write",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "sindresorhus/quick-lru",
+      "entry": "QuickLRU.delete@219",
+      "resource": "cached_items",
+      "direction": "read",
+      "truth": "no",
+      "answer": "yes"
+    },
+    {
+      "repo": "sony/gobreaker",
+      "entry": "CircuitBreaker.NewCircuitBreaker@116",
+      "resource": "request_outcomes",
+      "direction": "read",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "sony/gobreaker",
+      "entry": "TwoStepCircuitBreaker.NewTwoStepCircuitBreaker@11",
+      "resource": "request_outcomes",
+      "direction": "read",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "robfig/cron",
+      "entry": "Cron.AddFunc@141",
+      "resource": "scheduled_entries",
+      "direction": "read",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "robfig/cron",
+      "entry": "Cron.AddJob@148",
+      "resource": "scheduled_entries",
+      "direction": "read",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "robfig/cron",
+      "entry": "Cron.Schedule@158",
+      "resource": "scheduled_entries",
+      "direction": "read",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "jstedfast/MimeKit",
+      "entry": "AttachmentCollection.Remove@965",
+      "resource": "mail_attachments",
+      "direction": "read",
+      "truth": "no",
+      "answer": "yes"
+    },
+    {
+      "repo": "pytransitions/transitions",
+      "entry": "Machine.dispatch@1162",
+      "resource": "state_definitions",
+      "direction": "write",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "pytransitions/transitions",
+      "entry": "Machine.dispatch@1162",
+      "resource": "transition_events",
+      "direction": "write",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "pytransitions/transitions",
+      "entry": "Machine.callbacks@1174",
+      "resource": "state_definitions",
+      "direction": "read",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "pytransitions/transitions",
+      "entry": "Machine.callbacks@1174",
+      "resource": "state_definitions",
+      "direction": "write",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "pytransitions/transitions",
+      "entry": "Machine.callbacks@1174",
+      "resource": "transition_events",
+      "direction": "read",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "pytransitions/transitions",
+      "entry": "Machine.callbacks@1174",
+      "resource": "transition_events",
+      "direction": "write",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "pytransitions/transitions",
+      "entry": "Machine.callback@1180",
+      "resource": "state_definitions",
+      "direction": "read",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "pytransitions/transitions",
+      "entry": "Machine.callback@1180",
+      "resource": "state_definitions",
+      "direction": "write",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "pytransitions/transitions",
+      "entry": "Machine.callback@1180",
+      "resource": "transition_events",
+      "direction": "read",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "pytransitions/transitions",
+      "entry": "Machine.callback@1180",
+      "resource": "transition_events",
+      "direction": "write",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "pytransitions/transitions",
+      "entry": "Machine.resolve_callable@1201",
+      "resource": "state_definitions",
+      "direction": "read",
+      "truth": "yes",
+      "answer": "no"
+    },
+    {
+      "repo": "pytransitions/transitions",
+      "entry": "Machine.resolve_callable@1201",
+      "resource": "transition_events",
+      "direction": "read",
+      "truth": "yes",
+      "answer": "no"
+    }
+  ]
+}
