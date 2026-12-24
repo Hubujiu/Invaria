@@ -1,15 +1,26 @@
 {
+  "schema": 4,
+  "domain": "src/**",
   "modules": {
-    "cli": "src/cli.mjs",
-    "mcp": "integrations/mcp",
-    "tools": "src/tools.mjs",
-    "guide": "src/guide.mjs",
-    "evidence": "src/evidence.mjs",
-    "snapshot": "src/snapshot.mjs"
+    "storage": "src/index/store.mjs",
+    "languageFrontends": "src/languages",
+    "operations": "src/ops"
   },
-  "constraints": [
-    "CLI 和 MCP 共用 tools 中的只读方法。",
-    "仅 snapshot 可调用 Git 读取本地对象。不得执行目标项目、调用模型或修改目标目录。",
-    "L1、L2、L3 的判断由调用方完成。引用校验不得产生审批或架构结论。"
-  ]
+  "forbidImports": {
+    "databaseOwner": {
+      "from": "src/**",
+      "to": "node:sqlite",
+      "except": [
+        "src/index/store.mjs"
+      ]
+    },
+    "independentOperations": {
+      "from": "src/ops/**",
+      "to": "src/ops/**"
+    },
+    "neutralLanguages": {
+      "from": "src/languages/**",
+      "to": "src/frameworks/**"
+    }
+  }
 }

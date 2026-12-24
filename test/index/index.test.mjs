@@ -282,7 +282,7 @@ test('pins local Git objects, rejects accidental changes of project, mode, filte
   assert.equal((await w.find('f')).length,1)
 })
 
-test('isolated CLI contract is bounded and the seven default tools are unchanged',t=>{
+test('legacy index remains bounded and the default CLI exposes sync',t=>{
   const {root,cache} = workspace(t,{[file]:ts})
   const cli = (args,status=0)=>{
     const p = processRun(['src/index/cli.mjs',...args])
@@ -290,8 +290,10 @@ test('isolated CLI contract is bounded and the seven default tools are unchanged
     assert.equal(p.stdout.trim().split('\n').length,1)
     return JSON.parse(p.stdout)
   }
-  assert.equal(JSON.parse(processRun(['src/cli.mjs','--describe']).stdout).length,7)
-  assert.equal(processRun(['src/cli.mjs','sync']).status,2)
+  assert(JSON.parse(processRun(['src/cli.mjs','--describe']).stdout).some(t=>t.name==='sync'))
+  const whole = processRun(['src/cli.mjs','sync','--root',root,'--state',fixture(t).root])
+  assert.equal(whole.status,0,whole.stderr)
+  assert.equal(JSON.parse(whole.stdout).parsed,1)
   assert.match(processRun(['src/index/cli.mjs','--help']).stdout,/--snapshot/)
   assert.equal(Object.keys(cli(['--describe']).commands).length,6)
   const dir = ['--cache',cache]

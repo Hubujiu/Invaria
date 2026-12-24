@@ -2,8 +2,20 @@
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import pkg from '../package.json' with {type: 'json'}
-import { tools, invoke, lookup } from './tools.mjs'
+import { lookup } from './tools.mjs'
+import { catalog as tools, execute } from './commands.mjs'
 import { ensure, failure, isObject, strictJSON } from './util.mjs'
+
+// Older Node 24 releases print a non-JSON notice on the same channel as
+// structured failures. Filter only that notice in the executable, not the library.
+for (const listener of process.rawListeners('warning')) {
+  process.off('warning',listener)
+  process.on('warning',warning=>{
+    if (warning.name === 'ExperimentalWarning' && warning.message ===
+        'SQLite is an experimental feature and might change at any time') return
+    listener.call(process,warning)
+  })
+}
 
 const options = {
   help: {type: 'boolean', short: 'h'}, version: {type: 'boolean', short: 'v'},
@@ -17,10 +29,10 @@ for (const {inputSchema} of tools) {
 }
 
 function help(tool) {
-  const lines = ['Invaria ' + pkg.version + ' · AI 读码工具',
+  const lines = ['Invaria ' + pkg.version + ' · 全仓架构索引与治理',
     'invaria <command> [--root DIR] [--input JSON|-] [--pretty] [--describe]', '']
   for (const t of tool ? [tool] : tools) {
-    const args = t.positionals.map(key => key === 'ranges' ? 'RANGE...' :
+    const args = t.positionals.map(key => key === 'ranges' ? 'RANGE...' : key === 'names' ? 'NAME...' :
       t.inputSchema.required.includes(key) ? key.toUpperCase() : '[' + key + ']')
     lines.push('  ' + [t.name, ...args].join(' ').padEnd(24) + t.description)
     if (tool) for (const [key, field] of Object.entries(t.inputSchema.properties)) {
@@ -32,8 +44,9 @@ function help(tool) {
     }
   }
   lines.push('', 'invaria guide L2 --pretty', 'invaria search "stock.set" --root examples/market --context 2',
-    '', '默认输出 JSON。--src 默认 src，--ref 指定本地提交，--snapshot 防止混用版本。',
-    '分析由调用方完成。退出码 0 完成，1 快照或引用不符，2 参数或读取失败。')
+    'invaria sync --root DIR --policy /trusted/policy.json',
+    '', '默认全仓，--ref 指定本地提交。用 --view 固定只读视图。显式 --src 保留选区取证。',
+    'check 退出码 0 通过、1 违规、2 错误、3 未知。其他命令成功不代表合规。')
   return lines.join('\n') + '\n'
 }
 
@@ -55,8 +68,6 @@ async function input(raw) {
 }
 
 async function main() {
-  const command = process.argv[2]
-  if (command && command !== 'help' && !command.startsWith('-')) lookup(command)
   const {values, positionals, tokens} = parseArgs({options, allowPositionals: true, tokens: true})
   const seen = new Set()
   for (const {kind, name} of tokens) {
@@ -69,11 +80,13 @@ async function main() {
   if (version) return process.stdout.write(pkg.version + '\n')
   const wantHelp = positionals[0] === 'help'
   if (wantHelp) positionals.shift()
-  const tool = positionals.length ? lookup(positionals.shift()) : null
+  const name = positionals.shift()
+  const tool = name ? lookup(name === 'claim' ? 'claim '+positionals.shift() : name,tools) : null
   if (describe) return send(tool ?? tools)
   if (!tool || usage || wantHelp) return process.stdout.write(help(tool))
   ensure(root, 'INVALID_INPUT', 'Expected --root directory')
   const args = await input(raw)
+  for (const key of ['state','policy','key']) ensure(!Object.hasOwn(args,key),'INVALID_INPUT','Supply --'+key+' on the command line')
   function set(key, value) {
     ensure(key && Object.hasOwn(tool.inputSchema.properties, key), 'INVALID_INPUT', 'Unexpected argument ' + (key ?? value))
     ensure(!Object.hasOwn(args, key), 'INVALID_INPUT', 'Duplicate argument ' + key)
@@ -83,10 +96,13 @@ async function main() {
     args[key] = value
   }
   for (const [key, value] of Object.entries(flags)) set(key, value)
-  if (tool.name === 'context' && positionals.length) set('ranges', positionals)
+  if (['context','find'].includes(tool.name) && positionals.length) set(tool.positionals[0],positionals)
   else positionals.forEach((value, i) => set(tool.positionals[i], value))
   if (typeof args.layer === 'string') args.layer = args.layer.toUpperCase()
-  send(invoke(tool.name, args, path.resolve(root)))
+  const result = await execute(tool,args,path.resolve(root))
+  if (tool.name === 'check') process.exitCode = {TRUE:0,FALSE:1,UNKNOWN:3}[result.truth]
+  if (typeof result === 'string') process.stdout.write(result)
+  else send(result)
 }
 
 main().catch(error => {

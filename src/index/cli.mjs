@@ -10,7 +10,7 @@ const commands = {
   changes: ['limit','offset','since'],
   context: []
 }
-const help = `Invaria · 实验性本地索引，限 .ts / .py
+const help = `Invaria · Phase 1 范围兼容入口。全仓治理请使用 invaria sync
   sync [--root DIR] [--src PATHS] [--include GLOB] [--exclude GLOB] [--ref REV] [--profile ID] [--full]
   find NAME... [--owner Outer.Inner] [--details] [--source full|signature|body]
   slice ID [--source full|signature|body]

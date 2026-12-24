@@ -94,7 +94,7 @@ test('an interrupted real writer leaves head, symbols and dependency keys togeth
   assert.equal((await sync({g:1})).g,2)
 })
 
-test('a missing parser never silently publishes an empty index and the light CLI still works',t=>{
+test('missing parsers prevent a gate and explicit Core citations remain usable',t=>{
   const {root,cache} = setup(t)
   const src = fixture(t).root
   fs.cpSync(join(project,'src'),join(src,'src'),{recursive:true,filter:p=>!p.endsWith('node_modules')})
@@ -103,15 +103,20 @@ test('a missing parser never silently publishes an empty index and the light CLI
   const missing = command('index/cli.mjs','sync','--cache',cache)
   assert.equal(missing.status,2)
   assert.equal(JSON.parse(missing.stdout).error.code,'PARSER_UNAVAILABLE')
-  assert.equal(JSON.parse(command('cli.mjs','read',file).stdout).source,'function f(){return 1}')
+  const invalid = command('cli.mjs','check','--state',fixture(t).root)
+  assert.equal(invalid.status,2)
+  assert.equal(JSON.parse(invalid.stderr).error.code,'PARSER_UNAVAILABLE')
+  assert.equal(JSON.parse(command('cli.mjs','read',file,'--src','src').stdout).source,'function f(){return 1}')
   assert.equal(command('index/cli.mjs','sync','--cache',cache,'--g','1').status,1)
 })
 
-test('the optional runtime, profiles and package metadata have a hard 500 line ceiling',()=>{
-  const dir = join(project,'src/index')
-  const files = fs.readdirSync(dir,{recursive:true,withFileTypes:true}).filter(f=>f.isFile() &&
-    !f.parentPath.startsWith(join(dir,'node_modules')))
-  const lines = files.map(f=>fs.readFileSync(join(f.parentPath,f.name),'utf8').split(/\n(?!$)/).length)
-  assert(lines.reduce((a,b)=>a+b,0) <= 500)
-  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(join(dir,'package.json'))).dependencies),['@vscode/tree-sitter-wasm'])
+test('both front ends are pinned in the default package and share one state engine',()=>{
+  const pkg = JSON.parse(fs.readFileSync(join(project,'package.json')))
+  const lock = JSON.parse(fs.readFileSync(join(project,'package-lock.json')))
+  for (const name of ['@babel/parser','@vscode/tree-sitter-wasm']) {
+    const resolved = lock.packages['node_modules/'+name]
+    assert.equal(pkg.dependencies[name],resolved.version)
+    assert.match(resolved.integrity,/^sha512-/)
+  }
+  assert.equal(fs.existsSync(join(project,'src/index/package.json')),false)
 })

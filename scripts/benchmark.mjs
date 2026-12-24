@@ -28,18 +28,12 @@ function footprint(root) {
     const parent = path.join(root,dir)
     if (!fs.existsSync(parent)) return []
     return fs.readdirSync(parent,{recursive:true})
-      .filter(f => !/^(test|eval|node_modules)[/\\]/.test(f) && !(dir==='src' && /^index[/\\]/.test(f))
+      .filter(f => !/^(test|eval|node_modules)[/\\]/.test(f)
         && /\.(m?js|py|css|html|sh)$/.test(f))
       .map(f => fs.readFileSync(path.join(parent,f),'utf8'))
   })
-  // Count the optional source checkout, including profiles and package metadata, separately.
-  const index = path.join(root,'src/index')
   const lines = list => list.reduce((sum,m)=>sum + m.split('\n').length - Number(m.endsWith('\n')),0)
-  const optional = fs.existsSync(index) && fs.readdirSync(index,{withFileTypes:true,recursive:true})
-    .filter(f=>f.isFile() && !path.relative(index,f.parentPath).split(path.sep).includes('node_modules'))
-    .map(f=>fs.readFileSync(path.join(f.parentPath,f.name),'utf8'))
   return {version:pkg.version, files:modules.length, lines:lines(modules),
-    ...(optional && {experimentalIndexLines:lines(optional)}),
     dependencies:['dependencies','optionalDependencies','devDependencies'].reduce((sum,k)=>sum+Object.keys(pkg[k] ?? {}).length,0)}
 }
 

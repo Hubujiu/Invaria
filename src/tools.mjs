@@ -41,13 +41,13 @@ export const tools = [
 ].map(([name, description, positionals, inputSchema, execute]) =>
   ({name, description, positionals, inputSchema, execute}))
 
-export function lookup(name) {
-  const tool = tools.find(tool => tool.name === name)
-  ensure(tool, 'UNKNOWN_COMMAND', '未提供命令 ' + name + '。请用 guide 查看 AI 读码流程，diff 比对版本。0.8 已移除自动门禁。')
+export function lookup(name, available = tools) {
+  const tool = available.find(tool => tool.name === name)
+  ensure(tool, 'UNKNOWN_COMMAND', '未提供命令 ' + name + '。请用 guide 查看 AI 读码流程，diff 比对版本。')
   return tool
 }
 
-function validate(value, spec, field) {
+export function validate(value, spec, field) {
   const check = (ok, detail) => ensure(ok, 'INVALID_INPUT', field + ' ' + detail)
   switch (spec.type) {
     case 'object':

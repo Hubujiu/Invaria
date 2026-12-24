@@ -1,12 +1,25 @@
 {
   "symbols": {
-    "class_definition": ["class", "name"],
-    "function_definition": ["function", "name"],
-    "assignment": ["binding", "left"]
+    "class_definition": [
+      "class",
+      "name"
+    ],
+    "function_definition": [
+      "function",
+      "name"
+    ],
+    "assignment": [
+      "binding",
+      "left"
+    ]
   },
-  "wrappers": ["decorated_definition"],
+  "wrappers": [
+    "decorated_definition"
+  ],
   "value": "right",
-  "functions": ["lambda"],
+  "functions": [
+    "lambda"
+  ],
   "anchors": {
     "import_statement": "import",
     "import_from_statement": "import",
@@ -20,6 +33,9 @@
     "if_statement": "branch",
     "elif_clause": "branch",
     "conditional_expression": "branch",
-    "case_clause": "branch"
+    "case_clause": "branch",
+    "assignment": "assignment",
+    "augmented_assignment": "assignment",
+    "delete_statement": "delete"
   }
 }

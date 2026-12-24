@@ -11,13 +11,15 @@ test('CLI help and discovery describe exactly the callable methods', () => {
   const help = run(['src/cli.mjs', '-h'])
   assert.equal(help.status, 0)
   const tools = cli(['--describe'])
-  assert.deepEqual(tools.map(t => t.name), ['guide','files','search','read','context','diff','verify'])
+  assert.deepEqual(tools.map(t => t.name), ['guide','files','search','read','context','diff','verify',
+    'sync','status','coverage','changes','directories','anchors','find','inspect','check','queue','task','claim submit',
+    'claim list','claim show','claim approve','claim reject','claim revoke','graph','export'])
   for (const tool of tools) {
     assert.ok(help.stdout.includes(tool.name))
     assert.equal(tool.inputSchema.additionalProperties, false)
     assert.equal(Object.hasOwn(tool, 'execute'), false)
   }
-  assert.deepEqual(cli(['verify','--describe']), tools.at(-1))
+  assert.deepEqual(cli(['verify','--describe']), tools.find(t=>t.name==='verify'))
   assert.match(run(['src/cli.mjs', 'help','search']).stdout, /--context/)
   assert.match(run(['src/cli.mjs','verify','--help']).stdout, /--snapshot STRING\s+必填/)
 })
@@ -29,7 +31,7 @@ test('the previous executable forwards discovery and never silently passes old g
   const old = run([bin,'check','--root',market,'--init-from-repo'])
   assert.equal(old.status,2)
   assert.equal(old.stdout,'')
-  assert.equal(JSON.parse(old.stderr).error.code,'UNKNOWN_COMMAND')
+  assert.equal(JSON.parse(old.stderr).error.code,'ERR_PARSE_ARGS_UNKNOWN_OPTION')
 })
 
 test('guide covers each layer and needs neither a project nor a model', () => {
@@ -108,7 +110,7 @@ test('a changed retry guard requires separate evidence for each Git revision', t
   assert.equal(after.semantics,'unchecked')
 })
 
-test('reference errors, syntax errors and retired gates have distinct machine-readable failures', t => {
+test('reference errors, syntax errors and unresolved gates have distinct machine-readable outcomes', t => {
   assert.deepEqual(failure(new Error('Unexpected failure')), {error:{code:'INVARIA_ERROR',message:'Unexpected failure'}})
   const {root,put} = fixture(t, {'src/test':'first'})
   const args = ['read','src/test','--root',root]
@@ -116,7 +118,10 @@ test('reference errors, syntax errors and retired gates have distinct machine-re
   put('src/test','second')
   assert.equal(cli([...args,'--snapshot',snapshot],1).error.code, 'STALE_SNAPSHOT')
   assert.equal(cli([...args,'2'],1).error.code, 'INVALID_CITATION')
-  assert.equal(cli(['check','--root',root],2).error.code, 'UNKNOWN_COMMAND')
+  const unresolved = run(['src/cli.mjs','check','--root',root])
+  assert.equal(unresolved.status,3)
+  assert.equal(JSON.parse(unresolved.stdout).truth,'UNKNOWN')
+  assert.equal(cli(['retired-command'],2).error.code,'UNKNOWN_COMMAND')
   for (const bad of [
     ['files','--root','a','--root','b'], ['files','--limit','0'], ['search','x','--query','y'],
     ['search','x','--input','{"query":"y"}'], ['files','--input','{"root":"elsewhere"}'],

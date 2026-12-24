@@ -11,7 +11,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       review: ${{ steps.paths.outputs.review }}
-      index: ${{ steps.paths.outputs.index }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -35,12 +34,9 @@ jobs:
             exit 1
           fi
           git diff --no-ext-diff --no-textconv --no-renames --name-only "$BASE" "$GITHUB_SHA" -- \
-            .github CODEOWNERS docs/CODEOWNERS src compiler integrations scripts skills test \
+            .github CODEOWNERS docs/CODEOWNERS src compiler integrations scripts skills test eval \
             package.json package-lock.json .npmrc .gitattributes .gitignore .gitmodules \
             examples docs/gate docs/evaluation ':(glob)**/invaria*.json' > "$RUNNER_TEMP/changes"
-          if grep -Eq '^(src/|test/index/|scripts/index/|\.github/workflows/invaria\.yml)' "$RUNNER_TEMP/changes"; then
-            echo 'index=true' >> "$GITHUB_OUTPUT"
-          fi
           if test -s "$RUNNER_TEMP/changes"; then
             echo 'review=true' >> "$GITHUB_OUTPUT"
           else
@@ -60,13 +56,12 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - run: npm ci --offline --ignore-scripts --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run verify:all
-      - name: Check the isolated index after the dependency-free suite
-        if: needs.scope.outputs.index == 'true'
+      - name: Validate frozen M0 scoring controls
         run: |
-          npm ci --prefix src/index --ignore-scripts --no-audit --no-fund
-          npm --prefix src/index test
+          (cd eval/m1 && sha256sum --check --quiet SHA256SUMS)
+          python3 eval/m1/score.py --controls
 
   policy:
     needs: [scope, check]

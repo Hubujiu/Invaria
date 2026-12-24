@@ -1,23 +1,38 @@
 {
   "name": "invaria",
-  "version": "0.8.0",
+  "version": "0.9.0-m1.0",
   "private": true,
   "type": "module",
-  "description": "为 AI 读码提供分层指引、只读源码取证和引用复核的 CLI",
-  "engines": { "node": ">=24.8.0" },
-  "bin": { "invaria": "src/cli.mjs" },
+  "description": "全仓架构索引、受信语义事实与确定性架构治理 CLI",
+  "engines": {
+    "node": ">=24.8.0"
+  },
+  "bin": {
+    "invaria": "src/cli.mjs"
+  },
   "files": [
-    "src/*.mjs", "compiler/cli.mjs", "integrations/mcp/server.mjs",
-    "skills/invaria/SKILL.md", "docs/usage.md",
-    "examples/market.review.json", "examples/market/invaria.json", "examples/market/src/**/*.ts",
-    "examples/operands.review.json", "examples/operands/invaria.json", "examples/operands/src/**/*.{ts,java,go}"
+    "src/*.mjs",
+    "src/index/*.mjs",
+    "src/languages/*",
+    "src/ops/*.mjs",
+    "examples/market.policy.json",
+    "compiler/cli.mjs",
+    "integrations/mcp/server.mjs",
+    "skills/invaria/SKILL.md",
+    "docs/usage.md",
+    "examples/market.review.json",
+    "examples/market/invaria.json",
+    "examples/market/src/**/*.ts",
+    "examples/operands.review.json",
+    "examples/operands/invaria.json",
+    "examples/operands/src/**/*.{ts,java,go}"
   ],
   "scripts": {
     "invaria": "node src/cli.mjs",
     "mcp": "node integrations/mcp/server.mjs",
     "demo": "node src/cli.mjs verify --root examples/market --show --pretty --input - < examples/market.review.json",
-    "test": "node --test test/*.test.mjs",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/*.mjs\" --test-coverage-include=\"integrations/mcp/server.mjs\" --test-coverage-include=\"compiler/cli.mjs\" test/*.test.mjs",
+    "test": "node --test test/*.test.mjs test/index/*.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.mjs\" --test-coverage-include=\"integrations/mcp/server.mjs\" --test-coverage-include=\"compiler/cli.mjs\" test/*.test.mjs test/index/*.test.mjs",
     "test:contract": "node --test test/cli.test.mjs test/evidence.test.mjs",
     "test:mcp": "node --test test/mcp.test.mjs",
     "verify": "npm test && npm run demo",
@@ -27,5 +42,9 @@
     "eval:dispatch": "node scripts/dispatch.mjs",
     "eval:saleor": "node scripts/saleor.mjs",
     "benchmark": "node scripts/benchmark.mjs"
+  },
+  "dependencies": {
+    "@babel/parser": "7.28.5",
+    "@vscode/tree-sitter-wasm": "0.3.1"
   }
 }

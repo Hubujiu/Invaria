@@ -109,8 +109,9 @@ export function files(view, args) {
   function *list() {
     for (const file of view.files) {
       if (!selected(file, args.path)) continue
-      const {bytes, text, sha} = view.entries.get(file)
-      yield {file, bytes, ...(text === null && {binary: true}), ...(args.hashes && {sha256: sha})}
+      const {bytes, text, sha, issue, mode, lang} = view.describe?.(file) ?? view.entries.get(file)
+      yield {file, bytes, ...(mode ? {mode,lang,state:issue ?? 'parsed'} : text === null && {binary:true}),
+        ...(args.hashes && {sha256: sha})}
     }
   }
   return {roots: view.roots, bytes: view.total, ...page(list(), args)}

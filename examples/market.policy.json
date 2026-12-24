@@ -1,0 +1,35 @@
+{
+  "schema": 4,
+  "domain": "src/**",
+  "modules": {
+    "store": "src/store",
+    "catalog": "src/catalog",
+    "orders": "src/orders",
+    "payments": "src/payments",
+    "inventory": "src/inventory",
+    "ledger": "src/ledger"
+  },
+  "entities": {
+    "stock": {
+      "binding": "src/ledger/index.ts#stock",
+      "owner": "inventory",
+      "public": [
+        "reserve",
+        "release"
+      ]
+    }
+  },
+  "forbidImports": {
+    "ordersNoLedger": {
+      "from": "src/orders/**",
+      "to": "src/ledger/**"
+    }
+  },
+  "rules": [
+    {
+      "id": "onlyInventoryWrites",
+      "kind": "ownerWrite",
+      "entity": "stock"
+    }
+  ]
+}

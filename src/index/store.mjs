@@ -1,181 +1,287 @@
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { snapshot } from '../snapshot.mjs'
-import { context } from '../evidence.mjs'
 import { ensure, hash } from '../util.mjs'
-import { format, parse } from './parse.mjs'
+import { snapshot } from '../snapshot.mjs'
+import { inventory, revision } from './inventory.mjs'
+import { format, parse, language } from './parse.mjs'
+import { resolveImport } from './resolve.mjs'
+import { outside, policyFor } from '../policy.mjs'
+import { refreshClaims, verifyKnowledge } from '../facts.mjs'
+import { historicalRead } from './query.mjs'
 
 const schema = `
-  CREATE TABLE head(singleton INTEGER PRIMARY KEY CHECK(singleton=1), g INTEGER, scope TEXT, format TEXT, profile TEXT, meta TEXT);
-  CREATE TABLE files(file TEXT PRIMARY KEY, sha TEXT, syntax TEXT, issue TEXT, source TEXT, anchors TEXT);
+  CREATE TABLE head(singleton INTEGER PRIMARY KEY CHECK(singleton=1),g INTEGER,scope TEXT,format TEXT,profile TEXT,meta TEXT);
+  CREATE TABLE files(file TEXT PRIMARY KEY, mode TEXT, oid TEXT, bytes INTEGER, lang TEXT,
+                     sha TEXT, syntax TEXT, issue TEXT, source TEXT, anchors TEXT, requests TEXT);
   CREATE TABLE symbols(file TEXT REFERENCES files ON DELETE CASCADE, pos INTEGER, name TEXT, sid TEXT, data TEXT,
                        PRIMARY KEY(file,pos)) WITHOUT ROWID;
   CREATE INDEX ids ON symbols(sid);
   CREATE INDEX names ON symbols(name,file,pos);
-  CREATE TABLE changes(key TEXT PRIMARY KEY, g INTEGER) WITHOUT ROWID;
+  CREATE TABLE links(file TEXT REFERENCES files ON DELETE CASCADE, pos INTEGER, target TEXT, gap TEXT, data TEXT,
+                     PRIMARY KEY(file,pos)) WITHOUT ROWID;
+  CREATE INDEX reverse_links ON links(target);
+  CREATE TABLE changes(key TEXT PRIMARY KEY,g INTEGER) WITHOUT ROWID;
+  CREATE TABLE claims(id TEXT PRIMARY KEY,task TEXT,author TEXT,submission TEXT,review TEXT,reviewer TEXT,
+                      applicability TEXT,proof TEXT,reasons TEXT);
+  CREATE TABLE dependencies(key TEXT,id TEXT REFERENCES claims,PRIMARY KEY(key,id)) WITHOUT ROWID;
+  CREATE TABLE events(k INTEGER PRIMARY KEY,g INTEGER,kind TEXT,id TEXT,request TEXT UNIQUE,payload TEXT,chain TEXT);
   PRAGMA application_id=0x494e5658;
-  PRAGMA user_version=1;`
+  PRAGMA user_version=2;`
 
-// The operator chooses a private cache outside the source tree. Never adopt an existing foreign database.
-function open(cache, root) {
-  const dest = path.resolve(cache)
-  const dir = path.join(fs.realpathSync(path.dirname(dest)),path.basename(dest))
-  if (root) {
-    const rel = path.relative(root,dir)
-    ensure(rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel),
-      'INVALID_CACHE', 'Keep the cache outside the target')
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, {mode:0o700})
+function stateFile(root, state, create) {
+  const base = process.env.XDG_STATE_HOME || path.join(os.homedir(),'.local','state')
+  const dir = path.resolve(state ?? path.join(base,'invaria',hash(root)))
+  let parent = dir
+  while (!fs.lstatSync(parent,{throwIfNoEntry:false})) parent = path.dirname(parent)
+  ensure((!root || outside(root,dir)) && fs.realpathSync(parent) === parent,
+    'INVALID_CACHE','Use a separate private state directory outside the repository')
+  if (dir !== parent) {
+    ensure(create,'INDEX_REQUIRED','No index. Run sync first.')
+    fs.mkdirSync(dir,{recursive:true,mode:0o700})
   }
   const stat = fs.lstatSync(dir)
-  ensure(fs.realpathSync(dir) === dir && stat.isDirectory() && !(stat.mode & 0o077) &&
-    (!process.getuid || stat.uid === process.getuid()), 'INVALID_CACHE', 'Use a private directory (0700)')
+  ensure(stat.isDirectory() && !(stat.mode & 0o077) && fs.realpathSync(dir) === dir &&
+    (!process.getuid || stat.uid === process.getuid()),'INVALID_CACHE','Use a private directory (0700)')
   const file = path.join(dir,'index.sqlite')
-  for (const suffix of ['', '-wal', '-shm', '-journal']) {
-    const s = fs.lstatSync(file + suffix, {throwIfNoEntry:false})
+  for (const suffix of ['', '-wal','-shm','-journal']) {
+    const s = fs.lstatSync(file+suffix,{throwIfNoEntry:false})
     ensure(!s || s.isFile() && s.nlink === 1 && (!process.getuid || s.uid === process.getuid()),
-      'INVALID_CACHE', 'Unsafe cache file')
+      'INVALID_CACHE','Unsafe state file')
   }
-  const fresh = root && !fs.existsSync(file)
-  return {db:new DatabaseSync(file,{readOnly:!root,timeout:3000}),fresh}
+  return file
 }
 
-const decode = row => ({id:row.sid,name:row.name,...JSON.parse(row.data)})
+function open(file, write) {
+  const fresh = !fs.existsSync(file)
+  ensure(!fresh || write,'INDEX_REQUIRED','Run sync before reading a pinned view')
+  const db = new DatabaseSync(file,{readOnly:!write,timeout:10000})
+  try {
+    db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON')
+    if (fresh) {
+      db.exec('PRAGMA journal_mode=WAL; BEGIN IMMEDIATE')
+      if (!db.prepare('SELECT 1 FROM sqlite_schema LIMIT 1').get()) db.exec(schema)
+      db.exec('COMMIT')
+    }
+    ensure(db.prepare('PRAGMA user_version').get().user_version === 2 &&
+      db.prepare('PRAGMA application_id').get().application_id === 0x494e5658,
+      'INVALID_CACHE','Expected an Invaria M1 index')
+    return db
+  } catch (err) {
+    db.close()
+    throw err
+  }
+}
+
+function readHead(db) {
+  const row = db.prepare('SELECT * FROM head').get()
+  if (!row) return
+  ensure(row.format === format,'INVALID_CACHE','Different parser release. Use a new state directory.')
+  return {...JSON.parse(row.meta),g:row.g,scope:row.scope,profile:row.profile}
+}
+
+export function publish(db, head) {
+  const {g,scope,profile,...meta} = head
+  head.view = meta.view = 'v_'+hash(JSON.stringify([format,g,head.snapshot,head.policyHash,profile,
+    head.k,head.chain,head.sourceChain]),'base64url')
+  db.prepare('INSERT OR REPLACE INTO head VALUES(1,?,?,?,?,?)').run(g,scope,format,profile,JSON.stringify(meta))
+}
 
 function fingerprints(symbols) {
   const keys = new Map()
-  function add(key, value) {
-    keys.set(key, (keys.get(key) ?? '') + value)
-  }
+  function add(key, value) { keys.set(key,(keys.get(key) ?? '')+value) }
   for (const s of symbols) {
-    add('body:' + s.id, s.syntax)
-    add('signature:' + s.id, s.signature)
-    add('name:' + s.name, s.id)
+    add('body:'+s.id,s.syntax)
+    add('signature:'+s.id,s.signature)
+    add('name:'+s.name,s.id)
   }
   return keys
 }
 
-// Keep the last generation that invalidated each dependency, including deleted keys.
-// A later A → B → A source edit cannot erase the intervening invalidation.
-async function sync(db, root, args, head) {
-  const view = snapshot(root,args,!!head)
-  const scope = hash(JSON.stringify([root,view.roots,args.include,args.exclude,!!args.ref]))
-  ensure(!head || scope === head.scope, 'SCOPE_CHANGED', 'Use one cache per project, scope and source mode')
-  const prior = head ? JSON.parse(head.meta) : null
-  const profile = args.profile ? hash(args.profile) : null
-  const profileChanged = head && head.profile !== profile
-  const g = (head?.g ?? 0) + Number(prior?.snapshot !== view.meta.snapshot || profileChanged)
-  const old = new Map(db.prepare('SELECT file,sha,syntax,issue FROM files').all().map(f=>[f.file,f]))
-  const before = db.prepare('SELECT sid,name,data FROM symbols WHERE file=? ORDER BY pos')
-  const remove = db.prepare('DELETE FROM files WHERE file=?')
-  const save = db.prepare('INSERT INTO files VALUES(?,?,?,?,?,?)')
-  const insert = db.prepare('INSERT INTO symbols VALUES(?,?,?,?,?)')
-  const touch = db.prepare('INSERT OR REPLACE INTO changes VALUES(?,?)')
-  const dirty = new Set()
-  if (profileChanged) dirty.add('profile')
-  let parsed = 0, removed = 0
-  for (const file of new Set([...view.files,...old.keys()])) {
-    const entry = view.entries.get(file), prev = old.get(file)
-    if (!args.full && entry?.sha === prev?.sha) continue
-    const next = entry && await parse(file,entry)
-    if (head && next?.syntax !== prev?.syntax) {
-      dirty.add('file:' + file)
-      if (prev?.issue || next?.issue) dirty.add('coverage')
-      const was = fingerprints(before.all(file).map(decode))
-      const now = fingerprints(next?.symbols ?? [])
-      for (const key of new Set([...was.keys(),...now.keys()])) if (was.get(key) !== now.get(key)) dirty.add(key)
-    }
-    if (prev) remove.run(file)
-    if (!entry) { removed++; continue }
-    if (!next.issue) parsed++
-    save.run(file,entry.sha,next.syntax,next.issue ?? null,entry.text,JSON.stringify(next.anchors))
-    const groups = Map.groupBy(next.symbols,s=>s.id)
-    for (const s of next.symbols) {
-      const {id,name,...data} = s
-      if (groups.get(id).length > 1) data.ambiguous = true
-      insert.run(file,s.bytes[0],name,id,JSON.stringify(data))
-    }
-  }
-  for (const key of dirty) touch.run(key,g)
-  const gaps = db.prepare('SELECT issue,count(*) AS n FROM files WHERE issue IS NOT NULL GROUP BY issue').all()
-  const meta = {...view.meta, ...(gaps.length && {gaps:Object.fromEntries(gaps.map(r=>[r.issue,r.n]))})}
-  if (g !== head?.g) db.prepare('INSERT OR REPLACE INTO head VALUES(1,?,?,?,?,?)').run(g,scope,format,profile,JSON.stringify(meta))
-  const {n:symbols} = db.prepare('SELECT count(*) AS n FROM symbols').get()
-  return {g,...meta,files:view.files.length,symbols,parsed,removed,invalidated:dirty.size}
+// Phase 1 callers have a separate namespace. They cannot supply a filtered view to governance.
+function scoped(root, args, allowEmpty) {
+  const v = snapshot(root,args,allowEmpty)
+  return {entries:v.entries,...v.meta,ignored:[]}
 }
 
-function read(db, command, args, head) {
-  const meta = JSON.parse(head.meta)
-  ensure(args.snapshot === meta.snapshot,'STALE_SNAPSHOT','Pass the pinned snapshot returned by sync')
-  const load = db.prepare('SELECT source AS text FROM files WHERE file=?')
-  const cached = new Map()
-  function get(file) {
-    if (!cached.has(file)) cached.set(file,load.get(file))
-    return cached.get(file)
-  }
-  if (command === 'context') {
-    const {gaps,...snapshot} = meta
-    return {...snapshot,...context({entries:{get}},args)}
-  }
-  const {limit = 10,offset = 0} = args
-  const page = {g:head.g,...meta}
-  let items
-  if (command === 'find' || command === 'slice') {
-    const slice = command === 'slice', field = slice ? 'sid' : 'name'
-    ensure(!slice || args.id,'INVALID_CITATION','A unique symbol ID is required')
-    const keys = slice ? [args.id] : args.names ?? [args.name]
-    const owner = args.owner ? JSON.stringify(args.owner.split('.')) : null
-    const rows = db.prepare(`SELECT file,sid,name,data FROM symbols WHERE `+field+` IN (`+keys.map(()=>'?').join(',')+`)
-      AND (? IS NULL OR json_extract(data,'$.owner')=?) ORDER BY file,pos LIMIT ? OFFSET ?`)
-    let bytes = 0
-    items = rows.all(...keys,owner,owner,limit+1,offset).map((row,i)=>{
-      const {file} = row
-      const {owner,kind,span,ambiguous,...detail} = decode(row)
-      const hit = {file,owner,kind,span,...(ambiguous && {ambiguous})}
-      ensure(!slice || !ambiguous, 'INVALID_CITATION', 'Ambiguous symbol')
-      if (ambiguous) { detail.group = detail.id; delete detail.id }
-      if (keys.length > 1) hit.name = detail.name
-      if (args.details || slice) Object.assign(hit,detail)
-      if ((args.source || slice) && i < limit) {
-        const [start,body,end] = detail.bytes
-        const entry = get(file)
-        entry.buffer ??= Buffer.from(entry.text)
-        const lo = args.source === 'body' ? body : start
-        const hi = args.source === 'signature' ? body ?? end : end
-        bytes += lo === null ? 0 : hi - lo
-        ensure(bytes <= 32768, 'CONTEXT_LIMIT', 'Use find without --source, then context for a smaller range')
-        hit.source = lo === null ? null : entry.buffer.toString('utf8',lo,hi)
+async function prepare(db, root, args, prior, legacy) {
+  const trust = policyFor(root,args.policy ?? prior?.policyFile)
+  const profile = args.profile ? hash(args.profile) : null
+  const scope = hash(JSON.stringify([root,legacy,!!args.ref,args.src,args.include,args.exclude]))
+  ensure(!prior || scope === prior.scope,'SCOPE_CHANGED','Use one state directory per workspace and source mode')
+  ensure(!prior || prior.policyFile === null || prior.policyFile === trust.policyFile,
+    'POLICY_CHANGED','The trusted policy location is pinned to this state')
+  const old = new Map(db.prepare('SELECT file,oid,mode,sha,syntax,issue FROM files ORDER BY file').all().map(f=>[f.file,f]))
+  const current = legacy ? scoped(root,args,!!prior) : inventory(root,args.ref,args.full ? new Map() : old)
+  const {entries,snapshot:id,revision:rev,ignored} = current
+  const changed = prior?.snapshot !== id || profile !== prior?.profile || prior.policyHash !== trust.policyHash
+  const g = (prior?.g ?? 0) + Number(changed)
+  const next = {g,scope,profile,root,legacy,git:!!args.ref,snapshot:id,revision:rev,ignored,
+    policyHash:trust.policyHash,policyFile:trust.policyFile, k:prior?.k ?? 0,chain:prior?.chain ?? null,
+    sourceChain:changed ? hash(JSON.stringify([prior?.sourceChain,id,trust.policyHash,profile])) : prior.sourceChain}
+  const dirty = new Set(), staged = new Map()
+  if (prior && prior.profile !== profile) dirty.add('profile')
+  if (prior && prior.policyHash !== trust.policyHash) dirty.add('policy')
+  const before = db.prepare('SELECT sid,name,data FROM symbols WHERE file=? ORDER BY pos')
+  let parsed=0, removed=0, relink=!!args.full
+  const paths = new Map()
+  for (const file of new Set([...entries.keys(),...old.keys()])) {
+    const entry = entries.get(file), prev = old.get(file)
+    if (!args.full && prev && entry && prev.sha === entry.sha && prev.mode === (entry.mode ?? '100644')) {
+      paths.set(file,prev.issue)
+      continue
+    }
+    const result = entry && await parse(file,entry)
+    if (entry) paths.set(file,result.issue ?? null)
+    if (prior && result?.syntax !== prev?.syntax) {
+      dirty.add('file:'+file)
+      if (prev?.issue || result?.issue) {
+        dirty.add('coverage')
+        if (!legacy && language(file)) dirty.add('unknown-syntax')
       }
-      return hit
+      if (/(^|\/)(?:package\.json|[jt]sconfig[^/]*\.json|pyproject\.toml|.*\.lock|package-lock\.json)$/.test(file)) dirty.add('config')
+      const was = fingerprints(before.all(file).map(r=>({id:r.sid,name:r.name,...JSON.parse(r.data)})))
+      const now = fingerprints(result?.symbols ?? [])
+      for (const key of new Set([...was.keys(),...now.keys()])) if (was.get(key) !== now.get(key)) dirty.add(key)
+    }
+    if (!prev || !entry || !!result.issue !== !!prev.issue) relink=true
+    if (!entry) {
+      staged.set(file,null)
+      removed++
+      continue
+    }
+    if (!result.issue) parsed++
+    if (!legacy && result.issue === 'size') entry.text=null
+    const groups = Map.groupBy(result.symbols,s=>s.id)
+    const rows = result.symbols.map(({id,name,...data})=>{
+      if (groups.get(id).length > 1) data.ambiguous=true
+      return [file,data.bytes[0],name,id,JSON.stringify(data)]
     })
-    ensure(!slice || items.length === 1, 'INVALID_CITATION', 'Unknown or ambiguous symbol. Run find --details again')
-  } else if (command === 'anchors') {
-    const row = db.prepare('SELECT anchors,issue FROM files WHERE file=?').get(args.file)
-    ensure(row, 'INVALID_CITATION', 'File outside snapshot')
-    if (row.issue) page.issue = row.issue
-    items = JSON.parse(row.anchors).slice(offset,offset+limit+1)
-  } else {
-    ensure(args.since <= head.g, 'GENERATION_CHANGED', 'Future generation')
-    items = db.prepare('SELECT key,g FROM changes WHERE g>? ORDER BY key LIMIT ? OFFSET ?').all(args.since,limit+1,offset)
+    staged.set(file,{rows,requests:result.imports,values:[file,entry.mode ?? '100644',entry.oid ?? null,
+      entry.bytes,language(file),entry.sha,result.syntax,result.issue ?? null,entry.text,
+      JSON.stringify(result.anchors),JSON.stringify(result.imports)]})
   }
-  return {...page,items:items.slice(0,limit),...(items.length > limit && {nextOffset:offset+limit})}
+
+  const links = new Map()
+  if (!legacy && staged.size) {
+    if (relink) for (const {file,requests} of db.prepare("SELECT file,requests FROM files WHERE requests!='[]'").iterate()) {
+      if (!staged.has(file)) links.set(file,JSON.parse(requests))
+    }
+    for (const [file,row] of staged) if (row?.requests.length) links.set(file,row.requests)
+    const existing = db.prepare('SELECT data FROM links WHERE file=? ORDER BY pos')
+    const identity = e=>[e.kind,e.request,e.target,e.gap,e.candidates]
+    for (const [file,requests] of links) {
+      const resolved = requests.map(r=>resolveImport(file,r,paths))
+      const previous = prior ? existing.all(file).map(r=>JSON.parse(r.data)) : []
+      if (prior && JSON.stringify(previous.map(identity)) !== JSON.stringify(resolved.map(identity))) dirty.add('resolution:'+file)
+      if (!staged.has(file) && JSON.stringify(previous) === JSON.stringify(resolved)) links.delete(file)
+      else links.set(file,resolved)
+    }
+  }
+  return {next,changed,dirty,staged,links,parsed,removed,trust}
+}
+
+function apply(db, prepared) {
+  const {staged,links,dirty,next,changed} = prepared
+  const remove = db.prepare('DELETE FROM files WHERE file=?')
+  const fileRow = db.prepare('INSERT INTO files VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+  const symbolRow = db.prepare('INSERT INTO symbols VALUES(?,?,?,?,?)')
+  for (const [file,entry] of staged) {
+    remove.run(file)
+    if (!entry) continue
+    fileRow.run(...entry.values)
+    for (const values of entry.rows) symbolRow.run(...values)
+  }
+  const reset = db.prepare('DELETE FROM links WHERE file=?')
+  const save = db.prepare('INSERT INTO links VALUES(?,?,?,?,?)')
+  for (const [file,rows] of links) {
+    if (!staged.has(file)) reset.run(file)
+    rows.forEach((link,i)=>save.run(file,i,link.target ?? null,link.gap ?? null,JSON.stringify(link)))
+  }
+  if (!changed) return
+  const touch = db.prepare('INSERT OR REPLACE INTO changes VALUES(?,?)')
+  for (const key of dirty) touch.run(key,next.g)
+  const gaps = db.prepare('SELECT issue,count(*) AS n FROM files WHERE issue IS NOT NULL GROUP BY issue ORDER BY issue').all()
+  next.gaps = Object.fromEntries(gaps.map(r=>[r.issue,r.n]))
+  next.files = db.prepare('SELECT count(*) AS n FROM files').get().n
+  next.symbols = db.prepare('SELECT count(*) AS n FROM symbols').get().n
+  next.parsedFiles = next.files-gaps.reduce((n,r)=>n+r.n,0)
+  prepared.stale = refreshClaims(db,next,staged,prepared.trust.policy)
+  publish(db,next)
+}
+
+
+function checkInput(root, args, next, legacy) {
+  if (legacy) return
+  const valid = args.ref ? revision(root,args.ref) === next.revision : inventory(root).snapshot === next.snapshot
+  ensure(valid,'SOURCE_CHANGED','Source changed during sync. Retry with a stable workspace.')
+  ensure(policyFor(root,next.policyFile).policyHash === next.policyHash,
+    'POLICY_CHANGED','Trust input changed during sync')
+}
+
+export function metadata(head) {
+  const {view,g,k,snapshot,revision,policyHash} = head
+  return {view,g,k,snapshot,...(revision && {revision}),policyHash,variant:'default'}
+}
+
+// A read transaction pins head, trust, facts and projections together. Parsing
+// runs before the write lock. Re-check the head and source before publication.
+export async function access(root, args, mode, handler) {
+  const legacy = mode.startsWith('legacy')
+  const read = mode.endsWith('read')
+  root = root && fs.realpathSync(root)
+  const file = stateFile(root,args.state ?? args.cache,!read || (!legacy && !args.view))
+  const init = !fs.existsSync(file) && !args.view && !legacy
+  const refresh = !read || init
+  const db = open(file,refresh)
+  try {
+    db.exec('BEGIN')
+    let head = readHead(db)
+    if (head) ensure(head.legacy === legacy && (!root || root === head.root),'SCOPE_CHANGED','Wrong workspace')
+    ensure(args.g === undefined || args.g === (head?.g ?? 0),'GENERATION_CHANGED','Check the committed generation')
+    const expected = args['expect-view']
+    let stats, trust
+    if (refresh) {
+      ensure(!expected || head?.view === expected || mode === 'mutate','VIEW_CHANGED','Pinned view has changed')
+      const prepared = await prepare(db,root,args,head,legacy)
+      const {next,changed,parsed,removed,dirty} = prepared
+      trust = prepared.trust
+      if (changed || args.full || mode === 'mutate') {
+        db.exec('COMMIT; BEGIN IMMEDIATE')
+        const latest = readHead(db)
+        ensure(latest?.view === head?.view,legacy ? 'GENERATION_CHANGED':'VIEW_CHANGED','A newer view was published')
+        checkInput(root,args,next,legacy)
+        apply(db,prepared)
+        if (changed) head = next
+        if (changed && mode === 'mutate') {
+          db.exec('COMMIT')
+          ensure(false,'VIEW_CHANGED','Inputs changed. Inspect the new version before submitting.')
+        }
+      }
+      stats = {parsed,removed,invalidated:dirty.size,stale:prepared.stale ?? 0}
+    } else {
+      ensure(head,'INVALID_CACHE','Run sync to initialize this state')
+      trust = policyFor(root,head.policyFile)
+      ensure(trust.policyHash === head.policyHash,'POLICY_CHANGED','Policy changed. Run sync before reading.')
+      ensure(!args.ref || (head.git && revision(root,args.ref) === head.revision),'VIEW_CHANGED','Revision differs')
+    }
+    ensure(!args.view || args.view === head.view,'VIEW_CHANGED','Re-read the latest view')
+    verifyKnowledge(db,head,trust.policy)
+    const result = handler({db,head,root,policy:trust.policy,stats})
+    if (!legacy && (mode === 'check' || mode === 'mutate')) checkInput(root,args,head,false)
+    db.exec('COMMIT')
+    if (mode === 'check') ensure(readHead(db).view === head.view,'VIEW_CHANGED','Concurrent knowledge change. Retry check.')
+    return result
+  } finally { db.close() }
 }
 
 export async function run(command,args) {
-  const root = command === 'sync' && fs.realpathSync(args.root)
-  const {db,fresh} = open(args.cache,root)
-  try {
-    db.exec('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON')
-    if (fresh) db.exec('PRAGMA journal_mode=WAL; BEGIN IMMEDIATE;' + schema + 'COMMIT')
-    const version = db.prepare('PRAGMA user_version').get().user_version
-    const id = db.prepare('PRAGMA application_id').get().application_id
-    ensure(id === 0x494e5658 && version === 1, 'INVALID_CACHE', 'Expected an Invaria index')
-    db.exec(root ? 'BEGIN IMMEDIATE' : 'BEGIN')
-    const head = db.prepare('SELECT * FROM head').get()
-    ensure(head ? head.format === format : root,'INVALID_CACHE','Use a new cache for this parser version')
-    ensure(args.g === undefined || args.g === (head?.g ?? 0),'GENERATION_CHANGED','Check the committed generation')
-    const result = root ? await sync(db,root,args,head) : read(db,command,args,head)
-    db.exec('COMMIT')
-    return result
-  } finally { db.close() } // SQLite rolls back any uncommitted writes.
+  const sync = command === 'sync'
+  return access(sync && args.root,args,sync ? 'legacy-sync' : 'legacy-read',({db,head,stats})=>{
+    if (!sync) return historicalRead(db,command,args,head)
+    const {g,snapshot,revision,gaps,files,symbols} = head
+    const {parsed,removed,invalidated} = stats
+    return {g,snapshot,revision,...(Object.keys(gaps).length && {gaps}),files,symbols,parsed,removed,invalidated}
+  })
 }
