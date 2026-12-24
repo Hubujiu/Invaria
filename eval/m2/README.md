@@ -1,0 +1,97 @@
+# 复现 M2 的条件语义试点
+
+[测评结论](../../docs/evaluation/m2.md) · [问题与硬条件](frozen/README.md) · [M0 及历史语料](../run/README.md) · [性能试验合同](performance.md)
+
+`c77cfb63c9d0770baaea081c18551580fe0faef9` 在改动运行代码前封存问题、两份独立标注、硬条件和计分器。`8689e3d0aa784d7875143da0e2ecf2dcf55fc99b` 是独立 Agent 使用的功能候选。`records.json` 是该次盲审、复用和判卷后的计分输入。它可复算 21 题指标。验证来源、签署历史、成本和完整版本变化需使用评测包中的原始记录。
+
+```bash
+git diff --exit-code c77cfb63c9d0770baaea081c18551580fe0faef9 -- eval/m2/frozen
+(cd eval/m2/frozen && sha256sum --check --quiet SHA256SUMS)
+python3 eval/m2/frozen/score.py --controls
+python3 eval/m2/frozen/score.py eval/m2/records.json
+node --test test/m2.test.mjs
+```
+
+## 在本地复核已交付结果
+
+从包含评测器的工具源码根运行。`REPORT` 指向已解压的本次评测目录。标准库足以计分和验证签署记录。重新分词需要 M0 的 `MAIN` 对照检出及其锁定依赖。原始记录含公开项目的局部引文。请先核对来源。
+
+```bash
+(cd "$REPORT" && sha256sum --check --quiet SHA256SUMS)
+node eval/m2/traffic.mjs "$REPORT" --verify-only
+python3 eval/m2/score_run.py "$REPORT" | cmp - "$REPORT/results.json"
+python3 eval/m2/regression.py "$REPORT" | cmp - "$REPORT/regression.json"
+# 已安装 gpt-tokenizer 3.4.0 时可重新统计
+node eval/m2/traffic.mjs "$REPORT" | cmp - "$REPORT/traffic.json"
+```
+
+## 重做一次独立实验
+
+按 [M0/M1 复测说明](../run/README.md) 准备固定 Git 对象、版本、评测依赖、`SAMPLES`、`SALEOR`、`MAIN`、`CORE`、`WT` 与 `HISTORIES`。设置三个新目录。`RUN` 保存私有试验数据，`TMPDIR` 用于重建，`REPORT` 保存可交付结果。权限按 `umask 077` 创建。不能共享 `RUN`，其中有临时签署身份、完整索引和本地路径。`CANDIDATE` 使用受信归档安装的绝对 CLI 路径。下面的调度脚本只由测评员在有写权限的隔离环境运行。
+
+```bash
+umask 077
+mkdir -p "$RUN" "$REPORT" "$TMPDIR"
+export PYTHONDONTWRITEBYTECODE=1
+python3 eval/m2/lab.py build
+```
+
+- `build` 逐组核对 Git 文件摘要，索引完整提交。每组单独的受信策略，题目相同，角色各用一个新会话及独立试验身份。lowdb 和库存组故意把直接写请求放到另一所有者的域内以测试反例。这些规则仅用于受控实验，与上游项目实际治理政策无关。
+- `lab.py start CASE PHASE` 开启一个限时阶段。只将输出的 `python3 …/tool.py` 调用方式和下述任务交给指定会话。不要提供参考答案、仓库文件访问、其他会话记录或额外脚本。调度脚本记录可见 CLI 原文，限制可调用接口。系统账户权限仍由操作员隔离，脚本本身不提供操作系统沙箱。
+- 参与者先用 `--assignment` 获取当轮问题，最后向 `--finish` 的标准输入写一份 JSON，键为当前全部短问题 ID，值为各题可公开的中文结论，包含主体、目标、操作位置、条件和未知。不收集模型内部信息。上述两个管理动作不计 CLI 次数，派发到封存计时，分阶段相加。预算见 [gates.json](frozen/gates.json)。失败和补查一并记录。
+
+| 阶段 | 会话 | 任务 |
+|---|---|---|
+| `blind` | 独立复核者 | 从隔离的原始视图查证，先封存全部答案。只提供 `task show`、`inspect`、`context`、`find`、`read`、`guide` 等用法 |
+| `leaf` | 独立分析者 | 在主视图每个非摘要问题提交一条精确见证，或给出有依据的弃权。使用 `claim propose` 或 `task abstain` |
+| `review` | 原复核者 | 两人封存后才查看提案。按原文与独立判断逐项批准、退回或拒绝，弃权只评述 |
+| `summary` | 原分析者 | 仅 lowdb 和 stock，使用已审同场景调用与终点效应，按序提交组合条件及边界 |
+| `confirm` | 原复核者 | 仅上述两组，逐跳检查条件兼容性、未知和摘要，独立决定 |
+| `read` | 全新只读会话 | 从正式事实、图和弃权记录回答，不访问源码。引用完整生效 ID、源位置与未知，摘要也需列出每跳 ID |
+
+`blind` 开启后即可开启 `leaf`。`review` 必须等两者都封存。每次开启后要求角色交卷，再开启下一步。阶段不会自动调用模型。例以下列命令分别开启 Flask 的三个角色。
+
+```bash
+python3 eval/m2/lab.py start flask blind
+python3 eval/m2/lab.py start flask leaf
+# 等两份答卷均已封存
+python3 eval/m2/lab.py start flask review
+# 已封存复核结论
+python3 eval/m2/lab.py snapshot flask flask-final
+python3 eval/m2/lab.py start flask read
+```
+
+对 `tsyringe`、`lowdb`、`stock`、`jsonA`、`jsonB` 同样操作。两组有摘要的在 `review` 后先用 `snapshot CASE CASE-leaves` 保存叶子，再运行 `summary` 和 `confirm`，最后 `snapshot CASE CASE-final` 后开启读者。`snapshot` 命令也会检查规则和投影，与参与者调用分列。
+
+## 连续变更与独立复核
+
+三个 Saleor 组使用同一条 `A → B → C → C → B → A → B` 序列。每一步单独执行 `python3 eval/m2/lab.py step CASE INDEX`。首次建库为 0，`jsonB` 在 `build` 时已前进到 1。等对应角色交卷再变动视图。
+
+- `jsonA` 在 A 取证后依次执行第 1–6 步。
+- `stock` 在 A 取证后执行第 1 步。在 B 为 `stockAgain` 开启两个新会话完成 `blind`、`leaf` 与 `review`，随后 `snapshot stockAgain stockAgain-final`。继续对 `stock` 执行第 2–6 步。
+- `jsonB` 在 B 取证后执行第 2–6 步。最后用 `jsonAgain` 两个新会话重新做一次三阶段审批和 `snapshot jsonAgain jsonAgain-final`。两次补做均不增减原题分母。
+
+```bash
+python3 eval/m2/audit.py
+python3 eval/m2/replay.py
+```
+
+`audit.py` 直接按 Git 原始字节复查全部证据的 UTF-16 坐标、UTF-8 字节范围和哈希，核对读者的视图、引用与时限。`traffic.mjs` 按 CLI 原始字段顺序验证公钥和签名。`replay.py` 在两个新库重做每步操作，同一份受信历史下分别增量和全量解析，比较表、知识、规则、图、退出码与空操作。仅可重放本轮操作员信任的本地记录，不给未核验的档案提供签署权限。
+
+将 `judging/panel.json`、`source.txt`、`renewals.json` 交给两名无上下文的新评测者。逐项对照两份冻结标注的核心要求和原始代码。作者公开回答与实际持久记录需要共同正确，读者单独判定。主体、目标、关键操作、条件、未知、注册和实际执行、请求和提交的实质错误必须扣除。补做库存问题涉及的源文件已复核与 A 字节相同。引用 ID、操作行、证据和版本由程序另判。
+
+每位评测者分别提交 `judging/one.json`、`judging/two.json`，每题为 `{"answer":true,"reader":true,"reason":"公开判定依据"}`，另在 `judging/renewal/` 提交同名补做结果，省略 reader。若单项有分歧，追加独立的 `three.json`，按单项多数决定。保留所有原始投票。
+
+```bash
+python3 eval/m2/score_run.py "$REPORT" > "$REPORT/results.json"
+```
+
+## 原基准回归与性能
+
+保留 M0 的 `m0` 目录，把 M1 的 `summary.json`、`raw/navigation.json` 放入 `baselines`。原 `eval/run` 脚本不改评分规则，使用 `regression` 代替 `raw` 保存 `r1`、`r4`、`navigation.json`、`governance`、`transactions.json`、`legacy-edits.json` 和 `r3`。`history-baselines` 复用冻结版本同一历史。脚本旧列名 E、M1 和 m1Exact 在新运行表示 `CANDIDATE` 的结果。`quality/coverage.log`、`quality/min-node.log` 为两种 Node 测试输出。`regression.py --no-perf` 可在独立资源测试前验证逻辑回归。
+
+```bash
+python3 eval/m2/regression.py "$REPORT" > "$REPORT/regression.json"
+```
+
+单独的[条件读取试验](performance.md)以 `CANDIDATE` 为功能基线，在原始隔离目录中使用 `python3 eval/m2/perf.py OUTPUT NEW_CLI`。仅重算时改用 `python3 eval/m2/perf.py OUTPUT --score`。评测包不含密钥、数据库或调度席位的私有配置。
