@@ -44,6 +44,15 @@ def packet():
         notes += ['\n=== ' + k + ' ===', answer]
     (home / 'masked.txt').write_text('\n'.join(notes) + '\n')
     dump(home / 'mask.json', index)
+    supplement = ['Source ' + row['rev']]
+    for path, start, end in [
+        ('src/adapters/node/TextFile.ts', 46, 80),
+        ('README.md', 50, 74),
+        ('src/examples/server.ts', 1, 50),
+    ]:
+        lines = blob(path).decode().splitlines()
+        supplement += ['\n' + path, *[f'{n} {lines[n - 1]}' for n in range(start, min(end, len(lines)) + 1)]]
+    (home / 'supplement.txt').write_text('\n'.join(supplement) + '\n')
 
 
 if __name__ == '__main__':

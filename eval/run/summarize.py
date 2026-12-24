@@ -292,6 +292,41 @@ def previous(folder):
     )
 
 
+def historical_scope(root):
+    groups = {}
+    totals = {}
+    for repo, steps in manifest['R4'].items():
+        name = repo.split('/')[-1] + '.json'
+        prior = read(root / 'history-baselines' / name)
+        m1 = read(root / 'r4' / name)
+        assert len(prior) == len(m1) == len(steps) == 21
+        scope = {}
+        for prev, now, step in zip(prior, m1, steps):
+            assert (prev['repo'], prev['rev'], prev['files'], prev['tree']) == (repo, *step[:3])
+            assert (now['rev'], now['files'], now['tree']) == tuple(step[:3])
+            arms = dict(prev['observed'], E=dict(exit=0, files=now['stats']['files']))
+            assert set(arms) == {'A', 'B', 'C', 'C_index_default', 'C_index_all', 'E'}
+            for arm, info in arms.items():
+                n = info.get('files', 0)
+                assert 0 <= n <= prev['files']
+                if info['exit']:
+                    assert not n and info['error']
+                obs = dict(
+                    assigned=1,
+                    entries=prev['files'],
+                    delivered=n,
+                    completed=int(not info['exit']),
+                    nonempty=int(n > 0),
+                    fullCount=int(n == prev['files']),
+                )
+                if 'error' in info:
+                    obs['error/' + info['error']] = 1
+                for summary in (scope, totals):
+                    summary.setdefault(arm, Counter()).update(obs)
+        groups[repo] = scope
+    return dict(byProject=groups, totals=totals)
+
+
 def transactions(root):
     seeds = read(root / 'm0/archive/properties-final.json')
     compatibility = read(root / 'raw/legacy-edits.json')
@@ -335,12 +370,41 @@ def main(root):
         'R1': inventories(baseline, raw / 'r1'),
         'rules': governance(raw / 'governance'),
         'R4': histories(raw / 'r4'),
+        'R4scope': historical_scope(raw),
         'R3': saleor(raw / 'r3'),
         'agents': agents(raw),
         'transactions': transactions(root),
     }
     nav = read(raw / 'navigation.json')
-    assert sum(len(p['results']) for p in nav['projects']) == 138
+    groups = nav['projects']
+    sites = [s for p in groups for s in p['results']]
+    assert (
+        len(groups),
+        sum(p['files'] for p in groups),
+        sum(len(p['locations']) for p in groups),
+        len(sites),
+    ) == (9, 58, 113, 138)
+    assert nav['m1Exact'] == sum(r['exact'] for r in sites)
+    for arm in 'ABCE':
+        observed = []
+        for group in groups:
+            for site in group['results']:
+                label = site['site']
+                rows = group['locations'][label['name']][arm]
+                rank = next(
+                    (
+                        k
+                        for k, (file, line) in enumerate(rows, 1)
+                        if file == 'src/' + label['file'] and line == label['line']
+                    ),
+                    None,
+                )
+                assert rank == site['rank'][arm]
+                if rank:
+                    observed.append(rank)
+        assert nav['byLine'][arm] == dict(
+            found=len(observed), first=observed.count(1), top5=sum(r <= 5 for r in observed)
+        )
     results['navigation'] = {k: v for k, v in nav.items() if k != 'projects'}
     dump(root / 'summary.json', results)
     for name in ['M0', 'rules', 'R4', 'navigation', 'transactions']:

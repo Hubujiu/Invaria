@@ -378,3 +378,118 @@ test('unchanged file reuse never substitutes metadata for hashing or clears prio
     assert.deepEqual(full.gaps,initial.gaps)
   }
 })
+
+test('a failed Git enumeration cannot reuse a previously passing verdict',async t=>{
+  const w=workspace(t,{'src/pass.mjs':'export const n=1'})
+  w.git('init','-q')
+  w.git('add','.')
+  w.git('commit','-qm','tracked')
+  w.pin({schema:4,forbidImports:{local:{from:'src/**',to:'node:sqlite'}}})
+  const green=await w.call('check',{ref:'HEAD',policy:w.policy})
+  assert.equal(green.truth,'TRUE')
+  const broken=w.invoke('check','--ref','does-not-exist')
+  assert.equal(broken.status,2)
+  assert.equal(JSON.parse(broken.stderr).error.code,'GIT_ERROR')
+  assert.equal(broken.stdout,'')
+  assert.equal((await w.call('check',{ref:'HEAD'})).view,green.view)
+})
+
+test('an empty protected target and TS substitutions never turn ambiguity into permission',async t=>{
+  const consumer='src/orders/use.mts'
+  const w=workspace(t,{[consumer]:"import '../lib/a.mjs'\nimport '../lib/b.js'"})
+  w.pin({schema:4,forbidImports:{boundary:{from:'src/orders/**',to:'src/lib/**'}}})
+  const check=()=>w.call('check',{policy:w.policy})
+  const missing=await check()
+  assert.equal(missing.truth,'UNKNOWN')
+  assert(missing.rules[0].gaps.some(r=>r.reason==='empty-target'))
+  w.put('src/lib/a.mts','export const v=0')
+  w.put('src/lib/b.tsx','export const x=1')
+  const blocked=await check()
+  assert.equal(blocked.truth,'FALSE')
+  assert.deepEqual(blocked.rules[0].witnesses.map(x=>x.target),['src/lib/a.mts','src/lib/b.tsx'])
+  w.put('src/lib/a.mjs','export const v=42')
+  w.put('src/lib/b.ts','export const x=2')
+  const uncertain=await check()
+  assert.equal(uncertain.truth,'UNKNOWN')
+  assert.deepEqual(uncertain.rules[0].gaps.map(x=>x.reason),['ambiguous','ambiguous'])
+  assert.equal((await w.call('graph',{view:uncertain.view})).total,0)
+  fs.unlinkSync(join(w.root,'src/lib/a.mts'))
+  const mixed=await check()
+  assert.equal(mixed.truth,'FALSE')
+  assert.equal(mixed.rules[0].witnesses[0].target,'src/lib/a.mjs')
+  assert.equal(mixed.rules[0].gaps[0].reason,'ambiguous')
+})
+
+test('large anchors stay addressable but never suggest that a missing excerpt was complete',async t=>{
+  const expression="record('"+'界'.repeat(12000)+"')"
+  const w=workspace(t,{'use.ts':expression+'\nreport(1)'})
+  const page=await w.call('anchors',{file:'use.ts',role:'call',limit:1})
+  assert.equal(page.nextOffset,1)
+  const [hit]=page.items
+  assert.equal(hit.truncated,true)
+  assert.equal(hit.source,undefined)
+  assert.deepEqual(hit.bytes,[0,Buffer.byteLength(expression)])
+  assert.equal(hit.digest,hash(expression))
+  const tail=await w.call('anchors',{file:'use.ts',role:'call',offset:page.nextOffset,view:page.view})
+  assert.equal(tail.items[0].source,'report(1)')
+  assert.equal(tail.nextOffset,undefined)
+})
+
+
+test('partial review of a batch preserves open questions and corrects the graph on revocation',async t=>{
+  const w=await pilot(t)
+  const local='application/ledger/index.ts'
+  w.put(local,"export const stock = new Map()\nexport function reset(sku:string) { stock.delete(sku) }")
+  const {view}=await w.call('sync')
+  const first=await w.call('queue',{view,limit:1})
+  assert.equal(first.total,2)
+  assert.equal(first.nextOffset,1)
+  const second=await w.call('queue',{view,offset:1})
+  const [a,b]=[...first.items,...second.items].sort((x,y)=>x.file.localeCompare(y.file))
+  assert.deepEqual([a.file,b.file],[local,file])
+  const batch=[]
+  for (const task of [a,b]) {
+    const {template}=await w.call('task',{id:task.id,view})
+    assert.equal(template.evidence.some(e=>e.role==='import'),task.file===file)
+    batch.push({...template,condition:'When the caller reaches the operation',
+      reason:'Conditional operation on the bound stock map'})
+  }
+  const submitted=await w.call('claim submit',{...w.request,batch,'expect-view':view})
+  const [accepted,declined]=submitted.receipt.ids
+  const approve=w.review(submitted)
+  assert.equal(approve.id,accepted)
+  const confirmed=await w.call('claim approve',approve)
+  const rejected=await w.call('claim reject',{...w.review(confirmed,'reject'),id:declined})
+  const current=()=>w.call('coverage').then(r=>r.semantics.directWriteQuestions)
+  assert.deepEqual(await current(),{known:2,confirmed:1,proposed:0,open:1})
+  const report=await w.call('export',{view:rejected.view})
+  assert.deepEqual(report.graph.edges.filter(e=>e.kind==='write').map(e=>e.claim),[accepted])
+  assert.equal((await w.call('queue',{path:'application/orders'})).items[0].status,'open')
+  const revoked=await w.call('claim revoke',{...w.review(rejected,'revoke'),id:accepted})
+  const replayed=await w.call('claim approve',approve)
+  assert(replayed.replayed)
+  assert.equal(replayed.view,revoked.view)
+  assert.deepEqual(await current(),{known:2,confirmed:0,proposed:0,open:2})
+  assert(!(await w.call('graph')).edges.some(e=>e.kind==='write'))
+  assert.equal((await w.call('check')).rules.find(r=>r.ruleId==='ownership').truth,'UNKNOWN')
+  for (const [id,expected] of [[accepted,['submit','approve','revoke']],[declined,['submit','reject']]]) {
+    const {items:[item]}=await w.call('claim show',{id})
+    assert.deepEqual(item.history.map(e=>e.kind),expected)
+    assert(!item.active)
+  }
+})
+
+test('Python relative package and import-path gaps remain distinct from resolved local module edges',async t=>{
+  const w=workspace(t,{'pkg/sub/use.py':"from ..lib import ready\nfrom . import other\nimport os\n",
+    'pkg/lib.py':'def ready(): pass\n'})
+  const path={from:'pkg/sub/use.py',to:'pkg/lib.py'}
+  const actual=await w.call('graph',path)
+  assert.equal(actual.pathTruth,'TRUE')
+  assert.equal(actual.unresolved,2)
+  const deps=async()=>Object.fromEntries((await w.call('coverage')).dependencies.map(r=>[r.state,r.count]))
+  assert.deepEqual(await deps(),{'from-list':1,'python-path':1,resolved:1})
+  w.put('pkg/lib/__init__.py','from .impl import ready\n')
+  await w.call('sync')
+  assert.equal((await w.call('graph',path)).pathTruth,'UNKNOWN')
+  assert.equal((await deps())['python-reexport'],1)
+})

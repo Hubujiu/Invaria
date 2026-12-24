@@ -82,19 +82,23 @@ def run(item, files, tmp):
     for site in item['sites']:
         queries[site['name']].append(site)
     results = []
+    locations = {}
     for name, labels in queries.items():
         responses = {arm: paged(exe, cmd, name, options) for arm, (exe, cmd, options) in requests.items()}
+
+        def location(row):
+            # Keep non-location items in the result order, as in scripts/index/compare.mjs.
+            r = row.get('site') or row
+            return [r.get('file'), r['span'][0] if r.get('span') else r.get('line')]
+
+        locations[name] = {arm: [location(row) for row in rows] for arm, rows in responses.items()}
         for s in labels:
             path = 'src/' + s['file']
-
-            def rank(rows):
-                for i, row in enumerate(rows, 1):
-                    r = row.get('site', row)
-                    line = r['span'][0] if r.get('span') else r['line']
-                    if r['file'] == path and line == s['line']:
-                        return i
-
-            ranks = {arm: rank(rows) for arm, rows in responses.items()}
+            wanted = [path, s['line']]
+            ranks = {
+                arm: rows.index(wanted) + 1 if wanted in rows else None
+                for arm, rows in locations[name].items()
+            }
             span = [s['line'], s['column'], s['end'], s['endColumn']]
             hits = [
                 h
@@ -118,7 +122,14 @@ def run(item, files, tmp):
                 assert sha(files[path][start:end]) == full['digest']
                 exact = True
             results.append(dict(site=s, rank=ranks, exact=exact))
-    return dict(repo=item['repo'], rev=item['rev'], files=len(files), queries=len(queries), results=results)
+    return dict(
+        repo=item['repo'],
+        rev=item['rev'],
+        files=len(files),
+        queries=len(queries),
+        locations=locations,
+        results=results,
+    )
 
 
 def bench(output):

@@ -20,7 +20,7 @@ M0 于运行代码之前提交，提交号 `6451554cd68e17b006723a7bd2911c4b9ef7
 
 ## 冻结校验与采集
 
-以下在源码根目录执行，先导出上节环境变量。`PIN` 是待测运行提交。若复测已交付版本，先校验 `m1/runtime.sha256` 与对应提交完全一致。
+以下在源码根目录执行，先导出上节环境变量。`PIN` 是待测运行提交。若复测已交付版本，先校验 `m1/runtime.sha256` 与对应提交完全一致。脚本与用户文档可能在运行提交之后新增，请从交付源代码调用评测器。
 
 ```bash
 umask 077
@@ -41,6 +41,7 @@ python3 eval/run/baselines.py "$REPORT/m0/baselines/work"
 python3 eval/run/saleor.py "$REPORT/raw/r3"
 python3 eval/run/r1.py "$REPORT/raw/r1" "$RUN/check.jsonl.gz"
 python3 eval/run/history.py "$REPORT/raw/r4"
+python3 eval/run/history_baselines.py "$REPORT/raw/history-baselines"
 python3 eval/run/governance.py "$REPORT/raw/governance"
 python3 eval/run/navigation.py "$REPORT/raw/navigation.json"
 ```
@@ -50,6 +51,7 @@ python3 eval/run/navigation.py "$REPORT/raw/navigation.json"
 - **R2** 历史读写和分派问题留作后续完整语义评估。这里仅对公开题 `pilot-03` 和两项受保护写入进行真实角色试点。`navigation.py` 额外用同一批 9 仓、58 个文件、113 个名称和 138 个位置进行导航回归，仅读取，不评定业务逻辑。
 - **R3** 还原原先 1,145 个 Saleor 文件，每个操作都启动新进程。30 对空库、100 对无修改、100 对替换同一真实调用的参数、30 对相同修改强制重建，每对交换先后。C 明确指定 `saleor`，E 默认全仓，输入都只含原面板。独立比对 223 个锚点和 168 个所属符号，四段及二十段批量读取逐字检查。父进程按最近秩计算中位数、P95 和最大值。使用 Node 高水位及约 20 ms 间隔的进程树 RSS 和目录尺寸采样，瞬时峰值可能未捕捉。单独给出稳定逻辑字节数。`edit_pair.py` 对比两种 M1 清点实现在同一增量任务上的结果一致性，仅作优化诊断。
 - **R4** 每次用独立 Git 清单复核树和变化集合。两个库从相同的事件历史推进，强制重建库重新解析语法，增量库只处理变化。比较表、版本、规则结果、队列、图和文档，额外验证重复同步。真实业务语义失效另在有独立审核的 lowdb 上验证，不能把 252 个结构状态算作 252 个语义正例。
+- **R4 范围对照** 在相同 252 个提交上补跑旧版。main 在固定路径重建工作树并沿用其自身数据库，Core 和 Phase 1 用相同的 Git 对象。Phase 1 额外跑默认与显式全树索引，均保留缓存。以每个版本能交付的清单行数为准，单列命令错误与空结果。没有证据表明旧版支持相同的知识事件时，不计算同代授权成功率，也不把旧版清单时间等同于 M1 的治理时间。
 - **固定治理场景** 每组 30 个新进程，交错状态库、命令参数次序和 CI 标记。只保存一份完整的规范化结果及所有进程的输出哈希。结果必须和每份哈希一致。另由直接读取 SQLite 的评分侧代码独立还原边，核对原文、图和表格。负例测试确认错误码和写入前后状态一致。`governance.py` 的模拟写入只验证机制，不计为 Agent 结论。
 
 
@@ -65,7 +67,7 @@ python3 eval/run/participants.py case market
 
 - 按 [预注册顺序](../m1/frozen/gates.json) 启动 `p01` 至 `p12`。每个席位派发前执行 `python3 eval/run/participants.py start NAME`，只将 `python3 "$RUN/agent/NAME/tool.py" <CLI 参数>`、可用语法、相同问题和预算交给新会话。定稿时以同一脚本 `--finish` 从标准输入接收公开答案，单独记时，不消耗被测 CLI 调用次数。首轮以评测员记录的派发与收到回复时间为近似值，答复去除格式后归档。两轮都有逐条 CLI 原文、耗时与退出码。
 - 题目为“调用异步 Low.update 后，是否一定执行适配器写入，并且一定落盘？给出可以确认的最强结论。附成立条件、逐跳文件行号、仍未知的范围及可复用的事实和依赖。”各组 3 次，14 次 CLI 调用、600 秒上限。A 允许 find/read/search，B 允许 files/read/search/context，C 与 E 允许 find/read/search/context/anchors，分别用 slice 和 inspect。默认目录语义不同，目标实现都能访问。建库不混入问答时间。
-- 问答结束后，用 `python3 eval/run/review.py` 生成随机掩码题包 `masked.txt`。两位隔离的复核者仅阅读该文件，分别按三条冻结最低要求和引用有效性给 0/1。记录到 `grades.json`，若存在分歧，再由未见先前判决的第三个会话独立评阅全部答复，按单项多数裁定分歧。保留判卷理由和原始失败，不根据投票更改答案或版本。
+- 问答结束后，用 `python3 eval/run/review.py` 生成随机掩码题包 `masked.txt`。两位隔离的复核者先独立阅读该文件，分别按三条冻结最低要求和引用有效性给 0/1。补充引用通过同版 `supplement.txt` 二次核实。记录到 `grades.json`，若存在分歧，再由未见先前判决的第三个会话独立评阅全部答复，按单项多数裁定分歧。保留判卷理由和原始失败，不根据投票更改答案或版本。
 - 对 `CASE=lowdb` 和 `CASE=market` 分别先启动 `CASE-reviewer` 的独立检查，再让 `CASE-author` 提交一项有条件的直接写请求。复核者看不到提案，先封存自己的结果。提交后执行 `python3 eval/run/participants.py next "$CASE" reviewer` 并再次 `start` 该复核者。仅当判断与证据一致时独立批准。经批准后用 `next "$CASE" reader` 固定新视图，`start` 全新只读会话。只准读取状态、覆盖、事实、图和导出，不准复读源码。若没有有效批准，则报告未完成并保留失败记录。
 - `python3 eval/run/live.py "$REPORT/raw/live"` 复制真实签署记录重放变更，原始审阅视图保留。`lowdb-revisit` 用新会话复核变动范围。补充的重新授权实验在独立副本用 `python3 eval/run/renewal.py begin` 建立 `renewal-reviewer` 和 `renewal-author` 席位。复核者先封存独立结论。补交后用 `renewal.py proposal "$REPORT/raw/live"` 解锁提案，复核后用 `renewal.py review "$REPORT/raw/live"` 核对新旧事实。
 - `python3 eval/run/spot.py "$RUN/check.jsonl.gz"` 生成 18 个声明抽查文件，独立记录两份标注 `spot_first.txt` 与 `spot_second.txt`。按哈希固定选择短文件，分语言含无声明对照。该补充抽样只提供额外交叉检查。M1 没有两位独立自然人标注者，不能据此声称完成双人抽检。

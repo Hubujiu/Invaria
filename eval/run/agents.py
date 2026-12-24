@@ -34,6 +34,7 @@ def copy_public(out, people):
         'grades.json',
         'masked.txt',
         'mask.json',
+        'supplement.txt',
         'declarations.json',
         'declarations.txt',
         'spot_first.txt',
@@ -147,6 +148,20 @@ def score(out):
             assert not info['signatures']
         observations[name] = info
     assert sum(o['signatures'] for o in observations.values()) == 6
+    if 'assignedAt' in load(out / 'p01/answer.json'):
+        markers = [load(out / q / 'answer.json')['assignedAt'] for q in sorted(grades)]
+        assert markers == sorted(markers) and len(set(markers)) == len(markers)
+        for case in ('lowdb', 'market', 'renewal'):
+            folder = out / (case + '-reviewer')
+            blind = load(folder / 'blind.json')
+            author = load(out / (case + '-author') / 'answer.json')
+            decision = load(folder / 'decision.json')
+            assert blind['endedAt'] <= author['assignedAt'] < author['endedAt'] <= decision['assignedAt']
+            if case != 'renewal':
+                participant = load(out / (case + '-reader') / 'answer.json')
+                assert participant['assignedAt'] >= decision['endedAt']
+        revisit = load(out / 'lowdb-revisit/answer.json')
+        assert observations['lowdb-reader']['reused'] in revisit['answer']
     sessions = [observations[n] for n in sorted(grades)]
     scores = score_agent_schedule(sessions)
     summary = {}
