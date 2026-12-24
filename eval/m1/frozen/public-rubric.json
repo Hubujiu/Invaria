@@ -1,0 +1,263 @@
+[
+  {
+    "id": "pilot-01",
+    "ability": "路由与条件调用",
+    "minimumChecks": [
+      "注册与请求分派分开",
+      "核对自动响应的两个条件与早返回",
+      "正常请求通过 endpoint 解析函数，沿调用路径取证，不假定目标应用已给出"
+    ],
+    "referenceHints": [
+      {
+        "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+        "file": "src/flask/sansio/app.py",
+        "startLine": 605,
+        "endLine": 661,
+        "fileSha256": "e446f1c0739c86072966a4326a503dbf20c1a299273af0e0e815705c5c850f6b"
+      },
+      {
+        "commit": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+        "file": "src/flask/app.py",
+        "startLine": 879,
+        "endLine": 902,
+        "fileSha256": "5c6aa0151b0b8018732280761d27eda0c4c83378630e21faadd57b73783720a7"
+      }
+    ],
+    "status": "draft-needs-independent-adjudication"
+  },
+  {
+    "id": "pilot-02",
+    "ability": "依赖注入",
+    "minimumChecks": [
+      "追到当前容器和父级查找",
+      "区分 useValue、useFactory、useClass",
+      "列出已有实例或作用域造成的捷径，未知实际注册时不猜实现"
+    ],
+    "referenceHints": [
+      {
+        "commit": "78222334f49265ea2874fac2c73284345c1124d9",
+        "file": "src/dependency-container.ts",
+        "startLine": 298,
+        "endLine": 344,
+        "fileSha256": "ba7897524f33e0355a333f4684a9756e730be7e57d671ddac9abbef11be3477e"
+      },
+      {
+        "commit": "78222334f49265ea2874fac2c73284345c1124d9",
+        "file": "src/dependency-container.ts",
+        "startLine": 493,
+        "endLine": 516,
+        "fileSha256": "ba7897524f33e0355a333f4684a9756e730be7e57d671ddac9abbef11be3477e"
+      }
+    ],
+    "status": "draft-needs-independent-adjudication"
+  },
+  {
+    "id": "pilot-03",
+    "ability": "存储与调用链",
+    "minimumChecks": [
+      "回调先于 write",
+      "区分 this.data 条件和回调未正常返回",
+      "适配器接口不能证明后端与持久化完成"
+    ],
+    "referenceHints": [
+      {
+        "commit": "31458f3173f133d153afc5a8dfb5a76eaa1c7b66",
+        "file": "src/core/Low.ts",
+        "startLine": 1,
+        "endLine": 9,
+        "fileSha256": "aa6fb5c1cc7d9290981669f3f838682308b27154d5d8f064df50a9c53a16de81"
+      },
+      {
+        "commit": "31458f3173f133d153afc5a8dfb5a76eaa1c7b66",
+        "file": "src/core/Low.ts",
+        "startLine": 16,
+        "endLine": 39,
+        "fileSha256": "aa6fb5c1cc7d9290981669f3f838682308b27154d5d8f064df50a9c53a16de81"
+      }
+    ],
+    "status": "draft-needs-independent-adjudication"
+  },
+  {
+    "id": "pilot-04",
+    "ability": "回调、数据流与条件",
+    "minimumChecks": [
+      "普通事件与通配处理分两次取值",
+      "核对两次复制与回调执行顺序",
+      "分别追踪 evt 及 type 和 evt，不把注册当作执行"
+    ],
+    "referenceHints": [
+      {
+        "commit": "b240473b5707857ba2c6a8e6d707c28d1e39da49",
+        "file": "src/index.ts",
+        "startLine": 74,
+        "endLine": 121,
+        "fileSha256": "1536a2dd71d64785d811076beee6d970583ca555dd34ce839face641a200054b"
+      }
+    ],
+    "status": "draft-needs-independent-adjudication"
+  },
+  {
+    "id": "pilot-05",
+    "ability": "请求分派",
+    "minimumChecks": [
+      "核对路径与方法选择",
+      "匹配处理函数与方法不支持、找不到分离",
+      "未知注册不能绑定到臆测的业务处理器"
+    ],
+    "referenceHints": [
+      {
+        "commit": "9b9fb55def404397748a9fc7e044efe9db1d618e",
+        "file": "mux.go",
+        "startLine": 441,
+        "endLine": 485,
+        "fileSha256": "c403e4f0c9c5c20c49faa9019380ac2599a66e359a23843f4b1d50d8a7704ee9"
+      }
+    ],
+    "status": "draft-needs-independent-adjudication"
+  },
+  {
+    "id": "pilot-06",
+    "ability": "间接调用与异常路径",
+    "minimumChecks": [
+      "核对入口包装与去索引",
+      "找出循环与回调的间接执行位置",
+      "区分错误、false 取消和正常完成，标明不同于异步迭代分支"
+    ],
+    "referenceHints": [
+      {
+        "commit": "85fb18f3d319d14d893ec24648929ff0eb908768",
+        "file": "lib/eachLimit.js",
+        "startLine": 24,
+        "endLine": 30,
+        "fileSha256": "f4d9fa25c922fe5e61e273cc7371d81ac5669f9a06645b41ac508a8760d22754"
+      },
+      {
+        "commit": "85fb18f3d319d14d893ec24648929ff0eb908768",
+        "file": "lib/internal/withoutIndex.js",
+        "startLine": 1,
+        "endLine": 3,
+        "fileSha256": "2def9ba1b73641b84e8dfd74db337885b35d28e48e00b9f4455d1b9b324aef40"
+      },
+      {
+        "commit": "85fb18f3d319d14d893ec24648929ff0eb908768",
+        "file": "lib/internal/eachOfLimit.js",
+        "startLine": 8,
+        "endLine": 67,
+        "fileSha256": "2ec61531b784f46d5d2090ae49daa5874a58ce3a280e7f2f974cbd35097ccf70"
+      }
+    ],
+    "status": "draft-needs-independent-adjudication"
+  },
+  {
+    "id": "pilot-07",
+    "ability": "业务条件与失败传播",
+    "minimumChecks": [
+      "区分成功列表和异常列表",
+      "跟踪机制失败到后续通知",
+      "不把捕获 Exception 扩大为所有 Throwable，也不把尝试调用说成保证执行成功"
+    ],
+    "referenceHints": [
+      {
+        "commit": "890f3c972647de378f25e7271d8fbbd9d3456b79",
+        "file": "src/main/java/org/junit/runner/notification/RunNotifier.java",
+        "startLine": 60,
+        "endLine": 81,
+        "fileSha256": "6f6c16a2d7c6da1c1f4fafe722665e8730cbbade7c1f41d0d0d646a1f85d6e8b"
+      },
+      {
+        "commit": "890f3c972647de378f25e7271d8fbbd9d3456b79",
+        "file": "src/main/java/org/junit/runner/notification/RunNotifier.java",
+        "startLine": 166,
+        "endLine": 182,
+        "fileSha256": "6f6c16a2d7c6da1c1f4fafe722665e8730cbbade7c1f41d0d0d646a1f85d6e8b"
+      }
+    ],
+    "status": "draft-needs-independent-adjudication"
+  },
+  {
+    "id": "pilot-08",
+    "ability": "状态读写与构建变体",
+    "minimumChecks": [
+      "单元素清槽和计数",
+      "多元素搬移、索引、尾槽、计数和下沉",
+      "DEBUG 的防护不可当成所有变体的保证"
+    ],
+    "referenceHints": [
+      {
+        "commit": "33f4fd3fcc69a30edf9dc61021efcdb7f0f2c850",
+        "file": "Priority Queue/FastPriorityQueue.cs",
+        "startLine": 343,
+        "endLine": 385,
+        "fileSha256": "aa81827f7404864d1e951e5f0c3797f29c17ed61d8304e4a23662f7d30f4a875"
+      }
+    ],
+    "status": "draft-needs-independent-adjudication"
+  },
+  {
+    "id": "pilot-09",
+    "ability": "真实增量、ORM、条件与影响",
+    "minimumChecks": [
+      "对比改动前后选择逻辑，监测配置和依赖锁",
+      "区分表达式早返回、清洗、编码和数据库提交",
+      "保留环境变量与实际部署未知，贡献指南不应影响无关结论",
+      "回退后检查失效历史和采信条件，不按旧哈希复活"
+    ],
+    "referenceHints": [
+      {
+        "commit": "7131a970fdf1170822d2a31ff88b7366e0ac6266",
+        "file": "saleor/core/db/fields.py",
+        "startLine": 26,
+        "endLine": 30,
+        "fileSha256": "0bef15113784fc14489a0e12d7f63849501d920e0493b6996b6caf34d950422d"
+      },
+      {
+        "commit": "7131a970fdf1170822d2a31ff88b7366e0ac6266",
+        "file": "saleor/core/utils/json_serializer.py",
+        "startLine": 46,
+        "endLine": 62,
+        "fileSha256": "aece309bc7de3eb24b409e0d078158ae4b8bc78a4efd4884cd439d5f173e6db6"
+      },
+      {
+        "commit": "7131a970fdf1170822d2a31ff88b7366e0ac6266",
+        "file": "saleor/settings.py",
+        "startLine": 485,
+        "endLine": 486,
+        "fileSha256": "06cdf1308856186750414974c8155c73acb62f8889ef80229b02a24f08382104"
+      }
+    ],
+    "status": "draft-needs-independent-adjudication"
+  },
+  {
+    "id": "pilot-10",
+    "ability": "L1 自检、L3 导航与覆盖",
+    "minimumChecks": [
+      "独立枚举 .mjs 导入，不能在零解析时通过",
+      "实验入口和默认入口分开，区分动态 import 与静态导入",
+      "按指定规则验证 SQLite 归属，不能假定当前 P1 已有规则执行器"
+    ],
+    "referenceHints": [
+      {
+        "commit": "3d754750f26f0798d4bfdc6adda40a7e6d7443c2",
+        "file": "src/index/store.mjs",
+        "startLine": 1,
+        "endLine": 7,
+        "fileSha256": "fd59f543618ae6e8e41ec5d2a98587619bbf370fc2fb29b250e652f328cac931"
+      },
+      {
+        "commit": "3d754750f26f0798d4bfdc6adda40a7e6d7443c2",
+        "file": "src/index/cli.mjs",
+        "startLine": 49,
+        "endLine": 56,
+        "fileSha256": "ab540d14b0fc91950a5162a22e724761f7dc3502d7f63e206285bec7d7703ada"
+      },
+      {
+        "commit": "3d754750f26f0798d4bfdc6adda40a7e6d7443c2",
+        "file": "src/tools.mjs",
+        "startLine": 1,
+        "endLine": 14,
+        "fileSha256": "f44c5cc3e9188eeb1ca68452cda3013e749de70406e86917cafe6e0c56ff9508"
+      }
+    ],
+    "status": "draft-needs-independent-adjudication"
+  }
+]

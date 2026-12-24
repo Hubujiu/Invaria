@@ -1,0 +1,18 @@
+﻿语言,main 入口后缀（部分头文件共享）,main 解析入口,Phase 1 语法能力,P1 安装包内对应语法文件,语法文件字节,语法文件 SHA256,建议阶段,需验证的边界,目标架构结果
+JavaScript,.js / .jsx / .mjs / .cjs,ecmascript,未接入,tree-sitter-javascript.wasm,411770,5fb488d0cabb4775a594bab85682de5ad6ce83c0d6ac997a9f82dd084d571240,M1 先行,先覆盖自己的 .mjs，再检验 ESM、CommonJS 和重导出,未测
+TypeScript,.ts / .tsx / .mts / .cts,ecmascript,仅 .ts,tree-sitter-typescript.wasm,1413849,778025db5a8be0e70f8ccc3671e486dfeddd048c25d9e8a70c26de2e1bf6f97d,M1 先行,先补 .d.ts 与接口、枚举，再验路径映射。TSX 另有语法文件,未测
+Python,.py,python,仅 .py,tree-sitter-python.wasm,457883,16108b50df4ee9a30168794252ab55e7c93bfc5765d7fa0aa3e335752c515f47,M1 先行,包、相对导入、装饰器和动态开放项,未测
+Go,.go,native,未接入,tree-sitter-go.wasm,217182,9504573f352b20be7f2f1911754d710622aedc15afff16d5ed8fb5645681aee7,M4 重点,构建标签、模块与包内多文件,未测
+Java,.java,native,未接入,tree-sitter-java.wasm,414641,4fdeac4ca6ca089f06c6f7e562abcac1733cd465728cc7031ebb73c2019122c4,M4 重点,包路径、重载及声明边界,未测
+C#,.cs,native,未接入,tree-sitter-c-sharp.wasm,5103332,d12d85996c25957b4c1b71e26db2d7cc8a294997b60642e9c2a3b031b2c66dd3,M4 重点,命名空间、部分类型和条件编译,未测
+C,.c / .h,native,未接入,未包含独立语法,,,M4 对账,头文件归属和宏变体，不能直接宣称用 C++ 语法包支持,未测
+C++,.cpp / .hpp / .cxx / .cc / .hxx / .hh / .h,native,未接入,tree-sitter-cpp.wasm,5394393,77a65bd42f43c2dcd69af40c12a6c32d6ed81d360c025e9feb28911f8339fd69,M4 对账,头文件、编译单元与条件分支,未测
+Rust,.rs,native,未接入,tree-sitter-rust.wasm,1113644,0dac14947cb04d94466e3df659f80a4e264c216a60b3eda175eae4cf12ed7a8d,M4 对账,模块、use 重导出和 feature,未测
+Kotlin,.kt,native,未接入,未包含独立语法,,,M4 对账,包与多源集,未测
+Scala,.scala,native,未接入,未包含独立语法,,,M4 对账,包、导入和跨文件作用域,未测
+Swift,.swift,native,未接入,未包含独立语法,,,M4 对账,模块和条件编译,未测
+Ruby,.rb,native,未接入,tree-sitter-ruby.wasm,2106352,09a96427d7c72f0613ed470cd9812223fc4a91d6a9c025c0235cc6bd59ff96f4,M4 对账,常量、require 和动态加载,未测
+PHP,.php,native,未接入,tree-sitter-php.wasm,1058041,d4df6a6ff08c87c3ec4f9cbb785fe09998a0cb570e03f57d7b19b3acfb146aa7,M4 对账,命名空间和自动加载声明,未测
+Lua,.lua,native,未接入,未包含独立语法,,,M4 对账,局部函数与 require,未测
+Dart,.dart,native,未接入,未包含独立语法,,,M4 对账,包、part 和导出,未测
+SQL,.sql,sql,未接入,未包含独立语法,,,M4 对账,方言、DDL 和静态表引用，ORM 运行时另归 L2,未测

@@ -1,0 +1,10 @@
+{
+  "PLAN.md": "2b77c77806540a08628be62733bc0782f641bce8a6f4edbf1f4c4e5fc84ceb91",
+  "EVAL.md": "5bde5efd2383179919b149cc98f48f4ddff127dd29f3e518cb4d86280fa42ac9",
+  "references/v4-original.txt": "7c67c7c88940bbc5bc283fc1635936c9e2ad85e32b2f465ff5990301157316f8",
+  "archive/eval/score-resources.mjs": "98c6785bea104fb4f2d6a6ed89aaf4573cb3620bc9e619d176acde2b2d8d8618",
+  "archive/eval/strict-json.mjs": "2836d60eed39e98be0e2d223b1d0f0c301095528edf913d749589c67667b4c7f",
+  "archive/results/scoring-key.jsonl": "69b00960b06f12f4e50458ca228801f430763c64555d0e615495a45c192e2c6f",
+  "archive/results/questions.jsonl": "b476fa36af8fd65a29a7493fdee52a23d69ea435d34028c6dfabae1a059104ed",
+  "archive/results/resource-controls.json": "7de5e5f0db277ad5b92c90225cf0e657f755be87672b6a6ae8a65882e9d11837"
+}

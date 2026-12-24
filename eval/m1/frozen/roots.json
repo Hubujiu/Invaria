@@ -1,0 +1,331 @@
+[
+  {
+    "group": "dispatch",
+    "repo": "developit/mitt",
+    "rev": "b240473b5707857ba2c6a8e6d707c28d1e39da49",
+    "entries": 12,
+    "bytes": 22699
+  },
+  {
+    "group": "dispatch",
+    "repo": "pallets-eco/blinker",
+    "rev": "669f3a027828d19786e708b511277fabcd6b9532",
+    "entries": 37,
+    "bytes": 74443
+  },
+  {
+    "group": "dispatch",
+    "repo": "asaskevich/EventBus",
+    "rev": "49d423059eefd67a7243331db83e16d347139b4a",
+    "entries": 9,
+    "bytes": 27017
+  },
+  {
+    "group": "dispatch",
+    "repo": "scottcorgan/tiny-emitter",
+    "rev": "a6026cc94da5d2d164104dd30586eee6bb4fb29c",
+    "entries": 11,
+    "bytes": 77278
+  },
+  {
+    "group": "dispatch",
+    "repo": "jfhbrook/pyee",
+    "rev": "5157de2a68591ebdd1629f1756a49f35ca3281ee",
+    "entries": 41,
+    "bytes": 102313
+  },
+  {
+    "group": "dispatch",
+    "repo": "olebedev/emitter",
+    "rev": "349169dec2bac8be8f96cbc413f4c3813e979115",
+    "entries": 12,
+    "bytes": 31088
+  },
+  {
+    "group": "dispatch",
+    "repo": "expressjs/express",
+    "rev": "1faf228935aa0a13111f92c28ee795be64ce3f0f",
+    "entries": 234,
+    "bytes": 783960
+  },
+  {
+    "group": "dispatch",
+    "repo": "pallets/flask",
+    "rev": "2c1b30d0503cfb064f1cb252e6614a06915a362a",
+    "entries": 234,
+    "bytes": 1756580
+  },
+  {
+    "group": "dispatch",
+    "repo": "go-chi/chi",
+    "rev": "9b9fb55def404397748a9fc7e044efe9db1d618e",
+    "entries": 98,
+    "bytes": 347127
+  },
+  {
+    "group": "dispatch",
+    "repo": "ramda/ramda",
+    "rev": "980b3bf7712adb8ad8b5d9b2c6aca525cb3cf143",
+    "entries": 699,
+    "bytes": 1950851
+  },
+  {
+    "group": "dispatch",
+    "repo": "pallets/click",
+    "rev": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+    "entries": 143,
+    "bytes": 1148547
+  },
+  {
+    "group": "dispatch",
+    "repo": "samber/lo",
+    "rev": "5c8d84b205a85791cf908cc836673a79f3d17175",
+    "entries": 41,
+    "bytes": 256933
+  },
+  {
+    "group": "dispatch",
+    "repo": "caolan/async",
+    "rev": "85fb18f3d319d14d893ec24648929ff0eb908768",
+    "entries": 502,
+    "bytes": 10006702
+  },
+  {
+    "group": "dispatch",
+    "repo": "pallets/jinja",
+    "rev": "15206881c006c79667fe5154fe80c01c65410679",
+    "entries": 117,
+    "bytes": 1014798
+  },
+  {
+    "group": "dispatch",
+    "repo": "python-attrs/attrs",
+    "rev": "3dca08ce5bbe673d7df25f44f3dda92505d1043d",
+    "entries": 123,
+    "bytes": 1516105
+  },
+  {
+    "group": "resources",
+    "repo": "msiemens/tinydb",
+    "rev": "10644a0e07ad180c5b756aba272ee6b0dbd12df8",
+    "entries": 62,
+    "bytes": 321645
+  },
+  {
+    "group": "resources",
+    "repo": "typicode/lowdb",
+    "rev": "31458f3173f133d153afc5a8dfb5a76eaa1c7b66",
+    "entries": 38,
+    "bytes": 372988
+  },
+  {
+    "group": "resources",
+    "repo": "peterbourgon/diskv",
+    "rev": "2566386005f64f58f34e1ff32907800a64537e6a",
+    "entries": 19,
+    "bytes": 67461
+  },
+  {
+    "group": "resources",
+    "repo": "tkem/cachetools",
+    "rev": "ca7508fd56103a1b6d6f17c8e93e36c60b44ca25",
+    "entries": 36,
+    "bytes": 159184
+  },
+  {
+    "group": "resources",
+    "repo": "piskvorky/sqlitedict",
+    "rev": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+    "entries": 21,
+    "bytes": 75725
+  },
+  {
+    "group": "resources",
+    "repo": "sindresorhus/emittery",
+    "rev": "01326449864d598fa13e94f14d106516332326cc",
+    "entries": 21,
+    "bytes": 1966250
+  },
+  {
+    "group": "resources",
+    "repo": "cskr/pubsub",
+    "rev": "b6f7af9f0550bc1a689da94576eb8d08768e444c",
+    "entries": 6,
+    "bytes": 12770
+  },
+  {
+    "group": "resources",
+    "repo": "natefinch/lumberjack",
+    "rev": "4cb27fcfbb0f35cb48c542c5ea80b7c1d18933d0",
+    "entries": 14,
+    "bytes": 49707
+  },
+  {
+    "group": "resources",
+    "repo": "square/tape",
+    "rev": "445cd3fd0a7b3ec48c9ea3e0e86663fe6d3735d8",
+    "entries": 45,
+    "bytes": 471704
+  },
+  {
+    "group": "resources",
+    "repo": "BlueRaja/High-Speed-Priority-Queue-for-C-Sharp",
+    "rev": "33f4fd3fcc69a30edf9dc61021efcdb7f0f2c850",
+    "entries": 51,
+    "bytes": 216073
+  },
+  {
+    "group": "resources",
+    "repo": "theskumar/python-dotenv",
+    "rev": "4fbc6ff07215367ece731006855e732d1405992c",
+    "entries": 48,
+    "bytes": 163416
+  },
+  {
+    "group": "resources",
+    "repo": "dbader/schedule",
+    "rev": "82a43db1b938d8fdf60103bd41f329e06c8d3651",
+    "entries": 32,
+    "bytes": 166428
+  },
+  {
+    "group": "resources",
+    "repo": "sindresorhus/quick-lru",
+    "rev": "651b51f02e3bae95918c51d8f4fd4fb5d8effda2",
+    "entries": 13,
+    "bytes": 131152
+  },
+  {
+    "group": "resources",
+    "repo": "sony/gobreaker",
+    "rev": "fed8e9eb35f9cd3e5c2a67842c924346c3e1fbdd",
+    "entries": 24,
+    "bytes": 121127
+  },
+  {
+    "group": "resources",
+    "repo": "JakeWharton/DiskLruCache",
+    "rev": "3e016356cfc7e5f9644a7a732fe0223e9742e024",
+    "entries": 15,
+    "bytes": 106946
+  },
+  {
+    "group": "resources",
+    "repo": "robfig/cron",
+    "rev": "bc59245fe10efaed9d51b56900192527ed733435",
+    "entries": 19,
+    "bytes": 92715
+  },
+  {
+    "group": "resources",
+    "repo": "microsoft/tsyringe",
+    "rev": "78222334f49265ea2874fac2c73284345c1124d9",
+    "entries": 87,
+    "bytes": 315201
+  },
+  {
+    "group": "resources",
+    "repo": "jstedfast/MimeKit",
+    "rev": "2d2ae2cc1a1ea37af8b97fe552e61b29385e85ec",
+    "entries": 1616,
+    "bytes": 49858270
+  },
+  {
+    "group": "resources",
+    "repo": "pytransitions/transitions",
+    "rev": "bd42b38f3627e6bca7274fb4d9af2e105f75da7c",
+    "entries": 82,
+    "bytes": 2139911
+  },
+  {
+    "group": "resources",
+    "repo": "tidwall/wal",
+    "rev": "4b09f9519cba3b6178dcfcbc1b43106b95dba6aa",
+    "entries": 8,
+    "bytes": 59584
+  },
+  {
+    "group": "resources",
+    "repo": "apache/commons-csv",
+    "rev": "67bc619ae41e1ebf9dcb9fe087e7dc1b43f745f3",
+    "entries": 133,
+    "bytes": 44448078
+  },
+  {
+    "group": "resources",
+    "repo": "yjs/yjs",
+    "rev": "6c154e68415d3c8d4bd73f70e9d559c2d3cc11b5",
+    "entries": 75,
+    "bytes": 1232225
+  },
+  {
+    "group": "resources",
+    "repo": "prometheus/client_golang",
+    "rev": "07a649b587de471c21cbd692ed2a9164a445ff9f",
+    "entries": 219,
+    "bytes": 2922712
+  },
+  {
+    "group": "resources",
+    "repo": "junit-team/junit4",
+    "rev": "890f3c972647de378f25e7271d8fbbd9d3456b79",
+    "entries": 619,
+    "bytes": 2583889
+  },
+  {
+    "group": "opened-holdout",
+    "repo": "hashicorp/golang-lru",
+    "rev": "2bb29091a6c341aba625d23fea354c4fbaef5d6f",
+    "entries": 31,
+    "bytes": 114030
+  },
+  {
+    "group": "opened-holdout",
+    "repo": "apache/commons-collections",
+    "rev": "6222b1249370c1d808dd2729cd6c50732d6f0b5c",
+    "entries": 939,
+    "bytes": 5909904
+  },
+  {
+    "group": "opened-holdout",
+    "repo": "sindresorhus/yocto-queue",
+    "rev": "72a8fa96a9d389765cdf2bb9c6daba8302fc375d",
+    "entries": 13,
+    "bytes": 10855
+  },
+  {
+    "group": "opened-holdout",
+    "repo": "pallets-eco/cachelib",
+    "rev": "1c4089c370cda818ac75d1d0e674b88e605b5200",
+    "entries": 76,
+    "bytes": 658563
+  },
+  {
+    "group": "saleor",
+    "repo": "saleor/saleor",
+    "rev": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+    "entries": 4743,
+    "bytes": 60201825
+  },
+  {
+    "group": "self-main",
+    "repo": "Hubujiu/Invaria",
+    "rev": "2c430d88ac551133351e3e3a5d8aab63e73bf16a",
+    "entries": 1015,
+    "bytes": 24509658
+  },
+  {
+    "group": "self-core",
+    "repo": "Hubujiu/Invaria",
+    "rev": "5ff41c9cdf404496374365d967ac8697caadfcfd",
+    "entries": 277,
+    "bytes": 756685
+  },
+  {
+    "group": "self-phase1",
+    "repo": "Hubujiu/Invaria",
+    "rev": "3d754750f26f0798d4bfdc6adda40a7e6d7443c2",
+    "entries": 293,
+    "bytes": 858782
+  }
+]

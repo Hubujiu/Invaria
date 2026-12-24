@@ -1,0 +1,216 @@
+﻿历史 ID,原始断言 SHA256,原严格预算,原迁移分类,新方案重点验收,迁移验收意图,目标架构状态
+ai-bindings/abstention-retry,3855385e73e6acf68e8d2c07814367589a7cc08644e26ebbcf5d2271fdc52c1a,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+ai-bindings/approval-boundary,dc451628bb55edc461dc6f704829bd295d441c6e1941354a742ebf0d13134767,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+ai-bindings/candidate-drift,3861a79423c77114ed259496a4bde111ebff5564e7a53fd1bc34802d9755346c,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+ai-bindings/concurrent-generation,8c84004b7dc3ce2997cce0a3dec5fb83d88b9c5258d43c1286c43fe8d92ad7d1,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+ai-bindings/disputed-targets,9e2c72bbd1b21252133ee993308f75acf61963f699317c77a74ac25a8c067b1e,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+ai-bindings/isolated-inputs,b6d4520f6b5e1c537fbf10fed90eeb3e0fa78bf6fb7e6465b5d5e37d54def3bc,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+ai-bindings/unapproved-drift,e27d7be72e20c0f21bd3917323b5d63f1c467efc9d978f2fb3d1a8513a890e93,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+atomic-kernel/command-parity,6a1563ff05de27f64b093745e1db9959024554f9655d77274317c0d38c5f364b,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+atomic-kernel/read-isolation,e91039845e6b47ac71c8780c7da7a2e1ee4d19348d777f25b8479c085ec132e9,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+atomic-kernel/schemas,42c23ff25ee2e60594e402ee4841445e3acb4fb4f2fa60b079707c3a1450f3b6,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+atomic-kernel/snapshot-isolation,8129004b8ee9e20d446a519a72a29e7d76e2c3764923389f697a88517b0039af,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+atomic-kernel/transaction-rollback,b27f3a912e06701ec121b5afe33806e3fd211efc8b1c578a4d0c628a0408eee9,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+bindings/commonjs-factories,84acf905be85ada6e86677a434c2eeb2c288e20d74bcc80cb5fce8c19698a580,未报超标,转端到端,M2,歧义保留候选，绑定由外部 Agent 解释且接受独立验真,未测
+bindings/ecmascript-rebinding,f5f788d57627e9bafcd71dc51f625fbbe02648d00829628f6bc4a30b903e3d08,未报超标,转端到端,M2,歧义保留候选，绑定由外部 Agent 解释且接受独立验真,未测
+bindings/injected-builders,32ce13927e17c84dbba6621e274f59f2c28865d7bce2b6c753db09ecd43d298e,未报超标,转端到端,M2,歧义保留候选，绑定由外部 Agent 解释且接受独立验真,未测
+bindings/python-rebinding,c16700c8717c4a991a0de6adfe2f42ee0972fcec1064e5b7814ad818f369221b,未报超标,转端到端,M2,歧义保留候选，绑定由外部 Agent 解释且接受独立验真,未测
+bindings/query-builders,be40f1ec82c0c8a257c777c04b17e7a427e0ea6f724b7e1451e560b22a9ccfcd,未报超标,转端到端,M2,歧义保留候选，绑定由外部 Agent 解释且接受独立验真,未测
+bindings/source-coordinates,0efaa60b874c9a43ff3a0d3f398c4b37bbb07ad264610f88a28f85f06052d557,未报超标,保留约束,M2,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+bindings/source-reexports,bce6e6c6b94221f3210395f00e4339aa92009431378d57a0d12ebd90ea2360c0,未报超标,转端到端,M2,歧义保留候选，绑定由外部 Agent 解释且接受独立验真,未测
+bindings/unbound-scope,8a6131c4c594de9daed00ae4f07982b9c05befb664ccd47f838fa7f636be4b41,未报超标,转端到端,M2,歧义保留候选，绑定由外部 Agent 解释且接受独立验真,未测
+business-bindings/custom-policy,31a966787801b87125d16a50153db524602bfe98e691c421d3f93d5b1d8af7f5,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/declaration-drift,740afb0c3c23f96995306630ed18494143b339ff1331f1850d58e7f924238306,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/direct-caller,5a5a20f1dde0c318b0dc479abd49edd19618f4bb8d29115fd7119e37af03b77d,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/evidence-drift,f365c674de66ec5a91a543e8398bbddfd24beed777c01a84926092c3ebaac53d,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/guard-dependency,bea99f415affdc7030f430026b6a78959995fb7a0897b1485a1c0ab8e03811ed,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/invalid-batch,ec1a67e4c19e202e7eeb91d0b76e51a38b303ed77b15e5a656b41461b27f6445,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/module-caller,5429c2eca2f60710ab1f7131b1c431bebc9b00bb24d9704915383748462dcfa2,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/offline-evidence,9e8dd1e93223fb534331d432825a6e20f0c36f30af138a14080a3a3ae012b7cd,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/opt-in,326242bab531d2c6e5f043b53293841a95ba510da3306141974d03f068e73795,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/partial-candidates,d30dc9233fd57d40e8396c8e4e480e1fa872d804de41c7aa021d388d5eb63755,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/pr-revalidation,a3d57eab8494b8560775055a3ceab42425467db6f4ca56e7d89809c72655e5f5,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/protected-stale,7ae8b9509aa3266cdcc63dbc8411f2b6fd2490065bb8ba6a9b0673084317ef9f,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/read-write,6e1eed505fef4cf155e8117be1cd20db7c3a735ea450249ed23f347406c7d5b6,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/saleor-dispatch,2e2283a231dc5f7320c0768c7090850b0e3366a7dc01b4ded9808dc2e914145f,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+business-bindings/undo-renewal,87ecd318fe5632420617cf78a7a3827eab5ffd1511cdbd2bcfeb83841b51f40f,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+clean-boundary/prototype-removal,4262faab1fb3b7bdfdc753bc490710d811b9adb594834fb7a22e74a52543d982,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+clean-boundary/published-schema,cb09e2a31be6ae03404fd86be007ff89c4160d387306731b19a2c2080efdb8a0,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+clean-boundary/static-boundary,3eba8780045f89ac8501fad1d00165fcffd3b7cfb936fefc7c8d00fe443600b6,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+clean-boundary/target-is-data,a1f8f90a9e8bd72ba256baabe3c39efb4b3f8da4cc3d0285d35ab40ef211721a,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+django-resources/configuration-drift,707b05500b0a86fa95ea0eea31dd019e42dab417f66bd6c26c45b6a263ae0149,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+django-resources/dual-targets,c109bd93d8b0056d5e0a8980fd1bbddd56216742019363084309033538b4a4d2,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+django-resources/helper-storage,05c5432271398362b27f17acab563b81e7cd256b8569cb6cea2c8cdc268178d0,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+django-resources/missing-storage,0eaa0799910d22d9e33e43a5812fd451ebc74af720525e2a2e7993e3b57e602b,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+django-resources/retarget-import,70cc383df0715a327c962dc2eb5550fb007ecd21e0749a16bfbe27c4bd42575c,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+django-resources/unverified-field,51f48119408d687a74bb40acddcf862e452385e82177876055e779d8b9192bb3,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+incremental-properties/clean-rebuild,7e9a37942ed492607f804ff3d88e9b871a2b9879ecad366ecd33bbfd693e988e,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+incremental-properties/mixed-rebuild,ee388924bf33e6ed3c13d8044faaa8ae1a0e9d0c712aea90403d1e10c65c0f7e,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+incremental-properties/shrink-counterexample,b4a3afefd1b8c1f5c20ff55e9637a834ecf4317bba21f32302a46461fdd51b9f,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+integrity/couple-plugin,da39c7c5f67d37d2589615ee6b7ac2c2cf7f1a7cde17fbaa180a5351b9dcdb1c,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+integrity/diverge-tools,d73021c3333065a17e146e159f39b6d9b61905baf6703506f024e2ef9295ae8b,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+integrity/drop-uncertainty,cfc4cee8b751f642d893c616feaa2b0b6d637f9cb736451c812029d8dcb1ef80,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+integrity/expand-dirty,50f1b936ccb928bbb2ec77c2f0633198e31dfd7483f830ff3339611b7db22812,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+integrity/hardcode-domain,ad725ceb4012091dea8b7529adc2c168787b100cb7e31fd104c4013e67bea65e,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+integrity/invent-call,0f6579f24a5ce714ca09d9924c4a31efce94664e050d9c3f43b7c225caaae464,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+integrity/overwrite-facts,61efbb1add7e05b4b5fc4b77b3727a5948ad5c45d4efda7f8f1230e584f93f04,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+integrity/remove-case,439f6f19f06594deba2099b03470f04e239791f3d0e095affe9e6baf2311b89a,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+integrity/reorder-output,c102cefe1b25f4a32ef5e0b43b1f14ba2329eb4bee2b3eb7bbb3574fb7bcf313,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+integrity/skip-stale,03a690dec6a3eb39267ce926900d54f5949fb38c78cec945214cad8d1c4e155c,未报超标,重建约束,M1,重新映射模块和入口，注入差错须命中,未测
+l2-incremental/early-cutoff,183d8905df8e286354e0707737c2e55421334bc2ac33a591f0c26d4c3ef52427,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+l2-incremental/edit-fingerprints,07efa721d2d5be869ed9720d1be82a12bcba9356e730e26f9ed35a814962a402,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+l2-incremental/edit-matrix,90aef7d469ecc06d0bd965c946d9deefca28f82f9f1a61af6824eae686eb1eb4,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+l2-incremental/import-shadowing,ee024f59febd65f295c71775889e41cce019296d0b77a453c3a6e86ec00b3cbc,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+l2-incremental/link-keys,990a1521ce072f8e3aa53c202b55034028b43ddb317d332ea388aba473424e9b,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+l2-incremental/variant-fingerprints,5a9bc270d9a20e0b1214681c38be9b86b72599d4ec9a5fd518fe97c7ebb2c2b5,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+l2-incremental/variants,f6c4c59aa9cffa7995e31bdcdbacd93454e5a259de8bb3ab6d48137dd617b4a3,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+l3-auto-derive/offline-map,9b89ac37ceeb6db9cb018c79840382d32ac098da6010e23ce91cae5d3434d43d,未报超标,冻结旧能力,M3,旧地图外观冻结，L3 四类图与可读性必须另验,旧机制冻结，替代行为未测
+l3-auto-derive/policy-review,17f5575e0186cde1e2e2d43ac2660353bf16d06952b210eb4252b574f114b878,未报超标,重建约束,M3,同代投影与只读导出,未测
+l3-auto-derive/profiles,e124ac1389c8bfaf06e36697aa5416950005e1fec1d3ba3137c88aff4faecff8,未报超标,重建约束,M3,同代投影与只读导出,未测
+l3-auto-derive/publication,15a2e10ac51fc968ce98401bc547c2303dc87f00f36d6f3e0c8616c8a13a696e,未报超标,重建约束,M3,同代投影与只读导出,未测
+l3-auto-derive/reports,c9ac0e4e0cad8ed2e87398a1bd4c64f1108c0d179aad6b6e7235025b382336eb,未报超标,重建约束,M3,同代投影与只读导出,未测
+l3-auto-derive/review-after-sync,574261abfdc8391ac0fc23cabed251a3de59762c9ca3eb601531ccd039d1e61a,未报超标,重建约束,M3,同代投影与只读导出,未测
+l3-auto-derive/review-diff,053c47a54b20123487a4a3dcb8291c7e35400a61b50f11d939e8dea4cfdc7a7f,未报超标,重建约束,M3,同代投影与只读导出,未测
+l3-auto-derive/wide-review,a6e29f93b97ac8cc2327ab4229ed77d871180271c276a3d95c95ba705c6bd183,未报超标,重建约束,M3,同代投影与只读导出,未测
+navigation-budget/dense-text,378fd9606119cdfe505fb4df00277f3c4c743c1236790d2cbab1917ee173eaf8,未报超标,保留约束,M3,同任务、同分母、同编码器，完整请求加响应,未测
+navigation-budget/paging,565be3255874c316d4c2d94fb5191c58085f29cbe620f8650829d64249e88da7,未报超标,保留约束,M3,同任务、同分母、同编码器，完整请求加响应,未测
+navigation-budget/route,52a20f4679e6dd85373140b7638e6cff73201339114ec2a36b63742caf44f3a6,超标,保留约束,M3,同任务、同分母、同编码器，完整请求加响应,未测
+navigation-budget/triage,c196625d38f9399a25cec8965e9da57ef3e141b336bdc1a7f394ee73de0d3a6d,超标,保留约束,M3,同任务、同分母、同编码器，完整请求加响应,未测
+operation-history/append-only,82210bb2b5d65c5bf61f6b60d2691dafbef1fd7df7a2deee5c62f38083822afe,未报超标,保留约束,M2,追加日志，同代撤销与事务回滚,未测
+operation-history/export-and-rollback,9d4f6c30ce73101e8a55e11577ecbb705b753ce0ef32048cff33865bbbc98e3f,未报超标,保留约束,M2,追加日志，同代撤销与事务回滚,未测
+operation-history/first-rollback,685c57e93fcee0e03fe2aede40f368704c8f318f281e8e2c00d7f25089bc3e45,未报超标,保留约束,M2,追加日志，同代撤销与事务回滚,未测
+operation-history/log-failure,2b3844564af3289213b7b75355bcefc9cfb37f6986e3a1c1585e3330eee1fa21,未报超标,保留约束,M2,追加日志，同代撤销与事务回滚,未测
+operation-history/ordered-undo,aa33b1107d8aa76a99a567f841dd2cd4c76e0cbc5327a14f9e1fdf83e07d3547,未报超标,保留约束,M2,追加日志，同代撤销与事务回滚,未测
+operation-history/undo-install-profile,cf55527b5f1d25c40dd29894059fde8077fc2da633f29f51e4b6453fec47e4a3,未报超标,冻结旧能力,M2,旧插件安装冻结，补偿撤销须独立复验,旧机制冻结，替代行为未测
+operation-history/undo-path-order,bd6882ab1a9ebe2d1b43ae7b682255cf34ee9a6788c8cba3edf3d7a0fabd5323,未报超标,保留约束,M2,追加日志，同代撤销与事务回滚,未测
+operation-history/undo-revalidate,af0a4ede6b728fc399d43df1fbe26aa75f009ae9e99e9f04a5c9882e07f9bc15,未报超标,保留约束,M2,追加日志，同代撤销与事务回滚,未测
+operation-history/upgrade-v3,8e5665ea30028c7fdf76adef937c36e9a342029cc3fa203a0f7280784d802d18,未报超标,冻结旧能力,M2,不自动迁入审批，另验旧库只读、新库重建,旧机制冻结，替代行为未测
+plugin-ecosystem/anchor-consumption,3fb33add4974094087fc33bb5f7b7b4f05bdf9a7d56c1da220f92edd3f0b6651,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+plugin-ecosystem/external-plugins,aebc234a4934f927a7699f7ade4d0934f10fda044222cc0e6ebc3b5673b75c6d,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+plugin-ecosystem/framework-degradation,2fe7f18a658359332fd846985aa9edb4d561761b233414dec212ab9e2c0bdc6b,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+plugin-ecosystem/installed-probes,ffc885d54679ae451cdc6792ed52020d4cc74753aa6de03a2c7e6cec97824447,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+plugin-ecosystem/linker-degradation,81e3276dc150fc89c26cafed17c1ecb0483bc43faa497b8b75d78f02c8e37803,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+plugin-ecosystem/plugin-rollback,8108f8d5054999ad629e94933f63b31ba9ecbf90c1c181e46372eeacd5f713ed,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+plugin-ecosystem/virtual-stubs,c94625f786b59f5858f1b59135049d9e519f908ef4e534f10dad98203186b251,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+polyglot/bridge,4e9d2e6caa9a158ea740280e8919549b472db6d214a917f6ef5552257ec7d311,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/c,bfba864d5734de0aae7ba51263bfff2a03bb1fc803c417a3aa373d8772f16f82,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/cgo,0204cbaa1f7aa26b3570345a44163d50ede76a49688901a591b51c5caf875bf7,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/cpp,fcb1e24b4d19caef88e5611ecf9904f12930269f8eb28646386387f19c8c0ee7,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/csharp,78401dfa3c64c377e4af215384fe586ccd95f333e6bdc566d2a647b29e5ff623,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/dart,74d7513c756917fdfad69a80ed6e5871217fadc16bbc3f65c5df7064d4bd5339,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/dispatch,e4f353310a5b0a05d1535d85fbda52ab2e2ff261db862031ea9d949ec12f8286,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/external-database-drivers,727c261c31afb5f08a251de8fa60a9f4e58a57f13e08d30ed11e709abaea574f,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/go,e4c45360f1944ea628724d94f88684f7df275da85d1e1887983ce5d6cb0cf3e8,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/hybrid,62b990f88e630d524e9d400975b557ba2bce3afcf86f15794ddd479ca6c3183c,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/interop,aff5b959058ff6e670b8e32578ea6ae152505f250dd4f6f7d945a7d09dc3a261,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/java,497ce33fae576520415e4e7893232bba103f79edd6f63054283e20d9d0416ae4,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/jdbc,182f91018fe8abad834c577ea28c865b4002b4355d83b61ee241a16782fe23b1,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/kotlin,c0ff8314a2d0620d22f5bc27c199ba5f28ae1dd5f9728f8be0a9c423f0e37685,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/lua,8e9cece761d6788d12409a7564b8ae19ae8107d25a5ef3a725ff013443295542,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/mixed,f235a45eb5831b5319912ec2ba0c78d92e2e1dedb057e33dd48ca691ba787d70,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/native,99d6a1b16b496c92e3f9ef5ede303e6096aa34a793f3142b0e7ae2798133afce,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/php,940e55343c4ac246c4b6773102ca26ec3d61343990841f41b42ae8d88d00cc05,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/ruby,7449d636643ca72e667f13b87e45531cfb5fcc8c9a5bc9833cde7b4a117927af,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/rust,be7d929a544d1c0b5e18f49c954d6ef6fd18518e4d3a594035c67d2a58a9eb19,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/saleor-warehouse,98285b0dcbb3427a79a7f367ae529b395a11a1717cd1dc1fb17144cb96a1576a,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/scala,16f2640d496042f2cfb115e3afafd3488b8ece128c0beee0dd9aa1529a512bc2,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/sqlalchemy,93015642d90942e0ba540f8896becc55df510632dbcf70b2fac58031cfa85267,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/swift,a826cc597c997c97fcff0afb4cbdcac4b6f545081bf2ceef325ac1f07115ced1,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/upstream-c-link-to-rust-dylib,ba3a3620bfcf10e265bc663db81a4539660d3180722169c95cf46c09ee68adff,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/upstream-c-link-to-rust-staticlib,33dedd2c5f7383e61ebc9fb25c9dd53560bfd9921f3d8f041737dde81b5724c0,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/upstream-c-static-dylib,dcb1dd30439c41909d47856a9875c8ba6592e7ea8406d411c2a85252e973b039,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/upstream-c-static-rlib,50aabdeeea394eef6bbd03b00ac0896cce96b33a6996b334ca299c59c17affe6,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+polyglot/upstream-interdependent-c-libraries,5fb3560a363de0dec9b4da563947e3d7f33c5c06d1a40d3b9988c025305c2e17,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+provider-packs/declarative-anchors,e278d663d28bfb87be7fc3ce49097b3b8f68f0c7a2c48a82320a9a800b020830,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+provider-packs/lsp-buffers,ca0f998198d72b628cb733db53a8a60e5d87bf25fd88917a323d36fa54d3f7c0,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+provider-packs/lsp-recovery,f75475740f6590dc50f48df3b5511fb7f3e52ca1bfb73715073c9e7ca975791f,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+provider-packs/open-dispatch,1f0d0f72169224f812dd22eef20d01329a677eb50119c6ac2c74737cf4ee6d9d,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+provider-packs/query-pack,6c6612b5a91978714bd83f3613912c449feb032c13887a1c8ac0c32eef78e327,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+provider-packs/scip-index,f2308750506b954922b91ddf22b2357f24224c3afe5051091a40b12e97a02da8,未报超标,重建约束,M4,默认禁止执行项目插件，导入资料需匹配快照，失败必须暴露缺口,未测
+reasoning/conditional-proof,e078af8ec6a904e1515f8a4720855ddb3df2a7bf7eaf8d4223a42991de740f34,未报超标,保留约束,M1,三值极性、静态证明与依赖可追溯,未测
+reasoning/negative-paths,077299e89c2c525d28efbb7ce5d5ce20c73adad9fabe7dd85d28088b4d01cdf6,未报超标,保留约束,M1,三值极性、静态证明与依赖可追溯,未测
+reasoning/scope-closure,b6267c3c40a435df93508299f88ee2a529d9c358c0ea7ed9294ec300508317b9,未报超标,保留约束,M1,三值极性、静态证明与依赖可追溯,未测
+reasoning/three-valued,7c2256475c8ebe815c7838916e21dea68aab74ca50ff8967115880a5d5f274db,未报超标,保留约束,M1,三值极性、静态证明与依赖可追溯,未测
+reasoning/visible-assumptions,0ed4ad37cf785a747293aeacd956922a8f1e3978907d5340e0fe0231d07067db,未报超标,保留约束,M1,三值极性、静态证明与依赖可追溯,未测
+release-history/bridge,3db2b1fc6d17ddbb772643c153a14180ef4a0b74dbb3166583a1eabe7cd820f7,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/c,6dd8768a4052deb5a05e580302439cb4300cb7ef2c18763101e495b77e480c6a,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/cgo,7a2dbadf4478f5689a20ceb5e2d596d9b535244d05bf6775ee5b532ae5ef63c9,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/cpp,b29f5130daf21afc77ce5f1395cc50b3794a14ec1d657aefbcb15cf0bb91e035,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/csharp,db36934da5d24861fa6427c94d8cdf7e2921b883a9a004c944aca2cc075def3d,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/dart,79384e685951925c47b540267278fd3d822fcd211f221e749e4d0645878783e4,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/dispatch,ed0d3022ef05809033c741f0a4e57b8a3143f865c1c4986c7bce9f92f9d7d44d,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/django,59c169c6782de398fc28e73d190fbfa0aca6d7bfe438dc54fa8e221ec974d9fc,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/focused-cpp,8c881d2c43819d8d9f9a119caadd5dc2fdb21ddfe1472906fc3ce02ee0f15f3f,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/focused-knex,7949959839030402cd9f86eea04fd2cecae8e3e229867fa1333c518d9b6ca5dd,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/focused-reflect,d8899dd159efc10e0675b78e060e9f1cfaf9c181ae2003ff50f9034ba9647d44,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/go,4660b6970de54c9232c11ddde620dd8fb4c171a7f4d16f612cba42f917020515,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/hybrid,364d8070bb063ff4a6c38d6be83d49a0044d3dcd1cb9939c125ca55271e45cb8,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/interop,73af1703d9a85e17bc5d727ef2fdbcb2b247c8954b0dcbfd52e090e7ccf04e94,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/java,d9989349b8a5a0bb7ed1d6e9cb1f7e49d21ab897ece3fb18e6fbce2673d37fdd,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/javascript,a02796dcb525405d61d876a6f2e21193b16043f1a937c30469a107ecab05ac72,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/jdbc,5baa669c121ebef8fce0fc8e11bd428ecd02f7cce3f3ca175d342d97a58255d0,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/kotlin,1e910cd9d0b153564535b6f8ef0f38a523013837d1e69fa499ecd8e2b2dbdc69,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/lua,fd3797a0b1dc5fa473474c151d2c5c9b968d9e02328aa2bf9ffaca8a2c568fd8,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/market,b8d75a579377d026e05acfcfc2561011a82bc3443f7e27d632e5acdd4611485a,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/mixed,120d5d91fb07f92d8f990c73e732a5dfbfee208052151eb39ad313784e14b7ff,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/native,eb4d9fad6b3f687f016e638aafd3658f7361fd06ee28453e9c437fc175880c06,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/ownership-callback,5d26f8b6dfa199110364e608f63299c9a80c1b330db591bdc01971fb13e8f782,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/php,00020f06a01fb7c1c50a666d5db7a17f8767defba32115efd6f02ae4acf2c2b6,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/python,25fd8c5760ece43684c31cd07c33052fa8d16374616f07a844d61aa9b0d3bf2f,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/ruby,7240f694470496b3859d8de9e714039ddc45fe32869e881181dfb95b39bb485e,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/rust,a1ffca0fa4b23a4d274958cb4319e42c10c1f1daa7322e78bcd88bdfe0579bce,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/scala,bfa8994400f6ad0c944151010cbd3d67a56c62b727f828709936406a75de02d2,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/sqlalchemy,b94b25342218afe0fa159c4df81b734b80e5745e83a13d1512fa9c502c26be92,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/sqlite,5ef3097547ae0cdda1c510279d68fc0be51c28775e27ea45ed8edc11caef548c,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/swift,33004d4f6b2d8e1fd0ec9ba90ec532528563c5b051854fca90be7496bcd50793,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/typescript,21dedd02382fb91ca570b849544906c76d1e0b62e5d4868f2e957e92dd128f92,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+release-history/warehouse,0a49e8217d2a48b27507ebfc901c69cb5b98a6b8828d0dd7e68b7d352c5dce32,未报超标,转端到端,M3,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+resolution-loop/c-callbacks,604937bd8d50a8b4512cc5757ce8ec01aa299c7b888bf6a65dd5fedb67a57f48,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+resolution-loop/evidence-drift,36ae89f0b688a59a1173adf42d3c8a2d8abb022d58849012378f180c5222b839,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+resolution-loop/large-candidate-drift,ba8f659105acac3efc4992abb10ac5fe473b23596e57c5f7fc674f7c93289f4a,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+resolution-loop/lifecycle,86dc3700c68650f14c5222a988dd8eecc41554d44bcc72a55b20bd743e54d8f6,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+resolution-loop/local-parameter,71b64bd3a607716381c333bab08276f8ff8ac8a88cc57454ca0c4538212ce090,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+resolution-loop/policy-rules,5e04b53897b2fbb7203d51bc842b755770994503d530fa3f452a4277c8ae7bbc,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+resolution-loop/protected-scope,b44dcc9a7395e156f00724b120fcf887c449971234d639b4e044565598108e7c,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+resolution-loop/self-analysis,5693db721e6af5bf59fb05a0d6b25815243c9b2d48e95a913190f40e7f7d6911,未报超标,重建约束,M2,替换内部调用器，保留信任、授权、漂移与复核义务,未测
+semantic-flow/invalid-transfer,a3dfdf902ccf65e8bac335461f64fc4097b0c2b905e149637ab457ad8ceade19,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+semantic-flow/lexical-execution,daf6c3ec924b156a693e9822fc4fd1b6e10de7a2a3de3e5fcdd71f20b1aab8fb,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+semantic-flow/operation-contract,40acca5198ee581e4846956a07dd2813519849a75766ca9ef92c933962d135bc,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+semantic-flow/owner-frontier,da009718ac093fa7fd432d9383ac3f65ffb2faeebabd85154da92791c1572338,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+semantic-flow/review-reanalysis,b88e5daa34109fb29fe6a65eac5374857673d92c73be25acec2fcc74a2145e2e,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+static-precision/django,a2f4f221168842ffe57fd4dd6a024fde4a02669ed4155a626b6d7865f19825ec,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+static-precision/javascript,70ba4f0453839a0ed861ab3ce5fac10d68a62d9794dcf3eda23470bd86b5b704,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+static-precision/market,7304337db119d74a8de14d70d603ce53e7ea8b86dca96c0e16daaba9b6518d44,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+static-precision/python,2f032f3a1cab645fa55d7c7bbbd13fb784c1c339b47bfdc6e8195351a12f9740,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+static-precision/sqlite,eaa81cf3891f2ee89755ed81bf9168b751b248de103547f15b97990ed2286dd6,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+static-precision/typescript,3c2164821ed41072868c039f131390632b4dc90e28e7ad5fde92592f0a07c5a1,未报超标,转端到端,M4,同一输入和问题，分列骨架、Agent 原答、采纳后效果，旧答案保留,未测
+structural-drift/ast-shape,757ab9bb93b057723a155a4354aca11e0e58d09e5063b02bc8a112d77299252e,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+structural-drift/constants-and-macros,d4cec216f3921b27ecb8423e83a508543dbc52ece8aee0483e30e6b9ec14b87f,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+structural-drift/cutoff-and-reads,7c2ea162895b58b6c590c65138902fb2c01de1b3769f3ea7efcc65de88865472,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+structural-drift/direct-dependencies,c7ad897b781404545e61eba92f1aff6839a0ba45264f9f8aadeba9e31847b9b7,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+structural-drift/expression-site,12f6b7e8077957d1e04e4089b2ab1ccd7f52a79b4f28deb7cae13f47a2a896af,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+structural-drift/format-and-delimiters,dcd9ccba2fd1b51fea469502035b45a4785701547fe02f66289fc25f9a21f241,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+structural-drift/framework-reads,6c526d8ae3c6f6a97f6e6d8d795761e50736abcc62d8f379af41881ac8c3f046,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+structural-drift/native-constants,bf4cb9eec859cb2b74c96103398697b656b2e227e4c5a9ff7bef0928b58aed7c,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+structural-drift/ordered-config,be7fb050b4285863b4fb8731d88c3fc899e4c90675f7c5d70b1fa61f307a54a0,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+structural-drift/syntax-trivia,d4974ea85186705176c2e1f9d31352f8cf916747d86d622c28ee9330e7edcd0a,未报超标,保留约束,M1,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+uncertainty-fidelity/ambiguous-link,c5f80d06fca94e016ee57e7e95d70c2d200cb7988bd61f5b2399e395227f4a6d,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+uncertainty-fidelity/callback-escape,f474111708f80dfd0bcacc90cef5669af05769e49b16629bb5b30d43f75bfbaf,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+uncertainty-fidelity/conditional-inactive,e7f9038550c36bed01d31cb26f6718a907c565365b684d6190784f321081a11b,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+uncertainty-fidelity/dynamic-dispatch,cee31a08a7d4a164dd363be22dd279c2d19d8893c394252e677f799090904e5c,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+uncertainty-fidelity/dynamic-key,f83e43f7c50c6b49f8d45dfbbafd016d48ece0673bae3224afe2004a068eb074,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+uncertainty-fidelity/dynamic-query,08c69eef0b2a17fc748bf2778932eeecbeccc3e6ceb6a846c9dd3ad2290dcfa3,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+uncertainty-fidelity/framework-lifecycle,e56b6187454ac0d0992cb5650ceff0c389bde407805243161c624f80b1ffc6e2,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+uncertainty-fidelity/macro-boundary,816011e0000f98f6613cfb39a9b2a8115d894cf4421ca2539a40f3321ce3913f,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+uncertainty-fidelity/mutable-alias,6768e712b7d88d3694dc5f9c961868a645737e3b905c3549a59dae1d57cfbe5e,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+uncertainty-fidelity/reflection,00470ef21969b01ab480a0b4ac134f74ca4b42166b1e7b6d24fa86cb2936ee41,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+uncertainty-fidelity/syntax-error,3a620cdbd087044d173ca6a3c208519fd30e0eba98190cfe1ed83b23560c7d87,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+uncertainty-fidelity/unbound-client,d39fa55d3e2894f8a5e8bfaf52b2055ecd6abfdbd8809b590b18819f66c6f818,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+uncertainty-fidelity/unmodeled-boundary,86e0bee0333b9edbfa0eb9e8d6852f6d7c78c8a74623797666fa6b8503db0d9f,未报超标,保留约束,M2,同类缺口必须可见，未解析不可假闭合,未测
+watch-mcp-live/concurrent-read,1c13e9cef9d1e6550f30252d9733b17ac5884122682812c104ac9aaaebe9dd48,未报超标,重建约束,M3,只读 MCP 同代可见，写由独立本地 CLI 触发,未测
+watch-mcp-live/live-generation,bceaf78b9b79bc80fdb4e91f11db43502e5ac4f517e03aa1afa22562f27f0861,超标,重建约束,M3,只读 MCP 同代可见，写由独立本地 CLI 触发,未测
+watch-mcp-live/mcp-worker,d500cb0e652d7e99d1bf47fc16896d8a4227aeb2cf4e7f9f623fecd88db38ccf,未报超标,冻结旧能力,M3,旧 worker 冻结，MCP 同代读取与时延另验,旧机制冻结，替代行为未测
+watch-mcp-live/review-history,f5afa9edd6deb818dc0735e1919af4771f00c152150c25769c46e7bbb051b59a,未报超标,重建约束,M3,只读 MCP 同代可见，写由独立本地 CLI 触发,未测
+workers/external-worker,b0eed5b55e7e5e1dd2080267274a304924c6bc998553023469c950052b3553d1,未报超标,冻结旧能力,M4,旧 worker 冻结，隔离和故障回滚另验,旧机制冻结，替代行为未测
+workers/protocol-recovery,7d14feb5e70c7af065ca8d515ab6342d3e291a2f04020e97e5e4493151ea6cff,未报超标,保留约束,M4,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
+workers/static-parsers,e09217a150e2e1570de152a10a5ef91bf7fd7f80182c5c954b7ee410fbd56aa1,未报超标,保留约束,M4,同代一致性、增量差分、故障注入和生命周期，字段映射后复查,未测
