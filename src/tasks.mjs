@@ -1,6 +1,6 @@
 import { ensure, hash } from './util.mjs'
 import { matches, moduleFor, validateQuestion, reviewFor, questionKey } from './policy.mjs'
-import { keysFor, locate, obligation, semanticDetail } from './obligations.mjs'
+import { keysFor, locate, obligation, semanticDetail, evidenceReader } from './obligations.mjs'
 import { symbolsFor, sourceFor, within } from './index/query.mjs'
 
 export function binding(db, policy, rule) {
@@ -80,14 +80,22 @@ export function activity(db) {
   return {states,questions}
 }
 
+export function *questions(db,policy,work=activity(db)) {
+  const read = evidenceReader(db)
+  for (const q of policy.questions) yield obligation(db,policy,q,'policy',read)
+  for (const q of work.questions) yield obligation(db,policy,q,'agent',read)
+}
+
 export function *tasks(db,policy,work=activity(db)) {
-  for (const q of policy.questions) yield obligation(db,policy,q)
-  for (const q of work.questions) yield obligation(db,policy,q,'agent')
+  yield* questions(db,policy,work)
   yield* writes(db,policy)
 }
 
 export function selectTask(db,policy,id) {
-  const matches = [...tasks(db,policy)].filter(r=>r.task.id===id || r.task.key===id)
+  // The policy reserves t_ for syntax tasks. A named lookup never needs to
+  // enumerate every possible write in the architecture domain.
+  const source = id.startsWith('t_') ? writes : questions
+  const matches = [...source(db,policy)].filter(r=>r.task.id===id || r.task.key===id)
   ensure(matches.length === 1,'INVALID_TASK','Unknown or ambiguous task. Use queue.')
   return matches[0]
 }

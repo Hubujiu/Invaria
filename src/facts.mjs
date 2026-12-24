@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { ensure, hash } from './util.mjs'
 import { reviewFor, verifyAttestation } from './policy.mjs'
-import { tasks, activity } from './tasks.mjs'
+import { tasks, questions, activity } from './tasks.mjs'
 import { validateExtent } from './obligations.mjs'
 
 export function claimId(author,view,data,evidence) {
@@ -173,6 +173,7 @@ export function verifyKnowledge(db,head,policy) {
   if (!rows.length) return
   const active = new Map(accepted(db).map(f=>[f.id,f]))
   const keys = db.prepare('SELECT key FROM dependencies WHERE id=? ORDER BY key')
+  const source = rows.some(r=>r.applicability==='current' && r.task.startsWith('t_')) ? tasks : questions
   let current
   for (const row of rows) {
     const origin = origins.get(row.id)
@@ -182,7 +183,7 @@ export function verifyKnowledge(db,head,policy) {
     valid(signed.actor===row.author && signed.action.kind==='submit')
     verifyAttestation(policy,signed,'analyst')
     const item = signed.action.batch[index]
-    current ??= Map.groupBy(tasks(db,policy),r=>r.task.id)
+    current ??= Map.groupBy(source(db,policy),r=>r.task.id)
     const hits = current.get(row.task)
     valid(item.task===row.task && hits?.length===1)
     const [task] = hits

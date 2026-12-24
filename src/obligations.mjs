@@ -13,9 +13,25 @@ const roles = {
   mapsTo:['assignment','member','call','decorator'], 'no-effect':[], summary:[]
 }
 
-export function locate(db,ref) {
+// Only share immutable syntax within a single pass over one database view.
+// Limit retained files even when a policy names thousands of declarations.
+export function evidenceReader(db) {
+  function cached(load) {
+    const cache = new Map()
+    return file=>{
+      if (!cache.has(file)) {
+        if (cache.size===4) cache.delete(cache.keys().next().value)
+        cache.set(file,load(db,file))
+      }
+      return cache.get(file)
+    }
+  }
+  return {symbols:cached(symbolsFor),source:cached(sourceFor)}
+}
+
+export function locate(db,ref,read=evidenceReader(db)) {
   const [file,name] = ref.split('#')
-  const hits = symbolsFor(db,file).filter(s=>[...s.owner,s.name].join('.')===name)
+  const hits = read.symbols(file).filter(s=>[...s.owner,s.name].join('.')===name)
   if (hits.length===1 && !hits[0].ambiguous) return hits[0]
 }
 
@@ -27,9 +43,9 @@ export function keysFor(symbols) {
 
 // The question is a hypothesis. Resolution only locates declarations. No
 // vocabulary, framework name or import pattern is used as a semantic answer.
-export function obligation(db,policy,q,origin='policy') {
+export function obligation(db,policy,q,origin='policy',read=evidenceReader(db)) {
   const refs = [q.from,q.to,...q.via ?? []]
-  const hits = refs.map(ref=>locate(db,ref))
+  const hits = refs.map(ref=>locate(db,ref,read))
   const [subject,target,...via] = hits
   const missing = refs.filter((_,i)=>!hits[i])
   const file = q.from.split('#')[0]
@@ -51,8 +67,8 @@ export function obligation(db,policy,q,origin='policy') {
   function alternatives() {
     if (sites) return sites
     if (missing.length) return []
-    src = sourceFor(db,file)
-    const nested = symbolsFor(db,file).filter(s=>s.kind==='function' && s.id!==subject.id && within(s.span,subject.span))
+    src = read.source(file)
+    const nested = read.symbols(file).filter(s=>s.kind==='function' && s.id!==subject.id && within(s.span,subject.span))
     sites = src.anchors.filter(([kind,...span])=>roles[q.predicate].includes(kind) &&
       within(span,subject.span) && !nested.some(s=>within(span,s.span)))
     return sites
@@ -64,12 +80,12 @@ export function obligation(db,policy,q,origin='policy') {
     ensure(whole || selected,'INVALID_EVIDENCE','Select a site returned by task show')
     const citations = whole ? [] : [src.quote(selected[0],selected.slice(1))]
     citations.push(src.quote('subject',subject.span))
-    for (const hop of via) citations.push(sourceFor(db,hop.file).quote('support',hop.span))
+    for (const hop of via) citations.push(read.source(hop.file).quote('support',hop.span))
     const bindings = new Set([target,...via].map(s=>s.file))
     for (const row of db.prepare('SELECT target,data FROM links WHERE file=? AND gap IS NULL ORDER BY pos').iterate(file)) {
       if (bindings.has(row.target)) citations.push(src.quote('import',JSON.parse(row.data).span))
     }
-    citations.push(sourceFor(db,target.file).quote('target',target.span))
+    citations.push(read.source(target.file).quote('target',target.span))
     ensure(citations.length<=256,'CONTEXT_LIMIT','Split this question into smaller obligations')
     return citations
   }
