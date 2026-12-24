@@ -4,7 +4,7 @@
 
 Invaria 把源码、架构约束和经独立复核的实现事实放在同一份本地索引里。外部 Agent 解释代码，CLI 验证证据、跟踪版本、执行规则，并从已保存的事实生成可复查的图和报告。换一个会话可以沿用仍然有效的结论。
 
-[操作手册与完整演示](docs/usage.md) · [给 Agent 的说明](skills/invaria/SKILL.md) · [版本交接](HANDOFF.md) · [冻结基准](eval/m1/README.md) · [复现实验](eval/run/README.md)
+[操作手册与完整演示](docs/usage.md) · [给 Agent 的说明](skills/invaria/SKILL.md) · [版本交接](HANDOFF.md) · [冻结基准](eval/m1/README.md) · [M1 实测](docs/evaluation/m1.md) · [复现实验](eval/run/README.md)
 
 ## 在本机跑一次检查
 

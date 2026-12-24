@@ -1,6 +1,6 @@
 # Invaria 0.8 的实测与边界
 
-> 历史记录。下文的命令、能力边界和测量均以提交 `5ff41c9cdf404496374365d967ac8697caadfcfd` 为准，请在对应检出中复现。[M1 现行接口](../usage.md) 默认全仓索引，[当前评测](../../eval/run/README.md) 单列。
+> 历史记录。下文的命令、能力边界和测量均以提交 `5ff41c9cdf404496374365d967ac8697caadfcfd` 为准，请在对应检出中复现。[M1 现行接口](../usage.md) 默认全仓索引，[当前评测](m1.md) 单列。
 
 以 [main 的 2c430d8](https://github.com/Hubujiu/Invaria/tree/2c430d88ac551133351e3e3a5d8aab63e73bf16a) 为基线。以下分别衡量 CLI 的维护量和开销、回答与参考的一致程度、引文能否还原。**Invaria 提供源码并校验引用，AI 给出判断。**
 
