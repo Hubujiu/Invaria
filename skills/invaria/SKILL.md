@@ -11,20 +11,22 @@ description: 使用 Invaria CLI 检查全仓架构约束，审阅实现证据，
 
 1. 用 `guide L1`、`guide L2` 或 `guide L3` 获取工作方法，用 `<command> --describe` 查看参数。指明 `--root DIR`，沿用操作者提供的 `--state DIR`、`--ref COMMIT` 和仓库外政策。没有授权时不要替换策略、创建审核身份或读取密钥内容。
 2. 首次分析用 `sync` 建全仓索引，变更后再同步。记录 `view`、`g`、`k`、`revision` 和 `policyHash`。同一轮查询传 `--view VIEW`。`as-of` 是已存版本。需要当前合规状态时执行 `check`，检查输出及退出码。输入变化或视图不符时重新同步与核对。
-3. 查看 `coverage` 与 `claim list`。优先找适用且生效的事实。已有 `subject` 与 `target` 时用 `export --from ID --to ID` 一次读取一条路径和规则。需要原始证据与签署历史时才调用 `claim show ID`。完整图、Markdown 与全部历史按需读取。
+3. 查看 `coverage` 与 `claim list --active --brief`。优先找适用且生效的事实。已有 `subject` 与 `target` 时用 `export --from ID --to ID` 一次读取一条路径和规则。需要原始证据与签署历史时才调用 `claim show ID`。完整图、Markdown 与全部历史按需读取。
 4. 标出未知、未解析、未分析和分页。用 `--offset` 续读 `nextOffset`。单个见证、空队列或没有搜到代码都不能证明全仓不存在某个行为。
 
 ## 三层协作
 
 - **L1** 逐条引用 `ruleId`、判定、缺口和见证。`staticTruth` 只看结构。`truth` 可纳入已采信语义。`check` 的 0 表示通过，1 表示违规，2 表示执行错误，3 表示待复核。任何非零都不能报告通过。
-- **L2** 在 `queue [--path FILE]` 选择问题，`task ID` 取证据模板。先用 `find NAME...` 按文件和词法父链消歧，再用 `inspect ID --anchors`、`anchors FILE`、`context FILE:3-8 OTHER:12-17` 或 `read FILE LINE --lines N` 复核。核对资源身份、直接操作、调用条件、实参、返回值及例外。区分注册与执行、请求与持久化、初始化与写入。缺失动态目标或后端时明确未知。
-- **L3** 对照 `graph` 的静态依赖和已审写入。`pathTruth` 指路径存在性。运行时可达、调用次数、消息消费、事务及回滚需额外依据。必要时用 `export --format md` 生成人读报告。
+- **L2** 在 `queue [--path FILE]` 选择问题，`task show ID` 核对主体、目标、候选操作和缺口。按 `nextOffset` 续页。先用 `find NAME...` 按文件和词法父链消歧，再用 `inspect ID --anchors`、`anchors FILE`、`context FILE:3-8 OTHER:12-17` 或 `read FILE LINE --lines N` 复核。核对资源身份、直接操作、调用条件、实参、返回值及例外。区分注册与执行、请求与持久化、初始化与写入。缺失动态目标或后端时明确未知。
+- **L3** 对照 `graph` 的静态依赖和已审语义。用 `effects ID --target ID --context KEY --effect write` 提取摘要。检查全部 `assumptions`，核对实际参数与适用条件。禁止把不同上下文、注册和将来的执行自动串联。`pathTruth` 指路径存在性。运行时可达、调用次数、消息消费、事务及回滚需额外依据。必要时用 `export --format md` 生成人读报告。
 
 ## 提交与复核
 
-只有获得相应授权才进行写入。分析者填写模板的 `condition` 和 `reason`，保留原始证据，提交 `claim submit --input -`，输入为 `{"batch":[…]}`。写入指定 `--expect-view`、唯一 `--request` 和受控 `--key` 文件路径。`task` 的候选操作可能只是读取或参数计算，不能证明直接写入时留作未知。提交成功仅代表进入待审。
+只有获得相应授权才进行写入。可用 `guide di/routing/orm/flow` 分别查阅取证方法。对已登记问题，使用 `claim propose KEY --site N --condition … --reason … --unknowns '["…"]'` 选定一个可直接核对的见证，描述目标、作用与例外。先独立确认各跳，再以 `--site 0 --requires '["调用ID","最终请求ID"]'` 申请有条件摘要。证据不足用 `task abstain ID --reason …` 或 `partial`。只有可完整证明的受托函数体才允许有界排除。额外假设用 `task open` 登记，同时附上 via、watch、lookup 等依赖。
 
-审阅者先独立核对源码，再检查提案。证据与语义均成立才执行 `claim approve ID --reason …`。错误提案使用 `reject`，撤回已采信结论使用 `revoke`。不自审，不重放旧授权。每次写入后换用最新视图。变更后先看 `changes --since N`、旧事实状态和新任务。`stale` 不可继续用于当前结论。
+分析者填写模板的 `condition` 和 `reason`，保留原始证据，提交 `claim submit --input -`，输入为 `{"batch":[…]}`。写入指定 `--expect-view`、唯一 `--request` 和受控 `--key` 文件路径。`task` 的候选操作可能只是读取或参数计算，不能证明直接写入时留作未知。提交成功仅代表进入待审。
+
+审阅者先独立核对源码，再检查提案。证据与语义均成立才执行 `claim approve ID --reason …`。错误提案使用 `reject`，缺证用 `return`，有争议用 `dispute`，撤回已采信结论使用 `revoke`。以当前 `active` 和适用条件为准。不自审，不重放旧授权。每次写入后换用最新视图。变更后先看 `changes --since N`、旧事实状态和新任务。`stale` 不可继续用于当前结论。
 
 ## 选区与回答
 

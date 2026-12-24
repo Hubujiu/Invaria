@@ -1,6 +1,6 @@
-# Invaria M1 操作手册
+# Invaria M2 操作手册
 
-[快速开始](../README.md) · [完整演示](#完整演示) · [旧选区接口](#旧选区接口) · [Agent 指南](../skills/invaria/SKILL.md)
+[快速开始](../README.md) · [条件事实与复用](semantics.md) · [完整演示](#完整演示) · [旧选区接口](#旧选区接口) · [Agent 指南](../skills/invaria/SKILL.md)
 
 从工具源码仓库根目录执行 `npm ci --ignore-scripts`，需要 Node.js 24.8+。下面用 `node src/cli.mjs`，安装本地包后可以换成 `invaria`。`--help` 给出人读命令，`--describe` 返回 JSON Schema。`claim submit --describe` 等子命令单独返回对应的输入合同。
 
@@ -23,7 +23,7 @@ inspect_market graph --from src/orders/checkout.ts --to src/ledger/index.ts --vi
 inspect_market export --format md --view "$view"
 ```
 
-`sync` 初次建库，以后更新同一个库。默认状态目录为 `$XDG_STATE_HOME/invaria/<根目录摘要>`，未设置时使用 `~/.local/state`。`--state` 可指定仓库外的私有目录，建议权限 `0700`。当同一个仓库既需要工作树又需要 Git 历史时，为两种模式指定不同目录。对 Git 模式调用 `sync`、`check` 或写入时持续传 `--ref COMMIT`，不要依赖移动的分支名。查询时可以同时传 `--ref` 和 `--view` 校验两者。
+`sync` 初次建库，以后更新同一个库。默认状态目录为 `$XDG_STATE_HOME/invaria/m2/<根目录摘要>`，未设置时使用 `~/.local/state`。`--state` 可指定仓库外的私有目录，建议权限 `0700`。当同一个仓库既需要工作树又需要 Git 历史时，为两种模式指定不同目录。对 Git 模式调用 `sync`、`check` 或写入时持续传 `--ref COMMIT`，不要依赖移动的分支名。查询时可以同时传 `--ref` 和 `--view` 校验两者。
 
 | 输出 | 含义 |
 |---|---|
@@ -32,7 +32,7 @@ inspect_market export --format md --view "$view"
 | `view` | 索引、规则、解释器格式、来源历史和知识修订共同确定的视图。一次操作链固定同一值 |
 | `freshness` | `verified` 表示本次核验过输入。`as-of` 表示读取已存视图，外部工作树可能已经变化 |
 | `parsed`、`parsedFiles`、`gaps` | 本次成功解析数、当前已解析文件总数、其余条目按原因分类 |
-| `coverage.semantics` | 语义状态和直接写入问题计数。`open` 包括尚未形成任务的未知实现 |
+| `coverage.semantics` | 分列策略义务、Agent 登记与语法候选，按状态、谓词、风险和模块拆分。`open` 包括尚未形成任务的未知实现 |
 
 默认索引保存一个当前视图及事实事件历史。新视图提交后，使用旧 `--view` 的查询会报 `VIEW_CHANGED`，不会自动改读最新数据。保留旧版本供并行查询时请用独立状态目录。初次无库时不带视图的普通查询可触发建库。已有库时，导航和投影读取已存版本，`files/search/read/context/verify` 不带视图时会同步工作树。需要判断当前输入时明确使用 `sync` 或 `check`。
 
@@ -50,7 +50,7 @@ inspect_market export --format md --view "$view"
 
 AST 的 `span` 按一基 UTF-16 行列，终点不含。`bytes` 从 0 起，终点不含。`context` 使用的可读行列引用包含两端。例如 `a.ts:2:3-5` 取第 2 行第 3 至 5 列。不要把 AST 末列直接当成文本引用末列。JS、TS 的索引读取也识别 U+2028 与 U+2029。
 
-`graph` 和 `export` 接受 `--from A --to B`。可用文件路径，或把 `claim list` 中的 `subject`、`target` 直接作为两个端点。显式 `symbol:ID` 消除与文件名的冲突。路径查询给出深度上限内的一条最短路径，默认 8 跳。`pathTruth: TRUE` 仅指存在已证路径。没有证据时为 `UNKNOWN`。`export` 同时提供完整规则结果，`--format md` 输出 Markdown 与 Mermaid。分页默认最多 250 条边，检查 `truncated` 和 `nextOffset`，同一 `--view` 下翻页。使用窄路径查询可避免每次向 Agent 返回整图。
+`graph` 和 `export` 接受 `--from A --to B`。可用文件路径，或把 `claim list` 中的 `subject`、`target` 直接作为两个端点。显式 `symbol:ID` 消除与文件名的冲突。文件查询给出深度限制内的一条最短静态路径，默认 8 跳。符号间只查直接关系或经审核的组合路径。`--context KEY` 限定语义场景，图不再混入静态文件边，规则仍用完整范围。`pathTruth: TRUE` 仅指存在已证路径。没有证据时为 `UNKNOWN`。`export` 同时提供完整规则结果，`--format md` 输出 Markdown 与 Mermaid。分页默认最多 250 条边，检查 `truncated` 和 `nextOffset`，同一 `--view` 下翻页。使用窄路径查询可避免每次向 Agent 返回整图。
 
 ## L1 策略与 CI
 
@@ -76,6 +76,8 @@ node "$TRUSTED_CLI" check --root "$REPO" --ref "$COMMIT" \
 将检查的真实退出码交给 CI。新状态没有旧审阅结论。`check` 会在输出前重新核验受检版本与策略。无论是否打印报告，只有 0 可以放行。此试点仍应与现有生产门禁分开运行。
 
 ## 完整演示
+
+这里演示兼容的直接写入协议。需要任务登记、按角色审批、组合摘要与增量失效时，使用[语义工作流](semantics.md)或运行 `npm run demo:m2`。
 
 以下四段 Bash 在工具源码仓库根目录、同一 shell 顺序执行。只改动临时示例。演示用本机临时密钥模拟两个角色，验证机器流程。实际审核由不同的受权持有人独立完成。不要把私钥、状态库或密钥内容交给不受信的 Agent。
 
