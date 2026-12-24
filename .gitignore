@@ -7,3 +7,5 @@
 __pycache__/
 *.pyc
 /integrations/mcp/node_modules/
+
+/src/index/node_modules/

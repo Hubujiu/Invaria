@@ -1,0 +1,586 @@
+{
+  "node": "v24.22.3",
+  "encoding": "o200k_base",
+  "names": {
+    "projects": 9,
+    "files": 58,
+    "targets": 138,
+    "queries": 113,
+    "exact": 138,
+    "byProject": {
+      "msiemens/tinydb": {
+        "lang": "py",
+        "targets": 7,
+        "main": {
+          "located": 7,
+          "first": 1,
+          "rows": 10,
+          "tokens": 759
+        },
+        "lite": {
+          "located": 7,
+          "first": 1,
+          "rows": 19,
+          "tokens": 557
+        },
+        "guided": {
+          "located": 7,
+          "first": 1,
+          "rows": 10,
+          "tokens": 386
+        },
+        "index": {
+          "located": 7,
+          "first": 1,
+          "rows": 10,
+          "tokens": 493
+        },
+        "batch4": {
+          "located": 7,
+          "first": 1,
+          "rows": 10,
+          "tokens": 396
+        },
+        "batch20": {
+          "located": 7,
+          "first": 1,
+          "rows": 10,
+          "tokens": 396
+        }
+      },
+      "typicode/lowdb": {
+        "lang": "ts",
+        "targets": 18,
+        "main": {
+          "located": 12,
+          "first": 2,
+          "rows": 17,
+          "tokens": 982
+        },
+        "lite": {
+          "located": 18,
+          "first": 3,
+          "rows": 47,
+          "tokens": 994
+        },
+        "guided": {
+          "located": 18,
+          "first": 3,
+          "rows": 47,
+          "tokens": 994
+        },
+        "index": {
+          "located": 18,
+          "first": 3,
+          "rows": 28,
+          "tokens": 994
+        },
+        "batch4": {
+          "located": 18,
+          "first": 3,
+          "rows": 28,
+          "tokens": 999
+        },
+        "batch20": {
+          "located": 18,
+          "first": 3,
+          "rows": 28,
+          "tokens": 999
+        }
+      },
+      "tkem/cachetools": {
+        "lang": "py",
+        "targets": 15,
+        "main": {
+          "located": 15,
+          "first": 7,
+          "rows": 193,
+          "tokens": 12225
+        },
+        "lite": {
+          "located": 15,
+          "first": 7,
+          "rows": 189,
+          "tokens": 4311
+        },
+        "guided": {
+          "located": 15,
+          "first": 12,
+          "rows": 55,
+          "tokens": 1765
+        },
+        "index": {
+          "located": 15,
+          "first": 12,
+          "rows": 55,
+          "tokens": 2435
+        },
+        "batch4": {
+          "located": 15,
+          "first": 12,
+          "rows": 55,
+          "tokens": 2240
+        },
+        "batch20": {
+          "located": 15,
+          "first": 12,
+          "rows": 55,
+          "tokens": 2157
+        }
+      },
+      "piskvorky/sqlitedict": {
+        "lang": "py",
+        "targets": 25,
+        "main": {
+          "located": 25,
+          "first": 19,
+          "rows": 51,
+          "tokens": 3460
+        },
+        "lite": {
+          "located": 25,
+          "first": 18,
+          "rows": 111,
+          "tokens": 2901
+        },
+        "guided": {
+          "located": 25,
+          "first": 25,
+          "rows": 28,
+          "tokens": 1573
+        },
+        "index": {
+          "located": 25,
+          "first": 25,
+          "rows": 28,
+          "tokens": 1846
+        },
+        "batch4": {
+          "located": 25,
+          "first": 25,
+          "rows": 28,
+          "tokens": 1248
+        },
+        "batch20": {
+          "located": 25,
+          "first": 25,
+          "rows": 28,
+          "tokens": 1049
+        }
+      },
+      "theskumar/python-dotenv": {
+        "lang": "py",
+        "targets": 5,
+        "main": {
+          "located": 5,
+          "first": 2,
+          "rows": 70,
+          "tokens": 4218
+        },
+        "lite": {
+          "located": 5,
+          "first": 2,
+          "rows": 63,
+          "tokens": 1386
+        },
+        "guided": {
+          "located": 5,
+          "first": 5,
+          "rows": 9,
+          "tokens": 404
+        },
+        "index": {
+          "located": 5,
+          "first": 5,
+          "rows": 9,
+          "tokens": 492
+        },
+        "batch4": {
+          "located": 5,
+          "first": 5,
+          "rows": 9,
+          "tokens": 401
+        },
+        "batch20": {
+          "located": 5,
+          "first": 5,
+          "rows": 9,
+          "tokens": 361
+        }
+      },
+      "dbader/schedule": {
+        "lang": "py",
+        "targets": 9,
+        "main": {
+          "located": 9,
+          "first": 7,
+          "rows": 106,
+          "tokens": 7058
+        },
+        "lite": {
+          "located": 9,
+          "first": 7,
+          "rows": 60,
+          "tokens": 1503
+        },
+        "guided": {
+          "located": 9,
+          "first": 9,
+          "rows": 17,
+          "tokens": 729
+        },
+        "index": {
+          "located": 9,
+          "first": 9,
+          "rows": 17,
+          "tokens": 874
+        },
+        "batch4": {
+          "located": 9,
+          "first": 9,
+          "rows": 17,
+          "tokens": 683
+        },
+        "batch20": {
+          "located": 9,
+          "first": 9,
+          "rows": 17,
+          "tokens": 606
+        }
+      },
+      "microsoft/tsyringe": {
+        "lang": "ts",
+        "targets": 14,
+        "main": {
+          "located": 13,
+          "first": 10,
+          "rows": 55,
+          "tokens": 3719
+        },
+        "lite": {
+          "located": 14,
+          "first": 8,
+          "rows": 194,
+          "tokens": 4323
+        },
+        "guided": {
+          "located": 14,
+          "first": 8,
+          "rows": 194,
+          "tokens": 4323
+        },
+        "index": {
+          "located": 14,
+          "first": 11,
+          "rows": 43,
+          "tokens": 1948
+        },
+        "batch4": {
+          "located": 14,
+          "first": 11,
+          "rows": 43,
+          "tokens": 1664
+        },
+        "batch20": {
+          "located": 14,
+          "first": 11,
+          "rows": 43,
+          "tokens": 1529
+        }
+      },
+      "pytransitions/transitions": {
+        "lang": "py",
+        "targets": 36,
+        "main": {
+          "located": 36,
+          "first": 15,
+          "rows": 142,
+          "tokens": 10565
+        },
+        "lite": {
+          "located": 36,
+          "first": 7,
+          "rows": 435,
+          "tokens": 8543
+        },
+        "guided": {
+          "located": 36,
+          "first": 27,
+          "rows": 43,
+          "tokens": 2061
+        },
+        "index": {
+          "located": 36,
+          "first": 27,
+          "rows": 43,
+          "tokens": 2445
+        },
+        "batch4": {
+          "located": 36,
+          "first": 27,
+          "rows": 43,
+          "tokens": 1752
+        },
+        "batch20": {
+          "located": 36,
+          "first": 27,
+          "rows": 43,
+          "tokens": 1501
+        }
+      },
+      "pallets-eco/cachelib": {
+        "lang": "py",
+        "targets": 9,
+        "main": {
+          "located": 9,
+          "first": 6,
+          "rows": 13,
+          "tokens": 1073
+        },
+        "lite": {
+          "located": 9,
+          "first": 5,
+          "rows": 23,
+          "tokens": 814
+        },
+        "guided": {
+          "located": 9,
+          "first": 9,
+          "rows": 9,
+          "tokens": 576
+        },
+        "index": {
+          "located": 9,
+          "first": 9,
+          "rows": 9,
+          "tokens": 648
+        },
+        "batch4": {
+          "located": 9,
+          "first": 9,
+          "rows": 9,
+          "tokens": 424
+        },
+        "batch20": {
+          "located": 9,
+          "first": 9,
+          "rows": 9,
+          "tokens": 342
+        }
+      }
+    },
+    "main": {
+      "located": 131,
+      "first": 69,
+      "rows": 657,
+      "tokens": 44059,
+      "requestTokens": 2353,
+      "stdoutBytes": 227653,
+      "dbBytes": 15290368,
+      "setupTokens": 6456,
+      "totalTokens": 52931,
+      "setup": {
+        "calls": 9,
+        "totalMs": 13354.18,
+        "ms50": 1281.55,
+        "ms95": 2454.72,
+        "peakKiB50": 182812,
+        "peakKiB95": 326452
+      },
+      "reads": {
+        "calls": 117,
+        "totalMs": 25761.77,
+        "ms50": 214.11,
+        "ms95": 267,
+        "peakKiB50": 55536,
+        "peakKiB95": 56504
+      }
+    },
+    "lite": {
+      "located": 138,
+      "first": 58,
+      "rows": 1141,
+      "tokens": 25332,
+      "requestTokens": 7326,
+      "stdoutBytes": 79408,
+      "dbBytes": 0,
+      "setupTokens": 0,
+      "totalTokens": 32658,
+      "setup": null,
+      "reads": {
+        "calls": 118,
+        "totalMs": 7525.38,
+        "ms50": 60.89,
+        "ms95": 86.06,
+        "peakKiB50": 34128,
+        "peakKiB95": 34260
+      }
+    },
+    "guided": {
+      "located": 138,
+      "first": 99,
+      "rows": 412,
+      "tokens": 12811,
+      "requestTokens": 7238,
+      "stdoutBytes": 36328,
+      "dbBytes": 0,
+      "setupTokens": 0,
+      "totalTokens": 20049,
+      "setup": null,
+      "reads": {
+        "calls": 115,
+        "totalMs": 7463.06,
+        "ms50": 60.1,
+        "ms95": 100.48,
+        "peakKiB50": 34128,
+        "peakKiB95": 34384
+      }
+    },
+    "index": {
+      "located": 138,
+      "first": 102,
+      "rows": 242,
+      "tokens": 12175,
+      "requestTokens": 6226,
+      "stdoutBytes": 33085,
+      "dbBytes": 1011712,
+      "setupTokens": 542,
+      "totalTokens": 19042,
+      "setup": {
+        "calls": 9,
+        "totalMs": 1397.14,
+        "ms50": 151.31,
+        "ms95": 188.73,
+        "peakKiB50": 63320,
+        "peakKiB95": 72452
+      },
+      "reads": {
+        "calls": 113,
+        "totalMs": 7049.52,
+        "ms50": 59.55,
+        "ms95": 83.32,
+        "peakKiB50": 35156,
+        "peakKiB95": 35288
+      }
+    },
+    "batch4": {
+      "located": 138,
+      "first": 102,
+      "rows": 242,
+      "tokens": 9807,
+      "requestTokens": 2066,
+      "stdoutBytes": 31512,
+      "dbBytes": 1011712,
+      "setupTokens": 542,
+      "totalTokens": 12514,
+      "setup": {
+        "calls": 9,
+        "totalMs": 1397.14,
+        "ms50": 151.31,
+        "ms95": 188.73,
+        "peakKiB50": 63320,
+        "peakKiB95": 72452
+      },
+      "reads": {
+        "calls": 33,
+        "totalMs": 2011.52,
+        "ms50": 57.05,
+        "ms95": 80.8,
+        "peakKiB50": 35284,
+        "peakKiB95": 35540
+      }
+    },
+    "batch20": {
+      "located": 138,
+      "first": 102,
+      "rows": 242,
+      "tokens": 8940,
+      "requestTokens": 1029,
+      "stdoutBytes": 30040,
+      "dbBytes": 1011712,
+      "setupTokens": 542,
+      "totalTokens": 10610,
+      "setup": {
+        "calls": 9,
+        "totalMs": 1397.14,
+        "ms50": 151.31,
+        "ms95": 188.73,
+        "peakKiB50": 63320,
+        "peakKiB95": 72452
+      },
+      "reads": {
+        "calls": 12,
+        "totalMs": 738.85,
+        "ms50": 58.32,
+        "ms95": 79.31,
+        "peakKiB50": 35408,
+        "peakKiB95": 35672
+      }
+    }
+  },
+  "pinned": {
+    "revision": "b53cd6818e1bfa31037f27285a248bd89aa1dd06",
+    "files": 1145,
+    "symbols": 25936,
+    "matched": 223,
+    "owners": 168,
+    "dbBytes": 27058176,
+    "cold": {
+      "calls": 1,
+      "totalMs": 4500.09,
+      "ms50": 4500.09,
+      "ms95": 4500.09,
+      "peakKiB50": 116092,
+      "peakKiB95": 116092
+    },
+    "unchanged": {
+      "calls": 1,
+      "totalMs": 213.6,
+      "ms50": 213.6,
+      "ms95": 213.6,
+      "peakKiB50": 66728,
+      "peakKiB95": 66728
+    },
+    "batch4": {
+      "lite": {
+        "calls": 56,
+        "totalMs": 13117.27,
+        "ms50": 223.83,
+        "ms95": 325.4,
+        "peakKiB50": 64236,
+        "peakKiB95": 66160
+      },
+      "index": {
+        "calls": 56,
+        "totalMs": 3829.53,
+        "ms50": 63.11,
+        "ms95": 108.2,
+        "peakKiB50": 47832,
+        "peakKiB95": 47832
+      },
+      "includingColdMs": 8329.62
+    },
+    "batch20": {
+      "lite": {
+        "calls": 12,
+        "totalMs": 2564.88,
+        "ms50": 208.84,
+        "ms95": 239.07,
+        "peakKiB50": 64568,
+        "peakKiB95": 65160
+      },
+      "index": {
+        "calls": 12,
+        "totalMs": 734.18,
+        "ms50": 60.04,
+        "ms95": 69.11,
+        "peakKiB50": 47832,
+        "peakKiB95": 47832
+      },
+      "includingColdMs": 5234.27
+    }
+  },
+  "reduced": true,
+  "faster": true,
+  "batchWins": true
+}

@@ -1,0 +1,25 @@
+{
+  "symbols": {
+    "class_definition": ["class", "name"],
+    "function_definition": ["function", "name"],
+    "assignment": ["binding", "left"]
+  },
+  "wrappers": ["decorated_definition"],
+  "value": "right",
+  "functions": ["lambda"],
+  "anchors": {
+    "import_statement": "import",
+    "import_from_statement": "import",
+    "future_import_statement": "import",
+    "decorator": "decorator",
+    "call": "call",
+    "attribute": "member",
+    "subscript": "member",
+    "parameters": "parameters",
+    "argument_list": "arguments",
+    "if_statement": "branch",
+    "elif_clause": "branch",
+    "conditional_expression": "branch",
+    "case_clause": "branch"
+  }
+}

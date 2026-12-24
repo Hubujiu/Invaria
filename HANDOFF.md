@@ -2,6 +2,8 @@
 
 Invaria 0.8 将 L2 源码操作、L1 架构判定、L3 业务解释交给调用方 AI。CLI 负责提供核对问题、读取本地源码、比较版本和重放引用。**没有自动架构门禁。** 已将 npm 包版本设为 `0.8.0`，仍保留 `private: true`。
 
+源码分支还提供一项[可选的 TypeScript / Python 索引实验](docs/evaluation/index.md)。只在反复定位同一快照里的定义时考虑启用。实验命令通过单独入口运行，不会恢复 0.7 的门禁，也不随默认 CLI 打包。
+
 ## 已接入的项目
 
 1. 先查找对 `sync`、`check`、`pr`、`watch`、`bindings`、`effects`、旧版 MCP 工具名和 `.invaria/state.sqlite` 的依赖。需要继续执行旧版门禁时，将工具和工作流固定在[最后的 0.7 提交](https://github.com/Hubujiu/Invaria/tree/2c430d88ac551133351e3e3a5d8aab63e73bf16a)，保持既有审批条件。
