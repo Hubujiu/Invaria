@@ -57,14 +57,26 @@ if role != 'reader':
     read |= {'task show', 'inspect', 'find', 'anchors', 'files', 'directories', 'read', 'search', 'context'}
 if stage != 'blind':
     read |= {'claim show', 'claim list', 'coverage', 'queue', 'effects', 'graph', 'export', 'task history'}
+discovery = setup.get('discovery', False)
+if discovery:
+    read -= {'queue', 'coverage', 'status', 'task history'}
+    if role != 'reader':
+        read -= {'graph', 'effects', 'export'}
+    else:
+        read.discard('claim show')
+        if cmd == 'claim list':
+            require('--active' in raw, 'This reader sees active facts only')
 mutate = set()
 if role == 'author':
     mutate = {'task abstain', 'claim propose'}
+    if discovery:
+        mutate.add('task open')
 elif role == 'reviewer' and stage != 'blind':
     mutate = {'claim approve', 'claim reject', 'claim return'}
 require(cmd in read | mutate, 'Outside this role or phase')
-if role == 'author' and cmd in mutate:
-    require(len(raw) > 2 and raw[2] in {q['id'] for q in setup['assignment']['questions']},
+if role == 'author' and cmd in mutate and cmd != 'task open':
+    require(len(raw) > 2 and (raw[2].startswith('agent_') if discovery
+                              else raw[2] in {q['id'] for q in setup['assignment']['questions']}),
             'Only the assigned question keys may be changed')
 if role == 'reviewer' and cmd in mutate:
     require(len(raw) > 2 and raw[2] in setup['allowedClaims'], 'Only assigned proposals may be reviewed')

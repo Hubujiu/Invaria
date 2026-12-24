@@ -37,7 +37,7 @@ def documents(root, collect):
     return lambda case, rev, file: refs[case, rev, file]
 
 
-def wire(root, group, arm):
+def wire(root, group, arm, *, opened=None):
     """Link public signed submissions to the published answers and the two independent replays."""
     from audit import read_log, load, EXTRA
     from common import sha, encoded
@@ -68,7 +68,11 @@ def wire(root, group, arm):
         actions.append(sha(encoded(data)))
         receipt = data['receipt']
         action = receipt['signed']['action']
-        if action['kind'] == 'submit':
+        if action['kind'] == 'task-open':
+            q = action['question']
+            assert opened is not None and q['id'] == receipt['key'] and q['id'] not in opened
+            opened[q['id']] = (q, receipt['task'])
+        elif action['kind'] == 'submit':
             (key,) = receipt['ids']
             (item,) = action['batch']
             assert key not in issued and claims[key]['question'] == action['proposal']['id']
@@ -87,7 +91,8 @@ def wire(root, group, arm):
     assert issued == votes == claims.keys() and abstained == skipped.keys()
     assert view == final['active']['view']
     assert actions == replay['full']['events'] == replay['incremental']['events']
-    assert payloads == load(root / 'optimization/read-1/byte-replay.json')[arm]
+    if opened is None:
+        assert payloads == load(root / 'optimization/read-1/byte-replay.json')[arm]
     return len(payloads), len(actions)
 
 

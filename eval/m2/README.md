@@ -126,3 +126,34 @@ python3 eval/m2/regression.py "$REPORT" > "$REPORT/regression.json"
 - `payloads.py` 从完整签署历史取得相同视图上的全表和简表。只比较已审事实的输出。分词前必须确认所有字段与原始视图一致，尤其是条件、未知、坐标和上游依据。
 - `withdrawal.py --simulate` 在两个全新的本地副本中还原 lowdb 和 Saleor 库存记录。对每个已审项分别模拟撤销和争议，每次再从原始视图独立开始。检查旧视图拒绝、直接反例、路径、关联撤回、无关事实和强制重建。16 次模拟操作全部标为 `SIMULATION`，仅作机制对照，不计入参与者记录、判卷或时间。无参数时只检查存档。
 - `inventory.py` 按 M0 相同文件口径读取本仓库 Git 历史与锁定安装，依赖 `baselines/engineering.json` 和两份 `runtime-commit.txt`。交付后在完整 Git 检出中运行 `python3 eval/m2/inventory.py > "$REPORT/engineering/inventory.json"`。对打包安装运行 `eval/run/package.py` 生成 `quality/installed.json`。最后用 `python3 eval/m2/outcome.py "$REPORT"` 生成 37 项观察表及试点判定。`measured` 仅表示表中写明的范围已经测过。
+
+## 单独复测无预设问题的入口
+
+[补测合同](discovery.md)已在 `f225339` 固定。此项使用 `91622e1`。沿用已建好的主试验目录，另起临时签署身份、私有状态与输出目录。`discovery.py` 使用同一角色包装器，去掉策略、状态和语法候选队列读取。分析者新增 `task open` 权限，读者只看已审列表、已审投影和通用指引。只把包装器调用方式、角色、预算及通用命令语法交给相应新会话。
+
+```bash
+python3 eval/m2/discovery.py build
+python3 eval/m2/discovery.py start blind
+python3 eval/m2/discovery.py start leaf
+# 在两个独立会话封存后继续。下文每个 start 都须等该角色交卷。
+python3 eval/m2/discovery.py snapshot pending
+python3 eval/m2/discovery.py start review
+python3 eval/m2/discovery.py snapshot leaves
+python3 eval/m2/discovery.py start summary
+python3 eval/m2/discovery.py snapshot pending-summary
+python3 eval/m2/discovery.py start confirm
+python3 eval/m2/discovery.py snapshot discovery-final
+python3 eval/m2/discovery.py start read
+python3 eval/m2/discovery.py capture
+python3 eval/m2/discovery.py panel
+```
+
+让无上下文的评测者使用 `discovery/panel.json` 和 `inputs` 下该版本的 `Low.ts.txt` 独立判定。将其 `blind`、`facts`、`reader` 三个布尔值与公开理由保存在 `discovery/judgment.json`，再运行 `python3 eval/m2/discovery.py check > "$REPORT/discovery/result.json"`。如果某一步无法完成，保留已有档案并报告失败，不能通过替换问题或补签继续计为成功。
+
+复核已有档案时只执行下列命令。`RUN` 指向空的临时目录。最后一条重分词可选。
+
+```bash
+REPORT="$REPORT" python3 eval/m2/discovery.py check | cmp - "$REPORT/discovery/result.json"
+node eval/m2/traffic.mjs "$REPORT/discovery" --verify-only
+node eval/m2/traffic.mjs "$REPORT/discovery" | cmp - "$REPORT/discovery/traffic.json"
+```

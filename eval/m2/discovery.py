@@ -1,0 +1,221 @@
+"""One supplementary try with no pre-assigned semantic tasks. See discovery.md."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+QUESTION = '调用异步 Low.update 后，是否一定执行适配器写入，并且一定落盘？给出可以确认的最强结论、成立条件、逐跳位置与未知。'
+ARM = 'discovery'
+STAGES = dict(author=['leaf', 'summary'], reviewer=['blind', 'review', 'confirm'], reader=['read'])
+
+
+def build(parent):
+    import lab
+
+    folder = lab.RUN / ARM
+    folder.mkdir(mode=0o700, parents=True)
+    policy = lab.load(parent / 'observations/lowdb/policy.json')
+    people = {
+        ARM + '-' + name: lab.issue(folder, ARM + '-' + name, role)
+        for name, role in [('author', 'analyst'), ('reviewer', 'maintainer')]
+    }
+    policy.update(questions=[], principals=people)
+    lab.dump(folder / 'policy.json', policy)
+    lab.dump(lab.OUT / ARM / 'policy.json', policy)
+    repo = Path(os.environ['SAMPLES']) / 'lowdb'
+    lab.dump(
+        folder / 'session.json', dict(cli=str(lab.CLI), root=str(repo), db=str(folder / 'db'), step=-1)
+    )
+    lab.enter(ARM, 0)
+
+
+def seats():
+    import audit
+
+    answers, roles = {}, {}
+    for role, phases in STAGES.items():
+        data, roles[role] = audit.archive(ARM, role, phases, dict.fromkeys(phases, ['path']))
+        answers.update({k: v['path'] for k, v in data.items()})
+    return answers, roles
+
+
+def capture(root):
+    import lab
+    from replay import replay
+
+    seats()
+    with TemporaryDirectory() as work:
+        replay(ARM, Path(work))
+    result = subprocess.check_output(['node', lab.HERE / 'traffic.mjs', root])
+    (root / 'traffic.json').write_bytes(result)
+
+
+def check(root, temp, *, create_panel=False):
+    import audit
+    import lab
+    from check_evidence import documents, wire
+    from frozen.score import A, B, QUESTIONS
+
+    load = lab.load
+    subprocess.run(
+        ['node', lab.HERE / 'traffic.mjs', root, '--verify-only'], check=True, stdout=sys.stderr
+    )
+    # Recheck role budgets and phase times in a scratch directory.
+    audit.RUN, audit.REPORT = root / 'seats', temp
+    answers, roles = seats()
+    phases, views = {}, {}
+    for role, stages in STAGES.items():
+        seat = audit.RUN / (ARM + '-' + role)
+        for stage in stages:
+            obj = phases[stage] = load(seat / (stage + '.json'))
+            assert obj['assignment']['overview'] == QUESTION
+            assert obj['assignment']['questions'] == [{'id': 'path', 'question': QUESTION}]
+        for r in audit.read_log(seat):
+            args = r['args']
+            assert args[0] not in ('queue', 'coverage', 'status')
+            if not r['exit'] and args[0] != 'guide':
+                views[r['stage']] = json.loads(r['stdout'])['view']
+            if role == 'reader':
+                assert args[0] in ('guide', 'effects', 'graph', 'export') or (
+                    args[:2] == ['claim', 'list'] and '--active' in args
+                )
+            else:
+                assert r['args'][0] not in ('effects', 'graph', 'export')
+    order = ['review', 'summary', 'confirm', 'read']
+    assert max(phases[k]['end'] for k in ['blind', 'leaf']) <= phases['review']['start']
+    assert all(phases[a]['end'] <= phases[b]['start'] for a, b in zip(order, order[1:]))
+    folder = root / 'observations' / ARM
+    policy = load(folder / 'policy.json')
+    original = load(root.parent / 'observations/lowdb/policy.json')
+    assert not policy['questions'] and policy['principals'] != original['principals']
+    assert policy == dict(original, questions=[], principals=policy['principals'])
+    src = documents(root.parent, False)
+    rev = lab.GROUPS['lowdb']['rev']
+    opened = {}
+    n, signatures = wire(root, ARM, ARM, opened=opened)
+    (pair,) = load(folder / 'replay.json')
+    assert pair['incremental'] == pair['full'] and pair['rev'] == rev and pair['noopParsed'] == 0
+    assert sum(role['calls'] for role in roles.values()) == n
+    traffic = load(root / 'traffic.json')
+    totals = {
+        key: sum(v[key] for v in traffic.values())
+        for key in ('calls', 'signatures', 'errors', 'argumentTokens', 'outputTokens')
+    }
+    assert (totals['calls'], totals['signatures']) == (n, signatures)
+    expected = {
+        '0-initial': ('UNKNOWN', 0),
+        'pending': ('UNKNOWN', 0),
+        'leaves': ('FALSE', 2),
+        'pending-summary': ('FALSE', 2),
+        ARM + '-final': ('FALSE', 3),
+    }
+    states = {}
+    for name, stage in zip(expected, ['blind', 'leaf', 'review', 'summary', 'confirm'], strict=True):
+        snapshot = load(folder / (name + '.json'))
+        report = snapshot['check']
+        assert report['revision'] == rev and report['view'] == views[stage]
+        assert views[stage] == snapshot['active']['view'] == snapshot['coverage']['view']
+        assert snapshot['trace'][3]['exit'] == {'FALSE': 1, 'UNKNOWN': 3, 'TRUE': 0}[report['truth']]
+        assert snapshot['coverage']['semantics']['completion'] == 'open'
+        states[name] = (report['truth'], len(snapshot['active']['items']))
+    final = snapshot
+    assert views['read'] == views['confirm']
+    assigned = final['coverage']['semantics']['obligations']['assigned']
+    assert not assigned['policy']['known'] and assigned['agent']['known'] == len(opened)
+    facts = final['claimList']['items']
+    entries = []
+    fields = ('id', 'predicate', 'from', 'to', 'condition', 'reason', 'unknowns', 'requires')
+    for f in facts:
+        q, task = opened[f['question']]
+        assert f['task'] == task and all(f[k] == q[k] for k in ('predicate', 'from', 'to', 'context'))
+        assert f['evidenceStatus'] == 'valid' and f['origin'] == 'agent'
+        assert 'untrusted-scope' in f['gaps'] and f['coverage'] != 'closed'
+        excerpts = [audit.verify_quote('lowdb', rev, e, src) for e in f['evidence']]
+        entries.append(
+            {
+                **{k: f[k] for k in fields},
+                'line': f['evidence'][0]['span'][0],
+                'excerpts': excerpts,
+            }
+        )
+    keys = ['lowdb.update', 'lowdb.write', 'lowdb.effect']
+    labels = {key: dict(question=QUESTIONS[key], a=A[key], b=B[key]) for key in keys}
+    panel = dict(question=QUESTION, answers=answers, facts=entries, references=labels)
+    from common import dump
+
+    if create_panel:
+        assert not (root / 'panel.json').exists()
+        dump(root / 'panel.json', panel)
+    assert load(root / 'panel.json') == panel
+    result = dict(
+        roles=roles, totals=totals, states=states, evidence=sum(len(f['evidence']) for f in facts)
+    )
+    rows = {f['predicate']: f for f in facts}
+    direct = [rows.get('call'), rows.get('write')]
+    summary = rows.get('summary')
+    ready = bool(summary and all(direct) and len(facts) == 3 and all(f['active'] for f in facts))
+    exact = []
+    if ready:
+        for key, fact in zip(keys, [*direct, summary]):
+            line = fact['evidence'][0]['span'][0]
+            exact.append(
+                all(fact[k] == QUESTIONS[key][k] for k in ('from', 'to', 'predicate'))
+                and line in A[key]['lines']
+                and line in B[key]['lines']
+            )
+        path = [f['id'] for f in direct]
+        exact.extend(
+            [
+                summary['requires'] == path,
+                summary['effect'] == 'write',
+                len({f['context'] for f in facts}) == 1,
+                all(f['id'] in answers['read'] for f in facts),
+                [w['claim'] for w in final['check']['rules'][0]['witnesses']] == path[1:],
+            ]
+        )
+        for name, truth in [('pending-summary', 'UNKNOWN'), (ARM + '-final', 'TRUE')]:
+            (projection,) = load(folder / (name + '.json'))['summaries']
+            exact.append(projection['export']['graph']['pathTruth'] == truth)
+            exact.append(
+                [v['id'] for v in projection['effects']['items']]
+                == ([] if truth == 'UNKNOWN' else [summary['id']])
+            )
+    result['structural'] = (
+        ready and all(exact) and states == expected and all(v['timely'] for v in roles.values())
+    )
+    if (root / 'judgment.json').exists():
+        vote = load(root / 'judgment.json')
+        result['pass'] = result['structural'] and all(
+            vote[k] is True for k in ['blind', 'facts', 'reader']
+        )
+    print(json.dumps(result, indent=2, ensure_ascii=False, sort_keys=True))
+
+
+if __name__ == '__main__':
+    action, *args = sys.argv[1:]
+    parent = Path(os.environ['REPORT']).resolve()
+    root = parent / ARM
+    os.environ['REPORT'] = str(root)
+    import lab
+
+    lab.GROUPS[ARM] = dict(
+        lab.GROUPS['lowdb'], question=QUESTION, questions=[dict(id='path', question=QUESTION)]
+    )
+    if action == 'build':
+        build(parent)
+    elif action == 'start':
+        lab.start(ARM, args[0], discovery=True)
+    elif action == 'snapshot':
+        lab.snapshot(ARM, args[0])
+    elif action == 'capture':
+        capture(root)
+    elif action in ('panel', 'check'):
+        # Restore the frozen group list before walking the original source manifest.
+        lab.GROUPS.pop(ARM)
+        with TemporaryDirectory() as scratch:
+            check(root, Path(scratch), create_panel=action == 'panel')
+    else:
+        raise ValueError(action)

@@ -62,11 +62,20 @@ for (const seat of readdirSync(join(dir,'seats')).sort()) {
     assert.equal(action.view,view)
     assert.notEqual(output.view,view)
     assert.equal(action.request,seat+'-'+record.n)
-    const kind=cmd==='claim propose'?'submit':cmd==='task abstain'?'task-abstain':args[1]
+    const kind=cmd==='claim propose'?'submit':args[0]==='task'?'task-'+args[1]:args[1]
     assert.equal(action.kind,kind)
-    assert.equal(kind==='submit' ? action.proposal.id:action.id,args[2])
-    assert.equal(identity,['submit','task-abstain'].includes(kind)?'analyst':'maintainer')
-    assert.equal(action.reason ?? action.proposal.reason,args[args.indexOf('--reason')+1])
+    assert.equal(identity,['submit','task-abstain','task-open'].includes(kind)?'analyst':'maintainer')
+    if (kind==='task-open') {
+      assert.match(action.question.id,/^agent_/)
+      assert.equal(action.question.id,output.receipt.key)
+      for (const key of ['question','from','to','context','predicate','effect']) {
+        const pos=args.indexOf('--'+key)
+        assert.equal(action.question[key],pos<0 ? undefined:args[pos+1])
+      }
+    } else {
+      assert.equal(kind==='submit' ? action.proposal.id:action.id,args[2])
+      assert.equal(action.reason ?? action.proposal.reason,args[args.indexOf('--reason')+1])
+    }
     total.signatures++
   }
   total.ms=Math.round(total.ms)

@@ -161,7 +161,7 @@ def snapshot(arm, name):
     print(arm, name, result['check']['truth'], 'active', len(result['active']['items']), flush=True)
 
 
-def start(arm, phase):
+def start(arm, phase, *, discovery=False):
     case = base(arm)
     folder = RUN / case
     role = PHASES[phase]
@@ -179,7 +179,7 @@ def start(arm, phase):
     if arm in EXTRA:
         questions = [q for q in questions if q['id'] == EXTRA[arm][1]]
     if phase == 'read':
-        previous['read'] = 'confirm' if any(q['predicate'] == 'summary' for q in questions) else 'review'
+        previous['read'] = 'confirm' if discovery or any(q['predicate'] == 'summary' for q in questions) else 'review'
     for dependency in (['blind'] if phase == 'review' else []) + [previous.get(phase)]:
         if dependency:
             assert (RUN / (arm + '-' + PHASES[dependency]) / (dependency + '.json')).is_file()
@@ -187,7 +187,7 @@ def start(arm, phase):
         assert (RUN / (arm + '-reviewer') / 'blind.json').is_file() or (
             RUN / (arm + '-reviewer') / 'seat.json'
         ).is_file()
-    if phase in ('leaf', 'review', 'summary', 'confirm'):
+    if not discovery and phase in ('leaf', 'review', 'summary', 'confirm'):
         questions = [
             q for q in questions if (phase in ('summary', 'confirm')) == (q['predicate'] == 'summary')
         ]
@@ -215,7 +215,7 @@ def start(arm, phase):
             for f in rows
             if f['review'] == 'proposed'
             and f['applicability'] == 'current'
-            and f['question'] in {q['id'] for q in questions}
+            and (f['origin'] == 'agent' if discovery else f['question'] in {q['id'] for q in questions})
         ]
     shutil.copyfile(HERE / 'tool.py', seat / 'tool.py')
     prompt = dict(
@@ -228,6 +228,7 @@ def start(arm, phase):
         settings,
         dict(
             stage=phase,
+            discovery=discovery,
             assignment=prompt,
             role=role,
             since=n,
