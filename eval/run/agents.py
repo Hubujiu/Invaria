@@ -102,7 +102,7 @@ def score(out):
             assert len(traffic) <= 32
         info = dict(
             session=name,
-            elapsed=sum(elapsed(x) for x in steps),
+            elapsed=round(sum(elapsed(x) for x in steps), 3),
             calls=len(traffic),
             toolWindowSeconds=round(traffic[-1]['end'] - traffic[0]['start'], 3),
             cliMs=round(sum(x['end'] - x['start'] for x in traffic) * 1000, 2),

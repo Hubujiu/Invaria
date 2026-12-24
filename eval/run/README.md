@@ -74,10 +74,13 @@ python3 eval/run/participants.py case market
 
 ```bash
 python3 eval/run/agents.py "$REPORT/raw/agents" --collect
+python3 eval/run/common_queries.py "$REPORT/raw"
 ```
 
 `--collect` 只复制允许公开的证据文件，不复制用户状态、角色设置或私钥。已有结果时去掉 `--collect` 可重新验签及计量。工具文本按 o200k_base 对 stdout、stderr、JSON 参数与 stdin 分开编码，不能代替模型输入、输出、缓存、计费或人时。`--finish` 是评测记录动作，真实 CLI 的错误返回计入预算。角色隔离限于同一台机器、同一模型服务上的新会话与本地签署身份。没有跨模型或真人独立性保证。单题重复不能用于宣称成本或语义质量优胜。
 
+
+另用 `common_queries.py` 诊断 C 与 E 的输出差异。对两组公开命令原样交叉回放，仅允许 find、read、context 与 search 的只读参数。要求原组响应与记录逐字相符。按命令对应的坐标、引用、文本或匹配项和分页核对，另列接口不同、范围或位置不同、任一侧报错的请求。只对交付内容一致的子集统计完整返回量。该项是在首轮结果后增加的描述性分析，不决定语义或成本是否通过。
 
 ## 补充回归与交付验证
 

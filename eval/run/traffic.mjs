@@ -13,11 +13,19 @@ const read=(...args)=>readFileSync(join(base,...args),'utf8')
 const tally={}
 for (const seat of process.argv.slice(3)) {
   const rows=read(seat,'traffic.jsonl').trim().split('\n').map(r=>JSON.parse(r))
-  const results={outputTokens:0,argumentTokens:0,signatures:0}
+  const results={outputTokens:0,argumentTokens:0,signatures:0,byCommand:Object.create(null)}
   const len=s=>encode(s).length
   for (const r of rows) {
-    results.outputTokens+=len(r.stdout)+len(r.stderr)
-    results.argumentTokens+=len(JSON.stringify(r.args))+len(r.input)
+    const command = r.args[0]==='claim' ? r.args.slice(0,2).join(' ') : r.args[0]
+    const usage = results.byCommand[command] ??= {calls:0,errors:0,outputTokens:0,argumentTokens:0}
+    const output = len(r.stdout)+len(r.stderr)
+    const input = len(JSON.stringify(r.args))+len(r.input)
+    usage.calls++
+    usage.errors+=Number(r.exit!==0)
+    usage.outputTokens+=output
+    usage.argumentTokens+=input
+    results.outputTokens+=output
+    results.argumentTokens+=input
     if (r.exit || r.args[0]!=='claim' || !['submit','approve','reject'].includes(r.args[1])) continue
     const {receipt}=JSON.parse(r.stdout)
     const {actor,action,signature}=receipt.signed
