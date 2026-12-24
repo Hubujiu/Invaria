@@ -1,60 +1,57 @@
 # Invaria
 
-让 AI 带着源码证据回答问题。Invaria 是一个本地只读 CLI，提供分层指引、文本检索、批量取证、版本对比和引用校验。**调用方 AI 负责 L2 源码操作、L1 架构边界与 L3 业务路径的判断。**
+**全仓架构分析与治理 CLI** · `0.9.0-m1.1` 试点
 
-需要 Node.js 24.8 或更新版本，读取历史提交时还需 Git。零 npm 依赖，无需初始化项目、启动服务或配置模型密钥。CLI 不执行目标代码，不上传源码，不创建 `.invaria`。
+Invaria 把源码、架构约束和经独立复核的实现事实放在同一份本地索引里。外部 Agent 解释代码，CLI 验证证据、跟踪版本、执行规则，并从已保存的事实生成可复查的图和报告。换一个会话可以沿用仍然有效的结论。
 
-[命令与报告格式](docs/usage.md) · [给 AI 的操作说明](skills/invaria/SKILL.md) · [实测与边界](docs/evaluation/README.md) · [从 0.7 迁移](HANDOFF.md)
+[操作手册与完整演示](docs/usage.md) · [给 Agent 的说明](skills/invaria/SKILL.md) · [版本交接](HANDOFF.md) · [冻结基准](eval/m1/README.md) · [复现实验](eval/run/README.md)
 
-## 两分钟试用
+## 在本机跑一次检查
 
-从本仓库根目录运行。这几条命令都可以断网执行。
+在工具源码仓库根目录执行。需要 Node.js 24.8+，Git 仓库还需本地 Git。先安装两项锁定的解析依赖，之后可离线运行。
 
-```sh
-node src/cli.mjs guide L2 --pretty
-node src/cli.mjs files --root examples/market --src src,invaria.json
-node src/cli.mjs search '同一订单重试' --root examples/market --src src,invaria.json --context 2
-node src/cli.mjs context --root examples/market --src src,invaria.json \
-  src/inventory/index.ts:5-12 src/inventory/receipts.ts:4-12 src/inventory/balance.ts:7-12
-npm run demo
+```bash
+npm ci --ignore-scripts --no-audit --no-fund
+state=$(mktemp -d)
+market_cli() {
+  node src/cli.mjs "$@" --root examples/market --state "$state"
+}
+market_cli sync --policy examples/market.policy.json
+market_cli coverage
+market_cli find reserve hold
+market_cli graph --from src/orders/checkout.ts --to src/ledger/index.ts
+market_cli export --format md
+market_cli check
 ```
 
-`npm run demo` 展开一份[已写好的 AI 报告](examples/market.review.json)及其原文，不会启动模型。示例回答了“同一订单重试还会扣库存吗”。`reserve` 在命中同一请求的凭证时提前返回。只要第一次的凭证仍在该进程内，相同请求顺序重试就不会再次进入扣减库存的 `hold`。跨进程、崩溃恢复和支付幂等性仍需另查。
+这里最后一条命令**预期退出 3**。订单模块没有直接导入台账，`ordersNoLedger` 为 `TRUE`。图中能看到间接依赖。`onlyInventoryWrites` 仍为 `UNKNOWN`，因为还有可能写入的实现没有分析。执行 [完整演示](docs/usage.md#完整演示) 可以看到违规写入从待审到生效、再因代码修改而撤回的过程。
 
-源码仓库另有[三种语言中的读写方向](examples/operands.review.json)和 [Saleor 缺货时是否写回库存](test/saleor/decrease.review.json)两份报告。后者区分了两个同名方法，也说明了仅凭源码切片无法确认的权限与事务结果。
+## 如何协作
 
-```sh
-node src/cli.mjs verify --root examples/operands --input - --show --pretty < examples/operands.review.json
-node src/cli.mjs verify --root test/saleor --input - < test/saleor/decrease.review.json
-```
+| 工作 | 接口 | 能确认什么 |
+|---|---|---|
+| 建立与更新全仓索引 | `sync`、`status`、`coverage`、`changes` | 代码版本、目录、文件去向、解析缺口、依赖及变更键 |
+| L1 执行架构约束 | `check` | 可信策略下的禁止导入和资源所有者写入规则。违规与未决分别列出 |
+| L2 找到实现并核对条件 | `queue`、`task`、`find`、`inspect`、`anchors`、`context` | 直接写入待查点、精确声明与证据。Agent 负责理解语义 |
+| L2 管理可信事实 | `claim submit/list/show/approve/reject/revoke` | 提议、独立签名复核、证据状态、失效原因和历史 |
+| L3 复用已确认的知识 | `graph`、`export` | 导入、重导出和已审有条件写入的路径、违规报告、Markdown 与 Mermaid |
 
-## 交给 AI 使用
+只有 `check` 可以用作试点门禁。退出 `0` 表示可证明通过，`1` 表示存在违规，`2` 表示执行失败，`3` 表示证据不足。`verify` 只复核引文。`sync` 成功、没有任务、没有图边都不能证明合规。
 
-在工具仓库执行 `npm link --offline --ignore-scripts` 可将命令放到本机 PATH。也可以直接使用绝对路径 `node /path/to/Invaria/src/cli.mjs`。将以下任务交给有本地命令执行能力的 AI，把路径和问题替换为自己的。
+## 试点范围
 
-> 请用 Invaria 分析 /path/to/project 中的订单重试。先读 `invaria guide`，在 src 和 invaria.json 中查找入口、所有者和实际库存写入。用同一快照分批取证。解释哪些条件下会再次扣减，并给出具体文件和行号。将判断与未知项写成 JSON，运行 `invaria verify --input - --show`，再用简洁的文字回答。不要运行目标项目。
+- CLI 默认索引整个工作树或指定本地提交，包括没有 `src` 的项目。持久化状态在仓库外。JS、MJS、TS、JSX、TSX 与 Python 有结构解析支持。其他文件按类型列出缺口，语法覆盖与语义完成度分开统计。
+- M1 的语义事实限于有证据链的直接写入请求。图中的静态依赖不能证明运行时调用或最终落盘。完整 DI、路由、ORM、数据流、影响闭包、多变体和历史生产门禁尚未迁移。
+- 工具没有内置模型、后台 Agent 或网络分析服务。目标代码不执行。索引含可读取的原文和审核记录，请按源码敏感级别保管，外部模型和审阅权限由操作者管理。
+- `--src` 保留 Core 的选区读取。`diff` 和 [stdio MCP](integrations/mcp/server.mjs) 沿用只读选区接口。生产依赖旧门禁的项目继续固定原版本，试点单独建库。
 
-| 命令 | 能拿到什么 |
-| --- | --- |
-| `guide [L1\|L2\|L3]` | AI 各层要回答的问题、取证步骤、报告示例 |
-| `files` | 选定范围、快照摘要、文件清单和字节数 |
-| `search QUERY` | 字面量命中的文件、行列与可选上下文 |
-| `read FILE [LINE]` | 源码及可复用的引用，支持按列读取长行 |
-| `context FILE:3-8 OTHER:15` | 指定顺序的多段源码，最多 240 行、32 KiB |
-| `diff BASE [--ref HEAD]` | 新增、删除和修改的文件，两侧各自的快照和行段 |
-| `verify --input - [--show]` | 检查报告结构、快照和引用位置，按需还原原文 |
+## 验证
 
-`--root` 指向目标仓库，`--src` 默认选取 `src`，可显式列出多个文件或目录。`--describe` 返回工具契约。CLI 默认输出紧凑 JSON。可选的 [stdio MCP 适配器](integrations/mcp/server.mjs) 复用这七个方法，读取范围由启动者固定。
-
-## 升级和验证
-
-**0.8 是一次不兼容升级。** 旧版的语言插件、规则引擎、自动门禁、模型提供方、SQLite 状态库与离线地图已退出当前版本。旧命令 `check` 不会被映射为 `verify`。新命令返回 `semantics: "unchecked"`，引用存在不代表判断正确。需要继续使用旧门禁的项目可固定到 [0.7 交接提交](https://github.com/Hubujiu/Invaria/tree/2c430d88ac551133351e3e3a5d8aab63e73bf16a)。
-
-```sh
-npm ci --offline --ignore-scripts
+```bash
 npm run verify:all
+npm run test:coverage
+(cd eval/m1 && sha256sum --check --quiet SHA256SUMS)
+python3 eval/m1/score.py --controls
 ```
 
-`verify:all` 执行当前接口测试、示例回放、冻结判断比对与本地基准。历史 215 项自动分析验收保留为[原始记录](docs/gate/evidence/eval-v3.json)。
-
-运行代码从 37,575 行降至 675 行，包含了退出旧功能带来的缩减。同一台机器取回相同 5 段源码，从 5 次调用降至 1 次，16 轮中位耗时从 1,270.8 ms 降至 71.9 ms。详见[测量方法、43 个仓库的 AI 回放与已知误判](docs/evaluation/README.md)。
+这些命令检查本地接口、引用回放和评分器控制项。跨仓、连续提交、独立 Agent 与实际资源测量按 [M0/M1 评测流程](eval/run/README.md) 单独运行。历史数据分列于 [main](docs/gate/README.md)、[Core](docs/evaluation/README.md) 与 [Phase 1](docs/evaluation/index.md)。
