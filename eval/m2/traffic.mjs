@@ -16,6 +16,15 @@ if (!verifyOnly) {
   const {encode}=req('gpt-tokenizer/encoding/o200k_base')
   tokens=s=>encode(s).length
 }
+function verifyAction(policy,signed) {
+  const {actor,action,signature} = signed
+  const {publicKey,role} = policy.principals[actor]
+  const key=createPublicKey({key:Buffer.from(publicKey,'base64'),format:'der',type:'spki'})
+  assert.equal(key.asymmetricKeyType,'ed25519')
+  assert(verify(null,Buffer.from(JSON.stringify(action)),key,Buffer.from(signature,'base64')))
+  return role
+}
+
 const result = {}
 for (const seat of readdirSync(join(dir,'seats')).sort()) {
   const [arm,role] = seat.split('-')
@@ -47,15 +56,12 @@ for (const seat of readdirSync(join(dir,'seats')).sort()) {
       assert.equal(output.view,view)
       continue
     }
-    const {actor,action,signature}=output.receipt.signed
-    const {publicKey,role:identity}=policy.principals[actor]
-    const key=createPublicKey({key:Buffer.from(publicKey,'base64'),format:'der',type:'spki'})
+    const {actor,action}=output.receipt.signed
+    const identity=verifyAction(policy,output.receipt.signed)
     assert.equal(actor,seat)
     assert.equal(action.view,view)
     assert.notEqual(output.view,view)
     assert.equal(action.request,seat+'-'+record.n)
-    assert.equal(key.asymmetricKeyType,'ed25519')
-    assert(verify(null,Buffer.from(JSON.stringify(action)),key,Buffer.from(signature,'base64')))
     const kind=cmd==='claim propose'?'submit':cmd==='task abstain'?'task-abstain':args[1]
     assert.equal(action.kind,kind)
     assert.equal(kind==='submit' ? action.proposal.id:action.id,args[2])
@@ -64,6 +70,27 @@ for (const seat of readdirSync(join(dir,'seats')).sort()) {
     total.signatures++
   }
   total.ms=Math.round(total.ms)
+}
+if (process.argv.includes('--supplement')) {
+  let simulated = 0
+  for (const group of ['lowdb','stock']) {
+    const policy = json('observations',group,'policy.json')
+    const original = json('observations',group,group+'-final.json').active
+    for (const [label,record] of Object.entries(json('supplement',group+'.json'))) {
+      const {signed} = record.change.receipt
+      const {action} = signed
+      assert.equal(verifyAction(policy,signed),'maintainer')
+      assert.equal(signed.actor,group+'-reviewer')
+      assert.equal(action.reason,'SIMULATION in an isolated copy')
+      assert.equal(action.request,'sim-'+label)
+      assert.equal(action.view,original.view)
+      assert(['revoke','dispute'].includes(action.kind))
+      assert.equal(original.items.find(f=>f.id===action.id).question+'-'+action.kind,label)
+      simulated++
+    }
+  }
+  assert.equal(simulated,16)
+  console.error('Verified 16 separate simulated decisions.')
 }
 if (verifyOnly) {
   const saved=json('traffic.json')

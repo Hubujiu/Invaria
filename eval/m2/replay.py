@@ -1,12 +1,12 @@
 """Rebuild real answers in fresh states, once incrementally and once with --full."""
 
+from argparse import ArgumentParser
 import json
 from contextlib import closing
 from pathlib import Path
-import sys
 from tempfile import TemporaryDirectory
 from lab import RUN, OUT, HIST, GROUPS, EXTRA, base, client, load
-from common import dump, encoded, sha, tree_digest
+from common import CLI, dump, encoded, sha, tree_digest
 
 
 def mutations(arm):
@@ -74,8 +74,11 @@ def compare(cli, case, view, label):
     return sha(encoded(hashes))
 
 
-def replay(case, root):
+def replay(case, root, compare_to=None):
     session = load(RUN / case / 'session.json')
+    if compare_to is not None:
+        # Keep archived CLI, original answers, and all issued identities untouched.
+        session['cli'] = str(CLI)
     clients = [client(dict(session, db=str(root / kind))) for kind in ('incremental', 'full')]
     observations = []
     schedule = HIST if GROUPS[case]['repo'] == 'saleor/saleor' else [GROUPS[case]['rev']]
@@ -112,10 +115,23 @@ def replay(case, root):
         assert pair[0] == pair[1], (i, pair)
         observations.append(dict(index=i, rev=revision, incremental=pair[0], full=pair[1], noopParsed=0))
         print(case, i, 'same', len(pair[0]['events']), flush=True)
-    dump(OUT / case / 'replay.json', observations)
+    reference = OUT / case / 'replay.json'
+    if compare_to is None:
+        dump(reference, observations)
+    else:
+        assert observations == load(reference), case
+        dump(compare_to / case / 'replay.json', observations)
 
 
 if __name__ == '__main__':
-    for name in sys.argv[1:] or GROUPS:
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('--compare', type=Path, help='Use CANDIDATE and store identical replays separately')
+    parser.add_argument('cases', nargs='*')
+    args = parser.parse_args()
+    if args.compare and args.compare.resolve() == OUT.resolve():
+        parser.error('use a separate destination')
+    for name in args.cases or GROUPS:
+        if name not in GROUPS:
+            parser.error('unexpected case')
         with TemporaryDirectory() as tmp:
-            replay(name, Path(tmp))
+            replay(name, Path(tmp), args.compare)

@@ -27,7 +27,7 @@ def source(group, rev, path):
     return git(root, 'show', rev + ':' + path)
 
 
-def reference_text():
+def reference_text(read_source=source):
     text = []
     for case, g in GROUPS.items():
         text.append('\n# ' + case + ' ' + g['repo'] + ' ' + g['rev'] + '\n' + g['question'])
@@ -35,7 +35,7 @@ def reference_text():
             text.append(' '.join([case + '.' + q['id'], q['predicate'], q['from'], q['to'], q['question']]))
         for block in g['excerpts']:
             text.append(block['file'])
-            original = source(case, g['rev'], block['file'])
+            original = read_source(case, g['rev'], block['file'])
             assert sha(original) == block['sha256']
             lines = original.decode().splitlines()
             for lo, hi in block['ranges']:
@@ -43,9 +43,9 @@ def reference_text():
     return '\n'.join(text) + '\n'
 
 
-def verify_quote(case, rev, quote):
+def verify_quote(case, rev, quote, read_source=source):
     p = quote['file']
-    raw = source(case, rev, p)
+    raw = read_source(case, rev, p)
     assert sha(raw) == quote['sha']
     text = raw.decode()
     starts = [0] + [
@@ -97,7 +97,7 @@ def archive(arm, name, stages, assignments):
     )
 
 
-def collect(arm):
+def collect(arm, read_source=source):
     case = base(arm)
     group = GROUPS[case]
     keys = {r['id']: r for r in group['questions'] if arm not in EXTRA or r['id'] == EXTRA[arm][1]}
@@ -131,7 +131,7 @@ def collect(arm):
     view, rev = (final['active'][i] for i in ('view', 'revision'))
     assert rev == (HIST[1] if arm in EXTRA else group['rev'])
     for block in group['excerpts']:
-        assert sha(source(case, rev, block['file'])) == block['sha256']
+        assert sha(read_source(case, rev, block['file'])) == block['sha256']
     if reader:
         assert all(r['view'] == view for r in read_log(paths['reader']))
     rows = [r for r in final['claimList']['items'] if r['author'] == arm + '-author']
@@ -160,7 +160,7 @@ def collect(arm):
             if active:
                 assert proof['reviewer'] == arm + '-reviewer' and proof['review'] == 'confirmed'
             quotes = proof['evidence']
-            raw = [verify_quote(case, rev, e) for e in quotes]
+            raw = [verify_quote(case, rev, e, read_source) for e in quotes]
             assert len(q.get('via', [])) == sum(e['role'] == 'support' for e in quotes)
             assert quotes[-1]['role'] == 'target' and quotes[-1]['file'] == q['to'].split('#')[0]
             subject = next(e for e in quotes if e['role'] == 'subject')

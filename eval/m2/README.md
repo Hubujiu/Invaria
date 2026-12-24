@@ -18,12 +18,18 @@ node --test test/m2.test.mjs
 
 ```bash
 (cd "$REPORT" && sha256sum --check --quiet SHA256SUMS)
-node eval/m2/traffic.mjs "$REPORT" --verify-only
+python3 eval/m2/check_evidence.py "$REPORT"
+node eval/m2/traffic.mjs "$REPORT" --verify-only --supplement
+REPORT="$REPORT" python3 eval/m2/withdrawal.py
+node eval/m2/payloads.mjs "$REPORT/optimization/payloads" --verify-only
 python3 eval/m2/score_run.py "$REPORT" | cmp - "$REPORT/results.json"
 python3 eval/m2/regression.py "$REPORT" | cmp - "$REPORT/regression.json"
 # 已安装 gpt-tokenizer 3.4.0 时可重新统计
 node eval/m2/traffic.mjs "$REPORT" | cmp - "$REPORT/traffic.json"
+node eval/m2/payloads.mjs "$REPORT/optimization/payloads" | cmp - "$REPORT/optimization/payload-summary.json"
 ```
+
+`check_evidence.py` 不访问仓库或模型。它用 `inputs` 内冻结文件的原始字节，重建题面、逐条引用、时间和独立角色记录。验签后依次核对提案字段、审批与弃权、当前事实、每次返回的原始摘要、全量和增量两路重放。原文以 `.txt` 后缀保存，带有各个上游版本的许可证。`--verify-only` 不重新分词。
 
 ## 重做一次独立实验
 
@@ -95,3 +101,28 @@ python3 eval/m2/regression.py "$REPORT" > "$REPORT/regression.json"
 ```
 
 单独的[条件读取试验](performance.md)以 `CANDIDATE` 为功能基线，在原始隔离目录中使用 `python3 eval/m2/perf.py OUTPUT NEW_CLI`。仅重算时改用 `python3 eval/m2/perf.py OUTPUT --score`。评测包不含密钥、数据库或调度席位的私有配置。
+
+### 优化后的独立复测
+
+原始题面、答卷和签署来自 `8689e3d`。读优化的运行提交为 `91622e1846824a808a23585a53ec2fdd4c69a6b2`。先归档前者的 `regression`、`quality` 和不含 R3 的回归汇总至 `foundation`。后者从新的 Git 归档和锁定安装重新做完整回归。两个候选的文件指纹各自在其 `quality/runtime.sha256`。以下命令仅供握有本轮本地试验输入的评测员使用。各次测量均单独串行运行，避免其他密集作业。
+
+```bash
+# OLDCLI 为原始参与者使用的程序，NEWCLI 为待测程序
+CANDIDATE="$OLDCLI" python3 eval/m2/perf.py "$REPORT/optimization/read-1" "$NEWCLI"
+export CANDIDATE="$NEWCLI"
+python3 eval/m2/replay.py --compare "$REPORT/optimization/replay"
+python3 eval/m2/payloads.py "$REPORT/optimization/payloads"
+node eval/m2/payloads.mjs "$REPORT/optimization/payloads" > "$REPORT/optimization/payload-summary.json"
+# 追加的单组复核预先固定在 b15feab，需先保存简表
+CANDIDATE="$OLDCLI" python3 eval/m2/stratum.py "$REPORT/optimization/tsyringe" "$NEWCLI"
+python3 eval/m2/check_evidence.py "$REPORT" --capture
+python3 eval/m2/withdrawal.py --simulate
+# 在独占的时间窗测历史 R3，再校验其余回归
+python3 eval/run/saleor.py "$REPORT/regression/r3"
+python3 eval/m2/regression.py "$REPORT" > "$REPORT/regression.json"
+```
+
+- `replay.py --compare` 在空库里重建原始事件，先确认与会话记录逐项一致，再把摘要单独保存。它不会改动原始会话、试题和分母。
+- `payloads.py` 从完整签署历史取得相同视图上的全表和简表。只比较已审事实的输出。分词前必须确认所有字段与原始视图一致，尤其是条件、未知、坐标和上游依据。
+- `withdrawal.py --simulate` 在两个全新的本地副本中还原 lowdb 和 Saleor 库存记录。对每个已审项分别模拟撤销和争议，每次再从原始视图独立开始。检查旧视图拒绝、直接反例、路径、关联撤回、无关事实和强制重建。16 次模拟操作全部标为 `SIMULATION`，仅作机制对照，不计入参与者记录、判卷或时间。无参数时只检查存档。
+- `inventory.py` 按 M0 相同文件口径读取本仓库 Git 历史与锁定安装，依赖 `baselines/engineering.json` 和两份 `runtime-commit.txt`。交付后在完整 Git 检出中运行 `python3 eval/m2/inventory.py > "$REPORT/engineering/inventory.json"`。对打包安装运行 `eval/run/package.py` 生成 `quality/installed.json`。最后用 `python3 eval/m2/outcome.py "$REPORT"` 生成 37 项观察表及试点判定。`measured` 仅表示表中写明的范围已经测过。
