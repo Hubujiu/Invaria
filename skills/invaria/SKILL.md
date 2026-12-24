@@ -20,6 +20,13 @@ description: 使用 Invaria CLI 检查全仓架构约束，审阅实现证据，
 - **L2** 在 `queue [--path FILE]` 选择问题，`task show ID` 核对主体、目标、候选操作和缺口。按 `nextOffset` 续页。先用 `find NAME...` 按文件和词法父链消歧，再用 `inspect ID --anchors`、`anchors FILE`、`context FILE:3-8 OTHER:12-17` 或 `read FILE LINE --lines N` 复核。核对资源身份、直接操作、调用条件、实参、返回值及例外。区分注册与执行、请求与持久化、初始化与写入。缺失动态目标或后端时明确未知。
 - **L3** 对照 `graph` 的静态依赖和已审语义。用 `effects ID --target ID --context KEY --effect write` 提取摘要。检查全部 `assumptions`，核对实际参数与适用条件。禁止把不同上下文、注册和将来的执行自动串联。`pathTruth` 指路径存在性。运行时可达、调用次数、消息消费、事务及回滚需额外依据。必要时用 `export --format md` 生成人读报告。
 
+## 避免用错标识和范围
+
+- `task show` 接收 `queue` 返回的 `key` 或完整 `id`。同一场景可以有多个问题，`context` 用于过滤场景。`task show reserve` 的 `reserve` 来自策略问题的 `id`。
+- `inspect` 接收 `find` 返回的唯一 `s_…` 或任务的 `subject`、`target`。`文件#词法名称` 用来配置问题。只有 `group` 时先解决歧义。`claim show` 使用 `c_…`。
+- 末行未知时先用 `read FILE 1 --lines 60`，每次 1–120 行，用 `nextLine` 继续。`context` 只取已知范围，首末行都要在文件内，最多 20 段、合计 240 行和 32 KiB。单行太长时用 `read FILE LINE --column N`。
+- 遇到 `VIEW_CHANGED`，先重新取得最新视图并确认问题仍适用，再从证据和依赖开始核对。不要直接换视图重签上一份答案。
+
 ## 提交与复核
 
 只有获得相应授权才进行写入。可用 `guide di/routing/orm/flow` 分别查阅取证方法。对已登记问题，使用 `claim propose KEY --site N --condition … --reason … --unknowns '["…"]'` 选定一个可直接核对的见证，描述目标、作用与例外。先独立确认各跳，再以 `--site 0 --requires '["调用ID","最终请求ID"]'` 申请有条件摘要。证据不足用 `task abstain ID --reason …` 或 `partial`。只有可完整证明的受托函数体才允许有界排除。额外假设用 `task open` 登记，同时附上 via、watch、lookup 等依赖。

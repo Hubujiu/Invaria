@@ -78,6 +78,14 @@ invaria task show reserve --view "$V" --limit 20
 
 `coverage.semantics.obligations` 区分受信问题、额外假设与语法候选，按风险、谓词、模块和状态计数。`decided` 只计生效结论。`claim list --brief` 保留主体、目标、条件、未知、身份、依赖 ID 和所有引用坐标。`claim show ID` 提供完整文件哈希、字节范围、签署事件及历史。`queue` 和 `task show` 用 `nextOffset` 续页。未读的候选不能算作已核对。问题领取使用 `task take ID --seconds 1800`，持有人可以 `task release ID`。租约只用于协调，超过 `until` 后其他分析员可接管。
 
+| 要做的事 | 参数从哪里取 | 常见问题 |
+|---|---|---|
+| `task show reserve` | `queue` 的 `key` 或完整任务 `id` | `newOrder` 是多道题共享的场景名，用于 `--context` |
+| `inspect SYMBOL_ID` | `find` 返回的 `s_…` 或任务的 `subject`、`target` | `文件#词法名称` 供策略定位。只有 `group` 时存在歧义 |
+| `claim show ID` | 提案收据的 `ids` 或已存事实的 `c_…` | 区分问题、任务修订和实际提交 |
+| `read FILE LINE --lines N` | 行号从 1 开始，`N` 取 1 到 120 | 接近文件结尾时自动缩短。用 `nextLine` 续读 |
+| `context FILE:3-7 FILE:17-20` | 已知范围，两端都在原文内 | 一次最多 20 段、240 行、32 KiB。未知末行时先用 `read` |
+
 ### 再补一条见证
 
 用 `inspect SYMBOL_ID` 核对精确声明，`context FILE:START-END[…]` 批量读最多 240 行。操作位置按 `task show` 中的 `site` 编号。预览被截断时复查原文。`N` 为人工或外部 Agent 核对后选定的编号。
