@@ -43,8 +43,10 @@ function record(file, mode, bytes, oid = null, issue = null) {
   return {file,mode,bytes,oid,issue,sha:issue ? hash(JSON.stringify([file,mode,bytes,oid,issue])) : null,text:null}
 }
 
-function load(entry, bytes) {
+function load(entry, bytes, prior, verifyOnly) {
   entry.sha = hash(bytes)
+  // Always hash the bytes. Only new content needs a UTF-8 string and classification.
+  if (verifyOnly || (prior?.sha === entry.sha && prior.mode === entry.mode)) return
   if (bytes.includes(0) || !isUtf8(bytes)) entry.issue = 'binary'
   else if (bytes.length < 1024 && bytes.toString().startsWith('version https://git-lfs.github.com/spec/v1\n')) entry.issue = 'lfs'
   else entry.text = bytes.toString()
@@ -85,9 +87,10 @@ function tree(root, rev, previous) {
   return entries
 }
 
-function localNames(root, ignored) {
-  const names = new Map()
+function localFiles(root, ignored, previous, verifyOnly) {
+  const entries = []
   if (fs.lstatSync(path.join(root,'.git'),{throwIfNoEntry:false})) {
+    const names = new Map()
     for (const row of paths(git(root,['ls-files','--stage','--cached','-z']))) {
       const tab = row.indexOf('\t')
       const [mode,oid,stage] = row.slice(0,tab).split(' ')
@@ -101,35 +104,47 @@ function localNames(root, ignored) {
     for (const file of paths(git(root,['ls-files','--others','--ignored','--directory','--exclude-standard','-z']))) {
       ignored.push({path:file,reason:'gitignored'})
     }
+    for (const [file,tracked] of names) {
+      // Git can name a removed path or a path beneath a replaced directory.
+      record(file,'100644',0)
+      let full=root, issue
+      const parts = file.split('/')
+      for (const part of parts.slice(0,-1)) {
+        full = path.join(full,part)
+        const parent = fs.lstatSync(full,{throwIfNoEntry:false})
+        if (!parent?.isDirectory()) {
+          issue = parent ? 'unreadable' : 'deleted'
+          break
+        }
+      }
+      if (issue) entries.push(record(file,tracked.mode ?? '100644',0,null,issue))
+      else {
+        full = path.join(full,parts.at(-1))
+        const stat = fs.lstatSync(full,{throwIfNoEntry:false})
+        entries.push(disk(full,file,stat,tracked,previous.get(file),verifyOnly))
+      }
+    }
   } else {
+    // The directory walk already has the lstat result and the validated parents.
+    // Open before moving to the next entry. Verify descriptor identity around I/O.
     function visit(dir) {
       ensure(dir.split('/').length <= 256,'SOURCE_LIMIT','Directory nesting too deep')
       for (const b of fs.readdirSync(path.join(root,dir),{encoding:'buffer'})) {
         ensure(isUtf8(b),'INVALID_SOURCE','Expected UTF-8 file name')
         const name = b.toString(), file = dir ? dir+'/'+name : name
-        const stat = fs.lstatSync(path.join(root,file))
+        const full = path.join(root,file), stat = fs.lstatSync(full)
         if (stat.isDirectory()) {
           if (excluded.has(name)) ignored.push({path:file+'/',reason:'local-generated'})
           else visit(file)
-        } else names.set(file,{})
+        } else entries.push(disk(full,file,stat,{},previous.get(file),verifyOnly))
       }
     }
     visit('')
   }
-  return names
+  return entries
 }
 
-function disk(root, file, tracked) {
-  record(file,'100644',0)
-  let full = root
-  const parts = file.split('/')
-  for (const part of parts.slice(0,-1)) {
-    full = path.join(full,part)
-    const parent = fs.lstatSync(full,{throwIfNoEntry:false})
-    if (!parent?.isDirectory()) return record(file,tracked.mode ?? '100644',0,null,parent ? 'unreadable' : 'deleted')
-  }
-  full = path.join(full,parts.at(-1))
-  const stat = fs.lstatSync(full,{throwIfNoEntry:false})
+function disk(full, file, stat, tracked, prior, verifyOnly) {
   if (!stat && tracked.mode === '160000') return record(file,'160000',0,tracked.oid)
   if (!stat) return record(file,tracked.mode ?? '100644',0,null,'deleted')
   if (stat.isSymbolicLink()) {
@@ -175,20 +190,19 @@ function disk(root, file, tracked) {
       pos+=n
     }
     check()
-    load(entry,buf)
+    load(entry,buf,prior,verifyOnly)
     return entry
   } finally { fs.closeSync(fd) }
 }
 
-export function inventory(root, ref, previous = new Map()) {
+export function inventory(root, {ref, previous = new Map(), verifyOnly = false} = {}) {
   const ignored = []
   ensure(!fs.lstatSync(path.join(root,'.git'),{throwIfNoEntry:false})?.isSymbolicLink(),
     'INVALID_SOURCE','A symbolic link cannot serve as Git metadata')
   const commit = ref && revision(root,ref)
   if (ref) ensure(!git(root,['rev-parse','--show-prefix']).toString().trim(),
     'INVALID_SCOPE','Use the repository root for --ref')
-  const rows = ref ? tree(root,commit,previous) :
-    [...localNames(root,ignored)].map(([file,tracked])=>disk(root,file,tracked))
+  const rows = ref ? tree(root,commit,previous) : localFiles(root,ignored,previous,verifyOnly)
   rows.sort((a,b)=>a.file<b.file ? -1 : a.file>b.file ? 1 : 0)
   ignored.sort((a,b)=>a.path<b.path ? -1 : a.path>b.path ? 1 : 0)
   const entries = new Map(rows.map(r=>[r.file,r]))

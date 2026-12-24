@@ -349,3 +349,32 @@ test('delete and nested calls are operation sites, never confirmed based on thei
   assert(!items.some(x=>x.status!=='open'))
   assert.deepEqual((await call('check')).rules.map(r=>r.truth),['FALSE','UNKNOWN'])
 })
+
+test('unchanged file reuse never substitutes metadata for hashing or clears prior classifications',async t=>{
+  for (const git of [false,true]) {
+    const name='dir/deep/f.ts'
+    const w=workspace(t,{[name]:'const before = 1','dir/other.js':'export const x=1',
+      'image.bin':Buffer.from([0,1,0]),'ref.ts':'version https://git-lfs.github.com/spec/v1\n'})
+    if (git) {
+      w.git('init','-q')
+      w.git('add','.')
+    }
+    const path=join(w.root,name)
+    fs.utimesSync(path,1000,1000)
+    const initial=await w.call('sync')
+    assert.deepEqual(initial.gaps,{binary:1,lfs:1})
+    assert.equal((await w.call('sync')).parsed,0)
+    w.put(name,'const after_ = 1')
+    fs.utimesSync(path,1000,1000)
+    const next=await w.call('sync')
+    assert.equal(next.parsed,1)
+    assert.notEqual(initial.snapshot,next.snapshot)
+    assert.deepEqual(next.gaps,initial.gaps)
+    assert.equal((await w.call('find',{names:['after_'],view:next.view})).items.length,1)
+    assert.equal((await w.call('read',{file:'dir/other.js',view:next.view})).source,'export const x=1')
+    const full=await w.call('sync',{full:true})
+    assert.equal(full.view,next.view)
+    assert.equal(full.parsed,2)
+    assert.deepEqual(full.gaps,initial.gaps)
+  }
+})

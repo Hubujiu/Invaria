@@ -113,7 +113,8 @@ async function prepare(db, root, args, prior, legacy) {
   ensure(!prior || prior.policyFile === null || prior.policyFile === trust.policyFile,
     'POLICY_CHANGED','The trusted policy location is pinned to this state')
   const old = new Map(db.prepare('SELECT file,oid,mode,sha,syntax,issue FROM files ORDER BY file').all().map(f=>[f.file,f]))
-  const current = legacy ? scoped(root,args,!!prior) : inventory(root,args.ref,args.full ? new Map() : old)
+  const current = legacy ? scoped(root,args,!!prior) :
+    inventory(root,{ref:args.ref,previous:args.full ? undefined : old})
   const {entries,snapshot:id,revision:rev,ignored} = current
   const changed = prior?.snapshot !== id || profile !== prior?.profile || prior.policyHash !== trust.policyHash
   const g = (prior?.g ?? 0) + Number(changed)
@@ -214,7 +215,7 @@ function apply(db, prepared) {
 
 function checkInput(root, args, next, legacy) {
   if (legacy) return
-  const valid = args.ref ? revision(root,args.ref) === next.revision : inventory(root).snapshot === next.snapshot
+  const valid = args.ref ? revision(root,args.ref) === next.revision : inventory(root,{verifyOnly:true}).snapshot === next.snapshot
   ensure(valid,'SOURCE_CHANGED','Source changed during sync. Retry with a stable workspace.')
   ensure(policyFor(root,next.policyFile).policyHash === next.policyHash,
     'POLICY_CHANGED','Trust input changed during sync')
