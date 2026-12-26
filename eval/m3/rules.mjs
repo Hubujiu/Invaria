@@ -97,6 +97,10 @@ export function run(repeats=30) {
         if (prior!==undefined) assert.equal(stdout,prior)
         prior = stdout
       }
+      if (process.env.M3_RAW_GATES) {
+        fs.mkdirSync(process.env.M3_RAW_GATES,{recursive:true})
+        fs.writeFileSync(join(process.env.M3_RAW_GATES,id+'.json'),prior,{flag:'wx'})
+      }
       results.push({id,rule:c.rule,truth:c.truth,sha256:hash(prior)})
     }
     return {cases:results.length,repeats,processes:results.length*repeats,
