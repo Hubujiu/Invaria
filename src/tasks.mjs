@@ -24,7 +24,7 @@ function proofFor(db, site, subject, target, parents, links) {
 // Questions are selected from syntax. No method name, ORM or call pattern is
 // interpreted as a write. Out-of-scope and indirect paths remain open.
 function *writes(db,policy) {
-  for (const rule of policy.rules.toSorted((a,b)=>a.id<b.id?-1:1)) {
+  for (const rule of policy.rules.filter(r=>r.kind==='ownerWrite').toSorted((a,b)=>a.id<b.id?-1:1)) {
     const b = binding(db,policy,rule)
     if (!b) continue
     const {entity,target} = b
@@ -179,7 +179,7 @@ function guidance(db,policy,{q,task}) {
   const read = evidenceReader(db)
   const resources = []
   let total = 0, parent
-  for (const rule of policy.rules.toSorted((a,b)=>a.id<b.id?-1:1)) {
+  for (const rule of policy.rules.filter(r=>r.kind==='ownerWrite').toSorted((a,b)=>a.id<b.id?-1:1)) {
     const ref = policy.entities[rule.entity]?.binding
     const exact = ref===q.to
     if (exact ? !indirect : !ref?.startsWith(q.to+'.')) continue

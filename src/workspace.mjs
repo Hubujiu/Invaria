@@ -40,9 +40,9 @@ function read(session,tool,args) {
     case 'effects': return effects(db,args)
     case 'claim list':
     case 'claim show': return listClaims(db,policy,args)
-    case 'graph': return project(db,args)
+    case 'graph': return project(session,args)
     case 'export': {
-      const graph = project(db,args), check = evaluate(session)
+      const graph = project(session,args), check = evaluate(session)
       return args.format === 'md' ? markdown(head,check,graph) : {check,graph}
     }
     case 'changes': {

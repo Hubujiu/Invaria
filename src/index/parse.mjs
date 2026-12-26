@@ -7,7 +7,9 @@ import { python } from '../languages/python.mjs'
 import pkg from '../../package.json' with {type:'json'}
 
 const require = createRequire(import.meta.url)
-export const format = hash(JSON.stringify([pkg.version, pkg.dependencies,
+// A CLI-only release does not change stored syntax. Changes to any parser,
+// dependency version or resolver still require an explicit migration.
+export const format = hash(JSON.stringify([2, pkg.dependencies,
   ...['./parse.mjs','../languages/python.mjs','../languages/python.json','../languages/javascript.mjs','./resolve.mjs']
     .map(file => hash(readFileSync(new URL(file, import.meta.url))))]))
 

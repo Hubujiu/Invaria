@@ -1,5 +1,6 @@
 import { ensure, hash } from '../util.mjs'
 import { context, lineBreaks } from '../evidence.mjs'
+import { structure } from '../architecture.mjs'
 import { moduleFor } from '../policy.mjs'
 
 const decode = row => ({id:row.sid,name:row.name,...JSON.parse(row.data)})
@@ -144,8 +145,8 @@ export function find(db,head,args) {
 export function coverage(db,head,policy) {
   const rows = db.prepare(`SELECT lang,coalesce(issue,'parsed') AS state,count(*) AS files,sum(bytes) AS bytes
     FROM files GROUP BY lang,issue ORDER BY lang,issue`).all()
-  const dependencies = db.prepare(`SELECT coalesce(gap,'resolved') AS state,count(*) AS count
-    FROM links GROUP BY gap ORDER BY gap`).all()
+  const dependencies = [...Map.groupBy(structure(db,policy).links,l=>l.gap ?? 'resolved')]
+    .sort(([a],[b])=>a<b?-1:1).map(([state,rows])=>({state,count:rows.length}))
   const claims = db.prepare('SELECT applicability,review,count(*) AS count FROM claims GROUP BY 1,2 ORDER BY 1,2').all()
   const modules = Object.entries(policy.modules).map(([name,paths])=>
     ({name,paths:[paths].flat(),files:0,parsedFiles:0,entities:Object.entries(policy.entities).filter(([,e])=>e.owner===name).map(([k])=>k)}))

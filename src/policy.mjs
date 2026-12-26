@@ -15,11 +15,11 @@ export function outside(root, dest) {
 
 // Trust is supplied by the operator, never by the scanned tree. A malicious
 // process running as the operator is outside the local trust boundary.
-function protectedFile(root, input, secret) {
+export function protectedFile(root, input, secret, limit=512*1024) {
   const file = path.resolve(input), stat = fs.lstatSync(file)
   ensure(outside(root,file) && fs.realpathSync(file) === file && stat.isFile() && stat.nlink === 1 &&
     !(stat.mode & (secret ? 0o077 : 0o022)) && (!process.getuid || stat.uid === process.getuid()) &&
-    stat.size <= 512*1024,'UNTRUSTED_INPUT','Expected a private regular file outside the target')
+    stat.size <= limit,'UNTRUSTED_INPUT','Expected a private regular file outside the target')
   const fd = fs.openSync(file,fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW)
   try {
     const s = fs.fstatSync(fd)
@@ -107,12 +107,21 @@ export function reviewFor(policy,fact) {
 export function policyFor(root, location) {
   const raw = location ? strictJSON(protectedFile(root,location,false)) : {schema:4}
   const policy = {questions:[],modules:{},entities:{},forbidImports:{},rules:[],principals:{},domain:'**',
-    requiredVariants:['default'], ...raw}
-  schema(policy,['schema','domain','modules','entities','forbidImports','rules','requiredVariants','principals','questions','review'],['schema'])
+    requiredVariants:['default'],variants:{}, ...raw}
+  schema(policy,['schema','domain','modules','entities','forbidImports','rules','requiredVariants','variants','principals','questions','review'],['schema'])
   valid(policy.schema === 4 && Array.isArray(policy.rules) &&
-    [policy.modules,policy.entities,policy.forbidImports,policy.principals].every(isObject))
-  valid(Array.isArray(policy.requiredVariants) && policy.requiredVariants.length)
-  policy.requiredVariants.forEach(id)
+    [policy.modules,policy.entities,policy.forbidImports,policy.principals,policy.variants].every(isObject))
+  names(policy.requiredVariants,id)
+  valid(policy.requiredVariants.length)
+  for (const [name,profile] of Object.entries(policy.variants)) {
+    id(name)
+    schema(profile,['aliases'])
+    valid(isObject(profile.aliases))
+    for (const [request,target] of Object.entries(profile.aliases)) {
+      valid(/^[a-zA-Z0-9@_][-a-zA-Z0-9@_./]*$/.test(request))
+      relative(target)
+    }
+  }
   pattern(policy.domain)
   for (const [name,spec] of Object.entries(policy.modules)) {
     id(name)
@@ -140,10 +149,43 @@ export function policyFor(root, location) {
     ids.add(name)
   }
   for (const r of policy.rules) {
-    schema(r,['id','kind','entity'])
+    const fields = (required=[],optional=[]) => schema(r,['id','kind',...required,...optional],['id','kind',...required],'INVALID_POLICY')
+    valid(isObject(r))
     id(r.id)
-    id(r.entity)
-    valid(r.kind === 'ownerWrite' && !ids.has(r.id))
+    valid(!ids.has(r.id))
+    switch (r.kind) {
+      case 'ownerWrite':
+        fields(['entity'])
+        id(r.entity)
+        break
+      case 'onlyImports':
+        fields(['from','allow'])
+        pattern(r.from)
+        names(r.allow,p=>{ if (!/^node:[a-z0-9_/.-]+$/i.test(p)) pattern(p) })
+        break
+      case 'layers':
+        fields(['order'],['adjacent'])
+        valid(Array.isArray(r.order) && r.order.length>=2 && r.order.every(a=>Array.isArray(a) && a.length))
+        names(r.order.flat(),id)
+        valid(r.adjacent===undefined || typeof r.adjacent==='boolean')
+        break
+      case 'forbidDependency':
+        fields(['from','to'])
+        id(r.from)
+        id(r.to)
+        valid(r.from!==r.to)
+        break
+      case 'entrypoints':
+        fields(['module','paths'])
+        id(r.module)
+        names(r.paths,relative)
+        valid(r.paths.length)
+        break
+      case 'noCycles':
+        fields()
+        break
+      default: valid(false)
+    }
     ids.add(r.id)
   }
   valid(Array.isArray(policy.questions) && new Set(policy.questions.map(q=>q?.id)).size===policy.questions.length)

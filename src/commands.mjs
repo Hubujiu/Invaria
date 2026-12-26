@@ -23,7 +23,7 @@ const choice = (...values)=>({...text(),enum:values})
 const predicate = choice(...predicates)
 const effect = choice('read','write')
 const context = text('受信问题中的条件场景标识')
-const graph = {context,kind:choice('import','reexport',...predicates.slice(0,7)),...query,...page,limit:integer(1,1000),from:endpoint,to:endpoint,depth:integer(1,64)}
+const graph = {variant:text('选择受信结构变体，语义事实仅用于 default'),context,kind:choice('import','reexport',...predicates.slice(0,7)),...query,...page,limit:integer(1,1000),from:endpoint,to:endpoint,depth:integer(1,64)}
 const change = {state,ref,'expect-view':expected,key:text('独立签名主体的私钥文件，仅命令行'),request:text('请求幂等键')}
 const quote = object({role:text(),file:text(),sha:text(),span:array(integer(1,16777216),4,4),
   bytes:array(integer(0,16777216),2,2),digest:text()})

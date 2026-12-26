@@ -1,14 +1,16 @@
 import { matches, moduleFor } from '../policy.mjs'
 import { accepted } from '../facts.mjs'
 import { binding } from '../tasks.mjs'
+import { cyclicEdges, defined, structure, variants } from '../architecture.mjs'
 
 const gap = (reason,file) => ({reason,...(file && {file})})
 const verdict = {TRUE:'pass',FALSE:'blocked',UNKNOWN:'review'}
 const truth = (witnesses,gaps) => witnesses.length ? 'FALSE' : gaps.length ? 'UNKNOWN' : 'TRUE'
+const linkGap = ({gap:reason,file,span,request,candidates})=>({reason,file,span,request,...(candidates && {candidates})})
 
-function domain(db,head,pattern,except = []) {
+function domain(index,head,pattern,except = []) {
   const gaps = [], files = new Set()
-  for (const {file,lang,issue} of db.prepare('SELECT file,lang,issue FROM files ORDER BY file').iterate()) {
+  for (const {file,lang,issue} of index.files.values()) {
     if (!matches(file,pattern) || except.includes(file) || issue === 'deleted') continue
     // Metadata can be navigated but cannot satisfy a nonempty code scope.
     if (!lang && issue === 'unsupported' && /\.(?:md|txt|rst|json|ya?ml|toml|lock)$/i.test(file)) continue
@@ -22,35 +24,72 @@ function domain(db,head,pattern,except = []) {
   return {files,gaps}
 }
 
-function base(ruleId,kind,scope,missing) {
-  return {ruleId,kind,scope,variant:'default',witnesses:[],gaps:missing.map(v=>gap('missing-variant:'+v))}
-}
-
-function imports(db,head,id,spec,missing) {
-  const row = base(id,'forbidImports',spec,missing)
-  const {files,gaps} = domain(db,head,spec.from,spec.except)
+function imports(index,head,spec,row) {
+  const {files,gaps} = domain(index,head,spec.from,spec.except)
   row.gaps.push(...gaps)
-  const builtin = spec.to.startsWith('node:')
-  if (!builtin && !db.prepare("SELECT file FROM files WHERE issue IS NULL ORDER BY file").all().some(f=>matches(f.file,spec.to))) {
+  const builtin = spec.to?.startsWith('node:')
+  if (spec.to && !builtin && ![...index.files.values()].some(f=>
+    (!f.issue || f.issue==='unsupported' && f.file.endsWith('.json')) && matches(f.file,spec.to))) {
     row.gaps.push(gap('empty-target'))
   }
-  for (const r of db.prepare('SELECT file,data FROM links ORDER BY file,pos').iterate()) {
-    if (!files.has(r.file)) continue
-    const e = JSON.parse(r.data)
+  for (const e of index.links) {
+    if (!files.has(e.file)) continue
     if (e.target) {
-      if (matches(e.target,spec.to)) row.witnesses.push(e)
-    } else if (!builtin || !e.request || e.request === spec.to) {
-      row.gaps.push({reason:e.gap,file:r.file,span:e.span,request:e.request})
+      if (spec.allow ? !spec.allow.some(p=>matches(e.target,p)) : matches(e.target,spec.to)) row.witnesses.push(e)
+    } else if (!builtin || !e.request || e.request === spec.to || 'node:'+e.request===spec.to) {
+      row.gaps.push(linkGap(e))
     }
   }
-  row.staticTruth = truth(row.witnesses,row.gaps)
-  return row
 }
 
-function writes(db,head,policy,rule,missing,facts) {
-  const row = base(rule.id,rule.kind,{domain:policy.domain,entity:rule.entity},missing)
+function modules({policy,head},index,r,row) {
+  const {files,gaps} = domain(index,head,policy.domain)
+  const assignment = new Map(), present = new Set(), levels = new Map()
+  row.gaps.push(...gaps)
+  r.order?.forEach((layer,i)=>layer.forEach(name=>levels.set(name,i)))
+  for (const file of files) {
+    const name = moduleFor(policy,file)
+    if (!name) row.gaps.push(gap('unassigned-or-overlapping',file))
+    else {
+      assignment.set(file,name)
+      present.add(name)
+      if (r.order && !levels.has(name)) row.gaps.push(gap('unassigned-layer',file))
+    }
+  }
+  // Literal JSON imports can target private module data even though JSON
+  // alone cannot make an otherwise empty source domain pass.
+  for (const e of index.links) {
+    if (e.basis!=='metadata' || !matches(e.target,policy.domain) || assignment.has(e.target)) continue
+    const name = moduleFor(policy,e.target)
+    if (name) assignment.set(e.target,name)
+    else row.gaps.push(gap('unassigned-or-overlapping',e.target))
+  }
+  const expected = r.order?.flat() ?? (r.module ? [r.module] : r.from ? [r.from,r.to] : Object.keys(policy.modules).sort())
+  for (const module of expected) if (!present.has(module)) row.gaps.push({reason:'empty-module',module})
+  if (r.kind==='noCycles' && present.size<2) row.gaps.push(gap('empty-comparison'))
+  for (const file of r.paths ?? []) {
+    if (assignment.get(file)!==r.module) row.gaps.push(gap('missing-entrypoint',file))
+  }
+  const edges = []
+  for (const e of index.links) {
+    const sourceModule = assignment.get(e.file)
+    if (!sourceModule || r.from && sourceModule!==r.from || r.module===sourceModule) continue
+    if (e.gap) { row.gaps.push(linkGap(e)); continue }
+    const targetModule = assignment.get(e.target)
+    if (!targetModule || targetModule===sourceModule) continue
+    const edge = {...e,sourceModule,targetModule}
+    const distance = levels.get(sourceModule)-levels.get(targetModule)
+    if (r.kind==='noCycles') edges.push(edge)
+    else if (r.kind==='forbidDependency' && r.to===targetModule ||
+        r.kind==='entrypoints' && r.module===targetModule && !r.paths.includes(e.target) ||
+        r.kind==='layers' && (distance<0 || r.adjacent && distance>1)) row.witnesses.push(edge)
+  }
+  if (edges.length) row.witnesses = cyclicEdges(edges)
+}
+
+function writes({db,head,policy},index,rule,row,facts) {
   const b = binding(db,policy,rule)
-  const {files,gaps} = domain(db,head,policy.domain)
+  const {files,gaps} = domain(index,head,policy.domain)
   row.gaps.push(...gaps)
   if (!b) row.gaps.push(gap('missing-or-ambiguous-binding'))
   else {
@@ -78,22 +117,33 @@ function writes(db,head,policy,rule,missing,facts) {
     }
   }
   row.staticTruth = truth([],row.gaps)
-  return row
 }
 
-export function evaluate({db,head,policy}) {
-  const missing = policy.requiredVariants.filter(v=>v!=='default')
-  const facts = accepted(db)
-  const rules = [
-    ...Object.entries(policy.forbidImports).map(([id,spec])=>imports(db,head,id,spec,missing)),
-    ...policy.rules.map(r=>writes(db,head,policy,r,missing,facts))
-  ].sort((a,b)=>a.ruleId<b.ruleId ? -1:1)
-  for (const row of rules) {
-    row.truth = truth(row.witnesses,row.gaps)
-    row.verdict = verdict[row.truth]
+export function evaluate(session) {
+  const {db,head,policy} = session
+  const facts = accepted(db), rules = []
+  const specs = [...Object.entries(policy.forbidImports).map(([id,s])=>({id,kind:'forbidImports',...s})),...policy.rules]
+    .sort((a,b)=>a.id<b.id?-1:1)
+  const requiredVariants = variants(policy)
+  for (const variant of requiredVariants) {
+    const index = defined(policy,variant) && specs.length && structure(db,policy,variant)
+    for (const rule of specs) {
+      const {id:ruleId,kind,...params} = rule
+      const scope = kind.endsWith('Imports') ? params : {domain:policy.domain,...params}
+      const row = {ruleId,kind,scope,variant,proposition:'compliance',witnesses:[],gaps:[]}
+      if (!index) row.gaps.push(gap('missing-variant:'+variant))
+      else if (kind.endsWith('Imports')) imports(index,head,rule,row)
+      else if (kind!=='ownerWrite') modules(session,index,rule,row)
+      else if (variant==='default') writes(session,index,rule,row,facts)
+      else row.gaps.push(gap('unanalysed-variant:'+variant))
+      row.truth = truth(row.witnesses,row.gaps)
+      row.staticTruth ??= row.truth
+      row.verdict = verdict[row.truth]
+      rules.push(row)
+    }
   }
   const gaps = rules.length ? [] : [gap(head.policyHash ? 'no-rules':'no-trusted-policy')]
   const combined = rules.some(r=>r.truth==='FALSE') ? 'FALSE' :
     rules.length && rules.every(r=>r.truth==='TRUE') ? 'TRUE':'UNKNOWN'
-  return {truth:combined,verdict:verdict[combined],rules,gaps}
+  return {truth:combined,verdict:verdict[combined],requiredVariants,rules,gaps}
 }

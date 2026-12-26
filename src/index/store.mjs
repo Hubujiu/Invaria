@@ -77,8 +77,12 @@ function open(file, write) {
 function readHead(db) {
   const row = db.prepare('SELECT * FROM head').get()
   if (!row) return
-  ensure(row.format === format,'INVALID_CACHE','Different parser release. Use a new state directory.')
-  return {...JSON.parse(row.meta),g:row.g,scope:row.scope,profile:row.profile}
+  // M2.1 and the first M3 have identical AST, identifier and resolution
+  // semantics. Only this exact pair may advance to a new view in place.
+  const upgrade = row.format==='2d5112415c44e10c751d5c4e46da58587b98f88847ba5e65408991713c48d1e4' &&
+    format==='abf803553125433032d24820f224298ca107cda013ee04188dd168cc417fecf4'
+  ensure(upgrade || row.format === format,'INVALID_CACHE','Different parser release. Use a new state directory.')
+  return {...JSON.parse(row.meta),upgrade,g:row.g,scope:row.scope,profile:row.profile}
 }
 
 export function publish(db, head) {
@@ -116,7 +120,7 @@ async function prepare(db, root, args, prior, legacy) {
   const current = legacy ? scoped(root,args,!!prior) :
     inventory(root,{ref:args.ref,previous:args.full ? undefined : old})
   const {entries,snapshot:id,revision:rev,ignored} = current
-  const changed = prior?.snapshot !== id || profile !== prior?.profile || prior.policyHash !== trust.policyHash
+  const changed = prior?.upgrade || prior?.snapshot !== id || profile !== prior?.profile || prior.policyHash !== trust.policyHash
   const g = (prior?.g ?? 0) + Number(changed)
   const next = {g,scope,profile,root,legacy,git:!!args.ref,snapshot:id,revision:rev,ignored,
     policyHash:trust.policyHash,policyFile:trust.policyFile, k:prior?.k ?? 0,chain:prior?.chain ?? null,
@@ -263,6 +267,7 @@ export async function access(root, args, mode, handler) {
       stats = {parsed,removed,invalidated:dirty.size,stale:prepared.stale ?? 0}
     } else {
       ensure(head,'INVALID_CACHE','Run sync to initialize this state')
+      ensure(!head.upgrade,'INDEX_REQUIRED','Run sync to advance this M2.1 index before reading.')
       trust = policyFor(root,head.policyFile)
       ensure(trust.policyHash === head.policyHash,'POLICY_CHANGED','Policy changed. Run sync before reading.')
       ensure(!args.ref || (head.git && revision(root,args.ref) === head.revision),'VIEW_CHANGED','Revision differs')

@@ -3,24 +3,36 @@
   "domain": "src/**",
   "modules": {
     "storage": "src/index/store.mjs",
+    "index": ["src/index/cli.mjs", "src/index/inventory.mjs", "src/index/parse.mjs", "src/index/query.mjs", "src/index/resolve.mjs"],
     "languageFrontends": "src/languages",
-    "operations": "src/ops"
+    "operations": "src/ops",
+    "governance": ["src/architecture.mjs", "src/facts.mjs", "src/knowledge.mjs", "src/obligations.mjs", "src/policy.mjs", "src/tasks.mjs"],
+    "core": ["src/evidence.mjs", "src/guide.mjs", "src/snapshot.mjs", "src/util.mjs"],
+    "interface": ["src/cli.mjs", "src/commands.mjs", "src/tools.mjs", "src/workspace.mjs"]
   },
   "forbidImports": {
     "databaseOwner": {
       "from": "src/**",
       "to": "node:sqlite",
-      "except": [
-        "src/index/store.mjs"
-      ]
+      "except": ["src/index/store.mjs"]
     },
     "independentOperations": {
       "from": "src/ops/**",
       "to": "src/ops/**"
-    },
-    "neutralLanguages": {
-      "from": "src/languages/**",
-      "to": "src/frameworks/**"
     }
-  }
+  },
+  "rules": [
+    {
+      "id": "neutralLanguages",
+      "kind": "onlyImports",
+      "from": "src/languages/**",
+      "allow": ["src/languages/**", "src/util.mjs", "node:module"]
+    },
+    {
+      "id": "headlessGovernance",
+      "kind": "forbidDependency",
+      "from": "governance",
+      "to": "interface"
+    }
+  ]
 }

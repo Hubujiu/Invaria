@@ -1,3 +1,4 @@
+import { structure } from '../architecture.mjs'
 import { witnessPath } from '../obligations.mjs'
 import { accepted } from '../facts.mjs'
 import { relationId } from '../index/resolve.mjs'
@@ -74,19 +75,20 @@ function lookupPath(edges,facts,from,to,depth) {
   return {path:[],pathTruth:'UNKNOWN',frontier:[from]}
 }
 
-export function project(db,args) {
+export function project({db,policy},args) {
+  const {variant='default'} = args
   const {depth=8,limit=250,offset=0,kind:filter,context} = args
   let {from,to} = args
   ensure((!from && !to) || (from && to && from !== to),'INVALID_INPUT','Provide distinct --from and --to together')
   const edges = [], labels = new Map()
   let unresolved = 0
-  for (const row of db.prepare('SELECT file,data FROM links ORDER BY file,pos').iterate()) {
-    const {kind,file,target,span,digest,gap} = JSON.parse(row.data)
+  for (const {kind,file,target,span,digest,gap,basis} of structure(db,policy,variant).links) {
     if (context || filter && kind!==filter) continue
     if (gap) { unresolved++; continue }
-    edges.push({kind,from:file,to:target,file,span,digest})
+    edges.push({kind,from:file,to:target,file,span,digest,...(basis && {basis})})
   }
   const facts = new Map(accepted(db).map(f=>[f.id,f]))
+  if (variant!=='default') facts.clear()
   for (const fact of facts.values()) {
     if (context && context!==fact.context) continue
     if (fact.coverage!=='witness' || fact.predicate==='summary' || filter && filter!==fact.predicate) continue
@@ -110,25 +112,26 @@ export function project(db,args) {
   const shown = from ? pathResult.path.map(id=>edges.find(e=>e.id===id)) : edges
   const page = shown.slice(offset,offset+limit)
   const nodes = [...new Set(page.flatMap(e=>[e.from,e.to]))].sort().map(id=>({id,label:labels.get(id) ?? id}))
-  return {nodes,edges:page,...pathResult,...(context && {context}),unresolved,total:shown.length,offset,
+  return {variant,nodes,edges:page,...pathResult,...(context && {context}),unresolved,total:shown.length,offset,
     truncated:offset>0 || shown.length>page.length,...(offset+limit<shown.length && {nextOffset:offset+limit}),
     coverage:'open',meaning:'Static dependencies and reviewed conditional relations. See phase and assumptions. No runtime outcome is asserted.'}
 }
 
-const escape = text => String(text).replace(/[^\p{L}\p{N} ./_:-]/gu,c=>'&#'+c.codePointAt(0)+';')
+export const escape = text => String(text).replace(/[^\p{L}\p{N} ./_:-]/gu,c=>'&#'+c.codePointAt(0)+';')
 
 export function markdown(head,check,graph) {
   const out = ['# Invaria 架构检查','','已保存的只读视图。请用 `check` 校验当前输入。','',`视图 \`${head.view}\` · 代码代 ${head.g} · 知识修订 ${head.k}`,
     '',`**${check.truth}** · ${check.verdict}`,'',
-    '| 规则 | 判定 | 见证 | 缺口 |','|---|---|---|---|']
+    '| 规则 | 变体 | 判定 | 见证 | 缺口 |','|---|---|---|---|---|']
   for (const r of check.rules) {
     const evidence = r.witnesses.map(w=>escape(w.file)+':'+w.span[0]+(w.claim ? ' · '+w.claim : ''))
     const gaps = r.gaps.map(g=>escape(g.reason)+(g.file ? ' '+escape(g.file):''))
-    out.push(`| \`${r.ruleId}\` | ${r.truth} | ${evidence.join('<br>') || '—'} | ${gaps.join('<br>') || '—'} |`)
+    out.push(`| \`${r.ruleId}\` | ${r.variant} | ${r.truth} | ${evidence.join('<br>') || '—'} | ${gaps.join('<br>') || '—'} |`)
   }
   for (const gap of check.gaps) out.push('',escape(gap.reason))
   out.push('','## 模块依赖与已确认的语义关系','',
     `静态依赖与有条件关系共 ${graph.total} 条。未解析请求 ${graph.unresolved} 个。语义覆盖仍开放，未画出的关系待分析。`)
+  if (graph.variant!=='default') out.push('', '仅展示结构变体 '+escape(graph.variant)+'。语义尚未分析。')
   if (graph.context) out.push('', '关系图限于场景 '+escape(graph.context)+'。规则仍检查完整范围。')
   if (graph.from) out.push('',escape(graph.from)+' → '+escape(graph.to)+' · 路径存在性 '+graph.pathTruth+
     '。上表为完整规则结果，下图仅示查询路径。')
