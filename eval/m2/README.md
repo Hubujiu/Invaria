@@ -175,3 +175,7 @@ python3 eval/m2/private_field.py --qualified
 node eval/m2/traffic.mjs "$REPORT" --verify-only --supplement --private-field --qualified-field
 python3 eval/m2/continuity.py "$REPORT" | cmp - "$REPORT/qualification/continuity.json"
 ```
+
+### 已采纳事实的版本回退复验
+
+释放占用题的两份独立签署记录各增加一份隔离副本。该诊断在原评测合同之外，不更改得分或角色预算。用仓库的同一条 A → B → C → C → B → A → B 历史，先逐步同步，再分别从空库重建增量与强制全量轨迹。只使用 A 轮真实签署，不加新提案。两条轨迹的每个状态都应相同。预期 A 的正式结论在 B 的全局配置变化后过期，规则与组合路径应回到 UNKNOWN。即使内容回到 A，先前审批也不得自动复活。单纯文档和空同步不应新增失效。另行计量配置变动带来的保守重验，与源文件改变分开。
