@@ -56,6 +56,7 @@ export const catalog = [
     ...t.inputSchema.properties,state,view,src:text('显式兼容 Core 的选区读取。默认读取全仓索引',8192)
   },t.inputSchema.required)}),
   cmd('sync','首次建立全仓索引，随后增量同步',{state,ref,full:flag,policy,impact:flag,'expect-view':expected}),
+  cmd('watch','持续同步工作树，每项新视图输出一行 JSON',{state,policy,interval:integer(20,3600000),count:integer(1,2147483647)}),
   cmd('backup','保存当前受信历史，输出须独立保管的摘要',{...query,policy,out:text('仓库外未使用的文件路径')},['out']),
   cmd('restore','按可信摘要在新目录重新索引并复验签审历史',{state,policy,ref,bundle,digest},['state','policy','bundle','digest']),
   cmd('history','倒序查看任务、审核、撤销与失效记录',{...query,...page}),

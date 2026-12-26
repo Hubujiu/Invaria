@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { compare, capture, impact } from './impact.mjs'
 import { backup, restore, history } from './transfer.mjs'
 import { ensure } from './util.mjs'
@@ -56,7 +57,47 @@ function read(session,tool,args) {
   }
 }
 
+// Reconcile the same full inventory used by sync. Atomic saves, directory
+// renames and lost filesystem notifications need no special event handler.
+async function* watch(root,{state,policy,interval=250,count=Infinity}) {
+  const controller=new AbortController()
+  const stop=()=>controller.abort()
+  process.once('SIGINT',stop)
+  process.once('SIGTERM',stop)
+  let previous, emitted=0
+  try {
+    while (!controller.signal.aborted) {
+      try {
+        const row=await access(root,{state,policy},'sync',session=>({
+          ...metadata(session.head),...session.stats,files:session.head.files
+        }))
+        if (previous!==row.view) {
+          yield {event:previous?'updated':'ready',...row,previous}
+          previous=row.view
+          if (++emitted>=count) return
+        }
+      } catch (error) {
+        if (!['SOURCE_CHANGED','VIEW_CHANGED'].includes(error.code)) throw error
+        yield {event:'retry',reason:error.code}
+      }
+      await delay(interval,undefined,{signal:controller.signal})
+    }
+  } catch (error) {
+    if (error.name!=='AbortError') throw error
+  } finally {
+    process.off('SIGINT',stop)
+    process.off('SIGTERM',stop)
+  }
+}
+
+export async function indexedRead(tool,args,root) {
+  return access(root,args,'fixed-read',session=>({
+    ...metadata(session.head),freshness:'as-of',...read(session,tool,args)
+  }))
+}
+
 export async function command(tool,args,root) {
+  if (tool.name==='watch') return watch(root,args)
   if (tool.name==='pr' || tool.name==='impact') return compare(root,args,tool.name==='pr')
   if (tool.name==='backup') return backup(root,args)
   if (tool.name==='restore') return restore(root,args)

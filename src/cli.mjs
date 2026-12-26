@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import path from 'node:path'
+import { once } from 'node:events'
 import { parseArgs } from 'node:util'
 import pkg from '../package.json' with {type: 'json'}
 import { lookup } from './tools.mjs'
@@ -101,6 +102,13 @@ async function main() {
   else positionals.forEach((value, i) => set(tool.positionals[i], value))
   if (typeof args.layer === 'string') args.layer = args.layer.toUpperCase()
   const result = await execute(tool,args,path.resolve(root))
+  if (tool.name==='watch') {
+    ensure(!pretty,'INVALID_INPUT','watch emits newline-delimited JSON')
+    for await (const row of result) {
+      if (!process.stdout.write(JSON.stringify(row)+'\n')) await once(process.stdout,'drain')
+    }
+    return
+  }
   if (tool.name === 'check' || tool.name === 'pr') process.exitCode = {TRUE:0,FALSE:1,UNKNOWN:3}[result.truth]
   if (typeof result === 'string') process.stdout.write(result)
   else send(result)

@@ -236,8 +236,9 @@ export async function access(root, args, mode, handler, observe) {
   const legacy = mode.startsWith('legacy')
   const read = mode.endsWith('read')
   root = root && fs.realpathSync(root)
-  const file = stateFile(root,args.state ?? args.cache,!read || (!legacy && !args.view))
-  const init = !fs.existsSync(file) && !args.view && !legacy
+  const allowInit = !legacy && mode!=='fixed-read' && !args.view
+  const file = stateFile(root,args.state ?? args.cache,!read || allowInit)
+  const init = !fs.existsSync(file) && allowInit
   const refresh = !read || init
   const db = open(file,refresh)
   try {
