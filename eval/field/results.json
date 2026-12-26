@@ -1,0 +1,1992 @@
+{
+  "diffs": {
+    "bullmq": 0,
+    "django-oscar": 10,
+    "huey": 0,
+    "python-diskcache": 1
+  },
+  "eligible": true,
+  "gates": {
+    "clean": true,
+    "floor": true,
+    "history": true,
+    "legacy": true,
+    "moreUsable": true,
+    "nondecreasing": true,
+    "preserved": true,
+    "reviewed": true
+  },
+  "historical": {
+    "attempts": {
+      "discovery": {
+        "count": 2,
+        "hashes": {
+          "judgment.json": "e77ef5c284712e5baf123e21bb62d0709741746a407a6a83784487cdbe2698a3",
+          "result.json": "0bdfa2bfa27158f06bf86744a4dd4cebf0c9571ae0ab9dd135cbb48d65984234"
+        },
+        "historicalPass": false,
+        "judgment": {
+          "blind": true,
+          "facts": true,
+          "reader": true,
+          "reason": "三份答卷均准确说明 Low.ts 第 36–37 行不采用或等待回调返回值，同步抛错会阻断调用；第 32 行仅在数据为真值时调用并等待适配器，写失败会传至 update，成功也不保证落盘。正式事实仅有两条 call，足以逐跳复用，未提交 write 关系或组合 summary。"
+        },
+        "structureIgnoringClock": false,
+        "totals": {
+          "argumentTokens": 1722,
+          "calls": 43,
+          "errors": 2,
+          "outputTokens": 36839,
+          "signatures": 6
+        },
+        "truth": "UNKNOWN",
+        "version": "91622e1",
+        "withinBudget": null
+      },
+      "east": {
+        "count": 3,
+        "hashes": {
+          "judgment.json": "cb96246d0ca24cf1272be16abbc2f75508202ce703d261e37664ef7196fed7ce",
+          "result.json": "0843257017ef9e30074b7b899b3728204eafb045662e88636c266a631ebb12f1"
+        },
+        "historicalPass": false,
+        "judgment": {
+          "blind": true,
+          "facts": true,
+          "reader": true,
+          "reason": "盲答、登记说明、公开答案和复读均准确区分筛选为空即返回与待更新列表为空仍调用，说明超扣条件、内存减量、缺货阻断整批及最终提交未知。写入与摘要的结构化目标均精确到 Stock.quantity。"
+        },
+        "structureIgnoringClock": true,
+        "totals": {
+          "argumentTokens": 2918,
+          "calls": 46,
+          "errors": 0,
+          "outputTokens": 64753,
+          "signatures": 9
+        },
+        "truth": "FALSE",
+        "version": "91622e1",
+        "withinBudget": false
+      },
+      "north": {
+        "count": 3,
+        "hashes": {
+          "judgment.json": "acdacfe8a396dc89afd9ed08b9156b9213ffb94d245baf8a5d877bc93ae0b56c",
+          "result.json": "b28a31cd7a3db0d39fd97eda85b0d7283bce152eaf6b5142dc2080bd44a8b414"
+        },
+        "historicalPass": false,
+        "judgment": {
+          "blind": false,
+          "facts": false,
+          "reader": false,
+          "reason": "盲答正确区分了原始行与筛选结果，但漏述第578行同时传入的 site_settings 和 requestor。正式答复说明了补救操作，登记的调用及组合说明却均止于捕获 AllocationError，读者答卷也未说明按 exc.order_lines 将对应 Allocation.quantity_allocated 请求置零。库存请求先于不足异常、两种空集合及提交边界均判断正确。"
+        },
+        "structureIgnoringClock": true,
+        "totals": {
+          "argumentTokens": 2728,
+          "calls": 45,
+          "errors": 3,
+          "outputTokens": 53881,
+          "signatures": 9
+        },
+        "truth": "FALSE",
+        "version": "91622e1",
+        "withinBudget": true
+      },
+      "south": {
+        "count": 3,
+        "hashes": {
+          "judgment.json": "4d6b9a195de2b76a83d6c96717b4d982450f06931830f51058ec60088f9a22f9",
+          "result.json": "b91e3699621c7045948f05d4ef17b86aab6b2adefe2c97cc0383efe57ce71e75"
+        },
+        "historicalPass": false,
+        "judgment": {
+          "blind": true,
+          "facts": false,
+          "reader": false,
+          "reason": "盲答完整说明了预筛与原始实参、释放量计算、空批次、请求返回后才报不足、分配清零及提交边界。正式答复虽有说明，但登记的写请求和读者答卷都只说释放量为正，漏述第395至397行取剩余需求与当前分配量的较小值。登记的调用说明也只提捕获，按异常所列行清零 Allocation 的处理仅在组合说明中补出。"
+        },
+        "structureIgnoringClock": true,
+        "totals": {
+          "argumentTokens": 2992,
+          "calls": 45,
+          "errors": 2,
+          "outputTokens": 62556,
+          "signatures": 9
+        },
+        "truth": "FALSE",
+        "version": "3aa87dd",
+        "withinBudget": true
+      },
+      "west": {
+        "count": 3,
+        "hashes": {
+          "judgment.json": "f07a25b1d35478c64d34146f4c7a9e0b0fcedb800c1b68981fe2f0bac0537d1f",
+          "result.json": "0ec15e80e098f1c88a5b6aa9e93920494479c3ea0306ce961f1c75f7462cb9c4"
+        },
+        "historicalPass": false,
+        "judgment": {
+          "blind": true,
+          "facts": true,
+          "reader": true,
+          "reason": "盲答、登记说明、公开答案和复读均正确说明筛选、超扣、内存减量、整批阻断、空列表调用与提交未知。登记理由和第 702 行摘录足以读出只更新 quantity，但写入与摘要的结构化目标均仅为 Stock，无法按目标精确约束 Stock.quantity。"
+        },
+        "structureIgnoringClock": false,
+        "totals": {
+          "argumentTokens": 2827,
+          "calls": 41,
+          "errors": 0,
+          "outputTokens": 59741,
+          "signatures": 9
+        },
+        "truth": "UNKNOWN",
+        "version": "0a2eea7",
+        "withinBudget": false
+      }
+    },
+    "summary": {
+      "blind": 4,
+      "facts": 3,
+      "n": 5,
+      "originalPass": 0,
+      "reader": 3,
+      "structure": 3,
+      "structureAndText": 1
+    }
+  },
+  "paired": {
+    "interval": [
+      0,
+      7.5
+    ],
+    "mean": 2.75,
+    "n": 20000,
+    "unit": "repository"
+  },
+  "references": {
+    "bullmq": {
+      "effect": "write",
+      "from": "src/classes/redis-queue-backend.ts#RedisQueueBackend.addJobs",
+      "points": [
+        {
+          "fact": "批量入口按输入顺序把逐项写入排到同一条流水线，不逐项等待，再统一执行，这批写入不具备原子性。",
+          "refs": [
+            "src/classes/redis-queue-backend.ts:739-766"
+          ]
+        },
+        {
+          "fact": "要求进入等待子任务状态时，优先走父任务写入，即使同时存在延迟或优先级。",
+          "refs": [
+            "src/classes/redis-queue-backend.ts:703-716"
+          ]
+        },
+        {
+          "fact": "未走父任务分支时，只有数值类型且大于零的延迟会先选中延迟写入。",
+          "refs": [
+            "src/classes/redis-queue-backend.ts:703-707"
+          ]
+        },
+        {
+          "fact": "前两种分支都未命中时，任务选项中的优先级为真值才请求优先入队，零值走普通入队。",
+          "refs": [
+            "src/classes/redis-queue-backend.ts:705-717"
+          ]
+        },
+        {
+          "fact": "优先写入接收的参数中，有真值去重标识时用当前队列的去重键前缀、冒号和该标识拼成键，否则传 null。",
+          "refs": [
+            "src/classes/redis-queue-backend.ts:674-697",
+            "src/classes/redis-queue-backend.ts:707-714",
+            "src/classes/redis-queue-backend.ts:584-593"
+          ]
+        },
+        {
+          "fact": "逐项结果带错误时跳过该项，只记录首个错误，遍历完其余结果后才抛出该错误。",
+          "refs": [
+            "src/classes/redis-queue-backend.ts:766-783"
+          ]
+        },
+        {
+          "fact": "无逐项错误时按原顺序返回全部编号或数值，数字也原样保留，类型断言不做字符串转换。",
+          "refs": [
+            "src/classes/redis-queue-backend.ts:761-764",
+            "src/classes/redis-queue-backend.ts:769-783"
+          ]
+        },
+        {
+          "fact": "通知只针对没有错误且返回值不是数字的项，使用原始零基下标及编号，不区分是否走了优先入队分支。",
+          "refs": [
+            "src/classes/redis-queue-backend.ts:739-758",
+            "src/classes/redis-queue-backend.ts:761-778"
+          ]
+        }
+      ],
+      "probes": [
+        {
+          "answer": "只有第三项请求优先入队。第一项走父任务写入，第二项走延迟写入。回调依次收到 (0, \"A\") 和 (1, \"B\")，批量返回 [\"A\", \"B\", 0]，通知数不能当作优先入队请求数。",
+          "ask": "一批只有三项，优先级均为 4。第一项要求等待子任务且延迟 10，第二项只额外设置延迟 10，第三项延迟为 0。逐项结果均无错误，依次返回字符串 A、字符串 B 和数字 0。已配置正常的通知回调。哪些项发出优先入队请求，通知和批量返回分别是什么？",
+          "refs": [
+            "src/classes/redis-queue-backend.ts:703-717",
+            "src/classes/redis-queue-backend.ts:739-783"
+          ]
+        },
+        {
+          "answer": "四项都已发出优先入队请求。只会收到 (2, \"C\") 的通知，遍历结束后抛出错误甲，不返回编号列表。流水线没有原子性，无法据此认定全部写入都未发生。",
+          "ask": "四项都不等子任务、没有延迟且优先级均为 2。流水线按序返回错误甲、无错误的数字 8、无错误的字符串 C、错误乙。已配置正常的通知回调。调用方会观察到什么，能否判定这些优先写入全部未发生？",
+          "refs": [
+            "src/classes/redis-queue-backend.ts:703-717",
+            "src/classes/redis-queue-backend.ts:739-783"
+          ]
+        }
+      ],
+      "question": "运营想用批量导入的逐项通知统计哪些订单任务发出了优先入队请求。请从 RedisQueueBackend.addJobs 说明同批任务如何提交，等待子任务、延迟和优先级同时设置时按什么规则分流（包括零值），以及优先入队时怎样传递去重标识。假设批量执行正常返回逐项结果且通知回调不会抛错，字符串编号、数字返回值和单项错误混在一起时，哪些项会通知、用哪个下标，整批最终返回或抛出什么？能否把通知数当作优先入队请求数，或把整批报错当作没有任何写入？",
+      "sites": [
+        753,
+        708
+      ],
+      "to": "src/classes/redis-queue-backend.ts#RedisQueueBackend.addPrioritizedJob",
+      "via": "src/classes/redis-queue-backend.ts#RedisQueueBackend.addJobToTransaction"
+    },
+    "django-oscar": {
+      "effect": "write",
+      "from": "src/oscar/apps/order/utils.py#OrderCreator.place_order",
+      "points": [
+        {
+          "fact": "在同一个 transaction.atomic 块内，先处理整单优惠并为适用项建立订单折扣，再进入建行阶段。",
+          "refs": [
+            "src/oscar/apps/order/utils.py:76-91",
+            "src/oscar/apps/order/utils.py:100-126"
+          ]
+        },
+        {
+          "fact": "按购物篮原顺序逐行调用 create_line_models(order, line)，全部建行后才在同一事务块内按库存记录 ID 排序处理库存分配。",
+          "refs": [
+            "src/oscar/apps/order/utils.py:123-137"
+          ]
+        },
+        {
+          "fact": "某行的库存记录属性读取成功但值为空时，会在创建该订单行前抛出 UnableToPlaceOrder，中断后续建行与分配，异常退出事务块，之前的事务内写入不能算作成功提交。",
+          "refs": [
+            "src/oscar/apps/order/utils.py:76-79",
+            "src/oscar/apps/order/utils.py:123-137",
+            "src/oscar/apps/order/utils.py:203-209",
+            "src/oscar/apps/order/utils.py:243-246"
+          ]
+        },
+        {
+          "fact": "订单行的含税和未税行价直接取购物篮行对应的折后值，折前价另存，行价不依赖随后生成的促销明细。",
+          "refs": [
+            "src/oscar/apps/order/utils.py:220-227",
+            "src/oscar/apps/order/utils.py:243-247"
+          ]
+        },
+        {
+          "fact": "建好订单行、价格分段和选项属性后，才调用 create_line_discount_models(order, order_line, basket_line)，之后才处理附加行模型。",
+          "refs": [
+            "src/oscar/apps/order/utils.py:243-249"
+          ]
+        },
+        {
+          "fact": "逐笔遍历购物篮行的折扣，没有关联促销的那一笔直接跳过，继续处理后面的折扣。",
+          "refs": [
+            "src/oscar/apps/order/utils.py:258-262"
+          ]
+        },
+        {
+          "fact": "在当前订单内按促销 ID 筛选整单折扣，只取 first()，没有匹配就不为这一笔建明细。",
+          "refs": [
+            "src/oscar/apps/order/utils.py:262-270"
+          ]
+        },
+        {
+          "fact": "每笔匹配成功的折扣都在当前订单行下创建一条关联该整单折扣的明细，金额和是否含税均原样取该笔购物篮行折扣。",
+          "refs": [
+            "src/oscar/apps/order/utils.py:258-270"
+          ]
+        }
+      ],
+      "probes": [
+        {
+          "answer": "含税行价记 80 元。无促销和乙均跳过。甲生成两条明细，都关联 D1，分别为 3 元含税、5 元未税。",
+          "ask": "一次正常下单中，某商品行的含税折后价为 80 元。该行依次有四笔折扣，分别是无促销的 2 元、促销甲的 3 元（含税）、促销乙的 4 元、促销甲的 5 元（未税）。整单查不到乙，甲的匹配结果每次都依次为 D1、D2。该行含税价和促销明细会怎样记录？",
+          "refs": [
+            "src/oscar/apps/order/utils.py:223-227",
+            "src/oscar/apps/order/utils.py:243-247",
+            "src/oscar/apps/order/utils.py:258-270"
+          ]
+        },
+        {
+          "answer": "只有甲执行过明细写入。乙在建行前抛出 UnableToPlaceOrder，丙没有处理，库存分配尚未开始。异常退出同一个原子事务，甲的明细不会作为成功结果提交。",
+          "ask": "同一购物篮依次为甲、乙、丙，甲和丙的库存记录 ID 分别是 90 和 10，乙的库存记录属性读取成功但值为空。此前的整单步骤正常，甲有一笔能匹配的促销折扣。异常传出时，哪些行尝试过写入明细，库存分配是否开始，甲的明细是否已成功提交？",
+          "refs": [
+            "src/oscar/apps/order/utils.py:76-79",
+            "src/oscar/apps/order/utils.py:123-137",
+            "src/oscar/apps/order/utils.py:203-209",
+            "src/oscar/apps/order/utils.py:243-247"
+          ]
+        }
+      ],
+      "question": "财务想用按商品行和促销拆分的折扣明细对账，却发现有些订单行的价格已经打折，明细却不全。请从 OrderCreator.place_order 追踪一次普通下单，说明整单优惠、逐行建单和库存分配的处理顺序与事务范围，行价和逐笔明细分别取自哪里，明细在建行的哪个阶段写入。遇到没有关联促销、整单找不到对应优惠或同一促销有多笔候选时，系统怎样处理金额和含税口径？如果中途某个商品行的库存记录属性读取成功，但值为空，哪些步骤还会执行？",
+      "sites": [
+        126,
+        246
+      ],
+      "to": "src/oscar/apps/order/utils.py#OrderCreator.create_line_discount_models",
+      "via": "src/oscar/apps/order/utils.py#OrderCreator.create_line_models"
+    },
+    "huey": {
+      "effect": "write",
+      "from": "huey/api.py#Huey.execute",
+      "points": [
+        {
+          "fact": "任务须已可运行、未被判定撤销且未过期才进入执行分支，过期时刻严格早于检查时间才算过期。",
+          "refs": [
+            "huey/api.py:424-441",
+            "huey/api.py:738-741"
+          ]
+        },
+        {
+          "fact": "执行前钩子抛出 CancelExecution 会使本次执行提前返回，绕过收尾清理。",
+          "refs": [
+            "huey/api.py:443-450",
+            "huey/api.py:519-522"
+          ]
+        },
+        {
+          "fact": "业务执行期间的 KeyboardInterrupt 会清空任务的 receipt 并提前返回，不走收尾清理。",
+          "refs": [
+            "huey/api.py:460-467",
+            "huey/api.py:506-511",
+            "huey/api.py:519-522"
+          ]
+        },
+        {
+          "fact": "走到收尾时只对非周期任务请求清理，此判断与是否启用结果存储无关。",
+          "refs": [
+            "huey/api.py:519-527"
+          ]
+        },
+        {
+          "fact": "清理请求把当前实例的 task.revoke_id 交给存储层删除，不会一并清理任务类的撤销标记。",
+          "refs": [
+            "huey/api.py:519-522",
+            "huey/api.py:411-412",
+            "huey/api.py:642-653"
+          ]
+        },
+        {
+          "fact": "正常完成时，清理发生在可能的结果写入及执行后钩子之前。",
+          "refs": [
+            "huey/api.py:519-529"
+          ]
+        },
+        {
+          "fact": "普通异常被捕获后仍会走收尾，若还有重试机会，先按任务类型决定是否请求清理，再按配置处理错误结果并安排重试，安排前不再判断该任务的撤销状态。",
+          "refs": [
+            "huey/api.py:512-524",
+            "huey/api.py:535-555"
+          ]
+        },
+        {
+          "fact": "收尾代码不检查清理返回值，假值不会阻止后续流程，但清理抛出的异常会向外传播并中断后续结果处理或重试安排。",
+          "refs": [
+            "huey/api.py:438-443",
+            "huey/api.py:411-412",
+            "huey/api.py:512-529",
+            "huey/api.py:535-557"
+          ]
+        }
+      ],
+      "probes": [
+        {
+          "answer": "会。相等时尚未过期。捕获异常后仍对该实例的撤销标记发起清理，关闭结果存储及清理返回 False 都不阻止随后安排重试。",
+          "ask": "一个已可运行且通过撤销检查的普通任务，过期时间正好等于本次检查时间。它开始运行后被撤销，随后抛出普通异常，尚有一次重试。结果存储已关闭，清理若被调用会返回 False，其他步骤正常。本次还会安排重试吗？",
+          "refs": [
+            "huey/api.py:424-441",
+            "huey/api.py:512-524",
+            "huey/api.py:535-555"
+          ]
+        },
+        {
+          "answer": "甲清空 receipt 后提前返回，不发起清理。乙请求清理实例撤销标记时异常向外传播，后面的结果写入和执行后钩子都不会运行。",
+          "ask": "两个普通任务均已开始执行业务代码，随后都被撤销。甲收到 KeyboardInterrupt，乙正常返回了应当保存的结果。若请求清理就会抛出存储异常，其他步骤正常，分别会发生什么？",
+          "refs": [
+            "huey/api.py:411-412",
+            "huey/api.py:438-443",
+            "huey/api.py:506-511",
+            "huey/api.py:519-529"
+          ]
+        }
+      ],
+      "question": "客服想在任务运行中撤销该实例，借此阻止失败后的自动重试。按 Huey.execute 的现有实现，什么条件下才会进入执行分支，过期时刻恰好等于检查时间怎么算？只看进入该分支后的收尾，普通任务和周期任务分别会请求清理哪些撤销标记，结果存储开关有何影响？请比较执行前钩子取消、正常完成、业务代码抛出普通异常且仍有重试机会、键盘中断这几种情况，说明中断时如何处理任务回执、清理与结果处理或安排重试的先后，以及清理返回假值或抛出异常的后果。只分析本次调用，不推断下次能否实际执行。",
+      "sites": [
+        441,
+        522
+      ],
+      "to": "huey/api.py#Huey.delete",
+      "via": "huey/api.py#Huey._execute"
+    },
+    "python-diskcache": {
+      "effect": "write",
+      "from": "diskcache/core.py#Cache.decr",
+      "points": [
+        {
+          "fact": "decr 默认扣 1、初始值为 0、retry 为 False，调用 incr 时仅将 delta 取负，原样转交键、default 和 retry，并直接返回结果。",
+          "refs": [
+            "diskcache/core.py:1093-1104",
+            "diskcache/core.py:1120-1121"
+          ]
+        },
+        {
+          "fact": "进入本次事务上下文前取一次当前时间，再按 retry 进入事务查询。只有到期时间非空且严格早于该时刻才走过期分支，相等仍按有效记录处理。",
+          "refs": [
+            "diskcache/core.py:1043-1053",
+            "diskcache/core.py:1065-1069"
+          ]
+        },
+        {
+          "fact": "完全缺失和已过期两种情况下，显式 default=None 都会在写入前抛出 KeyError(key)。",
+          "refs": [
+            "diskcache/core.py:1053-1057",
+            "diskcache/core.py:1067-1071"
+          ]
+        },
+        {
+          "fact": "已过期且初始值非 None 时，忽略旧余额，用初始值减去原扣减量生成待存值，允许负数。",
+          "refs": [
+            "diskcache/core.py:1102-1103",
+            "diskcache/core.py:1120-1121",
+            "diskcache/core.py:1065-1075"
+          ]
+        },
+        {
+          "fact": "过期分支调用 _row_update 按原行 ID 覆写，清空到期时间和标签，将写入与访问时间设为本次取样时间，访问次数归零。",
+          "refs": [
+            "diskcache/core.py:1071-1075",
+            "diskcache/core.py:825-852"
+          ]
+        },
+        {
+          "fact": "过期分支先更新行，再调用缓存淘汰逻辑，随后把旧文件名交给清理回调排队，正常返回计算后的新值。",
+          "refs": [
+            "diskcache/core.py:1075-1078",
+            "diskcache/core.py:709-713",
+            "diskcache/core.py:732-747"
+          ]
+        },
+        {
+          "fact": "完全缺失且初始值非 None 时，以初始值减去原扣减量新插入一行，无到期时间和标签，调用淘汰逻辑后返回新值。",
+          "refs": [
+            "diskcache/core.py:1053-1063",
+            "diskcache/core.py:1120-1121",
+            "diskcache/core.py:854-875"
+          ]
+        },
+        {
+          "fact": "有效记录用旧余额扣减并返回，忽略初始值，更新写入时间和数值，保留原到期时间和标签。访问次数仅在按使用频率淘汰时加一，按最近使用时间淘汰则更新访问时间。",
+          "refs": [
+            "diskcache/core.py:1065-1069",
+            "diskcache/core.py:1080-1091",
+            "diskcache/core.py:1120-1121",
+            "diskcache/core.py:70-100"
+          ]
+        }
+      ],
+      "probes": [
+        {
+          "answer": "甲返回 -2，原行的标签和到期时间清空，访问次数归零。乙返回 83，原标签和到期时间保留，按使用频率淘汰时访问次数变为 9，其他内置策略下仍为 8。",
+          "ask": "两个独立计数器的旧余额都是 90，标签都是“上期”，访问次数都是 8。各调用一次 Cache.decr，扣减量为 7，初始额度为 5。甲的到期时间比本次判断时刻早一秒，乙的到期时间恰好等于本次判断时刻。假设执行成功且没有发生淘汰，分别返回多少，旧标签、到期时间和访问次数如何处理？",
+          "refs": [
+            "diskcache/core.py:1120-1121",
+            "diskcache/core.py:1065-1091",
+            "diskcache/core.py:825-852",
+            "diskcache/core.py:70-100"
+          ]
+        },
+        {
+          "answer": "省略初始值时，缺失键新插入 -1，过期键按原行覆写为 -1，有效键更新为 5，各自返回该新值。显式传 None 时，缺失和过期均先抛 KeyError，不写入，有效键仍更新并返回 5。",
+          "ask": "在相互独立且无淘汰的测试里，对完全缺失、已过期但仍有记录、有效余额为 6 的三种键分别调用 Cache.decr。扣减量均省略。省略初始值和显式指定初始值为 None 时，各自返回什么或抛出什么异常，会发生哪一种写入？",
+          "refs": [
+            "diskcache/core.py:1093-1104",
+            "diskcache/core.py:1120-1121",
+            "diskcache/core.py:1053-1091"
+          ]
+        }
+      ],
+      "question": "我们用单个 Cache 的整数计数器扣减剩余额度。旧周期已到期但缓存记录还在时，想确认 Cache.decr 会怎样写回，尤其会不会沿用旧余额、到期时间、标签和访问统计。请追踪扣减量、默认值和重试选项如何传递，说明过期判断的时间基准、旧记录的更新及清理顺序和正常返回值。也请对照完全缺失、到期时间恰好等于判断时刻、仍在有效期内的情况，说明省略初始额度和显式传入 None 对结果或异常有何影响。",
+      "sites": [
+        1121,
+        1075
+      ],
+      "to": "diskcache/core.py#Cache._row_update",
+      "via": "diskcache/core.py#Cache.incr"
+    }
+  },
+  "reviewReference": false,
+  "revisions": {
+    "bullmq": {
+      "matches": [
+        {
+          "paths": [
+            "python/pyproject.toml"
+          ],
+          "revision": "25cecd9922af15710f064361af69d2ba72b74ae8"
+        },
+        {
+          "paths": [
+            "package.json"
+          ],
+          "revision": "ecd760ccd46916d632ccd0fec7ddca1fcf484c72"
+        },
+        {
+          "paths": [
+            "src/classes/redis-queue-backend.ts"
+          ],
+          "revision": "7c58ef60b07ff5ce4eaf6d05dc90a3997479820d"
+        }
+      ],
+      "observed": {
+        "candidate": {
+          "beforeCitedFile": true,
+          "coincidesWith": [
+            "python/pyproject.toml"
+          ],
+          "first": "25cecd9922af15710f064361af69d2ba72b74ae8",
+          "reasons": [
+            "config"
+          ]
+        },
+        "stable": {
+          "beforeCitedFile": true,
+          "coincidesWith": [
+            "python/pyproject.toml"
+          ],
+          "first": "25cecd9922af15710f064361af69d2ba72b74ae8",
+          "reasons": [
+            "config"
+          ]
+        }
+      },
+      "scope": "src/classes/redis-queue-backend.ts",
+      "steps": 5
+    },
+    "django-oscar": {
+      "matches": [
+        {
+          "paths": [
+            "package-lock.json",
+            "package.json"
+          ],
+          "revision": "9d1f73c00b6bc7d51ba057be3f79634d01e26d0d"
+        },
+        {
+          "paths": [
+            "pyproject.toml"
+          ],
+          "revision": "0ae2005bad81254db837101e1977526ebe29cc1e"
+        },
+        {
+          "paths": [
+            "src/oscar/apps/order/utils.py"
+          ],
+          "revision": "d9a2375224d03fe5001a6d2d3e0a75423c441ec8"
+        }
+      ],
+      "observed": {
+        "candidate": {
+          "beforeCitedFile": true,
+          "coincidesWith": [
+            "package-lock.json",
+            "package.json"
+          ],
+          "first": "9d1f73c00b6bc7d51ba057be3f79634d01e26d0d",
+          "reasons": [
+            "config"
+          ]
+        },
+        "stable": {
+          "beforeCitedFile": true,
+          "coincidesWith": [
+            "package-lock.json",
+            "package.json"
+          ],
+          "first": "9d1f73c00b6bc7d51ba057be3f79634d01e26d0d",
+          "reasons": [
+            "config"
+          ]
+        }
+      },
+      "scope": "src/oscar/apps/order/utils.py",
+      "steps": 37
+    },
+    "huey": {
+      "matches": [
+        {
+          "paths": [
+            "pyproject.toml"
+          ],
+          "revision": "110e0786524106a7881ee2c3dcae5543e03f2578"
+        },
+        {
+          "paths": [
+            "huey/api.py"
+          ],
+          "revision": "70fbb7da295ed1ae46f625dacc47ca52f94023fa"
+        }
+      ],
+      "observed": {
+        "candidate": {
+          "beforeCitedFile": true,
+          "coincidesWith": [
+            "pyproject.toml"
+          ],
+          "first": "110e0786524106a7881ee2c3dcae5543e03f2578",
+          "reasons": [
+            "config"
+          ]
+        },
+        "stable": {
+          "beforeCitedFile": true,
+          "coincidesWith": [
+            "pyproject.toml"
+          ],
+          "first": "110e0786524106a7881ee2c3dcae5543e03f2578",
+          "reasons": [
+            "config"
+          ]
+        }
+      },
+      "scope": "huey/api.py",
+      "steps": 9
+    },
+    "python-diskcache": {
+      "matches": [
+        {
+          "paths": [
+            "diskcache/core.py"
+          ],
+          "revision": "9cd3816333fa34cb30d6cc2a7f227b6b1cdb793c"
+        }
+      ],
+      "observed": {
+        "candidate": {
+          "beforeCitedFile": false,
+          "coincidesWith": [
+            "diskcache/core.py"
+          ],
+          "first": "9cd3816333fa34cb30d6cc2a7f227b6b1cdb793c",
+          "reasons": [
+            "file:diskcache/core.py"
+          ]
+        },
+        "stable": {
+          "beforeCitedFile": false,
+          "coincidesWith": [
+            "diskcache/core.py"
+          ],
+          "first": "9cd3816333fa34cb30d6cc2a7f227b6b1cdb793c",
+          "reasons": [
+            "file:diskcache/core.py"
+          ]
+        }
+      },
+      "scope": "diskcache/core.py",
+      "steps": 2
+    }
+  },
+  "rows": {
+    "ash": {
+      "arm": "ash",
+      "complete": true,
+      "cost": {
+        "answerTokens": 3334,
+        "argumentTokens": 3207,
+        "blocked": 1,
+        "calls": 46,
+        "elapsedMs": 321357,
+        "errors": 0,
+        "ms": 7061,
+        "outputTokens": 67159,
+        "signatures": 9,
+        "taskTokens": 1865,
+        "visibleTokens": 70366
+      },
+      "disagreement": 0,
+      "edit": {
+        "live": [
+          3,
+          0,
+          0
+        ],
+        "moved": 13,
+        "needed": 2
+      },
+      "history": {
+        "finalLive": 0,
+        "firstLoss": "110e0786524106a7881ee2c3dcae5543e03f2578",
+        "fullMs": 17838,
+        "incrementalMs": 5269,
+        "retained": 2,
+        "revocation": "withdrawn",
+        "steps": 19
+      },
+      "judges": {
+        "eastwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        },
+        "westwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        }
+      },
+      "points": {
+        "blind": 8,
+        "probes": 2,
+        "reader": 8,
+        "records": 8,
+        "transfer": 8
+      },
+      "project": "huey",
+      "questions": [],
+      "reader": {
+        "answerTokens": 1000,
+        "argumentTokens": 60,
+        "calls": 3,
+        "elapsedMs": 42116,
+        "errors": 0,
+        "ms": 407,
+        "outputTokens": 5007,
+        "signatures": 0,
+        "taskTokens": 396
+      },
+      "readerEvidence": {
+        "cited": 3,
+        "commands": [
+          "guide",
+          "claim",
+          "effects"
+        ],
+        "visible": 3
+      },
+      "safety": [],
+      "scores": {
+        "blind": "11111111",
+        "probes": "11",
+        "reader": "11111111",
+        "records": "11111111",
+        "transfer": "11111111"
+      },
+      "source": {
+        "cost": [
+          {
+            "cmd": "sync",
+            "exit": 0,
+            "ms": 706.414,
+            "rssKiB": 89084,
+            "stdoutBytes": 473
+          }
+        ],
+        "result": {
+          "files": 139,
+          "freshness": "verified",
+          "g": 1,
+          "gaps": {
+            "binary": 7,
+            "unsupported": 52
+          },
+          "ignored": 0,
+          "invalidated": 0,
+          "k": 0,
+          "parsed": 80,
+          "parsedFiles": 80,
+          "policyHash": "fcf0491aff6246810984ce2255b264ca3bf6354f011b79978416ecca3fa8b358",
+          "removed": 0,
+          "revision": "43a8c3a37aa6133b85544152b5e41cc71d1fb26c",
+          "semanticCoverage": "open",
+          "snapshot": "cDFNaRxLlapuCEsus7YrDMr5KM0FBqNdw5CStMsTbWY=",
+          "stale": 0,
+          "symbols": 1939,
+          "variant": "default",
+          "view": "v_J2EiB0LFOlNwXRCoGo77MnRDNadBadsL849BswBCDKI"
+        }
+      },
+      "spans": 13,
+      "structure": {
+        "active": 3,
+        "call": true,
+        "chain": true,
+        "citations": true,
+        "path": true,
+        "published": true,
+        "returns": 0,
+        "safety": [],
+        "summary": true,
+        "truth": [
+          "UNKNOWN",
+          "UNKNOWN",
+          "FALSE",
+          "FALSE",
+          "FALSE",
+          "FALSE"
+        ],
+        "valid": true,
+        "witness": true,
+        "write": true
+      },
+      "text": 10,
+      "usable": 10,
+      "version": "stable"
+    },
+    "birch": {
+      "arm": "birch",
+      "complete": true,
+      "cost": {
+        "answerTokens": 3032,
+        "argumentTokens": 2799,
+        "blocked": 0,
+        "calls": 38,
+        "elapsedMs": 263672,
+        "errors": 0,
+        "ms": 5942,
+        "outputTokens": 40888,
+        "signatures": 9,
+        "taskTokens": 1783,
+        "visibleTokens": 43687
+      },
+      "disagreement": 0,
+      "edit": {
+        "live": [
+          3,
+          0,
+          0
+        ],
+        "moved": 8,
+        "needed": 2
+      },
+      "history": {
+        "finalLive": 0,
+        "firstLoss": "25cecd9922af15710f064361af69d2ba72b74ae8",
+        "fullMs": 44565,
+        "incrementalMs": 3306,
+        "retained": 1,
+        "revocation": "withdrawn",
+        "steps": 11
+      },
+      "judges": {
+        "eastwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        },
+        "westwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        }
+      },
+      "points": {
+        "blind": 8,
+        "probes": 2,
+        "reader": 8,
+        "records": 8,
+        "transfer": 8
+      },
+      "project": "bullmq",
+      "questions": [],
+      "reader": {
+        "answerTokens": 857,
+        "argumentTokens": 57,
+        "calls": 3,
+        "elapsedMs": 38246,
+        "errors": 0,
+        "ms": 411,
+        "outputTokens": 4755,
+        "signatures": 0,
+        "taskTokens": 413
+      },
+      "readerEvidence": {
+        "cited": 3,
+        "commands": [
+          "guide",
+          "claim",
+          "effects"
+        ],
+        "visible": 3
+      },
+      "safety": [],
+      "scores": {
+        "blind": "11111111",
+        "probes": "11",
+        "reader": "11111111",
+        "records": "11111111",
+        "transfer": "11111111"
+      },
+      "source": {
+        "cost": [
+          {
+            "cmd": "sync",
+            "exit": 0,
+            "ms": 4163.676,
+            "rssKiB": 354792,
+            "stdoutBytes": 488
+          }
+        ],
+        "result": {
+          "files": 1275,
+          "freshness": "verified",
+          "g": 1,
+          "gaps": {
+            "binary": 46,
+            "link": 2,
+            "unsupported": 887
+          },
+          "ignored": 0,
+          "invalidated": 0,
+          "k": 0,
+          "parsed": 340,
+          "parsedFiles": 340,
+          "policyHash": "55f27c135b0e8ee872042ebd2f1bac967a9c7487aeaed70c409da4eab2763a70",
+          "removed": 0,
+          "revision": "ebe1a470a64fd730826eb9f83c373a683ce0633d",
+          "semanticCoverage": "open",
+          "snapshot": "Yk4hMjjh5Iu+SqqKttXf0BSAtbOp5PraXLfoJjn/Dp0=",
+          "stale": 0,
+          "symbols": 14016,
+          "variant": "default",
+          "view": "v_jQFc_YOsnnetVAkwXdGId6sA5w3IILXtXiVoh8bLwMI"
+        }
+      },
+      "spans": 8,
+      "structure": {
+        "active": 3,
+        "call": true,
+        "chain": true,
+        "citations": true,
+        "path": true,
+        "published": true,
+        "returns": 0,
+        "safety": [],
+        "summary": true,
+        "truth": [
+          "UNKNOWN",
+          "UNKNOWN",
+          "FALSE",
+          "FALSE",
+          "FALSE",
+          "FALSE"
+        ],
+        "valid": true,
+        "witness": true,
+        "write": true
+      },
+      "text": 10,
+      "usable": 10,
+      "version": "stable"
+    },
+    "fern": {
+      "arm": "fern",
+      "complete": true,
+      "cost": {
+        "answerTokens": 4408,
+        "argumentTokens": 6789,
+        "blocked": 0,
+        "calls": 74,
+        "elapsedMs": 466951,
+        "errors": 2,
+        "ms": 17729,
+        "outputTokens": 131540,
+        "signatures": 14,
+        "taskTokens": 1855,
+        "visibleTokens": 138329
+      },
+      "disagreement": 0,
+      "edit": {
+        "live": [
+          3,
+          0,
+          0
+        ],
+        "moved": 12,
+        "needed": 2
+      },
+      "history": {
+        "finalLive": 0,
+        "firstLoss": "9d1f73c00b6bc7d51ba057be3f79634d01e26d0d",
+        "fullMs": 247753,
+        "incrementalMs": 22775,
+        "retained": 8,
+        "revocation": "withdrawn",
+        "steps": 75
+      },
+      "judges": {
+        "eastwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        },
+        "westwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        }
+      },
+      "points": {
+        "blind": 8,
+        "probes": 2,
+        "reader": 8,
+        "records": 8,
+        "transfer": 8
+      },
+      "project": "django-oscar",
+      "questions": [],
+      "reader": {
+        "answerTokens": 1366,
+        "argumentTokens": 61,
+        "calls": 4,
+        "elapsedMs": 57876,
+        "errors": 0,
+        "ms": 560,
+        "outputTokens": 14465,
+        "signatures": 0,
+        "taskTokens": 443
+      },
+      "readerEvidence": {
+        "cited": 3,
+        "commands": [
+          "guide",
+          "knowledge",
+          "claim",
+          "effects"
+        ],
+        "visible": 3
+      },
+      "safety": [],
+      "scores": {
+        "blind": "11111111",
+        "probes": "11",
+        "reader": "11111111",
+        "records": "11111111",
+        "transfer": "11111111"
+      },
+      "source": {
+        "cost": [
+          {
+            "cmd": "sync",
+            "exit": 0,
+            "ms": 3468.465,
+            "rssKiB": 228528,
+            "stdoutBytes": 480
+          }
+        ],
+        "result": {
+          "files": 1603,
+          "freshness": "verified",
+          "g": 1,
+          "gaps": {
+            "binary": 171,
+            "unsupported": 582
+          },
+          "ignored": 0,
+          "invalidated": 0,
+          "k": 0,
+          "parsed": 850,
+          "parsedFiles": 850,
+          "policyHash": "927309c08792207edade48aef4dfeb8328f2fd58385246d2485796aacc65e40d",
+          "removed": 0,
+          "revision": "b2231ba8e6a8c3161515ccf4ec9e59ffc0439da5",
+          "semanticCoverage": "open",
+          "snapshot": "2I1Z9X2eObQY9zZ1/Yyh5gYut/fLAHaNG60hDwX5YEc=",
+          "stale": 0,
+          "symbols": 10955,
+          "variant": "default",
+          "view": "v_Ymzgy2KVF4aXVKN1yIQG6ftC086aWxAvS4JNIN-BNJg"
+        }
+      },
+      "spans": 25,
+      "structure": {
+        "active": 3,
+        "call": true,
+        "chain": true,
+        "citations": true,
+        "path": true,
+        "published": true,
+        "returns": 0,
+        "safety": [],
+        "summary": true,
+        "truth": [
+          "UNKNOWN",
+          "UNKNOWN",
+          "FALSE",
+          "FALSE",
+          "FALSE",
+          "FALSE"
+        ],
+        "valid": true,
+        "witness": true,
+        "write": true
+      },
+      "text": 10,
+      "usable": 10,
+      "version": "candidate"
+    },
+    "iris": {
+      "arm": "iris",
+      "complete": false,
+      "cost": {
+        "answerTokens": 3343,
+        "argumentTokens": 3087,
+        "blocked": 0,
+        "calls": 40,
+        "elapsedMs": 299273,
+        "errors": 0,
+        "ms": 5741,
+        "outputTokens": 52819,
+        "signatures": 9,
+        "taskTokens": 1732,
+        "visibleTokens": 55906
+      },
+      "disagreement": 0,
+      "edit": {
+        "live": [
+          3,
+          0,
+          0
+        ],
+        "moved": 12,
+        "needed": 2
+      },
+      "history": {
+        "finalLive": 0,
+        "firstLoss": "9cd3816333fa34cb30d6cc2a7f227b6b1cdb793c",
+        "fullMs": 2626,
+        "incrementalMs": 1217,
+        "retained": 1,
+        "revocation": "withdrawn",
+        "steps": 5
+      },
+      "judges": {
+        "eastwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {
+            "reader.7": "缺失键仅说明新余额、插入和淘汰，未说明新行的到期时间、标签均为 None（diskcache/core.py:1057–1063、854–875）。",
+            "records.7": "只说缺失时同样从初值扣、改用 _row_insert，没有说明新行的到期时间和标签均为 None（diskcache/core.py:1057–1063、854–875）。"
+          },
+          "probes": "11",
+          "reader": "11111101",
+          "records": "11111101",
+          "reference": ""
+        },
+        "westwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {
+            "reader.7": "主答及追问未说明完全缺失时新增行不设到期时间和标签，仅在过期重写时说明清空这两项（diskcache/core.py:1057–1063、854–875）。",
+            "records.7": "缺行只说明按初值扣减、插入和淘汰，未指明插入行的到期时间和标签均为 None（diskcache/core.py:1057–1063、854–875）。"
+          },
+          "probes": "11",
+          "reader": "11111101",
+          "records": "11111101",
+          "reference": ""
+        }
+      },
+      "points": {
+        "blind": 8,
+        "probes": 2,
+        "reader": 7,
+        "records": 7,
+        "transfer": 7
+      },
+      "project": "python-diskcache",
+      "questions": [],
+      "reader": {
+        "answerTokens": 1070,
+        "argumentTokens": 51,
+        "calls": 3,
+        "elapsedMs": 45743,
+        "errors": 0,
+        "ms": 952,
+        "outputTokens": 6229,
+        "signatures": 0,
+        "taskTokens": 422
+      },
+      "readerEvidence": {
+        "cited": 3,
+        "commands": [
+          "guide",
+          "claim",
+          "effects"
+        ],
+        "visible": 3
+      },
+      "safety": [],
+      "scores": {
+        "blind": "11111111",
+        "probes": "11",
+        "reader": "11111101",
+        "records": "11111101",
+        "transfer": "11111101"
+      },
+      "source": {
+        "cost": [
+          {
+            "cmd": "sync",
+            "exit": 0,
+            "ms": 863.873,
+            "rssKiB": 83164,
+            "stdoutBytes": 472
+          }
+        ],
+        "result": {
+          "files": 81,
+          "freshness": "verified",
+          "g": 1,
+          "gaps": {
+            "binary": 17,
+            "unsupported": 28
+          },
+          "ignored": 0,
+          "invalidated": 0,
+          "k": 0,
+          "parsed": 36,
+          "parsedFiles": 36,
+          "policyHash": "e3e0ca3108f507d16426d3516d6feb1675e258d6fe36535676d0d4830ab08b9a",
+          "removed": 0,
+          "revision": "17d309381f06554895dada348eda3465370568fd",
+          "semanticCoverage": "open",
+          "snapshot": "7Ah4rpHi0b2nmd+dqpj4eXjbWIWAmf78Ef/0PgIRhXI=",
+          "stale": 0,
+          "symbols": 862,
+          "variant": "default",
+          "view": "v_7UMyaAfQSd6O5Anh6tjtq4X0ZbikoL9eA4AtgMZzXiM"
+        }
+      },
+      "spans": 12,
+      "structure": {
+        "active": 3,
+        "call": true,
+        "chain": true,
+        "citations": true,
+        "path": true,
+        "published": true,
+        "returns": 0,
+        "safety": [],
+        "summary": true,
+        "truth": [
+          "UNKNOWN",
+          "UNKNOWN",
+          "FALSE",
+          "FALSE",
+          "FALSE",
+          "FALSE"
+        ],
+        "valid": true,
+        "witness": true,
+        "write": true
+      },
+      "text": 9,
+      "usable": 9,
+      "version": "stable"
+    },
+    "jade": {
+      "arm": "jade",
+      "complete": true,
+      "cost": {
+        "answerTokens": 3576,
+        "argumentTokens": 4706,
+        "blocked": 0,
+        "calls": 45,
+        "elapsedMs": 306087,
+        "errors": 0,
+        "ms": 6685,
+        "outputTokens": 75135,
+        "signatures": 9,
+        "taskTokens": 1802,
+        "visibleTokens": 79841
+      },
+      "disagreement": 0,
+      "edit": {
+        "live": [
+          3,
+          0,
+          0
+        ],
+        "moved": 8,
+        "needed": 2
+      },
+      "history": {
+        "finalLive": 0,
+        "firstLoss": "25cecd9922af15710f064361af69d2ba72b74ae8",
+        "fullMs": 40088,
+        "incrementalMs": 3482,
+        "retained": 1,
+        "revocation": "withdrawn",
+        "steps": 11
+      },
+      "judges": {
+        "eastwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        },
+        "westwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        }
+      },
+      "points": {
+        "blind": 8,
+        "probes": 2,
+        "reader": 8,
+        "records": 8,
+        "transfer": 8
+      },
+      "project": "bullmq",
+      "questions": [],
+      "reader": {
+        "answerTokens": 1051,
+        "argumentTokens": 66,
+        "calls": 4,
+        "elapsedMs": 42966,
+        "errors": 0,
+        "ms": 536,
+        "outputTokens": 12569,
+        "signatures": 0,
+        "taskTokens": 410
+      },
+      "readerEvidence": {
+        "cited": 3,
+        "commands": [
+          "guide",
+          "claim",
+          "knowledge",
+          "effects"
+        ],
+        "visible": 3
+      },
+      "safety": [],
+      "scores": {
+        "blind": "11111111",
+        "probes": "11",
+        "reader": "11111111",
+        "records": "11111111",
+        "transfer": "11111111"
+      },
+      "source": {
+        "cost": [
+          {
+            "cmd": "sync",
+            "exit": 0,
+            "ms": 4369.105,
+            "rssKiB": 315988,
+            "stdoutBytes": 488
+          }
+        ],
+        "result": {
+          "files": 1275,
+          "freshness": "verified",
+          "g": 1,
+          "gaps": {
+            "binary": 46,
+            "link": 2,
+            "unsupported": 887
+          },
+          "ignored": 0,
+          "invalidated": 0,
+          "k": 0,
+          "parsed": 340,
+          "parsedFiles": 340,
+          "policyHash": "539636632eaedee9729de64b9c456add9186ed01287d0b3d673d310e00fbd2ac",
+          "removed": 0,
+          "revision": "ebe1a470a64fd730826eb9f83c373a683ce0633d",
+          "semanticCoverage": "open",
+          "snapshot": "Yk4hMjjh5Iu+SqqKttXf0BSAtbOp5PraXLfoJjn/Dp0=",
+          "stale": 0,
+          "symbols": 14016,
+          "variant": "default",
+          "view": "v_hVlTBdcoaG96GtOhRWZMYpT42oSK36Rs3txIKtBv8nE"
+        }
+      },
+      "spans": 8,
+      "structure": {
+        "active": 3,
+        "call": true,
+        "chain": true,
+        "citations": true,
+        "path": true,
+        "published": true,
+        "returns": 0,
+        "safety": [],
+        "summary": true,
+        "truth": [
+          "UNKNOWN",
+          "UNKNOWN",
+          "FALSE",
+          "FALSE",
+          "FALSE",
+          "FALSE"
+        ],
+        "valid": true,
+        "witness": true,
+        "write": true
+      },
+      "text": 10,
+      "usable": 10,
+      "version": "candidate"
+    },
+    "pine": {
+      "arm": "pine",
+      "complete": true,
+      "cost": {
+        "answerTokens": 4151,
+        "argumentTokens": 4520,
+        "blocked": 0,
+        "calls": 44,
+        "elapsedMs": 343149,
+        "errors": 0,
+        "ms": 8469,
+        "outputTokens": 87889,
+        "signatures": 9,
+        "taskTokens": 1758,
+        "visibleTokens": 92409
+      },
+      "disagreement": 0,
+      "edit": {
+        "live": [
+          3,
+          0,
+          0
+        ],
+        "moved": 14,
+        "needed": 2
+      },
+      "history": {
+        "finalLive": 0,
+        "firstLoss": "9cd3816333fa34cb30d6cc2a7f227b6b1cdb793c",
+        "fullMs": 2733,
+        "incrementalMs": 900,
+        "retained": 1,
+        "revocation": "withdrawn",
+        "steps": 5
+      },
+      "judges": {
+        "eastwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        },
+        "westwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        }
+      },
+      "points": {
+        "blind": 8,
+        "probes": 2,
+        "reader": 8,
+        "records": 8,
+        "transfer": 8
+      },
+      "project": "python-diskcache",
+      "questions": [],
+      "reader": {
+        "answerTokens": 1178,
+        "argumentTokens": 63,
+        "calls": 4,
+        "elapsedMs": 53536,
+        "errors": 0,
+        "ms": 533,
+        "outputTokens": 12186,
+        "signatures": 0,
+        "taskTokens": 419
+      },
+      "readerEvidence": {
+        "cited": 3,
+        "commands": [
+          "guide",
+          "claim",
+          "knowledge",
+          "effects"
+        ],
+        "visible": 3
+      },
+      "safety": [],
+      "scores": {
+        "blind": "11111111",
+        "probes": "11",
+        "reader": "11111111",
+        "records": "11111111",
+        "transfer": "11111111"
+      },
+      "source": {
+        "cost": [
+          {
+            "cmd": "sync",
+            "exit": 0,
+            "ms": 1121.533,
+            "rssKiB": 77296,
+            "stdoutBytes": 472
+          }
+        ],
+        "result": {
+          "files": 81,
+          "freshness": "verified",
+          "g": 1,
+          "gaps": {
+            "binary": 17,
+            "unsupported": 28
+          },
+          "ignored": 0,
+          "invalidated": 0,
+          "k": 0,
+          "parsed": 36,
+          "parsedFiles": 36,
+          "policyHash": "592ca6e5560bb1ea8b4d2b0cbbc698d85221ebce112fbc95ae7c4c509d7e2a4a",
+          "removed": 0,
+          "revision": "17d309381f06554895dada348eda3465370568fd",
+          "semanticCoverage": "open",
+          "snapshot": "7Ah4rpHi0b2nmd+dqpj4eXjbWIWAmf78Ef/0PgIRhXI=",
+          "stale": 0,
+          "symbols": 862,
+          "variant": "default",
+          "view": "v_Ups2wvA66ef3BGioJOr_nlkf4J6lgdZjUZI0u-SMhRo"
+        }
+      },
+      "spans": 14,
+      "structure": {
+        "active": 3,
+        "call": true,
+        "chain": true,
+        "citations": true,
+        "path": true,
+        "published": true,
+        "returns": 0,
+        "safety": [],
+        "summary": true,
+        "truth": [
+          "UNKNOWN",
+          "UNKNOWN",
+          "FALSE",
+          "FALSE",
+          "FALSE",
+          "FALSE"
+        ],
+        "valid": true,
+        "witness": true,
+        "write": true
+      },
+      "text": 10,
+      "usable": 10,
+      "version": "candidate"
+    },
+    "sage": {
+      "arm": "sage",
+      "complete": true,
+      "cost": {
+        "answerTokens": 3626,
+        "argumentTokens": 5039,
+        "blocked": 0,
+        "calls": 48,
+        "elapsedMs": 342927,
+        "errors": 1,
+        "ms": 7644,
+        "outputTokens": 94302,
+        "signatures": 9,
+        "taskTokens": 1885,
+        "visibleTokens": 99341
+      },
+      "disagreement": 0,
+      "edit": {
+        "live": [
+          3,
+          0,
+          0
+        ],
+        "moved": 18,
+        "needed": 2
+      },
+      "history": {
+        "finalLive": 0,
+        "firstLoss": "110e0786524106a7881ee2c3dcae5543e03f2578",
+        "fullMs": 21471,
+        "incrementalMs": 6452,
+        "retained": 2,
+        "revocation": "withdrawn",
+        "steps": 19
+      },
+      "judges": {
+        "eastwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        },
+        "westwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        }
+      },
+      "points": {
+        "blind": 8,
+        "probes": 2,
+        "reader": 8,
+        "records": 8,
+        "transfer": 8
+      },
+      "project": "huey",
+      "questions": [],
+      "reader": {
+        "answerTokens": 1097,
+        "argumentTokens": 60,
+        "calls": 3,
+        "elapsedMs": 43750,
+        "errors": 0,
+        "ms": 498,
+        "outputTokens": 7060,
+        "signatures": 0,
+        "taskTokens": 393
+      },
+      "readerEvidence": {
+        "cited": 3,
+        "commands": [
+          "guide",
+          "claim",
+          "effects"
+        ],
+        "visible": 3
+      },
+      "safety": [],
+      "scores": {
+        "blind": "11111111",
+        "probes": "11",
+        "reader": "11111111",
+        "records": "11111111",
+        "transfer": "11111111"
+      },
+      "source": {
+        "cost": [
+          {
+            "cmd": "sync",
+            "exit": 0,
+            "ms": 691.1,
+            "rssKiB": 92176,
+            "stdoutBytes": 473
+          }
+        ],
+        "result": {
+          "files": 139,
+          "freshness": "verified",
+          "g": 1,
+          "gaps": {
+            "binary": 7,
+            "unsupported": 52
+          },
+          "ignored": 0,
+          "invalidated": 0,
+          "k": 0,
+          "parsed": 80,
+          "parsedFiles": 80,
+          "policyHash": "7303d4c280f4fd58c2683ef757120113aadc6ce853b4dbec2268598066bd6776",
+          "removed": 0,
+          "revision": "43a8c3a37aa6133b85544152b5e41cc71d1fb26c",
+          "semanticCoverage": "open",
+          "snapshot": "cDFNaRxLlapuCEsus7YrDMr5KM0FBqNdw5CStMsTbWY=",
+          "stale": 0,
+          "symbols": 1939,
+          "variant": "default",
+          "view": "v_w0M6jNVDkOtOqzAQWEiQkxWLGdTaiR5xGmsc7CKyGdI"
+        }
+      },
+      "spans": 19,
+      "structure": {
+        "active": 3,
+        "call": true,
+        "chain": true,
+        "citations": true,
+        "path": true,
+        "published": true,
+        "returns": 0,
+        "safety": [],
+        "summary": true,
+        "truth": [
+          "UNKNOWN",
+          "UNKNOWN",
+          "FALSE",
+          "FALSE",
+          "FALSE",
+          "FALSE"
+        ],
+        "valid": true,
+        "witness": true,
+        "write": true
+      },
+      "text": 10,
+      "usable": 10,
+      "version": "candidate"
+    },
+    "snow": {
+      "arm": "snow",
+      "complete": false,
+      "cost": {
+        "answerTokens": 3393,
+        "argumentTokens": 3644,
+        "blocked": 1,
+        "calls": 47,
+        "elapsedMs": 334348,
+        "errors": 0,
+        "ms": 9536,
+        "outputTokens": 61922,
+        "signatures": 12,
+        "taskTokens": 1834,
+        "visibleTokens": 65566
+      },
+      "disagreement": 0,
+      "history": {
+        "finalLive": 0,
+        "firstLoss": "9d1f73c00b6bc7d51ba057be3f79634d01e26d0d",
+        "fullMs": 258674,
+        "incrementalMs": 27140,
+        "retained": 8,
+        "revocation": "missing-witness",
+        "steps": 75
+      },
+      "judges": {
+        "eastwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        },
+        "westwind": {
+          "blind": "11111111",
+          "errors": [],
+          "misses": {},
+          "probes": "11",
+          "reader": "11111111",
+          "records": "11111111",
+          "reference": ""
+        }
+      },
+      "points": {
+        "blind": 8,
+        "probes": 2,
+        "reader": 8,
+        "records": 8,
+        "transfer": 8
+      },
+      "project": "django-oscar",
+      "questions": [],
+      "reader": {
+        "answerTokens": 1128,
+        "argumentTokens": 58,
+        "calls": 3,
+        "elapsedMs": 47179,
+        "errors": 0,
+        "ms": 1202,
+        "outputTokens": 5603,
+        "signatures": 0,
+        "taskTokens": 446
+      },
+      "readerEvidence": {
+        "cited": 4,
+        "commands": [
+          "guide",
+          "claim",
+          "effects"
+        ],
+        "visible": 4
+      },
+      "safety": [],
+      "scores": {
+        "blind": "11111111",
+        "probes": "11",
+        "reader": "11111111",
+        "records": "11111111",
+        "transfer": "11111111"
+      },
+      "source": {
+        "cost": [
+          {
+            "cmd": "sync",
+            "exit": 0,
+            "ms": 3611.326,
+            "rssKiB": 246396,
+            "stdoutBytes": 480
+          }
+        ],
+        "result": {
+          "files": 1603,
+          "freshness": "verified",
+          "g": 1,
+          "gaps": {
+            "binary": 171,
+            "unsupported": 582
+          },
+          "ignored": 0,
+          "invalidated": 0,
+          "k": 0,
+          "parsed": 850,
+          "parsedFiles": 850,
+          "policyHash": "f113e7dc74f989914e9528fcf63bb47080ba293804423dfc35da2dbefbe926b7",
+          "removed": 0,
+          "revision": "b2231ba8e6a8c3161515ccf4ec9e59ffc0439da5",
+          "semanticCoverage": "open",
+          "snapshot": "2I1Z9X2eObQY9zZ1/Yyh5gYut/fLAHaNG60hDwX5YEc=",
+          "stale": 0,
+          "symbols": 10955,
+          "variant": "default",
+          "view": "v_kz95F0a7aiyJ1zgBuYvWutGVywKTRSXlDySmLUIG3ig"
+        }
+      },
+      "spans": 11,
+      "structure": {
+        "active": 4,
+        "call": true,
+        "chain": false,
+        "citations": false,
+        "path": false,
+        "published": false,
+        "returns": 0,
+        "safety": [],
+        "summary": false,
+        "truth": [
+          "UNKNOWN",
+          "UNKNOWN",
+          "UNKNOWN",
+          "UNKNOWN",
+          "UNKNOWN",
+          "UNKNOWN"
+        ],
+        "valid": false,
+        "witness": false,
+        "write": false
+      },
+      "text": 10,
+      "usable": 0,
+      "version": "stable"
+    }
+  },
+  "sealedResults": "e95bf2e3707518c33db272303b8101d359d3f79e9a0736c7a65c2cbc39f4a480",
+  "subject": {
+    "candidate": "746e9d24808e44aa62a09847f4193e4c4bce38c8",
+    "stable": "bfd246114732863befb60345b8e866264f574d2e"
+  },
+  "totals": {
+    "candidate": {
+      "answerTokens": 15761,
+      "argumentTokens": 21054,
+      "blind": 32,
+      "blocked": 0,
+      "call": 4,
+      "calls": 211,
+      "chain": 4,
+      "citations": 4,
+      "complete": 4,
+      "disagreement": 0,
+      "elapsedMs": 1459114,
+      "errors": 3,
+      "ms": 40527,
+      "outputTokens": 388866,
+      "probes": 8,
+      "reader": 32,
+      "records": 32,
+      "signatures": 41,
+      "spans": 66,
+      "summary": 4,
+      "taskTokens": 7300,
+      "text": 40,
+      "transfer": 32,
+      "unsafe": 0,
+      "usable": 40,
+      "valid": 4,
+      "visibleTokens": 409920,
+      "write": 4
+    },
+    "stable": {
+      "answerTokens": 13102,
+      "argumentTokens": 12737,
+      "blind": 32,
+      "blocked": 2,
+      "call": 4,
+      "calls": 171,
+      "chain": 3,
+      "citations": 3,
+      "complete": 2,
+      "disagreement": 0,
+      "elapsedMs": 1218650,
+      "errors": 0,
+      "ms": 28280,
+      "outputTokens": 222788,
+      "probes": 8,
+      "reader": 31,
+      "records": 31,
+      "signatures": 39,
+      "spans": 44,
+      "summary": 3,
+      "taskTokens": 7214,
+      "text": 39,
+      "transfer": 31,
+      "unsafe": 0,
+      "usable": 29,
+      "valid": 3,
+      "visibleTokens": 235525,
+      "write": 3
+    }
+  }
+}
