@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 import lab
 import replay
+from check_evidence import checked_claims
 from common import dump
 from lab import load, HIST, GROUPS, RUN
 
@@ -56,7 +57,7 @@ def check(name):
     assert rows[:1] == load(out / 'replay.json')
     assert [r['rev'] for r in rows] == HIST
     original = load(out / (name + '-final.json'))
-    ids = {r['id'] for r in original['active']['items']}
+    ids = {r['id'] for r in checked_claims(original).values() if r['active']}
     assert original['check']['truth'] == 'FALSE' and len(ids) >= 3
     for i, row in enumerate(rows):
         assert row['index'] == i and row['full'] == row['incremental'] and row['noopParsed'] == 0
@@ -75,7 +76,7 @@ def check(name):
         (summary,) = state['summaries']
         assert summary['effects']['total'] == 0
         assert summary['export']['graph']['pathTruth'] == 'UNKNOWN'
-        facts = state['claimList']['items']
+        facts = checked_claims(state).values()
         assert {r['id'] for r in facts} == ids
         assert all(
             r['review'] == 'confirmed'

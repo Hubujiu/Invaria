@@ -60,7 +60,9 @@ def build(parent):
     lab.dump(folder / 'policy.json', policy)
     lab.dump(lab.OUT / ARM / 'policy.json', policy)
     repo = Path(os.environ['SALEOR']) if CASE == 'stock' else Path(os.environ['SAMPLES']) / CASE
-    lab.dump(folder / 'session.json', dict(cli=str(lab.CLI), root=str(repo), db=str(folder / 'db'), step=-1))
+    lab.dump(
+        folder / 'session.json', dict(cli=str(lab.CLI), root=str(repo), db=str(folder / 'db'), step=-1)
+    )
     lab.enter(ARM, 0)
 
 
@@ -93,7 +95,7 @@ def capture(root):
 def check(root, temp, *, create_panel=False):
     import audit
     import lab
-    from check_evidence import documents, wire
+    from check_evidence import checked_claims, documents, wire
     from frozen.score import A, B, QUESTIONS
 
     load = lab.load
@@ -163,6 +165,7 @@ def check(root, temp, *, create_panel=False):
     states = {}
     for name, stage in zip(expected, ['blind', 'leaf', 'review', 'summary', 'confirm'], strict=True):
         snapshot = load(folder / (name + '.json'))
+        checked_claims(snapshot)
         report = snapshot['check']
         assert report['revision'] == rev and report['view'] == views[stage]
         assert views[stage] == snapshot['active']['view'] == snapshot['coverage']['view']
@@ -212,7 +215,9 @@ def check(root, temp, *, create_panel=False):
         assert not (root / 'panel.json').exists()
         dump(root / 'panel.json', panel)
     assert load(root / 'panel.json') == panel
-    result = dict(roles=roles, totals=totals, states=states, evidence=sum(len(f['evidence']) for f in facts))
+    result = dict(
+        roles=roles, totals=totals, states=states, evidence=sum(len(f['evidence']) for f in facts)
+    )
     if CASE == 'stock':
         result['blockedByWrapper'] = blocked
     rows = {f['predicate']: f for f in facts}

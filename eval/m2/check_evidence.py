@@ -37,6 +37,36 @@ def documents(root, collect):
     return lambda case, rev, file: refs[case, rev, file]
 
 
+def checked_claims(snapshot):
+    """Reconcile every signed row with its brief projection before grouping by predicate."""
+    page = snapshot['claimList']
+    assert 'nextOffset' not in page
+    assert all(snapshot[k]['view'] == page['view'] for k in ('coverage', 'check', 'abstained', 'writes'))
+    claims, brief = {}, []
+    for row in page['items']:
+        key = row['id']
+        assert key not in claims, ('duplicate claim', key)
+        claims[key] = row
+        current = row['applicability'] == 'current'
+        assert row['applicability'] in ('current', 'stale')
+        assert row['evidenceStatus'] == ('valid' if current else 'stale')
+        assert row['coverage'] == row['extent']
+        expected = current and row['review'] == 'confirmed' and row['extent'] != 'partial'
+        assert row['active'] is expected, ('unexpected activity', key)
+        if not expected:
+            continue
+        assert row['reviewer'] and row['reviewer'] != row['author']
+        omitted = ('evidence', 'schema', 'site', 'extent', 'task', 'module')
+        item = {k: v for k, v in row.items() if k not in omitted}
+        item['citations'] = [[e['role'], e['file'], *e['span']] for e in row['evidence']]
+        brief.append(item)
+    assert snapshot['active'] == dict(page, items=brief), 'active list differs from full claims'
+    live = {r['id'] for r in brief}
+    assert all(set(r['requires']) <= live for r in brief)
+    assert len(snapshot['summaries']) == sum(f['predicate'] == 'summary' for f in claims.values())
+    return claims
+
+
 def wire(root, group, arm, *, opened=None):
     """Link public signed submissions to the published answers and the two independent replays."""
     from audit import read_log, load, EXTRA
@@ -47,7 +77,7 @@ def wire(root, group, arm, *, opened=None):
     folder = root / 'observations' / group
     view = load(folder / f'{i}-initial.json')['active']['view']
     final = load(folder / (arm + '-final.json'))
-    claims = {f['id']: f for f in final['claimList']['items'] if f['author'] == arm + '-author'}
+    claims = {k: f for k, f in checked_claims(final).items() if f['author'] == arm + '-author'}
     skipped = {f['id']: f for f in final['abstained']['items'] if f['actor'] == arm + '-author'}
     replay = load(folder / 'replay.json')[i]
     history = []
@@ -124,6 +154,10 @@ def audit_public(root, tmp, capture):
         calls += n
         decisions += m
     for case in GROUPS:
+        for index, _ in enumerate(load(src / case / 'replay.json')):
+            checked_claims(load(src / case / f'{index}-initial.json'))
+        for path in (src / case).glob('*-leaves.json'):
+            checked_claims(load(path))
         assert (src / case / 'replay.json').read_bytes() == (
             root / 'optimization/replay' / case / 'replay.json'
         ).read_bytes()

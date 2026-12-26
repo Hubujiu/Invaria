@@ -182,7 +182,7 @@ def replay_history(name, history, tmp):
 
 
 def check(name, tmp):
-    from check_evidence import documents
+    from check_evidence import checked_claims, documents
 
     answers, roles, history = archive(name, False, tmp)
     ref = documents(PARENT, False)
@@ -190,18 +190,19 @@ def check(name, tmp):
     source = PARENT / name / 'observations' / name
     assert load(source / 'policy.json') == load(path / 'policy.json')
 
-    def facts(state):
-        return {v['id']: v for v in state['claimList']['items']}
-
     before = load(source / (name + '-final.json'))
     first = load(path / 'initial.json')
     assert all(first[k] == before[k] for k in before if k != 'trace')
-    initial = {f['predicate']: f for f in facts(first).values()}
+    original = checked_claims(first)
+    initial = {f['predicate']: f for f in original.values()}
+    assert len(initial) == len(original)
+    previous = original
     view = first['active']['view']
     signed, states, submitted = 0, {}, {}
     withdrawn = set()
     for step in PHASES:
         snapshot = load(path / (step + '.json'))
+        claims = checked_claims(snapshot)
         for row, seat in history:
             if row['stage'] != step:
                 continue
@@ -220,28 +221,38 @@ def check(name, tmp):
             if act['kind'] == 'submit':
                 (key,) = receipt['ids']
                 (item,) = act['batch']
-                claim = facts(snapshot)[key]
-                assert step in ('leaf', 'summary') and claim['author'] == seat
+                assert key not in original and key not in submitted
+                claim = claims[key]
+                assert step in ('leaf', 'summary') and claim['author'] == seat == receipt['signed']['actor']
                 assert all(claim[k] == v for k, v in item.items())
                 assert claim['question'] == act['proposal']['id']
                 submitted[key] = claim['predicate']
             else:
                 key = act['id']
-                assert facts(snapshot)[key]['reviewer'] == seat
+                assert claims[key]['reviewer'] == seat == receipt['signed']['actor']
                 if act['kind'] == 'revoke':
-                    assert step == 'withdraw' and key in facts(first)
-                    withdrawn.add(facts(first)[key]['predicate'])
+                    assert step == 'withdraw' and key in original and claims[key]['review'] == 'revoked'
+                    withdrawn.add(original[key]['predicate'])
                 else:
                     assert key in submitted and step in ('review', 'confirm')
                     assert (
-                        facts(snapshot)[key]['review']
+                        claims[key]['review']
                         == {'approve': 'confirmed', 'return': 'returned', 'reject': 'rejected'}[act['kind']]
                     )
-        assert all(
-            snapshot[k]['view'] == view for k in ('active', 'claimList', 'check', 'coverage', 'writes')
+        assert snapshot['active']['view'] == view
+        assert claims.keys() == original.keys() | submitted.keys()
+        mutable = {'active', 'applicability', 'evidenceStatus', 'reasons', 'review', 'reviewer'}
+        for key, old in previous.items():
+            assert all(claims[key][k] == v for k, v in old.items() if k not in mutable)
+            if old['applicability'] == 'stale' or old['review'] == 'revoked':
+                assert claims[key] == old
+        if step == 'read':
+            assert claims == previous
+        previous = claims
+        active = {r['predicate']: r for r in claims.values() if r['active']}
+        assert len(active) == len(snapshot['active']['items']), (
+            'duplicate active relation in the correction trial'
         )
-        active = {r['predicate']: r for r in facts(snapshot).values() if r['active']}
-        assert set(v['id'] for v in active.values()) == {r['id'] for r in snapshot['active']['items']}
         assert (
             snapshot['trace'][3]['exit']
             == {'FALSE': 1, 'UNKNOWN': 3, 'TRUE': 0}[snapshot['check']['truth']]
@@ -252,10 +263,8 @@ def check(name, tmp):
             assert [v['id'] for v in entry['effects']['items']] == (
                 [active['summary']['id']] if 'summary' in active else []
             )
-        if 'write' in active:
-            assert [r['claim'] for r in snapshot['check']['rules'][0]['witnesses']] == [
-                active['write']['id']
-            ]
+        witnesses = [r['claim'] for r in snapshot['check']['rules'][0]['witnesses']]
+        assert witnesses == ([active['write']['id']] if 'write' in active else [])
     leaves = {'call'} if name == 'north' else {'call', 'write'}
     reset = ['FALSE', 1] if name == 'north' else ['UNKNOWN', 0]
     expected = [reset, reset, ['FALSE', 2], ['FALSE', 2], ['FALSE', 3], ['FALSE', 3]]
@@ -282,7 +291,7 @@ def check(name, tmp):
         )
     if ready:
         for pred, old in initial.items():
-            saved = facts(snapshot)[old['id']]
+            saved = claims[old['id']]
             assert saved['reason'] == old['reason'] and saved['condition'] == old['condition']
             if pred == 'summary':
                 assert saved['applicability'] == 'stale'
