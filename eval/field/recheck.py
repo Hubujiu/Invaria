@@ -41,6 +41,14 @@ def verify_edits(arm):
     data = read(folder / 'edit.json')
     history = read(folder / 'history.json')
     original = history['initial']
+    if (PUBLIC / 'compatibility.json').exists():
+        migrated = read(PUBLIC / 'compatibility.json')[arm]
+        assert migrated['active'] == original['live'] and migrated['reparsed'] == 0
+        assert migrated['queries'] == original['projection'] and migrated['view'] == original['view']
+        assert migrated['truth'] == original['truth'] and migrated['tables'] == history['start']
+        assert migrated['knowledge'] == len(
+            read(folder / 'read.json')['observed'].get('knowledge', {}).get('items', [])
+        )
     if history['revoke'].get('wire'):
         proof = read(folder / 'read.json')['observed']['claims']['items']
         removed = {json.loads(history['revoke']['wire'])['receipt']['signed']['action']['id']}

@@ -48,3 +48,5 @@ node eval/field/validate.mjs "$REPORT" --tokens iris > "$REPORT/panels/iris/veri
 `python3 eval/field/classify.py` 从 Git 比较每条第一父链中引用文件与项目配置的改动位置。执行 `evaluate.py` 且归档齐全后，使用 `python3 eval/field/release.py /外部目录/knowledge.zip` 生成可复核的离线资料。最后运行 `python3 eval/field/report.py`，将分数、参考、评语、提交 ID、控制实验和公开清单摘要写入 `results.json`。核对原始包时应首先比对 `SHA256SUMS` 文件的 SHA-256 和已提交的 `sealedResults`。
 
 `revisit.py` 只复用早期失败位置的命令，验证私有字段登记及两次 `task show` 的规则提示。`ARCHIVE` 指向 `3697e70` 的历史评测器，`OLDENV` 和 `OLDREP` 分别是原运行私有目录和公开资料。`SAMPLES` 指向原仓库样本，`BASECLI` 和 `CANDIDATE` 分别指向两版运行入口。该诊断依赖原临时身份，不随公开包重新签名。公开资料中只保留对照输出。若参试者登记的唯一写入指向另一目标，在独立副本也测试其撤销。目标见证仍标为缺失，不能因此得到结构分。
+
+评测操作者还可用 `python3 eval/field/compat.py /干净安装目录/node_modules/invaria/src/cli.mjs` 打开两版的原始 SQLite 备份。它在相同的根、策略与版本上比对应用升级前后的查询、表内容和授权状态，确认空同步没有重解析。原试点里的普通摘要不会自动得到另一版才有的审核状态。该项没有改变仓库根，不验证迁移到另一台机器。
