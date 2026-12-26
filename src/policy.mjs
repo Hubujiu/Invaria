@@ -15,7 +15,7 @@ export function outside(root, dest) {
 
 // Trust is supplied by the operator, never by the scanned tree. A malicious
 // process running as the operator is outside the local trust boundary.
-export function protectedFile(root, input, secret, limit=512*1024) {
+export function protectedFile(root, input, secret, limit=512*1024, encoding='utf8') {
   const file = path.resolve(input), stat = fs.lstatSync(file)
   ensure(outside(root,file) && fs.realpathSync(file) === file && stat.isFile() && stat.nlink === 1 &&
     !(stat.mode & (secret ? 0o077 : 0o022)) && (!process.getuid || stat.uid === process.getuid()) &&
@@ -25,7 +25,7 @@ export function protectedFile(root, input, secret, limit=512*1024) {
     const s = fs.fstatSync(fd)
     ensure(s.dev === stat.dev && s.ino === stat.ino && s.ctimeMs === stat.ctimeMs,
       'UNTRUSTED_INPUT','Trust input changed')
-    return fs.readFileSync(fd,'utf8')
+    return fs.readFileSync(fd,encoding)
   } finally { fs.closeSync(fd) }
 }
 

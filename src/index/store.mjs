@@ -243,6 +243,7 @@ export async function access(root, args, mode, handler) {
   try {
     db.exec('BEGIN')
     let head = readHead(db)
+    if (mode==='restore') ensure(!head,'INVALID_CACHE','Restoration requires a new state')
     if (head) ensure(head.legacy === legacy && (!root || root === head.root),'SCOPE_CHANGED','Wrong workspace')
     ensure(args.g === undefined || args.g === (head?.g ?? 0),'GENERATION_CHANGED','Check the committed generation')
     const expected = args['expect-view']
@@ -275,7 +276,8 @@ export async function access(root, args, mode, handler) {
     ensure(!args.view || args.view === head.view,'VIEW_CHANGED','Re-read the latest view')
     verifyKnowledge(db,head,trust.policy)
     const result = handler({db,head,root,policy:trust.policy,stats})
-    if (!legacy && (mode === 'check' || mode === 'mutate')) checkInput(root,args,head,false)
+    if (mode==='restore') verifyKnowledge(db,head,trust.policy)
+    if (['check','mutate','restore'].includes(mode)) checkInput(root,args,head,false)
     db.exec('COMMIT')
     if (mode === 'check') ensure(readHead(db).view === head.view,'VIEW_CHANGED','Concurrent knowledge change. Retry check.')
     return result

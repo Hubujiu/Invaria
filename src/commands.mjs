@@ -18,6 +18,8 @@ const source = {...text('代码切片'),enum:['full','body','signature']}
 const path = text('按文件或目录筛选')
 const id = text('完整标识符')
 const query = {state,ref,view}
+const bundle = text('仓库外的私有知识包')
+const digest = text('由受信渠道单独固定的当前知识包 SHA-256',64)
 const endpoint = text('文件路径、符号 ID 或 symbol:ID')
 const choice = (...values)=>({...text(),enum:values})
 const predicate = choice(...predicates)
@@ -53,6 +55,9 @@ export const catalog = [
     ...t.inputSchema.properties,state,view,src:text('显式兼容 Core 的选区读取。默认读取全仓索引',8192)
   },t.inputSchema.required)}),
   cmd('sync','首次建立全仓索引，随后增量同步',{state,ref,full:flag,policy,'expect-view':expected}),
+  cmd('backup','保存当前受信历史，输出须独立保管的摘要',{...query,policy,out:text('仓库外未使用的文件路径')},['out']),
+  cmd('restore','按可信摘要在新目录重新索引并复验签审历史',{state,policy,ref,bundle,digest},['state','policy','bundle','digest']),
+  cmd('history','倒序查看任务、审核、撤销与失效记录',{...query,...page}),
   cmd('status','查看代码代、知识修订及未解析项',query),
   cmd('coverage','分语言查看结构、依赖与语义覆盖',query),
   cmd('changes','列出自某代起变化的依赖键',{...query,...page,since:integer(0,2147483647)},['since']),

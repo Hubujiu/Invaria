@@ -1,3 +1,4 @@
+import { backup, restore, history } from './transfer.mjs'
 import { ensure } from './util.mjs'
 import { access, metadata } from './index/store.mjs'
 import { coverage, find, indexed, inspect, directories, fileAnchors } from './index/query.mjs'
@@ -45,6 +46,7 @@ function read(session,tool,args) {
       const graph = project(session,args), check = evaluate(session)
       return args.format === 'md' ? markdown(head,check,graph) : {check,graph}
     }
+    case 'history': return history(db,args)
     case 'changes': {
       ensure(args.since<=head.g,'GENERATION_CHANGED','Future generation')
       const {limit=10,offset=0} = args
@@ -56,6 +58,8 @@ function read(session,tool,args) {
 }
 
 export async function command(tool,args,root) {
+  if (tool.name==='backup') return backup(root,args)
+  if (tool.name==='restore') return restore(root,args)
   const mode = args.key ? 'mutate' : tool.name === 'check' ? 'check' :
     tool.name === 'sync' || (!args.view && (tool.execute || args.ref)) ? 'sync' : 'read'
   return access(root,args,mode,session=>{
