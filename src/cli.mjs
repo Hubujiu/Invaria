@@ -82,13 +82,13 @@ async function main() {
   const wantHelp = positionals[0] === 'help'
   if (wantHelp) positionals.shift()
   const name = positionals.shift()
-  const subcommand = name==='claim' || name==='task' && tools.some(t=>t.name==='task '+positionals[0])
+  const subcommand = name==='claim' || name==='policy' || name==='task' && tools.some(t=>t.name==='task '+positionals[0])
   const tool = name ? lookup(subcommand ? name+' '+positionals.shift() : name,tools) : null
   if (describe) return send(tool ?? tools)
   if (!tool || usage || wantHelp) return process.stdout.write(help(tool))
   ensure(root, 'INVALID_INPUT', 'Expected --root directory')
   const args = await input(raw)
-  for (const key of ['state','policy','key','out','bundle','digest']) ensure(!Object.hasOwn(args,key),'INVALID_INPUT','Supply --'+key+' on the command line')
+  for (const key of ['state','policy','key','out','bundle','digest','against']) ensure(!Object.hasOwn(args,key),'INVALID_INPUT','Supply --'+key+' on the command line')
   function set(key, value) {
     ensure(key && Object.hasOwn(tool.inputSchema.properties, key), 'INVALID_INPUT', 'Unexpected argument ' + (key ?? value))
     ensure(!Object.hasOwn(args, key), 'INVALID_INPUT', 'Duplicate argument ' + key)

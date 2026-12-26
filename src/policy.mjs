@@ -240,3 +240,24 @@ export function verifyAttestation(policy, receipt, role) {
   ensure(allowed(actorKey.role,role) && verify(null,Buffer.from(JSON.stringify(action)),key,
     Buffer.from(signature,'base64')),'INVALID_HISTORY','Invalid or unauthorized event signature')
 }
+
+export function describe(policy) {
+  const principals=Object.fromEntries(Object.entries(policy.principals).map(([name,{role,publicKey}])=>
+    [name,{role,fingerprint:hash(Buffer.from(publicKey,'base64'))}]))
+  return {...policy,principals}
+}
+
+// Trust rotation remains an operator action. Comparing protected files here
+// neither replaces the pinned path nor promotes changes from the target.
+export function policyPreview(root,{policy:input,against}) {
+  root=fs.realpathSync(root)
+  const current=policyFor(root,input)
+  if (!against) return {valid:true,policyHash:current.policyHash,definition:describe(current.policy)}
+  const next=policyFor(root,against)
+  const left=describe(current.policy), right=describe(next.policy)
+  const changes=Object.keys(left).filter(k=>JSON.stringify(left[k])!==JSON.stringify(right[k]))
+    .map(field=>({field,before:left[field],after:right[field]}))
+  for (const field of Object.keys(right)) if (!Object.hasOwn(left,field)) changes.push({field,after:right[field]})
+  return {policyHash:current.policyHash,nextPolicyHash:next.policyHash,changes,
+    invalidatesCurrentClaims:current.policyHash!==next.policyHash}
+}

@@ -1,4 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises'
+import { resolveName, route, references, triage } from './navigation.mjs'
+import { describe, policyPreview } from './policy.mjs'
 import { compare, capture, impact } from './impact.mjs'
 import { backup, restore, history } from './transfer.mjs'
 import { ensure } from './util.mjs'
@@ -44,8 +46,13 @@ function read(session,tool,args) {
     case 'effects': return effects(db,args)
     case 'claim list':
     case 'claim show': return listClaims(db,policy,args)
+    case 'resolve': return resolveName(session,args)
+    case 'route': return route(session,args)
+    case 'refs': return references(session,args)
+    case 'triage': return triage(session,args)
     case 'graph': return project(session,args)
     case 'export': return report(session,args)
+    case 'policy show': return {definition:head.policyHash ? describe(policy):null}
     case 'history': return history(db,args)
     case 'changes': {
       ensure(args.since<=head.g,'GENERATION_CHANGED','Future generation')
@@ -97,6 +104,7 @@ export async function indexedRead(tool,args,root) {
 }
 
 export async function command(tool,args,root) {
+  if (tool.name==='policy validate' || tool.name==='policy diff') return policyPreview(root,args)
   if (tool.name==='watch') return watch(root,args)
   if (tool.name==='pr' || tool.name==='impact') return compare(root,args,tool.name==='pr')
   if (tool.name==='backup') return backup(root,args)

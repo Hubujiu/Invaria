@@ -101,15 +101,16 @@ export function sourceFor(db,file) {
   const lines = [0]
   const eol = lineBreaks(r)
   for (const match of r.source.matchAll(eol)) lines.push(match.index+match[0].length)
+  const offset=(line,column)=>lines[line-1]+column-1
   function quote(role,span,withText=false) {
     const [a,b,c,d] = span
-    const start=lines[a-1]+b-1, end=lines[c-1]+d-1
+    const start=offset(a,b), end=offset(c,d)
     ensure(start >= 0 && end > start && end <= r.source.length,'INVALID_CITATION','Bad anchor')
-    const text=r.source.slice(start,end), offset=Buffer.byteLength(r.source.slice(0,start))
-    return {role,file,sha:r.sha,span,bytes:[offset,offset+Buffer.byteLength(text)],digest:hash(text),
+    const text=r.source.slice(start,end), byte=Buffer.byteLength(r.source.slice(0,start))
+    return {role,file,sha:r.sha,span,bytes:[byte,byte+Buffer.byteLength(text)],digest:hash(text),
       ...(withText && {source:text})}
   }
-  return {text:r.source,sha:r.sha,anchors:JSON.parse(r.anchors),quote}
+  return {text:r.source,sha:r.sha,anchors:JSON.parse(r.anchors),quote,offset}
 }
 
 export function within(inner,outer) {

@@ -12,8 +12,8 @@ const supported = ['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
 const invalid = (code, message) => ({error: {code, message}})
 
 const readable = new Set(['guide','files','search','read','context','verify','status','coverage','changes',
-  'directories','anchors','find','inspect','queue','task show','task history','claim list','claim show',
-  'knowledge','effects','graph','history'])
+  'policy show','directories','anchors','find','inspect','queue','task show','task history','claim list','claim show',
+  'knowledge','effects','resolve','route','refs','triage','graph','history'])
 const controlled = new Set(['state','src','include','exclude','ref','policy','key'])
 const reply = data=>({result:{isError:!!data.error,structuredContent:data,content:[{type:'text',text:JSON.stringify(data)}]}})
 

@@ -32,12 +32,12 @@ function chain(facts,claim) {
   return witnessPath(facts,claim).map(f=>f.id)
 }
 
-function assumptions(facts,claim) {
+export function assumptions(facts,claim) {
   const seen = new Set([claim.id])
   for (const id of seen) for (const dep of facts.get(id).requires ?? []) seen.add(dep)
   return [...seen].map(id=>{
-    const {condition,unknowns=[],context,reviewer} = facts.get(id)
-    return {id,context,condition,unknowns,reviewer}
+    const {condition,unknowns=[],context,reviewer,gaps=[]} = facts.get(id)
+    return {id,context,condition,unknowns,reviewer,gaps}
   })
 }
 
