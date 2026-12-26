@@ -1,0 +1,22 @@
+{
+  "bullmq": {
+    "modules": {"engine": "src", "python": "python/bullmq", "clients": ["tests", "python/tests"]},
+    "public": {"engine": ["src/index.ts", "src/classes/index.ts"], "python": ["python/bullmq/__init__.py"]},
+    "reexports": [
+      ["src/index.ts", "./classes", "src/classes/index.ts"],
+      ["src/classes/index.ts", "./redis-queue-backend", "src/classes/redis-queue-backend.ts"]
+    ]
+  },
+  "django-oscar": {
+    "modules": {"engine": "src/oscar", "clients": ["tests", "sandbox"]},
+    "public": {"engine": ["src/oscar/__init__.py"]}
+  },
+  "huey": {
+    "modules": {"engine": "huey", "clients": "examples"},
+    "public": {"engine": ["huey/__init__.py"]}
+  },
+  "python-diskcache": {
+    "modules": {"engine": "diskcache", "clients": "tests"},
+    "public": {"engine": ["diskcache/__init__.py"]}
+  }
+}
