@@ -39,7 +39,14 @@ def classify(root):
     assert sum(map(len, read('optimization/read-1/byte-replay.json').values())) == calls
     evidence = sum(len(read('supplement/' + k + '.json')) for k in ('stock', 'lowdb'))
     discovery = read('discovery/result.json')
-    extra = '通过' if discovery['pass'] else '未通过'
+    continuity = read('qualification/continuity.json')
+    trials = continuity['cases']
+    for arm, result in trials.items():
+        assert result == read(arm + '/result.json')['pass']
+    for line, record in continuity['versions'].items():
+        assert e['sources'][line]['commit'] == record['commit']
+    assert continuity['versions']['qualified']['resourcePass'] == all(checks.values())
+    extra = '通过' if trials['south'] else '未通过'
     dimensions = {}
     measured, pending, missing, later = 'measured', 'inconclusive', 'missing', 'unrun'
 
@@ -111,8 +118,8 @@ def classify(root):
         'S04',
         pending,
         f'已审正确 {micro["tp"]}/{m["reusable"]}，指定问题共 {m["assigned"]}，另有 {expected} 个语法候选。'
-        f'无预设问题补测单例{extra}。全仓义务总数未知',
-        'results.json discovery/result.json',
+        f'无预设问题的 lowdb 与库存扣减补测均未通过。新版释放占用题{extra}。全仓义务总数未知',
+        'results.json discovery/result.json qualification/continuity.json',
     )
     observation(
         'S05',
@@ -202,13 +209,17 @@ def classify(root):
     status = dict(
         stage='M2',
         scope='public targeted pilot only',
-        runtime=e['sources']['optimized']['commit'],
+        runtime=e['sources']['qualified']['commit'],
+        readingRuntime=e['sources']['optimized']['commit'],
+        diagnosticRuntime=e['sources']['scope']['commit'],
         delivery=code['commit'],
         originalSessionRuntime=e['sources']['functional']['commit'],
         pilotChecks=data['checks'],
         mechanismControls=tests,
         supplementalSimulations=evidence,
         separateDiscoveryExample=dict(passed=discovery['pass'], assigned=1, previouslySeenRepo=True),
+        unseededTrials=trials,
+        correctionEligible=continuity['eligible'] and all(data['checks'].values()) and all(checks.values()),
         readingPerformance=pairs['checks'],
         readingFollowUp=tail['withinLimit'],
         resourceChecks=checks,
