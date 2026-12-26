@@ -124,13 +124,19 @@ def check(record, request, original_error):
     print('Private field registration: invalid policy → exact binding. Active 0 → 1 → 0.')
 
 
-if __name__ == '__main__':
-    p = REPORT / 'discovery/private-field.json'
+def original():
     (r,) = [
         r
         for r in read_log(REPORT / 'discovery/seats/discovery-author')
         if r['exit'] and r['args'][:2] == ['task', 'open']
     ]
+    return r
+
+
+if __name__ == '__main__':
+    group = 'qualification' if '--qualified' in sys.argv else 'discovery'
+    p = REPORT / group / 'private-field.json'
+    r = original()
     if '--collect' in sys.argv:
         with TemporaryDirectory() as tmp:
             record = collect(Path(tmp), r['args'])

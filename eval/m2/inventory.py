@@ -17,9 +17,15 @@ def collect(root):
     release = git(PROJECT, 'rev-parse', 'HEAD').decode().strip()
     snapshots = json.loads((root / 'baselines/engineering.json').read_bytes())
     revisions = {key: row['commit'] for key, row in snapshots['sources'].items()}
-    revisions.update(functional=runtime('foundation/quality'), optimized=runtime('quality'), delivery=release)
+    revisions.update(
+        functional=runtime('foundation/quality'),
+        optimized=runtime('optimization/verified/quality'),
+        scope=runtime('scope/quality'),
+        qualified=runtime('quality'),
+        delivery=release,
+    )
     application = ['src', 'compiler', 'integrations', 'package.json', 'package-lock.json']
-    assert not git(PROJECT, 'diff', '--name-only', revisions['optimized'], release, '--', *application)
+    assert not git(PROJECT, 'diff', '--name-only', revisions['qualified'], release, '--', *application)
     sources = {name: source_stat(commit) for name, commit in revisions.items()}
     for k in snapshots['sources']:
         assert sources[k] == snapshots['sources'][k]

@@ -101,8 +101,9 @@ if (process.argv.includes('--supplement')) {
   assert.equal(simulated,16)
   console.error('Verified 16 separate simulated decisions.')
 }
-if (process.argv.includes('--private-field')) {
-  const sample=json('discovery/private-field.json')
+for (const [flag,group] of [['--private-field','discovery'],['--qualified-field','qualification']]) {
+  if (!process.argv.includes(flag)) continue
+  const sample=json(group,'private-field.json')
   assert.equal(sample.simulated,true)
   const [atom]=sample.active[1]
   const checks=[['task-open','analyst'],['submit','analyst'],['approve','maintainer']]
@@ -122,7 +123,7 @@ if (process.argv.includes('--private-field')) {
       } else assert.equal(action.id,atom.id)
     }
   }
-  console.error('Verified 3 separate simulated private-field actions.')
+  console.error('Verified 3 simulated private-field actions in',group)
 }
 if (verifyOnly) {
   const saved=json('traffic.json')

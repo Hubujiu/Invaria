@@ -125,7 +125,7 @@ python3 eval/m2/regression.py "$REPORT" > "$REPORT/regression.json"
 - `replay.py --compare` 在空库里重建原始事件，先确认与会话记录逐项一致，再把摘要单独保存。它不会改动原始会话、试题和分母。
 - `payloads.py` 从完整签署历史取得相同视图上的全表和简表。只比较已审事实的输出。分词前必须确认所有字段与原始视图一致，尤其是条件、未知、坐标和上游依据。
 - `withdrawal.py --simulate` 在两个全新的本地副本中还原 lowdb 和 Saleor 库存记录。对每个已审项分别模拟撤销和争议，每次再从原始视图独立开始。检查旧视图拒绝、直接反例、路径、关联撤回、无关事实和强制重建。16 次模拟操作全部标为 `SIMULATION`，仅作机制对照，不计入参与者记录、判卷或时间。无参数时只检查存档。
-- `inventory.py` 按 M0 相同文件口径读取本仓库 Git 历史与锁定安装，依赖 `baselines/engineering.json` 和两份 `runtime-commit.txt`。交付后在完整 Git 检出中运行 `python3 eval/m2/inventory.py > "$REPORT/engineering/inventory.json"`。对打包安装运行 `eval/run/package.py` 生成 `quality/installed.json`。最后用 `python3 eval/m2/outcome.py "$REPORT"` 生成 37 项观察表及试点判定。`measured` 仅表示表中写明的范围已经测过。
+- `inventory.py` 按 M0 相同文件口径读取本仓库 Git 历史与锁定安装，依赖 `baselines/engineering.json` 和各版本的 `runtime-commit.txt`。交付后在完整 Git 检出中运行 `python3 eval/m2/inventory.py > "$REPORT/engineering/inventory.json"`。对打包安装运行 `eval/run/package.py` 生成 `quality/installed.json`。最后用 `python3 eval/m2/outcome.py "$REPORT"` 生成 37 项观察表及试点判定。`measured` 仅表示表中写明的范围已经测过。
 
 ## 单独复测无预设问题的入口
 
@@ -156,4 +156,22 @@ python3 eval/m2/discovery.py panel
 REPORT="$REPORT" python3 eval/m2/discovery.py check | cmp - "$REPORT/discovery/result.json"
 node eval/m2/traffic.mjs "$REPORT/discovery" --verify-only
 node eval/m2/traffic.mjs "$REPORT/discovery" | cmp - "$REPORT/discovery/traffic.json"
+```
+
+### 失败后的两次独立对照
+
+第一个合同是[扣减库存](recovery.md)，第二个是[释放库存占用](qualification/README.md)。保留原有封存记录。`east` 和 `north` 用 `91622e1`，`west` 用 `0a2eea7`，`south` 用 `3aa87dd`。角色运行时由各自首次 `build` 保存的固定路径选择。每组重复上面同一套步骤，在 `discovery.py` 后面插入组名，末次快照名换为 `组名-final`。分析席的第一条 CLI 必须是 `guide EVIDENCE`。盲审封存前只能阅读原始视图。每题两组的面板去掉版本映射后，交给同一名独立评测者对照源码和标注。语义判定、结构匹配、预算分别保存。单项失败不改写其他结果。
+
+`READCLI` 指向 `91622e1`，`CANDIDATE` 指向待测版。`private_field.py --collect` 在全新副本上验证实际失败的私有字段登记，使用新的模拟身份。`0a2eea7` 保存到 `discovery`，再次用 `3aa87dd` 时追加 `--qualified` 保存到 `qualification`。`guidance.py --collect` 只在最初的隔离评测环境中重放原签署动作，对照真实失败任务看到的 `task show`，验证审批与规则未改变。旧程序和新程序都从空库开始。这些复验不启动模型，不能计为又一次 Agent 答题。
+
+已封存的交付包可用以下命令复核，无需私钥或网络。正式结果还会分别重算三个受测程序的逻辑及资源统计。`optimization/verified`、`scope`、根目录的 `quality` 和 `regression` 分别对应读优化版、第一次修正版和最后一次受测版，`foundation` 留存读优化前的功能基线。
+
+```bash
+for arm in east west north south; do
+  python3 eval/m2/discovery.py "$arm" check | cmp - "$REPORT/$arm/result.json"
+done
+python3 eval/m2/guidance.py
+python3 eval/m2/private_field.py --qualified
+node eval/m2/traffic.mjs "$REPORT" --verify-only --supplement --private-field --qualified-field
+python3 eval/m2/continuity.py "$REPORT" | cmp - "$REPORT/qualification/continuity.json"
 ```
