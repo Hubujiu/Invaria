@@ -66,9 +66,14 @@ def prepare(judge):
     (folder / 'source').mkdir()
     for project in TREES:
         loc = read(PUBLIC / 'final-labels' / (project + '.json'))['from'].split('#')[0]
-        source = (PUBLIC / 'sources' / project / (loc + '.txt')).read_text()
-        lines = '\n'.join(f'{i} {line}' for i, line in enumerate(source.splitlines(), 1))
-        (folder / 'source' / (project + '.txt')).write_text(lines + '\n')
+        # Both arms share the union of cited sources, including auxiliary declarations.
+        manifest = read(PUBLIC / 'sources/manifest.json')[project]['files']
+        parts = []
+        for name in [loc, *sorted(set(manifest) - {loc, 'LICENSE'})]:
+            source = (PUBLIC / 'sources' / project / (name + '.txt')).read_text()
+            parts.append('File ' + name)
+            parts.extend(f'{i} {line}' for i, line in enumerate(source.splitlines(), 1))
+        (folder / 'source' / (project + '.txt')).write_text('\n'.join(parts) + '\n')
     shutil.copyfile(HERE / 'judges.md', folder / 'protocol.md')
     print(judge, folder)
 

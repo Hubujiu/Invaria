@@ -44,3 +44,5 @@ node eval/field/validate.mjs "$REPORT" --tokens iris > "$REPORT/panels/iris/veri
 
 所有答卷齐全才运行 `python3 eval/field/mark.py prepare`。各派一位新的独立阅卷者到 `RUN/judging/westwind` 和 `RUN/judging/eastwind`，只读本席协议和匿名材料。两份均封存后运行 `python3 eval/field/mark.py collect`。采用原 21 题的 [评分及回放](../m2/README.md)，在 `REPORT/regression` 保留 `frozen-metrics.json`、`controls.json` 和 `replay.log`。最后执行 `python3 eval/field/evaluate.py`。原失败诊断可另设 `OLDREP` 指向原始试验档案后运行 `python3 eval/field/diagnose.py`。
 为区别配置触发的重审和确实改到业务操作的撤回，请在读者封存后另行运行 `python3 eval/field/edit.py`。它依照[额外对照](edits.md)建立隔离 Git 对象，逐一生成 `edit.json`。此操作与实际第一父历史单独列示。
+
+`python3 eval/field/classify.py` 从 Git 比较每条第一父链中引用文件与项目配置的改动位置。执行 `evaluate.py` 且归档齐全后，使用 `python3 eval/field/release.py /外部目录/knowledge.zip` 生成可复核的离线资料。最后运行 `python3 eval/field/report.py`，将分数、参考、评语、提交 ID、控制实验和公开清单摘要写入 `results.json`。核对原始包时应首先比对 `SHA256SUMS` 文件的 SHA-256 和已提交的 `sealedResults`。
