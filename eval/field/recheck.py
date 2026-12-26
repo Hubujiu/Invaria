@@ -1,0 +1,61 @@
+"""Recompute the independent score in a read-only archive. No private keys or model access."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from panel import ARMS, HERE, PUBLIC, read
+from evaluate import ballots, grade, summary
+from common import sha
+
+
+def verify_archive():
+    for name in ('SHA256SUMS',):
+        path = PUBLIC / name
+        if path.exists():
+            included = set()
+            for line in path.read_text().splitlines():
+                digest, p = line.split('  ', 1)
+                assert not Path(p).is_absolute() and '..' not in Path(p).parts
+                assert p not in included and sha((PUBLIC / p).read_bytes()) == digest, p
+                included.add(p)
+            artifacts = list(PUBLIC.rglob('*'))
+            assert not any(p.is_symlink() for p in artifacts)
+            assert {
+                p.relative_to(PUBLIC).as_posix() for p in artifacts if p.is_file() and p != path
+            } == included
+
+
+def same_activity(observed, saved):
+    # Token counts require an independently installed tokenizer.
+    for phase, stats in saved['activities'].items():
+        for k in list(stats):
+            if k.endswith('Tokens') and k not in observed['activities'][phase]:
+                del stats[k]
+    assert observed == saved
+
+
+if __name__ == '__main__':
+    verify_archive()
+    command = ['node', HERE / 'validate.mjs', PUBLIC]
+    if '--tokens' in sys.argv:
+        command.append('--tokens')
+    result = json.loads(subprocess.check_output(command))
+    assert set(result) == set(ARMS)
+    for arm, total in result.items():
+        recorded = read(PUBLIC / 'panels' / arm / 'verified.json')[arm]
+        same_activity(total, recorded)
+    votes = ballots()
+    score = summary({arm: grade(arm, v) for arm, v in votes.items()})
+    assert score == read(PUBLIC / 'result.json')
+    print(
+        'Verified',
+        len(result),
+        'runs,',
+        sum(s['signatures'] for s in result.values()),
+        'participant signatures,',
+        sum(s['verifiedSpans'] for s in result.values()),
+        'spans. Eligible:',
+        score['eligible'],
+    )
