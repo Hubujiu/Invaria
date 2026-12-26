@@ -142,12 +142,12 @@ export function find(db,head,args) {
   return {items,...(nextOffset && {nextOffset})}
 }
 
-export function coverage(db,head,policy) {
+export function coverage(db,head,policy,variant='default') {
   const rows = db.prepare(`SELECT lang,coalesce(issue,'parsed') AS state,count(*) AS files,sum(bytes) AS bytes
     FROM files GROUP BY lang,issue ORDER BY lang,issue`).all()
-  const dependencies = [...Map.groupBy(structure(db,policy).links,l=>l.gap ?? 'resolved')]
+  const dependencies = [...Map.groupBy(structure(db,policy,variant).links,l=>l.gap ?? 'resolved')]
     .sort(([a],[b])=>a<b?-1:1).map(([state,rows])=>({state,count:rows.length}))
-  const claims = db.prepare('SELECT applicability,review,count(*) AS count FROM claims GROUP BY 1,2 ORDER BY 1,2').all()
+  const claims = variant!=='default' ? [] : db.prepare('SELECT applicability,review,count(*) AS count FROM claims GROUP BY 1,2 ORDER BY 1,2').all()
   const modules = Object.entries(policy.modules).map(([name,paths])=>
     ({name,paths:[paths].flat(),files:0,parsedFiles:0,entities:Object.entries(policy.entities).filter(([,e])=>e.owner===name).map(([k])=>k)}))
   const unassigned = {name:null,files:0,parsedFiles:0}

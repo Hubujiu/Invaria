@@ -99,7 +99,7 @@ export function project({db,policy},args) {
     }
     edges.push({kind:fact.predicate,from:'symbol:'+fact.subject,to:'symbol:'+fact.target,
       file,span,digest,claim:fact.id,condition:fact.condition,
-      ...(fact.schema===2 && {context:fact.context,phase:fact.phase,unknowns:fact.unknowns})})
+      reviewer:fact.reviewer,...(fact.schema===2 && {context:fact.context,phase:fact.phase,unknowns:fact.unknowns,gaps:fact.gaps})})
   }
   for (const e of edges) e.id = relationId(e)
   if (from) {

@@ -92,7 +92,9 @@ export const catalog = [
   cmd('effects','按主体、对象与精确条件场景复用已审知识',
     {...query,...page,id,target:id,context,effect},['id'],['id']),
   cmd('graph','查看已证关系或查找一条路径',graph),
-  cmd('export','导出同代 JSON、Markdown 和 Mermaid 图',{...graph,format:{...text(),enum:['md','json']}})
+  cmd('export','导出完整架构报告、关系图或 SARIF 诊断',{...graph,
+    kind:choice(...graph.kind.enum,'architecture','modules','calls','data','all'),
+    format:choice('md','json','mermaid','sarif')})
 ]
 
 export async function execute(tool,args,root) {

@@ -8,7 +8,8 @@ import { decide, listClaims } from './ops/claims.mjs'
 import { evaluate } from './ops/rules.mjs'
 import { accepted } from './facts.mjs'
 import { knowledge, reviewPacket } from './knowledge.mjs'
-import { project, markdown, effects } from './ops/graph.mjs'
+import { report } from './reports.mjs'
+import { project, effects } from './ops/graph.mjs'
 
 function read(session,tool,args) {
   const {head,db,policy,stats} = session
@@ -43,10 +44,7 @@ function read(session,tool,args) {
     case 'claim list':
     case 'claim show': return listClaims(db,policy,args)
     case 'graph': return project(session,args)
-    case 'export': {
-      const graph = project(session,args), check = evaluate(session)
-      return args.format === 'md' ? markdown(head,check,graph) : {check,graph}
-    }
+    case 'export': return report(session,args)
     case 'history': return history(db,args)
     case 'changes': {
       ensure(args.since<=head.g,'GENERATION_CHANGED','Future generation')
@@ -66,7 +64,7 @@ export async function command(tool,args,root) {
     tool.name === 'sync' || (!args.view && (tool.execute || args.ref)) ? 'sync' : 'read'
   return access(root,args,mode,session=>{
     const result = read(session,tool,args)
-    if (typeof result === 'string') return result
+    if (typeof result === 'string' || args.format==='sarif') return result
     if (args.impact) result.impact=impact(session.before,capture(session))
     return {...metadata(session.head),freshness:mode === 'read' ? 'as-of':'verified',...result}
   },args.impact ? capture:undefined)

@@ -9,6 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'run'))
+from proofs import verify
 from common import Client, dump, encoded, git, sha, tree_digest
 
 
@@ -66,6 +67,7 @@ def run(folder, temp):
     assert all(value == original[key] for key, value in proof.items() if key != 'head')
     clean.run('restore', *args, code=2)
     assert proof == tables(clean)
+    scores = verify(clean, receipt['view'], trust, root.name)
     account = upgraded['records'][0]
     atom = next(f for f in upgraded['active'] if f['predicate'] == 'write')
     decision = clean.run(
@@ -107,6 +109,7 @@ def run(folder, temp):
         'gate': ['UNKNOWN', 'FALSE', 'UNKNOWN'],
         'withdrawn': decision['invalidated'] + 1,
         'originalUntouched': True,
+        'projection': scores,
         'trace': stage.trace + cold.trace + clean.trace + later.trace,
     }
 
