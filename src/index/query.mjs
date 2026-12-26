@@ -181,12 +181,12 @@ export function directories(db,{path='',limit=10,offset=0}) {
   return {path,items,total:byDir.size,offset,...(offset+limit<byDir.size && {nextOffset:offset+limit})}
 }
 
-export function fileAnchors(db,{file,role,offset=0,limit=10}) {
+export function fileAnchors(db,policy,{file,role,offset=0,limit=10,variant='default'}) {
   const row = db.prepare('SELECT issue,sha,mode,bytes,lang FROM files WHERE file=?').get(file)
   ensure(row,'INVALID_CITATION','File outside this view')
-  if (row.issue) return {file,...row,items:[],total:0}
+  const {links} = structure(db,policy,variant,file)
+  if (row.issue) return {file,variant,...row,items:[],total:0}
   const {quote,anchors} = sourceFor(db,file)
-  const links = db.prepare('SELECT data FROM links WHERE file=? ORDER BY pos').all(file).map(r=>JSON.parse(r.data))
   const all = anchors.filter(a=>!role || role === a[0])
   let remaining = 32768
   const items = all.slice(offset,offset+limit).map(([kind,...span])=>{
@@ -202,5 +202,5 @@ export function fileAnchors(db,{file,role,offset=0,limit=10}) {
     }
     return e
   })
-  return {file,...row,items,total:all.length,...(offset+limit<all.length && {nextOffset:offset+limit})}
+  return {file,variant,...row,items,total:all.length,...(offset+limit<all.length && {nextOffset:offset+limit})}
 }

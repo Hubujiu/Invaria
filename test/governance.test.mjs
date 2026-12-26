@@ -118,3 +118,50 @@ test('G01 each cross-module SCC edge has a witness and intercomponent edges are 
   assert.deepEqual(hits[3].cycleMembers,['c','d','e'])
   assert.deepEqual(cyclicEdges(Array.from({length:20000},(_,i)=>({sourceModule:i,targetModule:i+1}))),[])
 })
+
+test('G02 policy aliases, anchors, coverage, gate and graph use a single resolution profile',async t=>{
+  const {files,policy}=fixture({rule:'forbidImports',edit:'ui/start:@port',profiles:'both'})
+  const file='src/ui/start.js'
+  const w=workspace(t,files)
+  w.pin(policy)
+  const check=await w.call('check',{policy:w.policy})
+  for (const variant of ['default','mobile']) {
+    const {items}=await w.call('anchors',{file,variant,role:'import'})
+    const [link]=items[0].dependencies
+    assert.equal(link.basis,'policy-alias')
+    assert.equal(link.target,policy.variants[variant].aliases['@port'])
+    const graph=await w.call('graph',{variant})
+    assert(graph.edges.some(e=>e.id===link.id))
+    if (variant==='mobile') assert.equal(check.rules[1].witnesses[0].id,link.id)
+    const scope=await w.call('coverage',{variant})
+    assert.equal(scope.variant,variant)
+    assert.deepEqual(scope.dependencies,[{state:'resolved',count:3}])
+    if (variant==='mobile') assert.deepEqual(scope.semantics.claims,[])
+  }
+  for (const name of ['anchors','coverage']) {
+    await assert.rejects(w.call(name,{variant:'undefined',...(name==='anchors' && {file})}),{code:'INVALID_VARIANT'})
+  }
+  w.put(file,"import 'fs'")
+  w.pin({schema:4,variants:{default:{aliases:{fs:'src/app/service.js'}}}})
+  await assert.rejects(w.call('check'),{code:'INVALID_POLICY'})
+  w.pin({schema:4,forbidImports:{builtin:{from:file,to:'node:fs'}}})
+  const result=await w.call('check')
+  assert.equal(result.truth,'FALSE')
+  const builtin=(await w.call('anchors',{file})).items[0].dependencies[0]
+  assert.deepEqual(builtin,result.rules[0].witnesses[0])
+})
+
+test('G02 no vacuous public boundary or unrelated syntax gap in a closed direction',async t=>{
+  const {files,policy}=fixture({rule:'forbidDependency'})
+  const w=workspace(t,files)
+  w.pin(policy)
+  w.put('src/ui/new.js','function {')
+  assert.equal((await w.call('check',{policy:w.policy})).truth,'TRUE')
+  w.put('src/domain/new.js','function {')
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  const only=workspace(t,{'src/api.js':'export {}'})
+  only.pin({schema:4,modules:{app:'src'},rules:[{id:'api',kind:'entrypoints',module:'app',paths:['src/api.js']}]})
+  const row=(await only.call('check',{policy:only.policy})).rules[0]
+  assert.equal(row.truth,'UNKNOWN')
+  assert.deepEqual(row.gaps,[{reason:'empty-comparison'}])
+})

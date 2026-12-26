@@ -45,7 +45,14 @@ function imports(index,head,spec,row) {
 function modules({policy,head},index,r,row) {
   const {files,gaps} = domain(index,head,policy.domain)
   const assignment = new Map(), present = new Set(), levels = new Map()
-  row.gaps.push(...gaps)
+  // A directional ban does not depend on syntax inside a disjoint
+  // third module. Unknown assignments still belong to the comparison.
+  const relevant = file=>{
+    if (r.kind!=='forbidDependency' || !file) return true
+    const name=moduleFor(policy,file)
+    return !name || name===r.from || name===r.to
+  }
+  row.gaps.push(...gaps.filter(g=>relevant(g.file)))
   r.order?.forEach((layer,i)=>layer.forEach(name=>levels.set(name,i)))
   for (const file of files) {
     const name = moduleFor(policy,file)
@@ -66,7 +73,7 @@ function modules({policy,head},index,r,row) {
   }
   const expected = r.order?.flat() ?? (r.module ? [r.module] : r.from ? [r.from,r.to] : Object.keys(policy.modules).sort())
   for (const module of expected) if (!present.has(module)) row.gaps.push({reason:'empty-module',module})
-  if (r.kind==='noCycles' && present.size<2) row.gaps.push(gap('empty-comparison'))
+  if (['noCycles','entrypoints'].includes(r.kind) && present.size<2) row.gaps.push(gap('empty-comparison'))
   for (const file of r.paths ?? []) {
     if (assignment.get(file)!==r.module) row.gaps.push(gap('missing-entrypoint',file))
   }

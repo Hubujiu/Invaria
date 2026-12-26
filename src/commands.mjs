@@ -26,7 +26,8 @@ const choice = (...values)=>({...text(),enum:values})
 const predicate = choice(...predicates)
 const effect = choice('read','write')
 const context = text('受信问题中的条件场景标识')
-const graph = {variant:text('选择受信结构变体，语义事实仅用于 default'),context,kind:choice('import','reexport',...predicates.slice(0,7)),...query,...page,limit:integer(1,1000),from:endpoint,to:endpoint,depth:integer(1,64)}
+const variant = text('选择受信结构变体，语义事实仅用于 default')
+const graph = {variant,context,kind:choice('import','reexport',...predicates.slice(0,7)),...query,...page,limit:integer(1,1000),from:endpoint,to:endpoint,depth:integer(1,64)}
 const change = {state,ref,'expect-view':expected,key:text('独立签名主体的私钥文件，仅命令行'),request:text('请求幂等键')}
 const quote = object({role:text(),file:text(),sha:text(),span:array(integer(1,16777216),4,4),
   bytes:array(integer(0,16777216),2,2),digest:text()})
@@ -64,10 +65,10 @@ export const catalog = [
   cmd('restore','按可信摘要在新目录重新索引并复验签审历史',{state,policy,ref,bundle,digest},['state','policy','bundle','digest']),
   cmd('history','倒序查看任务、审核、撤销与失效记录',{...query,...page}),
   cmd('status','查看代码代、知识修订及未解析项',query),
-  cmd('coverage','分语言查看结构、依赖与语义覆盖',query),
+  cmd('coverage','分语言查看结构、依赖与语义覆盖',{...query,variant}),
   cmd('changes','列出自某代起变化的依赖键',{...query,...page,since:integer(0,2147483647)},['since']),
   cmd('directories','浏览目录及后代文件的语法覆盖',{...query,...page,path}),
-  cmd('anchors','取得文件中的语法锚点、内容摘要和原文',{...query,...page,file:text(),role:text()},['file'],['file']),
+  cmd('anchors','取得文件中的语法锚点、内容摘要和原文',{...query,...page,variant,file:text(),role:text()},['file'],['file']),
   cmd('find','按名称批量定位定义',{...query,...page,names:array(text(),20),owner:text(),source,details:flag},['names'],['names']),
   cmd('inspect','按唯一 ID 精确取证',{...query,...page,id,part:source,anchors:flag},['id'],['id']),
   cmd('check','校验最新输入并执行受信规则',{...query,policy}),

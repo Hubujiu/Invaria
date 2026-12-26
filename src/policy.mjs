@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { isBuiltin } from 'node:module'
 import path from 'node:path'
 import { createPublicKey, createPrivateKey, sign, verify } from 'node:crypto'
 import { ensure, hash, isObject, strictJSON } from './util.mjs'
@@ -118,7 +119,7 @@ export function policyFor(root, location) {
     schema(profile,['aliases'])
     valid(isObject(profile.aliases))
     for (const [request,target] of Object.entries(profile.aliases)) {
-      valid(/^[a-zA-Z0-9@_][-a-zA-Z0-9@_./]*$/.test(request))
+      valid(/^[a-zA-Z0-9@_][-a-zA-Z0-9@_./]*$/.test(request) && !isBuiltin(request))
       relative(target)
     }
   }

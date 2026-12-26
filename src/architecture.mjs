@@ -7,12 +7,14 @@ export const defined = (policy,name)=>name==='default' || Object.hasOwn(policy.v
 
 // Keep the language front ends, stored syntax and task proofs independent of
 // deployment assumptions. Only resolve exact aliases from the trusted profile.
-export function structure(db,policy,variant='default') {
+export function structure(db,policy,variant='default',source) {
   ensure(defined(policy,variant),'INVALID_VARIANT','No trusted profile for this variant')
   const aliases = policy.variants[variant]?.aliases ?? {}
   const files = new Map(db.prepare('SELECT file,issue,lang FROM files ORDER BY file').all().map(f=>[f.file,f]))
   const links = []
-  for (const {data} of db.prepare('SELECT data FROM links ORDER BY file,pos').iterate()) {
+  const rows = source===undefined ? db.prepare('SELECT data FROM links ORDER BY file,pos').iterate() :
+    db.prepare('SELECT data FROM links WHERE file=? ORDER BY pos').iterate(source)
+  for (const {data} of rows) {
     const row = JSON.parse(data)
     const {gap,candidates,request,file} = row
     if (gap==='package-or-alias') {

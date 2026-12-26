@@ -110,3 +110,18 @@ test('E06 repeated returns and resubmissions follow journal sequence after resto
   assert.equal(after.items.find(r=>r.key==='enter').claim,claim)
   assert.deepEqual(after,await w.call('queue'))
 })
+
+test('E06 interruption before publication leaves no partial bundle or state and preserves the original',async t=>{
+  const w=await closure(t)
+  const out=join(w.dir,'interrupted')
+  const before=await w.call('history')
+  const publish=t.mock.method(fs,'linkSync',()=>{ throw Object.assign(new Error('interrupted'),{code:'EIO'}) })
+  await assert.rejects(w.call('backup',{out}),{code:'EIO'})
+  await assert.rejects(w.call('restore',w.restore),{code:'EIO'})
+  assert.equal(publish.mock.callCount(),2)
+  publish.mock.restore()
+  assert.deepEqual(fs.readdirSync(w.dir),['journal'])
+  assert.deepEqual(await w.call('history'),before)
+  assert.equal((await w.call('backup',{out})).digest,w.digest)
+  assert.equal((await w.call('restore',w.restore)).view,w.view)
+})

@@ -27,12 +27,14 @@ function read(session,tool,args) {
         ignored:head.ignored.length,semanticCoverage:'open',...stats}
     case 'check': return evaluate(session)
     case 'coverage': {
-      const measured = coverage(db,head,policy)
-      Object.assign(measured.semantics,workload(db,policy))
+      const variant=args.variant ?? 'default'
+      const measured = {...coverage(db,head,policy,variant),variant}
+      if (variant==='default') Object.assign(measured.semantics,workload(db,policy))
+      else measured.semantics.reason='No reviewed facts for this variant'
       return measured
     }
     case 'directories': return directories(db,args)
-    case 'anchors': return fileAnchors(db,args)
+    case 'anchors': return fileAnchors(db,policy,args)
     case 'find':
       ensure(new Set(args.names).size===args.names.length,'INVALID_INPUT','Duplicate names')
       return find(db,head,args)
