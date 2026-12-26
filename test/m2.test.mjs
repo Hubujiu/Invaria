@@ -1040,3 +1040,35 @@ test('direct requests may carry accounts but unrelated predicates and partial wi
   await w.review(id,'revoke')
   assert.equal((await w.read('knowledge')).total,0)
 })
+
+test('readers can page identical endpoints, retain a second context and verify its independent quorum',async t=>{
+  const retry=standard.slice(0,3).map(r=>({...r,id:'retry_'+r.id,context:'retry',question:'Retry '+r.id}))
+  const w=await trial(t,{questions:[...standard,...retry],quorum:2})
+  const summaries=[]
+  for (const prefix of ['','retry_']) {
+    const entry=await w.approve(prefix+'entry',{},'review')
+    const mutation=await w.propose(prefix+'mutation')
+    await w.review(mutation)
+    await w.review(mutation,'approve','second')
+    const id=await w.propose(prefix+'end',{site:0,notes:accountNotes(),requires:[entry,mutation]})
+    await reviewAccount(w,id)
+    assert.equal((await w.read('knowledge',{id})).total,0)
+    await reviewAccount(w,id,'second',{probe:'How many writes when x is 1?',answer:'One set request'})
+    summaries.push({id,entry,mutation})
+  }
+  const a=await w.read('knowledge',{limit:1})
+  assert.equal(a.total,2)
+  assert.equal(a.nextOffset,1)
+  const b=await w.read('knowledge',{limit:1,offset:a.nextOffset})
+  assert.equal(b.nextOffset,undefined)
+  assert.deepEqual([a.items[0].id,b.items[0].id],summaries.map(x=>x.id).sort())
+  assert.equal((await w.read('knowledge',{query:'Retry',context})).total,0)
+  const [record]=(await w.read('knowledge',{query:'Retry',context:'retry'})).items
+  assert.equal(record.id,summaries[1].id)
+  assert.deepEqual(record.path.map(s=>s.id),[summaries[1].entry,summaries[1].mutation])
+  await w.review(summaries[0].mutation,'revoke')
+  const remaining=await w.read('knowledge')
+  assert.equal(remaining.total,1)
+  assert.deepEqual(remaining.items,[record])
+  assert.equal((await w.read('knowledge',{id:summaries[0].id})).total,0)
+})
