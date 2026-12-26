@@ -135,8 +135,11 @@ export function taskEvent(db,policy,actor,action) {
 
 function stateByTask(db,work) {
   const status = new Map()
-  for (const row of db.prepare(`SELECT task,id,review,json_extract(submission,'$.extent') AS extent,applicability,
-      json_extract(submission,'$.question') AS name FROM claims ORDER BY rowid`).iterate()) {
+  // Approval history can be restored into a different physical row order.
+  // Submission sequence is part of the verified journal.
+  for (const row of db.prepare(`SELECT c.task,c.id,c.review,json_extract(c.submission,'$.extent') AS extent,c.applicability,
+      json_extract(c.submission,'$.question') AS name FROM events e JOIN json_each(e.payload,'$.ids') j
+      JOIN claims c ON c.id=j.value WHERE e.kind='submit' ORDER BY e.k,j.key`).iterate()) {
     if (row.applicability==='stale') {
       if (row.name) status.set(row.name,{status:'stale',previous:row.id})
     } else if (row.review==='returned' || row.extent==='partial' && row.review==='confirmed') {

@@ -93,3 +93,20 @@ test('E06 archives are never implicitly trusted, overwritten or written inside t
   }
   assert.equal(hash(fs.readFileSync(w.bundle)),w.digest)
 })
+
+test('E06 repeated returns and resubmissions follow journal sequence after restoration',async t=>{
+  const w=await closure(t,{approve:false})
+  for (let i=0;i<5;i++) {
+    const {receipt}=await w.vote('claim propose',w.author,'rev'+i,{id:'enter',site:1,
+      reason:'Candidate '+i,condition:'Ordinary path'})
+    await w.vote('claim return',w.owner,'return'+i,{id:receipt.ids[0],reason:'Missing boundary case'})
+  }
+  const claim=await w.accept('enter')
+  const out=join(w.dir,'current')
+  const {digest}=await w.call('backup',{out})
+  const {state}=w.restore
+  await w.call('restore',{...w.restore,bundle:out,digest})
+  const after=await w.call('queue',{state})
+  assert.equal(after.items.find(r=>r.key==='enter').claim,claim)
+  assert.deepEqual(after,await w.call('queue'))
+})
