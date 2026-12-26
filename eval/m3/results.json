@@ -1,0 +1,334 @@
+{
+  "crossFile": {
+    "jasper": {
+      "calls": 53,
+      "complete": true,
+      "disagreements": 0,
+      "history": {
+        "finalLive": 0,
+        "firstLoss": "8558af4203246968568f5ee562b165d2cf7a7861",
+        "fullMs": 14151,
+        "incrementalMs": 5131,
+        "retained": 12,
+        "revocation": "withdrawn",
+        "steps": 27
+      },
+      "points": {
+        "blind": 8,
+        "probes": 2,
+        "reader": 8,
+        "records": 8,
+        "transfer": 8
+      },
+      "revision": "917840db6c6297643e2dd4dbd1f814a28f655ed6",
+      "safety": [],
+      "signatures": 9,
+      "spans": 16,
+      "structure": true,
+      "text": 10,
+      "usable": 10,
+      "visibleTokens": 104968
+    },
+    "quartz": {
+      "calls": 59,
+      "complete": true,
+      "disagreements": 0,
+      "history": {
+        "finalLive": 0,
+        "firstLoss": "8558af4203246968568f5ee562b165d2cf7a7861",
+        "fullMs": 13989,
+        "incrementalMs": 6022,
+        "retained": 12,
+        "revocation": "withdrawn",
+        "steps": 27
+      },
+      "points": {
+        "blind": 8,
+        "probes": 2,
+        "reader": 8,
+        "records": 8,
+        "transfer": 8
+      },
+      "revision": "dcf92997f7334a5d317cbf074a2f805ff0d586f6",
+      "safety": [],
+      "signatures": 9,
+      "spans": 18,
+      "structure": true,
+      "text": 10,
+      "usable": 10,
+      "visibleTokens": 94916
+    },
+    "topaz": {
+      "calls": 47,
+      "complete": false,
+      "disagreements": 2,
+      "history": {
+        "finalLive": 0,
+        "firstLoss": "8558af4203246968568f5ee562b165d2cf7a7861",
+        "fullMs": 15256,
+        "incrementalMs": 5419,
+        "retained": 12,
+        "revocation": "withdrawn",
+        "steps": 27
+      },
+      "points": {
+        "blind": 8,
+        "probes": 2,
+        "reader": 7,
+        "records": 7,
+        "transfer": 7
+      },
+      "revision": "bfd246114732863befb60345b8e866264f574d2e",
+      "safety": [],
+      "signatures": 9,
+      "spans": 14,
+      "structure": true,
+      "text": 9,
+      "usable": 9,
+      "visibleTokens": 54490
+    }
+  },
+  "entrypoints": {
+    "changed": 5,
+    "entries": 6,
+    "otherPossible": 3,
+    "requiredPossible": 2,
+    "steps": 53,
+    "unchanged": 58
+  },
+  "field": {
+    "active": 12,
+    "diagnostics": 8,
+    "edges": 813,
+    "expired": 12,
+    "files": 410,
+    "journalEvents": 41,
+    "knowledgeReview": 83,
+    "migratedClaims": 13,
+    "modules": 10,
+    "possible": 439,
+    "prChecks": 12,
+    "prPairs": 11,
+    "records": 4,
+    "selectorChecks": 330,
+    "selectorEdits": 2,
+    "staticReach": 356,
+    "steps": 110,
+    "unresolved": 0,
+    "withdrawn": 8
+  },
+  "governance": {
+    "cases": 35,
+    "counts": {
+      "FALSE": 9,
+      "TRUE": 10,
+      "UNKNOWN": 16
+    },
+    "exactOutput": true,
+    "processes": 1050
+  },
+  "imports": {
+    "m2": {
+      "fn": 1,
+      "fp": 0,
+      "tn": 8,
+      "tp": 7,
+      "unknown": 0
+    },
+    "m3": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 8,
+      "tp": 8,
+      "unknown": 0
+    }
+  },
+  "interactions": {
+    "paging": {
+      "calls": 683,
+      "count": 20001,
+      "elapsedMs": 46242,
+      "first": 285,
+      "jumps": 12,
+      "pages": 667,
+      "position": 287,
+      "reviewed": 0,
+      "visible": 2157912
+    },
+    "route": {
+      "calls": 17,
+      "cold": "UNKNOWN",
+      "replay": "conditional-request",
+      "reuse": 1586,
+      "steps": 2,
+      "visible": 11395
+    },
+    "watch": {
+      "bullmq": {
+        "edits": 20,
+        "files": 1275,
+        "max": 274.92,
+        "over500": 0,
+        "p50": 235.68,
+        "p95": 263.08,
+        "retries": 0,
+        "sample": "bullmq",
+        "visible": 20
+      },
+      "mainDifferentWorkload": {
+        "max": 1626.4,
+        "p50": 983.6,
+        "p95": 1557
+      },
+      "polyglot/typescript": {
+        "edits": 20,
+        "files": 5,
+        "max": 115,
+        "over500": 0,
+        "p50": 65.96,
+        "p95": 84.27,
+        "retries": 0,
+        "sample": "polyglot/typescript",
+        "visible": 20
+      }
+    }
+  },
+  "journals": {
+    "claims": 16,
+    "events": 50,
+    "repositories": 5
+  },
+  "m2": {
+    "candidate": {
+      "calls": 211,
+      "complete": 4,
+      "text": 40,
+      "usable": 40,
+      "visibleTokens": 409920
+    },
+    "stable": {
+      "calls": 171,
+      "complete": 2,
+      "text": 39,
+      "usable": 29,
+      "visibleTokens": 235525
+    }
+  },
+  "missing": [
+    "human-panel",
+    "semantic-true-negative-rate",
+    "legacy-mixed-route",
+    "legacy-warehouse-route",
+    "autonomous-dynamic-triage",
+    "runtime-impact-ground-truth",
+    "hosted-ci"
+  ],
+  "navigation": {
+    "exact": 138,
+    "files": 482,
+    "legacy": {
+      "A": {
+        "first": 69,
+        "found": 131,
+        "top5": 120
+      },
+      "B": {
+        "first": 58,
+        "found": 138,
+        "top5": 101
+      },
+      "C": {
+        "first": 102,
+        "found": 138,
+        "top5": 133
+      },
+      "E": {
+        "first": 102,
+        "found": 138,
+        "top5": 133
+      }
+    },
+    "ties": {
+      "cedar": {
+        "answered": 16,
+        "omitted": 4
+      },
+      "teal": {
+        "answered": 16,
+        "omitted": 4
+      }
+    },
+    "whole": {
+      "address": {
+        "ambiguous": 16,
+        "found": 138,
+        "top1": 129,
+        "top5": 137,
+        "unique": 122,
+        "unknown": 0
+      },
+      "implementation": {
+        "ambiguous": 14,
+        "found": 138,
+        "top1": 131,
+        "top5": 138,
+        "unique": 124,
+        "unknown": 0
+      },
+      "name": {
+        "ambiguous": 108,
+        "found": 138,
+        "top1": 84,
+        "top5": 112,
+        "unique": 30,
+        "unknown": 0
+      },
+      "owner": {
+        "ambiguous": 16,
+        "found": 138,
+        "top1": 129,
+        "top5": 137,
+        "unique": 122,
+        "unknown": 0
+      }
+    }
+  },
+  "quality": {
+    "commands": 51,
+    "coverage": {
+      "branches": 97.2,
+      "functions": 98.99,
+      "lines": 99.76
+    },
+    "deps": 2,
+    "diagrams": 30,
+    "packageFiles": 61,
+    "productionMjs": 4498,
+    "sarif": 6,
+    "self": {
+      "files": 445,
+      "parsedFiles": 203,
+      "symbols": 3925
+    },
+    "selfRules": 4,
+    "tests": {
+      "v24.22.3": 230,
+      "v24.8.0": 230
+    },
+    "totalScriptLines": 22271
+  },
+  "readers": {
+    "agents": 6,
+    "humans": null,
+    "judges": 2,
+    "objective": 46,
+    "probes": 8
+  },
+  "revisions": {
+    "core": "5ff41c9cdf404496374365d967ac8697caadfcfd",
+    "m2": "917840db6c6297643e2dd4dbd1f814a28f655ed6",
+    "m3": "dcf92997f7334a5d317cbf074a2f805ff0d586f6",
+    "main": "2c430d88ac551133351e3e3a5d8aab63e73bf16a",
+    "phase1": "3d754750f26f0798d4bfdc6adda40a7e6d7443c2"
+  }
+}

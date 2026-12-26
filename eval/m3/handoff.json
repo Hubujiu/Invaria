@@ -1,0 +1,42 @@
+{
+  "bullmq": {
+    "claims": 3,
+    "digest": "b9bb58686bdb45a2a915493e58b0f5f115717174d0c6c27ff48a0080d0352ceb",
+    "events": 9,
+    "policy": "8a994449f93d6c4c3863027db153c50909387c97281da4cddb4d8b86dfd99225",
+    "revision": "ebe1a470a64fd730826eb9f83c373a683ce0633d",
+    "view": "v_KcVfSRCcE4143Y_jCXJfS-eYA-9Adq-gzImRzogwaTQ"
+  },
+  "django-oscar": {
+    "claims": 4,
+    "digest": "4fe9961e6c7e333bcd3d40fe59836272439d5206e6516e09b3ddda17418236a9",
+    "events": 14,
+    "policy": "e74ccb2575279280abceae8e5a15a78e8614ddcf9b587dcbc0cd0b99755a9467",
+    "revision": "b2231ba8e6a8c3161515ccf4ec9e59ffc0439da5",
+    "view": "v_1n_IO17lF959ervOM6lthfKpXs9HzeuGzcrauBod51k"
+  },
+  "django-redis": {
+    "claims": 3,
+    "digest": "e955a2323d7b9e9f8ac4d71d19cd8acd80030bf0dc80c103dca36f5c79bd1351",
+    "events": 9,
+    "policy": "e66c3d93435300727771f5b3f3e686d963f680e8a7ff0fa2edcb0cad54986d90",
+    "revision": "a88fa291680c779db2c703edf7853346c737ca47",
+    "view": "v_aWUWpp2AcpxPAxMb9BkakrAuJO0SOwfa73_0UTtbW9Q"
+  },
+  "huey": {
+    "claims": 3,
+    "digest": "be415902fa1c827b10c50d7adcb99124e6a98cfd4fd20305bc43dd326ccbe27e",
+    "events": 9,
+    "policy": "26560a513c4921d8cb63d34b9e8b14981cc538a0d4996da87399bb7c8db2f0a9",
+    "revision": "43a8c3a37aa6133b85544152b5e41cc71d1fb26c",
+    "view": "v_JQWEVl8Bz3jRoHlIA9lTHfu7LfcM7-IU4JdY8euM9Ao"
+  },
+  "python-diskcache": {
+    "claims": 3,
+    "digest": "008bd5ee619ace3832f8565b1f5da7591619dbc90001783116e1d9bfa3d47556",
+    "events": 9,
+    "policy": "7d8c105eb8d8c5e6a082fbbab4403635e15a8491e3fcb16df8eccefd62755490",
+    "revision": "17d309381f06554895dada348eda3465370568fd",
+    "view": "v_2Ew7cv0v6IcOBKQXd3B14w_ZIFSSR2dqoi5W2qsvi6w"
+  }
+}

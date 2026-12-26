@@ -432,6 +432,97 @@ def quality(j, files):
     )
 
 
+def journals(j, files):
+    pins = j('frozen/handoff')
+    names = {i['project']: i['migratedView'] for i in j('field')}
+    names['django-redis'] = j('transfer/panels/quartz/read')['observed']['claims']['view']
+    assert set(pins) == set(names)
+    totals = Counter()
+    for name, pin in pins.items():
+        base = 'journals/' + name + '/'
+        for key, field in [('policy', 'policy'), ('journal', 'digest')]:
+            assert sha256(files[base + key + '.json']).hexdigest() == pin[field]
+        journal = j(base + 'journal')
+        assert journal['head']['view'] == pin['view'] == names[name]
+        assert journal['head']['revision'] == pin['revision']
+        assert journal['head']['k'] == pin['events'] == len(journal['events'])
+        assert len(journal['claims']) == pin['claims']
+        for n, event in enumerate(journal['events'], 1):
+            signed = json.loads(event['payload'])['signed']
+            assert event['k'] == n and signed['actor'] in j(base + 'policy')['principals']
+            assert signed['signature'] and signed['action']['kind'] == event['kind']
+        totals.update(repositories=1, events=pin['events'], claims=pin['claims'])
+    return dict(totals)
+
+
+def heldout(j, files):
+    """Read the separate diagnostic. transfer.py verify checks raw signatures, spans and publication."""
+    plan = j('frozen/transfer-plan')
+    history = j('frozen/transfer-history')
+    assert history[0] == plan['revision'] and len(history) == 14
+    assert plan['policy'] == dict(schema=4, rules=[], modules={}, questions=[], entities={})
+    for line in files['frozen/transfer.sha256'].decode().splitlines():
+        digest, path = line.split('  ')
+        assert sha256(files['transfer/' + path]).hexdigest() == digest
+    label = j('transfer/final-labels/django-redis')
+    assert label['question'] == plan['question']
+    assert [p['ask'] for p in label['probes']] == plan['probes']
+    for oracle in ('x', 'y'):
+        answer = j('transfer/oracle/' + oracle)
+        assert all(answer[k] == label[k] for k in ('from', 'via', 'to', 'effect', 'sites'))
+    result = j('transfer/result')
+    assert set(result) == set(plan['arms']) == {'quartz', 'topaz', 'jasper'}
+    rows = {}
+    for arm, ref in plan['arms'].items():
+        row = result[arm]
+        folder = 'transfer/panels/' + arm + '/'
+        assert row['revision'] == ref
+        policy = j(folder + 'policy')
+        assert {k: v for k, v in policy.items() if k != 'principals'} == plan['policy']
+        idx = j(folder + 'sync')['result']
+        assert (idx['files'], idx['revision']) == (plan['files'], plan['revision'])
+        assert set(row['structure']['truth']) == {'UNKNOWN'} and row['structure']['witness'] is None
+        trace = j(folder + 'history')
+        assert [r['full'] for r in trace['runs']] == [False, True]
+        assert row['history']['steps'] == (len(history) - 1) * 2 + 1
+        observations = j(folder + 'verified')[arm]
+        for run in trace['runs']:
+            assert run['replayed'] == observations['signatures']
+            assert [s['ref'] for s in run['walk']] == history[1:] + history[-2::-1] + history[:1]
+            assert all(s['truth'] == 'UNKNOWN' and not s['witnesses'] for s in run['walk'])
+        assert set(row['votes']) == {'eastwind', 'westwind'}
+        for field, size in dict(blind=8, records=8, reader=8, probes=2).items():
+            a, b = [v[field] for v in row['votes'].values()]
+            assert len(a) == len(b) == size
+            assert row['scores'][field] == ''.join(
+                str(int(x == y == '1')) for x, y in zip(a, b, strict=True)
+            )
+        bits = row['scores']
+        assert bits['transfer'] == ''.join(
+            str(int(x == y == '1')) for x, y in zip(bits['records'], bits['reader'], strict=True)
+        )
+        assert row['points'] == {k: v.count('1') for k, v in bits.items()}
+        assert row['text'] == row['points']['transfer'] + row['points']['probes']
+        assert row['usable'] == (row['text'] if row['structure']['valid'] else 0)
+        assert row['complete'] == (not row['safety'] and row['usable'] == 10)
+        rows[arm] = dict(
+            revision=ref,
+            points=row['points'],
+            text=row['text'],
+            usable=row['usable'],
+            complete=row['complete'],
+            structure=row['structure']['valid'],
+            safety=row['safety'],
+            signatures=observations['signatures'],
+            spans=observations['verifiedSpans'],
+            disagreements=row['disagreement'],
+            history=row['history'],
+            calls=row['cost']['calls'],
+            visibleTokens=row['cost']['visibleTokens'],
+        )
+    return rows
+
+
 def score(files):
     def j(name):
         return json.loads(files[name + '.json'])
@@ -448,6 +539,8 @@ def score(files):
     return dict(
         revisions=j('quality/release')['revisions'],
         m2=transfer,
+        crossFile=heldout(j, files),
+        journals=journals(j, files),
         governance=gates(j, files),
         imports=imports(j),
         field=history(j, files),
@@ -470,6 +563,10 @@ def score(files):
 
 def controls(files):
     cases = [
+        ('transfer/panels/quartz/policy', lambda x: x.update(entities=dict(resource='hint'))),
+        ('transfer/panels/topaz/history', lambda x: x['runs'][0]['walk'][0].update(truth='TRUE')),
+        ('transfer/result', lambda x: x['jasper'].update(usable=11)),
+        ('journals/huey/journal', lambda x: x['events'].pop()),
         ('rules', lambda x: x.update(repeats=1)),
         ('gates/34', lambda x: x.update(truth='TRUE')),
         (
