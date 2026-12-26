@@ -29,9 +29,16 @@ export function evidenceReader(db) {
   return {symbols:cached(symbolsFor),source:cached(sourceFor)}
 }
 
+// A qualifier is valid only within an actual set of same-name declarations.
+// Removing an overload cannot silently turn its old address into another one.
+export function declarations(symbols,ref) {
+  const [,name,id] = splitSymbol(ref)
+  const group = symbols.filter(s=>[...s.owner,s.name].join('.')===name)
+  return id ? group.filter(s=>group.length>1 && s.id===id) : group
+}
+
 export function locate(db,ref,read=evidenceReader(db)) {
-  const [file,name] = splitSymbol(ref)
-  const hits = read.symbols(file).filter(s=>[...s.owner,s.name].join('.')===name)
+  const hits = declarations(read.symbols(splitSymbol(ref)[0]),ref)
   if (hits.length===1 && !hits[0].ambiguous) return hits[0]
 }
 

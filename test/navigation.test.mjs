@@ -103,3 +103,71 @@ test('E06 policy preview has no authority and triage identifies exact failure ev
   assert.equal(todo.issues[0].first.claim,w.ids[1])
   assert.equal((await w.call('status')).view,w.view)
 })
+
+test('P01 a reviewed overload address never rebinds to the next same-name declaration',async t=>{
+  const file='lib/orders.ts', to=file+'#balance'
+  const signature='export function store(key:string):void;\n'
+  const body='export function store(key:string){ balance.set(key,1) }\nexport const balance = new Map()'
+  const w=workspace(t,{[file]:signature+body})
+  const principals={}
+  const analyst=w.issue('proposer','analyst',principals)
+  const reviewer=w.issue('approver','maintainer',principals)
+  w.pin({schema:4,principals,modules:{orders:'lib'}})
+  let {view}=await w.call('sync',{policy:w.policy})
+  let count=0
+  const act=async(name,key,args)=>{
+    const response=await w.call(name,{key,...args,request:'event-'+(++count),'expect-view':view})
+    view=response.view
+    return response.receipt
+  }
+  const original=await w.call('resolve',{query:'store',signatures:true})
+  assert.equal(original.status,'ambiguous')
+  assert.deepEqual(original.items.map(s=>s.hasBody),[false,true])
+  assert.equal(original.items[1].signature,'function store(key:string)')
+  const chosen=await w.call('resolve',{query:'store',implementation:true})
+  assert.equal(chosen.status,'unique')
+  const {locator:from,id}=chosen.items[0]
+  assert.equal(from,file+'#store@'+id)
+  assert.deepEqual((await w.call('resolve',{query:id})).items,chosen.items)
+  const task={from,to,predicate:'write',context:'save',question:'Which key is written?'}
+  for (const unresolved of [file+'#store',file+'#balance@'+id]) {
+    await assert.rejects(act('task open',analyst,{...task,from:unresolved}),{code:'UNRESOLVED_BINDING'})
+  }
+  const q=await act('task open',analyst,task)
+  const claim=await act('claim propose',analyst,{id:q.key,site:1,condition:'If called',reason:'set on the map'})
+  await act('claim approve',reviewer,{id:claim.ids[0],reason:'Matched the implementation and key'})
+  const route=()=>w.call('route',{entry:from,entity:to})
+  assert.equal((await route()).pathTruth,'TRUE')
+  w.put(file,body)
+  assert.equal((await w.call('sync')).stale,1)
+  assert.equal((await w.call('resolve',{query:from})).status,'unknown')
+  assert.equal((await route()).pathTruth,'UNKNOWN')
+  w.put(file,signature+body)
+  await w.call('sync')
+  assert.equal((await w.call('resolve',{query:from})).status,'unique')
+  assert.equal((await route()).pathTruth,'UNKNOWN')
+})
+
+test('P01 same-name Python accessors have different signed addresses and duplicate syntax stays ambiguous',async t=>{
+  const w=workspace(t,{'lib.py':[
+    'class Item:', '    @property','    def value(self): return self._v',
+    '    @value.setter','    def value(self, v): self._v = v',
+    'def repeat(): pass','def repeat(): pass','def check('+ 'a'.repeat(600) + '): pass'
+  ].join('\n')})
+  const options={query:'value',owner:'Item',implementation:true,signatures:true}
+  const r=await w.call('resolve',options)
+  assert.equal(r.status,'ambiguous')
+  assert.equal(new Set(r.items.map(i=>i.locator)).size,2)
+  assert.match(r.items[1].signature,/self, v/)
+  for (const item of r.items) {
+    const row=await w.call('resolve',{query:item.locator})
+    assert.equal(row.status,'unique')
+    assert.equal(row.items[0].id,item.id)
+  }
+  const duplicate=await w.call('resolve',{query:'repeat',implementation:true})
+  assert.equal(duplicate.status,'ambiguous')
+  assert(duplicate.items.every(r=>!r.id && r.ambiguous))
+  const long=(await w.call('resolve',{query:'check',signatures:true})).items[0]
+  assert(long.truncated)
+  assert.equal(long.signature.length,512)
+})

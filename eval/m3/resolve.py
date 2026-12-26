@@ -1,7 +1,7 @@
 """P01 supplementary test. Full pinned Git trees, same 138 historical targets.
 
 Separate runs with the exact available inputs. Never choose a tie by its
-position. The final run is an addressability control, not blind discovery.
+position. Round-tripping a known answer is only an addressability control.
 """
 
 import sys
@@ -17,6 +17,8 @@ def query(c, view, site, level):
     args = ['resolve', site['name'], '--view', view, '--limit', 50]
     if level != 'name':
         args.extend(['--owner', site['owner']])
+    if level == 'implementation':
+        args.extend(['--implementation', '--signatures'])
     if level == 'address':
         args.extend(['--path', site['file']])
     out = []
@@ -38,11 +40,18 @@ def query(c, view, site, level):
     ]
     assert len(ranks) <= 1
     assert row['status'] != 'unique' or ranks == [1], (site, row)
-    return dict(total=len(out), status=row['status'], rank=ranks[0] if ranks else None)
+    result = dict(total=len(out), status=row['status'], rank=ranks[0] if ranks else None)
+    if level == 'implementation' and ranks:
+        item = out[ranks[0] - 1]
+        assert item['hasBody'] and item['signature']
+        rebound = c.run('resolve', item['locator'], '--view', view)
+        assert rebound['status'] == 'unique' and rebound['items'][0]['id'] == item['id']
+        result['locator'] = item['locator']
+    return result
 
 
 def run(dest):
-    modes = ('name', 'owner', 'address')
+    modes = ('name', 'owner', 'address', 'implementation')
     projects = []
     for item, _ in groups():
         info = next(r for r in ROOTS if r['repo'] == item['repo'] and r['rev'] == item['rev'])

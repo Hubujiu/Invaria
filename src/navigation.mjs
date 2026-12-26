@@ -1,7 +1,7 @@
 import { ensure } from './util.mjs'
 import { moduleFor, splitSymbol } from './policy.mjs'
 import { accepted } from './facts.mjs'
-import { witnessPath } from './obligations.mjs'
+import { declarations, witnessPath } from './obligations.mjs'
 import { sourceFor, symbolsFor, within } from './index/query.mjs'
 import { evaluate } from './ops/rules.mjs'
 import { project, assumptions } from './ops/graph.mjs'
@@ -14,24 +14,35 @@ const page = (items,{offset=0,limit=10})=>({items:items.slice(offset,offset+limi
 
 // A symbol ID, locator or spelling may still have multiple declarations.
 // Never take the first lexical hit to settle a business question.
-export function resolveName({db,policy},{query,path,module,owner,...args}) {
+export function resolveName({db,policy},{query,path,module,owner,implementation,signatures,...args}) {
   const entity=Object.hasOwn(policy.entities,query) && policy.entities[query]
   const input=entity ? entity.binding : query
-  const [file,name]=input.includes('#') ? splitSymbol(input) : [null,input]
-  const rows=file ? symbolsFor(db,file).filter(s=>label(s)===input) :
+  const [file,name,selected]=input.includes('#') ? splitSymbol(input) : [null,input]
+  const rows=file ? declarations(symbolsFor(db,file),input) :
     db.prepare('SELECT file,sid,name,data FROM symbols WHERE sid=? OR name=? ORDER BY file,pos')
       .all(name.replace(/^symbol:/,''),name)
       .map(s=>({file:s.file,name:s.name,id:s.sid,...JSON.parse(s.data)}))
-  const hits=[]
-  for (const s of rows) {
-    const group=moduleFor(policy,s.file)
-    if (module && module!==group || path && s.file!==path && !s.file.startsWith(path+'/') ||
-        owner && s.owner.join('.')!==owner) continue
-    hits.push({locator:label(s),module:group,file:s.file,name:s.name,span:s.span,kind:s.kind,
-      ...(s.ambiguous?{ambiguous:true,group:s.id}:{id:s.id})})
-  }
-  const status=!hits.length?'unknown':hits.length===1 && hits[0].id?'unique':'ambiguous'
-  return {query,status,...(entity && {binding:input,owner:entity.owner}),...page(hits,args)}
+  const groups=Map.groupBy(rows,label)
+  const hits=rows.filter(s=>(!implementation || s.bytes[1]!==null) && (!module || module===moduleFor(policy,s.file)) &&
+    (!path || s.file===path || s.file.startsWith(path+'/')) && (!owner || s.owner.join('.')===owner))
+  const status=!hits.length?'unknown':hits.length===1 && !hits[0].ambiguous?'unique':'ambiguous'
+  const result=page(hits,args)
+  result.items=result.items.map(s=>{
+    const base=label(s)
+    const overloaded=selected || groups.get(base).length>1 ||
+      !file && name.replace(/^symbol:/,'')===s.id && declarations(symbolsFor(db,s.file),base).length>1
+    const locator=overloaded && !s.ambiguous ? base+'@'+s.id : base
+    const [a,b,c]=s.bytes
+    const item={locator,module:moduleFor(policy,s.file),file:s.file,name:s.name,span:s.span,kind:s.kind,hasBody:b!==null,
+      ...(s.ambiguous?{ambiguous:true,group:s.id}:{id:s.id})}
+    if (signatures) {
+      const text=Buffer.from(sourceFor(db,s.file).text).toString('utf8',a,b ?? c)
+      item.signature=text.slice(0,512)
+      item.truncated=text.length>512
+    }
+    return item
+  })
+  return {query,status,...(entity && {binding:input,owner:entity.owner}),...result}
 }
 
 export function route(session,args) {

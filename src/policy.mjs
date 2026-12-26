@@ -58,14 +58,16 @@ function names(values,check) {
 // Only the first # separates the path. A member may have a literal private name, e.g. Cell.#value.
 export function splitSymbol(ref) {
   const at=ref.indexOf('#')
-  return [ref.slice(0,at),ref.slice(at+1)]
+  const name=ref.slice(at+1)
+  const id=name.match(/@(s_[\w-]{43})$/)?.[1]
+  return [ref.slice(0,at),id ? name.slice(0,-id.length-1) : name,id]
 }
 
 function binding(ref) {
   valid(typeof ref === 'string' && ref.includes('#'))
   const [file,name] = splitSymbol(ref)
   relative(file)
-  valid(name && name.trim()===name && !name.includes('\0') && !/(?:^|[^.])#|#(?:\.|$)/.test(name))
+  valid(name && name.trim()===name && !name.includes('\0') && !name.includes('@') && !/(?:^|[^.])#|#(?:\.|$)/.test(name))
 }
 
 function locator(ref) {
