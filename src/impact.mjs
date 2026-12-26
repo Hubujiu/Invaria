@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { access, metadata } from './index/store.mjs'
 import { revision } from './index/inventory.mjs'
-import { defined, structure, variants } from './architecture.mjs'
+import { builtin, defined, structure, variants } from './architecture.mjs'
 import { accepted } from './facts.mjs'
 import { evaluate } from './ops/rules.mjs'
 import { locate } from './obligations.mjs'
@@ -49,10 +49,12 @@ export function capture({db,head,policy}) {
       const {links}=structure(db,policy,variant)
       const reverse=[], resolutions=new Map()
       let open=0
-      for (const {file,target,gap,candidates,id,request,kind} of links) {
+      for (const link of links) {
+        const {file,target,gap,candidates,id,request,kind}=link
         if (!resolutions.has(file)) resolutions.set(file,[])
         resolutions.get(file).push([kind,request,target,gap,candidates])
         if (gap) open++
+        if (builtin(link)) continue
         for (const to of target ? [target] : candidates ?? []) reverse.push({file,to,id,gap})
       }
       if (variant==='default') {

@@ -6,7 +6,7 @@ import { sourceFor, symbolsFor, within } from './index/query.mjs'
 import { evaluate } from './ops/rules.mjs'
 import { project, assumptions } from './ops/graph.mjs'
 import { queue } from './tasks.mjs'
-import { structure } from './architecture.mjs'
+import { builtin, fileNode, structure } from './architecture.mjs'
 
 const label = s=>s.file+'#'+[...s.owner,s.name].join('.')
 const page = (items,{offset=0,limit=10})=>({items:items.slice(offset,offset+limit),offset,total:items.length,
@@ -66,7 +66,7 @@ export function route(session,args) {
 
 function candidates({db,policy},hit,known,add) {
   const sources=new Set([hit.file])
-  for (const link of structure(db,policy).links) if (link.target===hit.file) sources.add(link.file)
+  for (const link of structure(db,policy).links) if (!builtin(link) && link.target===hit.file) sources.add(link.file)
   // A direct spelling at a call anchor is useful for discovery, even when
   // shadowing, aliasing or a re-export prevents a binding proof.
   for (const file of [...sources].sort()) {
@@ -97,7 +97,7 @@ export function references(session,args) {
   if (resolved && resolved.status!=='unique') return {...scope,...page([],args),gap:'missing-or-ambiguous-endpoint'}
   ensure(!file || !args.candidates,'INVALID_INPUT','Lexical candidates require a declaration')
   const hit=resolved?.items[0]
-  const to=file?target:'symbol:'+hit.id
+  const to=file?fileNode(target):'symbol:'+hit.id
   const rows=project(session,{limit:Infinity}).edges.filter(e=>e.to===to && !!e.claim===!file)
     .map(e=>({...e,status:e.claim?'reviewed':'static',line:e.span[0],column:e.span[1]}))
   const out=page(rows,args)

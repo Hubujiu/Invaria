@@ -165,3 +165,17 @@ test('G02 no vacuous public boundary or unrelated syntax gap in a closed directi
   assert.equal(row.truth,'UNKNOWN')
   assert.deepEqual(row.gaps,[{reason:'empty-comparison'}])
 })
+
+test('P04 real paths sharing graph prefixes cannot masquerade as symbols or builtins',async t=>{
+  const file='symbol:entry.js', dep='node:service.js'
+  const w=workspace(t,{[file]:"import './node:service.js'\nimport 'node:fs'",[dep]:"import './file:end.js'",'file:end.js':'export {}'})
+  w.pin({schema:4,forbidImports:{guard:{from:'**',to:'node:service.js'}}})
+  const r=await w.call('check',{policy:w.policy})
+  assert.equal(r.truth,'TRUE')
+  const graph=await w.call('graph',{from:'file:'+file,to:'file:file:end.js'})
+  assert.equal(graph.pathTruth,'TRUE')
+  assert.equal(graph.edges[0].to,'file:'+dep)
+  assert.equal((await w.call('graph',{from:'file:'+file,to:'node:fs'})).pathTruth,'TRUE')
+  assert.deepEqual((await w.call('refs',{target:dep})).items.map(e=>e.id),graph.path.slice(0,1))
+  assert.equal((await w.call('graph',{from:file,to:dep})).pathTruth,'UNKNOWN')
+})

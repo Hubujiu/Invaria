@@ -1,7 +1,7 @@
 import { matches, moduleFor } from '../policy.mjs'
 import { accepted } from '../facts.mjs'
 import { binding } from '../tasks.mjs'
-import { cyclicEdges, defined, structure, variants } from '../architecture.mjs'
+import { builtin, cyclicEdges, defined, endpoints, structure, variants } from '../architecture.mjs'
 
 const gap = (reason,file) => ({reason,...(file && {file})})
 const verdict = {TRUE:'pass',FALSE:'blocked',UNKNOWN:'review'}
@@ -27,16 +27,17 @@ function domain(index,head,pattern,except = []) {
 function imports(index,head,spec,row) {
   const {files,gaps} = domain(index,head,spec.from,spec.except)
   row.gaps.push(...gaps)
-  const builtin = spec.to?.startsWith('node:')
-  if (spec.to && !builtin && ![...index.files.values()].some(f=>
+  const toNode = spec.to?.startsWith('node:')
+  if (spec.to && !toNode && ![...index.files.values()].some(f=>
     (!f.issue || f.issue==='unsupported' && f.file.endsWith('.json')) && matches(f.file,spec.to))) {
     row.gaps.push(gap('empty-target'))
   }
   for (const e of index.links) {
     if (!files.has(e.file)) continue
     if (e.target) {
-      if (spec.allow ? !spec.allow.some(p=>matches(e.target,p)) : matches(e.target,spec.to)) row.witnesses.push(e)
-    } else if (!builtin || !e.request || e.request === spec.to || 'node:'+e.request===spec.to) {
+      const {to}=endpoints(e)
+      if (spec.allow ? !spec.allow.some(p=>matches(to,p)) : matches(to,spec.to)) row.witnesses.push(e)
+    } else if (!toNode || !e.request || e.request === spec.to || 'node:'+e.request===spec.to) {
       row.gaps.push(linkGap(e))
     }
   }
@@ -82,6 +83,7 @@ function modules({policy,head},index,r,row) {
     const sourceModule = assignment.get(e.file)
     if (!sourceModule || r.from && sourceModule!==r.from || r.module===sourceModule) continue
     if (e.gap) { row.gaps.push(linkGap(e)); continue }
+    if (builtin(e)) continue
     const targetModule = assignment.get(e.target)
     if (!targetModule || targetModule===sourceModule) continue
     const edge = {...e,sourceModule,targetModule}

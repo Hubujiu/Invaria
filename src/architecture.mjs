@@ -5,6 +5,12 @@ import { relationId } from './index/resolve.mjs'
 export const variants = policy=>['default',...policy.requiredVariants.filter(v=>v!=='default').sort()]
 export const defined = (policy,name)=>name==='default' || Object.hasOwn(policy.variants,name)
 
+// A repository may contain files whose literal names start with a graph
+// namespace. Escape only these names, leaving ordinary file IDs unchanged.
+export const fileNode = file=>/^(node|symbol|file):/.test(file) ? 'file:'+file : file
+export const builtin = e=>e.basis==='builtin' || e.request?.startsWith('node:')
+export const endpoints = e=>({from:fileNode(e.file),to:builtin(e)?e.target:fileNode(e.target)})
+
 // Keep the language front ends, stored syntax and task proofs independent of
 // deployment assumptions. Only resolve exact aliases from the trusted profile.
 export function structure(db,policy,variant='default',source) {
@@ -33,7 +39,7 @@ export function structure(db,policy,variant='default',source) {
     if (row.target) {
       delete row.gap
       delete row.candidates
-      row.id = relationId({...row,from:file,to:row.target})
+      row.id = relationId({...row,...endpoints(row)})
     }
     links.push(row)
   }

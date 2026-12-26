@@ -1,4 +1,4 @@
-import { structure } from '../architecture.mjs'
+import { endpoints, structure } from '../architecture.mjs'
 import { witnessPath } from '../obligations.mjs'
 import { accepted } from '../facts.mjs'
 import { relationId } from '../index/resolve.mjs'
@@ -82,10 +82,11 @@ export function project({db,policy},args) {
   ensure((!from && !to) || (from && to && from !== to),'INVALID_INPUT','Provide distinct --from and --to together')
   const edges = [], labels = new Map()
   let unresolved = 0
-  for (const {kind,file,target,span,digest,gap,basis} of structure(db,policy,variant).links) {
+  for (const link of structure(db,policy,variant).links) {
+    const {kind,file,span,digest,gap,basis}=link
     if (context || filter && kind!==filter) continue
     if (gap) { unresolved++; continue }
-    edges.push({kind,from:file,to:target,file,span,digest,...(basis && {basis})})
+    edges.push({kind,...endpoints(link),file,span,digest,...(basis && {basis})})
   }
   const facts = new Map(accepted(db).map(f=>[f.id,f]))
   if (variant!=='default') facts.clear()
