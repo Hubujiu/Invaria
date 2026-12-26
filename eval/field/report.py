@@ -1,5 +1,7 @@
 """Small retained evidence behind the human report. Detailed wires stay in the public archive."""
 
+import json
+
 from panel import ARMS, HERE, PUBLIC, read, dump, paths
 from evaluate import ballots
 from recheck import verify_edits
@@ -38,6 +40,14 @@ for arm, (project, version) in ARMS.items():
             round(cost['elapsedMs'] / 1000, 1),
             round(cost['ms'] / 1000, 2),
         ]
+    )
+    reader = f / 'seats/reader'
+    ids = read(reader / 'read.json')['answer']['ids'].split()
+    replies = [json.loads(s) for s in (reader / 'calls.jsonl').read_text().splitlines()]
+    r['readerEvidence'] = dict(
+        commands=[row['args'][0] for row in replies],
+        cited=len(ids),
+        visible=sum(any(not reply['exit'] and key in reply['stdout'] for reply in replies) for key in ids),
     )
     r['judges'] = judgments[arm]
     r['source'] = trial

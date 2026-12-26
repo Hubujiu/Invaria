@@ -4,7 +4,7 @@
 
 Invaria 把源码、架构约束和经独立复核的实现事实放在同一份本地索引里。外部 Agent 解释代码，CLI 验证证据、跟踪版本、执行规则，并从已保存的事实生成可复查的图和报告。换一个会话可以沿用仍然有效的结论。
 
-[操作手册](docs/usage.md) · [语义与复用](docs/semantics.md) · [给 Agent 的说明](skills/invaria/SKILL.md) · [版本交接](HANDOFF.md) · [M2 实测](docs/evaluation/m2.md) · [复现实验](eval/m2/README.md)
+[操作手册](docs/usage.md) · [语义与复用](docs/semantics.md) · [给 Agent 的说明](skills/invaria/SKILL.md) · [版本交接](HANDOFF.md) · [M2 实测](docs/evaluation/m2.md) · [业务盲测](docs/evaluation/m2-transfer.md) · [复现实验](eval/m2/README.md)
 
 ## 在本机跑一次检查
 
@@ -28,7 +28,7 @@ market_cli check
 
 ## 从订单追到实际写请求
 
-运行 `npm run demo:m2`。示例在临时副本中打开[库存问题](examples/market.semantic.json)，使用演示身份确认 `checkout → reserve → hold → stock` 的三条有条件关系。提交独立摘要后，另一进程只查 `effects` 就能还原这条路径。改变 `hold` 后，两条涉及该函数的事实与上层摘要一起过期。入口到 `reserve` 的事实仍然有效。即使恢复代码，也需要重新授权。
+运行 `npm run demo:m2`。示例在临时副本中自主登记[库存问题](examples/market.semantic.json)，使用演示身份确认 `checkout → reserve → hold → stock` 的三条有条件关系。提交独立摘要后，另一进程用 `knowledge` 读取业务条件和依据，用 `effects` 还原路径。改变 `hold` 后，两条涉及该函数的事实与上层摘要一起过期。入口到 `reserve` 的事实仍然有效。即使恢复代码，也需要重新授权。
 
 演示里的判断是预先写好的。真实使用时，外部 Agent 借助 `task show` 和精确切片分析，操作者授权的其他身份独立审阅。详见[任务、信任与失效](docs/semantics.md)。
 
@@ -39,8 +39,8 @@ market_cli check
 | 建立与更新全仓索引 | `sync`、`status`、`coverage`、`changes` | 代码版本、目录、文件去向、解析缺口、依赖及变更键 |
 | L1 执行架构约束 | `check` | 可信策略下的禁止导入和资源所有者写入规则。违规与未决分别列出 |
 | L2 找到实现并核对条件 | `queue`、`task show/open/take/abstain`、`inspect`、`context` | 已定义问题、额外假设、直接写入候选、精确位置与缺口 |
-| L2 管理可信事实 | `claim propose/submit/show/approve/return/dispute/revoke` | 条件、证据、分级审核、冲突、传递失效与可追溯历史 |
-| L3 复用已确认的知识 | `claim list --active --brief`、`effects`、`graph`、`export` | 已审关系、条件摘要、静态依赖、违规报告、Markdown 与 Mermaid |
+| L2 管理可信事实 | `review`、`claim propose/submit/show/approve/return/dispute/revoke` | 条件、证据、分级审核、冲突、传递失效与可追溯历史 |
+| L3 复用已确认的知识 | `knowledge`、`claim list --active --brief`、`effects`、`graph`、`export` | 已审关系、条件摘要、静态依赖、违规报告、Markdown 与 Mermaid |
 
 只有 `check` 可以用作试点门禁。退出 `0` 表示可证明通过，`1` 表示存在违规，`2` 表示执行失败，`3` 表示证据不足。`verify` 只复核引文。`sync` 成功、没有任务、没有图边都不能证明合规。
 

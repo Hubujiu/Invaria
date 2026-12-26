@@ -11,7 +11,7 @@ description: 使用 Invaria CLI 检查全仓架构约束，审阅实现证据，
 
 1. 用 `guide L1`、`guide L2` 或 `guide L3` 获取工作方法，用 `<command> --describe` 查看参数。指明 `--root DIR`，沿用操作者提供的 `--state DIR`、`--ref COMMIT` 和仓库外政策。没有授权时不要替换策略、创建审核身份或读取密钥内容。
 2. 首次分析用 `sync` 建全仓索引，变更后再同步。记录 `view`、`g`、`k`、`revision` 和 `policyHash`。同一轮查询传 `--view VIEW`。`as-of` 是已存版本。需要当前合规状态时执行 `check`，检查输出及退出码。输入变化或视图不符时重新同步与核对。
-3. 查看 `coverage` 与 `claim list --active --brief`。优先找适用且生效的事实。已有 `subject` 与 `target` 时用 `export --from ID --to ID` 一次读取一条路径和规则。需要原始证据与签署历史时才调用 `claim show ID`。完整图、Markdown 与全部历史按需读取。
+3. 用 `knowledge --query 主题` 或 `knowledge --context 场景` 查看已审业务记录及每跳依据。核对条件、公式和未知项。空结果时继续查看 `coverage` 与 `claim list --active --brief`。优先找适用且生效的事实。已有 `subject` 与 `target` 时用 `export --from ID --to ID` 一次读取一条路径和规则。需要原始证据与签署历史时才调用 `claim show ID`。完整图、Markdown 与全部历史按需读取。
 4. 标出未知、未解析、未分析和分页。用 `--offset` 续读 `nextOffset`。单个见证、空队列或没有搜到代码都不能证明全仓不存在某个行为。
 
 ## 三层协作
@@ -28,6 +28,10 @@ description: 使用 Invaria CLI 检查全仓架构约束，审阅实现证据，
 - 遇到 `VIEW_CHANGED`，先重新取得最新视图并确认问题仍适用，再从证据和依赖开始核对。不要直接换视图重签上一份答案。
 
 ## 提交与复核
+
+业务题先看 `guide EVIDENCE`。核对 `task show` 的治理提示与精确资源，不要把普通调用当作读写请求。辅助声明、文件和查找集合也要登记。对自主建立的正向摘要按 `guide SUMMARY` 提交 `--notes`，逐跳保留 inputs、branches、transform、request、order、failure、limits。不要只在聊天里留下公式、真实参数和异常处理。
+
+审核者先独立作答，再看 `guide REVIEW` 和 `review ID`。用边界输入检查单靠预览能否重建答案，缺失则退回，错误则拒绝。批准含 notes 的记录还须提交 `--seen STAMP --probe 边界输入 --answer 预期结果`，视图改变要重新预览。复核后按已审 ID 用 `knowledge ID` 复读并注明适用范围。
 
 只有获得相应授权才进行写入。可用 `guide di/routing/orm/flow` 分别查阅取证方法。对已登记问题，使用 `claim propose KEY --site N --condition … --reason … --unknowns '["…"]'` 选定一个可直接核对的见证，描述目标、作用与例外。先独立确认各跳，再以 `--site 0 --requires '["调用ID","最终请求ID"]'` 申请有条件摘要。证据不足用 `task abstain ID --reason …` 或 `partial`。只有可完整证明的受托函数体才允许有界排除。额外假设用 `task open` 登记，同时附上 via、watch、lookup 等依赖。
 

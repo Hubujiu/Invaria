@@ -35,6 +35,39 @@ flowchart TD
 - **L2** 用 `task` 组织分析，用 `claim` 保存提交、证据、复核、冲突和历史。CLI 不判断某个同名方法是不是 ORM、容器或业务入口。外部 Agent 要核对实际声明、数据、分支、替代实现和反例。
 - **L3** 从同一视图派生 `effects`、`graph` 和 `export`。可以一次取回一个条件作用、全部前置假设和每一跳。没有足够依据时保留未知。报告不调用模型。
 
+## 从一个业务问题开始
+
+试着问“同一订单重试会重复扣库存吗”。先读已审记录。下面命令省略相同的 `--root`、`--state`，读操作固定 `--view`，写操作使用自己的 `--key`、唯一 `--request` 和当前 `--expect-view`。每次写成功都要使用回执里的新视图。
+
+```sh
+invaria knowledge --query 库存
+invaria knowledge --context newOrder
+invaria claim list --active --brief
+invaria guide EVIDENCE
+```
+
+`knowledge` 按原问题、起止声明和业务要点查子串。每份记录包含结论、条件、原子路径、假设、证据定位、未决问题与复核者。空列表只说明没有匹配的已审结构化知识。已有的普通事实和旧摘要可通过 `claim list --active`、`effects` 查询。做决策前先核对版本、绑定、场景和所有跳的条件。
+
+1. **定位和取证**。在任务队列中找相应问题，或用 `task open` 登记假设。入口传给谁，最终直接请求谁，分开判断。用 `task show` 检查受信规则涉及的精确声明与方向。框架类不能代替被写的字段。普通函数调用不会自动升级成资源写入。通过 `--via`、`--watch`、`--lookup` 登记结论依赖的辅助函数、文件与候选集合，遗漏依赖会妨碍失效。
+2. **保存原子关系**。每跳提交 `condition`、`reason`、`unknowns` 和可复核的操作站点。若第三方掌握了完成、提交或回滚逻辑，仅记录发出请求。独立确认每一跳后才可组合。
+3. **按读者需要组织答案**。运行 `guide SUMMARY`。对自行提出的正向业务摘要，`claim propose` 用 `--site 0` 和 `--requires` 指定按执行顺序排列的已审 ID，另用 `--notes` 提交下表中的七类内容。普通读写见证也可以显式附带业务说明。对于不适用项给出范围依据，无法确定的内容明确列入未知。证据不足可以补证、提交部分判断或弃权。
+4. **按将要发布的内容复核**。先在看不到提案的条件下独立回答，再用 `claim show ID` 和 `review ID` 对照原文与预览。只靠预览代入一个边界输入。不能推出答案时用 `claim return ID --reason …` 退回，说明具体缺口。能够复述且与原文相符，再执行 `claim approve ID --seen STAMP --probe … --answer … --reason …`。确认码绑定当前视图与这一份提案。其余写入改变视图后，必须重新预览。
+5. **让新会话使用**。运行 `knowledge ID`，可直接按 `path`、`notes` 与 `support` 复述。`effects` 检查场景与条件，`check` 重算治理结果。证据发生实质变化或上游被撤销时，关联摘要从正式结果消失。恢复旧源码不会恢复批准。复核挑战及回答保留在历史中，读者无需依赖审核对话。
+
+| `part` | 答案要包含的内容 | 示例 |
+|---|---|---|
+| `inputs` | 第一跳的原始参数、默认值、实际传值 | `checkout` 传入 id、sku、qty |
+| `branches` | 提前返回、空输入、临界值 | 同一请求命中凭证后直接返回 |
+| `transform` | 公式、顺序、边界比较 | 数量相等允许扣到 0 |
+| `request` | 末跳请求的具体对象及参数 | `stock.set(sku, current - qty)` |
+| `order` | 执行先后、等待、可跳过操作 | `hold` 正常返回后登记凭证 |
+| `failure` | 传播、重试、补偿对象与范围 | 订单号冲突时抛错 |
+| `limits` | 可观察的结果和不保证的结果 | 进程内请求不保证持久化 |
+
+例如 `{"part":"request","hop":3,"basis":"operation","text":"对本次 sku 请求写入 current - qty" }`。`hop` 在展开后的实证路径中从 1 起算，每跳至少一条。`basis` 选主体声明 `subject`（默认）、直接操作 `operation` 或目标声明 `target`。引用坐标来自活跃证据，行号发生移动时可重新定位。避免把固定行号写进长期复用的语义文本。
+
+机器核对格式、引用、依赖、视图和权限。填满七栏或签完审核不等于语义已经被机器证明。`review` 是预览，独立调查仍需要人员或外部 Agent 的工作流程来保障。`npm run demo:m2` 用不同临时身份演示完整机制，脚本预设的判断不计入独立评测。
+
 ## 声明问题与依赖
 
 完整配置见库存问题清单。问题写入操作者在仓库外维护的 schema 4 策略，`sync --policy FILE` 固定受信路径。`questions` 是待核对的假设，不能用来预置答案。下面是一项策略问题。
@@ -115,7 +148,7 @@ invaria claim propose reserve --site "$N" \
 
 ### 授权与争议
 
-复核者先按问题独立核对，再查 `claim show ID`，检查证据、候选、条件、反例和未分析分支。机器证明位置匹配，语义判断仍由独立复核者负责。`evidenceStatus`、`review`、`applicability`、`coverage` 和 `active` 分别记录证据状态、审查结果、适用性、覆盖强度和能否用于当前结论。
+复核者先按问题独立核对，再查 `claim show ID`，检查证据、候选、条件、反例和未分析分支。机器证明位置匹配，语义判断仍由独立复核者负责。下面的批准命令适用于没有 `notes` 的提案，含有业务说明的提案还要提交预览确认码和独立反例。`evidenceStatus`、`review`、`applicability`、`coverage` 和 `active` 分别记录证据状态、审查结果、适用性、覆盖强度和能否用于当前结论。
 
 ```bash
 invaria claim show "$CLAIM" --view "$V"
@@ -130,7 +163,7 @@ invaria claim approve "$CLAIM" --reason '独立核对了提前返回和实际调
 
 ### 复用条件摘要
 
-先批准每一跳。`--requires` 的值是当前生效的完整事实 ID，按有向路径顺序排列。`--site 0` 把入口声明作为摘要的源证据。
+下面的命令针对受信问题表里的 `orderStock`。若改为用 `task open` 自行登记问题，使用返回的 KEY，并按[业务问题的操作说明](#从一个业务问题开始)附加 `--notes`。无论问题来源，先批准每一跳。`--requires` 的值是当前生效的完整事实 ID，按有向路径顺序排列。`--site 0` 把入口声明作为摘要的源证据。
 
 ```bash
 invaria claim propose orderStock --site 0 \

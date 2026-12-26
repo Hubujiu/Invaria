@@ -11,6 +11,20 @@ const dir = mkdtempSync(join(tmpdir(),'invaria-sample-'))
 const root = join(dir,'market')
 const input = join(dir,'policy.json')
 const rules = JSON.parse(readFileSync(join(project,'examples/market.semantic.json')))
+// Open the example as untrusted Agent questions. Only the policy is authoritative.
+const plans = Object.fromEntries(rules.questions.map(({id,...q})=>[id,q]))
+rules.questions=[]
+plans.reserve.via=['src/inventory/receipts.ts#find']
+plans.debit.via=['src/inventory/balance.ts#available']
+const notes = [
+  {hop:1,part:'inputs',text:'checkout 向 reserve 原样传入 id、sku、qty，不传 amount。'},
+  {hop:2,part:'branches',text:'无历史凭证才调用 hold。同一请求命中凭证时直接返回该凭证是否 held。'},
+  {hop:2,part:'failure',text:'id 或 sku 为空、qty 不是正安全整数会抛错。同一 id 与旧凭证的 sku 或 qty 冲突也会抛错。'},
+  {hop:3,part:'transform',text:'库存缺省为 0。current < qty 时返回 false，否则新数量为 current - qty。'},
+  {hop:3,part:'request',basis:'operation',text:'对键 sku 调用 stock.set，写入扣减后的数量。'},
+  {hop:2,part:'order',text:'hold 正常返回后调用 record 记录结果，再返回该结果。'},
+  {hop:3,part:'limits',text:'只解释进程内的修改请求，不能证明持久化、支付或跨进程幂等。'}
+]
 const cli = join(project,'src/cli.mjs')
 let view, n=0
 
@@ -27,16 +41,20 @@ function run(command,args=[],fields={},role) {
   return result
 }
 
-function confirm(key,operation,condition,reason,requires=[]) {
+function confirm(plan,operation,condition,reason,requires=[]) {
+  const key=run('task open',[],plans[plan],'analyst').receipt.key
   const question = run('task show',[key],{limit:50})
   const site = operation ? question.sites.find(s=>s.preview===operation)?.site : 0
   assert.notEqual(site,undefined)
-  const item=run('claim propose',[key],{condition,reason,site,requires,unknowns:['实际请求及落盘结果']},'analyst')
+  const item=run('claim propose',[key],{condition,reason,site,requires,...(!operation && {notes}),unknowns:['实际请求及落盘结果']},'analyst')
   const [id] = item.receipt.ids
   const proposal=run('claim show',[id]).items[0]
   assert(!proposal.active)
   assert.equal(proposal.evidenceStatus,'valid')
-  run('claim approve',[id],{reason:'演示脚本预设的独立身份确认，用于验证状态迁移'},question.task.review.role)
+  const preview=run('review',[id])
+  const vote=operation ? {}:{seen:preview.stamp,probe:'在没有旧凭证时，库存与请求都是 2 会怎样？',
+    answer:'不会因数量不足返回，对该 sku 请求写入 0。'}
+  run('claim approve',[id],{...vote,reason:'演示脚本预设的独立身份确认，用于验证状态迁移'},question.task.review.role)
   const record=run('claim show',[id]).items[0]
   assert(record.active)
   return record
@@ -57,6 +75,10 @@ try {
   const c=confirm('debit','stock.set(sku, current - qty)','可售数量足够','库存模块直接扣减内存中的商品余量')
   const chain=[a.id,b.id,c.id]
   const summary=confirm('orderStock',null,'已进入满足扣减条件的新订单路径','沿已核对的三条边到达库存写入',chain)
+  const [stored]=run('knowledge',[],{context:'newOrder'}).items
+  assert.deepEqual(stored.path.map(p=>p.id),chain)
+  assert.deepEqual(stored.notes.map(n=>n.text),notes.map(n=>n.text))
+  console.log(stored.notes.map(n=>n.text).join('\n'))
   const old = run('effects',[a.subject],{target:c.target,context:'newOrder',effect:'write'})
   assert.deepEqual(old.items[0].path,chain)
   const query={from:a.subject,to:c.target}
@@ -70,6 +92,7 @@ try {
   writeFileSync(file,before.replace('current - qty','current - qty - 1'))
   const changed=run('sync')
   assert.equal(changed.stale,3)
+  assert.equal(run('knowledge').total,0)
   assert.equal(run('effects',[a.subject],{context:'newOrder'}).total,0)
   assert.equal(run('graph',[],query).pathTruth,'UNKNOWN')
   writeFileSync(file,before)
