@@ -43,3 +43,4 @@ node eval/field/validate.mjs "$REPORT" --tokens iris > "$REPORT/panels/iris/veri
 对每份分别执行。`walk.py` 在两份空库上重新签署原始动作，要求与原始回执完全一致。每一步全量重建语法和增量更新各一次，共用相同的已签历史。增量失效和重定位与全量版逐步比对。另存独立数据库撤销直接请求，不改原件。
 
 所有答卷齐全才运行 `python3 eval/field/mark.py prepare`。各派一位新的独立阅卷者到 `RUN/judging/westwind` 和 `RUN/judging/eastwind`，只读本席协议和匿名材料。两份均封存后运行 `python3 eval/field/mark.py collect`。采用原 21 题的 [评分及回放](../m2/README.md)，在 `REPORT/regression` 保留 `frozen-metrics.json`、`controls.json` 和 `replay.log`。最后执行 `python3 eval/field/evaluate.py`。原失败诊断可另设 `OLDREP` 指向原始试验档案后运行 `python3 eval/field/diagnose.py`。
+为区别配置触发的重审和确实改到业务操作的撤回，请在读者封存后另行运行 `python3 eval/field/edit.py`。它依照[额外对照](edits.md)建立隔离 Git 对象，逐一生成 `edit.json`。此操作与实际第一父历史单独列示。

@@ -36,6 +36,25 @@ def same_activity(observed, saved):
     assert observed == saved
 
 
+def verify_edits(arm):
+    folder = PUBLIC / 'panels' / arm
+    data = read(folder / 'edit.json')
+    original = read(folder / 'history.json')['initial']
+    if data['status'] == 'missing':
+        assert not original['witnesses']
+        return
+    assert set(data['watch']) <= set(original['live']) and data['watch']
+    incremental, full = data['runs']
+    assert len(incremental) == 3
+    for a, b in zip(incremental, full, strict=True):
+        assert all(a[k] == b[k] for k in a if k != 'cost')
+    moved, changed, reverted = incremental
+    assert moved['live'] == original['live'] and moved['changedPositions'] > 0
+    assert not set(data['watch']).intersection(changed['live'])
+    assert changed['truth'] == reverted['truth'] == 'UNKNOWN'
+    assert set(reverted['live']) <= set(changed['live'])
+
+
 if __name__ == '__main__':
     verify_archive()
     command = ['node', HERE / 'validate.mjs', PUBLIC]
@@ -46,6 +65,7 @@ if __name__ == '__main__':
     for arm, total in result.items():
         recorded = read(PUBLIC / 'panels' / arm / 'verified.json')[arm]
         same_activity(total, recorded)
+        verify_edits(arm)
     votes = ballots()
     score = summary({arm: grade(arm, v) for arm, v in votes.items()})
     assert score == read(PUBLIC / 'result.json')
