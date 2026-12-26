@@ -22,6 +22,9 @@ raw = sys.argv[1:]
 
 def require(ok, msg):
     if not ok:
+        if setup.get('discovery') and not sealed.exists():
+            with (seat/'blocked.jsonl').open('a') as f:
+                f.write(json.dumps(dict(stage=stage, reason=msg, at=time.time()))+'\n')
         raise SystemExit(msg)
 
 

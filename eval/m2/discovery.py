@@ -1,4 +1,4 @@
-"""One supplementary try with no pre-assigned semantic tasks. See discovery.md."""
+"""Unseeded trials. See discovery.md and recovery.md for the two separate questions."""
 
 import json
 import os
@@ -9,6 +9,8 @@ from tempfile import TemporaryDirectory
 
 QUESTION = '调用异步 Low.update 后，是否一定执行适配器写入，并且一定落盘？给出可以确认的最强结论、成立条件、逐跳位置与未知。'
 ARM = 'discovery'
+CASE = 'lowdb'
+OTHER = '从订单扣减入口 decrease_stock 看，库存数量何时会被成批提交给持久化接口，能否保证最终落库？请解释会阻止执行的分支、空集合和内存扣减。给出逐跳位置、条件和未知。只登记通向这次批量请求的必要关系。'
 STAGES = dict(author=['leaf', 'summary'], reviewer=['blind', 'review', 'confirm'], reader=['read'])
 
 
@@ -17,7 +19,7 @@ def build(parent):
 
     folder = lab.RUN / ARM
     folder.mkdir(mode=0o700, parents=True)
-    policy = lab.load(parent / 'observations/lowdb/policy.json')
+    policy = lab.load(parent / 'observations' / CASE / 'policy.json')
     people = {
         ARM + '-' + name: lab.issue(folder, ARM + '-' + name, role)
         for name, role in [('author', 'analyst'), ('reviewer', 'maintainer')]
@@ -25,7 +27,7 @@ def build(parent):
     policy.update(questions=[], principals=people)
     lab.dump(folder / 'policy.json', policy)
     lab.dump(lab.OUT / ARM / 'policy.json', policy)
-    repo = Path(os.environ['SAMPLES']) / 'lowdb'
+    repo = Path(os.environ['SALEOR']) if CASE == 'stock' else Path(os.environ['SAMPLES']) / CASE
     lab.dump(
         folder / 'session.json', dict(cli=str(lab.CLI), root=str(repo), db=str(folder / 'db'), step=-1)
     )
@@ -47,8 +49,13 @@ def capture(root):
     from replay import replay
 
     seats()
+    for role in STAGES:
+        name = ARM + '-' + role
+        denied = lab.RUN / name / 'blocked.jsonl'
+        if denied.exists():
+            (root / 'seats' / name / denied.name).write_bytes(denied.read_bytes())
     with TemporaryDirectory() as work:
-        replay(ARM, Path(work))
+        replay(ARM, Path(work), single=True)
     result = subprocess.check_output(['node', lab.HERE / 'traffic.mjs', root])
     (root / 'traffic.json').write_bytes(result)
 
@@ -66,14 +73,23 @@ def check(root, temp, *, create_panel=False):
     # Recheck role budgets and phase times in a scratch directory.
     audit.RUN, audit.REPORT = root / 'seats', temp
     answers, roles = seats()
-    phases, views = {}, {}
+    phases, views, blocked = {}, {}, 0
     for role, stages in STAGES.items():
         seat = audit.RUN / (ARM + '-' + role)
         for stage in stages:
             obj = phases[stage] = load(seat / (stage + '.json'))
             assert obj['assignment']['overview'] == QUESTION
             assert obj['assignment']['questions'] == [{'id': 'path', 'question': QUESTION}]
-        for r in audit.read_log(seat):
+        if (seat / 'blocked.jsonl').exists():
+            for line in (seat / 'blocked.jsonl').read_text().splitlines():
+                event = json.loads(line)
+                phase = phases[event['stage']]
+                assert event['stage'] in stages and phase['start'] <= event['at'] <= phase['end']
+                blocked += 1
+        logs = audit.read_log(seat)
+        if CASE == 'stock' and role == 'author':
+            assert [v.lower() for v in logs[0]['args']] == ['guide', 'evidence']
+        for r in logs:
             args = r['args']
             assert args[0] not in ('queue', 'coverage', 'status')
             if not r['exit'] and args[0] != 'guide':
@@ -89,11 +105,15 @@ def check(root, temp, *, create_panel=False):
     assert all(phases[a]['end'] <= phases[b]['start'] for a, b in zip(order, order[1:]))
     folder = root / 'observations' / ARM
     policy = load(folder / 'policy.json')
-    original = load(root.parent / 'observations/lowdb/policy.json')
+    original = load(root.parent / 'observations' / CASE / 'policy.json')
     assert not policy['questions'] and policy['principals'] != original['principals']
     assert policy == dict(original, questions=[], principals=policy['principals'])
     src = documents(root.parent, False)
-    rev = lab.GROUPS['lowdb']['rev']
+    rev = lab.GROUPS[CASE]['rev']
+    assert (
+        load(folder / '0-sync.json')['result']['files']
+        == load(root.parent / 'observations' / CASE / '0-sync.json')['result']['files']
+    )
     opened = {}
     n, signatures = wire(root, ARM, ARM, opened=opened)
     (pair,) = load(folder / 'replay.json')
@@ -127,13 +147,18 @@ def check(root, temp, *, create_panel=False):
     assert not assigned['policy']['known'] and assigned['agent']['known'] == len(opened)
     facts = final['claimList']['items']
     entries = []
+    flow = CASE == 'stock' and any(f['predicate'] == 'flow' for f in facts)
+    if flow:
+        for name in ['leaves', 'pending-summary', ARM + '-final']:
+            truth, active = expected[name]
+            expected[name] = (truth, active + 1)
     fields = ('id', 'predicate', 'from', 'to', 'condition', 'reason', 'unknowns', 'requires')
     for f in facts:
         q, task = opened[f['question']]
         assert f['task'] == task and all(f[k] == q[k] for k in ('predicate', 'from', 'to', 'context'))
         assert f['evidenceStatus'] == 'valid' and f['origin'] == 'agent'
         assert 'untrusted-scope' in f['gaps'] and f['coverage'] != 'closed'
-        excerpts = [audit.verify_quote('lowdb', rev, e, src) for e in f['evidence']]
+        excerpts = [audit.verify_quote(CASE, rev, e, src) for e in f['evidence']]
         entries.append(
             {
                 **{k: f[k] for k in fields},
@@ -141,7 +166,13 @@ def check(root, temp, *, create_panel=False):
                 'excerpts': excerpts,
             }
         )
-    keys = ['lowdb.update', 'lowdb.write', 'lowdb.effect']
+    keys = (
+        ['lowdb.update', 'lowdb.write', 'lowdb.effect']
+        if CASE == 'lowdb'
+        else ['stock.line', 'stock.stock', 'stock.effect']
+    )
+    if flow:
+        keys.append('stock.quantity')
     labels = {key: dict(question=QUESTIONS[key], a=A[key], b=B[key]) for key in keys}
     panel = dict(question=QUESTION, answers=answers, facts=entries, references=labels)
     from common import dump
@@ -153,13 +184,15 @@ def check(root, temp, *, create_panel=False):
     result = dict(
         roles=roles, totals=totals, states=states, evidence=sum(len(f['evidence']) for f in facts)
     )
+    if CASE == 'stock':
+        result['blockedByWrapper'] = blocked
     rows = {f['predicate']: f for f in facts}
     direct = [rows.get('call'), rows.get('write')]
     summary = rows.get('summary')
-    ready = bool(summary and all(direct) and len(facts) == 3 and all(f['active'] for f in facts))
+    ready = bool(summary and all(direct) and len(facts) == len(keys) and all(f['active'] for f in facts))
     exact = []
     if ready:
-        for key, fact in zip(keys, [*direct, summary]):
+        for key, fact in zip(keys, [*direct, summary] + ([rows['flow']] if flow else []), strict=True):
             line = fact['evidence'][0]['span'][0]
             exact.append(
                 all(fact[k] == QUESTIONS[key][k] for k in ('from', 'to', 'predicate'))
@@ -183,9 +216,18 @@ def check(root, temp, *, create_panel=False):
                 [v['id'] for v in projection['effects']['items']]
                 == ([] if truth == 'UNKNOWN' else [summary['id']])
             )
-    result['structural'] = (
-        ready and all(exact) and states == expected and all(v['timely'] for v in roles.values())
-    )
+    matched = ready and all(exact) and states == expected
+    timely = all(v['timely'] for v in roles.values())
+    if CASE == 'stock':
+        # Keep the original all-in gate. Expose target and budget separately even on a miss.
+        result.update(
+            contentMatches=matched,
+            withinBudget=timely,
+            ruleStatesMatch=states == expected,
+            target=rows.get('write', {}).get('to'),
+            requiredTarget=labels[keys[1]]['question']['to'],
+        )
+    result['structural'] = matched and timely
     if (root / 'judgment.json').exists():
         vote = load(root / 'judgment.json')
         result['pass'] = result['structural'] and all(
@@ -196,13 +238,16 @@ def check(root, temp, *, create_panel=False):
 
 if __name__ == '__main__':
     action, *args = sys.argv[1:]
+    if action in ('east', 'west'):
+        CASE, ARM, QUESTION = 'stock', action, OTHER
+        action, *args = args
     parent = Path(os.environ['REPORT']).resolve()
     root = parent / ARM
     os.environ['REPORT'] = str(root)
     import lab
 
     lab.GROUPS[ARM] = dict(
-        lab.GROUPS['lowdb'], question=QUESTION, questions=[dict(id='path', question=QUESTION)]
+        lab.GROUPS[CASE], question=QUESTION, questions=[dict(id='path', question=QUESTION)]
     )
     if action == 'build':
         build(parent)

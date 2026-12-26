@@ -74,14 +74,14 @@ def compare(cli, case, view, label):
     return sha(encoded(hashes))
 
 
-def replay(case, root, compare_to=None):
+def replay(case, root, compare_to=None, *, single=False):
     session = load(RUN / case / 'session.json')
     if compare_to is not None:
         # Keep archived CLI, original answers, and all issued identities untouched.
         session['cli'] = str(CLI)
     clients = [client(dict(session, db=str(root / kind))) for kind in ('incremental', 'full')]
     observations = []
-    schedule = HIST if GROUPS[case]['repo'] == 'saleor/saleor' else [GROUPS[case]['rev']]
+    schedule = HIST if not single and GROUPS[case]['repo'] == 'saleor/saleor' else [GROUPS[case]['rev']]
     at = {1 if case == 'jsonB' else 0: case}
     at.update({(1 if key == 'stockAgain' else 6): key for key in EXTRA if base(key) == case})
     for i, revision in enumerate(schedule):

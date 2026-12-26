@@ -101,6 +101,29 @@ if (process.argv.includes('--supplement')) {
   assert.equal(simulated,16)
   console.error('Verified 16 separate simulated decisions.')
 }
+if (process.argv.includes('--private-field')) {
+  const sample=json('discovery/private-field.json')
+  assert.equal(sample.simulated,true)
+  const [atom]=sample.active[1]
+  const checks=[['task-open','analyst'],['submit','analyst'],['approve','maintainer']]
+  assert.equal(sample.operations.length,checks.length)
+  let view=sample.sync[0].view
+  for (const [i,entry] of sample.operations.entries()) {
+    const {action}=entry.receipt.signed
+    assert.equal(action.kind,checks[i][0])
+    assert.equal(verifyAction(sample.policy,entry.receipt.signed),checks[i][1])
+    assert.equal(action.view,view)
+    view=entry.view
+    if (i===0) assert.equal(action.question.to,atom.to)
+    else {
+      assert.deepEqual(entry.receipt.ids,[atom.id])
+      if (i===1) {
+        for (const [k,v] of Object.entries(action.batch[0])) assert.deepEqual(atom[k],v)
+      } else assert.equal(action.id,atom.id)
+    }
+  }
+  console.error('Verified 3 separate simulated private-field actions.')
+}
 if (verifyOnly) {
   const saved=json('traffic.json')
   assert.deepEqual(Object.keys(saved).sort(),Object.keys(result).sort())
