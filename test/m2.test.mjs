@@ -830,3 +830,87 @@ test('agent guidance links a declared resource to its policy without promoting a
   assert.equal((await w.show(summary)).applicability,'stale')
   assert((await w.show(last)).active)
 })
+
+test('a model is not its field: show only resolved policy members, and require separate evidence',async t=>{
+  const model='db.js#Store', target=model+'.quantity'
+  const sources={
+    'db.js':'export class Store { quantity=0; #reserved=1 }\nexport class StoreLog { quantity=1 }\n',
+    'other.js':'export class Store { quantity=0 }\n',
+    'logic.js':"import { Store } from './db.js'\nexport function save(x) { persist(Store,x,'quantity') }\n"
+  }
+  const refs={stock:target,private:model+'.#reserved',unknown:model+'.missing',
+    log:'db.js#StoreLog.quantity',other:'other.js#Store.quantity'}
+  const entities=Object.fromEntries(Object.entries(refs).map(([name,binding])=>[name,{binding,owner:'storage'}]))
+  const rules=Object.keys(refs).map(entity=>({id:entity,kind:'ownerWrite',entity}))
+  const w=await trial(t,{sources,questions:[],policy:{domain:'logic.js',entities,rules}})
+  const open=async (to,predicate='write')=>(await w.act('task open',{
+    from:save,to,context,predicate,question:'Which request?'
+  })).receipt.key
+  const key=await open(model)
+  const before=w.view()
+  const detail=await w.read('task show',{id:key,site:1})
+  assert.deepEqual(detail.governance.rules,['private','stock'])
+  assert.deepEqual(detail.governance.resources,[
+    {rule:'private',binding:refs.private,owner:'storage',relation:'member'},
+    {rule:'stock',binding:target,owner:'storage',relation:'member'}
+  ])
+  assert.equal(detail.governance.total,2)
+  assert.equal(detail.to,model)
+  assert.equal(detail.template.target,detail.task.target)
+  assert.equal(detail.view,before)
+  const coarse=await w.approve(key)
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  const exact=await open(target)
+  assert.equal((await w.read('task show',{id:exact})).governance,undefined)
+  const fact=await w.approve(exact)
+  const check=await w.call('check')
+  assert.deepEqual(check.rules.flatMap(r=>r.witnesses.map(f=>[r.ruleId,f.claim])),[['stock',fact]])
+  assert.notEqual((await w.show(coarse)).target,(await w.show(fact)).target)
+  await w.review(fact,'revoke')
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  assert((await w.show(coarse)).active)
+})
+
+test('guidance is scoped to real declarations, owner rules and the configured domain',async t=>{
+  const sources={'db.js':'export class Model { id=1; id=2 }\n'}
+  const ref='db.js#Model'
+  const entities={ambiguous:{binding:ref+'.id',owner:'storage'},orphan:{binding:ref,owner:'unknown'},
+    model:{binding:ref,owner:'storage'}}
+  const rules=['ambiguous','orphan','missing','model'].map(entity=>({id:entity,kind:'ownerWrite',entity}))
+  const w=await trial(t,{questions:[],sources,policy:{domain:'logic.js',entities,rules}})
+  async function hint(from,predicate) {
+    const {key}= (await w.act('task open',{predicate,from,to:ref,context,question:'Scope?'})).receipt
+    return (await w.read('task show',{id:key})).governance
+  }
+  assert.equal(await hint(post,'call'),undefined)
+  assert.equal(await hint(save,'write'),undefined)
+  assert.equal(await hint(save,'read'),undefined)
+  const guidance=await hint(save,'flow')
+  assert.deepEqual(guidance.rules,['model'])
+  assert.deepEqual(guidance.resources,[{rule:'model',owner:'storage',binding:ref,relation:'exact'}])
+})
+
+test('owner hints are bounded, deterministic and recalculated after the declaration changes',async t=>{
+  const names=Array.from({length:12},(_,i)=>'field'+String(i).padStart(2,'0')).reverse()
+  const entities=Object.fromEntries(names.map(id=>[id,{binding:'db.js#Item.'+id,owner:'storage'}]))
+  const rules=names.map(id=>({id,kind:'ownerWrite',entity:id}))
+  const sources={'db.js':'export class Item { '+names.map(n=>n+'=1').join(';')+' }\n'}
+  const w=await trial(t,{sources,questions:[],policy:{rules,entities}})
+  const {key}= (await w.act('task open',{predicate:'summary',effect:'write',from:post,
+    to:'db.js#Item',context,question:'Is there a write effect?'})).receipt
+  const show=()=>w.read('task show',{id:key})
+  const initial=await show()
+  assert.equal(initial.governance.total,12)
+  assert.deepEqual(initial.governance.rules,names.toSorted().slice(0,10))
+  assert.deepEqual(initial,await show())
+  w.put('db.js','export class Item { field11=1 }\n')
+  await w.sync()
+  const updated=await show()
+  assert.deepEqual(updated.governance.rules,['field11'])
+  assert.notEqual(initial.task.id,updated.task.id)
+  w.put('db.js','export class Other {}\n')
+  await w.sync()
+  const removed=await show()
+  assert.deepEqual(removed.task.missing,['db.js#Item'])
+  assert.equal(removed.governance,undefined)
+})
