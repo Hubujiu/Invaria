@@ -78,9 +78,15 @@ def classify(root):
     )
     observation('I05', pending, f'解析到目标的请求 {index["requests"]["resolved"]:,}，缺全量独立目标标签')
     observation(
-        'I06', thresholds(elapsed), f'R3 时间条件 {sum(checks[k] for k in elapsed)}/4。未测完全部规模和扇出'
+        'I06',
+        thresholds(elapsed),
+        f'候选 R3 时间条件 {sum(checks[k] for k in elapsed)}/4。'
+        f'单文件更新 P95 为 {speed["arms"]["edit"]["E"]["ms"]["p95"]} ms，门槛 500 ms。未测完全部规模和扇出',
+        'regression.json regression/r3/edit.json',
     )
-    observation('I07', thresholds(sizes), f'R3 资源条件 {sum(checks[k] for k in sizes)}/2。另列临时磁盘峰值')
+    observation(
+        'I07', thresholds(sizes), f'R3 资源条件 {sum(checks[k] for k in sizes)}/2。另列临时磁盘峰值'
+    )
     observation(
         'I08',
         measured,
@@ -229,6 +235,14 @@ def classify(root):
         readingPerformance=pairs['checks'],
         readingFollowUp=tail['withinLimit'],
         resourceChecks=checks,
+        resourceChecksByRuntime={
+            key: read(path + 'regression.json')['R3']['M2checks']
+            for key, path in [
+                ('optimized', 'optimization/verified/'),
+                ('scope', 'scope/'),
+                ('qualified', ''),
+            ]
+        },
         passingPilot=all(data['checks'].values()),
         passingReads=all(pairs['checks'].values()) and tail['withinLimit'],
         passingR3=all(checks.values()),
