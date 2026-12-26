@@ -1,0 +1,38 @@
+{
+  "bullmq": {
+    "scope": "src/classes/redis-queue-backend.ts",
+    "selectors": [
+      "src/classes/redis-queue-backend.ts#RedisQueueBackend.addJobs",
+      "src/classes/redis-queue-backend.ts#RedisQueueBackend.addJobToTransaction",
+      "src/classes/redis-queue-backend.ts#RedisQueueBackend.addPrioritizedJob"
+    ],
+    "first": "25cecd9922af15710f064361af69d2ba72b74ae8"
+  },
+  "django-oscar": {
+    "scope": "src/oscar/apps/order/utils.py",
+    "selectors": [
+      "src/oscar/apps/order/utils.py#OrderCreator.place_order",
+      "src/oscar/apps/order/utils.py#OrderCreator.create_line_models",
+      "src/oscar/apps/order/utils.py#OrderCreator.create_line_discount_models"
+    ],
+    "first": "9d1f73c00b6bc7d51ba057be3f79634d01e26d0d"
+  },
+  "huey": {
+    "scope": "huey/api.py",
+    "selectors": [
+      "huey/api.py#Huey.execute",
+      "huey/api.py#Huey._execute",
+      "huey/api.py#Huey.delete"
+    ],
+    "first": "110e0786524106a7881ee2c3dcae5543e03f2578"
+  },
+  "python-diskcache": {
+    "scope": "diskcache/core.py",
+    "selectors": [
+      "diskcache/core.py#Cache.decr",
+      "diskcache/core.py#Cache.incr",
+      "diskcache/core.py#Cache._row_update"
+    ],
+    "first": "9cd3816333fa34cb30d6cc2a7f227b6b1cdb793c"
+  }
+}
