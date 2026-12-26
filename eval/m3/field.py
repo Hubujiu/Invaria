@@ -9,6 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'run'))
+from field_history import continuous
 from proofs import verify
 from common import Client, dump, encoded, git, sha, tree_digest
 
@@ -68,6 +69,8 @@ def run(folder, temp):
     clean.run('restore', *args, code=2)
     assert proof == tables(clean)
     scores = verify(clean, receipt['view'], trust, root.name)
+    trail = continuous(root.name, clean, trust, bundle, saved['digest'], upgraded['active'], temp)
+    assert proof == tables(clean)
     account = upgraded['records'][0]
     atom = next(f for f in upgraded['active'] if f['predicate'] == 'write')
     decision = clean.run(
@@ -110,6 +113,7 @@ def run(folder, temp):
         'withdrawn': decision['invalidated'] + 1,
         'originalUntouched': True,
         'projection': scores,
+        'history': trail,
         'trace': stage.trace + cold.trace + clean.trace + later.trace,
     }
 

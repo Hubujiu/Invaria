@@ -101,9 +101,9 @@ export function impact(before,after) {
   const entrypoints=paths=>paths.filter(file=>views.some(v=>v.entries.has(file)))
   const entities = paths=>unique(views.flatMap(v=>[...v.entities].filter(([,e])=>paths.includes(e.file)).map(([n])=>n)))
   const changedSymbols=new Set(symbols.map(s=>s.id))
-  const exactEntities=unique([...diff(before.entities,after.entities),...views.flatMap(v=>
-    [...v.entities].filter(([,e])=>changedSymbols.has(e.id)).map(([n])=>n))])
-  const inferred=new Set(), changed=new Set(files)
+  const exactEntities=before.policy ? unique([...diff(before.entities,after.entities),...views.flatMap(v=>
+    [...v.entities].filter(([,e])=>changedSymbols.has(e.id)).map(([n])=>n))]):[]
+  const inferred=new Set(), changed=new Set(files), structural=new Set(), review=new Set()
   for (const v of views) {
     const sources = new Set()
     for (const {id} of claims) {
@@ -111,19 +111,31 @@ export function impact(before,after) {
       if (!fact) continue
       sources.add(fact.source)
       for (const [name,e] of v.entities) if (e.id===fact.symbol) inferred.add(name)
-      if (!changed.has(fact.source)) possible.set(fact.source,{claim:id,view:v.meta.view})
+      if (!changed.has(fact.source)) {
+        review.add(fact.source)
+        if (!possible.has(fact.source)) possible.set(fact.source,{reason:'knowledge-change',claim:id,view:v.meta.view})
+      }
     }
     for (const graph of v.graphs) {
       const {variant,open,incoming}=graph
       const context={view:v.meta.view,variant}
       if (graph.missing) { gaps.push({...context,reason:'missing-variant'}); continue }
       if (open) gaps.push({...context,reason:'unresolved-links',count:open})
-      const reached=new Set([...changed,...relinked,...sources])
-      for (const target of reached) for (const edge of incoming.get(target) ?? []) {
-        if (reached.has(edge.file)) continue
-        reached.add(edge.file)
-        if (!possible.has(edge.file)) possible.set(edge.file,{...context,...edge})
+      // Partition reachability by the evidence it needs. A withdrawn
+      // approval can trigger re-review far beyond the raw import graph.
+      function walk(seeds,allow,group) {
+        const reached=new Set(seeds)
+        for (const target of reached) for (const edge of incoming.get(target) ?? []) {
+          if (reached.has(edge.file) || !allow(edge)) continue
+          reached.add(edge.file)
+          if (changed.has(edge.file)) continue
+          if (group) group.add(edge.file)
+          if (!possible.has(edge.file) || group===structural) possible.set(edge.file,{...context,...edge})
+        }
       }
+      walk(changed,e=>!e.gap && !e.claim,structural)
+      walk([...changed,...sources],e=>!e.gap,review)
+      walk([...changed,...sources,...relinked],()=>true)
     }
   }
   for (const file of relinked) possible.set(file,{reason:'resolution-changed'})
@@ -132,6 +144,8 @@ export function impact(before,after) {
   const certain={files,edits:files.map(file=>({file,change:change(before.files,after.files,file)})),
     symbols,modules:modules(files),entrypoints:entrypoints(files),entities:exactEntities,rules,claims,relinked:unique(relinked)}
   const potential={
+    byCause:{structural:unique(structural),knowledge:nearby.filter(f=>!structural.has(f) && review.has(f)),
+      unresolved:nearby.filter(f=>!structural.has(f) && !review.has(f))},
     files:nearby,via:nearby.map(file=>({file,...possible.get(file)})),
     modules:modules(nearby).filter(m=>!certain.modules.includes(m)),entrypoints:entrypoints(nearby),
     symbols:unique(views.flatMap(v=>[...v.symbols].filter(([id,s])=>!changedSymbols.has(id) && affected.has(s.file)).map(([id])=>id))),
