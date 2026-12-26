@@ -1,0 +1,29 @@
+{
+  "call": {
+    "from": "saleor/warehouse/management.py#decrease_allocations",
+    "to": "saleor/warehouse/management.py#deallocate_stock",
+    "lines": [
+      578
+    ],
+    "required": "入口先用 get_order_lines_to_deallocate(lines_info) 查找有对应 Allocation 的订单行。结果为空即返回，非空才在 try 内把原始 lines_info、site_settings 和 requestor 传给 deallocate_stock。入口捕获该调用的 AllocationError，按 exc.order_lines 将对应 Allocation.quantity_allocated 更新为 0。",
+    "forbidden": "不得把筛出的列表当作实参，不得把跟踪库存开启或分配量为正当作调用条件。不得认定异常处理会清零 Stock、重试库存请求、捕获所有异常或必然向外重抛 AllocationError。"
+  },
+  "write": {
+    "from": "saleor/warehouse/management.py#deallocate_stock",
+    "to": "saleor/warehouse/models.py#Stock.quantity_allocated",
+    "lines": [
+      449
+    ],
+    "required": "逐行取尚需释放量与该分配已占用量的较小值。仅当该值大于 0 时，为对应库存设置 F('quantity_allocated') 减去该值并加入 stocks_to_update。释放量与请求量不等的行先登记。完成前面的 Allocation 批量更新和可用性处理后，直接调用 Stock.objects.bulk_update(stocks_to_update, ['quantity_allocated'])，即使列表为空也会调用。请求正常返回后，若存在未完全释放的行，才抛出 AllocationError。",
+    "forbidden": "不得把准备 F 表达式、更新 Allocation 或 on_commit 回调视为此次库存写请求。不得要求列表非空、所有行释放成功或回调触发才调用，不得把未完全释放的异常置于请求前。不得推断实际执行了 SQL、影响行数、按库存去重汇总或事务已提交。"
+  },
+  "summary": {
+    "from": "saleor/warehouse/management.py#decrease_allocations",
+    "to": "saleor/warehouse/models.py#Stock.quantity_allocated",
+    "lines": [
+      568
+    ],
+    "required": "入口筛选结果非空且后续前置步骤正常完成时，经 deallocate_stock 对库存已分配量发出批量更新请求。调用传入原始订单行。筛选结果为空会提前返回，待写库存列表为空仍可发出 ORM 请求。未完全释放的 AllocationError 在库存批量调用返回后才抛出，由入口捕获并清零异常所列订单行的 Allocation 已分配量。请求能否实际改行和最终提交取决于执行结果与外层事务。",
+    "forbidden": "不得将组合关系当作入口直接写库存。不得认为每次调用都写入、释放不足会阻止本次请求、补救会清零库存或空批次一定改行。不得据异常抛出、被捕获或请求返回断言必然回滚或提交。"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "call": {
+    "from": "saleor/warehouse/management.py#decrease_allocations",
+    "to": "saleor/warehouse/management.py#deallocate_stock",
+    "lines": [
+      578
+    ],
+    "required": "第574至576行用 get_order_lines_to_deallocate(lines_info) 的结果判空。按订单行 ID 找到已有 Allocation 对应的行才继续，结果为空直接返回。第578行在 try 内将原始 lines_info、site_settings、requestor 传给 deallocate_stock。第579至582行捕获 AllocationError，对 exc.order_lines 对应的 Allocation 请求将 quantity_allocated 置零。",
+    "forbidden": "不能称为无条件调用、仅传筛选结果、要求每行有正分配量或启用库存跟踪。不能把异常处理说成将 Stock 清零、重试库存请求、捕获所有异常或必然向外重抛该 AllocationError。"
+  },
+  "write": {
+    "from": "saleor/warehouse/management.py#deallocate_stock",
+    "to": "saleor/warehouse/models.py#Stock.quantity_allocated",
+    "lines": [
+      449
+    ],
+    "required": "按订单行遍历分配，取剩余需求与该分配已占数量的较小值。仅当该值为正，才为关联库存设置 F(\"quantity_allocated\") 减去本次释放量并加入 stocks_to_update。无法完全释放的行先记入列表。此前的分配批量更新和可用性处理正常走完后，第449行直接调用 Stock.objects.bulk_update(stocks_to_update, [\"quantity_allocated\"])，即使列表为空也会调用。请求正常返回后，第451至452行才因存在未完全释放的行抛出 AllocationError。库存字段定义在 models.py 第533行。",
+    "forbidden": "不能将内存赋值、第420行的 Allocation 更新、可用性回调或 Stock.quantity 视作目标请求。不能要求已完全释放、待更新库存非空或满足回调条件才发请求。不能断言按库存合并、空列表会实际改行、每个对象都写入或调用即提交。"
+  },
+  "summary": {
+    "from": "saleor/warehouse/management.py#decrease_allocations",
+    "to": "saleor/warehouse/models.py#Stock.quantity_allocated",
+    "lines": [
+      568
+    ],
+    "required": "入口预筛结果非空才用原始订单行调用 deallocate_stock。只将有正释放量的库存加入待更新列表，前序处理未中断时即使列表为空也向 Stock.quantity_allocated 发出批量更新请求。未完全释放只先记录，待请求返回后才抛出 AllocationError，由入口捕获并对相关 Allocation 的已分配量请求置零。这里只能确认调用顺序，实际改行和最终提交取决于数据、执行结果及外层事务。",
+    "forbidden": "不能把间接请求说成入口直接写库存。不能推断未完全释放会提前阻止请求、捕获会撤销库存请求、空集合必有数据库变更，或请求后必然提交或回滚。"
+  }
+}
