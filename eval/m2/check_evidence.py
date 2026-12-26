@@ -85,7 +85,11 @@ def wire(root, group, arm, *, opened=None):
             abstained.add(key)
         else:
             key = action['id']
-            assert action['kind'] == 'approve' and key in issued and key not in votes
+            assert key in issued and key not in votes
+            states = {'approve': 'confirmed'}
+            if opened is not None:
+                states.update(reject='rejected', **{'return': 'returned'})
+            assert claims[key]['review'] == states[action['kind']]
             assert claims[key]['reviewer'] == receipt['signed']['actor']
             votes.add(key)
     assert issued == votes == claims.keys() and abstained == skipped.keys()
