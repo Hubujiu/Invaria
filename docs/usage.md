@@ -1,6 +1,6 @@
-# Invaria M2 操作手册
+# Invaria M3 操作手册
 
-[快速开始](../README.md) · [条件事实与复用](semantics.md) · [完整演示](#完整演示) · [旧选区接口](#旧选区接口) · [Agent 指南](../skills/invaria/SKILL.md)
+[快速开始](../README.md) · [治理、影响与恢复](governance.md) · [条件事实与复用](semantics.md) · [完整演示](#完整演示) · [旧选区接口](#旧选区接口) · [Agent 指南](../skills/invaria/SKILL.md)
 
 从工具源码仓库根目录执行 `npm ci --ignore-scripts`，需要 Node.js 24.8+。下面用 `node src/cli.mjs`，安装本地包后可以换成 `invaria`。`--help` 给出人读命令，`--describe` 返回 JSON Schema。`claim submit --describe` 等子命令单独返回对应的输入合同。
 
@@ -23,7 +23,7 @@ inspect_market graph --from src/orders/checkout.ts --to src/ledger/index.ts --vi
 inspect_market export --format md --view "$view"
 ```
 
-`sync` 初次建库，以后更新同一个库。默认状态目录为 `$XDG_STATE_HOME/invaria/m2/<根目录摘要>`，未设置时使用 `~/.local/state`。`--state` 可指定仓库外的私有目录，建议权限 `0700`。当同一个仓库既需要工作树又需要 Git 历史时，为两种模式指定不同目录。对 Git 模式调用 `sync`、`check` 或写入时持续传 `--ref COMMIT`，不要依赖移动的分支名。查询时可以同时传 `--ref` 和 `--view` 校验两者。
+`sync` 初次建库，以后更新同一个库。默认状态目录为 `$XDG_STATE_HOME/invaria/m2/<根目录摘要>`，未设置时使用 `~/.local/state`。`--state` 可指定仓库外的私有目录，要求当前用户拥有且组与其他用户无权限，通常用 `0700`。M3 沿用 M2 的默认路径。保留 M2.1 用户库时，请先按[交接说明](../HANDOFF.md)制作独立副本。当同一个仓库既需要工作树又需要 Git 历史时，为两种模式指定不同目录。对 Git 模式调用 `sync`、`check` 或写入时持续传 `--ref COMMIT`，不要依赖移动的分支名。查询时可以同时传 `--ref` 和 `--view` 校验两者。
 
 | 输出 | 含义 |
 |---|---|
@@ -42,23 +42,23 @@ inspect_market export --format md --view "$view"
 - 链接、子模块、受限名称、不可读对象、二进制、LFS 指针和过大内容单列。不会跟随链接读取目标。单文件读取上限 12 MiB，结构解析上限 1 MiB，另有深度和节点数限制。受限项的标识可能来自元数据，不能作为源码证据。清单不完整、Git 索引未合并或无法安全读取时命令可报错。
 - JS 系列使用 Babel，Python 使用 Tree-sitter WASM。保存声明、坐标、切片索引、导入请求及可唯一确认的依赖。包映射、动态装载、无法确定的再导出保留缺口。未支持语法的普通 UTF-8 文本仍可读。状态含源码，受限文件名清单无法保证排除所有秘密。
 - 工作树重新清点并核对字节。固定 Git 版本复用未变化的对象。只重新解析变化文件，路径集合发生变化时重算相关解析结果。`changes --since N` 按键列出此后最近一次变动。键包括文件、名称、签名、主体、解析、配置和策略，`invalidated` 统计键，`stale` 统计失效事实。文件级依赖可能导致保守撤回。
-- 发布在 SQLite WAL 事务内进行，写入检查视图，读取固定一个快照。`sync --full` 在原知识历史上强制重算结构。空库重建不会恢复审阅记录。该版本未提供跨设备签名历史导入。变更工具格式时单独建库，保留旧库和原工具。
+- 发布在 SQLite WAL 事务内进行，写入检查视图，读取固定一个快照。`sync --full` 在原知识历史上强制重算结构。新建空库不会自动恢复审阅记录。使用 `backup`、独立固定的摘要和 `restore` 在新目录复验历史。操作方法与信任边界见[治理工作流](governance.md)。
 
 ### 取证与投影
 
-`find NAME...` 接受 1–20 个不同名称，`--owner ClassName` 指定词法父链。默认给出位置和 ID，`--details` 补充字节范围和签名摘要。`--source full|signature|body` 批量取片段。`inspect ID --part body --anchors` 可按唯一 ID 取得代码及锚点。重载或同名项必须确认文件、父链和签名，只有 `group` 时不得猜选唯一 ID。`anchors FILE [--role call]` 查询语法位置，超长内容会标明截断。
+`find NAME...` 接受 1–20 个不同名称，`--owner ClassName` 指定词法父链。默认给出位置和 ID，`--details` 补充字节范围和签名摘要。`--source full|signature|body` 批量取片段。`inspect ID --part body --anchors` 可按唯一 ID 取得代码及锚点。重载或同名项必须确认文件、父链和签名，只有 `group` 时不得猜选唯一 ID。`anchors FILE [--role call]` 查询语法位置，超长内容会标明截断。`resolve NAME --owner CLASS --implementation --signatures` 可筛选有实现体的声明，再看签名片段。用返回的完整 `locator` 登记任务。`refs ID --candidates` 增补未核实的调用位置，翻页要固定 `--view`。
 
 AST 的 `span` 按一基 UTF-16 行列，终点不含。`bytes` 从 0 起，终点不含。`context` 使用的可读行列引用包含两端。例如 `a.ts:2:3-5` 取第 2 行第 3 至 5 列。不要把 AST 末列直接当成文本引用末列。JS、TS 的索引读取也识别 U+2028 与 U+2029。
 
-`graph` 和 `export` 接受 `--from A --to B`。可用文件路径，或把 `claim list` 中的 `subject`、`target` 直接作为两个端点。显式 `symbol:ID` 消除与文件名的冲突。文件查询给出深度限制内的一条最短静态路径，默认 8 跳。符号间只查直接关系或经审核的组合路径。`--context KEY` 限定语义场景，图不再混入静态文件边，规则仍用完整范围。`pathTruth: TRUE` 仅指存在已证路径。没有证据时为 `UNKNOWN`。`export` 同时提供完整规则结果，`--format md` 输出 Markdown 与 Mermaid。分页默认最多 250 条边，检查 `truncated` 和 `nextOffset`，同一 `--view` 下翻页。使用窄路径查询可避免每次向 Agent 返回整图。
+`graph` 和 `export` 接受 `--from A --to B`。可用文件路径，或把 `claim list` 中的 `subject`、`target` 直接作为两个端点。显式 `symbol:ID` 消除与文件名的冲突。图中以 `symbol:`、`node:`、`file:` 起始的实际文件名加 `file:` 前缀。文件查询给出深度限制内的一条最短静态路径，默认 8 跳。符号间只查直接关系或经审核的组合路径。`--context KEY` 限定语义场景，图不再混入静态文件边，规则仍用完整范围。`pathTruth: TRUE` 仅指存在已证路径。没有证据时为 `UNKNOWN`。`export` 同时提供完整规则结果，`--format md` 输出 Markdown 与 Mermaid。分页默认最多 250 条边，检查 `truncated` 和 `nextOffset`，同一 `--view` 下翻页。使用窄路径查询可避免每次向 Agent 返回整图。
 
 ## L1 策略与 CI
 
 `--policy` 传入操作者控制的仓库外常规文件，要求属主为当前用户、组与其他用户不可写、无软链接或硬链接。首次指定后路径固定。受检目录里的 `invaria.json` 不会自动成为基准。CI 从可信基线或外部受控配置取策略，避免使用待审提交中的规则、签署身份或工具脚本来验证它自身。
 
-[库存策略](../examples/market.policy.json) 使用 `schema: 4`。模块值为单个相对目录、文件或其数组。范围支持字面路径、`path/**`、`**`。`forbidImports` 判断源范围至目标范围或 `node:…` 的直接静态请求，可通过 `except` 指定例外文件。`ownerWrite` 通过 `文件#词法名称` 绑定资源，约束直接请求写入的模块。`public` 目前仅记录入口提示。只执行 `default` 变体，缺少其他必需变体时保留缺口。
+[库存策略](../examples/market.policy.json) 使用 `schema: 4`。模块值为单个相对目录、文件或其数组。范围支持字面路径、`path/**`、`**`。`forbidImports` 判断源范围至目标范围或 `node:…` 的直接静态请求，可通过 `except` 指定例外文件。`ownerWrite` 通过 `文件#词法名称` 绑定资源，约束直接请求写入的模块。`public` 仅记录入口提示。`entrypoints` 执行跨模块入口限制。可按 `requiredVariants` 增加结构变体，必检的 `default` 始终保留。缺少其他必需变体或相应语义时保留缺口。完整的七类规则和变体示例见[治理工作流](governance.md)。
 
-| `check` 退出码 | 结果 | 处理 |
+| `check` 与 `pr` 退出码 | 结果 | 处理 |
 |---|---|---|
 | 0 | `TRUE / pass` | 所有适用规则已证明成立 |
 | 1 | `FALSE / blocked` | 至少有一个确定反例，其他未知项仍保留 |
@@ -73,11 +73,11 @@ node "$TRUSTED_CLI" check --root "$REPO" --ref "$COMMIT" \
   --policy "$TRUSTED_POLICY" --state "$STATE_DIR" > "$REPORT_FILE"
 ```
 
-将检查的真实退出码交给 CI。新状态没有旧审阅结论。`check` 会在输出前重新核验受检版本与策略。无论是否打印报告，只有 0 可以放行。此试点仍应与现有生产门禁分开运行。
+将检查的真实退出码交给 CI。新状态没有旧审阅结论。`check` 会在输出前重新核验受检版本与策略。无论是否打印报告，只有 0 可以放行。`pr BASE HEAD --policy "$TRUSTED_POLICY"` 使用临时索引比较两个本地提交，需要带入历史时再传 `--bundle`、`--digest`。旧版独有规则仍由既有门禁负责。
 
 ## 完整演示
 
-这里演示兼容的直接写入协议。需要任务登记、按角色审批、组合摘要与增量失效时，使用[语义工作流](semantics.md)或运行 `npm run demo:m2`。
+这里演示兼容的直接写入协议。需要任务登记、按角色审批、组合摘要与增量失效时，使用[语义工作流](semantics.md)或运行 `npm run demo:m2`。完整治理的自动演示用 `npm run demo:m3`。
 
 以下四段 Bash 在工具源码仓库根目录、同一 shell 顺序执行。只改动临时示例。演示用本机临时密钥模拟两个角色，验证机器流程。实际审核由不同的受权持有人独立完成。不要把私钥、状态库或密钥内容交给不受信的 Agent。
 
@@ -175,7 +175,7 @@ test "$result" -eq 3
 
 ## 旧选区接口
 
-仅在取证命令上显式传 `--src`、`--include` 或 `--exclude` 才切换到 Core 选区快照。`diff` 和 MCP 始终走选区。它们的摘要不能与全仓索引混用。选区不能设置 `--view`、`--state`，也不能提交治理事实。下面的命令保留已有的引用报告用法。
+仅在取证命令上显式传 `--src`、`--include` 或 `--exclude` 才切换到 Core 选区快照。`diff` 和未指定 `--state` 的 MCP 走选区。它们的摘要不能与全仓索引混用。选区不能设置 `--view`、`--state`，也不能提交治理事实。下面的命令保留已有的引用报告用法。
 
 
 ### 选区取证
@@ -274,7 +274,9 @@ node src/cli.mjs search --root examples/market --src src \
 
 ## 可选的 stdio MCP
 
-将以下设置用于支持本地 MCP 的客户端，先把绝对路径替换为实际位置。
+全仓只读模式先由操作者完成 `sync`，或让 `watch` 持续发布。启动参数使用 `--root /path/to/project --state /private/state`。客户端只能读指定仓库的已发布视图，不能切换版本、改变范围、签署或运行门禁。通过 `tools/list` 获取工具，查询固定 `view`。全仓状态包括可读源码和审核信息，按项目授权提供。
+
+以下为保留的选区模式，先把绝对路径替换为实际位置。
 
 ```json
 {

@@ -14,7 +14,7 @@ export const layers = {
   L1: {
     goal: '核对所有权和授权边界',
     steps: [
-      '由操作者用 sync --policy 指定仓库外的基准。check 返回 0 通过，1 违规，2 错误，3 未知。',
+      '用 policy show 核实操作者固定的策略和必检变体。check 和 pr 返回 0 通过，1 违规，2 错误，3 未知。其他命令不能放行。',
       '缺口保持 UNKNOWN。核实每个 ruleId 的 staticTruth、truth 及独立见证。',
       '对照 L2 中的每个操作，核对状态声明、所有者、允许入口和可能绕过入口的调用方。',
       '区分规则声明与实际授权。缺少可信配置时列出待核对项，不能按目录名推定权限。'
@@ -23,10 +23,10 @@ export const layers = {
   L3: {
     goal: '回答业务问题并解释路径',
     steps: [
-      '先用 knowledge --context 场景 查完整业务记录，用 effects ID 检查条件摘要。再从 claim list --active 取 subject 和 target，export --from ID --to ID 复用路径与规则。graph 同样接受文件或 symbol:ID。静态导入不能证明运行时调用。',
+      '先用 knowledge --query 主题 或 --context 场景 查完整记录。用 route 资源 入口 --context 场景 或 effects ID 核实路径、条件与缺口。仅有静态导入、候选调用或注册不能证明实际执行。',
       '沿本地注册的回调、消息接收端和循环下一轮继续查。说明哪些操作需要消费返回的流或迭代器才发生。',
       '将可见路径、条件推断和未知分开。重试、异步顺序、事务提交和回滚需要各自的证据。',
-      '对变更用 diff 定位两侧，分别取证、分别核验。未搜到证据不能证明路径不存在。'
+      '用 export --kind all --format md 交接图文。对变更用 guide IMPACT 区分确定改动与可能影响。未搜到证据不能证明路径不存在。'
     ]
   }
 }
@@ -35,6 +35,23 @@ export const layers = {
 export const topics = {
   INIT:['在独立私有目录执行 sync --policy /trusted/policy.json。保护策略与签名私钥放在待分析仓库之外。',
     '记录 view。先用 coverage 区分文件、语法和语义范围，再看 queue --risk protected。'],
+  GOVERNANCE:[
+    '先看 policy show 和 coverage。核实模块、入口、分层、方向、所有权和 requiredVariants。缺少覆盖时保留 UNKNOWN。',
+    '按 triage 的每个 ruleId 和 variant 回查 check 的 witnesses 与 gaps。用 anchors FILE --variant 名称 对照 graph。单个变体的诊断不能缩小门禁。',
+    '用外部基准工具执行 pr BASE HEAD --policy 策略。若复用签审历史，需要操作者另行提供该基准提交的包和从受信渠道获得的最新摘要。禁止从提议版本取得基准。',
+    '按同一 view 导出 export --kind all --format md 和 export --format sarif。引用具体声明、操作、条件和未解决的缺口。'],
+  NAVIGATION:[
+    '先用 resolve 名称 --owner 父链 --signatures 消歧。--path 或 --module 可缩小范围。--implementation 只保留有实现体的声明。核对返回的 locator 和 inspect ID，不能默认选首条。',
+    '同名重载优先使用 resolve 给出的完整 locator 登记 task open。仍有 ambiguous 且无唯一 ID 时停止绑定并报告缺口。不要凭位置拼接地址。',
+    'refs 文件看结构引用，refs ID 看已审关系。--candidates 额外给出未核实的调用位置，须另行取证与复核。用 nextOffset 和原 --view 继续翻页。',
+    '用 route 资源 入口 --effect write --context 场景 取已审请求。每条路径单独核对 assumptions、触发条件与未知，不能把相邻箭头拼作事实。'],
+  IMPACT:[
+    '在已建库的工作区用 sync --impact。比较提交用 impact BASE HEAD --policy 策略。该命令不使用本地工作库，复用基准历史需要额外的 --bundle 和 --digest。',
+    '先查 certain 中的文件、符号、模块、入口、实体、规则证据和审批变化。再看 possible.byCause 与 via，区分反向依赖、语义复核和未决解析。这些是复查范围，不能推断生产故障。',
+    '核对两端视图、变体和 gaps。优先重做失效的叶子事实，确认后才重建摘要。需要架构判定时调用 check 或 pr。'],
+  RECOVERY:[
+    '只有操作者授权才使用 backup 和 restore。按提交与策略固定视图，导出到仓库外的新文件。把当前 digest 放到独立受信渠道，不从待审仓库或待恢复包重新取值。',
+    '恢复要求相同源码、提交模式和策略，--state 必须是尚不存在的新目录。核对恢复后的 view、history、knowledge 与 check。旧包和旧摘要一起回滚无法被离线工具识别。'],
   INCREMENTAL:['sync 后比较 changes --since N、task history ID 和 claim show ID，检查删除、授权及新候选。',
     '优先处理 queue --status stale。回滚不会恢复旧审批。格式调位后使用当前 claim list 给出的证据。'],
   EVIDENCE:[
@@ -75,8 +92,9 @@ export function guide({layer}) {
       'CLI 用 sync 建立或更新全仓索引，coverage 区分语法和语义。后续命令用 --view 复用同代结果。MCP 由操作者固定只读范围。',
       '写入指定 --expect-view、--request 和 --key。提交者与审核者必须使用受信策略授权的不同身份。',
       '先用 find NAME 定位定义，inspect ID 按需取证。search 按字面量定位，read 查看一段，context 批量读 file:first-last。用 nextOffset 翻页。',
+      '先读 knowledge 再看 triage。用 guide NAVIGATION 处理同名项，guide IMPACT 复查影响，guide GOVERNANCE 检查受信基准，guide RECOVERY 核对恢复流程。',
       '快速读取标记为 as-of。检查当前代码用 check 或 sync。显式 --src 保留 Core 的选区引文，选区不参与全仓裁决。',
-      '按下列问题作答。将 JSON 交给 verify --input - --show，逐条复核引文能否支撑结论。'
+      '需要长期复用时按 L2 流程提交、独立复核，再从新会话读取。下方示例仅用于临时引文报告，交给 verify --input - --show 核对引文。'
     ],
     layers: layer ? {[layer]: layers[layer]} : layers,
     example: {

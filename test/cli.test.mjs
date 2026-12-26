@@ -132,3 +132,11 @@ test('reference errors, syntax errors and unresolved gates have distinct machine
   assert.equal(cli(['verify','--input','-'],2,{input:'['}).error.code,'INVALID_JSON')
   assert.equal(cli(['verify','--input','-'],2,{input:' '.repeat(524289)}).error.code,'INVALID_INPUT')
 })
+
+test('M3 guidance separates evidence, current gates, diagnostic impact and operator recovery',()=>{
+  for (const [name,term] of Object.entries({governance:'pr BASE HEAD',navigation:'locator',impact:'possible.byCause',recovery:'digest'})) {
+    const topic=cli(['guide',name])
+    assert.equal(topic.topic,name.toUpperCase())
+    assert(topic.steps.join(' ').includes(term))
+  }
+})

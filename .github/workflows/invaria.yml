@@ -93,7 +93,6 @@ jobs:
         run: |
           (cd eval/m3 && sha256sum --check --quiet SHA256SUMS)
           node eval/m3/rules.mjs 2
-          npm run demo:m3
       - name: Validate frozen M0 and M2 scoring controls
         run: |
           (cd eval/m1 && sha256sum --check --quiet SHA256SUMS)

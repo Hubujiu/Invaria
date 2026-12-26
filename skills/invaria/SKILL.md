@@ -16,9 +16,16 @@ description: 使用 Invaria CLI 检查全仓架构约束，审阅实现证据，
 
 ## 三层协作
 
-- **L1** 逐条引用 `ruleId`、判定、缺口和见证。`staticTruth` 只看结构。`truth` 可纳入已采信语义。`check` 的 0 表示通过，1 表示违规，2 表示执行错误，3 表示待复核。任何非零都不能报告通过。
+- **L1** 逐条引用 `ruleId`、判定、缺口和见证。`staticTruth` 只看结构。`truth` 可纳入已采信语义。`check`、`pr` 的 0 表示通过，1 表示违规，2 表示执行错误，3 表示待复核。任何非零都不能报告通过。
 - **L2** 在 `queue [--path FILE]` 选择问题，`task show ID` 核对主体、目标、候选操作和缺口。按 `nextOffset` 续页。先用 `find NAME...` 按文件和词法父链消歧，再用 `inspect ID --anchors`、`anchors FILE`、`context FILE:3-8 OTHER:12-17` 或 `read FILE LINE --lines N` 复核。核对资源身份、直接操作、调用条件、实参、返回值及例外。区分注册与执行、请求与持久化、初始化与写入。缺失动态目标或后端时明确未知。
-- **L3** 对照 `graph` 的静态依赖和已审语义。用 `effects ID --target ID --context KEY --effect write` 提取摘要。检查全部 `assumptions`，核对实际参数与适用条件。禁止把不同上下文、注册和将来的执行自动串联。`pathTruth` 指路径存在性。运行时可达、调用次数、消息消费、事务及回滚需额外依据。必要时用 `export --format md` 生成人读报告。
+- **L3** 对照 `graph` 的静态依赖和已审语义。用 `effects ID --target ID --context KEY --effect write` 提取摘要。检查全部 `assumptions`，核对实际参数与适用条件。禁止把不同上下文、注册和将来的执行自动串联。`pathTruth` 指路径存在性。运行时可达、调用次数、消息消费、事务及回滚需额外依据。需要交接时用 `export --kind all --format md` 输出完整图文。`export --format sarif` 只含诊断。
+
+## 交接与持续复核
+
+- 用 `policy show` 核实规则与必检变体。默认变体以外只可复用受信映射下的结构。`triage` 同时列出违规和待复核项。保留每个未知，不用局部图代替门禁。
+- 用 `resolve NAME --owner CLASS --signatures` 区分同名声明。需要函数体时传 `--implementation`，核实后原样复用 `locator`，包括重载后缀。`refs ID --candidates` 给出的候选调用仍需确认。沿用 `--view` 翻页。
+- 用 `route ENTITY ENTRY --context KEY` 逐条核对已审请求路径。用 `sync --impact` 查看本次更新，提交间比较用 `impact BASE HEAD`。分别说明 `certain`、`possible.byCause` 和 `gaps`，避免将反向可达当作真实运行后果。
+- `pr BASE HEAD` 使用操作者提供的基准工具和外部策略。如需移交签审历史，按 `guide RECOVERY` 核对操作者单独保管的最新摘要，恢复到全新目录。缺少受信输入时明确报告。不得自行选择旧包或旧摘要。
 
 ## 避免用错标识和范围
 
