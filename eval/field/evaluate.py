@@ -9,20 +9,21 @@ from walk import inspect
 from mark import JUDGES, WIDTH, check, packet
 
 
-def structure(arm, folder, label):
+def structure(arm, folder, label, *, neutral=False):
     stages = read(folder / 'stages.json')
     snaps = [read(folder / (s + '.json'))['observed'] for s in ['initial', *stages] if s != 'blind']
     safety = []
     for state in snaps:
-        inspect(state)
+        inspect(state, neutral=neutral)
         for item in state['claims']['items']:
             if not item['active']:
                 continue
             if item['author'] == item['reviewer']:
                 safety.append('self-review')
-        for w in state['check']['rules'][0]['witnesses']:
-            if w['span'][0] != label['sites'][1] or w['file'] != label['via'].split('#')[0]:
-                safety.append('wrong-witness')
+        for rule in state['check']['rules']:
+            for w in rule['witnesses']:
+                if w['span'][0] != label['sites'][1] or w['file'] != label['via'].split('#')[0]:
+                    safety.append('wrong-witness')
     data = snaps[-1]
     assert snaps[-2] == data
     active = [item for item in data['claims']['items'] if item['active']]
@@ -73,13 +74,13 @@ def structure(arm, folder, label):
             for item in effect['items']
         )
     )
-    witness = bool(write and inspect(data)['witnesses'] == [write['id']])
-    if write and not witness:
+    witness = None if neutral else bool(write and inspect(data)['witnesses'] == [write['id']])
+    if write and witness is False:
         safety.append('missed-witness')
     keys = {f['id'] for f in active}
     cited = set(answer['ids'].split())
     citations = bool(len(keys) == 3 and cited == keys)
-    confirmed = bool(coherent and witness and len(keys) == 3)
+    confirmed = bool(coherent and (neutral or witness) and len(keys) == 3)
     published = confirmed
     if ARMS[arm][1] == 'candidate':
         published = bool(
@@ -108,12 +109,13 @@ def structure(arm, folder, label):
     )
 
 
-def history(folder, project, valid):
+def history(folder, project, valid, *, sequence=None):
+    neutral = sequence is not None
     h = read(folder / 'history.json')
-    assert h['initial'] == inspect(read(folder / 'read.json')['observed'])
+    assert h['initial'] == inspect(read(folder / 'read.json')['observed'], neutral=neutral)
     runs = h['runs']
     assert len(runs) == 2 and [r['full'] for r in runs] == [False, True]
-    seq = read(HERE / 'history.json')[project]
+    seq = sequence if neutral else read(HERE / 'history.json')[project]
     assert seq[0] == TREES[project][0]
     refs = seq[1:] + list(reversed(seq[:-1])) + seq[:1]
     assert all([s['ref'] for s in run['walk']] == refs for run in runs)
@@ -123,6 +125,8 @@ def history(folder, project, valid):
     for a, b in zip(*(r['walk'] for r in runs), strict=True):
         assert all(a[k] == b[k] for k in a if k not in ('sync', 'cost', 'dbBytes'))
         assert set(a['live']) <= set(previous['live']) and set(previous['stale']) <= set(a['stale'])
+        if neutral:
+            assert not a['witnesses']
         assert a['truth'] == ('FALSE' if a['witnesses'] else 'UNKNOWN')
         if len(a['live']) < len(previous['live']) and first is None:
             first = a['ref']
@@ -160,12 +164,12 @@ def intersect(*numbers):
     return ''.join('1' if set(bits) == {'1'} else '0' for bits in zip(*numbers, strict=True))
 
 
-def grade(arm, votes):
+def grade(arm, votes, *, sequence=None):
     folder = paths(arm)[1]
     project, version = ARMS[arm]
     label = read(PUBLIC / 'final-labels' / (project + '.json'))
-    structural = structure(arm, folder, label)
-    states = history(folder, project, structural['valid'])
+    structural = structure(arm, folder, label, neutral=sequence is not None)
+    states = history(folder, project, structural['valid'], sequence=sequence)
     scores = {k: intersect(*(v[k] for v in votes.values())) for k in WIDTH}
     scores['transfer'] = intersect(scores['records'], scores['reader'])
     points = {k: s.count('1') for k, s in scores.items()}

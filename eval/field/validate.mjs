@@ -16,7 +16,8 @@ if (flags.includes('--tokens')) {
   size = s=>encode(s).length
 }
 const tree = json('sources','manifest.json')
-const labels = readFileSync(new URL('./labels.sha256',import.meta.url),'utf8')
+const neutral=flags.includes('--transfer')
+const labels = readFileSync(new URL(neutral?'../m3/transfer.sha256':'./labels.sha256',import.meta.url),'utf8')
 for (const row of labels.trim().split('\n')) {
   const [sum,path]=row.split('  ')
   assert.equal(hash(read(path)),sum)
@@ -68,7 +69,15 @@ function trial(arm) {
   const label=json('final-labels',project+'.json')
   const policy=get('policy.json')
   assert.deepEqual(policy.questions,[])
-  assert.equal(policy.entities.resource.binding,label.to)
+  if (neutral) {
+    const plan=JSON.parse(readFileSync(new URL('../m3/transfer-plan.json',import.meta.url),'utf8'))
+    const {principals,...design}=policy
+    assert.deepEqual(design,plan.policy)
+    assert.deepEqual(Object.keys(principals).sort(),['author','reviewer'])
+    assert.equal(genesis.revision,plan.revision)
+    assert.equal(genesis.files,plan.files)
+    assert(arm in plan.arms)
+  } else assert.equal(policy.entities.resource.binding,label.to)
   assert.notEqual(policy.principals.author.publicKey,policy.principals.reviewer.publicKey)
   const evidence=fileFor(project)
   const seen = new Map()
@@ -195,7 +204,7 @@ function trial(arm) {
   if (history.revoke.wire) {
     const vote=JSON.parse(history.revoke.wire).receipt.signed
     const action=signed(policy,'reviewer',vote,current,'control-revoke','revoke')
-    assert.equal(history.revoke.result,history.initial.witnesses.length?'withdrawn':'missing-witness')
+    assert.equal(history.revoke.result,neutral||history.initial.witnesses.length?'withdrawn':'missing-witness')
     assert.equal(action.id,history.initial.witnesses[0] ?? history.initial.edges.write[0])
     assert.equal(history.revoke.state.truth,'UNKNOWN')
   }

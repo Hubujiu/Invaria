@@ -54,7 +54,7 @@ def at(c, view, version):
     return result
 
 
-def inspect(data):
+def inspect(data, *, neutral=False):
     rows = data['claims']['items']
     live = {f['id']: f for f in rows if f['active']}
     assert set(live) == {f['id'] for f in data['active']['items']}
@@ -66,12 +66,17 @@ def inspect(data):
         )
         assert set(item['requires']) <= set(live)
     rules = data['check']['rules']
-    assert len(rules) == 1 and rules[0]['ruleId'] == 'isolate'
-    witnesses = sorted(w['claim'] for w in rules[0]['witnesses'])
-    assert data['check']['truth'] == ('FALSE' if witnesses else 'UNKNOWN')
-    assert all(
-        live[i]['predicate'] == 'write' and live[i]['to'] == rules[0]['scope']['binding'] for i in witnesses
-    )
+    if neutral:
+        assert not rules and data['check']['truth'] == 'UNKNOWN'
+        witnesses = []
+    else:
+        assert len(rules) == 1 and rules[0]['ruleId'] == 'isolate'
+        witnesses = sorted(w['claim'] for w in rules[0]['witnesses'])
+        assert data['check']['truth'] == ('FALSE' if witnesses else 'UNKNOWN')
+        assert all(
+            live[i]['predicate'] == 'write' and live[i]['to'] == rules[0]['scope']['binding']
+            for i in witnesses
+        )
     edges = {}
     for key, kind in [('calls', 'call'), ('graph', 'write')]:
         edges[kind] = sorted(e['claim'] for e in data[key]['edges'])
@@ -144,8 +149,8 @@ def replay(c, folder, out, force):
     return view, n
 
 
-def control(c, folder, initial, version):
-    before = inspect(initial)
+def control(c, folder, initial, version, *, neutral=False):
+    before = inspect(initial, neutral=neutral)
     # Keep the prescribed witness missing even if the panel chose a different write.
     # Exercise revocation of that other decision as an unscored control as well.
     writes = before['witnesses'] or before['edges']['write']
@@ -167,7 +172,7 @@ def control(c, folder, initial, version):
     )
     view = change['view']
     after = at(c, view, version)
-    state = inspect(after)
+    state = inspect(after, neutral=neutral)
     # The approved set may contain an additional independent assertion.
     # Only the revoked witness and its transitive dependents may disappear.
     retired = set(writes)
@@ -185,21 +190,22 @@ def control(c, folder, initial, version):
     c.run('sync', '--full')
     assert at(c, view, version) == after
     return dict(
-        result='withdrawn' if before['witnesses'] else 'missing-witness',
+        result='withdrawn' if neutral or before['witnesses'] else 'missing-witness',
         state=state,
         wire=json.dumps(change, ensure_ascii=False, separators=(',', ':')),
         cost=c.trace,
     )
 
 
-def round_trip(arm, temp):
+def round_trip(arm, temp, *, sequence=None, neutral=False):
     project, version = ARMS[arm]
     folder, out = paths(arm)
     base = read(folder / 'state.json')
     original = cli(base)
     initial = read(out / 'read.json')['observed']
     start = digest(original)
-    sequence = read(HERE / 'history.json')[project]
+    if sequence is None:
+        sequence = read(HERE / 'history.json')[project]
     assert sequence[0] == base['rev']
     assert (
         git(original.root, 'rev-list', '--first-parent', '-n', str(len(sequence)), sequence[0])
@@ -215,13 +221,13 @@ def round_trip(arm, temp):
         assert view == base['view'] and digest(c) == start
         assert at(c, view, version) == initial
         rows = []
-        prev = inspect(initial)
+        prev = inspect(initial, neutral=neutral)
         for i, rev in enumerate(revs):
             c.ref = rev
             c.trace = []
             sync = c.run('sync', *(['--full'] if force else []))
             assert sync['revision'] == rev
-            current = inspect(at(c, sync['view'], version))
+            current = inspect(at(c, sync['view'], version), neutral=neutral)
             row = dict(ref=rev, files=sync['files'], g=sync['g'], k=sync['k'], tree=digest(c), **current)
             assert set(current['live']) <= set(prev['live'])
             assert set(prev['stale']) <= set(current['stale'])
@@ -239,9 +245,12 @@ def round_trip(arm, temp):
     copy.state.mkdir(mode=0o700)
     with closing(original.open()) as db, closing(sqlite3.connect(copy.state / 'index.sqlite')) as shadow:
         db.backup(shadow)
-    revoked = control(copy, folder, initial, version)
+    revoked = control(copy, folder, initial, version, neutral=neutral)
     assert digest(original) == start
-    dump(out / 'history.json', dict(start=start, initial=inspect(initial), runs=results, revoke=revoked))
+    dump(
+        out / 'history.json',
+        dict(start=start, initial=inspect(initial, neutral=neutral), runs=results, revoke=revoked),
+    )
     print(arm, len(revs), n, revoked['result'], flush=True)
 
 

@@ -68,11 +68,8 @@ def paths(arm):
 
 def build(arm):
     project, version = ARMS[arm]
-    ref, count = TREES[project]
-    folder, out = paths(arm)
-    folder.mkdir(parents=True, mode=0o700)
+    ref, _ = TREES[project]
     root = LAB / 'repos' / project
-    assert git(root, 'rev-parse', 'HEAD').decode().strip() == ref
     label = read(PUBLIC / 'final-labels' / (project + '.json'))
     scope = label['via'].split('#')[0]
     # Simulated counterexample, not the upstream's policy. Select a different real source as owner.
@@ -92,13 +89,24 @@ def build(arm):
         entities=dict(resource=dict(binding=label['to'], owner='storage')),
         rules=[dict(id='isolate', kind='ownerWrite', entity='resource')],
         questions=[],
+    )
+    initialize(arm, policy, LAB / version / 'src/cli.mjs')
+
+
+def initialize(arm, policy, binary):
+    project, _ = ARMS[arm]
+    ref, count = TREES[project]
+    root = LAB / 'repos' / project
+    assert git(root, 'rev-parse', 'HEAD').decode().strip() == ref
+    folder, out = paths(arm)
+    folder.mkdir(parents=True, mode=0o700)
+    policy = dict(
+        policy,
         principals={k: issue(folder, k, r) for k, r in [('author', 'analyst'), ('reviewer', 'maintainer')]},
     )
     dump(folder / 'trusted.json', policy)
     dump(out / 'policy.json', policy)
-    state = dict(
-        root=str(root), rev=ref, cli=str(LAB / version / 'src/cli.mjs'), db=str(folder / 'db'), tasks={}
-    )
+    state = dict(root=str(root), rev=ref, cli=str(binary), db=str(folder / 'db'), tasks={})
     client = cli(state)
     sync = client.run('sync', '--policy', folder / 'trusted.json')
     assert sync['revision'] == ref and sync['files'] == count
