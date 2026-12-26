@@ -145,15 +145,17 @@ def replay(c, folder, out, force):
 
 
 def control(c, folder, initial, version):
-    writes = initial['check']['rules'][0]['witnesses']
+    before = inspect(initial)
+    # Keep the prescribed witness missing even if the panel chose a different write.
+    # Exercise revocation of that other decision as an unscored control as well.
+    writes = before['witnesses'] or before['edges']['write']
     if not writes:
         return dict(result='missing-witness')
-    before = inspect(initial)
     assert len(writes) == 1
     change = c.run(
         'claim',
         'revoke',
-        writes[0]['claim'],
+        writes[0],
         '--expect-view',
         before['view'],
         '--key',
@@ -171,7 +173,7 @@ def control(c, folder, initial, version):
     c.run('sync', '--full')
     assert at(c, view, version) == after
     return dict(
-        result='withdrawn',
+        result='withdrawn' if before['witnesses'] else 'missing-witness',
         state=state,
         wire=json.dumps(change, ensure_ascii=False, separators=(',', ':')),
         cost=c.trace,

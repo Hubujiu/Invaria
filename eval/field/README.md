@@ -46,3 +46,5 @@ node eval/field/validate.mjs "$REPORT" --tokens iris > "$REPORT/panels/iris/veri
 为区别配置触发的重审和确实改到业务操作的撤回，请在读者封存后另行运行 `python3 eval/field/edit.py`。它依照[额外对照](edits.md)建立隔离 Git 对象，逐一生成 `edit.json`。此操作与实际第一父历史单独列示。
 
 `python3 eval/field/classify.py` 从 Git 比较每条第一父链中引用文件与项目配置的改动位置。执行 `evaluate.py` 且归档齐全后，使用 `python3 eval/field/release.py /外部目录/knowledge.zip` 生成可复核的离线资料。最后运行 `python3 eval/field/report.py`，将分数、参考、评语、提交 ID、控制实验和公开清单摘要写入 `results.json`。核对原始包时应首先比对 `SHA256SUMS` 文件的 SHA-256 和已提交的 `sealedResults`。
+
+`revisit.py` 只复用早期失败位置的命令，验证私有字段登记及两次 `task show` 的规则提示。`ARCHIVE` 指向 `3697e70` 的历史评测器，`OLDENV` 和 `OLDREP` 分别是原运行私有目录和公开资料。`SAMPLES` 指向原仓库样本，`BASECLI` 和 `CANDIDATE` 分别指向两版运行入口。该诊断依赖原临时身份，不随公开包重新签名。公开资料中只保留对照输出。若参试者登记的唯一写入指向另一目标，在独立副本也测试其撤销。目标见证仍标为缺失，不能因此得到结构分。

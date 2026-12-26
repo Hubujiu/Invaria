@@ -192,10 +192,11 @@ function trial(arm) {
   for (const [r,rows] of seen) assert.equal(cursor[r],rows.length+1)
   const history=get('history.json')
   assert.equal(history.initial.view,current)
-  if (history.revoke.result==='withdrawn') {
+  if (history.revoke.wire) {
     const vote=JSON.parse(history.revoke.wire).receipt.signed
     const action=signed(policy,'reviewer',vote,current,'control-revoke','revoke')
-    assert.equal(action.id,history.initial.witnesses[0])
+    assert.equal(history.revoke.result,history.initial.witnesses.length?'withdrawn':'missing-witness')
+    assert.equal(action.id,history.initial.witnesses[0] ?? history.initial.edges.write[0])
     assert.equal(history.revoke.state.truth,'UNKNOWN')
   }
 }
