@@ -4,7 +4,7 @@ export const layers = {
     goal: '核对源码中的操作并提交可复核的事实',
     steps: [
       'queue 选择问题，task show ID 查看操作和依赖。用 find、inspect 和 context 核对声明、调用和成立条件。任务领取与弃权只记录进度。',
-      '对指定语义问题用 claim propose ID --site N 选定证据。guide evidence、review、summary 可单独查询。',
+      '先用 knowledge --query 关键词 查已审记录。按 guide EVIDENCE 核对现场，guide SUMMARY 保存可独立复述的业务结论。签字前查 guide REVIEW。',
       '用 claim submit --input - 提交含 batch 数组的候选。填写 condition 和 reason，保留证据原样。未经独立授权审核不能用于门禁。',
       '先约定目标是容器、元素还是计数器。分别核对读、写、初始化，说明是否把大小、存在性和删除返回值计为读。',
       '区分注册与执行、来源与目标、返回与消费。检查查询方法是否也会填充缓存或清理过期值。',
@@ -23,7 +23,7 @@ export const layers = {
   L3: {
     goal: '回答业务问题并解释路径',
     steps: [
-      '先用 effects ID 检查条件摘要。再从 claim list --active 取 subject 和 target，export --from ID --to ID 复用路径与规则。graph 同样接受文件或 symbol:ID。静态导入不能证明运行时调用。',
+      '先用 knowledge --context 场景 查完整业务记录，用 effects ID 检查条件摘要。再从 claim list --active 取 subject 和 target，export --from ID --to ID 复用路径与规则。graph 同样接受文件或 symbol:ID。静态导入不能证明运行时调用。',
       '沿本地注册的回调、消息接收端和循环下一轮继续查。说明哪些操作需要消费返回的流或迭代器才发生。',
       '将可见路径、条件推断和未知分开。重试、异步顺序、事务提交和回滚需要各自的证据。',
       '对变更用 diff 定位两侧，分别取证、分别核验。未搜到证据不能证明路径不存在。'
@@ -37,11 +37,17 @@ export const topics = {
     '记录 view。先用 coverage 区分文件、语法和语义范围，再看 queue --risk protected。'],
   INCREMENTAL:['sync 后比较 changes --since N、task history ID 和 claim show ID，检查删除、授权及新候选。',
     '优先处理 queue --status stale。回滚不会恢复旧审批。格式调位后使用当前 claim list 给出的证据。'],
-  EVIDENCE:['task show ID 展开主体、目标及带编号的候选位置。检查分页，再用 inspect SYMBOL --anchors 取得声明。',
-    'claim propose ID --site N --condition ... --reason ... --unknowns \'["未确认事项"]\' 自动绑定证据。批量时用 task show ID --site N 的 template。',
-    '根据索引定位的符号，用 task open 登记额外假设和 via、watch、lookup。缺口用 task abstain ID --reason ...。'],
-  REVIEW:['先按主体和目标核对原文并独立记录，再看 claim show ID。证据有效只能证明引用匹配。',
-    '签署 approve、reject、return、dispute 或 revoke。无法审完时用 return 请求补证。受保护结论按策略要求独立维护者复核。'],
+  EVIDENCE:[
+    '先按业务问题写出一条正常路径和一条会改变结果的边界路径。用 find、inspect 和 context 核对每个声明、实参、分支和异常。不要运行仓库代码。',
+    '从最终效果倒查发起请求的那一跳。普通委托是 call。直接读写接口请求用 read 或 write，即使语法位置是 call。内存传递 flow 不能代替请求。目标精确到资源方法或字段，不用上层类代替。',
+    '逐跳 task open，所有跳共用 context。--from 和 --to 为 文件#父链.名称。用 --via 声明决定结论的辅助定义。核实 task show KEY 的站点和授权约束，提示本身不是证据。缺口可以 task abstain。',
+    'claim propose KEY --site N --condition 进入条件及跳过分支 --reason 详细判断 --unknowns 分界数组。逐跳写出实际参数与默认值、公式和单位、空输入和空结果区别、请求与返回顺序、异常由谁处理及补救对象。不要把这些细节只留在答卷。',
+    '逐项独立批准后用 guide SUMMARY 建有序摘要。最后仅靠正式记录回答原问题和边界问题。缺信息时请复核者退回补证，不得猜测。'],
+  REVIEW:[
+    '先封存独立结论，再用 review ID 预览新读者能得到的内容。只按预览重答原题，不能用你记住的源码替它填空。逐跳核实 claim show ID 和原文。',
+    '检查请求方向与精确目标。用空值、临界值和中途失败分别代入。能否复原每个实参、选择条件、公式、操作先后、异常的传播或补救范围？确认记录中有答案。',
+    '漏项用 claim return ID --reason 指出具体缺口。实质错误可 reject。证据有效和业务正确分别判断。已批准后发现问题可 dispute 或 revoke，修复后从叶子重审。',
+    '有 notes 的提案必须先 review ID。仅在独立判断一致且预览足够时，用 claim approve ID --reason 核对依据 --seen 当前stamp --probe 具体反例或边界场景 --answer 仅凭预览可推导的答案。其他写操作后重新预览。'],
   ORM:['定位实体声明和真实写入点，区分内存赋值与向持久化接口发出的请求。',
     '核查空集合、提前返回、异常、事务边界和后端选择。未观察到实际提交时保留未知。'],
   DI:['从注入点跟踪绑定、父级查找、作用域和配置。核查工厂、已有实例、代理和缓存命中。',
@@ -50,7 +56,11 @@ export const topics = {
     '将实际调用点另记为 call。逐条说明提前返回及未提供的处理器。'],
   FLOW:['核对入参、变换、别名、控制条件和目标字段，用 flow 表示有条件的数据传递。',
     '用 mapsTo 表示业务映射。不能从映射或数据流推出持久化成功。'],
-  SUMMARY:['effects SYMBOL --target SYMBOL --context KEY --effect write 查询既有知识，逐项复查 assumptions。',
+  SUMMARY:[
+    '只用已审关系。同一 context 下 task open --predicate summary --from 入口 --to 精确资源 --effect read或write --question 完整原业务问题。--site 0，--requires 为按序叶子 ID 数组。不得跨场景拼接。',
+    '自主摘要需 --notes JSON数组。每项形如 {"part":"inputs","hop":1,"text":"写清实际参数、默认值和来源"}。hop 是展开路径从 1 开始的步骤，可选 basis 为 subject、operation 或 target，指向相应声明或直接操作。每一步至少一项，允许重复栏目。',
+    '7 栏齐全。inputs 放第 1 跳。branches 写进入、跳过与空值差异。transform 保留精确公式和比较。request 在末跳写对象和写入值。order 说明先后和等待。failure 写错误传播、处理及补救对象。limits 写结果边界。无适用分支应说明依据，未知项明确标出。',
+    '先从一份完整的业务答复提取以上内容。对照原题逐项自检。新会话通过 knowledge 只能看到已审记录，不能看到你原来的对话。',
     '摘要用 --requires 提交有序的同一条件场景的已审调用，再接最终读写或已审摘要。不可用注册、猜测或循环自证。',
     'no-effect 限于可完整检查的函数体。开放问题用 partial 并列出 unknowns，或使用 task abstain。']
 }

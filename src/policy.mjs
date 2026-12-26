@@ -54,11 +54,22 @@ function names(values,check) {
   values.forEach(check)
 }
 
-function locator(ref) {
-  valid(typeof ref === 'string' && ref.length<=2048 && ref.split('#').length===2)
-  const [file,name] = ref.split('#')
+// Only the first # separates the path. A member may have a literal private name, e.g. Cell.#value.
+export function splitSymbol(ref) {
+  const at=ref.indexOf('#')
+  return [ref.slice(0,at),ref.slice(at+1)]
+}
+
+function binding(ref) {
+  valid(typeof ref === 'string' && ref.includes('#'))
+  const [file,name] = splitSymbol(ref)
   relative(file)
-  valid(name && name.trim()===name && !name.includes('\0'))
+  valid(name && name.trim()===name && !name.includes('\0') && !/(?:^|[^.])#|#(?:\.|$)/.test(name))
+}
+
+function locator(ref) {
+  binding(ref)
+  valid(ref.length<=2048)
 }
 
 export const questionKey = q=>hash(JSON.stringify([q.from,q.to,q.context,q.predicate,q.effect]),'base64url')
@@ -113,10 +124,7 @@ export function policyFor(root, location) {
     id(name)
     schema(entity,['binding','owner','public'],['binding','owner'])
     id(entity.owner)
-    valid(typeof entity.binding === 'string' && entity.binding.split('#').length === 2)
-    const [file,symbol] = entity.binding.split('#')
-    relative(file)
-    valid(symbol && symbol.trim() === symbol)
+    binding(entity.binding)
     if (entity.public !== undefined) valid(Array.isArray(entity.public) && entity.public.every(v=>typeof v === 'string'))
   }
   const ids = new Set()

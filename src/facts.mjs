@@ -3,6 +3,7 @@ import { ensure, hash } from './util.mjs'
 import { reviewFor, verifyAttestation } from './policy.mjs'
 import { tasks, questions, activity } from './tasks.mjs'
 import { validateExtent } from './obligations.mjs'
+import { validateNotes, validateVote } from './knowledge.mjs'
 
 export function claimId(author,view,data,evidence) {
   const proof = evidence.map(({role,file,sha,span,bytes,digest})=>({role,file,sha,span,bytes,digest}))
@@ -21,7 +22,7 @@ export function describeFact(row,item) {
   const {evidence,...raw} = item
   if (!row.q) return {...raw,rule:task.rule,entity:task.entity,module:task.module,owner:task.owner}
   return {...raw,question:task.key,origin:task.origin,phase:task.phase,module:task.module,
-    from:row.q.from,to:row.q.to,gaps:row.gaps(),
+    from:row.q.from,to:row.q.to,gaps:row.gaps(),...(raw.notes && {prompt:row.q.question}),
     ...(row.q.exclusive && {exclusive:row.q.exclusive}),...(task.effect && {effect:task.effect})}
 }
 
@@ -155,6 +156,7 @@ export function reviewState(policy,fact,events) {
     verifyAttestation(policy,signed,gate.role)
     reviewer=signed.actor
     if (kind==='approve') {
+      validateVote(fact,signed.action)
       valid(state==='proposed' && !votes.has(reviewer))
       votes.add(reviewer)
       if (votes.size===gate.count) state='confirmed'
@@ -195,6 +197,9 @@ export function verifyKnowledge(db,head,policy) {
     const fact = decodeClaim(row)
     const review = reviewState(policy,fact,decisions)
     valid(row.review===review.review && row.reviewer===review.reviewer)
-    if (task.q) validateExtent(task,item,active)
+    if (task.q) {
+      validateExtent(task,item,active)
+      validateNotes(task,item,active)
+    }
   }
 }

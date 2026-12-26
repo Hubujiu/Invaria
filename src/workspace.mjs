@@ -4,6 +4,8 @@ import { coverage, find, indexed, inspect, directories, fileAnchors } from './in
 import { queue, detail, workload, taskHistory } from './tasks.mjs'
 import { decide, listClaims } from './ops/claims.mjs'
 import { evaluate } from './ops/rules.mjs'
+import { accepted } from './facts.mjs'
+import { knowledge, reviewPacket } from './knowledge.mjs'
 import { project, markdown, effects } from './ops/graph.mjs'
 
 function read(session,tool,args) {
@@ -33,6 +35,8 @@ function read(session,tool,args) {
     case 'task history': return taskHistory(db,args)
     case 'task':
     case 'task show': return detail(db,policy,args)
+    case 'review': return reviewPacket(listClaims(db,policy,args).items[0],accepted(db),head.view)
+    case 'knowledge': return knowledge(accepted(db),args)
     case 'effects': return effects(db,args)
     case 'claim list':
     case 'claim show': return listClaims(db,policy,args)

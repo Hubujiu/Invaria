@@ -6,6 +6,7 @@ import { template, validateExtent } from '../obligations.mjs'
 import { accepted, append, claimId, decodeClaim, dependencyKeys, describeFact, invalidate,
   reviewState, verifyKnowledge } from '../facts.mjs'
 import { publish } from '../index/store.mjs'
+import { validateNotes } from '../knowledge.mjs'
 
 function validate(db,policy,item,current) {
   const row = selectTask(db,policy,item.task)
@@ -15,7 +16,10 @@ function validate(db,policy,item,current) {
   const proof = row.proof(item.site)
   ensure(item.subject===task.subject && item.target===task.target &&
     isDeepStrictEqual(item.evidence,proof),'INVALID_EVIDENCE','Use the exact subject, target, site and complete evidence chain')
-  if (row.q) validateExtent(row,item,current)
+  if (row.q) {
+    validateExtent(row,item,current)
+    validateNotes(row,item,current,true)
+  }
   return {fact:describeFact(row,item),proof,keys:dependencyKeys(row,item)}
 }
 

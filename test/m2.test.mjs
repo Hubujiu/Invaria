@@ -754,3 +754,289 @@ test('a long proof rechecks every supporting file across relocation and replacem
   assert((await w.show(id)).reasons.includes('file:support2.js'))
   assert.equal((await w.read('graph',{kind:'call'})).total,0)
 })
+
+test('public and private members with the same spelling retain distinct exact bindings',async t=>{
+  const name='storage.ts'
+  const src='export class Cell { value=1; #value=2; store(n:number) { this.#value=n } }'
+  const to=name+'#Cell.#value'
+  const w=await trial(t,{sources:{[name]:src},questions:[],policy:{
+    entities:{store:{binding:to,owner:'storage'}},modules:{service:name,storage:'db.js'}
+  }})
+  const open={predicate:'write',from:name+'#Cell.store',to,context,question:'Which field is assigned?'}
+  const {key}=(await w.act('task open',open)).receipt
+  const shown=await w.read('task show',{id:key,site:1})
+  const publicKey=(await w.act('task open',{...open,to:name+'#Cell.value'})).receipt.key
+  const second=await w.read('task show',{id:publicKey})
+  assert.notEqual(shown.task.target,second.task.target)
+  const target=await w.read('inspect',{id:shown.task.target})
+  assert.equal(target.symbol.name,'#value')
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  const id=await w.propose(key)
+  await assert.rejects(w.review(id,'approve','review'),{code:'UNAUTHORIZED'})
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  await w.review(id)
+  assert.equal((await w.call('check')).truth,'FALSE')
+  assert.equal((await w.show(id)).to,to)
+  const via=(await w.act('task open',{from:to,to:name+'#Cell.store',predicate:'mapsTo',context,
+    via:[name+'#Cell.#value'],question:'Which declaration?'})).receipt.key
+  const detail=await w.read('task show',{id:via,site:0})
+  assert.equal(detail.task.name,'Cell.#value')
+  assert.equal(detail.task.subject,shown.task.target)
+  assert.equal(detail.template.evidence[1].role,'support')
+  w.put(name,src.replace('#value=2','#value=3'))
+  assert.equal((await w.sync()).stale,1)
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+})
+
+test('private member references cannot silently truncate at the second separator or select an ambiguous field',async t=>{
+  const w=await trial(t,{sources:{'cells.ts':'namespace A { export class X { #id=0 } }\n'+
+    'namespace B { export class X { #id=1 } }\n'},questions:[]})
+  const hits=(await w.read('find',{names:['#id']})).items
+  assert.deepEqual(hits.map(x=>x.owner),[['X'],['X']])
+  const open={predicate:'read',from:post,to:'cells.ts#X.#id',context,question:'Which id?'}
+  await assert.rejects(w.act('task open',open),{code:'UNRESOLVED_BINDING'})
+  for (const to of ['logic.js#save#other','logic.js#save.#','logic.js#save.##id','logic.js##x','logic.js','../x#X.#id']) {
+    await assert.rejects(w.act('task open',{...open,to}),{code:'INVALID_POLICY'})
+  }
+  assert.equal((await w.read('queue',{predicate:'read'})).total,0)
+})
+
+test('agent guidance links a declared resource to its policy without promoting a call to a write',async t=>{
+  const w=await trial(t,{questions:[]})
+  const open=async (predicate,from,to,more={})=>
+    (await w.act('task open',{from,to,context,predicate,question:'Evidence?',...more})).receipt.key
+  const a=await open('call',post,save)
+  const b=await open('call',save,db)
+  const c=await open('summary',post,db,{effect:'write'})
+  assert.equal((await w.read('task show',{id:a})).governance,undefined)
+  const detail=await w.read('task show',{id:b})
+  assert.deepEqual(detail.governance.rules,['owner'])
+  assert.equal(detail.governance.predicate,'write')
+  assert.match(detail.governance.note,/call/)
+  assert.equal(detail.task.predicate,'call')
+  const first=await w.approve(a), last=await w.approve(b)
+  await assert.rejects(w.propose(c,{site:0,requires:[first,last]}),{code:'INVALID_PATH'})
+  const query={id:detail.task.subject,target:detail.task.target,context,effect:'write'}
+  assert.equal((await w.read('effects',query)).total,0)
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  const end=await open('write',save,db)
+  assert.equal((await w.read('task show',{id:end})).governance,undefined)
+  const request=await w.approve(end)
+  assert.equal((await w.call('check')).truth,'FALSE')
+  await assert.rejects(w.propose(c,{site:0,requires:[first,request]}),{code:'KNOWLEDGE_REQUIRED'})
+  const summary=await w.propose(c,{site:0,requires:[first,request],notes:accountNotes()})
+  await reviewAccount(w,summary)
+  assert.deepEqual((await w.show(summary)).requires,[first,request])
+  await w.review(request,'revoke')
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  assert.equal((await w.show(summary)).applicability,'stale')
+  assert((await w.show(last)).active)
+})
+
+test('a model is not its field: show only resolved policy members, and require separate evidence',async t=>{
+  const model='db.js#Store', target=model+'.quantity'
+  const sources={
+    'db.js':'export class Store { quantity=0; #reserved=1 }\nexport class StoreLog { quantity=1 }\n',
+    'other.js':'export class Store { quantity=0 }\n',
+    'logic.js':"import { Store } from './db.js'\nexport function save(x) { persist(Store,x,'quantity') }\n"
+  }
+  const refs={stock:target,private:model+'.#reserved',unknown:model+'.missing',
+    log:'db.js#StoreLog.quantity',other:'other.js#Store.quantity'}
+  const entities=Object.fromEntries(Object.entries(refs).map(([name,binding])=>[name,{binding,owner:'storage'}]))
+  const rules=Object.keys(refs).map(entity=>({id:entity,kind:'ownerWrite',entity}))
+  const w=await trial(t,{sources,questions:[],policy:{domain:'logic.js',entities,rules}})
+  const open=async (to,predicate='write')=>(await w.act('task open',{
+    from:save,to,context,predicate,question:'Which request?'
+  })).receipt.key
+  const key=await open(model)
+  const before=w.view()
+  const detail=await w.read('task show',{id:key,site:1})
+  assert.deepEqual(detail.governance.rules,['private','stock'])
+  assert.deepEqual(detail.governance.resources,[
+    {rule:'private',binding:refs.private,owner:'storage',relation:'member'},
+    {rule:'stock',binding:target,owner:'storage',relation:'member'}
+  ])
+  assert.equal(detail.governance.total,2)
+  assert.equal(detail.to,model)
+  assert.equal(detail.template.target,detail.task.target)
+  assert.equal(detail.view,before)
+  const coarse=await w.approve(key)
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  const exact=await open(target)
+  assert.equal((await w.read('task show',{id:exact})).governance,undefined)
+  const fact=await w.approve(exact)
+  const check=await w.call('check')
+  assert.deepEqual(check.rules.flatMap(r=>r.witnesses.map(f=>[r.ruleId,f.claim])),[['stock',fact]])
+  assert.notEqual((await w.show(coarse)).target,(await w.show(fact)).target)
+  await w.review(fact,'revoke')
+  assert.equal((await w.call('check')).truth,'UNKNOWN')
+  assert((await w.show(coarse)).active)
+})
+
+test('guidance is scoped to real declarations, owner rules and the configured domain',async t=>{
+  const sources={'db.js':'export class Model { id=1; id=2 }\n'}
+  const ref='db.js#Model'
+  const entities={ambiguous:{binding:ref+'.id',owner:'storage'},orphan:{binding:ref,owner:'unknown'},
+    model:{binding:ref,owner:'storage'}}
+  const rules=['ambiguous','orphan','missing','model'].map(entity=>({id:entity,kind:'ownerWrite',entity}))
+  const w=await trial(t,{questions:[],sources,policy:{domain:'logic.js',entities,rules}})
+  async function hint(from,predicate) {
+    const {key}= (await w.act('task open',{predicate,from,to:ref,context,question:'Scope?'})).receipt
+    return (await w.read('task show',{id:key})).governance
+  }
+  assert.equal(await hint(post,'call'),undefined)
+  assert.equal(await hint(save,'write'),undefined)
+  assert.equal(await hint(save,'read'),undefined)
+  const guidance=await hint(save,'flow')
+  assert.deepEqual(guidance.rules,['model'])
+  assert.deepEqual(guidance.resources,[{rule:'model',owner:'storage',binding:ref,relation:'exact'}])
+})
+
+test('owner hints are bounded, deterministic and recalculated after the declaration changes',async t=>{
+  const names=Array.from({length:12},(_,i)=>'field'+String(i).padStart(2,'0')).reverse()
+  const entities=Object.fromEntries(names.map(id=>[id,{binding:'db.js#Item.'+id,owner:'storage'}]))
+  const rules=names.map(id=>({id,kind:'ownerWrite',entity:id}))
+  const sources={'db.js':'export class Item { '+names.map(n=>n+'=1').join(';')+' }\n'}
+  const w=await trial(t,{sources,questions:[],policy:{rules,entities}})
+  const {key}= (await w.act('task open',{predicate:'summary',effect:'write',from:post,
+    to:'db.js#Item',context,question:'Is there a write effect?'})).receipt
+  const show=()=>w.read('task show',{id:key})
+  const initial=await show()
+  assert.equal(initial.governance.total,12)
+  assert.deepEqual(initial.governance.rules,names.toSorted().slice(0,10))
+  assert.deepEqual(initial,await show())
+  w.put('db.js','export class Item { field11=1 }\n')
+  await w.sync()
+  const updated=await show()
+  assert.deepEqual(updated.governance.rules,['field11'])
+  assert.notEqual(initial.task.id,updated.task.id)
+  w.put('db.js','export class Other {}\n')
+  await w.sync()
+  const removed=await show()
+  assert.deepEqual(removed.task.missing,['db.js#Item'])
+  assert.equal(removed.governance,undefined)
+})
+
+function accountNotes() {
+  return [
+    {part:'inputs',hop:1,text:'post receives x and passes x to save'},
+    {part:'branches',hop:1,text:'No truthiness guard, including 0'},
+    {part:'transform',hop:2,text:'Preserve x, set the constant 1'},
+    {part:'request',hop:2,text:'db.set(x,1)',basis:'operation'},
+    {part:'order',hop:2,text:'Set before returning from save'},
+    {part:'failure',hop:1,text:'Errors from save are not caught by post'},
+    {part:'limits',hop:2,text:'Only an in-memory map',basis:'target'}
+  ]
+}
+
+async function reviewAccount(w,id,actor='owner',changes={}) {
+  const packet=await w.read('review',{id})
+  return w.act('claim approve',{id,reason:'Check zero and failure branches',seen:packet.stamp,
+    probe:'What if x is 0?',answer:'The operation still requests set(0,1)',...changes},actor)
+}
+
+async function pendingAccount(t,options={}) {
+  const w=await trial(t,options)
+  const a=await w.approve('entry'), b=await w.approve('mutation')
+  const summary=await w.propose('end',{notes:accountNotes(),requires:[a,b],unknowns:['flush']})
+  return {w,a,b,summary}
+}
+
+test('the exact approved preview is reusable without proposals, code or review conversation',async t=>{
+  const {w,a,b,summary}=await pendingAccount(t)
+  const pending=await w.read('review',{id:summary})
+  assert.equal((await w.read('knowledge')).total,0)
+  assert.equal(pending.preview.notes[3].proof.role,'call')
+  assert.equal(pending.preview.notes[6].proof.role,'target')
+  assert.equal(pending.preview.question,'Check end')
+  assert.deepEqual(pending.preview.path.map(e=>e.id),[a,b])
+  await reviewAccount(w,summary)
+  const {items:[{reviewer,...account}],coverage}=await w.read('knowledge',{query:'Check end',context})
+  assert.equal(coverage,'open')
+  assert.equal(reviewer,'owner')
+  assert.deepEqual(account,pending.preview)
+  assert.equal((await w.read('knowledge',{id:summary,query:'constant 1'})).total,1)
+  assert.equal((await w.read('knowledge',{context:'different'})).total,0)
+  assert(!JSON.stringify(account).includes('What if x is 0?'))
+  const approved=(await w.show(summary)).history.at(-1).payload.signed.action
+  assert.equal(approved.probe,'What if x is 0?')
+  assert.equal(approved.seen,pending.stamp)
+  await assert.rejects(w.read('review',{id:summary}),{code:'INVALID_REVIEW'})
+  await w.review(a,'dispute')
+  assert.equal((await w.read('knowledge',{id:summary})).total,0)
+  assert.equal((await w.call('check')).truth,'FALSE')
+  assert.equal((await w.show(summary)).applicability,'stale')
+})
+
+test('structured review requires a new packet on each view and a distinct counterexample response',async t=>{
+  const {w,summary}=await pendingAccount(t)
+  const {stamp}=await w.read('review',{id:summary})
+  await assert.rejects(w.review(summary),{code:'REVIEW_REQUIRED'})
+  await assert.rejects(reviewAccount(w,summary,'owner',{answer:'What if x is 0?'}),{code:'REVIEW_REQUIRED'})
+  await assert.rejects(reviewAccount(w,summary,'review'),{code:'UNAUTHORIZED'})
+  await w.act('task take',{id:'none'})
+  await assert.rejects(reviewAccount(w,summary,'owner',{seen:stamp}),{code:'REVIEW_REQUIRED'})
+  assert.equal((await w.show(summary)).review,'proposed')
+  await w.review(summary,'return')
+  const newId=await w.propose('end',{requires:(await w.show(summary)).requires,notes:accountNotes()})
+  assert.notEqual(newId,summary)
+  await assert.rejects(reviewAccount(w,newId,'owner',{seen:stamp}),{code:'REVIEW_REQUIRED'})
+  await reviewAccount(w,newId)
+  assert.deepEqual((await w.read('knowledge')).items.map(i=>i.id),[newId])
+})
+
+test('ad hoc summaries cannot bypass the handoff requirement with batch submit or missing sections',async t=>{
+  const w=await trial(t,{questions:standard.slice(0,2)})
+  const a=await w.approve('entry'), b=await w.approve('mutation')
+  const {key}= (await w.act('task open',{predicate:'summary',effect:'write',from:post,to:db,
+    context,question:'What happens even for a false key?'})).receipt
+  const {template,record}=await w.read('task show',{id:key,requires:[a,b]})
+  assert.equal(Object.keys(record.parts).length,7)
+  const item={...template,...explanation}
+  const submit=notes=>w.act('claim submit',{batch:[{...item,...notes && {notes}}]})
+  await assert.rejects(submit(),{code:'KNOWLEDGE_REQUIRED'})
+  for (const [index,patch,code] of [
+    [0,{part:'transform'},'INCOMPLETE_NOTES'], [0,{hop:2},'INCOMPLETE_NOTES'],
+    [3,{hop:1},'INCOMPLETE_NOTES'], [2,{hop:3},'INVALID_NOTES'],
+    [4,{basis:'inferred'},'INVALID_INPUT'],[3,{part:'invented'},'INVALID_INPUT']
+  ]) {
+    const notes=accountNotes()
+    Object.assign(notes[index],patch)
+    await assert.rejects(submit(notes),{code})
+  }
+  await assert.rejects(submit([...accountNotes(),accountNotes()[0]]),{code:'INVALID_NOTES'})
+  assert.equal((await w.read('knowledge')).total,0)
+  const id=(await submit(accountNotes())).receipt.ids[0]
+  await reviewAccount(w,id)
+  assert.equal((await w.read('knowledge')).items[0].question,'What happens even for a false key?')
+})
+
+test('proof references move with the source, a body edit retires the record even after reverting',async t=>{
+  const {w,summary}=await pendingAccount(t)
+  await reviewAccount(w,summary)
+  const note=async ()=>(await w.read('knowledge',{id:summary})).items[0].notes[3]
+  const old=await note()
+  w.put('logic.js','\n'+files['logic.js'])
+  assert.equal((await w.sync()).stale,0)
+  const moved=await note()
+  assert.equal(moved.proof.span[0],old.proof.span[0]+1)
+  assert.equal(moved.proof.digest,old.proof.digest)
+  w.put('logic.js',files['logic.js'].replace('x,1','x,2'))
+  await w.sync()
+  assert.equal((await w.read('knowledge')).total,0)
+  w.put('logic.js',files['logic.js'])
+  await w.sync()
+  assert.equal((await w.read('knowledge')).total,0)
+})
+
+test('direct requests may carry accounts but unrelated predicates and partial witnesses cannot',async t=>{
+  const w=await trial(t)
+  const notes=accountNotes().map(n=>({...n,hop:1}))
+  await assert.rejects(w.propose('entry',{notes}),{code:'INVALID_NOTES'})
+  await assert.rejects(w.propose('mutation',{notes,extent:'partial',unknowns:['dynamic']}),{code:'INVALID_NOTES'})
+  const id=await w.propose('mutation',{notes})
+  await reviewAccount(w,id)
+  assert.equal((await w.read('knowledge')).items[0].path[0].id,id)
+  await w.review(id,'revoke')
+  assert.equal((await w.read('knowledge')).total,0)
+})

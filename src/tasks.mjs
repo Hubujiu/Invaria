@@ -2,11 +2,12 @@ import { ensure, hash } from './util.mjs'
 import { matches, moduleFor, validateQuestion, reviewFor, questionKey } from './policy.mjs'
 import { keysFor, locate, obligation, semanticDetail, evidenceReader } from './obligations.mjs'
 import { symbolsFor, sourceFor, within } from './index/query.mjs'
+import { parts } from './knowledge.mjs'
 
-export function binding(db, policy, rule) {
+export function binding(db, policy, rule, read) {
   const entity = Object.hasOwn(policy.entities,rule.entity) && policy.entities[rule.entity]
   if (!entity || !Object.hasOwn(policy.modules,entity.owner)) return null
-  const target = locate(db,entity.binding)
+  const target = locate(db,entity.binding,read)
   return target ? {entity,target} : null
 }
 
@@ -169,11 +170,42 @@ export function queue(db,policy,{limit=10,offset=0,path,predicate,risk,status}) 
     coverage:'open',scope:'Assigned questions and named direct write candidates. Empty queue cannot prove absence.'}
 }
 
+// Explain the policy at the selected declaration. A lexical parent can
+// suggest a narrower question, never satisfy its child's write obligation.
+function guidance(db,policy,{q,task}) {
+  if (task.origin!=='agent' || task.missing.length || !task.module || !matches(task.file,policy.domain)) return
+  const indirect = ['call','flow'].includes(q.predicate)
+  if (!indirect && q.predicate!=='write' && !(q.predicate==='summary' && q.effect==='write')) return
+  const read = evidenceReader(db)
+  const resources = []
+  let total = 0, parent
+  for (const rule of policy.rules.toSorted((a,b)=>a.id<b.id?-1:1)) {
+    const ref = policy.entities[rule.entity]?.binding
+    const exact = ref===q.to
+    if (exact ? !indirect : !ref?.startsWith(q.to+'.')) continue
+    const b = binding(db,policy,rule,read)
+    if (!b || b.entity.owner===task.module) continue
+    if (!exact) {
+      parent ??= locate(db,q.to,read)
+      const path = [...parent.owner,parent.name]
+      if (!path.every((name,i)=>b.target.owner[i]===name) || !within(b.target.span,parent.span)) continue
+    }
+    total++
+    if (resources.length<10) resources.push({rule:rule.id,owner:b.entity.owner,binding:ref,
+      relation:exact?'exact':'member'})
+  }
+  if (total) return {predicate:'write',rules:resources.map(r=>r.rule),resources,total,
+    note:'所有者规则只核对直接请求。call、flow、摘要及上层声明都不能证明成员写入。核实操作与精确目标后，可另开 write 并独立审核。证据不足保留未知。'}
+}
+
 export function detail(db,policy,args) {
   const row = selectTask(db,policy,args.id)
   if (row.q) {
     const meta = statusFor(stateByTask(db,activity(db)),row.task)
-    return {...semanticDetail(row,args),...meta}
+    const governance = guidance(db,policy,row)
+    const record = row.task.predicate==='summary' && row.task.origin==='agent' ?
+      {notes:'正向摘要须用 --notes。见 guide SUMMARY。用 --requires 按顺序连接已审事实。',parts} : null
+    return {...semanticDetail(row,args),...meta,...(governance && {governance}),...(record && {record})}
   }
   const {task,proof,dependencies} = row
   ensure(args.site===undefined && !args.extent && !args.requires,'INVALID_TASK','Use the direct witness template')
