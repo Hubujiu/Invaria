@@ -43,6 +43,37 @@ jobs:
             echo 'review=false' >> "$GITHUB_OUTPUT"
           fi
 
+          # The checkout is the trusted base. A proposal cannot choose the
+          # checker, its policy, its lockfile or whether it is installed.
+          if git cat-file -e "$BASE:src/impact.mjs" 2>/dev/null; then
+            echo 'govern=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'govern=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::Pre-M3 base. No M3 verdict available. Keep the existing gate and require independent review for adoption.'
+          fi
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: steps.paths.outputs.govern == 'true'
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Check the proposed merge with the trusted base CLI and policy
+        if: steps.paths.outputs.govern == 'true'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          git show "$BASE:invaria.json" > "$RUNNER_TEMP/base-policy.json"
+          npm ci --ignore-scripts --no-audit --no-fund
+          rc=0
+          node src/cli.mjs pr "$BASE" "$GITHUB_SHA" --policy "$RUNNER_TEMP/base-policy.json" \
+            > "$RUNNER_TEMP/architecture-pr.json" || rc=$?
+          if test -s "$RUNNER_TEMP/architecture-pr.json"; then
+            node -e 'const {truth,rules}=require(process.argv[1]); console.log(JSON.stringify({truth,rules:rules.filter(r=>r.truth!=="TRUE")}))' \
+              "$RUNNER_TEMP/architecture-pr.json"
+          fi
+          exit "$rc"
+
   # Exercise the CLI itself on a separate runner. No model, credentials, or protected environment.
   check:
     needs: scope
@@ -58,6 +89,11 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run verify:all
+      - name: Verify the proposed M3 workflow and frozen governance controls
+        run: |
+          (cd eval/m3 && sha256sum --check --quiet SHA256SUMS)
+          node eval/m3/rules.mjs 2
+          npm run demo:m3
       - name: Validate frozen M0 and M2 scoring controls
         run: |
           (cd eval/m1 && sha256sum --check --quiet SHA256SUMS)

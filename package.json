@@ -35,6 +35,8 @@
     "mcp": "node integrations/mcp/server.mjs",
     "demo": "node src/cli.mjs verify --root examples/market --show --pretty --input - < examples/market.review.json",
     "demo:m2": "node scripts/demo-semantic.mjs",
+    "demo:m3": "node scripts/demo-semantic.mjs --governance",
+    "eval:m3": "node eval/m3/rules.mjs && node eval/m3/watch.mjs",
     "test": "node --test test/*.test.mjs test/index/*.test.mjs",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.mjs\" --test-coverage-include=\"integrations/mcp/server.mjs\" --test-coverage-include=\"compiler/cli.mjs\" test/*.test.mjs test/index/*.test.mjs",
     "test:contract": "node --test test/cli.test.mjs test/evidence.test.mjs",
