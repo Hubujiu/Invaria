@@ -39,7 +39,14 @@ def same_activity(observed, saved):
 def verify_edits(arm):
     folder = PUBLIC / 'panels' / arm
     data = read(folder / 'edit.json')
-    original = read(folder / 'history.json')['initial']
+    history = read(folder / 'history.json')
+    original = history['initial']
+    if history['revoke'].get('wire'):
+        proof = read(folder / 'read.json')['observed']['claims']['items']
+        removed = {json.loads(history['revoke']['wire'])['receipt']['signed']['action']['id']}
+        for _ in proof:
+            removed.update(f['id'] for f in proof if removed.intersection(f['requires']))
+        assert set(history['revoke']['state']['live']) == set(original['live']) - removed
     if data['status'] == 'missing':
         assert not original['witnesses']
         return

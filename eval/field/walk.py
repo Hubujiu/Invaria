@@ -168,8 +168,20 @@ def control(c, folder, initial, version):
     view = change['view']
     after = at(c, view, version)
     state = inspect(after)
-    assert state['truth'] == 'UNKNOWN' and not state['edges']['write']
-    assert not any(f['active'] and f['predicate'] == 'summary' for f in after['claims']['items'])
+    # The approved set may contain an additional independent assertion.
+    # Only the revoked witness and its transitive dependents may disappear.
+    retired = set(writes)
+    while True:
+        previous = len(retired)
+        retired.update(
+            f['id']
+            for f in initial['claims']['items']
+            if f['active'] and retired.intersection(f['requires'])
+        )
+        if len(retired) == previous:
+            break
+    assert state['truth'] == 'UNKNOWN'
+    assert set(state['live']) == set(before['live']) - retired
     c.run('sync', '--full')
     assert at(c, view, version) == after
     return dict(
