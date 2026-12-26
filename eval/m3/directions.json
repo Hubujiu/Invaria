@@ -1,0 +1,26 @@
+{
+  "ramda/ramda": [
+    ["source/add.js","source/internal/_curry1.js"],
+    ["source/all.js","source/internal/_dispatchable.js"],
+    ["source/compose.js","source/pipe.js"],
+    ["source/flatten.js","source/internal/_xall.js"]
+  ],
+  "caolan/async": [
+    ["lib/applyEach.js","lib/map.js"],
+    ["lib/applyEachSeries.js","lib/map.js"],
+    ["lib/cargo.js","lib/queue.js"],
+    ["lib/concat.js","lib/internal/awaitify.js"]
+  ],
+  "typicode/lowdb": [
+    ["src/adapters/Memory.ts","src/core/Low.ts"],
+    ["src/adapters/node/JSONFile.ts","node:fs"],
+    ["src/adapters/browser/SessionStorage.ts","src/adapters/browser/LocalStorage.ts"],
+    ["src/core/Low.ts","src/adapters/Memory.ts"]
+  ],
+  "microsoft/tsyringe": [
+    ["src/decorators/inject.ts","src/dependency-container.ts"],
+    ["src/decorators/singleton.ts","src/dependency-container.ts"],
+    ["src/decorators/inject-all.ts","src/decorators/inject.ts"],
+    ["src/reflection-helpers.ts","src/providers/injection-token.ts"]
+  ]
+}
