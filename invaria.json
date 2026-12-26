@@ -8,7 +8,7 @@
     "operations": "src/ops",
     "governance": ["src/architecture.mjs", "src/facts.mjs", "src/knowledge.mjs", "src/obligations.mjs", "src/policy.mjs", "src/tasks.mjs"],
     "core": ["src/evidence.mjs", "src/guide.mjs", "src/snapshot.mjs", "src/util.mjs"],
-    "interface": ["src/cli.mjs", "src/commands.mjs", "src/tools.mjs", "src/workspace.mjs", "src/transfer.mjs"]
+    "interface": ["src/cli.mjs", "src/commands.mjs", "src/tools.mjs", "src/workspace.mjs", "src/transfer.mjs", "src/impact.mjs"]
   },
   "forbidImports": {
     "databaseOwner": {

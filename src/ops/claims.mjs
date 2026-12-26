@@ -90,7 +90,7 @@ function reconcile(db,head,receipt,kind) {
 }
 
 function prepareAction(db,policy,kind,args,prior) {
-  const {state,ref,key,'expect-view':view,request,...fields} = args
+  const {state,ref,key,impact,'expect-view':view,request,...fields} = args
   const base = {kind,view,request}
   if (kind==='task-open') return {...base,question:{id:'agent_'+questionKey(fields),...fields}}
   if (kind==='task-take') return {...base,seconds:1800,...fields}

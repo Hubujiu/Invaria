@@ -20,6 +20,7 @@ const id = text('完整标识符')
 const query = {state,ref,view}
 const bundle = text('仓库外的私有知识包')
 const digest = text('由受信渠道单独固定的当前知识包 SHA-256',64)
+const compare = {base:text('基准 Git 版本'),head:text('受检 Git 版本，默认 HEAD'),policy,bundle,digest}
 const endpoint = text('文件路径、符号 ID 或 symbol:ID')
 const choice = (...values)=>({...text(),enum:values})
 const predicate = choice(...predicates)
@@ -54,7 +55,7 @@ export const catalog = [
   ...tools.map(t=>['guide','diff'].includes(t.name) ? t : {...t,inputSchema:object({
     ...t.inputSchema.properties,state,view,src:text('显式兼容 Core 的选区读取。默认读取全仓索引',8192)
   },t.inputSchema.required)}),
-  cmd('sync','首次建立全仓索引，随后增量同步',{state,ref,full:flag,policy,'expect-view':expected}),
+  cmd('sync','首次建立全仓索引，随后增量同步',{state,ref,full:flag,policy,impact:flag,'expect-view':expected}),
   cmd('backup','保存当前受信历史，输出须独立保管的摘要',{...query,policy,out:text('仓库外未使用的文件路径')},['out']),
   cmd('restore','按可信摘要在新目录重新索引并复验签审历史',{state,policy,ref,bundle,digest},['state','policy','bundle','digest']),
   cmd('history','倒序查看任务、审核、撤销与失效记录',{...query,...page}),
@@ -66,6 +67,8 @@ export const catalog = [
   cmd('find','按名称批量定位定义',{...query,...page,names:array(text(),20),owner:text(),source,details:flag},['names'],['names']),
   cmd('inspect','按唯一 ID 精确取证',{...query,...page,id,part:source,anchors:flag},['id'],['id']),
   cmd('check','校验最新输入并执行受信规则',{...query,policy}),
+  cmd('pr','隔离比较本地 Git 提交，用受信基线检查提议版本',compare,['base'],['base','head']),
+  cmd('impact','比较两个提交的确定变更与可能影响',compare,['base'],['base','head']),
   cmd('queue','按风险、问题类型与处理状态列出任务',{...query,...page,path,predicate,
     risk:choice('ordinary','protected'),status:choice('open','blocked','leased','abstained','proposed',
       'confirmed','disputed','stale','needs-evidence')}),
@@ -82,7 +85,7 @@ export const catalog = [
   cmd('claim list','列出待审、生效和过期声明',{...query,...page,predicate,active:flag,brief:flag,context}),
   cmd('claim show','审阅一份声明及其完整历史',{...query,id},['id'],['id']),
   ...[['approve','批准'],['reject','拒绝'],['revoke','撤销'],['return','要求补证'],['dispute','标记争议并撤回']].map(([kind,action])=>
-    cmd('claim '+kind,action+'一份声明',{...change,id,reason:text('复核理由',4096),...(kind==='approve' && challenge)},
+    cmd('claim '+kind,action+'一份声明',{...change,id,impact:flag,reason:text('复核理由',4096),...(kind==='approve' && challenge)},
       ['expect-view','key','request','id','reason'],['id'])),
   cmd('review','审核前预览实际发布内容，核对边界场景',{...query,id},['id'],['id']),
   cmd('knowledge','读取已审业务知识、逐跳依据与未知边界',{...query,...page,id,context,query:text('按原问题、端点或记录原文查找')},[],['id']),

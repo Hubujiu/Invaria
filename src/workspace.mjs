@@ -1,3 +1,4 @@
+import { compare, capture, impact } from './impact.mjs'
 import { backup, restore, history } from './transfer.mjs'
 import { ensure } from './util.mjs'
 import { access, metadata } from './index/store.mjs'
@@ -58,6 +59,7 @@ function read(session,tool,args) {
 }
 
 export async function command(tool,args,root) {
+  if (tool.name==='pr' || tool.name==='impact') return compare(root,args,tool.name==='pr')
   if (tool.name==='backup') return backup(root,args)
   if (tool.name==='restore') return restore(root,args)
   const mode = args.key ? 'mutate' : tool.name === 'check' ? 'check' :
@@ -65,6 +67,7 @@ export async function command(tool,args,root) {
   return access(root,args,mode,session=>{
     const result = read(session,tool,args)
     if (typeof result === 'string') return result
+    if (args.impact) result.impact=impact(session.before,capture(session))
     return {...metadata(session.head),freshness:mode === 'read' ? 'as-of':'verified',...result}
-  })
+  },args.impact ? capture:undefined)
 }

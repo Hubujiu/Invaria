@@ -46,7 +46,7 @@ function help(tool) {
   lines.push('', 'invaria guide L2 --pretty', 'invaria search "stock.set" --root examples/market --context 2',
     'invaria sync --root DIR --policy /trusted/policy.json',
     '', '默认全仓，--ref 指定本地提交。用 --view 固定只读视图。显式 --src 保留选区取证。',
-    'check 退出码 0 通过、1 违规、2 错误、3 未知。其他命令成功不代表合规。')
+    'check / pr 退出码 0 通过、1 违规、2 错误、3 未知。其他命令成功不代表合规。')
   return lines.join('\n') + '\n'
 }
 
@@ -101,7 +101,7 @@ async function main() {
   else positionals.forEach((value, i) => set(tool.positionals[i], value))
   if (typeof args.layer === 'string') args.layer = args.layer.toUpperCase()
   const result = await execute(tool,args,path.resolve(root))
-  if (tool.name === 'check') process.exitCode = {TRUE:0,FALSE:1,UNKNOWN:3}[result.truth]
+  if (tool.name === 'check' || tool.name === 'pr') process.exitCode = {TRUE:0,FALSE:1,UNKNOWN:3}[result.truth]
   if (typeof result === 'string') process.stdout.write(result)
   else send(result)
 }

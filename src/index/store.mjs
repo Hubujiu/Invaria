@@ -86,7 +86,7 @@ function readHead(db) {
 }
 
 export function publish(db, head) {
-  const {g,scope,profile,...meta} = head
+  const {g,scope,profile,upgrade,...meta} = head
   head.view = meta.view = 'v_'+hash(JSON.stringify([format,g,head.snapshot,head.policyHash,profile,
     head.k,head.chain,head.sourceChain]),'base64url')
   db.prepare('INSERT OR REPLACE INTO head VALUES(1,?,?,?,?,?)').run(g,scope,format,profile,JSON.stringify(meta))
@@ -232,7 +232,7 @@ export function metadata(head) {
 
 // A read transaction pins head, trust, facts and projections together. Parsing
 // runs before the write lock. Re-check the head and source before publication.
-export async function access(root, args, mode, handler) {
+export async function access(root, args, mode, handler, observe) {
   const legacy = mode.startsWith('legacy')
   const read = mode.endsWith('read')
   root = root && fs.realpathSync(root)
@@ -247,12 +247,17 @@ export async function access(root, args, mode, handler) {
     if (head) ensure(head.legacy === legacy && (!root || root === head.root),'SCOPE_CHANGED','Wrong workspace')
     ensure(args.g === undefined || args.g === (head?.g ?? 0),'GENERATION_CHANGED','Check the committed generation')
     const expected = args['expect-view']
-    let stats, trust
+    let stats, trust, before
     if (refresh) {
       ensure(!expected || head?.view === expected || mode === 'mutate','VIEW_CHANGED','Pinned view has changed')
       const prepared = await prepare(db,root,args,head,legacy)
       const {next,changed,parsed,removed,dirty} = prepared
       trust = prepared.trust
+      if (observe && head) {
+        const policy = head.policyHash===trust.policyHash ? trust.policy : null
+        if (policy) verifyKnowledge(db,head,policy)
+        before = observe({db,head,policy})
+      }
       if (changed || args.full || mode === 'mutate') {
         db.exec('COMMIT; BEGIN IMMEDIATE')
         const latest = readHead(db)
@@ -275,7 +280,7 @@ export async function access(root, args, mode, handler) {
     }
     ensure(!args.view || args.view === head.view,'VIEW_CHANGED','Re-read the latest view')
     verifyKnowledge(db,head,trust.policy)
-    const result = handler({db,head,root,policy:trust.policy,stats})
+    const result = handler({db,head,root,policy:trust.policy,stats,before})
     if (mode==='restore') verifyKnowledge(db,head,trust.policy)
     if (['check','mutate','restore'].includes(mode)) checkInput(root,args,head,false)
     db.exec('COMMIT')
