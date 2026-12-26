@@ -20,12 +20,14 @@ def collect(root):
     revisions.update(
         functional=runtime('foundation/quality'),
         optimized=runtime('optimization/verified/quality'),
+        retained='bfd246114732863befb60345b8e866264f574d2e',
         scope=runtime('scope/quality'),
         qualified=runtime('quality'),
         delivery=release,
     )
     application = ['src', 'compiler', 'integrations', 'package.json', 'package-lock.json']
     assert not git(PROJECT, 'diff', '--name-only', revisions['qualified'], release, '--', *application)
+    assert not git(PROJECT, 'diff', '--name-only', revisions['optimized'], revisions['retained'], '--', *application)
     sources = {name: source_stat(commit) for name, commit in revisions.items()}
     for k in snapshots['sources']:
         assert sources[k] == snapshots['sources'][k]

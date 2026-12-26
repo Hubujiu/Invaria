@@ -61,7 +61,9 @@ for (const seat of readdirSync(join(dir,'seats')).sort()) {
     assert.equal(actor,seat)
     assert.equal(action.view,view)
     assert.notEqual(output.view,view)
-    assert.equal(action.request,seat+'-'+record.n)
+    const repair=process.argv.includes('--repair')
+    assert.equal(action.request,(repair?'repair-':'')+seat+'-'+record.n)
+    if (repair) assert.equal(action.kind==='revoke',record.stage==='withdraw')
     const kind=cmd==='claim propose'?'submit':args[0]==='task'?'task-'+args[1]:args[1]
     assert.equal(action.kind,kind)
     assert.equal(identity,['submit','task-abstain','task-open'].includes(kind)?'analyst':'maintainer')

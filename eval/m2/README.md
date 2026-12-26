@@ -179,3 +179,32 @@ python3 eval/m2/continuity.py "$REPORT" | cmp - "$REPORT/qualification/continuit
 ### 已采纳事实的版本回退复验
 
 释放占用题的两份独立签署记录各增加一份隔离副本。该诊断在原评测合同之外，不更改得分或角色预算。用仓库的同一条 A → B → C → C → B → A → B 历史，先逐步同步，再分别从空库重建增量与强制全量轨迹。只使用 A 轮真实签署，不加新提案。两条轨迹的每个状态都应相同。预期 A 的正式结论在 B 的全局配置变化后过期，规则与组合路径应回到 UNKNOWN。即使内容回到 A，先前审批也不得自动复活。单纯文档和空同步不应新增失效。另行计量配置变动带来的保守重验，与源文件改变分开。
+
+## 更正演练
+
+[更正标准](repair.md)在 `5a92403` 固定。只在原始两组都已计分且有可复制的本地状态时使用。新目录 `RUN/agent/repair` 保留单独的工作副本。原分析、复核会话继续使用各自的试验身份和程序，另请两个无上下文的新会话读取各自的有效视图。
+
+```bash
+# 分别使用 north 和 south。按下列顺序逐条运行，每一阶段必须等相应独立会话提交。
+python3 eval/m2/repair.py north build
+python3 eval/m2/repair.py north withdraw
+python3 eval/m2/repair.py north leaf
+python3 eval/m2/repair.py north review
+python3 eval/m2/repair.py north summary
+python3 eval/m2/repair.py north confirm
+python3 eval/m2/repair.py north read
+python3 eval/m2/repair.py north capture
+```
+
+每个 `tool.py` 只交给对应参与者。复核者先核实遗漏，按实际情况签署撤销。待重提的任务只来自已撤销的原子关系和失效的组合。原子复核与组合复核分别进行。读取阶段不显示反馈、已过期或被撤销的历史。`capture` 使用独立的数据库副本重放签署，更正后再做一次全量同步。一个新的独立评测者只看两份匿名面板、双标注与公开原文，分别给出 `facts`、`reader` 布尔值和 `reason`。将结果按实际映射写入 `repair/组名-judgment.json`。
+
+```bash
+# 有冻结分词依赖时采集可见用量
+node eval/m2/traffic.mjs "$REPORT/repair" --repair > "$REPORT/repair/traffic.json"
+python3 eval/m2/repair.py check > "$REPORT/repair/result.json"
+# 回退复验另用未更正的原副本
+python3 eval/m2/rollback.py --collect north
+python3 eval/m2/rollback.py --collect south
+```
+
+无私钥复核只用 `python3 eval/m2/repair.py check` 和 `python3 eval/m2/rollback.py`。已知反馈后的修正不能代表首次发现能力。

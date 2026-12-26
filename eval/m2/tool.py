@@ -76,11 +76,19 @@ if role == 'author':
         mutate.add('task open')
 elif role == 'reviewer' and stage != 'blind':
     mutate = {'claim approve', 'claim reject', 'claim return'}
+repair = setup.get('repair', False)
+if repair:
+    if stage == 'withdraw':
+        mutate = {'claim revoke'}
+    if role == 'author':
+        mutate = {'claim propose'}
 require(cmd in read | mutate, 'Outside this role or phase')
 if role == 'author' and cmd in mutate and cmd != 'task open':
     require(len(raw) > 2 and (raw[2].startswith('agent_') if discovery
                               else raw[2] in {q['id'] for q in setup['assignment']['questions']}),
             'Only the assigned question keys may be changed')
+if repair and role == 'author' and cmd in mutate:
+    require(raw[2] in setup['allowedTasks'], 'Only the assigned corrections')
 if role == 'reviewer' and cmd in mutate:
     require(len(raw) > 2 and raw[2] in setup['allowedClaims'], 'Only assigned proposals may be reviewed')
 
@@ -88,7 +96,8 @@ args = list(raw)
 if cmd != 'guide':
     args += ['--root', session['root'], '--ref', session['rev'], '--state', session['db']]
     if cmd in mutate:
-        args += ['--expect-view', session['view'], '--request', seat.name+'-'+str(count+1), '--key', setup['key']]
+        request = ('repair-' if repair else '') + seat.name+'-'+str(count+1)
+        args += ['--expect-view', session['view'], '--request', request, '--key', setup['key']]
     else:
         args += ['--view', session['view']]
 start = time.time()

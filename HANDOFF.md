@@ -1,5 +1,7 @@
 # M2 试点交接
 
+**评测分支提示**　这里保存 `evaluation/m2-scope` 的证据与两个未通过采纳门槛的修正。日常试点仍使用 [`refactor/m2-semantics` 的 `bfd2461`](https://github.com/Hubujiu/Invaria/tree/bfd246114732863befb60345b8e866264f574d2e)。请查看[独立业务题的结果](docs/evaluation/m2.md#第二次修正的复验)，不要将定点试验的成功率推广到全仓语义。
+
 `0.10.0-m2.1` 在全仓治理上增加[语义任务与知识复用](docs/semantics.md)。生产门禁、历史状态和现有消费者仍按原约定运行。npm 包保留 `private: true`。没有自动迁移、远程发布或内置模型。
 
 ## 选择入口

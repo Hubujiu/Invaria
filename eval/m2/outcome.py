@@ -41,6 +41,9 @@ def classify(root):
     discovery = read('discovery/result.json')
     continuity = read('qualification/continuity.json')
     trials = continuity['cases']
+    repair = read('repair/result.json')
+    corrections = {key: repair[key]['pass'] for key in ('north', 'south')}
+    corrected = sum(corrections.values())
     for arm, result in trials.items():
         assert result == read(arm + '/result.json')['pass']
     for line, record in continuity['versions'].items():
@@ -167,8 +170,8 @@ def classify(root):
     observation(
         'A04',
         measured,
-        f'公开定点题按时完成 {m["solved"]}/{m["assigned"]}，不能推断其他任务的完成率',
-        'results.json',
+        f'公开定点题按时完成 {m["solved"]}/{m["assigned"]}。另有反馈的更正演练完成 {corrected}/2，不计入首次答题',
+        'results.json repair/result.json',
     )
     observation('A05', later, '旧版三项超预算，未迁移完整工具协议', 'm0/baselines')
     observation(
@@ -212,6 +215,8 @@ def classify(root):
         runtime=e['sources']['qualified']['commit'],
         readingRuntime=e['sources']['optimized']['commit'],
         diagnosticRuntime=e['sources']['scope']['commit'],
+        retainedPilot=e['sources']['retained']['commit'],
+        candidateBranch='evaluation/m2-scope',
         delivery=code['commit'],
         originalSessionRuntime=e['sources']['functional']['commit'],
         pilotChecks=data['checks'],
@@ -219,6 +224,7 @@ def classify(root):
         supplementalSimulations=evidence,
         separateDiscoveryExample=dict(passed=discovery['pass'], assigned=1, previouslySeenRepo=True),
         unseededTrials=trials,
+        assistedCorrections=corrections,
         correctionEligible=continuity['eligible'] and all(data['checks'].values()) and all(checks.values()),
         readingPerformance=pairs['checks'],
         readingFollowUp=tail['withinLimit'],
